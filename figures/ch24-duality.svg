@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 400" width="820" height="400" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <defs>
+    <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
+    </marker>
+    <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
+    </marker>
+  </defs>
+  <rect width="820" height="400" fill="#ffffff"/>
+  <line x1="410" y1="20" x2="410" y2="340" stroke="#dddddd"/>
+  <text x="205" y="32" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">算法一：整个矩阵直接相乘</text>
+  <text x="615" y="32" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">算法二：固定大小的状态递推</text>
+  <rect x="70" y="70" width="28" height="28" fill="#E69F00" fill-opacity="0.55" stroke="#dddddd"/>
+  <rect x="100" y="70" width="28" height="28" fill="#ffffff" fill-opacity="1" stroke="#dddddd"/>
+  <rect x="130" y="70" width="28" height="28" fill="#ffffff" fill-opacity="1" stroke="#dddddd"/>
+  <rect x="160" y="70" width="28" height="28" fill="#ffffff" fill-opacity="1" stroke="#dddddd"/>
+  <rect x="190" y="70" width="28" height="28" fill="#ffffff" fill-opacity="1" stroke="#dddddd"/>
+  <rect x="220" y="70" width="28" height="28" fill="#ffffff" fill-opacity="1" stroke="#dddddd"/>
+  <rect x="70" y="100" width="28" height="28" fill="#E69F00" fill-opacity="0.55" stroke="#dddddd"/>
+  <rect x="100" y="100" width="28" height="28" fill="#E69F00" fill-opacity="0.55" stroke="#dddddd"/>
+  <rect x="130" y="100" width="28" height="28" fill="#ffffff" fill-opacity="1" stroke="#dddddd"/>
+  <rect x="160" y="100" width="28" height="28" fill="#ffffff" fill-opacity="1" stroke="#dddddd"/>
+  <rect x="190" y="100" width="28" height="28" fill="#ffffff" fill-opacity="1" stroke="#dddddd"/>
+  <rect x="220" y="100" width="28" height="28" fill="#ffffff" fill-opacity="1" stroke="#dddddd"/>
+  <rect x="70" y="130" width="28" height="28" fill="#E69F00" fill-opacity="0.55" stroke="#dddddd"/>
+  <rect x="100" y="130" width="28" height="28" fill="#E69F00" fill-opacity="0.55" stroke="#dddddd"/>
+  <rect x="130" y="130" width="28" height="28" fill="#E69F00" fill-opacity="0.55" stroke="#dddddd"/>
+  <rect x="160" y="130" width="28" height="28" fill="#ffffff" fill-opacity="1" stroke="#dddddd"/>
+  <rect x="190" y="130" width="28" height="28" fill="#ffffff" fill-opacity="1" stroke="#dddddd"/>
+  <rect x="220" y="130" width="28" height="28" fill="#ffffff" fill-opacity="1" stroke="#dddddd"/>
+  <rect x="70" y="160" width="28" height="28" fill="#E69F00" fill-opacity="0.55" stroke="#dddddd"/>
+  <rect x="100" y="160" width="28" height="28" fill="#E69F00" fill-opacity="0.55" stroke="#dddddd"/>
+  <rect x="130" y="160" width="28" height="28" fill="#E69F00" fill-opacity="0.55" stroke="#dddddd"/>
+  <rect x="160" y="160" width="28" height="28" fill="#E69F00" fill-opacity="0.55" stroke="#dddddd"/>
+  <rect x="190" y="160" width="28" height="28" fill="#ffffff" fill-opacity="1" stroke="#dddddd"/>
+  <rect x="220" y="160" width="28" height="28" fill="#ffffff" fill-opacity="1" stroke="#dddddd"/>
+  <rect x="70" y="190" width="28" height="28" fill="#E69F00" fill-opacity="0.55" stroke="#dddddd"/>
+  <rect x="100" y="190" width="28" height="28" fill="#E69F00" fill-opacity="0.55" stroke="#dddddd"/>
+  <rect x="130" y="190" width="28" height="28" fill="#E69F00" fill-opacity="0.55" stroke="#dddddd"/>
+  <rect x="160" y="190" width="28" height="28" fill="#E69F00" fill-opacity="0.55" stroke="#dddddd"/>
+  <rect x="190" y="190" width="28" height="28" fill="#E69F00" fill-opacity="0.55" stroke="#dddddd"/>
+  <rect x="220" y="190" width="28" height="28" fill="#ffffff" fill-opacity="1" stroke="#dddddd"/>
+  <rect x="70" y="220" width="28" height="28" fill="#E69F00" fill-opacity="0.55" stroke="#dddddd"/>
+  <rect x="100" y="220" width="28" height="28" fill="#E69F00" fill-opacity="0.55" stroke="#dddddd"/>
+  <rect x="130" y="220" width="28" height="28" fill="#E69F00" fill-opacity="0.55" stroke="#dddddd"/>
+  <rect x="160" y="220" width="28" height="28" fill="#E69F00" fill-opacity="0.55" stroke="#dddddd"/>
+  <rect x="190" y="220" width="28" height="28" fill="#E69F00" fill-opacity="0.55" stroke="#dddddd"/>
+  <rect x="220" y="220" width="28" height="28" fill="#E69F00" fill-opacity="0.55" stroke="#dddddd"/>
+  <text x="160.0" y="274" text-anchor="middle" font-size="14" fill="#B37A00">M（L × L，下三角）</text>
+  <text x="270" y="166.0" font-size="20" fill="#333">×</text>
+  <rect x="298" y="70" width="40" height="28" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2"/>
+  <rect x="298" y="100" width="40" height="28" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2"/>
+  <rect x="298" y="130" width="40" height="28" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2"/>
+  <rect x="298" y="160" width="40" height="28" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2"/>
+  <rect x="298" y="190" width="40" height="28" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2"/>
+  <rect x="298" y="220" width="40" height="28" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2"/>
+  <text x="318" y="274" text-anchor="middle" font-size="14" fill="#0072B2">全部输入 X</text>
+  <text x="205" y="320" text-anchor="middle" font-size="13" fill="#333">需要同时看到所有单元：完整保留历史</text>
+  <rect x="460" y="230" width="40" height="30" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2"/>
+  <text x="480" y="250" text-anchor="middle" font-size="12" fill="#222">x1</text>
+  <rect x="455" y="120" width="50" height="50" rx="6" fill="#E69F00" fill-opacity="0.2" stroke="#E69F00" stroke-width="1.5"/>
+  <text x="480" y="150" text-anchor="middle" font-size="12" fill="#222">h1</text>
+  <line x1="480" y1="230" x2="480" y2="174" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
+  <line x1="480" y1="120" x2="480" y2="86" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
+  <text x="480" y="78" text-anchor="middle" font-size="12" fill="#222">y1</text>
+  <line x1="505" y1="145" x2="531" y2="145" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <rect x="540" y="230" width="40" height="30" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2"/>
+  <text x="560" y="250" text-anchor="middle" font-size="12" fill="#222">x2</text>
+  <rect x="535" y="120" width="50" height="50" rx="6" fill="#E69F00" fill-opacity="0.2" stroke="#E69F00" stroke-width="1.5"/>
+  <text x="560" y="150" text-anchor="middle" font-size="12" fill="#222">h2</text>
+  <line x1="560" y1="230" x2="560" y2="174" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
+  <line x1="560" y1="120" x2="560" y2="86" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
+  <text x="560" y="78" text-anchor="middle" font-size="12" fill="#222">y2</text>
+  <line x1="585" y1="145" x2="611" y2="145" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <rect x="620" y="230" width="40" height="30" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2"/>
+  <text x="640" y="250" text-anchor="middle" font-size="12" fill="#222">x3</text>
+  <rect x="615" y="120" width="50" height="50" rx="6" fill="#E69F00" fill-opacity="0.2" stroke="#E69F00" stroke-width="1.5"/>
+  <text x="640" y="150" text-anchor="middle" font-size="12" fill="#222">h3</text>
+  <line x1="640" y1="230" x2="640" y2="174" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
+  <line x1="640" y1="120" x2="640" y2="86" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
+  <text x="640" y="78" text-anchor="middle" font-size="12" fill="#222">y3</text>
+  <line x1="665" y1="145" x2="691" y2="145" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <rect x="700" y="230" width="40" height="30" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2"/>
+  <text x="720" y="250" text-anchor="middle" font-size="12" fill="#222">x4</text>
+  <rect x="695" y="120" width="50" height="50" rx="6" fill="#E69F00" fill-opacity="0.2" stroke="#E69F00" stroke-width="1.5"/>
+  <text x="720" y="150" text-anchor="middle" font-size="12" fill="#222">h4</text>
+  <line x1="720" y1="230" x2="720" y2="174" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
+  <line x1="720" y1="120" x2="720" y2="86" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
+  <text x="720" y="78" text-anchor="middle" font-size="12" fill="#222">y4</text>
+  <text x="752" y="140" font-size="12" fill="#666">状态大小</text>
+  <text x="752" y="158" font-size="12" fill="#666">N 固定</text>
+  <text x="615" y="320" text-anchor="middle" font-size="13" fill="#333">逐个读入，只存一个状态：压缩历史</text>
+  <text x="410" y="372" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">两种算法得到同一个 Y = MX</text>
+</svg>

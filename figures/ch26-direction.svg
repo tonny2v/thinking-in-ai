@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 400" width="820" height="400" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <defs>
+    <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
+    </marker>
+    <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
+    </marker>
+  </defs>
+  <rect width="820" height="400" fill="#ffffff"/>
+
+  <!-- 左：训练 -->
+  <text x="200" y="30" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">训练时见到：“A 是 B”</text>
+  <text x="200" y="50" text-anchor="middle" font-size="12" fill="#666">A = 捷列什科娃，B = 第一位进入太空的女性</text>
+
+  <rect x="40" y="220" width="90" height="44" rx="6" fill="#0072B2" fill-opacity="0.1" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="85" y="247" text-anchor="middle" font-size="15" fill="#222">A</text>
+  <rect x="155" y="220" width="90" height="44" rx="6" fill="#0072B2" fill-opacity="0.1" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="200" y="247" text-anchor="middle" font-size="15" fill="#222">是</text>
+  <rect x="270" y="220" width="90" height="44" rx="6" fill="#fafafa" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="315" y="247" text-anchor="middle" font-size="15" fill="#888">B</text>
+
+  <!-- 横向混合：只向前看 -->
+  <path d="M100,218 V196 H185 V214" fill="none" stroke="#E69F00" stroke-width="2.5" marker-end="url(#mix)"/>
+  <text x="145" y="292" text-anchor="middle" font-size="12" fill="#B37A00">橙色：横向混合，A 的信息流向后面</text>
+
+  <!-- 读出与梯度 -->
+  <rect x="140" y="80" width="200" height="40" rx="8" fill="#009E73" fill-opacity="0.08" stroke="#009E73" stroke-width="2"/>
+  <text x="240" y="105" text-anchor="middle" font-size="13" fill="#009E73">读出：在“是”之后猜下一个词</text>
+  <line x1="220" y1="218" x2="220" y2="124" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
+  <line x1="340" y1="100" x2="360" y2="100" stroke="#888888" stroke-width="1"/>
+  <text x="364" y="96" font-size="12" fill="#666">答案</text>
+  <text x="364" y="112" font-size="12" fill="#666">是 B</text>
+  <path d="M160,122 V150 H60 V214" fill="none" stroke="#888888" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#flow)"/>
+  <text x="68" y="170" font-size="12" fill="#666">梯度流回 A：加强“A → B”</text>
+
+  <text x="200" y="324" text-anchor="middle" font-size="13" fill="#333">问“A 是谁？”——答得出 B</text>
+
+  <line x1="410" y1="20" x2="410" y2="330" stroke="#dddddd"/>
+
+  <!-- 右：反向提问 -->
+  <text x="615" y="30" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">提问时反过来：“B 是 ___”</text>
+  <text x="615" y="50" text-anchor="middle" font-size="12" fill="#666">需要从 B 走到 A</text>
+
+  <rect x="455" y="220" width="90" height="44" rx="6" fill="#0072B2" fill-opacity="0.1" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="500" y="247" text-anchor="middle" font-size="15" fill="#222">B</text>
+  <rect x="570" y="220" width="90" height="44" rx="6" fill="#0072B2" fill-opacity="0.1" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="615" y="247" text-anchor="middle" font-size="15" fill="#222">是</text>
+  <rect x="685" y="220" width="90" height="44" rx="6" fill="#fafafa" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="730" y="247" text-anchor="middle" font-size="15" fill="#888">?</text>
+
+  <rect x="525" y="80" width="200" height="40" rx="8" fill="#009E73" fill-opacity="0.08" stroke="#009E73" stroke-width="2"/>
+  <text x="625" y="105" text-anchor="middle" font-size="13" fill="#009E73">读出：在“是”之后要猜出 A</text>
+  <line x1="615" y1="218" x2="615" y2="124" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
+
+  <text x="635" y="160" font-size="12" fill="#666">训练中，从来没有哪个</text>
+  <text x="635" y="178" font-size="12" fill="#666">误差信号要求</text>
+  <text x="635" y="196" font-size="12" fill="#666">“在 B 之后说出 A”</text>
+
+  <text x="615" y="324" text-anchor="middle" font-size="13" fill="#333">“B → A”这条路从未被梯度加强过</text>
+
+  <text x="410" y="370" text-anchor="middle" font-size="13" fill="#666">同一个事实，在参数里只朝训练文本的方向被写入</text>
+</svg>

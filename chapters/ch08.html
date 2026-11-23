@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 8 章 横向混合的谱系 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script defer src="../math.js"></script>
+</head>
+<body>
+<main>
+
+<p class="part-label">第三部分　处理：信息如何被混合</p>
+<h1>第 8 章　横向混合的谱系</h1>
+
+<p class="lead">纵向混合的做法大同小异，横向混合却五花八门：卷积、循环网络、注意力、滑动窗口、稀疏注意力、线性注意力、状态空间模型、图网络……逐个介绍下去，读者最后记住的只是一张会过时的清单。我们换个办法。先找出三个彼此独立的问题，再把每种横向混合看成对这三个问题的一组回答。掌握了这三个问题，遇到没见过的新架构，也能自己判断它落在哪一格。</p>
+
+<h2>8.1　一个例子：“苹果”要找到“手机”</h2>
+
+<p>第 6 章的句子太短，“手机”就紧挨着“苹果”。我们把它拉长一点：</p>
+
+<blockquote class="example">苹果 新 款 手机</blockquote>
+
+<p>现在“苹果”要弄清自己指什么，需要的信息在三个位置之外的“手机”那里。拿两种横向混合来试试。</p>
+
+<p><strong>做法一：固定窗口。</strong>规定每个单元只和左右各一个邻居混合，并且永远按固定比例，自己一半、邻居一半。这是第 6 章的做法，也是卷积的做法。在这一层里，“苹果”只能拿到“新”的信息。“新”既不偏食物也不偏科技，混合之后，“苹果”依旧模棱两可。“手机”在窗口之外，这一层看不到。</p>
+
+<p><strong>做法二：按内容决定权重。</strong>让“苹果”先看一遍所有单元，根据每个单元的内容判断它和自己有多相关，再按相关程度分配比例。“新”“款”与消歧无关，各分到 0.1；“手机”高度相关，分到 0.7；自己留 0.1。这就是注意力的做法。这里的比例只是示意值，第 9 章会用一个更短的例子一步步算出注意力的比例。不管“手机”离多远，只要它在句子里，就能被找到。</p>
+
+<figure>
+  <img src="../figures/ch08-fixed-vs-content.svg" alt="上方固定窗口只把邻居新的信息以 0.5 的权重带给苹果；下方注意力给手机分配了 0.7 的大权重">
+  <figcaption>图 8-1　两种横向混合。上：固定窗口，“苹果”只和紧邻的“新”混合，比例固定，“手机”在窗口之外。下：权重由内容算出，“苹果”给“手机”分配了最大的比例，粗细表示权重大小。两者都是横向混合，箭头都是水平的，区别在于比例从哪来、和谁混合。</figcaption>
+</figure>
+
+<p>两种做法差在哪里？可以拆成两个问题。比例是事先定死的，还是根据内容现算的？混合的对象是固定的邻居，还是所有单元？另外还有一个问题，只在逐个生成时才浮现：已经处理过的单元要不要全部留着。三个问题合起来，就是横向混合的三个维度。</p>
+
+<h2>8.2　维度一：权重从哪来</h2>
+
+<p>横向混合的输出，是若干单元的加权组合。第一个问题是：这些权重从哪来。</p>
+
+<p><strong>固定，与内容无关。</strong>权重是网络的参数，训练好以后对每个句子都一样。卷积属于这一类。一个大小为 3 的卷积核规定“左邻居乘 \(w_1\)、自己乘 \(w_2\)、右邻居乘 \(w_3\)”，不管邻居是“吃”还是“手机”。MLP-Mixer 的 token-mixing 层也属于这一类，只是它不局限于邻居：它对每个通道独立地作用于所有位置，权重同样是训练好就固定的参数 <a class="cite" href="#ref-7">[S6-1]</a>。MetaFormer 用作 token mixer 的平均池化更极端，连参数都没有，邻域内一律等权 <a class="cite" href="#ref-8">[S6-2]</a>。</p>
+
+<p><strong>由内容算出。</strong>权重是两个单元内容的函数，句子一变，权重就跟着变。注意力属于这一类。原论文的定义是：输出是各单元 value 的加权和，每个 value 的权重由 query 与对应 key 的相容性函数算出 <a class="cite" href="#ref-1">[S7-1]</a>。query、key、value 都是从单元向量算出来的，所以权重随内容变化。</p>
+
+<p>这个维度意味着什么，第 8.1 节已经看到了。固定权重只能表达“在某个相对位置上的单元，通常有多重要”，表达不了“在这个句子里，哪个单元恰好重要”。状态空间模型 Mamba 的论文用一个合成任务把这一点说得很清楚：如果要记住的内容在序列中的位置是随机的，输入到输出的间隔不固定，静态的卷积核就无法建模，需要根据内容决定记住什么、忽略什么 <a class="cite" href="#ref-9">[S8-4]</a>。他们把这种能力称为“选择性”，做法正是让控制序列方向交互的参数，也就是循环网络的递推动态、卷积网络的卷积核，变成输入的函数 <a class="cite" href="#ref-9">[S8-4]</a>。用本书的话说，就是把维度一从“固定”推向“由内容算出”。</p>
+
+<p>固定权重也有它的长处。对称性约束强的固定权重（卷积、平均池化）参数少、假设强，数据少的时候反而占优；同样是固定权重，什么对称性都不要求的 MLP-Mixer，参数就随位置数增长，而且只能处理固定长度（见下面「深入一层」和 8.4 节末的公式对照）。而且固定权重本身就编码了位置：MLP-Mixer 不使用位置编码，因为它的 token-mixing 层对单元的顺序敏感 <a class="cite" href="#ref-7">[S6-1]</a>。注意力这种由内容算出的权重则不知道谁在谁旁边，必须另外告诉它位置：在读入时加到单元上，或写进注意力的打分，这是第 4 章的话题。两者怎样取舍，是第 11 章的主题之一。</p>
+
+<p>从对称性的角度，还能看出维度一为什么会从“固定”走向“由内容算出”。假如要求横向混合不偏袒任何位置，同时权重又是固定的，它就只剩一种形式：每个单元保留自己的一份，再加上全体单元的平均。想比“求平均”更丰富，要么让权重和位置挂钩（卷积、MLP-Mixer），要么让权重随内容变化（注意力）。下面的「深入一层」给出推导。</p>
+
+<aside class="deep">
+  <span class="deep-label">深入一层</span>
+  <h3>对称性决定固定权重的横向混合能是什么样子</h3>
+  <p>反过来提问：先规定横向混合满足某种对称性，再看线性的、固定权重的横向混合还能是什么样子。把 \(N\) 个单元之间的混合写成 \(N \times N\) 的矩阵 \(a\)，第 \(t\) 个单元的输出是 \(\sum_s a_{ts} x_s\)（对每个维度分别做）。</p>
+  <ul>
+    <li><strong>什么都不要求</strong>：\(a\) 是任意矩阵，\(N^2\) 个独立参数。MLP-Mixer 的一层 token-mixing 就是这样。</li>
+    <li><strong>平移对称</strong>：输入整体平移，输出跟着平移。于是 \(a_{ts}\) 只能依赖相对位置 \(t - s\)，同一条对角线上的元素必须相等；首尾相接（循环边界）时就是循环矩阵。这正是卷积。再要求只和邻近单元混合，就只剩核大小那么多个参数。这一步是线性代数的直接推导。</li>
+    <li><strong>置换对称</strong>：任意对调两个单元，输出跟着对调。第 6 章讲过的 Deep Sets 引理说，\(a\) 只能是 \(\lambda I + \gamma \mathbf{1}\mathbf{1}^\top\) <a class="cite" href="#ref-2">[S6-4]</a>：自己乘 \(\lambda\)，加上全体之和乘 \(\gamma\)，只剩 2 个参数。</li>
+  </ul>
+  <figure>
+    <img src="../figures/ch08-symmetry-matrices.svg" alt="三个 4×4 混合矩阵并排，格子里的字母相同表示参数相同：左边 16 个格子各不相同，中间按对角线只有 4 种，右边对角线一种、其余一种">
+    <figcaption>图 8-2　对称性越强，独立参数越少，先验越强。三个 4×4 的横向混合矩阵，第 \(t\) 行第 \(s\) 列是单元 \(s\) 流入单元 \(t\) 的权重；格子里写同一个符号、涂同一种灰度，表示被迫相等的参数。左：不要求对称（MLP-Mixer），16 个参数。中：平移对称（卷积，按循环边界画），同一条对角线相等，4 个参数。右：置换对称，对角线一个 \(\lambda\)，其余一个 \(\gamma\)，2 个参数。</figcaption>
+  </figure>
+  <p>右边那个矩阵就是“自己 + 全体平均”。由此回看第 2 章，过滤器对所有词向量取平均并非偷懒：在不带位置信息、权重固定的条件下，这是唯一可选的、真正跨单元的混合。它和 MetaFormer 的平均池化是两回事，后者只在局部窗口里平均，按位置挑了邻居，因而不满足置换对称。</p>
+  <p>这条链给维度一提供了一个第一性原理的理由。想既不偏袒任何位置，又比“平均”更丰富，只有一条出路：让权重依赖内容。注意力走的就是这条路。它仍然是置换等变的（第 4 章「深入一层」），只是放开了“权重固定”这个前提，所以不受上面的形式限制；位置信息需要另外注入（读入时加到单元上，或写进注意力的打分，第 4 章）。这并不意味着注意力违反了引理，引理只管权重固定的线性层。</p>
+</aside>
+
+<h2>8.3　维度二：和谁混合</h2>
+
+<p>第二个问题：每个单元和哪些单元混合。</p>
+
+<p><strong>稠密：和所有单元。</strong>标准的注意力让每个单元和所有单元混合，MLP-Mixer 的 token-mixing 层也覆盖全部位置 <a class="cite" href="#ref-7">[S6-1]</a>。好处是任意两个单元一步可达。代价是计算量随单元数的平方增长：一千个单元要算一百万对，十万个单元要算一百亿对。</p>
+
+<p><strong>按位置挑：固定的局部。</strong>只和附近的单元混合。卷积天生如此，注意力也可以如此。原论文就提到，为了处理很长的序列，可以把自注意力限制在以当前位置为中心、大小为 \(r\) 的邻域内，代价是任意两个位置之间的最大路径变长 <a class="cite" href="#ref-1">[S7-1]</a>。Longformer 的滑动窗口注意力就是这样：每个单元只关注周围一个固定大小的窗口；叠多层之后感受野变大，顶层能访问全部输入，和卷积网络类似 <a class="cite" href="#ref-4">[S8-1]</a>。注意，“按位置挑”和维度一互相独立：卷积是“固定权重 + 局部”，滑动窗口注意力是“内容权重 + 局部”。</p>
+
+<p>按位置挑还有一种不那么显眼的做法：<strong>沿轴分开混合</strong>。视频的单元排成“帧 × 帧内位置”的网格。TimeSformer 比较了几种横向混合方式 <a class="cite" href="#ref-6">[S8-7]</a>。联合时空注意力让每个图块和所有帧的所有图块混合。“分解时空注意力”在每个块里先让图块只和其他帧同一位置的图块混合（时间方向），再只和同一帧里的图块混合（空间方向），每个图块的比较次数从 \(NF + 1\) 降到 \(N + F + 2\)（\(N\) 是每帧的图块数，\(F\) 是帧数）<a class="cite" href="#ref-6">[S8-7]</a>。看看他们的表 1 <a class="cite" href="#ref-6">[S8-7]</a>：</p>
+
+<table>
+  <thead><tr><th>横向混合方式</th><th>参数量</th><th>Kinetics-400</th><th>Something-Something-V2</th></tr></thead>
+  <tbody>
+    <tr><td>只在帧内混合（帧与帧之间完全不混合）</td><td>85.9M</td><td>76.9%</td><td>36.6%</td></tr>
+    <tr><td>联合时空：和所有帧的所有图块混合</td><td>85.9M</td><td>77.4%</td><td>58.5%</td></tr>
+    <tr><td>分解时空：先时间、后空间</td><td>121.4M</td><td>78.0%</td><td>59.5%</td></tr>
+  </tbody>
+</table>
+
+<p>拿掉时间方向的横向混合，在 Kinetics-400 上几乎无损，在 Something-Something-V2 上掉了 20 多个点。作者的解释是，Kinetics-400 上空间线索比时间信息更重要，而后一个数据集离不开时间建模 <a class="cite" href="#ref-6">[S8-7]</a>。和谁混合、哪条轴值得混合，由任务决定。还有一处要留意：分解版的参数反而更多，因为时间和空间方向各学一套查询、键、值矩阵 <a class="cite" href="#ref-6">[S8-7]</a>。它省下的是计算，不是参数。</p>
+
+<p><strong>按内容挑：先选再混。</strong>先用一个便宜的方法给所有候选单元打分，挑出少数几个，再在它们之间做正式的混合。DeepSeek-V3.2 的 DeepSeek 稀疏注意力（DSA）是一个例子。一个称为“闪电索引器”（lightning indexer）的轻量模块，为当前单元和之前的每个单元算一个索引分，然后只取索引分最高的 top-k 个单元的 key、value 参与注意力 <a class="cite" href="#ref-11">[S8-2]</a>。这样，核心注意力的计算量从和长度的平方成正比，降到和“\(\text{长度} \times k\)”成正比；索引器本身仍要和每个之前的单元打分，但每次打分便宜得多 <a class="cite" href="#ref-11">[S8-2]</a>。训练时，每个单元选 2048 个单元参与混合 <a class="cite" href="#ref-11">[S8-2]</a>。</p>
+
+<p>“按位置挑”和“按内容挑”都是稀疏化，区别在挑选的依据。按位置挑，等于预先断言“远处的单元不重要”。按内容挑，则把“谁重要”留给数据决定，只是为了省计算，把决定拆成粗选和精算两步。拿“苹果 新 款 手机”来说，窗口大小为 1 的滑动窗口会错过“手机”；按内容挑选的机制，只要索引器认得出“手机”相关，就能把它选进来。</p>
+
+<h2>8.4　维度三：历史怎么保存</h2>
+
+<p>前两个维度对任何横向混合都适用。第三个维度只在一种场景下浮现：单元一个接一个地到来，比如语言模型逐词生成文本。生成第 1000 个词时，前 999 个词已经处理过了。它们的信息要以什么形式保存下来，供后面的词混合？</p>
+
+<p><strong>完整保留。</strong>注意力的做法是把每个已处理单元的 key 和 value 全部存起来，这叫 <strong>KV 缓存</strong>（KV cache）。新单元到来时，和全部存档逐一比较、加权求和。好比保留每一张收据，要查账时一张张翻。信息一点不丢，但存档随长度线性增长，每生成一个词的计算量也随之增长。</p>
+
+<p><strong>压缩成固定大小的状态。</strong>循环网络（RNN）的做法是维护一个固定大小的状态。每来一个单元，就把它的信息折进状态里，旧状态随之更新；新单元只和这个状态混合。好比只记一本总账，不留收据。不管历史多长，状态大小不变，每一步的计算量也不变。代价是信息必然有损，什么该记、什么该忘，取决于状态的更新规则。</p>
+
+<p>用 8.1 节的句子算一算“有损”是什么样子。逐词生成时，每个单元只能看左边，“苹果”看不到后面的“手机”，所以把问题倒过来：读到“手机”时，它要回头弄清“是哪家的手机”。只看“科技”这一维：苹果 1，新 0，款 0，手机 1。KV 缓存原样存下这四个数，“手机”可以逐一查回去，找到“苹果”。状态的做法是只记一个数 \(s\)，每读一个词更新一次：\(s \gets 0.5 \times s + x\)，也就是旧状态打五折，再加上新词的值（数值为演示所设）。一步步读下来：读完“苹果”，\(s = 1\)；读完“新”，\(s = 0.5\)；读完“款”，\(s = 0.25\)；读完“手机”，\(s = 0.125 + 1 = 1.125\)。到“手机”这里，“苹果”留下的只有 0.125，而且已经和“手机”自己的 1 混在了一起。再换一段历史“新 款 某词”，科技值分别是 0、0、0.25，读完后 \(s\) 也是 0.25，和“苹果 新 款”读完后的状态一模一样。状态分不清这两段历史，这就是有损。这里的更新规则是固定的，五折对每个词都一样。下面会看到，Mamba 让这个系数随内容变化，读到“新”“款”这类无关的词时，可以选择几乎不遗忘。</p>
+
+<p>这两种做法并不像看上去那么对立。2020 年的“Transformers are RNNs”论文表明：如果把注意力中的相似度函数换成两个特征映射的点积，就可以利用矩阵乘法的结合律，把复杂度从和长度的平方成正比降到线性；进而，带因果遮挡的这种 Transformer 层可以写成一个“接收输入、修改内部状态、再输出”的循环网络，推理时每一步的时间和内存都是常数 <a class="cite" href="#ref-5">[S8-3]</a>。这就是<strong>线性注意力</strong>。它的维度一仍是“由内容算出”，维度三却从“完整保留”变成了“压缩状态”。</p>
+
+<p>Mamba 的论文把维度三上升为一条原理。他们认为，序列建模的根本问题是把上下文压缩进一个更小的状态。注意力有效而低效，是因为它完全不压缩上下文，KV 缓存就是证据；循环模型高效而效果受限，是因为它的效果取决于状态压缩得好不好 <a class="cite" href="#ref-9">[S8-4]</a>。他们的结论是：高效的模型必须有小的状态，有效的模型必须让状态包含上下文中一切必要的信息 <a class="cite" href="#ref-9">[S8-4]</a>。Mamba 的选择机制让状态的更新规则依赖于内容，从而有选择地记住或忽略输入，相当于在维度三取“压缩”的同时，在维度一取“由内容算出” <a class="cite" href="#ref-9">[S8-4]</a>。</p>
+
+<aside class="deep">
+  <span class="deep-label">深入一层</span>
+  <h3>三种横向混合的公式对照</h3>
+  <p>记第 \(t\) 个单元的输出为 \(o_t\)，各单元的值向量为 \(v_s\)。所有横向混合都可以写成</p>
+  <span class="math-block">\[o_t = \sum_s a_{ts} v_s\]</span>
+  <p>差别只在混合矩阵 \(a\) 的来源与形状。</p>
+  <ul>
+    <li><strong>卷积</strong>（逐通道）：\(a_{ts} = w_{t-s}\)，只依赖相对位置，且 \(\lvert t - s \rvert\) 超出核大小时为 0。维度一固定，维度二局部。</li>
+    <li><strong>MLP-Mixer</strong>：它的 token-mixing 实际是一个两层、带非线性的 MLP <a class="cite" href="#ref-7">[S6-1]</a>；只看其中一层，\(a_{ts}\) 是一个 \(N \times N\) 的参数矩阵，依赖绝对位置，所以只能处理固定长度。维度一固定，维度二稠密。</li>
+    <li><strong>注意力</strong>：\(a_{ts} = \operatorname{softmax}_s(q_t \cdot k_s / \sqrt{d_k})\) <a class="cite" href="#ref-1">[S7-1]</a>。维度一由内容算出，维度二稠密（或加遮挡变局部 / 稀疏）。</li>
+    <li><strong>线性注意力</strong>：把 \(\exp(q \cdot k)\) 换成 \(\varphi(q) \cdot \varphi(k)\) <a class="cite" href="#ref-5">[S8-3]</a>，则（略去归一化项）
+      <span class="math-block">\[o_t = \sum_{s \le t} (\varphi(q_t) \cdot \varphi(k_s))\, v_s = S_t^\top \varphi(q_t), \quad S_t = S_{t-1} + \varphi(k_t)\, v_t^\top\]</span>
+      求和顺序一换，历史就被压进了大小固定的矩阵 \(S_t\)。维度三从“完整保留”变为“压缩”。</li>
+    <li><strong>状态空间模型</strong>：展开递推后同样得到一个下三角的混合矩阵，只是其元素由状态转移参数决定。Mamba-2 的论文进一步表明，状态空间模型与注意力的若干变体可以通过一类结构化半可分矩阵的不同分解联系起来 <a class="cite" href="#ref-10">[S8-6]</a>。</li>
+  </ul>
+  <p>在这个统一写法下，三个维度描述的是同一个对象的不同属性，这个对象就是混合矩阵 \(a\)。维度一问 \(a\) 的元素是不是输入的函数，维度二问 \(a\) 的稀疏模式，维度三问 \(a\) 能否被一个低维状态递推地生成。还要补充一点：上面的卷积是逐通道写法。普通的多通道卷积在每个相对位置上用的是一个通道到通道的矩阵，横向、纵向两种混合同时发生，按第 6 章「深入一层」的拆法可以分开看。Mamba 的 SSM 递推本身对每个通道独立作用 <a class="cite" href="#ref-9">[S8-4]</a>，是纯粹的横向混合；但它的参数 \(\Delta\)、\(B\)、\(C\) 由各单元的向量经投影算出 <a class="cite" href="#ref-9">[S8-4]</a>，这一步是纵向混合。纵向混合替横向混合决定怎么混，这一点和注意力同构（第 9 章），和权重固定的 MLP-Mixer 不同。</p>
+</aside>
+
+<h2>8.5　图网络：混合对象由图给定</h2>
+
+<p>前面的单元都排成一条线（文本）或一张网格（图像），“邻居”的含义是现成的。如果单元之间的关系本身就是数据的一部分呢？比如一个分子由原子组成，哪些原子相连由化学键决定；一个社交网络由用户组成，谁和谁是朋友由关注关系决定。</p>
+
+<p>图神经网络处理的就是这种数据。2017 年的一篇论文提出了“消息传递神经网络”（MPNN）框架，并说明文献中至少八个模型都可以用它描述 <a class="cite" href="#ref-3">[S8-5]</a>。它的前向计算分两个阶段：消息传递阶段和读出阶段。在消息传递阶段，每个节点从图上的邻居那里收集“消息”并求和，再用一个更新函数更新自己的状态；读出阶段用一个读出函数，从所有节点的状态算出整张图的特征向量 <a class="cite" href="#ref-3">[S8-5]</a>。</p>
+
+<p>这个框架和本书的框架几乎逐项对应。消息函数沿着图的边在节点之间传递信息，是横向混合；更新函数在每个节点内部加工，是纵向混合；读出函数就是<span class="t-out">读出</span>。再用三个维度定位。和谁混合，由输入的图结构给定，这是“按位置挑”的推广，“位置”换成了图上的邻接关系。权重从哪来，取决于消息函数，可以是固定的，也可以依赖节点和边的特征。这样看，文本上的滑动窗口是一张“链状图”上的消息传递，稠密注意力是一张“完全图”上的消息传递。</p>
+
+<h2>8.6　横向混合的三维分类</h2>
+
+<p>把三个维度画在一起：</p>
+
+<figure>
+  <img src="../figures/ch08-taxonomy.svg" alt="三行示意图，分别说明权重从哪来、和谁混合、历史怎么保存三个维度的各种取值">
+  <figcaption>图 8-3　横向混合的三个维度。每个小图里，单元水平排开，浅橙色的是正在更新的单元，橙色弧线表示有信息流入它，粗细表示权重大小，浅灰色的框表示不参与混合的单元。第一行：权重固定（各弧线粗细一样，且对所有句子相同），或由内容算出（粗细随内容变化）。第二行：和全部单元、只和附近单元、或只和按内容挑出的单元混合。第三行：完整保留所有历史单元，或把历史逐步折进一个固定大小的状态（下方的圆圈链）。</figcaption>
+</figure>
+
+<p>再把常见的横向混合放进这张分类表：</p>
+
+<table>
+  <thead><tr><th>横向混合</th><th>权重从哪来</th><th>和谁混合</th><th>历史怎么保存</th></tr></thead>
+  <tbody>
+    <tr><td>卷积</td><td>固定</td><td>按位置挑（局部）</td><td>只需窗口内的单元</td></tr>
+    <tr><td>平均池化（MetaFormer）</td><td>固定（等权，无参数）</td><td>按位置挑（局部）</td><td>只需窗口内的单元</td></tr>
+    <tr><td>MLP-Mixer 的 token-mixing</td><td>固定</td><td>稠密</td><td>（不用于逐个生成）</td></tr>
+    <tr><td>标准注意力</td><td>由内容算出</td><td>稠密</td><td>完整保留（KV 缓存）</td></tr>
+    <tr><td>滑动窗口注意力</td><td>由内容算出</td><td>按位置挑（局部）</td><td>只需保留窗口内的 KV</td></tr>
+    <tr><td>DSA</td><td>由内容算出</td><td>按内容挑（top-k）</td><td>完整保留，每次只取出选中的部分</td></tr>
+    <tr><td>RNN</td><td>简单 RNN：固定；LSTM 等门控 RNN：门由内容算出</td><td>全部历史，经状态间接混合</td><td>压缩成状态</td></tr>
+    <tr><td>线性注意力</td><td>由内容算出</td><td>全部历史，经状态间接混合</td><td>压缩成状态</td></tr>
+    <tr><td>Mamba</td><td>由内容算出（选择机制）</td><td>全部历史，经状态间接混合</td><td>压缩成状态</td></tr>
+    <tr><td>图网络（MPNN）</td><td>取决于消息函数</td><td>按图结构挑</td><td>（通常不用于逐个生成）</td></tr>
+  </tbody>
+</table>
+
+<p>表里有几处，我们停下来看看。</p>
+
+<p><strong>三个维度不是完全独立的。</strong>选了“压缩成状态”，在维度二上就不能再“挑”：历史已经折叠进状态，单个历史单元不复存在，无从挑选。反过来，要按内容挑，就不能无损地丢弃历史，DSA 正是如此：它完整保留历史，每次只取出选中的部分。这个约束是真实存在的，并非分类方法的缺陷：“挑”需要候选，候选需要存档。</p>
+
+<p><strong>RNN 的一格要分开看。</strong>简单 RNN 的递推矩阵对每个时刻都一样，从维度一看属于固定权重；但它的状态经过非线性更新，信息流入状态的多少并不完全固定。表中把它归为固定，只是一个粗略的定位。LSTM 这类带门的循环网络又不同：门的开合随当前内容变化，维度一已经是“由内容算出”，只是门调节的是那一个压缩状态的写入和保留，并不给每个历史单元单独打分（第 16 章会再谈）。分类是为了帮人提出正确的问题，用不着给每个模型贴上唯一的标签。</p>
+
+<p><strong>演进的方向不是单调的。</strong>从卷积到注意力，维度一从固定走向内容，维度二从局部走向稠密，这是在放开先验。线性注意力、Mamba、DSA 却在维度二、三上又收紧了：不再和全部单元直接混合，或者不再完整保留历史。不同的是，收紧的方式越来越多地交给内容决定，Mamba 由内容决定记什么，DSA 由内容决定挑谁。第 11 章会解释这背后的逻辑，第 20 章会用这张表分析长上下文的各种方案。</p>
+
+<p><strong>遇到新架构，问三个问题。</strong>它的横向混合权重是不是输入的函数？每个单元和哪些单元混合，由什么决定？生成时历史以什么形式保存，大小是否随长度增长？三个回答，就是它在这张表里的坐标。不过要预先提醒一句，这三个维度的性质并不完全相同。第 24 章会指出，维度三更像是“怎样计算”的性质，而不只是“算什么”的性质。</p>
+
+<h2>8.7　放进框架</h2>
+
+<p>以消息传递神经网络为例，它恰好四列齐全：</p>
+
+<table class="framework">
+  <thead>
+    <tr><th class="c-in">读入</th><th class="c-h">横向混合</th><th class="c-v">纵向混合</th><th class="c-out">读出</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>每个节点（如原子）一个特征向量；节点之间的连接关系作为图结构一并读入</td>
+      <td>消息函数：每个节点从图上的邻居收集消息并求和；和谁混合由图结构给定</td>
+      <td>更新函数：每个节点用收到的消息和自身状态更新自己</td>
+      <td>读出函数：从全部节点的状态算出整张图的特征，再做预测 <a class="cite" href="#ref-3">[S8-5]</a></td>
+    </tr>
+  </tbody>
+</table>
+
+<p>横向混合这一栏，是本书框架里变化最多的一栏，三个维度把它的种种做法收进了一张小表。表里最重要的一种是注意力。下一章把它拆开，看它为什么同时用到了两种混合。</p>
+
+<!-- 参考文献：由 tools/build_refs.py 生成，请勿手改 -->
+<section class="references">
+<h2>参考文献</h2>
+<p class="ref-note">本章引用的文献，按发表年份排列。条目末尾是正文里的引用编号。</p>
+<ol>
+  <li id="ref-1"><span class="ref-year">2017</span> Ashish Vaswani, Noam Shazeer, Niki Parmar 等. <cite>Attention Is All You Need</cite>. NIPS 2017. <a href="https://arxiv.org/abs/1706.03762">arXiv:1706.03762</a>. <span class="ref-ids">S7-1</span></li>
+  <li id="ref-2"><span class="ref-year">2017</span> Manzil Zaheer, Satwik Kottur, Siamak Ravanbakhsh 等. <cite>Deep Sets</cite>. NIPS 2017. <a href="https://arxiv.org/abs/1703.06114">arXiv:1703.06114</a>. <span class="ref-ids">S6-4</span></li>
+  <li id="ref-3"><span class="ref-year">2017</span> Justin Gilmer 等. <cite>Neural Message Passing for Quantum Chemistry</cite>. ICML 2017 (PMLR 70). <a href="https://arxiv.org/abs/1704.01212">arXiv:1704.01212</a>. <span class="ref-ids">S8-5</span></li>
+  <li id="ref-4"><span class="ref-year">2020</span> Iz Beltagy, Matthew E. Peters, Arman Cohan. <cite>Longformer: The Long-Document Transformer</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2004.05150">arXiv:2004.05150</a>. <span class="ref-ids">S8-1</span></li>
+  <li id="ref-5"><span class="ref-year">2020</span> Angelos Katharopoulos, Apoorv Vyas, Nikolaos Pappas 等. <cite>Transformers are RNNs: Fast Autoregressive Transformers with Linear Attention</cite>. ICML 2020 (PMLR 119). <a href="https://arxiv.org/abs/2006.16236">arXiv:2006.16236</a>. <span class="ref-ids">S8-3</span></li>
+  <li id="ref-6"><span class="ref-year">2021</span> Gedas Bertasius, Heng Wang, Lorenzo Torresani. <cite>Is Space-Time Attention All You Need for Video Understanding?</cite>. ICML 2021. <a href="https://arxiv.org/abs/2102.05095">arXiv:2102.05095</a>. <span class="ref-ids">S8-7</span></li>
+  <li id="ref-7"><span class="ref-year">2021</span> Ilya Tolstikhin, Neil Houlsby, Alexander Kolesnikov 等. <cite>MLP-Mixer: An all-MLP Architecture for Vision</cite>. NeurIPS 2021. <a href="https://arxiv.org/abs/2105.01601">arXiv:2105.01601</a>. <span class="ref-ids">S6-1</span></li>
+  <li id="ref-8"><span class="ref-year">2022</span> Weihao Yu 等. <cite>MetaFormer Is Actually What You Need for Vision</cite>. CVPR 2022. <a href="https://arxiv.org/abs/2111.11418">arXiv:2111.11418</a>. <span class="ref-ids">S6-2</span></li>
+  <li id="ref-9"><span class="ref-year">2024</span> Albert Gu, Tri Dao. <cite>Mamba: Linear-Time Sequence Modeling with Selective State Spaces</cite>. COLM 2024. <a href="https://arxiv.org/abs/2312.00752">arXiv:2312.00752</a>. <span class="ref-ids">S8-4</span></li>
+  <li id="ref-10"><span class="ref-year">2024</span> Tri Dao, Albert Gu. <cite>Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality</cite>. ICML 2024 (PMLR 235). <a href="https://arxiv.org/abs/2405.21060">arXiv:2405.21060</a>. <span class="ref-ids">S8-6</span></li>
+  <li id="ref-11"><span class="ref-year">2025</span> DeepSeek-AI. <cite>DeepSeek-V3.2: Pushing the Frontier of Open Large Language Models</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2512.02556">arXiv:2512.02556</a>. <span class="ref-ids">S8-2</span></li>
+</ol>
+</section>
+<!-- /参考文献 -->
+
+<nav class="chapter-nav">
+  <a class="nav-prev" href="ch07.html">上一章：第 7 章 纵向混合：单元内部的加工</a>
+  <a class="nav-toc" href="../index.html">目录</a>
+  <a class="nav-next" href="ch09.html">下一章：第 9 章 解剖 attention</a>
+</nav>
+
+</main>
+</body>
+</html>

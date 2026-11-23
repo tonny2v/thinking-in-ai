@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 22 章 推理时的混合 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script defer src="../math.js"></script>
+</head>
+<body>
+<main>
+
+<p class="part-label">第六部分　用框架看前沿</p>
+<h1>第 22 章　推理时的混合</h1>
+
+<p class="lead">前两章讲的是怎样少做混合：只和一部分单元混合，只用一部分参数。这一章反过来，遇到难题时让模型多做混合。办法是让它先“想一想”，写出一串中间步骤，再给答案。这串中间步骤叫思维链，为它多花的计算叫推理时计算（test-time compute）。放进框架看，混合的次数原本由层数固定，现在延伸到了可变的推理步数。可这算混合的第三个方向，还是第 10 章“混合的重复”的另一种形式？两种看法各有理由，本章把它们都摆出来。</p>
+
+<h2>22.1　一个例子：17 × 24</h2>
+
+<p>问一个人“17 乘以 24 等于多少”，要他一秒内脱口而出，多数人会答错。给他纸笔，他会写：</p>
+
+<blockquote class="example">17 × 20 = 340<br>17 × 4 = 68<br>340 + 68 = 408</blockquote>
+
+<p>三行，每一行都很简单，后一行用到前一行的结果。</p>
+
+<p>语言模型面对同一个问题，也有这两种答法。一种是<strong>直接回答</strong>：读完问题，经过一次从第 1 层到第 \(L\) 层的计算，就得在读出阶段给出“408”的第一个 token。另一种是<strong>先写步骤</strong>：先读出“17”“×”“20”“=”“340”……每读出一个 token，它就被追加到输入序列的末尾，作为一个新单元重新读入，后面的 token 可以通过横向混合看到它。</p>
+
+<p>Wei 等人把后一种做法叫作<strong>思维链</strong>（chain of thought）提示：在提示里给几个带中间推理步骤的示例，模型就会照着先写步骤、再给答案。他们发现，这种能力在规模足够大的模型上自然出现，并且显著提升了算术、常识和符号推理任务的表现 <a class="cite" href="#ref-3">[S22-1]</a>（摘要）。他们列出的第一条理由是：思维链让模型把多步问题分解成中间步骤，需要更多推理步骤的问题就能分到更多计算 <a class="cite" href="#ref-3">[S22-1]</a>（§2）。</p>
+
+<h2>22.2　展开来看：一条更长的路</h2>
+
+<p>“分到更多计算”具体指什么？把模型的计算按位置和层展开，画成一张网格，就看清楚了。</p>
+
+<figure>
+  <img src="../figures/ch22-unrolled.svg" alt="横轴是序列中的位置，纵轴是层；直接回答时信息只能从底层走到顶层一次，写思维链时每个新 token 从顶层读出后又回到底层读入，形成一条之字形的长路径">
+  <figcaption>图 22-1　把计算按位置（水平）和层（竖直）展开。注意，本图的竖直方向表示层的先后，不表示一个单元的各维度。每个格子里都同时做横向混合和纵向混合（图中省略）。左：直接回答。从问题到答案，最长的一条计算路径只经过 \(L\) 层。右：写思维链。每个新 token 在顶层被读出（绿色），又作为新单元回到底层读入（蓝色），后面的计算可以在它的基础上继续。灰色的回流箭头连起一条之字形路径，长度约为 \(L \times \text{步数}\)。</figcaption>
+</figure>
+
+<p>对比左右两边，能看出两处变化。</p>
+
+<p><strong>第一，单元变多了。</strong>每个中间 token 都是一个新单元，后面的单元可以和它做横向混合。原来只有问题本身可以交流，现在多了一份“草稿”。</p>
+
+<p><strong>第二，串行的路径变长了。</strong>直接回答时，信息从问题流到答案，最多只能经过 \(L\) 层混合，这个上限由网络的深度定死。写了思维链，第一步的结论在顶层被读出，作为新 token 回到底层；第二步的计算又从底层走到顶层……前一步的全部计算结果，都成了后一步的起点。串行的深度随步数增长，不再被 \(L\) 锁死。</p>
+
+<p>Merrill 和 Sabharwal 把第二处变化做成了严格的理论。他们指出，已有理论表明，一些看似简单的推理问题（比如模拟有限状态机、判断图中两点是否连通），读完输入就立刻回答的标准 Transformer 解决不了；直觉上的原因是 Transformer 缺少循环连接，而这类串行推理需要循环 <a class="cite" href="#ref-5">[S22-4]</a>（摘要、§1）。思维链让模型可以把每个中间 token 当成一种循环状态 <a class="cite" href="#ref-5">[S22-4]</a>（§1）。他们证明，生成中间步骤确实从根本上扩展了 Transformer 的计算能力，扩展多少取决于步数：对数级的步数只带来很小的提升；线性步数可以识别所有正则语言；多项式步数（在一定的归一化假设下）恰好能解决所有多项式时间可解的问题 <a class="cite" href="#ref-5">[S22-4]</a>（摘要）。</p>
+
+<p>所以“想得更久”可以按字面理解。在这个意义上，步数和层数是同一种资源，都是串行混合的次数。区别在于，层数在训练时就定死了，步数可以在推理时按需增加。</p>
+
+<h2>22.3　花更多推理计算的三种方式</h2>
+
+<p>推理时多花计算，并不只有写思维链这一种办法。按计算怎样展开，可以分成三类。</p>
+
+<figure>
+  <img src="../figures/ch22-three-ways.svg" alt="三栏对照：串行加长是一条长链；并行采样是多条独立的链，最后由验证器挑选；潜空间循环是同一组层反复作用，不经过 token">
+  <figcaption>图 22-2　推理时多花计算的三种方式。左：串行加长，一条越写越长的链，后一步建立在前一步之上。中：并行采样，独立生成多个答案，再由一个验证器打分，挑出最好的；各条链之间不交流。右：潜空间循环，中间结果不读出成 token，隐藏状态直接送回去，让同一组层反复作用。前两种的中间结果都经过读出（绿色）和读入（蓝色）；第三种全程停留在处理阶段（橙色）。</figcaption>
+</figure>
+
+<h3>串行加长</h3>
+
+<p>思维链是最典型的串行加长。DeepSeek-R1-Zero 展示了，这种方式可以被强化学习进一步放大。它是 DeepSeek-R1 论文中直接在预训练好的基础模型上做强化学习的版本。训练时只用基于规则的奖励（答案对不对、格式对不对），不提供人工写的推理过程，模型自己学会了用更长的思考去解推理题：平均回答长度在训练过程中稳步增长，达到数百乃至数千个 token <a class="cite" href="#ref-6">[S22-3]</a>（§2.2、§2.3、图 1(b)）。随着思考变长，模型逐渐出现反思、检验、换一种方法再试等行为。作者还记录了一个“顿悟时刻”：训练中途，模型在推理中突然更多地用“等一下”（wait）来回头检查 <a class="cite" href="#ref-6">[S22-3]</a>（§2.3、表 2）。</p>
+
+<p>用框架的话说，强化学习在这里学到的，有一部分就是<strong>为每道题分配多少次混合</strong>。第 21 章的条件计算问的也是这个：这份计算，对这个输入，值不值得做。不同的是，条件计算决定做不做某一部分，这里决定要不要再多走几步。</p>
+
+<p>强化学习除了分配步数，还学到了什么，目前有争议。Yue 等人换了一把尺子：同一道题采样很多次，只要有一次做对就算会做（pass@k）。采样次数少时，强化学习后的模型领先；采样次数很多时，强化学习之前的基础模型反而解出更多题，而且强化学习后的模型写出的推理路径，本来就在基础模型的采样分布之内 <a class="cite" href="#ref-8">[S22-12]</a>（摘要）。照这个结果，强化学习主要是把采样集中到基础模型已经走得通的路上。NVIDIA 的 ProRL 则报告，在一个 1.5B 的模型上把强化学习训练拉长到两千步以上，在一些基础模型怎么采样都做不对的任务上，通过率达到 100%；可在基础模型本来就擅长的任务上，能解出的范围变化很小，甚至收窄 <a class="cite" href="#ref-9">[S22-13]</a>（§1、§4.1）。所以，强化学习能不能教会模型基础模型原本没有的推理，现在还不能下结论。第 27 章会详谈这场争论。</p>
+
+<h3>并行采样与验证</h3>
+
+<p>另一种办法是让模型独立地多答几次，再挑一个最好的。Snell 等人把推理时计算统一看成“提议者”和“验证者”两部分。可以改进模型生成答案的分布，比如让它参考自己之前的尝试，依次修改答案；也可以训练一个验证器给中间步骤打分，再据此搜索 <a class="cite" href="#ref-12">[S22-2]</a>（摘要、§2、§6）。他们的主要发现有三条 <a class="cite" href="#ref-12">[S22-2]</a>（摘要、§1、§7）：</p>
+
+<ul>
+  <li>哪种方法最有效，严重依赖题目难度。按难度为每道题自适应地分配推理计算，比简单地“生成 N 个挑最好的”节省 4 倍以上的计算。</li>
+  <li>在总计算量相同的比较中，对于小模型本身有一定成功率的题目，推理时计算可以胜过一个大 14 倍的模型。</li>
+  <li>但两者不能一比一互换：对于超出模型能力的最难题目，增加推理计算收效甚微，增加预训练计算更有效。</li>
+</ul>
+
+<p>第三条尤其要记住。推理时多做混合，前提是模型的参数里已经有做对这道题所需的东西。混合的次数可以弥补“想得不够久”，弥补不了“根本不会”。</p>
+
+<h3>潜空间循环</h3>
+
+<p>第三种办法干脆不让中间结果变成 token。Coconut 把语言模型最后一层的隐藏状态当作“连续的思维”，不解码成词，直接作为下一步的输入向量送回模型 <a class="cite" href="#ref-14">[S22-7]</a>（摘要）。作者报告，这种连续思维可以同时编码多个可能的下一步。在需要大量搜索的逻辑推理任务上，模型因此表现得像广度优先搜索，不像思维链那样过早押定一条路径 <a class="cite" href="#ref-14">[S22-7]</a>（摘要）。</p>
+
+<p>Geiping 等人走得更远。他们训练了一个模型，中间有一个可以反复作用的循环块，推理时把它循环任意多次，相当于把网络展开到任意深度 <a class="cite" href="#ref-13">[S22-8]</a>（摘要）。这个模型恰好分成三段：前段把输入嵌入到隐空间，中段是反复作用的核心块，后段把结果从隐空间读出并给出预测 <a class="cite" href="#ref-13">[S22-8]</a>（§3.1）。这几乎就是读入、处理、读出的字面实现。作者强调，与思维链相比，这种方式不需要专门的训练数据，可以用小的上下文窗口，还可能捕捉难以用语言表达的推理 <a class="cite" href="#ref-13">[S22-8]</a>（摘要）。</p>
+
+<h2>22.4　它在框架里落在哪里：两种看法</h2>
+
+<p>现在回到本章开头的问题。“把混合从层数延伸到推理步数”，这句话本身没有争议；有争议的是，这种延伸在框架里该怎样定位。目前有两种看法。本书暂不下结论，把双方的理由都列出来。</p>
+
+<figure>
+  <img src="../figures/ch22-two-views.svg" alt="左右两种看法：左边把推理步数画成与横向、纵向并列的第三根轴；右边把思维链展开成一叠共享参数的层，看作层叠的延续">
+  <figcaption>图 22-3　两种定位。左：第三个方向。横向混合在单元之间，纵向混合在单元内部，推理步数是第三根轴：每一步都要经过读出和读入，在“已经说出的话”和“接下来要算的东西”之间交换信息。右：重复的另一种形式。把每一步展开，就是同一组层的又一次应用，与第 10 章的层叠只差一个“参数共享”；读出和读入只是这条长链中间的一个接口。</figcaption>
+</figure>
+
+<h3>看法一：这是混合的第三个方向</h3>
+
+<p><strong>理由一：它跨过了读出和读入。</strong>横向混合和纵向混合都发生在处理阶段内部。思维链的每一步却要先<span class="t-out">读出</span>成一个离散的 token，再<span class="t-in">读入</span>回来。这条回路要穿过一个离散的“瓶颈”：几千维的隐藏状态，被压成词表里的一个编号。任何一种横向或纵向混合都不会这样做。</p>
+
+<p><strong>理由二：写下来的内容本身有用。</strong>Wei 等人做过一个关键的对照实验。如果思维链的作用只是“多给一些计算”，那么让模型先输出一串与正确解答等长的点号（……）再回答，也应该有效。结果这种做法和直接回答差不多。作者据此认为，单纯的可变计算量并不是思维链奏效的原因，用自然语言表达中间步骤本身有用 <a class="cite" href="#ref-3">[S22-1]</a>（§3.3）。由此看来，经过读出、读入这一圈，有些东西被改变了：被说出来的那个 token，并非一次混合顺带留下的副产品。</p>
+
+<p><strong>理由三：它改变了能力的类别，而不只是程度。</strong>Pfau、Merrill 和 Bowman 证明，如果中间 token 是无意义的填充符（如“......”），那么即使填充符的数量是多项式级的，Transformer 的表达能力仍停留在一个叫作 \(\mathrm{TC}^0\) 的复杂度类之内，解决不了图连通这类问题；有意义的思维链步骤则可以把能力推到 \(\mathrm{TC}^0\) 之外 <a class="cite" href="#ref-4">[S22-5]</a>（§1）。填充符增加的是单元的数量，也就是横向混合的“宽度”；真正的思维链还多了一条“读出—读入”的回路。两者的能力有本质差别，可见这条回路不能简单还原为“更多的横向混合”。</p>
+
+<p><strong>理由四：并行采样里有处理阶段之外的“混合”。</strong>Snell 等人的并行采样和验证器搜索，是在多个完整答案之间比较、挑选 <a class="cite" href="#ref-12">[S22-2]</a>（§2、图 5）。这种“混合”发生在一次次完整的读入—处理—读出之间，不属于任何一层的横向或纵向混合。</p>
+
+<p><strong>理由五：多循环几次，不等于多了几层，模型也未必会用。</strong>下面看法二会引用 Saunshi 等人的循环模型实验。在同一篇论文的语言模型实验里，循环模型的困惑度和闭卷问答（主要考记忆）都比计算量相同、参数不共享的模型差，占优的只是需要推理的那几类任务 <a class="cite" href="#ref-11">[S22-9]</a>（§3、表 3）。可见把一组层反复用，和真的多出几层，并不完全是同一种资源。第 10 章讲过 Csordás 等人对深度的检验：在他们分析的大模型里，后半部分的层很少为后面的计算提供中间结果；题目需要的步骤更多时，计算也没有推到更深的层 <a class="cite" href="#ref-7">[S22-11]</a>（摘要、§5）。他们据此比较了两条路。思维链把组合中间结果的工作交给输入、输出空间，每一步的离散化还能给中间结果去噪，代价是状态只能是离散的符号；潜空间思考靠残差流里的循环，如果深度用不上的原因在预训练目标，这类方法就有根本缺陷，如果原因在架构，它们反而可能是解法 <a class="cite" href="#ref-7">[S22-11]</a>（§5）。照前一种可能，经过读出、读入的那一圈，确实给了隐空间循环给不了的东西。</p>
+
+<h3>看法二：这是混合重复的另一种形式</h3>
+
+<p><strong>理由一：展开以后，它就是更多的层。</strong>思维链的每一步，用的是同一组参数、同样的横向和纵向混合。把步骤展开，就是一叠共享参数的层。这种“同一组层反复作用”的结构早有先例。Universal Transformer 在每个循环步里，先用自注意力在所有位置之间交换信息，再对每个位置独立地施加一个共享的变换；这个循环可以反复任意多次，深度因此是可变的 <a class="cite" href="#ref-1">[S22-6]</a>（§1、§2.1）。这几乎就是本书“横向混合与纵向混合交替、反复”的描述，只是把层的参数共享了。</p>
+
+<p>Saunshi 等人用对照实验把这句话做实了一部分。一个 \(k\) 层的块循环 \(L\) 次，在加法、多跳归纳和数学题这些合成推理任务上，几乎追平了 \(kL\) 层、参数不共享的模型，明显好于只有 \(k\) 层的模型 <a class="cite" href="#ref-11">[S22-9]</a>（摘要）。他们还证明了一个构造性的定理：普通 Transformer 写 \(m\) 步思维链得到的结果，一个只多常数层（嵌入维度和注意力头也略多）的循环模型，在输入后面接 \(m\) 个占位单元、循环 \(m\) 次，就能原样得到；把隐藏状态读出成词、再读入回来的那一步，可以由网络里的 MLP 模拟 <a class="cite" href="#ref-11">[S22-9]</a>（§5.4，定理 5.4）。这说明循环模型表达得了思维链，并不说明训练一定能学到。</p>
+
+<p><strong>理由二：去掉 token，回路照样起作用。</strong>如果读出成离散 token 是本质的，那么跳过这一步应该会失去什么。Coconut 和循环深度模型的结果恰恰相反。把隐藏状态直接送回去，或者让一组层在隐空间里反复循环，同样能用推理时计算换来更好的推理表现，在某些搜索类任务上甚至更好 <a class="cite" href="#ref-14">[S22-7]</a>（摘要）<a class="cite" href="#ref-13">[S22-8]</a>（摘要）。由此看来，起作用的是“又多了几轮混合”，离散的 token 只是一个可以替换的接口。</p>
+
+<p>Zhu 等人从理论上说明了不读出为什么可能更省步数。判断有向图上两点是否连通，他们构造的两层 Transformer 用 \(D\) 步连续思维就能解决，\(D\) 是图的直径。每个连续思维向量同时编码多条搜索前沿，像并行的广度优先搜索；离散的思维链每一步只能从中选定一条路径 <a class="cite" href="#ref-10">[S22-10]</a>（摘要）。不过他们对比的是离散思维链目前已知最好的结果，要 \(O(n^2)\) 步（\(n\) 是顶点数），这并没有证明离散思维链必须走这么多步 <a class="cite" href="#ref-10">[S22-10]</a>（摘要）。</p>
+
+<p><strong>理由三：无意义的 token 也能帮忙。</strong>看法一的理由二依据的是提示实验。Pfau 等人发现，经过专门训练（而且需要特定的、密集的监督）之后，Transformer 能利用无意义的填充符解决两道不用中间 token 就解决不了的算法题。他们的结论是，额外的 token 可以提供与 token 内容无关的计算收益 <a class="cite" href="#ref-4">[S22-5]</a>（摘要）。这样看，“多给计算”本身就有用，只是模型未必能自己学会利用它。</p>
+
+<p><strong>理由四：中间 token 本来就是一种状态。</strong>Merrill 和 Sabharwal 自己的说法是，模型可以把每个中间 token 当作一种循环状态 <a class="cite" href="#ref-5">[S22-4]</a>（§1）。从第 20 章的角度看，思维链就是把中间状态以 token 的形式存进 KV 缓存，供后面的横向混合读取。它是“历史怎么保存”这个维度上的一种方式，并不构成一个新的方向。</p>
+
+<h3>分歧的实质</h3>
+
+<p>把两边摆在一起看，它们在事实上并不冲突。分歧在于<strong>怎样看待“读出—读入”这条回路</strong>。</p>
+
+<p>如果把读出和读入看成处理阶段的边界，思维链就跨过了边界，是一种新的东西，看法一成立。如果把读出和读入看成可以插在任意两层之间的一个接口（Coconut 把它换成恒等映射，循环深度模型干脆把它去掉），思维链就只是层叠的延续，看法二成立。</p>
+
+<p>两种看法给出的预测也不同，可以用实验来区分：</p>
+
+<ul>
+  <li>如果看法二对，那么只要训练得当，潜空间循环应该能在所有推理任务上追平或超过显式的思维链，离散 token 不提供任何不可替代的东西。</li>
+  <li>如果看法一对，那么总会有一类任务，“说出来再读回去”比“在隐空间里多算几轮”更有效，比如需要把中间结果精确地保存很多步、不能让它在连续表示中逐渐模糊的任务。</li>
+</ul>
+
+<p>目前两边都有证据。Wei 等人的点号实验、Pfau 等人的复杂度结果、Csordás 等人对深度的检验，以及循环模型在记忆类任务上的落后，站在看法一一边；Universal Transformer、Coconut、循环深度模型、循环模型在推理任务上的结果和模拟思维链的定理，以及连续思维的叠加构造，站在看法二一边。Saunshi 等人的同一篇论文，两边各占一半。这个问题和第 24 章要讨论的框架边界直接相关：读入、处理、读出原本是一条单向的流水线，思维链把它首尾接成了一个环。</p>
+
+<aside class="deep">
+  <span class="deep-label">深入一层</span>
+  <h3>“沿时间循环”和“沿深度循环”</h3>
+  <p>第 20 章讲线性注意力时引用过 Katharopoulos 等人的结论：带因果掩码的 Transformer 层可以写成循环神经网络。他们特意注明，这里的循环是<em>沿时间</em>的，与 Universal Transformer 那种<em>沿深度</em>的循环不同 <a class="cite" href="#ref-2">[S20-3]</a>（§3.4）。这个区分正好能帮我们看清思维链的位置。</p>
+  <p>普通的自回归生成，每生成一个 token 都要重新走一遍所有层；在网格图上，计算沿时间（水平）和深度（竖直）两个方向铺开。沿时间的那条循环，是前面的 token 通过 KV 缓存或压缩状态影响后面的 token，在第 20 章里属于横向混合的“历史怎么保存”。沿深度的循环是同一组层反复作用，属于第 10 章的层叠。</p>
+  <p>思维链的特殊之处在于把两种循环连成了一条：一个 token 在深度方向走完 \(L\) 层后被读出，再沿时间方向成为下一个位置的输入，又在深度方向走 \(L\) 层。图 22-1 里的之字形就是这条复合路径。看法一强调连接点（读出—读入）的特殊性，看法二强调连起来的两段都是已有的混合。</p>
+  <p>本书框架目前对这个连接点没有专门的术语，这留下一个开放的问题：站在看法一，“读出后再读入”的回路值得单独命名；站在看法二，则应把第 10 章的“层叠”推广为“沿任意路径的混合重复”。哪一种更有解释力，读者可以带着这个问题去读第 24 章会讲的“读出回到读入”这一边界。</p>
+</aside>
+
+<h2>22.5　放进框架</h2>
+
+<table class="framework">
+  <thead>
+    <tr><th class="c-in">读入</th><th class="c-h">横向混合</th><th class="c-v">纵向混合</th><th class="c-out">读出</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>只读入问题</td>
+      <td>在问题的单元之间</td>
+      <td>每层的投影与 FFN</td>
+      <td><strong>直接回答</strong>：串行深度固定为 \(L\) 层</td>
+    </tr>
+    <tr>
+      <td>问题 + 已生成的中间 token（每个读出的 token 都重新读入）</td>
+      <td>新增单元可与问题和此前的草稿混合</td>
+      <td>同上，每一步都重复</td>
+      <td><strong>思维链</strong>：每步读出一个 token，最后读出答案；串行深度约为 \(L \times \text{步数}\)；步数可由强化学习学会按题分配</td>
+    </tr>
+    <tr>
+      <td>问题（每条链各读一次）</td>
+      <td>只在各自的链内；链与链之间不交流</td>
+      <td>同上</td>
+      <td><strong>并行采样 + 验证</strong>：读出多个完整答案，由验证器在处理阶段之外挑选</td>
+    </tr>
+    <tr>
+      <td>问题；中间结果不经过读入</td>
+      <td colspan="2"><strong>潜空间循环</strong>：隐藏状态直接送回，同一组层反复作用（Coconut、循环深度模型）</td>
+      <td>循环结束后才读出</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>前两章的变化都集中在某一列，这一章不同，变化落在列与列之间：读出列的内容又流回了读入列。第 13 章的自回归已经让读出流回读入，把流水线弯成了环。到了这里，这个环第一次被用来主动增加混合，框架的单向结构也被拉伸得更明显了。</p>
+
+<!-- 参考文献：由 tools/build_refs.py 生成，请勿手改 -->
+<section class="references">
+<h2>参考文献</h2>
+<p class="ref-note">本章引用的文献，按发表年份排列。条目末尾是正文里的引用编号。</p>
+<ol>
+  <li id="ref-1"><span class="ref-year">2019</span> Dehghani, Gouws, Vinyals 等. <cite>Universal Transformers</cite>. ICLR 2019. <a href="https://arxiv.org/abs/1807.03819">arXiv:1807.03819</a>. <span class="ref-ids">S22-6</span></li>
+  <li id="ref-2"><span class="ref-year">2020</span> Angelos Katharopoulos, Apoorv Vyas, Nikolaos Pappas 等. <cite>Transformers are RNNs: Fast Autoregressive Transformers with Linear Attention</cite>. ICML 2020 (PMLR 119). <a href="https://arxiv.org/abs/2006.16236">arXiv:2006.16236</a>. <span class="ref-ids">S20-3</span></li>
+  <li id="ref-3"><span class="ref-year">2022</span> Wei, Wang, Schuurmans 等. <cite>Chain-of-Thought Prompting Elicits Reasoning in Large Language Models</cite>. NeurIPS 2022. <a href="https://arxiv.org/abs/2201.11903">arXiv:2201.11903</a>. <span class="ref-ids">S22-1</span></li>
+  <li id="ref-4"><span class="ref-year">2024</span> Pfau, Merrill, Bowman. <cite>Let&#x27;s Think Dot by Dot: Hidden Computation in Transformer Language Models</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2404.15758">arXiv:2404.15758</a>. <span class="ref-ids">S22-5</span></li>
+  <li id="ref-5"><span class="ref-year">2024</span> Merrill, Sabharwal. <cite>The Expressive Power of Transformers with Chain of Thought</cite>. ICLR 2024. <a href="https://arxiv.org/abs/2310.07923">arXiv:2310.07923</a>. <span class="ref-ids">S22-4</span></li>
+  <li id="ref-6"><span class="ref-year">2025</span> DeepSeek-AI. <cite>DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning</cite>. arXiv 预印本（正式版刊于 Nature 645，2025，题名不同；本书引用 arXiv 版）. <a href="https://arxiv.org/abs/2501.12948">arXiv:2501.12948</a>. <span class="ref-ids">S22-3</span></li>
+  <li id="ref-7"><span class="ref-year">2025</span> Róbert Csordás, Christopher D. Manning, Christopher Potts. <cite>Do Language Models Use Their Depth Efficiently?</cite>. NeurIPS 2025. <a href="https://arxiv.org/abs/2505.13898">arXiv:2505.13898</a>. <span class="ref-ids">S22-11</span></li>
+  <li id="ref-8"><span class="ref-year">2025</span> Yang Yue, Zhiqi Chen, Rui Lu 等. <cite>Does Reinforcement Learning Really Incentivize Reasoning Capacity in LLMs Beyond the Base Model?</cite>. NeurIPS 2025（Oral）. <a href="https://arxiv.org/abs/2504.13837">arXiv:2504.13837</a>. <span class="ref-ids">S22-12</span></li>
+  <li id="ref-9"><span class="ref-year">2025</span> Mingjie Liu, Shizhe Diao, Ximing Lu 等. <cite>ProRL: Prolonged Reinforcement Learning Expands Reasoning Boundaries in Large Language Models</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2505.24864">arXiv:2505.24864</a>. <span class="ref-ids">S22-13</span></li>
+  <li id="ref-10"><span class="ref-year">2025</span> Hanlin Zhu, Shibo Hao, Zhiting Hu 等. <cite>Reasoning by Superposition: A Theoretical Perspective on Chain of Continuous Thought</cite>. NeurIPS 2025. <a href="https://arxiv.org/abs/2505.12514">arXiv:2505.12514</a>. <span class="ref-ids">S22-10</span></li>
+  <li id="ref-11"><span class="ref-year">2025</span> Nikunj Saunshi, Nishanth Dikkala, Zhiyuan Li 等. <cite>Reasoning with Latent Thoughts: On the Power of Looped Transformers</cite>. ICLR 2025. <a href="https://arxiv.org/abs/2502.17416">arXiv:2502.17416</a>. <span class="ref-ids">S22-9</span></li>
+  <li id="ref-12"><span class="ref-year">2025</span> Snell, Lee, Xu 等. <cite>Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters</cite>. ICLR 2025（会议版题名为 &#x27;Scaling LLM Test-Time Compute Optimally Can be More Effective than Scaling Parameters for Reasoning&#x27;）. <a href="https://arxiv.org/abs/2408.03314">arXiv:2408.03314</a>. <span class="ref-ids">S22-2</span></li>
+  <li id="ref-13"><span class="ref-year">2025</span> Geiping, McLeish, Jain 等. <cite>Scaling up Test-Time Compute with Latent Reasoning: A Recurrent Depth Approach</cite>. NeurIPS 2025. <a href="https://arxiv.org/abs/2502.05171">arXiv:2502.05171</a>. <span class="ref-ids">S22-8</span></li>
+  <li id="ref-14"><span class="ref-year">2025</span> Hao, Sukhbaatar, Su 等. <cite>Training Large Language Models to Reason in a Continuous Latent Space</cite>. COLM 2025. <a href="https://arxiv.org/abs/2412.06769">arXiv:2412.06769</a>. <span class="ref-ids">S22-7</span></li>
+</ol>
+</section>
+<!-- /参考文献 -->
+
+<nav class="chapter-nav">
+  <a class="nav-prev" href="ch21.html">上一章：第 21 章 条件计算</a>
+  <a class="nav-toc" href="../index.html">目录</a>
+  <a class="nav-next" href="ch23.html">下一章：第 23 章 统一读入与统一读出</a>
+</nav>
+
+</main>
+</body>
+</html>

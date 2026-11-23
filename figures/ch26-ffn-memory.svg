@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 600" width="780" height="600" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <defs>
+    <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
+    </marker>
+  </defs>
+  <rect width="780" height="600" fill="#ffffff"/>
+
+  <!-- 输入向量 -->
+  <text x="150" y="36" text-anchor="end" font-size="13" fill="#333">当前单元的向量</text>
+  <text x="150" y="56" text-anchor="end" font-size="12" fill="#666">（前缀“… every</text>
+  <text x="150" y="74" text-anchor="end" font-size="12" fill="#666">once in a”）</text>
+  <g fill="#E69F00" fill-opacity="0.08" stroke="#E69F00" stroke-width="1.5">
+    <rect x="170" y="24" width="56" height="28"/>
+    <rect x="170" y="52" width="56" height="28"/>
+    <rect x="170" y="80" width="56" height="28"/>
+    <rect x="170" y="108" width="56" height="28"/>
+  </g>
+
+  <line x1="198" y1="140" x2="198" y2="186" stroke="#E69F00" stroke-width="2.5" marker-end="url(#mix)"/>
+  <text x="214" y="162" font-size="13" fill="#B37A00">第一个矩阵：和每个“键”做内积，</text>
+  <text x="214" y="180" font-size="13" fill="#B37A00">再过非线性，得到记忆系数</text>
+
+  <!-- 记忆系数 -->
+  <text x="150" y="214" text-anchor="end" font-size="13" fill="#333">记忆系数</text>
+  <text x="150" y="234" text-anchor="end" font-size="12" fill="#666">（每个键一格，</text>
+  <text x="150" y="252" text-anchor="end" font-size="12" fill="#666">共数千格）</text>
+  <g stroke="#E69F00" stroke-width="1.5">
+    <rect x="170" y="196" width="56" height="34" fill="#ffffff"/>
+    <rect x="170" y="230" width="56" height="34" fill="#E69F00" fill-opacity="0.45"/>
+    <rect x="170" y="264" width="56" height="34" fill="#ffffff"/>
+    <rect x="170" y="298" width="56" height="34" fill="#E69F00" fill-opacity="0.12"/>
+    <rect x="170" y="332" width="56" height="34" fill="#ffffff"/>
+  </g>
+  <g font-size="14" text-anchor="middle" fill="#222">
+    <text x="198" y="218">0</text>
+    <text x="198" y="252" font-weight="bold">1.5</text>
+    <text x="198" y="286">0</text>
+    <text x="198" y="320">0.2</text>
+    <text x="198" y="354">…</text>
+  </g>
+  <g font-size="12" fill="#333">
+    <text x="240" y="211">键：结尾是“substitutes”</text>
+    <text x="240" y="245" font-weight="bold">键：描述一段时间、以“a”结尾</text>
+    <text x="240" y="279">键：军事语境、结尾是“base(s)”</text>
+    <text x="240" y="313">键：表达“是……的一部分”</text>
+    <text x="240" y="347">……</text>
+  </g>
+  <g font-size="12" fill="#333">
+    <text x="520" y="245" font-weight="bold">→ 值：把概率推向“while”</text>
+  </g>
+  <text x="520" y="211" font-size="12" fill="#999">没被触发，值不起作用</text>
+  <text x="520" y="279" font-size="12" fill="#999">没被触发，值不起作用</text>
+  <text x="520" y="313" font-size="12" fill="#999">轻微触发，贡献很小</text>
+
+  <line x1="198" y1="370" x2="198" y2="416" stroke="#E69F00" stroke-width="2.5" marker-end="url(#mix)"/>
+  <text x="214" y="392" font-size="13" fill="#B37A00">第二个矩阵：按记忆系数，</text>
+  <text x="214" y="410" font-size="13" fill="#B37A00">把对应的“值”向量加权求和</text>
+
+  <!-- 输出 -->
+  <text x="150" y="444" text-anchor="end" font-size="13" fill="#333">输出：加回</text>
+  <text x="150" y="464" text-anchor="end" font-size="13" fill="#333">这个单元的向量</text>
+  <g fill="#E69F00" fill-opacity="0.08" stroke="#E69F00" stroke-width="1.5">
+    <rect x="170" y="426" width="56" height="28"/>
+    <rect x="170" y="454" width="56" height="28"/>
+    <rect x="170" y="482" width="56" height="28"/>
+    <rect x="170" y="510" width="56" height="28"/>
+  </g>
+  <text x="240" y="474" font-size="13" fill="#333">≈ 1.5 × 值 2 + 0.2 × 值 4</text>
+  <text x="240" y="496" font-size="13" fill="#333">下一个词更可能是“while”</text>
+
+  <text x="390" y="580" text-anchor="middle" font-size="13" fill="#666">整个过程只发生在一个单元内部：没有和其他单元交换信息，是一次纵向混合</text>
+</svg>

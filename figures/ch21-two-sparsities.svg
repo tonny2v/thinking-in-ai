@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 400" width="820" height="400" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <defs>
+    <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
+    </marker>
+    <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
+    </marker>
+  </defs>
+  <rect width="820" height="400" fill="#ffffff"/>
+  <line x1="410" y1="20" x2="410" y2="380" stroke="#dddddd"/>
+  <text x="205" y="30" text-anchor="middle" font-size="16" font-weight="bold" fill="#333">横向混合的稀疏化</text>
+  <text x="205" y="52" text-anchor="middle" font-size="13" fill="#666">挑哪些单元来混合（如 DSA）</text>
+  <text x="615" y="30" text-anchor="middle" font-size="16" font-weight="bold" fill="#333">纵向混合的稀疏化</text>
+  <text x="615" y="52" text-anchor="middle" font-size="13" fill="#666">挑哪些专家来加工（MoE）</text>
+  <rect x="40" y="250" width="30" height="30" fill="#0072B2" fill-opacity="0.04" stroke="#0072B2" stroke-opacity="0.35"/>
+  <rect x="78" y="250" width="30" height="30" fill="#0072B2" fill-opacity="0.2" stroke="#0072B2" stroke-opacity="1"/>
+  <rect x="116" y="250" width="30" height="30" fill="#0072B2" fill-opacity="0.04" stroke="#0072B2" stroke-opacity="0.35"/>
+  <rect x="154" y="250" width="30" height="30" fill="#0072B2" fill-opacity="0.04" stroke="#0072B2" stroke-opacity="0.35"/>
+  <rect x="192" y="250" width="30" height="30" fill="#0072B2" fill-opacity="0.2" stroke="#0072B2" stroke-opacity="1"/>
+  <rect x="230" y="250" width="30" height="30" fill="#0072B2" fill-opacity="0.04" stroke="#0072B2" stroke-opacity="0.35"/>
+  <rect x="268" y="250" width="30" height="30" fill="#0072B2" fill-opacity="0.04" stroke="#0072B2" stroke-opacity="0.35"/>
+  <rect x="306" y="250" width="30" height="30" fill="#0072B2" fill-opacity="0.04" stroke="#0072B2" stroke-opacity="0.35"/>
+  <rect x="344" y="250" width="30" height="30" fill="#E69F00" fill-opacity="0.85" stroke="#B37A00"/>
+  <path d="M93,250 C93,180 359,180 359,247" fill="none" stroke="#E69F00" stroke-width="1.8" marker-end="url(#mix)"/>
+  <path d="M207,250 C207,180 359,180 359,247" fill="none" stroke="#E69F00" stroke-width="1.8" marker-end="url(#mix)"/>
+  <rect x="70" y="100" width="270" height="56" rx="8" fill="#f4f4f4" stroke="#888888"/>
+  <text x="205" y="124" text-anchor="middle" font-size="14" fill="#333">闪电索引器</text>
+  <text x="205" y="144" text-anchor="middle" font-size="12" fill="#666">给前面每个单元打分（廉价，横向）</text>
+  <text x="359" y="302" text-anchor="middle" font-size="12" fill="#B37A00">当前单元</text>
+  <text x="205" y="340" text-anchor="middle" font-size="13" fill="#333">箭头沿水平方向：单元之间</text>
+  <rect x="585" y="80" width="60" height="26" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2" stroke-width="1.5"/>
+  <rect x="585" y="110" width="60" height="26" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2" stroke-width="1.5"/>
+  <rect x="585" y="140" width="60" height="26" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2" stroke-width="1.5"/>
+  <rect x="585" y="170" width="60" height="26" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="575" y="144" text-anchor="end" font-size="12" fill="#666">一个单元</text>
+  <path d="M645,123 H676" fill="none" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
+  <rect x="680" y="90" width="120" height="56" rx="8" fill="#f4f4f4" stroke="#888888"/>
+  <text x="740" y="114" text-anchor="middle" font-size="14" fill="#333">路由器</text>
+  <text x="740" y="134" text-anchor="middle" font-size="12" fill="#666">廉价，纵向</text>
+  <path d="M615,200 V220" fill="none" stroke="#E69F00" stroke-width="2"/>
+  <path d="M470,220 H730" fill="none" stroke="#E69F00" stroke-width="1.5" stroke-opacity="0.5"/>
+  <rect x="444" y="250" width="52" height="60" rx="6" fill="#fafafa" stroke="#cccccc" stroke-width="1"/>
+  <text x="470" y="285" text-anchor="middle" font-size="12" fill="#888888">专家</text>
+  <path d="M535,220 V246" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <rect x="509" y="250" width="52" height="60" rx="6" fill="#E69F00" fill-opacity="0.3" stroke="#E69F00" stroke-width="2"/>
+  <text x="535" y="285" text-anchor="middle" font-size="12" fill="#222">专家</text>
+  <rect x="574" y="250" width="52" height="60" rx="6" fill="#fafafa" stroke="#cccccc" stroke-width="1"/>
+  <text x="600" y="285" text-anchor="middle" font-size="12" fill="#888888">专家</text>
+  <path d="M665,220 V246" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <rect x="639" y="250" width="52" height="60" rx="6" fill="#E69F00" fill-opacity="0.3" stroke="#E69F00" stroke-width="2"/>
+  <text x="665" y="285" text-anchor="middle" font-size="12" fill="#222">专家</text>
+  <rect x="704" y="250" width="52" height="60" rx="6" fill="#fafafa" stroke="#cccccc" stroke-width="1"/>
+  <text x="730" y="285" text-anchor="middle" font-size="12" fill="#888888">专家</text>
+  <text x="615" y="340" text-anchor="middle" font-size="13" fill="#333">箭头沿竖直方向：单元内部</text>
+</svg>

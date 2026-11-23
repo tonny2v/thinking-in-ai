@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 340" width="820" height="340" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <defs>
+    <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
+    </marker>
+    <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
+    </marker>
+  </defs>
+  <rect width="820" height="340" fill="#ffffff"/>
+
+  <!-- 左：逐单元读出 -->
+  <text x="200" y="28" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">逐单元读出：每个单元一个答案</text>
+  <g font-size="13" fill="#222" text-anchor="middle">
+    <!-- 读出标签 -->
+    <rect x="40" y="55" width="64" height="34" rx="6" fill="#009E73" fill-opacity="0.12" stroke="#009E73" stroke-width="1.5"/>
+    <rect x="120" y="55" width="64" height="34" rx="6" fill="#009E73" fill-opacity="0.12" stroke="#009E73" stroke-width="1.5"/>
+    <rect x="200" y="55" width="64" height="34" rx="6" fill="#009E73" fill-opacity="0.12" stroke="#009E73" stroke-width="1.5"/>
+    <rect x="280" y="55" width="64" height="34" rx="6" fill="#009E73" fill-opacity="0.12" stroke="#009E73" stroke-width="1.5"/>
+    <text x="72" y="77">人名</text><text x="152" y="77">时间</text><text x="232" y="77">其他</text><text x="312" y="77">地名</text>
+  </g>
+  <g stroke="#888888" stroke-width="2" fill="none">
+    <line x1="72" y1="128" x2="72" y2="94" marker-end="url(#flow)"/>
+    <line x1="152" y1="128" x2="152" y2="94" marker-end="url(#flow)"/>
+    <line x1="232" y1="128" x2="232" y2="94" marker-end="url(#flow)"/>
+    <line x1="312" y1="128" x2="312" y2="94" marker-end="url(#flow)"/>
+  </g>
+  <!-- 单元列 -->
+  <g fill="#ffffff" stroke="#888888" stroke-width="1.5">
+    <rect x="57" y="132" width="30" height="96"/><rect x="137" y="132" width="30" height="96"/>
+    <rect x="217" y="132" width="30" height="96"/><rect x="297" y="132" width="30" height="96"/>
+  </g>
+  <g stroke="#dddddd"><line x1="57" y1="164" x2="87" y2="164"/><line x1="57" y1="196" x2="87" y2="196"/>
+    <line x1="137" y1="164" x2="167" y2="164"/><line x1="137" y1="196" x2="167" y2="196"/>
+    <line x1="217" y1="164" x2="247" y2="164"/><line x1="217" y1="196" x2="247" y2="196"/>
+    <line x1="297" y1="164" x2="327" y2="164"/><line x1="297" y1="196" x2="327" y2="196"/></g>
+  <g font-size="14" fill="#222" text-anchor="middle">
+    <text x="72" y="252">张三</text><text x="152" y="252">昨天</text><text x="232" y="252">去了</text><text x="312" y="252">上海</text>
+  </g>
+  <text x="200" y="290" text-anchor="middle" font-size="12" fill="#666">处理后的各单元（竖列是一个单元的各维度）</text>
+
+  <line x1="410" y1="40" x2="410" y2="320" stroke="#dddddd"/>
+
+  <!-- 右：汇总读出 -->
+  <text x="615" y="28" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">汇总读出：整句一个答案</text>
+  <rect x="440" y="55" width="80" height="34" rx="6" fill="#009E73" fill-opacity="0.12" stroke="#009E73" stroke-width="1.5"/>
+  <text x="480" y="77" text-anchor="middle" font-size="13" fill="#222">情感：正面</text>
+  <line x1="480" y1="128" x2="480" y2="94" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
+  <g fill="#ffffff" stroke="#888888" stroke-width="1.5">
+    <rect x="465" y="132" width="30" height="96" fill="#f3f3f3"/>
+    <rect x="545" y="132" width="30" height="96"/><rect x="615" y="132" width="30" height="96"/>
+    <rect x="685" y="132" width="30" height="96"/><rect x="755" y="132" width="30" height="96"/>
+  </g>
+  <!-- 横向混合：汇向特殊单元（从下方绕行，避免穿过其他单元） -->
+  <g fill="none" stroke="#E69F00" stroke-width="2">
+    <path d="M560,230 Q528,260 492,234" marker-end="url(#mix)"/>
+    <path d="M630,230 Q560,282 484,238" marker-end="url(#mix)"/>
+    <path d="M700,230 Q590,300 476,240" marker-end="url(#mix)"/>
+    <path d="M770,230 Q620,318 468,240" marker-end="url(#mix)"/>
+  </g>
+  <g font-size="14" fill="#222" text-anchor="middle">
+    <text x="452" y="186" text-anchor="end">[CLS]</text><text x="560" y="122">这部</text><text x="630" y="122">电影</text><text x="700" y="122">真</text><text x="770" y="122">好看</text>
+  </g>
+  <text x="615" y="320" text-anchor="middle" font-size="12" fill="#666">处理中的横向混合（橙）把整句信息汇到 [CLS]，读出头只读它</text>
+</svg>

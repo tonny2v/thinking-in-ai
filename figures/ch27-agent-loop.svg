@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 400" width="860" height="400" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <defs>
+    <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
+    </marker>
+    <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
+    </marker>
+  </defs>
+  <rect width="860" height="400" fill="#ffffff"/>
+
+  <!-- 环境 -->
+  <rect x="300" y="24" width="300" height="52" rx="8" fill="#f4f4f4" stroke="#888888"/>
+  <text x="450" y="47" text-anchor="middle" font-size="14" font-weight="bold" fill="#333">环境：搜索引擎</text>
+  <text x="450" y="66" text-anchor="middle" font-size="12" fill="#666">执行动作，返回结果</text>
+
+  <!-- 轨迹中的各段单元 -->
+  <rect x="20" y="150" width="150" height="56" rx="6" fill="#0072B2" fill-opacity="0.1" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="95" y="174" text-anchor="middle" font-size="13" fill="#222">问题</text>
+  <text x="95" y="194" text-anchor="middle" font-size="12" fill="#666">“……是哪一年？”</text>
+
+  <rect x="185" y="150" width="180" height="56" rx="6" fill="#009E73" fill-opacity="0.12" stroke="#009E73" stroke-width="1.5"/>
+  <text x="275" y="174" text-anchor="middle" font-size="13" fill="#222">思考 + 搜索[查询]</text>
+  <text x="275" y="194" text-anchor="middle" font-size="12" fill="#666">模型自己生成</text>
+
+  <rect x="380" y="150" width="180" height="56" rx="6" fill="#0072B2" fill-opacity="0.1" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="470" y="174" text-anchor="middle" font-size="13" fill="#222">检索结果</text>
+  <text x="470" y="194" text-anchor="middle" font-size="12" fill="#666">环境写进来的文字</text>
+
+  <rect x="575" y="150" width="150" height="56" rx="6" fill="#009E73" fill-opacity="0.12" stroke="#009E73" stroke-width="1.5"/>
+  <text x="650" y="174" text-anchor="middle" font-size="13" fill="#222">思考 + 答案</text>
+  <text x="650" y="194" text-anchor="middle" font-size="12" fill="#666">模型自己生成</text>
+
+  <rect x="745" y="150" width="100" height="56" rx="6" fill="#f4f4f4" stroke="#888888"/>
+  <text x="795" y="174" text-anchor="middle" font-size="13" fill="#333">奖励</text>
+  <text x="795" y="194" text-anchor="middle" font-size="12" fill="#666">答对 1，答错 0</text>
+  <line x1="727" y1="178" x2="741" y2="178" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
+
+  <!-- 动作进入环境，观察写回上下文 -->
+  <path d="M275,148 V50 H296" fill="none" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
+  <path d="M500,78 V146" fill="none" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
+  <text x="283" y="110" font-size="12" fill="#666">动作（模型生成的查询）</text>
+  <text x="508" y="116" font-size="12" fill="#666">观察结果作为新单元</text>
+  <text x="508" y="132" font-size="12" fill="#666">接到上下文后面</text>
+
+  <!-- 横向混合 -->
+  <line x1="30" y1="228" x2="720" y2="228" stroke="#E69F00" stroke-width="2.5" marker-end="url(#mix)"/>
+  <text x="30" y="248" font-size="12" fill="#B37A00">横向混合：看得到前面整条轨迹</text>
+
+  <!-- 梯度 -->
+  <path d="M795,208 V290 H275 V212" fill="none" stroke="#888888" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#flow)"/>
+  <path d="M650,290 V212" fill="none" stroke="#888888" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#flow)"/>
+  <text x="470" y="282" text-anchor="middle" font-size="12" fill="#666">检索结果不计入损失</text>
+
+  <!-- 图例 -->
+  <rect x="40" y="330" width="22" height="16" rx="3" fill="#0072B2" fill-opacity="0.1" stroke="#0072B2"/>
+  <text x="70" y="343" font-size="13" fill="#333">读入：外部写进来的单元（问题、观察）</text>
+  <rect x="380" y="330" width="22" height="16" rx="3" fill="#009E73" fill-opacity="0.12" stroke="#009E73"/>
+  <text x="410" y="343" font-size="13" fill="#333">读出：抽样产生的单元（动作），下一步同样经读入接回</text>
+  <line x1="40" y1="372" x2="62" y2="372" stroke="#888888" stroke-width="2" stroke-dasharray="6,4"/>
+  <text x="70" y="377" font-size="13" fill="#333">奖励产生的误差信号：只在模型自己生成的单元上计入损失</text>
+</svg>

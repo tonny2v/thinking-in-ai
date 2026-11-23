@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" width="800" height="480" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <defs>
+    <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
+    </marker>
+  </defs>
+  <rect width="800" height="480" fill="#ffffff"/>
+
+  <!-- 嵌入表 -->
+  <text x="110" y="34" text-anchor="middle" font-size="14" font-weight="bold" fill="#0072B2">读入：嵌入表</text>
+  <text x="110" y="54" text-anchor="middle" font-size="12" fill="#666">每个词一行向量</text>
+  <g font-size="13">
+    <rect x="40" y="70" width="140" height="34" fill="#ffffff" stroke="#bbbbbb"/>
+    <text x="56" y="92" fill="#999">会议</text>
+    <rect x="40" y="104" width="140" height="34" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="1.5"/>
+    <text x="56" y="126" fill="#222">立即</text>
+    <rect x="40" y="138" width="140" height="34" fill="#ffffff" stroke="#bbbbbb"/>
+    <text x="56" y="160" fill="#999">报告</text>
+    <rect x="40" y="172" width="140" height="34" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="1.5"/>
+    <text x="56" y="194" fill="#222">免费</text>
+    <rect x="40" y="206" width="140" height="34" fill="#ffffff" stroke="#bbbbbb"/>
+    <text x="56" y="228" fill="#999">周末</text>
+    <rect x="40" y="240" width="140" height="34" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="1.5"/>
+    <text x="56" y="262" fill="#222">领取</text>
+    <rect x="40" y="274" width="140" height="34" fill="#ffffff" stroke="#bbbbbb"/>
+    <text x="56" y="296" fill="#999">附件</text>
+  </g>
+  <text x="110" y="334" text-anchor="middle" font-size="12" fill="#666">蓝底行：这封邮件里出现过，</text>
+  <text x="110" y="352" text-anchor="middle" font-size="12" fill="#666">收到梯度，被修改</text>
+  <text x="110" y="376" text-anchor="middle" font-size="12" fill="#666">白底行：没出现，</text>
+  <text x="110" y="394" text-anchor="middle" font-size="12" fill="#666">这一步收不到梯度</text>
+
+  <!-- 三个单元：从下往上 读入 → 处理 → 读出 -->
+  <!-- 读入行 -->
+  <g>
+    <rect x="300" y="380" width="80" height="44" rx="6" fill="#0072B2" fill-opacity="0.1" stroke="#0072B2" stroke-width="1.5"/>
+    <text x="340" y="407" text-anchor="middle" font-size="14" fill="#222">立即</text>
+    <rect x="440" y="380" width="80" height="44" rx="6" fill="#0072B2" fill-opacity="0.1" stroke="#0072B2" stroke-width="1.5"/>
+    <text x="480" y="407" text-anchor="middle" font-size="14" fill="#222">免费</text>
+    <rect x="580" y="380" width="80" height="44" rx="6" fill="#0072B2" fill-opacity="0.1" stroke="#0072B2" stroke-width="1.5"/>
+    <text x="620" y="407" text-anchor="middle" font-size="14" fill="#222">领取</text>
+  </g>
+  <text x="690" y="400" font-size="12" fill="#666">查表得到的</text>
+  <text x="690" y="418" font-size="12" fill="#666">初始向量</text>
+
+  <!-- 梯度写回嵌入表 -->
+  <g fill="none" stroke="#888888" stroke-width="2" stroke-dasharray="6,4">
+    <path d="M340,426 V446"/>
+    <path d="M480,426 V446"/>
+    <path d="M620,426 V446 H250 V320 H184" marker-end="url(#flow)"/>
+  </g>
+  <text x="262" y="470" font-size="12" fill="#666">梯度写回嵌入表中对应的行</text>
+
+  <!-- 处理块 -->
+  <rect x="290" y="190" width="380" height="140" rx="10" fill="#E69F00" fill-opacity="0.09" stroke="#E69F00" stroke-width="2"/>
+  <text x="480" y="216" text-anchor="middle" font-size="16" font-weight="bold" fill="#B37A00">处理：若干层混合</text>
+  <text x="480" y="244" text-anchor="middle" font-size="13" fill="#333">每层的权重矩阵都收到梯度</text>
+  <text x="480" y="266" text-anchor="middle" font-size="13" fill="#333">梯度沿前向混合过的路径反着走</text>
+
+  <!-- 读出 -->
+  <rect x="380" y="60" width="200" height="74" rx="10" fill="#009E73" fill-opacity="0.08" stroke="#009E73" stroke-width="2"/>
+  <text x="480" y="88" text-anchor="middle" font-size="16" font-weight="bold" fill="#009E73">读出</text>
+  <text x="480" y="114" text-anchor="middle" font-size="13" fill="#333">预测 vs 标签 → 误差</text>
+
+  <!-- 前向（实线，向上） -->
+  <line x1="340" y1="378" x2="340" y2="334" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
+  <line x1="480" y1="378" x2="480" y2="334" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
+  <line x1="620" y1="378" x2="620" y2="334" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
+  <line x1="450" y1="188" x2="450" y2="138" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
+
+  <!-- 反向（虚线，向下） -->
+  <line x1="510" y1="138" x2="510" y2="186" stroke="#888888" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#flow)"/>
+  <line x1="364" y1="334" x2="364" y2="376" stroke="#888888" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#flow)"/>
+  <line x1="504" y1="334" x2="504" y2="376" stroke="#888888" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#flow)"/>
+  <line x1="644" y1="334" x2="644" y2="376" stroke="#888888" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#flow)"/>
+
+  <!-- 图例 -->
+  <line x1="610" y1="76" x2="650" y2="76" stroke="#888888" stroke-width="2"/>
+  <text x="658" y="81" font-size="12" fill="#666">前向：计算预测</text>
+  <line x1="610" y1="102" x2="650" y2="102" stroke="#888888" stroke-width="2" stroke-dasharray="6,4"/>
+  <text x="658" y="107" font-size="12" fill="#666">反向：梯度回流</text>
+</svg>

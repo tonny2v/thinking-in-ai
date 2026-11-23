@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 400" width="940" height="400" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <defs>
+    <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
+    </marker>
+    <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
+    </marker>
+    <marker id="mixu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
+    </marker>
+    <marker id="gradu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
+    </marker>
+  </defs>
+  <rect width="940" height="400" fill="#ffffff"/>
+  <text x="210" y="30" text-anchor="middle" font-size="15" fill="#222" font-weight="bold">因果遮挡：只能看前面的单元</text>
+  <rect x="50" y="170" width="44" height="30" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <text x="72.0" y="189.55" text-anchor="middle" font-size="13" fill="#222">1</text>
+  <rect x="140" y="170" width="44" height="30" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <text x="162.0" y="189.55" text-anchor="middle" font-size="13" fill="#222">2</text>
+  <rect x="230" y="170" width="44" height="30" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
+  <text x="252.0" y="189.55" text-anchor="middle" font-size="13" fill="#222">3</text>
+  <rect x="320" y="170" width="44" height="30" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <text x="342.0" y="189.55" text-anchor="middle" font-size="13" fill="#222">4</text>
+  <path d="M72.0,168 Q159.0,88 246.0,165" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
+  <path d="M162.0,168 Q205.5,124 249.0,165" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
+  <path d="M246.0,202 Q159.0,282 72.0,205" fill="none" stroke="#888888" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#gradu)"/>
+  <path d="M249.0,202 Q205.5,246 162.0,205" fill="none" stroke="#888888" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#gradu)"/>
+  <text x="162.0" y="70" text-anchor="middle" font-size="12" fill="#B37A00">前向：信息沿橙色弧汇入单元 3</text>
+  <text x="162.0" y="268" text-anchor="middle" font-size="12" fill="#666">反向：梯度只沿原路返回</text>
+  <line x1="342.0" y1="164" x2="342.0" y2="130" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="332.0" y="122" text-anchor="middle" font-size="12" fill="#888">4 → 3 没有通路</text>
+  <text x="210" y="310" text-anchor="middle" font-size="12" fill="#333">单元 4 对单元 3 的输出没有任何影响，</text>
+  <text x="210" y="330" text-anchor="middle" font-size="12" fill="#333">这一对关系得不到任何梯度，也就学不到</text>
+  <text x="210" y="354" text-anchor="middle" font-size="12" fill="#888">（这正是自回归训练想要的：不许偷看答案）</text>
+  <line x1="450" y1="20" x2="450" y2="385" stroke="#dddddd"/>
+  <text x="690" y="30" text-anchor="middle" font-size="15" fill="#222" font-weight="bold">DSA：先选再混</text>
+  <rect x="480" y="170" width="44" height="30" fill="#fafafa" stroke="#cccccc" stroke-width="1"/>
+  <text x="502.0" y="189.55" text-anchor="middle" font-size="13" fill="#222">1</text>
+  <rect x="552" y="170" width="44" height="30" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <text x="574.0" y="189.55" text-anchor="middle" font-size="13" fill="#222">2</text>
+  <rect x="624" y="170" width="44" height="30" fill="#fafafa" stroke="#cccccc" stroke-width="1"/>
+  <text x="646.0" y="189.55" text-anchor="middle" font-size="13" fill="#222">3</text>
+  <rect x="696" y="170" width="44" height="30" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <text x="718.0" y="189.55" text-anchor="middle" font-size="13" fill="#222">4</text>
+  <rect x="768" y="170" width="44" height="30" fill="#fafafa" stroke="#cccccc" stroke-width="1"/>
+  <text x="790.0" y="189.55" text-anchor="middle" font-size="13" fill="#222">5</text>
+  <rect x="840" y="170" width="44" height="30" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
+  <text x="862.0" y="189.55" text-anchor="middle" font-size="13" fill="#222">6</text>
+  <path d="M574.0,168 Q716.0,58 858.0,165" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
+  <path d="M858.0,202 Q716.0,312 574.0,205" fill="none" stroke="#888888" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#gradu)"/>
+  <path d="M718.0,168 Q788.0,108 858.0,165" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
+  <path d="M858.0,202 Q788.0,262 718.0,205" fill="none" stroke="#888888" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#gradu)"/>
+  <text x="690" y="70" text-anchor="middle" font-size="12" fill="#B37A00">索引器打分，只选出 2 和 4 参与混合</text>
+  <text x="690" y="284" text-anchor="middle" font-size="12" fill="#666">主模型的梯度只回到被选中的单元</text>
+  <text x="510.0" y="156" text-anchor="middle" font-size="11" fill="#999">未选中</text>
+  <rect x="560" y="300" width="260" height="76" rx="6" fill="#ffffff" stroke="#888888" stroke-width="1.2"/>
+  <text x="690" y="324" text-anchor="middle" font-size="12" fill="#333">“选谁”这一步本身不可微，</text>
+  <text x="690" y="344" text-anchor="middle" font-size="12" fill="#333">索引器靠另一个对齐损失单独训练：</text>
+  <text x="690" y="364" text-anchor="middle" font-size="11" fill="#666">向主注意力的分布看齐</text>
+</svg>

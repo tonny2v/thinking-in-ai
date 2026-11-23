@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 420" width="600" height="420" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <rect width="600" height="420" fill="#ffffff"/>
+
+  <!-- 坐标轴：横轴 a，纵轴 b；a、b 只取 0 或 1 -->
+  <line x1="90" y1="340" x2="420" y2="340" stroke="#888888"/>
+  <line x1="90" y1="30" x2="90" y2="340" stroke="#888888"/>
+  <g font-size="12" fill="#666" text-anchor="middle">
+    <text x="140" y="358">0</text><text x="340" y="358">1</text>
+  </g>
+  <g font-size="12" fill="#666" text-anchor="end">
+    <text x="82" y="294">0</text><text x="82" y="94">1</text>
+  </g>
+  <text x="255" y="385" text-anchor="middle" font-size="13" fill="#333">a：邮件带没带附件（带了记 1）</text>
+  <text x="34" y="185" text-anchor="middle" font-size="13" fill="#333" transform="rotate(-90 34 185)">b：正文提没提到附件（提到记 1）</text>
+
+  <!-- 几条候选直线（浅灰细实线）：每一条都至少分错一个点 -->
+  <g stroke="#bbbbbb" stroke-width="1.5">
+    <line x1="90" y1="140" x2="290" y2="340"/>
+    <line x1="180" y1="30" x2="420" y2="270"/>
+    <line x1="240" y1="30" x2="240" y2="340"/>
+  </g>
+
+  <!-- 四种情况：实心 = 可疑，空心 = 正常 -->
+  <circle cx="140" cy="290" r="9" fill="#ffffff" stroke="#555555" stroke-width="2"/>
+  <circle cx="340" cy="90" r="9" fill="#ffffff" stroke="#555555" stroke-width="2"/>
+  <circle cx="340" cy="290" r="9" fill="#555555"/>
+  <circle cx="140" cy="90" r="9" fill="#555555"/>
+
+  <g font-size="13" fill="#222">
+    <text x="100" y="318">没带也没提：正常</text>
+    <text x="356" y="94">带了也提了：正常</text>
+    <text x="356" y="294">带了却没提：可疑</text>
+    <text x="100" y="122">提了却没带：可疑</text>
+  </g>
+
+  <!-- 图例 -->
+  <g font-size="12" fill="#444">
+    <circle cx="440" cy="190" r="6" fill="#555555"/>
+    <text x="452" y="194">可疑</text>
+    <circle cx="510" cy="190" r="6" fill="#ffffff" stroke="#555555" stroke-width="2"/>
+    <text x="522" y="194">正常</text>
+    <line x1="440" y1="216" x2="470" y2="216" stroke="#bbbbbb" stroke-width="1.5"/>
+    <text x="478" y="220">候选直线</text>
+  </g>
+  <text x="440" y="246" font-size="12" fill="#444">每一条都把某个点</text>
+  <text x="440" y="263" font-size="12" fill="#444">分到了错误的一侧</text>
+</svg>

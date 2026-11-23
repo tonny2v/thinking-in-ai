@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 2 章 万物皆向量 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script defer src="../math.js"></script>
+</head>
+<body>
+<main>
+
+<p class="part-label">第二部分　读入：信息如何被表示</p>
+<h1>第 2 章　万物皆向量</h1>
+
+<p class="lead">第 1 章的垃圾邮件过滤器只认识三个数，这三个数是人挑出来的。假如不让人挑线索，让模型直接读入“免费”这个词，读入一个用户编号，读入一部电影，该怎么办？这几件事的做法出奇地一致：给每样东西分配一个可学习的向量，用的时候查表取出来。各种各样的信息就这样被映射成同一个向量空间里的点，<span class="t-in">读入</span>做的就是这件事。</p>
+
+<h2>2.1　一个例子：模型怎样读入“免费”这个词</h2>
+
+<p>回到第 1 章的邮件。那里的读入是这样做的：人先想好“免费出现几次”“有几个链接”“发件人在不在通讯录里”三条线索，再把邮件数成 (3, 4, 0)。模型看到的只有这三个数，“免费”这个词本身，它从来没见过。</p>
+
+<p>现在换个思路，让模型直接读邮件里的词。马上就碰到第一个困难：词不是数。“免费”“领取”“会议”只是一些符号，没有大小之分，也没法相加。要让模型处理它们，得先把每个词变成一组数。</p>
+
+<p>最省事的办法是编号。假设整个系统只认识 6 个词：</p>
+
+<blockquote class="example">我（1号）　免费（2号）　领取（3号）　链接（4号）　会议（5号）　你好（6号）</blockquote>
+
+<p>可编号还不能直接拿来用。把“免费”记成 2、“会议”记成 5，模型会以为“会议”比“免费”大 3，这毫无意义。常见的补救办法是准备一个 6 维向量，第几号词，就在第几个位置放 1，其余位置放 0。“免费”是 (0, 1, 0, 0, 0, 0)，“会议”是 (0, 0, 0, 0, 1, 0)。这种编码叫 <strong>one-hot 编码</strong>。</p>
+
+<p>one-hot 解决了编号比大小的问题，却带来一个新问题：<strong>任意两个词都一样远</strong>。算一算就知道。“免费”和“领取”的向量只在第 2、3 位不同，各差 1，距离是 √(1 + 1) = √2 ≈ 1.41。“免费”和“会议”也只在两个位置上不同，距离同样是 √2，两者完全相同。所以在 one-hot 表示里，模型无从知道“免费”和“领取”经常一起出现在垃圾邮件里，而“会议”多半来自同事。word2vec 论文开篇对当时的做法有一句概括：许多系统把词当作原子单位，词与词之间没有相似的概念，因为它们只是词表里的下标 <a class="cite" href="#ref-1">[S2-3]</a>。</p>
+
+<h2>2.2　查表就是读入</h2>
+
+<p>改进的办法是给每个词配一个短得多的向量，而且这个向量<strong>可以学习</strong>。准备一张 6 行 3 列的表，每个词占一行。读入“免费”时，就取出第 2 行。这张表叫<strong>嵌入表</strong>（embedding table），取出的向量叫这个词的<strong>嵌入</strong>（embedding）。</p>
+
+<figure>
+  <img src="../figures/ch02-onehot-lookup.svg" alt="one-hot 向量选中嵌入表的第 2 行，取出“免费”的 3 维嵌入向量">
+  <figcaption>图 2-1　查表就是读入。左边是“免费”的 one-hot 向量，只有第 2 位是 1；它选中嵌入表的第 2 行，这一行竖排起来，就是“免费”的 3 维嵌入。全书约定一个单元的各维度竖排成一列，所以取出的行在图中被画成一列。表中数值仅为示意。</figcaption>
+</figure>
+
+<p>“取出第几行”听起来像一个程序动作。换成数学的说法，它是一次矩阵乘法：拿 one-hot 向量去乘整张表，乘出来的恰好是被选中的那一行。拿“免费”验证一下。(0, 1, 0, 0, 0, 0) 乘这张表时，第 1、3、4、5、6 行都乘上了 0，只有第 2 行乘上了 1，留下来的正是第 2 行。推荐系统的论文里也是这样描述嵌入的：每一次查表，都可以理解为用一个 one-hot 向量（第 \(i\) 位为 1，其余为 0）去取嵌入表的第 \(i\) 行 <a class="cite" href="#ref-5">[S2-1]</a>。所以查表并不神秘，它就是一个只作用在 one-hot 输入上的线性映射。</p>
+
+<p>把嵌入表和第 1 章的人工线索并排比一比：</p>
+
+<table>
+  <thead>
+    <tr><th></th><th>第 1 章：人工线索</th><th>本章：嵌入表</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>每个维度的含义</td><td>人规定的（“免费”次数、链接数……）</td><td>没有预先规定的含义</td></tr>
+    <tr><td>数值从哪来</td><td>按规则数出来</td><td>训练前随机初始化，训练中被调整</td></tr>
+    <tr><td>能表示什么</td><td>只有人想到的线索</td><td>任何有助于完成任务的区分</td></tr>
+  </tbody>
+</table>
+
+<p>嵌入表里的数值从哪来？和第 1 章的权重一样，是学出来的。Google 介绍 Wide &amp; Deep 推荐模型时写得很直接：像 “language=en” 这样稀疏、高维的类别特征，先被转换成一个低维、稠密的实数向量，即嵌入向量；嵌入的维度通常在 10 到 100 的量级；这些向量随机初始化，然后在训练中被调整，以减小最终的损失 <a class="cite" href="#ref-2">[S2-2]</a>。所以<strong>嵌入表本身就是模型参数的一部分</strong>，它和后面各层的权重一起，由同一个任务目标塑造。</p>
+
+<p>回头看看第 1 章末尾那张缺陷表。它的第一行写着“人没想到的线索，模型永远看不到”，这个缺陷现在被绕开了。嵌入的三个维度不叫“免费次数”，也不叫任何名字。训练会把对任务有用的区分写进去，哪怕这种区分人自己说不出来。</p>
+
+<aside class="deep">
+  <span class="deep-label">深入一层</span>
+  <h3>查表 = one-hot 乘矩阵</h3>
+  <p>设词表大小为 \(V\)，嵌入维度为 \(D\)，嵌入表 \(W\) 是 \(V \times D\) 矩阵。第 \(i\) 个词的 one-hot 向量记为 \(e_i\)，则</p>
+  <span class="math-block">\[e_i^\top W = W \text{ 的第 } i \text{ 行}\]</span>
+  <p>DLRM 论文 2.1.1 节用的正是这个式子（\(w_i^\top = e_i^\top W\)）<a class="cite" href="#ref-5">[S2-1]</a>。工程上没有人真的去做这次乘法，因为乘出来的结果中，\(V-1\) 行的贡献都是 0。实现时直接按下标取行，代价与 \(V\) 无关。</p>
+  <p>两个推论。其一，one-hot 表示下任意两个不同词的欧氏距离都是 √2、内积都是 0，它不携带任何相似性；相似性只能来自 \(W\)。其二，查表与“对 one-hot 输入做一次没有偏置的线性层”在数学上没有区别；本书把它归入读入而不是处理，理由见 2.5 节。</p>
+  <p>word2vec 论文在描述前馈神经语言模型时，把这一层称为投影层：前 \(N\) 个词用 1-of-\(V\) 编码（即 one-hot），经共享的投影矩阵投到投影层 <a class="cite" href="#ref-1">[S2-3]</a>。“共享”的意思是：同一个词出现在任何位置，用的都是同一行。</p>
+</aside>
+
+<h2>2.3　距离与方向开始有意义</h2>
+
+<p>嵌入学好以后，第一个变化是<strong>距离有了意义</strong>。设想训练后的表里，“免费”是 (0.9, 0.7, −0.2)，“领取”是 (0.8, 0.6, −0.1)，“会议”是 (−0.5, 0.1, 0.9)。“免费”和“领取”每一维只差 0.1，距离约为 0.17。“免费”和“会议”三维分别差 1.4、0.6、1.1，距离约为 1.88。在 one-hot 里，这三个词彼此一样远。到了嵌入空间里，常在垃圾邮件中一起出现的两个词挨在一起，另一个词离得很远。</p>
+
+<p>更出人意料的是，<strong>方向也有了意义</strong>。word2vec 论文的作者想要的词向量，除了让相似的词彼此靠近，还要能体现“多种程度的相似” <a class="cite" href="#ref-1">[S2-3]</a>。他们引述了此前的发现：对词向量做简单的加减，vector(“King”) − vector(“Man”) + vector(“Woman”) 得到的向量，离 Queen 的向量最近 <a class="cite" href="#ref-1">[S2-3]</a>。他们自己的测试集正是用这种方式出题的：要找“与 small 的关系，如同 biggest 与 big 的关系”的那个词，只需计算 vector(“biggest”) − vector(“big”) + vector(“small”)，再在空间中找余弦距离最近的词；词向量训练得好时，答案就是 smallest。论文还报告，在大量数据上训练的高维词向量能回答更微妙的语义关系，例如“France 之于 Paris，如同 Germany 之于 Berlin” <a class="cite" href="#ref-1">[S2-4]</a>。</p>
+
+<figure>
+  <img src="../figures/ch02-embedding-geometry.svg" alt="二维示意图：男人到女人的箭头与国王到王后的箭头平行；big 到 biggest 的箭头与 small 到 smallest 的箭头平行">
+  <figcaption>图 2-2　嵌入空间里，方向可以代表关系（示意图，不是真实数据）。“男人→女人”与“国王→王后”两条箭头近似平行，所以国王 − 男人 + 女人 落在王后附近；“big→biggest”与“small→smallest”同理。真实的嵌入有几百维，这里压到二维只为说明几何关系。</figcaption>
+</figure>
+
+<p>这有点奇怪，值得停下来想一想。没有人告诉过模型什么是“性别”，什么是“最高级”。训练目标只是根据上下文预测词（word2vec 的两种结构，一种用上下文预测中间的词，一种用中间的词预测上下文 <a class="cite" href="#ref-1">[S2-3]</a>）。可为了把这个任务做好，模型发现，把“男人→女人”和“国王→王后”安排成同一个方向，是最经济的组织方式。这种几何结构没有人设计过，<strong>它是任务压力的副产品</strong>。</p>
+
+<p>推荐系统里发生着同样的事，只是对象从词换成了用户和商品。DLRM 论文在回顾矩阵分解时写道：嵌入表的每一行代表一个用户或一个商品在“潜在因子空间”中的位置，用户向量与商品向量的点积，就给出了对评分的有意义的预测 <a class="cite" href="#ref-5">[S2-5]</a>。一个用户和一部电影原本毫无共同点，一个是账号，一个是片名。放进同一个空间以后，“这个人会不会喜欢这部片”就变成了“这两个点的方向是否一致”。</p>
+
+<aside class="deep">
+  <span class="deep-label">深入一层</span>
+  <h3>为什么用余弦，而不只是距离</h3>
+  <p>两个向量 \(a\)、\(b\) 的余弦相似度是 \(a \cdot b / (\lVert a \rVert \lVert b \rVert)\)，只看方向，不看长度。word2vec 的类比测试用余弦距离找最近邻 <a class="cite" href="#ref-1">[S2-4]</a>。在嵌入空间里，向量的长度往往和词频等与语义无关的因素纠缠在一起，只比较方向可以把它们排除掉。</p>
+  <p>类比测试成立的几何条件是：存在一个近似恒定的“关系向量” \(r\)，使得 \(v(\text{女人}) \approx v(\text{男人}) + r\)，\(v(\text{王后}) \approx v(\text{国王}) + r\)。两式相减即得 \(v(\text{国王}) - v(\text{男人}) + v(\text{女人}) \approx v(\text{王后})\)。这是一个关于空间结构的经验观察，并不是每种关系、每次训练都成立；word2vec 论文本身就是以“提高这类向量运算的准确率”为目标设计新结构的 <a class="cite" href="#ref-1">[S2-3]</a>。</p>
+</aside>
+
+<aside class="deep">
+  <span class="deep-label">深入一层</span>
+  <h3>为什么几百维就够：近似正交与“没有特权的基”</h3>
+  <p>本节的例子只有 3 维，入门读者容易以为每一维对应一个概念，于是几万个词就需要几万维。几何上不是这样。\(n\) 维空间里两两严格正交的方向最多 \(n\) 个，但两两“近似正交”（余弦相似度小于某个 \(\varepsilon\)）的方向可以有 \(\exp(n)\) 量级 <a class="cite" href="#ref-6">[S2-9]</a>。下面的数是本书按正态近似自行计算的：随机取两个单位向量，余弦的标准差约为 \(1/\sqrt{d}\)；\(d = 3\) 时约 0.58，\(d = 1000\) 时约 0.032。\(d = 1000\) 时，两个随机方向的余弦绝对值超过 0.1 的概率约 0.16%；\(d = 4096\) 时约 \(1.6\times10^{-10}\)。维数一高，空间里就容得下远多于维数的、彼此几乎互不干扰的方向。</p>
+  <p>Elhage 等人用这个几何事实支持他们的<strong>叠加假说</strong>（superposition hypothesis）：网络要表示的特征多于它的维数，于是把特征放在近似正交的方向上，容忍彼此之间的少量干扰；特征越稀疏、越少同时出现，这种干扰的代价越小，非线性激活还能滤掉小的干扰 <a class="cite" href="#ref-6">[S2-9]</a>。注意这是一个<em>假说</em>，原文主要在小型的玩具模型上演示它。</p>
+  <p>同一篇文章还区分了“有特权的基”。对词嵌入来说，单独分析第 \(i\) 维没有道理：给嵌入乘一个随机的可逆矩阵 \(M\)，再给后面的权重乘 \(M^{-1}\)，得到的模型完全等价，坐标轴却全变了，这叫没有特权的基。逐元素的激活函数会打破这种对称，让坐标方向变得特殊，这时的坐标方向才被称为“神经元” <a class="cite" href="#ref-6">[S2-10]</a>。所以在嵌入空间里，有意义的是方向，不是某一维；这和 2.2 节说的“嵌入的维度不叫任何名字”是一致的。第 26 章讨论事实存在“几个神经元”还是“一个方向”时，会遇到同一组概念。</p>
+</aside>
+
+<h2>2.4　“共享向量空间”是什么意思</h2>
+
+<p>走到这里，词、用户、商品都变成了向量。可光是“都是向量”还不够。要紧的是<strong>它们被放进了同一个空间</strong>：维度数相同，后续的运算对它们一视同仁。</p>
+
+<p>看一个推荐系统的样本：用户 u_12345，城市上海，正在看的电影是《泰坦尼克号》，票价 39 元。前三项是类别，可以查表。票价是一个数，没法查表。AutoInt 模型是这样处理的：类别特征查表得到嵌入，数值特征乘上一个属于这个字段的可学习向量，<strong>把数值和类别特征都映射到同一个低维空间</strong> <a class="cite" href="#ref-4">[S2-6]</a>。论文给出的理由，正是本节要说的：嵌入到低维空间之后，不同类型的特征才能通过向量运算（例如相加、内积）相互作用 <a class="cite" href="#ref-4">[S2-6]</a>。</p>
+
+<figure>
+  <img src="../figures/ch02-shared-space.svg" alt="一个词、一个用户编号、一个数值特征分别经过查表或乘以向量，变成同样高度的三列向量，并排放在同一个空间里">
+  <figcaption>图 2-3　共享向量空间。一个词、一个用户编号、一个价格，三样东西来源完全不同。它们各自经过自己的读入方式（查表，或数值乘以一个可学习向量），变成同样维数的向量。从这里开始，它们是同一种东西：可以相加、可以做内积、可以在后面的处理中相互混合。</figcaption>
+</figure>
+
+<p>这就是“共享向量空间”的第一层含义：<strong>在一个模型内部，所有单元必须说同一种语言</strong>。读入的入口可以五花八门：词要查表，像素要切块（第 3 章），数值要乘向量。但读入的出口是统一的：每个单元都是一个 \(D\) 维向量。第三部分要讲的横向混合（单元之间交换信息），要靠这一点才有定义。维数不同的两个向量，连相加都做不到。</p>
+
+<p><strong>Transformer</strong> 是 2017 年提出的一种网络结构 <a class="cite" href="#ref-3">[S2-7]</a>，本书后面讲的大语言模型都以它为骨架；它的处理部分由注意力和逐单元的前馈网络反复堆叠而成，第 9、10 章会拆开讲。Transformer 论文里有一个细节，把这层含义推到了头。它用学到的嵌入，把输入和输出的 token 都变成 \(d_{\text{model}}\) 维向量。而且输入嵌入、输出嵌入，以及最后把向量换算成“下一个 token 概率”的那个线性变换，<strong>共用同一个权重矩阵</strong> <a class="cite" href="#ref-3">[S2-7]</a>。于是，模型读入一个词时取出的那一行向量，也就是它读出这个词时用来打分的那一行。在这样共享权重的模型里，读入和读出发生在同一个空间里。并不是所有模型都这样共享；不共享时，读出头另有一张和嵌入表一样大的表，每个词一行，专门用来打分。</p>
+
+<p>“共享”还有第二层含义：不同模态（图像、文本、声音）能否进入同一个空间。那是第 5 章的问题。</p>
+
+<h2>2.5　放进框架</h2>
+
+<p>现在可以给读入下一个更精确的定义了：<strong>读入是把异质的原始信息，变成同质的单元向量的那一步</strong>。“异质”指来源各异，有词、ID、数值、像素；“同质”指出口一致：同样维数、同一个空间、接受同一套处理。</p>
+
+<p>这个定义顺带回答了 2.2 节留下的问题：查表在数学上就是一次线性映射，为什么不算处理？原因在于它吃进去的还<strong>不是向量</strong>，而是一个编号。正因为输入只是编号，它的参数自然<strong>按输入的取值或类型分开</strong>：每个词有自己的一行，每个字段有自己的一张表。查完表，单元才第一次成为向量，之后的每一步都在向量上做加工。读入与处理的分界线，就画在“从原始符号变成向量”的那一刻：输入还不是向量的那一步是读入，输入已经是向量的步骤是处理。大多数模型的处理层里，所有单元用同一组权重；也有模型在处理层里给不同类型的单元配不同的参数，第 7 章会说明，那仍是处理，是纵向混合的一种。</p>
+
+<p>老手可以用这个视角重新看推荐系统里一个熟悉的事实。DLRM 论文写道：在这类模型里，嵌入贡献了大部分参数，好几张表各自需要数 GB 以上的内存，以至于不得不对嵌入表做模型并行 <a class="cite" href="#ref-5">[S2-8]</a>。从框架看，这并不奇怪。读入的参数按输入的取值分开：每个用户、每个商品各占一行，有多少用户、多少商品，表就得有多少行，规模随“世界上有多少种东西”增长。处理的参数至多按少数几种单元类型分开，规模和“世界上有多少种东西”无关。读出头也可能按取值分参数：词表很大、又不与嵌入表共享时，读出头里每个词同样各占一行。</p>
+
+<p>有了嵌入表，第 1 章的邮件过滤器第一次有了“许多单元”。把邮件里的每个词都查表变成 3 维向量，邮件就成了一串单元。要把这一串合成一个判断，最简单的办法是先对所有词向量取平均，再沿用第 1 章的加权求和与 sigmoid。取平均把不同单元的信息合到了一起，所以它是一种横向混合，只不过权重固定且相等。</p>
+
+<table class="framework">
+  <thead>
+    <tr><th class="c-in">读入</th><th class="c-h">横向混合</th><th class="c-v">纵向混合</th><th class="c-out">读出</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>第 1 章：人工挑选 3 条线索，整封邮件变成一个 3 维向量</td>
+      <td>无（只有一个单元）</td>
+      <td>一次加权求和：3 维 → 1 个数</td>
+      <td>sigmoid + 阈值</td>
+    </tr>
+    <tr>
+      <td>本章：每个词查嵌入表，得到一个可学习的 3 维向量；邮件变成一串单元</td>
+      <td>对所有词向量取平均（权重固定、相等）</td>
+      <td>一次加权求和：3 维 → 1 个数</td>
+      <td>sigmoid + 阈值</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>不过，第二行的横向混合有个明显的毛病：取平均不在乎词的先后。“我不要免费领取”和“免费领取我不要”平均出来完全一样。这个毛病留给第 4 章。在那之前还有一个更基本的问题：凭什么一个“词”就是一个单元？这是第 3 章要回答的。</p>
+
+<aside class="deep">
+  <span class="deep-label">深入一层</span>
+  <h3>输入输出共享嵌入意味着什么</h3>
+  <p>Transformer 在两个嵌入层和 softmax 前的线性变换之间共享权重矩阵，并在嵌入层中把权重乘以 \(\sqrt{d_{\text{model}}}\) <a class="cite" href="#ref-3">[S2-7]</a>。设共享矩阵为 \(W\)（\(V \times D\)），模型最后一层输出向量 \(h\)，那么对词 \(i\) 的打分就是 \(h \cdot W_i\)，即 \(h\) 与词 \(i\) 的嵌入的内积。不共享权重时，读出头另有一张 \(V \times D\) 的矩阵 \(U\)，打分是 \(h \cdot U_i\)：几何图景不变，只是读出用的 \(V\) 个方向不再就是读入的嵌入。</p>
+  <p>这把读出变成了 2.3 节的几何问题：处理的结果是空间里的一个点，读出就是看它离哪个词的嵌入“方向最一致”。第 1 章用一个平面把空间切成两半；这里是用 \(V\) 个方向把空间切成 \(V\) 块。第 12、13 章会从读出一侧再看这件事。第 12 章还会讲到这种读出的一个硬上限：所有打分都是 \(D\) 维向量 \(h\) 与 \(V\) 个嵌入的内积，\(D\) 比 \(V\) 小得多时，读出头能给出的概率分布就受维数 \(D\) 的限制，这叫 softmax 瓶颈。</p>
+</aside>
+
+<!-- 参考文献：由 tools/build_refs.py 生成，请勿手改 -->
+<section class="references">
+<h2>参考文献</h2>
+<p class="ref-note">本章引用的文献，按发表年份排列。条目末尾是正文里的引用编号。</p>
+<ol>
+  <li id="ref-1"><span class="ref-year">2013</span> Tomas Mikolov, Kai Chen, Greg Corrado 等. <cite>Efficient Estimation of Word Representations in Vector Space</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/1301.3781">arXiv:1301.3781</a>. <span class="ref-ids">S2-3、S2-4</span></li>
+  <li id="ref-2"><span class="ref-year">2016</span> Heng-Tze Cheng, Levent Koc, Jeremiah Harmsen 等. <cite>Wide &amp; Deep Learning for Recommender Systems</cite>. DLRS@RecSys 2016 (Proc. 1st Workshop on Deep Learning for Recommender Systems). <a href="https://arxiv.org/abs/1606.07792">arXiv:1606.07792</a>. <span class="ref-ids">S2-2</span></li>
+  <li id="ref-3"><span class="ref-year">2017</span> Ashish Vaswani, Noam Shazeer, Niki Parmar 等. <cite>Attention Is All You Need</cite>. NIPS 2017. <a href="https://arxiv.org/abs/1706.03762">arXiv:1706.03762</a>. <span class="ref-ids">S2-7</span></li>
+  <li id="ref-4"><span class="ref-year">2019</span> Weiping Song, Chence Shi, Zhiping Xiao 等. <cite>AutoInt: Automatic Feature Interaction Learning via Self-Attentive Neural Networks</cite>. CIKM 2019. <a href="https://arxiv.org/abs/1810.11921">arXiv:1810.11921</a>. <span class="ref-ids">S2-6</span></li>
+  <li id="ref-5"><span class="ref-year">2019</span> Maxim Naumov, Dheevatsa Mudigere, Hao-Jun Michael Shi 等. <cite>Deep Learning Recommendation Model for Personalization and Recommendation Systems</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/1906.00091">arXiv:1906.00091</a>. <span class="ref-ids">S2-1、S2-5、S2-8</span></li>
+  <li id="ref-6"><span class="ref-year">2022</span> Nelson Elhage, Tristan Hume, Catherine Olsson 等. <cite>Toy Models of Superposition</cite>. 技术报告 Transformer Circuits Thread. <a href="https://arxiv.org/abs/2209.10652">arXiv:2209.10652</a>. <span class="ref-ids">S2-9、S2-10</span></li>
+</ol>
+</section>
+<!-- /参考文献 -->
+
+<nav class="chapter-nav">
+  <a class="nav-prev" href="ch01.html">上一章：第 1 章 一个神经元里的三个阶段</a>
+  <a class="nav-toc" href="../index.html">目录</a>
+  <a class="nav-next" href="ch03.html">下一章：第 3 章 切分：信息的基本单元是什么</a>
+</nav>
+
+</main>
+</body>
+</html>

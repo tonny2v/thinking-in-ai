@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 400" width="820" height="400" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <defs>
+    <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
+    </marker>
+  </defs>
+  <rect width="820" height="400" fill="#ffffff"/>
+
+  <!-- 共享表示 -->
+  <text x="95" y="112" text-anchor="middle" font-size="14" font-weight="bold" fill="#333">同一个表示</text>
+  <text x="95" y="132" text-anchor="middle" font-size="12" fill="#666">（读入与处理的结果）</text>
+  <rect x="75" y="145" width="40" height="34" fill="#ffffff" stroke="#888888" stroke-width="1.5"/>
+  <rect x="75" y="183" width="40" height="34" fill="#ffffff" stroke="#888888" stroke-width="1.5"/>
+  <rect x="75" y="221" width="40" height="34" fill="#ffffff" stroke="#888888" stroke-width="1.5"/>
+  <text x="95" y="168" text-anchor="middle" font-size="15" fill="#222">3</text>
+  <text x="95" y="206" text-anchor="middle" font-size="15" fill="#222">4</text>
+  <text x="95" y="244" text-anchor="middle" font-size="15" fill="#222">0</text>
+
+  <!-- 分支数据流 -->
+  <g fill="none" stroke="#888888" stroke-width="2">
+    <path d="M118,200 H170 V57 H250" marker-end="url(#flow)"/>
+    <path d="M170,150 V152 H250" marker-end="url(#flow)"/>
+    <path d="M170,200 V247 H250" marker-end="url(#flow)"/>
+    <path d="M170,247 V342 H250" marker-end="url(#flow)"/>
+  </g>
+
+  <!-- 四个读出头 -->
+  <g>
+    <rect x="255" y="15" width="545" height="84" rx="10" fill="#009E73" fill-opacity="0.08" stroke="#009E73" stroke-width="2"/>
+    <text x="275" y="45" font-size="15" font-weight="bold" fill="#009E73">二分类</text>
+    <text x="275" y="72" font-size="12" fill="#666">是不是垃圾邮件？</text>
+    <text x="420" y="45" font-size="13" fill="#333">1 个分数：1.9</text>
+    <text x="420" y="72" font-size="13" fill="#333">sigmoid → 0.87</text>
+    <text x="610" y="60" font-size="14" font-weight="bold" fill="#222">判为垃圾邮件</text>
+
+    <rect x="255" y="110" width="545" height="84" rx="10" fill="#009E73" fill-opacity="0.08" stroke="#009E73" stroke-width="2"/>
+    <text x="275" y="140" font-size="15" font-weight="bold" fill="#009E73">多分类</text>
+    <text x="275" y="167" font-size="12" fill="#666">属于哪一类？</text>
+    <text x="420" y="140" font-size="13" fill="#333">4 个分数：−0.9, 1.7, −0.3, 1.9</text>
+    <text x="420" y="167" font-size="13" fill="#333">softmax → 0.03, 0.41, 0.06, 0.50</text>
+    <text x="680" y="155" font-size="14" font-weight="bold" fill="#222">垃圾 0.50</text>
+
+    <rect x="255" y="205" width="545" height="84" rx="10" fill="#009E73" fill-opacity="0.08" stroke="#009E73" stroke-width="2"/>
+    <text x="275" y="235" font-size="15" font-weight="bold" fill="#009E73">回归</text>
+    <text x="275" y="262" font-size="12" fill="#666">会读几秒？</text>
+    <text x="420" y="235" font-size="13" fill="#333">1 个分数：13</text>
+    <text x="420" y="262" font-size="13" fill="#333">原样输出，不经压缩</text>
+    <text x="610" y="250" font-size="14" font-weight="bold" fill="#222">约 13 秒</text>
+
+    <rect x="255" y="300" width="545" height="84" rx="10" fill="#009E73" fill-opacity="0.08" stroke="#009E73" stroke-width="2"/>
+    <text x="275" y="330" font-size="15" font-weight="bold" fill="#009E73">排序</text>
+    <text x="275" y="357" font-size="12" fill="#666">20 封怎么排？</text>
+    <text x="420" y="330" font-size="13" fill="#333">每封邮件各 1 个分数</text>
+    <text x="420" y="357" font-size="13" fill="#333">只看相对大小</text>
+    <text x="610" y="345" font-size="14" font-weight="bold" fill="#222">按分数排列</text>
+  </g>
+</svg>

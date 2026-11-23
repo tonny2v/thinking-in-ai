@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 13 章 生成式读出 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script defer src="../math.js"></script>
+</head>
+<body>
+<main>
+
+<p class="part-label">第四部分　读出：目标如何定义结果</p>
+<h1>第 13 章　生成式读出</h1>
+
+<p class="lead">第 12 章的读出头，每次只给出一个答案：一个类别、一个数，或者一个顺序。生成任务要的却是一整段话、一整张图。可能的答案多到数不清，其中许多都算对，没有哪个读出头能一次把它们全列出来。主流的生成办法有两种：自回归和扩散，它们都把生成拆成一条链。常和它们放在一起讲的还有对比，但它其实不生成任何东西；另有一条不拆链、一次生成整个样本的路线（GAN、VAE），13.3 节会顺带提到。自回归和扩散的根本区别在哪里，要等两种都看过才说得清。我们先从最容易上手的一种开始：接着写一句话。</p>
+
+<h2>13.1　一个例子：接着写下去</h2>
+
+<p>给模型一句没写完的话：“我今天去超市买了一”。下一个字是什么？</p>
+
+<p>可能是“瓶”（一瓶酱油），可能是“袋”（一袋米），可能是“斤”（一斤苹果），也可能是“些”。正确答案不止一个。可也不是随便什么字都行，“我今天去超市买了一飞”就不像话。</p>
+
+<p>解决这个问题的工具，第 12 章已经准备好了：把它当成分类。词表里的每个 token 是一个类别。模型读完前面的话，在最后一个位置读出一个覆盖整个词表的概率分布，比如“瓶”0.30、“袋”0.25、“斤”0.20、“些”0.15，其余所有 token 合计 0.10。然后从这个分布里抽一个，比如抽到了“瓶”。</p>
+
+<p>下一步是关键：把“瓶”接到句子末尾，变成“我今天去超市买了一瓶”，再<em>读入</em>一次，读出下一个 token 的分布，再抽一个……这样一圈圈转下去，直到模型读出一个表示“结束”的 token。</p>
+
+<figure>
+  <img src="../figures/ch13-autoregressive-loop.svg" alt="一排 token 经过只向右的横向混合，在最后一个位置读出下一个 token 的概率分布，抽中的 token 被接回输入末尾">
+  <figcaption>图 13-1　自回归生成。读出头只在最后一个位置读出一个覆盖词表的分布（绿色），抽出的 token 沿灰色箭头接回输入末尾，成为下一轮的读入。处理中的横向混合（橙色）只从左向右：每个单元只能看见它左边的单元。</figcaption>
+</figure>
+
+<p>这就是<strong>自回归</strong>（autoregressive）生成，也叫 next-token 预测。“生成一整段话”没法直接读出，它就把这个问题拆成一连串“下一个 token 是什么”的分类问题。每一步的读出头和第 12 章的多分类读出头没有区别：表示和词表中每个 token 的模板做点积，再做 softmax，得到分布。</p>
+
+<h2>13.2　自回归：把读出接回读入</h2>
+
+<p>放到框架里看，自回归生成做了一件前面各章都没做过的事：<strong>读出的结果被送回读入</strong>。三个阶段首尾相接，原来从左到右的一条直线，变成了一个环。模型每转一圈，序列就长一个单元。</p>
+
+<p>这个环凭什么成立？靠的是概率论：这样拆，不丢任何东西。一段话出现的概率，可以精确地写成“第一个 token 的概率 × 已知第一个时第二个的概率 × 已知前两个时第三个的概率 × ……”。GPT-2 的论文开篇就是这个分解：语言天然有先后顺序，所以把序列的联合概率分解成一串条件概率的乘积 <a class="cite" href="#ref-5">[S13-1]</a>。只要每一步的条件分布读得准，整段话的分布就读得准。</p>
+
+<p>这个环给处理阶段提了一个硬性要求。训练时，整段话是一次性读入的，模型在每个位置都要预测“下一个 token”。要是第 5 个位置的单元能在横向混合中看到第 6 个单元，它就可以直接把答案抄过来，什么也学不到。BERT 的论文明确指出了这一点：标准语言模型只能单向训练，因为双向混合会让每个词间接地“看见自己”，预测就变得平凡 <a class="cite" href="#ref-4">[S13-2]</a>。所以自回归模型的横向混合必须是单向的，每个单元只和它左边的单元混合。这是<strong>读出目标反过来约束处理结构</strong>的第一个例子，第 14 章会展开。</p>
+
+<p>BERT 自己走了另一条路：随机遮住 15% 的 token，让模型利用两边的上下文把它们填回来 <a class="cite" href="#ref-4">[S13-2]</a>。这样横向混合可以是双向的，代价是 BERT 本身不是一个自然的生成器：它只练过“大部分已知、填回少数几个”这一种情形，没有一个“下一个”可以一步步往下接。选哪种读出目标，决定了处理能不能双向。可双向的模型是不是就不能生成？答案取决于读出目标的具体设计。</p>
+
+<p>2025 年的 LLaDA 给了一个例子 <a class="cite" href="#ref-12">[S13-9]</a>。它和 BERT 很像：用一个不带因果掩码的 Transformer，在被遮住的位置上读出词表上的分布，横向混合可以看两边 <a class="cite" href="#ref-12">[S13-9]</a>。不同的只有一处。BERT 每次固定遮住 15%；LLaDA 每条训练样本遮住的比例在 0 到 1 之间随机取，从几乎全露到全部遮住，每一种都要练 <a class="cite" href="#ref-12">[S13-9]</a>。作者指出，这样训练的损失是负对数似然的一个上界，所以它是一个正规的生成模型 <a class="cite" href="#ref-12">[S13-9]</a>。生成时，先摆出一整段全被遮住的回答。模型把所有空格一次都猜一遍，再把其中最没把握的一部分重新遮住，然后再猜，一轮一轮下去，直到填满 <a class="cite" href="#ref-12">[S13-9]</a>。</p>
+
+<p>这条路能走多远？LLaDA 从头训练到 80 亿参数，用了 2.3 万亿个 token。在 \(10^{23}\) 次浮点运算以内、用同样数据训练时，它在 MMLU、GSM8K 等六项任务上与作者自建的自回归模型相当 <a class="cite" href="#ref-12">[S13-9]</a>。8B 版本与用 15 万亿 token 训练的 LLaMA3 8B 总体相当，但两者的数据不同，算不上严格对比 <a class="cite" href="#ref-12">[S13-9]</a>。</p>
+
+<p>它还有一个只有双向模型才有的表现。作者拿 496 对中文古诗句做测试：给出一句，让模型接下一句，或者补上一句。GPT-4o 接下一句的准确率是 82.7，补上一句只有 34.3；LLaDA 是 51.8 和 45.6 <a class="cite" href="#ref-12">[S13-9]</a>。LLaDA 往下接远不如 GPT-4o，往上补却更好，正反两个方向更均衡。作者说，他们没有为反向任务做任何专门设计 <a class="cite" href="#ref-12">[S13-9]</a>。不过横向混合改成双向、训练时练遍各种遮法，这两件事在 LLaDA 里是一起变的，论文没有拆开检验哪一个起了作用。</p>
+
+<p>放回框架（本书的推理）：读入没变，读出头仍是逐位置的词表分类，横向混合是双向的。变的是读出目标练到的范围，从“只遮少数几个”扩大到“从全空到全满的每一种”。所以读出目标决定处理能不能双向，这句话仍然成立；双向的模型能不能生成，要看读出目标有没有把生成链上的每一步都练到。13.3 节会讲到，这种一轮轮填回的生成链和扩散属于同一类，LLaDA 的作者也把它叫作扩散模型。</p>
+
+<h2>13.3　扩散：沿着噪声的方向生成</h2>
+
+<p>再看图像。一张 256×256 的彩色图片有近二十万个数。当然可以像文字那样规定一个顺序，比如从左上角逐像素往右下角，一个一个地预测。可图像没有文字那种天然的先后，这样做既慢又别扭。</p>
+
+<p><strong>扩散模型</strong>（diffusion model）换了一条链。先想象反过来的过程：拿一张清晰的照片，每一步往上加一点随机噪声，加上一千步，照片就变成一片完全随机的雪花点。在 DDPM 论文里，这个“加噪”的前向过程是固定的，没有任何要学的东西：按事先定好的方差表，一步一步往数据里加高斯噪声 <a class="cite" href="#ref-7">[S13-3]</a>。</p>
+
+<p>模型要学的是倒着走：给它一张带噪声的图和“现在是第几步”，让它读出<strong>这张图里的噪声是什么样子</strong>。DDPM 把网络设计成直接预测所加的噪声，目标就是预测噪声和真实噪声之差的平方 <a class="cite" href="#ref-7">[S13-4]</a>。生成时，从一片纯随机噪声出发，每一步用网络预测出的噪声把图像“擦干净”一点，重复一千步 <a class="cite" href="#ref-7">[S13-4]</a>，最后得到一张新图。</p>
+
+<p>和自回归比，扩散的读出头有三处不一样：</p>
+
+<ul>
+  <li><strong>读出的形状</strong>：自回归每步读出<em>一个单元</em>的类别分布；扩散每步对<em>每一个单元</em>都读出一个与输入同形的向量（这个位置的噪声估计）。它是第 12 章“逐单元读出”和“回归”的组合。</li>
+  <li><strong>读出的类型</strong>：自回归是分类（从词表里选），扩散是回归（输出一个连续的数）。</li>
+  <li><strong>链沿着哪个方向走</strong>：自回归的链沿着<em>位置</em>走，一步多一个单元；扩散的链沿着<em>噪声水平</em>走，每一步所有单元同时变清晰一点。</li>
+</ul>
+
+<figure>
+  <img src="../figures/ch13-two-chains.svg" alt="左右两个网格：自回归每一步确定一个新单元，扩散每一步让所有单元同时变清晰一点">
+  <figcaption>图 13-2　两条生成链。横向是单元，纵向是生成的步数，格子的灰度是单元的取值，绿框是这一步读出头作用的单元。左：自回归沿位置走，每一步只新确定一个单元，已确定的不再改变。右：扩散沿噪声水平走，第 1 步全是随机噪声，之后每一步所有单元都向最终取值靠近一点。两条链最后得到同样的结果。</figcaption>
+</figure>
+
+<p>第三处最本质。DDPM 的作者观察到，扩散模型生成时，大尺度的特征先出现，细节最后才出现 <a class="cite" href="#ref-7">[S13-5]</a>。他们还证明了一个漂亮的结论：如果把“加噪”换成“每步遮住一个像素”，训练扩散模型就恰好等于训练一个自回归模型；因此高斯扩散可以看成一种自回归，只是它的“顺序”不是像素的某种排列，而是从粗到细 <a class="cite" href="#ref-7">[S13-5]</a>。</p>
+
+<p>扩散这条链有一个麻烦：要走上千步，每一步都得把整个网络跑一遍。有没有更短的路？2022 年有两组研究者几乎同时给出了同一个答案。</p>
+
+<p>先看最笨的走法。手里有一片随机噪声，记作起点，还有一张真图，记作终点。从起点到终点，最短的路是一条直线：走到一半的时候，图像就是噪声和真图各占一半的混合；走到四分之三，真图占四分之三。沿着这条直线，每一步该往哪个方向走都一样，就是“终点减起点”。Liu 等人的 rectified flow 就照这个办法训练：随机挑一个位置 \(t\)，算出直线上那一点，让网络在这一点读出方向“终点减起点”，用平方误差来衡量 <a class="cite" href="#ref-10">[S13-12]</a>（§2.1）。生成时，从一片新的噪声出发，每一步按网络读出的方向走一小段。</p>
+
+<p>Lipman 等人走到同一个地方，看得更一般一些。他们把网络要读出的东西叫作“速度场”：在每个位置、每个时刻，样本该往哪边移动、移得多快。他们证明，只要对每一张图分别构造一条路径，拿网络去回归这条路径上的速度，得到的梯度和回归整体速度场完全一样 <a class="cite" href="#ref-9">[S13-10]</a>（§3.2）。这样一来，路径怎么选就成了一个可以自由设计的选项。扩散的加噪路径只是其中的一种 <a class="cite" href="#ref-9">[S13-10]</a>（摘要）。另一种是让均值和方差都随时间线性变化，样本就沿直线匀速前进；扩散路径上的样本则可能冲过头，再折回来 <a class="cite" href="#ref-9">[S13-11]</a>（§4.1）。这种回归速度场的训练方法，他们称作流匹配（flow matching）。</p>
+
+<p>直线还有一个小问题。不同的“噪声—真图”配对连出的直线会互相交叉，可网络在同一个位置、同一个时刻只能给出一个方向。于是在交叉的地方，学出来的路径会被重新接线，各走各的，不再交叉，也就不再是完全的直线 <a class="cite" href="#ref-10">[S13-13]</a>（§2.1）。Liu 等人的补救叫 reflow：用学出来的流生成一批新的“起点—终点”配对，再训练一遍；每做一次，路径就更直一些，最后只走一步也能生成质量不错的图 <a class="cite" href="#ref-10">[S13-13]</a>（摘要、§2.2）。</p>
+
+<p>放回框架里看，流匹配和扩散落在同一格。读入仍是“链上的一个中间点，加上现在走到哪一步”；处理照旧，所有单元双向混合；读出仍是对每个单元做一次回归。变的只有两样：回归的对象从“加进去的噪声”换成了“该走的方向”，链的形状从弯路换成了尽量直的路。链变直、变短，生成时整个网络要跑的遍数就少了。第 23 章会讲到的 BAGEL，生成图像用的就是这类方法。</p>
+
+<p>到这里，两种生成方法可以放在一起说了：<strong>这两种生成式读出都在做同一件事，把一个无法一次读出的巨大分布拆成一条链，链上每一步都是第 12 章那种简单的读出</strong>。各种方法的根本区别，在于链沿什么方向拆：沿位置（自回归），还是沿从粗到细的噪声水平（扩散）。13.2 节的 LLaDA 也能放进这句话：它的链沿着“遮住多少”展开，从全部遮住走到全部露出，相当于把扩散的“加噪”换成了“遮住”，搬到了文字上。</p>
+
+<p>不过，拆成链并不是唯一的路。生成对抗网络（GAN）和变分自编码器（VAE）走的是另一条路：不拆链，一次就生成整个样本。GAN 的生成器是一个多层感知机，它的输入是从一个事先定好的分布里抽出的随机噪声向量 \(z\)，输出直接落在数据空间里，就是一个完整的样本（比如一张图）；生成时只要把 \(z\) 往前算一遍，不需要任何链 <a class="cite" href="#ref-2">[S13-14]</a>（§1、§3）。VAE 的生成过程也分两步：先从标准高斯分布里抽一个潜变量 \(z\)，再由一个神经网络根据 \(z\) 算出整个样本的分布参数 <a class="cite" href="#ref-1">[S13-15]</a>（§2.1、§3）。同一个网络怎么给出许多种不同的答案？靠换 \(z\)：抽一个新的 \(z\)，就得到一个不同的样本。放进框架看（这是本书的归类），多峰性不是摊到链上的许多步，而是交给了读入端：随机性随 \(z\) 从读入进入，处理把它一路加工下去，读出一次给出整个样本的所有单元（VAE 给出的是整个样本的分布参数）。第 14 章还会讲到一个相近的做法：给语言模型加一段随机前缀，也是在读入时注入随机性，而不是在读出时从分布里抽。</p>
+
+<p>顺带一提，扩散模型得告诉网络“现在是第几步”。DDPM 的办法是借用 Transformer 给位置编码的正弦函数来编码步数 <a class="cite" href="#ref-7">[S13-4]</a>。在框架里，这是读入阶段的事：步数和位置一样，是一种要注入表示的“坐标”，只不过它是链上的坐标，不是序列里的坐标。</p>
+
+<h2>13.4　对比：不生成，只判断配不配</h2>
+
+<p>第三类目标常和生成目标放在一起讲，其实它不生成任何东西。</p>
+
+<p>设想一批 4 张图片，每张都有一句配文。把 4 张图和 4 句话两两配对，得到 4×4 = 16 种组合，其中只有对角线上的 4 种是真的。CLIP 的目标是：给每张图和每句话各算一个向量，两两求相似度，让真配对的相似度高、错配对的低。按原文的说法，给定一批 \(N\) 个（图像，文本）对，CLIP 被训练去预测 \(N \times N\) 种可能的配对中哪些真实出现过 <a class="cite" href="#ref-8">[S13-6]</a>。</p>
+
+<figure>
+  <img src="../figures/ch13-contrastive-matrix.svg" alt="4 张图与 4 句话组成的 4×4 相似度矩阵，对角线是真配对">
+  <figcaption>图 13-3　对比式读出。每张图片、每句配文各被处理成一个向量，读出头算出全部 4×4 对的相似度。每一行是一次 4 选 1 的分类：这张图配的是哪句话？每一列同理。对角线（绿色）是正确答案，“错误的类别”就是同一批里的其他样本。</figcaption>
+</figure>
+
+<p>细看这个矩阵，每一行就是一次多分类：“这张图配的是这 4 句话中的哪一句？”类别不是固定的词表，是同一批里的其他样本。于是一个样本的损失，取决于同一批里还有谁；第 6 章「深入一层」讲过，这是在样本轴上的混合。SimCLR 把这个想法用到纯图像上：同一张图片做两次不同的随机裁剪和调色，得到的两张图算一对“正样本”，同一批里其余的图都当作“负样本” <a class="cite" href="#ref-6">[S13-7]</a>。</p>
+
+<p>所以对比式读出在框架里的位置很清楚：它就是第 12 章的<strong>多分类读出，只是候选集合是现场组成的</strong>，模板也由另一路处理现场算出来。这正好接上第 12 章讲过的 CLIP 零样本分类：训练时用这一批的配文当模板，使用时用类别名称当模板。</p>
+
+<p>那为什么要用一个不生成的目标？CLIP 的作者给的理由很直白。他们最初让模型根据图像生成配文，发现很难：同一张图可以配的文字五花八门，而生成目标要求模型预测出确切的词语。换成只判断“哪段文字和哪张图是一对”之后，零样本迁移的效率又提高了 4 倍 <a class="cite" href="#ref-8">[S13-6]</a>。生成目标要求模型对答案的<em>每一个细节</em>负责；对比目标只要求模型抓住足以把真配对和假配对分开的那部分信息。哪一种更好，要看你最终想要的是生成能力还是表示。</p>
+
+<h2>13.5　放进框架</h2>
+
+<table class="framework">
+  <thead>
+    <tr><th class="c-in">读入</th><th class="c-h">横向混合</th><th class="c-v">纵向混合</th><th class="c-out">读出</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>自回归：文本切成 token；生成时，上一步读出的 token 被接回读入</td>
+      <td>只向左混合（每个单元只看见它左边的单元），这是读出目标强加的</td>
+      <td>与一般处理相同</td>
+      <td>在最后一个位置读出覆盖词表的分布（多分类），抽样后接回读入；链沿位置展开</td>
+    </tr>
+    <tr>
+      <td>扩散 / 流匹配：链上的中间点（带噪声的数据，或噪声与数据之间的插值点），加上步数或时间（像位置一样编码注入）</td>
+      <td>双向，所有单元一起处理</td>
+      <td>与一般处理相同</td>
+      <td>对每个单元读出噪声估计，或流匹配中该走的方向（逐单元回归）；从纯噪声出发迭代多步；链沿噪声水平从粗到细展开，流匹配让这条链尽量走直线</td>
+    </tr>
+    <tr>
+      <td>对比：两路（如图像、文本）各自读入</td>
+      <td>每一路内部各自混合；两路之间在处理中不混合</td>
+      <td>与一般处理相同；SimCLR 等在读出前另加一个投影头</td>
+      <td>两两相似度矩阵；每行 / 每列是一次多分类，候选是同一批的其他样本；不生成内容</td>
+    </tr>
+    <tr>
+      <td>表示空间预测（I-JEPA，第 14 章会讲）：图像切块；可见的上下文块走一路，完整图像另走一路目标编码器，从其输出中取出目标块</td>
+      <td>上下文编码器只在可见块之间混合；预测器再让标明目标位置的单元与上下文单元混合</td>
+      <td>与一般处理相同</td>
+      <td>对每个目标块单元回归另一路目标编码器给出的表示（平方误差）；不生成像素，也不用负样本 <a class="cite" href="#ref-11">[S14-15]</a></td>
+    </tr>
+    <tr>
+      <td>掩码扩散（文本，如 LLaDA）：文本切成 token，一部分换成“遮住”记号；遮住的比例每次在 0 到 1 之间随机取</td>
+      <td>双向，不用因果掩码 <a class="cite" href="#ref-12">[S13-9]</a></td>
+      <td>与一般处理相同</td>
+      <td>对每个被遮住的位置读出覆盖词表的分布（逐单元多分类）；生成时从全部遮住出发，一轮轮填回；链沿遮住的比例展开</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>把前三行对照着看：读入和纵向混合几乎没受影响，变化集中在读出，而且已经开始波及横向混合。自回归要求它单向，对比式要求两路在读出之前互不混合。第四行是第 14 章会讲的另一种不生成的读出，它的答案不是原始数据，是模型另一路算出的表示。第五行是 13.2 节的 LLaDA：读出头和 BERT 同形，横向混合同样双向，只因为读出目标练遍了各种遮法，它也能生成。读出目标怎样约束前两个阶段，下一章专门来讲。</p>
+
+<aside class="deep">
+  <span class="deep-label">深入一层</span>
+  <h3>三种目标的形式</h3>
+  <p><strong>自回归</strong>：<span class="math-block">\[ \log p(x) = \sum_n \log p(s_n \mid s_1, \dots, s_{n-1}) \]</span>这是概率的链式法则，对任何顺序都成立 <a class="cite" href="#ref-5">[S13-1]</a>。训练时所有位置并行计算，前提是横向混合满足因果约束（位置 \(n\) 的表示不依赖 \(s_n\) 及之后的 token）。</p>
+  <p><strong>扩散（DDPM）</strong>：前向过程 \(q(x_t \mid x_{t-1}) = \mathcal{N}(\sqrt{1-\beta_t}\, x_{t-1}, \beta_t I)\)，且可以一步跳到任意 \(t\)：\(x_t = \sqrt{\bar{\alpha}_t}\, x_0 + \sqrt{1-\bar{\alpha}_t}\, \varepsilon\)。简化目标为 <a class="cite" href="#ref-7">[S13-3]</a><a class="cite" href="#ref-7">[S13-4]</a></p>
+  <span class="math-block">\[ L_{\text{simple}} = E_{t, x_0, \varepsilon} \left\lVert \varepsilon - \varepsilon_\theta\left(\sqrt{\bar{\alpha}_t}\, x_0 + \sqrt{1-\bar{\alpha}_t}\, \varepsilon, t\right) \right\rVert^2 \]</span>
+  <p>它是一个逐单元的平方误差回归。由第 12 章「深入一层」，平方误差对应高斯分布的负对数似然。扩散能用如此朴素的回归读出生成多峰的图像分布，是因为每一步只要求读出一个<em>小步</em>的条件分布，而小步加噪的逆过程近似为高斯 <a class="cite" href="#ref-7">[S13-3]</a>。多峰性被摊到了上千个近似单峰的小步上。</p>
+  <p><strong>流匹配</strong>：注意记号与上面相反，这里 \(x_0\) 是噪声，\(x_1\) 是数据。Lipman 等人的目标是回归一条事先指定的概率路径的速度场 \(u_t\)：\(L_{\text{FM}} = E_{t, p_t(x)} \lVert v_t(x) - u_t(x) \rVert^2\)。\(u_t\) 本身算不出来，他们改用逐样本的条件目标 \(L_{\text{CFM}}\)，并证明两者对参数的梯度相同 <a class="cite" href="#ref-9">[S13-10]</a>（§3.2，式 (5)(9)）。取均值、方差线性变化的路径 \(\psi_t(x_0) = (1-(1-\sigma_{\min})t)\,x_0 + t\,x_1\)，目标成为 <a class="cite" href="#ref-9">[S13-11]</a>（§4.1，式 (23)）</p>
+  <span class="math-block">\[ L_{\text{CFM}} = E_{t, x_1, x_0} \left\lVert v_t\bigl(\psi_t(x_0)\bigr) - \bigl(x_1 - (1-\sigma_{\min})\,x_0\bigr) \right\rVert^2 \]</span>
+  <p>Liu 等人的 rectified flow 写成 \(\min_v E \lVert (X_1 - X_0) - v(X_t, t) \rVert^2\)，\(X_t = tX_1 + (1-t)X_0\)，\(t\) 在 \([0,1]\) 上均匀取 <a class="cite" href="#ref-10">[S13-12]</a>（§2.1）。\(\sigma_{\min}\) 取 0 时，两个目标的形式相同。最优的 \(v\) 是所有经过该点的直线方向的条件期望 \(E[X_1 - X_0 \mid X_t = x]\) <a class="cite" href="#ref-10">[S13-13]</a>（§2.2）。不同直线在交点处方向不同，取了期望，流就不再交叉，学到的轨迹因此不完全是直线。和扩散一样，这仍是逐单元的平方误差回归，差别在回归目标与路径。</p>
+  <p><strong>对比（CLIP / SimCLR）</strong>：设一批 \(N\) 对，\(u_i\)、\(v_j\) 为两路的归一化向量，\(\tau\) 为温度，对第 \(i\) 行</p>
+  <span class="math-block">\[ \ell_i = -\log \left[ \frac{\exp(u_i \cdot v_i/\tau)}{\sum_j \exp(u_i \cdot v_j/\tau)} \right] \]</span>
+  <p>这就是候选集合为同批样本的 softmax 交叉熵。CLIP 对行和列各算一次取平均（对称交叉熵）<a class="cite" href="#ref-8">[S13-6]</a>；SimCLR 把同批 \(2N\) 个增强样本中除自身外的都作为候选，称为 NT-Xent <a class="cite" href="#ref-6">[S13-7]</a>。</p>
+  <p>这个损失在优化什么量，可以借 CPC 的结论来读。CPC 的 InfoNCE 损失 \(L_N\) 是同一形式的损失：在 \(N\) 个候选中把正样本认出来的分类交叉熵；原文给出 <a class="cite" href="#ref-3">[S13-8]</a></p>
+  <span class="math-block">\[ I(\text{两路变量}) \ge \log N - L_N \]</span>
+  <p>\(N\) 越大，下界越紧；最小化 \(L_N\) 就是在最大化互信息的一个下界 <a class="cite" href="#ref-3">[S13-8]</a>。注意 CPC 的推导设定是正样本来自条件分布、负样本来自边缘分布，CLIP 与 SimCLR 只是用了同一形式的损失，不能说它们的论文证明了这个下界。由此可以读出两点，都是本书的推论。第一，批大小给“这个损失能证明的信息量”设了顶：即使 \(L_N\) 降到 0，下界也只有 \(\log_2 N\) 比特，图 13-3 那个 4×4 的例子最多 2 比特。这是对比学习偏爱大批量的一个信息论理由。第二，这个目标只奖励两路<em>共享</em>的信息：两个随机裁剪共有的物体信息有助于认出正样本，各自独有的颜色抖动则没有梯度去保留。第 14 章会讲到 SimCLR 的投影头丢掉了颜色，从这里就能理解：数据增强规定了什么算噪声。</p>
+</aside>
+
+<aside class="deep">
+  <span class="deep-label">深入一层</span>
+  <h3>扩散是“广义顺序”的自回归</h3>
+  <p>DDPM 第 4.3 节给出的论证是：令扩散长度 \(T\) 等于数据维数，前向过程第 \(t\) 步遮住第 \(t\) 个坐标，\(x_T\) 为全空白图像；此时最小化每一步的 KL 散度，等价于训练模型“原样复制已知坐标、预测下一个坐标”，即自回归模型 <a class="cite" href="#ref-7">[S13-5]</a>。作者据此把高斯扩散解释为一种按“广义比特顺序”生成的自回归，这种顺序无法通过重排像素来表达 <a class="cite" href="#ref-7">[S13-5]</a>。</p>
+  <p>本书把自回归和扩散都看成“沿某条链拆分分布”，是对这一论证的推广。它的边界在于：自回归的链式分解本身是精确的，误差只来自每一步条件分布读得准不准；扩散还多一层近似，它假定每一步反向转移是高斯的，这只在每步噪声足够小时成立 <a class="cite" href="#ref-7">[S13-3]</a>。所以两者在“读出”的结构上同构，近似的来源却不相同。</p>
+  <p>LLaDA 把这条链搬到了离散的文本上。前向过程里，每个 token 以概率 \(t\) 独立地被换成遮住记号 \(M\)，\(t\) 从 \([0, 1]\) 均匀抽取；训练只在被遮住的位置上计算交叉熵，并乘以 \(1/t\) <a class="cite" href="#ref-12">[S13-9]</a>：</p>
+  <span class="math-block">\[ \mathcal{L}(\theta) = -E_{t, x_0, x_t} \left[ \frac{1}{t} \sum_{i=1}^{L} \mathbf{1}[x_t^i = M] \log p_\theta(x_0^i \mid x_t) \right] \]</span>
+  <p>作者援引已有的证明指出 \(-E_{p_{\text{data}}(x_0)}[\log p_\theta(x_0)] \le \mathcal{L}(\theta)\)，即这个损失是负对数似然的上界 <a class="cite" href="#ref-12">[S13-9]</a>。他们还提到，MaskGIT 的启发式目标少了 \(1/t\) 这一项，因此与最大似然没有理论上的联系 <a class="cite" href="#ref-12">[S13-9]</a>。和上面 DDPM 的思想实验对照：DDPM 设想的是按固定顺序每步遮住一个坐标；LLaDA 每次遮住哪些位置是随机的，等于在许多种顺序上训练同一个模型。这一对照是本书的概括。</p>
+  <p>LLaDA 的作者进一步认为，大语言模型的核心能力来自生成建模的原理（最大似然），而不是自回归这种具体形式 <a class="cite" href="#ref-12">[S13-9]</a>。这是作者的论点。他们自己也写明，与自回归模型的严格同数据对比只做到 \(10^{23}\) 次浮点运算以下；LLaDA 也用不上 KV 缓存 <a class="cite" href="#ref-12">[S13-9]</a>。</p>
+</aside>
+
+<!-- 参考文献：由 tools/build_refs.py 生成，请勿手改 -->
+<section class="references">
+<h2>参考文献</h2>
+<p class="ref-note">本章引用的文献，按发表年份排列。条目末尾是正文里的引用编号。</p>
+<ol>
+  <li id="ref-1"><span class="ref-year">2014</span> Diederik P. Kingma, Max Welling. <cite>Auto-Encoding Variational Bayes</cite>. ICLR 2014. <a href="https://arxiv.org/abs/1312.6114">arXiv:1312.6114</a>. <span class="ref-ids">S13-15</span></li>
+  <li id="ref-2"><span class="ref-year">2014</span> Ian J. Goodfellow, Jean Pouget-Abadie, Mehdi Mirza 等. <cite>Generative Adversarial Nets</cite>. NIPS 2014. <a href="https://arxiv.org/abs/1406.2661">arXiv:1406.2661</a>. <span class="ref-ids">S13-14</span></li>
+  <li id="ref-3"><span class="ref-year">2018</span> Aaron van den Oord, Yazhe Li, Oriol Vinyals. <cite>Representation Learning with Contrastive Predictive Coding</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/1807.03748">arXiv:1807.03748</a>. <span class="ref-ids">S13-8</span></li>
+  <li id="ref-4"><span class="ref-year">2019</span> Jacob Devlin, Ming-Wei Chang, Kenton Lee 等. <cite>BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding</cite>. NAACL-HLT 2019. <a href="https://arxiv.org/abs/1810.04805">arXiv:1810.04805</a>. <span class="ref-ids">S13-2</span></li>
+  <li id="ref-5"><span class="ref-year">2019</span> Alec Radford, Jeffrey Wu, Rewon Child 等. <cite>Language Models are Unsupervised Multitask Learners</cite>. 技术报告（OpenAI）. <a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">cdn.openai.com</a>. <span class="ref-ids">S13-1</span></li>
+  <li id="ref-6"><span class="ref-year">2020</span> Ting Chen, Simon Kornblith, Mohammad Norouzi 等. <cite>A Simple Framework for Contrastive Learning of Visual Representations</cite>. ICML 2020 (PMLR 119). <a href="https://arxiv.org/abs/2002.05709">arXiv:2002.05709</a>. <span class="ref-ids">S13-7</span></li>
+  <li id="ref-7"><span class="ref-year">2020</span> Jonathan Ho, Ajay Jain, Pieter Abbeel. <cite>Denoising Diffusion Probabilistic Models</cite>. NeurIPS 2020. <a href="https://arxiv.org/abs/2006.11239">arXiv:2006.11239</a>. <span class="ref-ids">S13-3、S13-4、S13-5</span></li>
+  <li id="ref-8"><span class="ref-year">2021</span> Alec Radford, Jong Wook Kim, Chris Hallacy 等. <cite>Learning Transferable Visual Models From Natural Language Supervision</cite>. ICML 2021 (PMLR 139). <a href="https://arxiv.org/abs/2103.00020">arXiv:2103.00020</a>. <span class="ref-ids">S13-6</span></li>
+  <li id="ref-9"><span class="ref-year">2023</span> Yaron Lipman, Ricky T. Q. Chen, Heli Ben-Hamu 等. <cite>Flow Matching for Generative Modeling</cite>. ICLR 2023. <a href="https://arxiv.org/abs/2210.02747">arXiv:2210.02747</a>. <span class="ref-ids">S13-10、S13-11</span></li>
+  <li id="ref-10"><span class="ref-year">2023</span> Xingchao Liu, Chengyue Gong, Qiang Liu. <cite>Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow</cite>. ICLR 2023. <a href="https://arxiv.org/abs/2209.03003">arXiv:2209.03003</a>. <span class="ref-ids">S13-12、S13-13</span></li>
+  <li id="ref-11"><span class="ref-year">2023</span> Mahmoud Assran, Quentin Duval, Ishan Misra 等. <cite>Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture</cite>. CVPR 2023. <a href="https://arxiv.org/abs/2301.08243">arXiv:2301.08243</a>. <span class="ref-ids">S14-15</span></li>
+  <li id="ref-12"><span class="ref-year">2025</span> Shen Nie, Fengqi Zhu, Zebin You 等. <cite>Large Language Diffusion Models</cite>. NeurIPS 2025. <a href="https://arxiv.org/abs/2502.09992">arXiv:2502.09992</a>. <span class="ref-ids">S13-9</span></li>
+</ol>
+</section>
+<!-- /参考文献 -->
+
+<nav class="chapter-nav">
+  <a class="nav-prev" href="ch12.html">上一章：第 12 章 读出头</a>
+  <a class="nav-toc" href="../index.html">目录</a>
+  <a class="nav-next" href="ch14.html">下一章：第 14 章 朴素目标为什么能逼出通用能力</a>
+</nav>
+
+</main>
+</body>
+</html>

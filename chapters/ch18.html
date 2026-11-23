@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 18 章 跨领域对照：同一张表上的所有模型 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script defer src="../math.js"></script>
+</head>
+<body>
+<main>
+
+<p class="part-label">第五部分　用框架统一主流模型</p>
+<h1>第 18 章　跨领域对照：同一张表上的所有模型</h1>
+
+<p class="lead">前三章各填好了一张表，视觉一张，语言一张，推荐系统一张。现在把三张表摆到一起。先看到的是相同之处：三个领域在不同的年份、用不同的术语，做了几乎相同的几次替换。不同之处要多看一会儿才显出来，它们集中在读入这一列。此外还有一个三个领域都绕不开的选择：两路输入在哪一层相遇。最后得说清楚，这张表能说明什么，不能说明什么。</p>
+
+<h2>18.1　一张总图</h2>
+
+<figure>
+  <img src="../figures/ch18-overview.svg" alt="视觉、语言、推荐三列模型自上而下演进，每一步标出替换的格子，三列最后汇合到同一个骨架：领域专用读入、横向注意力与纵向 MLP 交替、预测下一个的读出">
+  <figcaption>图 18-1　三个领域的演进总图。每一列自上而下是一个领域的代表模型，竖线旁的小方块标出这一步替换了表里的哪一格（入 = 读入，横 = 横向混合，纵 = 纵向混合，出 = 读出）。三条线最后汇合到同一个骨架：处理部分都变成了横向注意力与纵向 MLP 分开交替，读出都在向“预测下一个”靠拢，读入仍然各不相同。</figcaption>
+</figure>
+
+<p>图 18-1 里最显眼的是“横”这个小方块。<strong>几乎每一步替换里都有它</strong>，唯一的例外是视觉里从 AlexNet 到 ResNet 这一步：残差连接不是混合，那一步改的是能叠多深、纵向混合的专职层和读出前的汇总（第 15 章）。横向混合是三个领域共同的主战场。“纵”出现得也不少，但细看会发现，纵向混合的<em>运算</em>几乎没变过，都是对每个单元施加同一个线性变换再加非线性；变的是它和横向混合的关系，从合在一起变成了分开交替。“出”除了 ResNet 那一步，只在最后几步出现。“入”在推荐系统里出现得最频繁。</p>
+
+<p>这些方块背后，是三个在各领域反复出现的动作，和一个始终存在的差别。我们一个一个看。</p>
+
+<h2>18.2　共同动作一：横向混合的权重，从固定到由内容决定</h2>
+
+<p>三个领域的横向混合，一开始都没有“按当前的问题给每个单元打分”这一步：</p>
+
+<ul>
+  <li>视觉的卷积，用同一个卷积核扫过所有位置，权重和图里画的是什么无关 <a class="cite" href="#ref-2">[S15-1]</a>。</li>
+  <li>语言的循环网络，沿着句子逐个传递状态，最后只把最后一个状态交给解码器 <a class="cite" href="#ref-3">[S16-2]</a>。最简单的循环网络用固定的矩阵传递；Seq2Seq 用的 LSTM 已经有随内容变化的门，但门只调节这一个压缩状态，不会给每个历史位置单独打分（第 16 章）。</li>
+  <li>推荐的 FM 把所有单元两两点积后等权相加 <a class="cite" href="#ref-1">[S17-4]</a>；行为序列则用求和或平均池化汇总 <a class="cite" href="#ref-9">[S17-12]</a>。</li>
+</ul>
+
+<p>后来三个领域都换成了由内容决定、对每个单元显式打分的权重：视觉有 ViT 的自注意力，语言有 Bahdanau 等人的注意力和 Transformer，推荐有 AutoInt 与 DIN 的注意力。要说这是“同一个动作”，最有力的是语言和推荐之间的一组对照（图 18-2）。</p>
+
+<figure>
+  <img src="../figures/ch18-bottleneck-parallel.svg" alt="左右两个结构相同的示意图：左边四个编码状态按解码状态决定的权重汇总成上下文向量，右边四个历史行为按候选物品决定的权重汇总成用户兴趣向量">
+  <figcaption>图 18-2　同一个瓶颈，同一个解法。左：机器翻译里，解码状态决定从每个源句位置取多少信息。右：推荐系统里，候选物品决定从每个历史行为取多少信息。两篇论文都把之前那个固定长度的汇总向量叫作瓶颈。</figcaption>
+</figure>
+
+<p>2014 年，Bahdanau 等人写道：把源句编码成一个固定长度的向量，是编码器–解码器结构的瓶颈 <a class="cite" href="#ref-4">[S16-5]</a>。2017 年，DIN 的作者写道：把用户特征压成一个与候选广告无关的固定长度向量，是一个瓶颈 <a class="cite" href="#ref-9">[S17-11]</a>；他们的解法与机器翻译中的注意力思想相似，并直接引用了 Bahdanau 等人的论文 <a class="cite" href="#ref-9">[S17-13]</a>。</p>
+
+<p>两段话说的是同一个结构：<strong>一组单元，被一次与提问者无关的横向混合压成一个向量，而真正有用的部分取决于此刻要回答的问题</strong>。翻译到第三个词，要的是源句里和第三个词对应的那部分；给泳镜估点击率，要的是历史里和游泳有关的那部分。与提问者无关的汇总（DIN 之前是固定权重的求和或平均，Seq2Seq 是 LSTM 的最后一个状态），只能给出一个对所有问题都“差不多”的答案。改成由“提问者”（当前的解码状态、候选物品）和每个单元一起算出权重，同一组单元就能为不同的问题给出不同的汇总。</p>
+
+<p>这个动作有代价，三个领域付的还是同一种：权重要等提问者到了才能算，单元不能预先汇总好（18.6 节还会从“两路输入在哪一层相遇”的角度看这一点）。代价有多大，取决于有多少提问者。自注意力里每个单元都是提问者，每一对单元都要算一个权重，计算量随单元数的平方增长 <a class="cite" href="#ref-6">[S16-12]</a>；DIN 的目标注意力只有候选物品一个提问者，计算量对历史长度是线性的。第 20 章要讨论的长上下文问题，就是这笔账在长序列上的结算。</p>
+
+<p>不过，这个动作并不是一条只能往前走的规律。视觉里的 MLP-Mixer 把横向混合换回了固定权重，只是范围变成了全局，在约 1 亿张图上预训练时，仍然接近当时的最好水平 <a class="cite" href="#ref-16">[S15-16]</a>。卷积自己也给出了反方向的证据：纯卷积的 NFNet 在约 40 亿张图上预训练，微调后在相当的计算预算下追平了 ViT 报告的结果 <a class="cite" href="#ref-17">[S11-5]</a>。推荐里也有一个例子。第 17 章讲过的 RankMixer，横向混合是一次没有参数的固定重排；作者把它换成自注意力，AUC 没有提高，反而略低 0.03%，计算量却多了 71.8% <a class="cite" href="#ref-22">[S18-4]</a>。他们的解释是，推荐的特征来自彼此不同的空间，在它们之间用内积算相似度很难 <a class="cite" href="#ref-22">[S18-4]</a>。这是一家公司在自己数据上做的一组消融，同年的 OneTrans 用的仍是注意力 <a class="cite" href="#ref-23">[S18-5]</a>，所以它只说明在异质的单元上，由内容决定的权重未必带来收益。在这些例子里，“由内容决定”是主流方向，但别的方向也走得通。按第 11 章的说法，数据越多，先验的影响越小；这不等于数据越多、先验越弱就一定越好。落在哪一格，还要看数据量、算力和任务。</p>
+
+<h2>18.3　共同动作二：两个方向，从合在一起到分开交替</h2>
+
+<p>第二个动作，前三章的“演进的逻辑”一节都提到过。把三处放在一起看：</p>
+
+<table>
+  <thead>
+    <tr><th>领域</th><th>两个方向合在一起</th><th>两个方向分开交替</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>视觉</td><td>普通卷积核；AlexNet 末端摊平后的全连接层</td><td>ViT：自注意力 + 逐单元 MLP；MLP-Mixer：token-mixing + channel-mixing</td></tr>
+    <tr><td>语言</td><td>循环单元：同一个矩阵既传递前面的信息，又交叉状态的各维度</td><td>Transformer：自注意力 + 逐位置 FFN</td></tr>
+    <tr><td>推荐</td><td>拼接后的 MLP（Wide &amp; Deep、DeepFM 的深度部分）；DCN 的交叉网络</td><td>AutoInt、SASRec：注意力 + 逐单元变换；HSTU：空间聚合 + 逐点投影 / 变换</td></tr>
+  </tbody>
+</table>
+
+<p>有意思的是，三个领域里都有论文<strong>用自己的话把这个区分说了出来</strong>。视觉这边，MLP-Mixer 的作者说，更大的卷积核两个方向都做，Mixer 的思路是把逐位置的操作和跨位置的操作明确分开 <a class="cite" href="#ref-16">[S15-15]</a>。推荐这边，SASRec 的作者说，自注意力终究是线性的，所以要在每个位置上加一个前馈网络，以引入非线性、建模不同隐维度之间的交互，而且这个网络不让位置之间发生交互 <a class="cite" href="#ref-10">[S17-15]</a>；HSTU 的作者把每一层拆成逐点投影、空间聚合、逐点变换三个子层 <a class="cite" href="#ref-20">[S17-21]</a>。语言这边，Transformer 的前馈网络被明确描述为“对每个位置分别、相同地作用” <a class="cite" href="#ref-6">[S16-10]</a>。</p>
+
+<p>为什么要分开？前三章给过两个理由。第一个是<strong>可替换</strong>：分开以后，可以只换横向混合、保留纵向混合，MLP-Mixer 相对于 ViT 就只换了一格（第 15 章）。第二个是<strong>经济</strong>：第 15 章的「深入一层」说明，把一个卷积核拆成横向和纵向两步，相当于对它的权重施加了低秩约束，参数量从乘积变成了和；失去的搭配能力，再靠层叠补回来。</p>
+
+<p>“经济”这个理由，有一个相当干净的对照实验。MobileNet 的作者在同一个网络里，只把深度可分离卷积（先 depth-wise 横向汇总，再用 1×1 卷积纵向混合）换回普通卷积，别的都不动。结果 ImageNet 准确率从 70.6% 升到 71.7%，乘加次数却从 5.69 亿升到 48.66 亿，参数从 420 万升到 2930 万 <a class="cite" href="#ref-8">[S18-2]</a>。算一下账：分开只损失约 1 个百分点，换来的是 48.66 ÷ 5.69 ≈ 8.6 倍的计算节省和 2930 ÷ 420 ≈ 7 倍的参数节省。所以在这个实验里，分开首先买到的是经济，精度反倒略有损失。这只是一个网络、一个数据集上的结果，不能推广成“分开总是只损失 1 个百分点”。至于语言和推荐，本章引用的论文里没有同样的对照，“分开交替”在那里仍是从演进方向上看出来的趋势，没有被单独验证过。</p>
+
+<h2>18.4　共同动作三：读出走向“预测下一个”</h2>
+
+<p>第三个动作只在语言和推荐两个领域里完整地发生了。</p>
+
+<p>语言的读出原本为具体任务服务：给定源句，生成译文 <a class="cite" href="#ref-3">[S16-2]</a>。GPT-3 把读出统一成了一件事，预测下一个 token；翻译、问答都以文本的形式写在前面，让模型续写 <a class="cite" href="#ref-14">[S16-13]</a>。推荐的读出原本是“这一个候选会不会被点击”。SASRec 把它变成了“下一个物品是哪个”<a class="cite" href="#ref-10">[S17-16]</a>，HSTU 把排序写成“预测用户对下一个物品的行为”<a class="cite" href="#ref-20">[S17-20]</a>，TIGER 让模型逐个码字地写出下一个物品的语义 ID <a class="cite" href="#ref-18">[S17-23]</a>。</p>
+
+<p>在这两个领域里，读出一改，都引出了同一个连锁反应：<strong>读出规定了横向混合可以看哪里</strong>。第 16、17 章讲过，Transformer 解码器和 SASRec 为了预测下一个而遮住右边，BERT4Rec 为了看两边而把读出换成填空。语言里也有同样的例子。第 13 章讲过的 LLaDA 把读出从“预测下一个 token”换成“把被遮住的 token 填回来”，它的 Transformer 也就随之去掉了因果掩码，预测时能看到整段输入 <a class="cite" href="#ref-21">[S18-6]</a>。读出和横向混合这两格，是绑在一起的。</p>
+
+<p>和这个动作一起出现的，还有规模。ViT 的结论是“大规模训练胜过归纳偏置”<a class="cite" href="#ref-15">[S15-8]</a>；GPT-3 有 1750 亿参数 <a class="cite" href="#ref-14">[S16-13]</a>；HSTU 报告推荐模型的质量随训练算力呈幂律增长，跨越三个数量级 <a class="cite" href="#ref-20">[S17-18]</a>。三个领域拿掉处理阶段的先验以后，都用更多的数据和算力来补。这就是第 11 章说的那种取舍，不过要读得克制一些。数据越多，先验的影响越小，并不等于弱先验在大规模下必然胜出，18.2 节末尾的 NFNet 就是一个反方向的例子。NFNet 的作者还提到，ViT 一类模型有一个实际的好处：相似的组件可以跨模态复用 <a class="cite" href="#ref-17">[S11-5]</a>。可见骨架的统一本身也是一种动力，并不全是先验和数据之间的取舍。</p>
+
+<p>在本部分讨论的模型里，视觉没有走到这一步，ViT 的读出仍然是分类头 <a class="cite" href="#ref-15">[S15-9]</a>。视觉的生成式读出、多模态的统一读出，是第 13 章和第 23 章的话题。</p>
+
+<h2>18.5　始终不同的地方：读入</h2>
+
+<p>三个领域的处理部分越来越像，读入却始终各不相同。图 18-1 底部的共同骨架里，读入那一格只能分成三行来写。</p>
+
+<table>
+  <thead>
+    <tr><th></th><th>视觉</th><th>语言</th><th>推荐</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>单元是什么</strong></td><td>图块（16×16 像素）<a class="cite" href="#ref-15">[S15-9]</a></td><td>词或 token</td><td>特征字段；历史行为；语义 ID 的码字 <a class="cite" href="#ref-18">[S17-22]</a></td></tr>
+    <tr><td><strong>单元之间的顺序</strong></td><td>二维位置，用可学习的位置嵌入补上 <a class="cite" href="#ref-15">[S15-9]</a></td><td>一维顺序，用位置编码补上 <a class="cite" href="#ref-6">[S16-11]</a></td><td>字段之间无序，每个字段有自己的嵌入表 <a class="cite" href="#ref-7">[S17-8]</a>；行为有时间先后，但不是严格的顺序 <a class="cite" href="#ref-12">[S17-17]</a></td></tr>
+    <tr><td><strong>单元是否同质</strong></td><td>同质：每个图块都是像素</td><td>同质：都来自同一个词表</td><td>异质：用户 ID、类目、时段来自完全不同的词表</td></tr>
+  </tbody>
+</table>
+
+<p>这些差别会一路传到处理的细节里。最典型的是 softmax。语言和视觉的注意力通常用 softmax 对权重归一化（例如 Transformer <a class="cite" href="#ref-6">[S16-9]</a>）；推荐系统的 DIN 和 HSTU 却都有意去掉了归一化，理由都是“有多少相关的历史”本身就是信号 <a class="cite" href="#ref-9">[S17-13]</a><a class="cite" href="#ref-20">[S17-21]</a>。在一句话里，一个词的含义通常不取决于上下文里有几个同类的词；在一位用户的历史里，买过一次和买过九次，是完全不同的信息。领域之间的差别，就这样落到了横向混合这一格里一个很具体的选择上。</p>
+
+<p>到了 2025 年，差别还落进了纵向混合这一格。RankMixer 和 OneTrans 给不同的特征单元各配一套纵向混合的参数；换成所有单元共享一套，AUC 分别下降 0.31% 和 0.15% <a class="cite" href="#ref-22">[S18-4]</a><a class="cite" href="#ref-23">[S18-5]</a>。视觉和语言的单元同质，纵向混合的参数通常由所有单元共享；推荐的单元彼此异质，参数也就可以按单元分开。这就是第 7 章讲过的“按类型选参数”。它的输入已经是向量，所以仍属于处理；单元的异质性从读入一直延伸到了处理里。</p>
+
+<p>读入还有另一层意义：它是<strong>先验最后退守的地方</strong>。卷积把“相邻像素相关”写在每一层的处理里；ViT 主要在读入时用到它，就是把相邻像素切进同一个图块；此外只在微调时调整位置嵌入用到二维结构 <a class="cite" href="#ref-15">[S15-10]</a>。推荐系统里，HSTU 把几千个特征合并成一条序列，并去掉了可以由序列推算出来的数值特征 <a class="cite" href="#ref-20">[S17-19]</a>；TIGER 把物品内容的语义写进语义 ID 的前缀结构里 <a class="cite" href="#ref-18">[S17-22]</a>。处理部分越通用，关于领域的知识就越往“单元怎么切、怎么编号”这一步集中。第二部分花了整整一部分讨论读入，原因也在这里。</p>
+
+<h2>18.6　两路输入在哪一层相遇</h2>
+
+<p>前面几节看的，都是一组单元内部的混合。还有一类任务，输入天生分成两方：搜索里的查询和文档，推荐里的用户和物品，多模态里的图片和文字。模型要给每一对打一个“配不配”的分数。这时三个领域都要多做一个选择：<strong>两方的单元从哪一层开始横向混合</strong>。</p>
+
+<p>先看一个例子。用户搜索“适合游泳的护目镜”，库里有一千万条商品描述。最省事的做法是让查询和每条描述各自过一遍网络，各得到一个向量，再算一次点积。描述那一侧的一千万个向量和查询无关，可以提前算好、建成索引。查询来了，只需要算一个查询向量，再到索引里找最近邻。代价是两方直到最后一步才见面：查询里的“护目镜”和描述里的“防雾泳镜”，从来没有机会直接交换信息。</p>
+
+<p>ColBERT 的论文用一张对照图比较了检索模型的几种做法 <a class="cite" href="#ref-13">[S18-1]</a>。按两方在哪里相遇，它们可以归成三种（图 18-3）。</p>
+
+<figure>
+  <img src="../figures/ch18-meeting-layer.svg" alt="三栏对比：左栏查询和候选各自逐层混合，最后各汇总成一个向量做点积；中栏各自逐层混合，最后在读出框里逐单元比较；右栏两方拼成一串，从第一层起每层都一起混合">
+  <figcaption>图 18-3　两路输入在哪一层相遇。每栏底部左边三个单元属于查询（或用户、图片），右边三个属于候选（文档、物品、文字）；竖直方向表示层，自下而上。橙色横线表示这一层的横向混合覆盖了哪些单元。左：两方各自混合，只在读出时比较两个汇总向量。中：两方仍各自混合，读出头逐个单元比较，取最相似的再求和。右：两方从第一层起就在同一个横向混合里。越往右，两方交换的信息越细，能提前算好的部分越少。</figcaption>
+</figure>
+
+<ul>
+  <li><strong>只在读出时相遇。</strong>查询和文档各自独立地算出一个向量，相关度就是这两个向量的一个相似度 <a class="cite" href="#ref-13">[S18-1]</a>。第 12 章的 YouTube 召回 <a class="cite" href="#ref-5">[S12-4]</a>、第 5 章的 CLIP 都属于这一种：两个编码器各走各的，最后做一次点积。好处是候选一侧可以离线算好 <a class="cite" href="#ref-13">[S18-1]</a>。代价是第 11 章说过的那一条：两路信息没有在前向计算中相遇，它们之间细粒度的关系就学不到。</li>
+  <li><strong>到读出时才相遇，但逐个单元比较。</strong>ColBERT 自己的做法叫<strong>迟交互</strong>（late interaction）：查询和文档分别编码成两组带上下文的单元向量；查询的每个单元和文档的所有单元比较，取最大的相似度（MaxSim），再把这些最大值加起来 <a class="cite" href="#ref-13">[S18-1]</a>。文档那一侧仍然可以离线编码 <a class="cite" href="#ref-13">[S18-1]</a>。</li>
+  <li><strong>从第一层就相遇。</strong>把查询和文档拼成一串，送进同一个 BERT，两方的单元在每一层的自注意力里，既和自己一方、也和对方交换信息 <a class="cite" href="#ref-13">[S18-1]</a>。这类模型常被称为交叉编码器（cross-encoder）。第 5 章的 LLaVA 也在这一格：投影后的图像单元和文字单元排成一串，从语言模型的第一层起就一起混合 <a class="cite" href="#ref-19">[S5-5]</a>。ColBERT 的作者指出，这类交互式模型在检索任务上往往更准，而只有把两方的计算隔开，才能离线预计算文档的表示 <a class="cite" href="#ref-13">[S18-1]</a>。从第一层就相遇，每个候选都得和查询一起把整个网络重跑一遍，没有什么能提前算好。</li>
+</ul>
+
+<p>推荐系统里也是这一条光谱。DIN 的目标注意力（第 17 章）让候选物品去查询用户的历史行为 <a class="cite" href="#ref-9">[S17-13]</a>，相遇点就从读出提前到了处理阶段。用户兴趣向量随候选而变，没法再为每位用户只算一份、提前存好。DIN 论文描述的阿里巴巴广告系统分两个阶段：先用协同过滤等方法匹配出与用户相关的候选广告，再在排序阶段为每个给定的广告预测点击率 <a class="cite" href="#ref-9">[S18-3]</a>；DIN 是点击率模型，用在后一个阶段。从本节的角度看，这样分工并不偶然。越晚相遇，越能提前计算，适合从海量候选里粗筛；越早相遇，越能学到两方细粒度的关系，适合在少量候选上精排。这是本书根据计算结构做的推理，DIN 论文本身没有这样论证。</p>
+
+<p>放进框架，这是第 8 章维度二（和谁混合）在“两方”场景下的推广。原来问的是一个单元和哪些单元混合；现在问的是两方的单元从哪一层开始互相混合。召回与排序、CLIP 与 LLaVA、双塔与交叉编码器，这三对分工落在同一条“相遇层数”光谱的不同位置上，背后是同一笔交换：一头是能不能提前算好，另一头是能不能学到两方之间细粒度的关系。</p>
+
+<aside class="deep">
+  <span class="deep-label">深入一层</span>
+  <h3>迟交互的那一步，算处理还是读出</h3>
+  <p>按本书的分界定义，输出含义由任务目标规定的那一步属于读出。ColBERT 的 MaxSim 和求和直接产出相关度分数 <a class="cite" href="#ref-13">[S18-1]</a>，所以它属于读出头。这样一来，迟交互和双塔在相遇的层数上并无区别，两者都到读出时才相遇；区别在读出头看到了什么。双塔的读出头只看到每一方一个汇总好的向量。迟交互的读出头看到两方的全部单元，并且在读出头内部做了一次跨方的横向混合：对查询的每个单元，按内容挑出最相似的那个文档单元，这是维度二里的“按内容挑”。图 18-3 中栏把这一步画在读出框里，就是这个意思。第 12 章讲过，汇总也可以放在读出头里做；迟交互说明，读出头里不只能汇总一方，也能让两方第一次见面。</p>
+</aside>
+
+<h2>18.7　这张表的边界</h2>
+
+<p>把十几个模型塞进同一张表，难免要有取舍。有几点得说清楚。</p>
+
+<p><strong>表描述的是结构，描述不了能力。</strong>GPT-3 和 Transformer 解码器在表里几乎是同一行，能力却天差地别。差别来自规模、数据和读出的用法，这些在四列里只占一两个词。HSTU 和 SASRec 也一样，横向、纵向两格看起来相近；可 HSTU 论文最强调的结果，即模型质量随算力增长呈幂律提升、跨越三个数量级 <a class="cite" href="#ref-20">[S17-18]</a>，在表里完全看不出来。</p>
+
+<p><strong>有些格子的归类需要判断。</strong>注意力本身包含投影，投影是纵向混合（第 9 章）；表里按全书的约定把它拆开，投影写在纵向一格，按权重加权求和写在横向一格。深层模型最后产出任务分数的那一层（如 AlexNet 最后的全连接层）归入读出。FM 在纵向一格写作“无独立的一层”，DCN 写作“两个方向合在一起”，也都是先有说明、才成立的简写。读者遇到新模型时，背下这些格子用处不大，有用的是知道每一格在问什么问题。</p>
+
+<p><strong>有些重要的东西不在表里。</strong>残差连接不是混合，它决定的是混合能叠多深（第 10 章）。归一化层要说得细一点。框架能给它定位：层归一化可以看成一种固定权重的纵向混合，再乘上一个由内容算出的增益。但它为什么对训练稳定性这么关键，框架只能解释一部分（第 11 章）。另外，训练目标怎样把梯度送回读入和处理，属于第七部分「学习」。这张表只回答“信息怎么进来、怎么混合、怎么出去”。</p>
+
+<p><strong>三个共同动作是事后归纳的，也要说清楚什么算反例。</strong>本章的三个动作，是从每个领域挑出的代表模型里归纳出来的。而被挑中的，本来就是后来成功了的那些模型，这里有选样的偏差。还有一点：表的每一格是框架自己定义的，任何一次演进都必然表现为“某一格被换掉”，所以“每一步都换了某一格”这句话，在构造上就推翻不了。能被推翻的是更具体的说法，比如：</p>
+<ul>
+  <li>“横向混合的权重从固定走向由内容决定”：如果在数据和算力对齐的条件下，固定权重的横向混合追平甚至超过由内容决定的权重，就是反例。18.2 节的 NFNet 在视觉里就是一个部分的反例 <a class="cite" href="#ref-17">[S11-5]</a>；推荐里的 RankMixer 是另一个，固定权重的横向混合在同一份数据上追平了自注意力，计算量还少得多 <a class="cite" href="#ref-22">[S18-4]</a>。</li>
+  <li>“两个方向从合在一起走向分开交替”：如果在同等计算量下，合在一起的结构明显胜过分开的结构，就是反例。18.3 节的 MobileNet 对照给出的是另一种情形：合在一起略准，但计算量贵了 8 倍多 <a class="cite" href="#ref-8">[S18-2]</a>。所以它算不上反例，只说明了分开的代价是什么。</li>
+</ul>
+<p>因此，本章的主张只限于结构层面：三个动作描述的是三个领域设计方向的趋同，并不声称“每一步替换都带来了可测量的提升”。这和第 24 章的说法一致：框架是一张地图，不是一个理论。</p>
+
+<h2>18.8　放进框架：同一张表上的所有模型</h2>
+
+<table class="framework">
+  <thead>
+    <tr><th>模型</th><th class="c-in">读入</th><th class="c-h">横向混合</th><th class="c-v">纵向混合</th><th class="c-out">读出</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>视觉 · AlexNet</td><td>像素网格</td><td>卷积（固定、局部）；最大池化（局部，逐通道按内容挑最大值）</td><td>与横向合在卷积核里；末端摊平后的全连接层</td><td>最后一层全连接 + 1000 路 softmax</td></tr>
+    <tr><td>视觉 · ResNet</td><td>像素网格</td><td>3×3 卷积（固定、局部），残差让它叠得更深</td><td>1×1 卷积（瓶颈结构）</td><td>全局平均池化 + softmax</td></tr>
+    <tr><td>视觉 · ViT</td><td>16×16 图块 + 位置嵌入 + [class]</td><td>自注意力的加权求和（内容决定、全局）</td><td>注意力投影；逐单元 MLP</td><td>[class] 单元 → 分类头</td></tr>
+    <tr><td>视觉 · MLP-Mixer</td><td>图块，无位置嵌入</td><td>token-mixing MLP（固定、全局）</td><td>channel-mixing MLP</td><td>全局平均池化 → 线性分类器</td></tr>
+    <tr><td>语言 · Seq2Seq</td><td>词嵌入，源句倒序</td><td>LSTM 递推（历史压缩成固定状态；门随内容变，但只调节这一个状态）</td><td>与横向合在循环单元里</td><td>以源句为条件，逐词生成</td></tr>
+    <tr><td>语言 · + 注意力</td><td>同上</td><td>递推 + 按内容从全部编码状态取回（历史完整保留）</td><td>同上</td><td>同上</td></tr>
+    <tr><td>语言 · Transformer</td><td>词嵌入 + 位置编码</td><td>多头自注意力的加权求和；解码器因果</td><td>注意力投影；逐位置 FFN</td><td>以源句为条件，逐词生成</td></tr>
+    <tr><td>语言 · GPT-3</td><td>token 嵌入（沿用 GPT-2 的做法）</td><td>因果自注意力的加权求和，稠密与局部带状稀疏交替</td><td>注意力投影；逐位置 FFN</td><td>预测下一个 token，一切任务写成续写</td></tr>
+    <tr><td>推荐 · 逻辑回归</td><td>one-hot + 人工交叉</td><td>无（一个单元）</td><td>一次加权求和</td><td>点击率</td></tr>
+    <tr><td>推荐 · FM</td><td>每个字段一个 \(k\) 维单元</td><td>两两点积等权相加（固定、稠密）</td><td>无独立的一层</td><td>点击率</td></tr>
+    <tr><td>推荐 · Wide &amp; Deep / DeepFM / DCN</td><td>字段嵌入（W&amp;D 另加人工交叉）</td><td>拼接后与纵向合在一起；DeepFM 并列 FM，DCN 用交叉网络</td><td>拼接后的 MLP</td><td>点击率</td></tr>
+    <tr><td>推荐 · AutoInt</td><td>字段嵌入到同一空间</td><td>字段之间的多头自注意力（加权求和）</td><td>注意力中的逐字段投影</td><td>点击率</td></tr>
+    <tr><td>推荐 · DIN</td><td>字段嵌入 + 行为序列</td><td>候选物品对行为的目标注意力（不归一化）</td><td>汇总后拼接 + MLP</td><td>点击率</td></tr>
+    <tr><td>推荐 · SASRec / BERT4Rec</td><td>物品序列 + 位置嵌入（BERT4Rec 加 [mask]）</td><td>因果 / 双向自注意力的加权求和</td><td>注意力投影；逐位置前馈网络</td><td>下一个物品 / 被遮住的物品</td></tr>
+    <tr><td>推荐 · HSTU</td><td>全部特征并成一条序列，物品与行为交错</td><td>因果的逐点聚合注意力的加权求和（不归一化）</td><td>逐点投影 + 逐元素门控</td><td>下一个行为（排序）/ 下一个物品（检索）</td></tr>
+    <tr><td>推荐 · TIGER</td><td>物品 → 语义 ID 码字序列</td><td>Transformer 注意力的加权求和</td><td>注意力投影；Transformer 前馈网络</td><td>逐码字生成下一个物品</td></tr>
+    <tr><td>推荐 · RankMixer</td><td>几百个特征按语义分组，切成十几到几十个等长单元</td><td>多头 token mixing：各单元同号的头拼成新单元（固定、稠密）</td><td>每个单元独有的前馈网络（按类型选参数）</td><td>平均池化后各任务的预测</td></tr>
+  </tbody>
+</table>
+
+<p>从上往下读这张表。三个领域最后几行的横向、纵向两列，几乎可以互换，只有最后一行 RankMixer 在这两列上都走了另一条路（18.2 节、18.5 节）；读出一列在语言和推荐里趋向同一种形式；只有读入一列，每个领域都写着自己的东西。下一章先把这张表反过来用：从一个新问题出发，逐格推出网络结构。第六部分再拿同一张表去看前沿的模型。它们大多在横向混合这一格里继续细分（第 20 章），在纵向混合这一格里引入条件计算（第 21 章），或者想把读入和读出也统一起来（第 23 章）。</p>
+
+<aside class="deep">
+  <span class="deep-label">深入一层</span>
+  <h3>文献中相近的提法，以及本书的不同</h3>
+  <p>本书的“横向混合 / 纵向混合”在文献里有几处相近的说法，按出现的领域列在这里。</p>
+  <ul>
+    <li><strong>MLP-Mixer（视觉）</strong>：提出 token-mixing MLP 与 channel-mixing MLP，分别让不同空间位置、不同通道之间交流 <a class="cite" href="#ref-16">[S15-13]</a>；并指出卷积核较大时两个方向都做，自注意力层也两个方向都做 <a class="cite" href="#ref-16">[S15-15]</a>。这是与本书最接近的提法。区别在于，Mixer 用这对概念命名自己架构里的两类层，本书把它们当作分析任何模型的坐标，并给横向混合加上了权重来源、混合对象、历史保存三个维度（第 8 章）。</li>
+    <li><strong>AutoInt（推荐）</strong>：把所有特征映射到同一空间，用多头自注意力让每个特征和其他所有特征交互，明确说这是把机器翻译里建模词间关系的技术扩展到特征字段之间 <a class="cite" href="#ref-11">[S17-9]</a><a class="cite" href="#ref-11">[S17-10]</a>。这是“特征字段即单元”这一视角的先例。区别在于，AutoInt 用它提出一个模型，本书用它给 FM、DCN、DIN 等不使用注意力的模型统一归类。</li>
+    <li><strong>SASRec（推荐）</strong>：明确区分自注意力“用自适应权重汇总之前的物品”与前馈网络“考虑不同隐维度之间的交互”，并指出后者不在位置之间传递信息 <a class="cite" href="#ref-10">[S17-15]</a>。这几乎就是横向、纵向两个方向在一个具体模型上的表述。</li>
+    <li><strong>HSTU（推荐）</strong>：把每层拆成逐点投影、空间聚合、逐点变换 <a class="cite" href="#ref-20">[S17-21]</a>；“逐点”与“空间”这对词和 Mixer 的“per-location / cross-location”是同一个区分。HSTU 还把传统推荐模型归纳为特征抽取、特征交互、表示变换三个阶段，并用一个模块统一替代。</li>
+  </ul>
+  <p>这些提法分散在不同领域、不同年份，各自服务于一个具体模型。本书的工作是把它们放到同一张表上，让横向、纵向从某个架构的部件名，变成所有架构都要回答的两个问题。也正因为这样，本书不把这对概念算作自己的发明，它的价值在于跨领域的统一使用。这对术语的来历，第 6 章已经更系统地讨论过。</p>
+</aside>
+
+<!-- 参考文献：由 tools/build_refs.py 生成，请勿手改 -->
+<section class="references">
+<h2>参考文献</h2>
+<p class="ref-note">本章引用的文献，按发表年份排列。条目末尾是正文里的引用编号。</p>
+<ol>
+  <li id="ref-1"><span class="ref-year">2010</span> Rendle. <cite>Factorization Machines</cite>. ICDM 2010. <a href="https://doi.org/10.1109/ICDM.2010.127">doi:10.1109/ICDM.2010.127</a>. <span class="ref-ids">S17-4</span></li>
+  <li id="ref-2"><span class="ref-year">2012</span> Krizhevsky, Sutskever, Hinton. <cite>ImageNet Classification with Deep Convolutional Neural Networks</cite>. NIPS 2012 (NeurIPS 25). <span class="ref-ids">S15-1</span></li>
+  <li id="ref-3"><span class="ref-year">2014</span> Sutskever, Vinyals, Le. <cite>Sequence to Sequence Learning with Neural Networks</cite>. NIPS 2014. <a href="https://arxiv.org/abs/1409.3215">arXiv:1409.3215</a>. <span class="ref-ids">S16-2</span></li>
+  <li id="ref-4"><span class="ref-year">2015</span> Bahdanau, Cho, Bengio. <cite>Neural Machine Translation by Jointly Learning to Align and Translate</cite>. ICLR 2015. <a href="https://arxiv.org/abs/1409.0473">arXiv:1409.0473</a>. <span class="ref-ids">S16-5</span></li>
+  <li id="ref-5"><span class="ref-year">2016</span> Paul Covington, Jay Adams, Emre Sargin. <cite>Deep Neural Networks for YouTube Recommendations</cite>. RecSys 2016. <a href="https://doi.org/10.1145/2959100.2959190">doi:10.1145/2959100.2959190</a>. <span class="ref-ids">S12-4</span></li>
+  <li id="ref-6"><span class="ref-year">2017</span> Ashish Vaswani, Noam Shazeer, Niki Parmar 等. <cite>Attention Is All You Need</cite>. NIPS 2017. <a href="https://arxiv.org/abs/1706.03762">arXiv:1706.03762</a>. <span class="ref-ids">S16-9、S16-10、S16-11、S16-12</span></li>
+  <li id="ref-7"><span class="ref-year">2017</span> Wang, Fu, Fu 等. <cite>Deep &amp; Cross Network for Ad Click Predictions</cite>. ADKDD 2017（KDD 2017 workshop proceedings）. <a href="https://arxiv.org/abs/1708.05123">arXiv:1708.05123</a>. <span class="ref-ids">S17-8</span></li>
+  <li id="ref-8"><span class="ref-year">2017</span> Andrew G. Howard, Menglong Zhu, Bo Chen 等. <cite>MobileNets: Efficient Convolutional Neural Networks for Mobile Vision Applications</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/1704.04861">arXiv:1704.04861</a>. <span class="ref-ids">S18-2</span></li>
+  <li id="ref-9"><span class="ref-year">2018</span> Guorui Zhou, Chengru Song, Xiaoqiang Zhu 等. <cite>Deep Interest Network for Click-Through Rate Prediction</cite>. KDD 2018. <a href="https://arxiv.org/abs/1706.06978">arXiv:1706.06978</a>. <span class="ref-ids">S17-11、S17-12、S17-13、S18-3</span></li>
+  <li id="ref-10"><span class="ref-year">2018</span> Kang, McAuley. <cite>Self-Attentive Sequential Recommendation</cite>. ICDM 2018 (IEEE). <a href="https://arxiv.org/abs/1808.09781">arXiv:1808.09781</a>. <span class="ref-ids">S17-15、S17-16</span></li>
+  <li id="ref-11"><span class="ref-year">2019</span> Weiping Song, Chence Shi, Zhiping Xiao 等. <cite>AutoInt: Automatic Feature Interaction Learning via Self-Attentive Neural Networks</cite>. CIKM 2019. <a href="https://arxiv.org/abs/1810.11921">arXiv:1810.11921</a>. <span class="ref-ids">S17-9、S17-10</span></li>
+  <li id="ref-12"><span class="ref-year">2019</span> Sun 等. <cite>BERT4Rec: Sequential Recommendation with Bidirectional Encoder Representations from Transformer</cite>. CIKM 2019. <a href="https://arxiv.org/abs/1904.06690">arXiv:1904.06690</a>. <span class="ref-ids">S17-17</span></li>
+  <li id="ref-13"><span class="ref-year">2020</span> Omar Khattab, Matei Zaharia. <cite>ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction over BERT</cite>. SIGIR 2020. <a href="https://arxiv.org/abs/2004.12832">arXiv:2004.12832</a>. <span class="ref-ids">S18-1</span></li>
+  <li id="ref-14"><span class="ref-year">2020</span> Tom B. Brown 等. <cite>Language Models are Few-Shot Learners</cite>. NeurIPS 2020. <a href="https://arxiv.org/abs/2005.14165">arXiv:2005.14165</a>. <span class="ref-ids">S16-13</span></li>
+  <li id="ref-15"><span class="ref-year">2021</span> Alexey Dosovitskiy, Lucas Beyer, Alexander Kolesnikov 等. <cite>An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale</cite>. ICLR 2021. <a href="https://arxiv.org/abs/2010.11929">arXiv:2010.11929</a>. <span class="ref-ids">S15-8、S15-9、S15-10</span></li>
+  <li id="ref-16"><span class="ref-year">2021</span> Ilya Tolstikhin, Neil Houlsby, Alexander Kolesnikov 等. <cite>MLP-Mixer: An all-MLP Architecture for Vision</cite>. NeurIPS 2021. <a href="https://arxiv.org/abs/2105.01601">arXiv:2105.01601</a>. <span class="ref-ids">S15-13、S15-15、S15-16</span></li>
+  <li id="ref-17"><span class="ref-year">2023</span> Samuel L. Smith, Andrew Brock, Leonard Berrada 等. <cite>ConvNets Match Vision Transformers at Scale</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2310.16764">arXiv:2310.16764</a>. <span class="ref-ids">S11-5</span></li>
+  <li id="ref-18"><span class="ref-year">2023</span> Rajput 等. <cite>Recommender Systems with Generative Retrieval</cite>. NeurIPS 2023. <a href="https://arxiv.org/abs/2305.05065">arXiv:2305.05065</a>. <span class="ref-ids">S17-22、S17-23</span></li>
+  <li id="ref-19"><span class="ref-year">2023</span> Haotian Liu, Chunyuan Li, Qingyang Wu 等. <cite>Visual Instruction Tuning</cite>. NeurIPS 2023. <a href="https://arxiv.org/abs/2304.08485">arXiv:2304.08485</a>. <span class="ref-ids">S5-5</span></li>
+  <li id="ref-20"><span class="ref-year">2024</span> Zhai 等. <cite>Actions Speak Louder than Words: Trillion-Parameter Sequential Transducers for Generative Recommendations</cite>. ICML 2024 (PMLR 235). <a href="https://arxiv.org/abs/2402.17152">arXiv:2402.17152</a>. <span class="ref-ids">S17-18、S17-19、S17-20、S17-21</span></li>
+  <li id="ref-21"><span class="ref-year">2025</span> Shen Nie, Fengqi Zhu, Zebin You 等. <cite>Large Language Diffusion Models</cite>. NeurIPS 2025. <a href="https://arxiv.org/abs/2502.09992">arXiv:2502.09992</a>. <span class="ref-ids">S18-6</span></li>
+  <li id="ref-22"><span class="ref-year">2025</span> Jie Zhu, Zhifang Fan, Xiaoxie Zhu 等. <cite>RankMixer: Scaling Up Ranking Models in Industrial Recommenders</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2507.15551">arXiv:2507.15551</a>. <span class="ref-ids">S18-4</span></li>
+  <li id="ref-23"><span class="ref-year">2026</span> Zhaoqi Zhang, Haolei Pei, Jun Guo 等. <cite>OneTrans: Unified Feature Interaction and Sequence Modeling with One Transformer in Industrial Recommender</cite>. WWW 2026（The Web Conference 2026）. <a href="https://arxiv.org/abs/2510.26104">arXiv:2510.26104</a>. <span class="ref-ids">S18-5</span></li>
+</ol>
+</section>
+<!-- /参考文献 -->
+
+<nav class="chapter-nav">
+  <a class="nav-prev" href="ch17.html">上一章：第 17 章 推荐系统：从逻辑回归、特征交叉到序列建模与生成式推荐</a>
+  <a class="nav-toc" href="../index.html">目录</a>
+  <a class="nav-next" href="ch19.html">下一章：第 19 章 设计一个网络：从问题的结构到网络的结构</a>
+</nav>
+
+</main>
+</body>
+</html>

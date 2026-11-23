@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 400" width="820" height="400" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <defs>
+    <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
+    </marker>
+    <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
+    </marker>
+    <marker id="mixu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
+    </marker>
+  </defs>
+  <rect width="820" height="400" fill="#ffffff"/>
+  <text x="30" y="62" text-anchor="start" font-size="14" fill="#222" font-weight="bold">固定窗口（与内容无关）</text>
+  <text x="30" y="82" text-anchor="start" font-size="12" fill="#666">只看左右各 1 个单元，权重固定</text>
+  <rect x="300" y="110" width="64" height="36" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
+  <text x="332.0" y="132.9" text-anchor="middle" font-size="14" fill="#222">苹果</text>
+  <rect x="410" y="110" width="64" height="36" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <text x="442.0" y="132.9" text-anchor="middle" font-size="14" fill="#222">新</text>
+  <rect x="520" y="110" width="64" height="36" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <text x="552.0" y="132.9" text-anchor="middle" font-size="14" fill="#222">款</text>
+  <rect x="630" y="110" width="64" height="36" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <text x="662.0" y="132.9" text-anchor="middle" font-size="14" fill="#222">手机</text>
+  <path d="M442.0,108 Q390.0,28 338.0,105" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
+  <text x="450.0" y="98" text-anchor="start" font-size="12" fill="#B37A00">0.5</text>
+  <text x="332.0" y="170" text-anchor="middle" font-size="12" fill="#B37A00">自身 0.5</text>
+  <text x="332.0" y="380" text-anchor="middle" font-size="12" fill="#B37A00">自身 0.1</text>
+  <text x="662.0" y="170" text-anchor="middle" font-size="12" fill="#888">手机在窗口外：这一层看不到</text>
+  <line x1="20" y1="200" x2="800" y2="200" stroke="#dddddd"/>
+  <text x="30" y="272" text-anchor="start" font-size="14" fill="#222" font-weight="bold">由内容算出（注意力）</text>
+  <text x="30" y="292" text-anchor="start" font-size="12" fill="#666">权重由“苹果”与各单元的内容现算</text>
+  <rect x="300" y="320" width="64" height="36" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
+  <text x="332.0" y="342.9" text-anchor="middle" font-size="14" fill="#222">苹果</text>
+  <rect x="410" y="320" width="64" height="36" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <text x="442.0" y="342.9" text-anchor="middle" font-size="14" fill="#222">新</text>
+  <rect x="520" y="320" width="64" height="36" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <text x="552.0" y="342.9" text-anchor="middle" font-size="14" fill="#222">款</text>
+  <rect x="630" y="320" width="64" height="36" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <text x="662.0" y="342.9" text-anchor="middle" font-size="14" fill="#222">手机</text>
+  <path d="M442.0,318 Q390.0,238 338.0,315" fill="none" stroke="#E69F00" stroke-width="1" marker-end="url(#mixu)"/>
+  <text x="450.0" y="308" text-anchor="start" font-size="12" fill="#B37A00">0.1</text>
+  <path d="M552.0,318 Q445.0,210 338.0,315" fill="none" stroke="#E69F00" stroke-width="1" marker-end="url(#mixu)"/>
+  <text x="560.0" y="308" text-anchor="start" font-size="12" fill="#B37A00">0.1</text>
+  <path d="M662.0,318 Q500.0,182 338.0,315" fill="none" stroke="#E69F00" stroke-width="5" marker-end="url(#mixu)"/>
+  <text x="670.0" y="308" text-anchor="start" font-size="12" fill="#B37A00">0.7</text>
+  <text x="662.0" y="380" text-anchor="middle" font-size="12" fill="#888">不管手机离多远，都能被找到并赋予大权重</text>
+</svg>

@@ -1,0 +1,143 @@
+:root {
+  --read-in: #0072B2;
+  --process: #E69F00;
+  --process-text: #B37A00;
+  --read-out: #009E73;
+  --flow: #888888;
+  --ink: #222222;
+  --muted: #666666;
+  --line: #dddddd;
+  --paper: #ffffff;
+  --deep-bg: #f6f7f9;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  font-size: 17px;
+  line-height: 1.85;
+}
+
+main {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 3rem 1rem 5rem;
+}
+
+h1 { font-size: 2rem; line-height: 1.3; margin: 0 0 1.5rem; }
+h2 { font-size: 1.35rem; margin: 3rem 0 1rem; padding-top: 0.5rem; border-top: 1px solid var(--line); }
+h3 { font-size: 1.1rem; margin: 2rem 0 0.75rem; }
+p { margin: 0 0 1.1rem; }
+
+.part-label { color: var(--muted); font-size: 0.95rem; margin-bottom: 0.25rem; }
+.lead { font-size: 1.08rem; color: #444; }
+
+blockquote.example {
+  margin: 1.25rem 0;
+  padding: 0.75rem 1.1rem;
+  border-left: 4px solid var(--flow);
+  background: #fafafa;
+  color: #444;
+}
+
+/* 阶段术语着色 */
+.t-in { color: var(--read-in); font-weight: 600; }
+.t-proc { color: var(--process-text); font-weight: 600; }
+.t-out { color: var(--read-out); font-weight: 600; }
+
+figure { margin: 2rem 0; text-align: center; }
+figure img { max-width: 100%; height: auto; }
+figcaption { margin-top: 0.6rem; font-size: 0.92rem; color: var(--muted); text-align: left; line-height: 1.7; }
+
+table { width: 100%; border-collapse: collapse; margin: 1.25rem 0 1.75rem; font-size: 0.95rem; line-height: 1.6; }
+th, td { border: 1px solid var(--line); padding: 0.55rem 0.7rem; vertical-align: top; text-align: left; }
+th { background: #f3f3f3; }
+
+/* 框架表：四列固定配色 */
+table.framework th.c-in { background: var(--read-in); color: #fff; }
+table.framework th.c-h,
+table.framework th.c-v { background: var(--process); color: #222; }
+table.framework th.c-out { background: var(--read-out); color: #fff; }
+
+/* 深入一层 */
+aside.deep {
+  margin: 2rem 0;
+  padding: 1rem 1.25rem;
+  background: var(--deep-bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 0.95rem;
+}
+aside.deep > .deep-label {
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  padding: 0 0.4rem;
+  margin-bottom: 0.5rem;
+}
+aside.deep h3 { margin-top: 0.25rem; }
+/* 公式由 KaTeX 渲染（见 math.js）；独立公式过宽时在自身范围内横向滚动，不撑破页面 */
+.math-block { display: block; margin: 0.75rem 0; }
+.katex { font-size: 1.05em; }
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.1rem 0; }
+
+@media (max-width: 600px) {
+  body { font-size: 16px; }
+  table { font-size: 0.88rem; }
+  th, td { padding: 0.4rem; }
+}
+
+/* 章末导航与目录页（总校验新增） */
+nav.chapter-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-top: 4rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+nav.chapter-nav a { color: var(--read-in); text-decoration: none; }
+nav.chapter-nav a:hover { text-decoration: underline; }
+nav.chapter-nav .nav-prev { flex: 1 1 14rem; }
+nav.chapter-nav .nav-toc { flex: 0 0 auto; text-align: center; }
+nav.chapter-nav .nav-next { flex: 1 1 14rem; text-align: right; }
+.book-title { font-size: 2.4rem; margin-top: 1rem; }
+ol.toc { margin: 0 0 1rem; padding-left: 0; list-style: none; }
+ol.toc li { margin: 0.35rem 0; }
+ol.toc a, p.toc-single a, p.toc-note a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); }
+ol.toc a:hover, p.toc-single a:hover, p.toc-note a:hover { border-bottom-color: var(--ink); }
+p.toc-single { margin: 1.5rem 0; font-size: 1.05rem; }
+p.toc-note { margin-top: 3rem; color: var(--muted); font-size: 0.92rem; }
+@media (max-width: 600px) {
+  nav.chapter-nav .nav-next, nav.chapter-nav .nav-toc { text-align: left; }
+}
+/* 窄屏下五列框架表的长英文词换行（总校验新增） */
+@media (max-width: 600px) {
+  table.framework th, table.framework td { overflow-wrap: anywhere; hyphens: auto; }
+  table.framework { font-size: 0.8rem; }
+  table.framework th, table.framework td { padding: 0.3rem; }
+}
+
+/* 章末参考文献（tools/build_refs.py 生成） */
+section.references { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: 0.9rem; color: var(--ink); }
+section.references h2 { font-size: 1.15rem; }
+section.references .ref-note { color: var(--muted); }
+section.references ol { padding-left: 1.6rem; }
+section.references li { margin: 0.4rem 0; overflow-wrap: anywhere; }
+section.references li:target { background: var(--deep-bg); }
+section.references .ref-year { font-variant-numeric: tabular-nums; font-weight: 600; margin-right: 0.25rem; }
+section.references cite { font-style: italic; }
+section.references .ref-ids { color: var(--muted); font-size: 0.85em; margin-left: 0.25rem; }
+a.cite { color: inherit; text-decoration: none; }
+a.cite:hover { text-decoration: underline; color: var(--read-in); }

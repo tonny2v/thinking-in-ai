@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 17 章 推荐系统：从逻辑回归、特征交叉到序列建模与生成式推荐 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script defer src="../math.js"></script>
+</head>
+<body>
+<main>
+
+<p class="part-label">第五部分　用框架统一主流模型</p>
+<h1>第 17 章　推荐系统：从逻辑回归、特征交叉到序列建模与生成式推荐</h1>
+
+<p class="lead">推荐系统的输入是一行特征：用户是谁，物品是什么，现在几点。这和前两章的图片、句子看上去两样，术语也自成一套：特征交叉、行为序列、点击率预估。要把它接回全书的框架，只需要换一个看法：<strong>一个样本的各个特征字段，就是一组单元</strong>。这样一看，特征交叉是横向混合，对行为序列做注意力也是横向混合；推荐系统十几年的演进，和视觉、语言走的是同一条路。</p>
+
+<h2>17.1　一个例子：这次曝光会不会被点击</h2>
+
+<p>一位用户打开购物 App，系统打算给她展示一副泳镜。展示之前，要先估计她点击的概率。手头的信息是一行特征：</p>
+
+<blockquote class="example">用户 ID = u_1024；年龄段 = 25–34；候选物品 ID = i_77（泳镜）；物品类目 = 泳具；时段 = 晚上；她最近浏览过：泳衣、跑鞋、手机壳、泳帽、零食。</blockquote>
+
+<p>最早被大规模使用的，是第 1 章的逻辑回归。每个特征取值变成一个 0/1 指示位，于是一个样本成了一条极长、极稀疏的向量。有多长？DeepFM 的论文举过例子：在有十亿用户的应用商店里，光“用户 ID”一个字段的 one-hot 向量就有十亿维 <a class="cite" href="#ref-4">[S17-7]</a>。模型给每一位一个权重，加起来再经过 sigmoid 得到点击率；Wide &amp; Deep 论文描述的业界做法，正是在 one-hot 编码的二值稀疏特征上训练这类广义线性模型 <a class="cite" href="#ref-2">[S17-1]</a>。放进框架，这和垃圾邮件一模一样：整个样本是<strong>一个单元</strong>，只有一次纵向混合（加权求和），没有横向混合。</p>
+
+<h3>逻辑回归缺的是什么</h3>
+
+<p>泳镜本身的点击率也许一般，这位用户整体的点击率也一般。可常买游泳用品的她碰上泳镜，点击率会高得多。这种“两个特征同时出现才成立”的关系，逻辑回归表达不了，因为一次加权求和只能把证据线性地累加（第 1 章「深入一层」）。</p>
+
+<p>业界的办法是人工造特征。Wide &amp; Deep 论文举的例子是 AND(user_installed_app=netflix, impression_app=pandora)：用户装了 Netflix，并且当前展示的是 Pandora，这一位就是 1，否则是 0。这类“交叉积变换”能记住特征组合和点击之间的关系，但要靠人工做特征工程，而且推广不到训练数据里没出现过的组合 <a class="cite" href="#ref-2">[S17-1]</a>。按论文的形式化定义，只有所有组成特征都为 1 时，交叉特征才为 1；它给广义线性模型加入了非线性 <a class="cite" href="#ref-2">[S17-2]</a>。</p>
+
+<p>从框架看，这是<strong>人在读入阶段，手工替模型做了混合</strong>。两条信息被事先合成一条，模型只管给它一个权重。第 1 章“人挑线索”的那种局限，在这里又出现了一次。</p>
+
+<h2>17.2　换一个看法：一个样本就是一组单元</h2>
+
+<p>转机来自嵌入（第 2 章）。不再给“用户 ID = u_1024”一个标量权重，改给它一个向量。DeepFM 论文是这样描述的：CTR 预测的原始输入稀疏、维度极高、按字段分组；嵌入层把每个字段压缩成一个向量，尽管各字段原始长度不同，嵌入长度都是同一个 \(k\) <a class="cite" href="#ref-4">[S17-7]</a>。</p>
+
+<p>这样，一个样本变成了几个等长的向量，用户、年龄段、物品、类目、时段各一个。按本书的约定把它们横着排开（图 17-1 上半部分），再看一眼：在形式上，它和一句由五个词组成的话已经没有区别。<strong>每个字段是一个单元，字段向量的各个分量是这个单元的维度</strong>。</p>
+
+<figure>
+  <img src="../figures/ch17-fields-as-tokens.svg" alt="一个样本的五个特征字段各自查表得到一个 4 维向量，横向排成五个单元，下方的橙色弧线两两连接所有单元">
+  <figcaption>图 17-1　特征字段就是单元。五个字段经过读入，各自成为一个 k 维向量，横向排成五个单元。下方是 FM 的做法：每两个单元做一次点积，10 条弧线对应 10 对单元。弧线连接的是不同的单元，所以这是横向混合。</figcaption>
+</figure>
+
+<p>不过和句子相比，这组单元有两点不同。它们<strong>没有顺序</strong>，而且<strong>彼此异质</strong>：每个字段都有自己的词表和嵌入表 <a class="cite" href="#ref-3">[S17-8]</a>。所以推荐系统用不着位置编码。一个单元属于哪个字段，看它是从哪张表里查出来的就知道了。</p>
+
+<p>推荐系统最核心的“特征交叉”，现在有了明确的位置。“用户 ID 和物品 ID 之间的关系”，是一个单元和<em>其他</em>单元之间的信息交换，也就是<strong>横向混合</strong>。</p>
+
+<p>这个看法已经有人提过。2018 年的 AutoInt 把各类特征映射到同一个低维空间，用多头自注意力让每个特征和其他所有特征交互；作者明确说，这是把机器翻译里建模词间关系的技术扩展到特征字段之间 <a class="cite" href="#ref-7">[S17-9]</a><a class="cite" href="#ref-7">[S17-10]</a>。本书和它的不同在用途上。AutoInt 用这个看法提出一个模型，本书用它给整段历史归类。FM、Wide &amp; Deep、DCN、DIN 都没有字段间的自注意力，但它们的交叉同样是横向混合，只是落在谱系的不同位置（和其他文献提法的对照，见第 18 章的「深入一层」）。</p>
+
+<h2>17.3　FM：两两点积就是横向混合</h2>
+
+<p>2010 年 Rendle 提出的分解机（Factorization Machines，FM），是第一个这样做的重要模型。FM 给每个特征一个 \(k\) 维的因子向量 \(v_i\)。两个特征之间的交互强度不再是一个独立的参数，改由两者因子向量的点积 \(\langle v_i, v_j \rangle\) 给出 <a class="cite" href="#ref-1">[S17-4]</a>。如果每个字段只有一个取值为 1，这就是图 17-1 下半部分画的样子：五个单元两两点积，得到 10 个结果；把它们相加，再加上逻辑回归原有的一阶项，就是分数。</p>
+
+<p>为什么这比人工交叉好？Rendle 举过一个例子。Alice 从没给《星际迷航》打过分，直接估计这个交互，只能得到 0。但在 FM 里，交互由两个因子向量决定，这两个向量都是从别的数据里学出来的。Bob 和 Charlie 对《星球大战》评价相似，向量就相近；《星际迷航》和《星球大战》被同一些人以相似的方式评价，向量也相近。于是 Alice 对《星际迷航》的交互，会接近她对《星球大战》的交互。Rendle 的总结是：分解打破了交互参数之间的独立性，一对交互的数据也帮着估计了相关的交互 <a class="cite" href="#ref-1">[S17-5]</a>。</p>
+
+<p>放进框架比一比。人工交叉把组合放在<strong>读入</strong>：每个组合是一个有独立权重的指示位，没见过就是 0。FM 把组合放进<strong>处理</strong>：交互是两个单元的表示之间的一次运算。第 11 章说“混合决定梯度能流到哪里”，这里就是一个实例。人工交叉的参数，只有那个组合出现时才拿得到梯度。FM 把梯度送进两个单元各自的表示，而这些表示被所有包含它们的组合共享，所以没见过的组合也能算出合理的交互。</p>
+
+<p>用第 8 章的维度来定位，FM 的横向混合在维度一（权重从哪来）上是<strong>固定</strong>的，每一对的点积都以系数 1 相加；在维度二（和谁混合）上是<strong>稠密</strong>的，全部两两配对。而且它<strong>只做一次</strong>，结果直接送去读出。本章末的「深入一层」会说明，FM 的两两交互可以改写成“先把所有单元加起来”，这样它就和平均池化落在了同一格。</p>
+
+<h2>17.4　从拼接加 MLP 到字段注意力：横向混合被单独拿出来</h2>
+
+<p>深度学习进入推荐系统以后，最常见的结构是把所有字段的嵌入拼起来，送进多层感知机。Wide &amp; Deep 的深度部分就是这样：每个类别特征学一个 32 维的嵌入，所有嵌入和稠密特征拼成约 1200 维的向量，经过 3 个 ReLU 层，最后接 logistic 输出单元 <a class="cite" href="#ref-2">[S17-3]</a>。宽度部分仍是带人工交叉的线性模型，两部分联合训练，分别负责“记忆”和“泛化”；作者也指出，稠密嵌入在数据稀疏时会过度泛化，对本不该有交互的用户–物品对给出非零的预测 <a class="cite" href="#ref-2">[S17-1]</a>。</p>
+
+<p>拼接和第 15 章 AlexNet 末端的“摊平”是同一个动作。单元的边界消失了，五个 32 维的单元变成一个 5×32 = 160 维的单元。后面的 MLP 用一个权重矩阵，同时混合字段之间和字段内部的信息，<strong>两个方向一步完成</strong>，字段间的交叉藏在这个大矩阵里。之后的模型，一步步把横向混合单独拿了出来：</p>
+
+<ul>
+  <li><strong>DeepFM</strong> 让 FM 部分和深度部分共享同一套字段嵌入，FM 负责两两交互，深度部分负责高阶交互，因此不再需要人工特征工程 <a class="cite" href="#ref-4">[S17-7]</a>。人工交叉这一格，由 FM 的横向混合接了过去。</li>
+  <li><strong>DCN</strong>（Deep &amp; Cross Network）把嵌入堆叠成一个向量 \(x_0\)，再用交叉网络逐层计算 \(x_{l+1} = x_0 x_l^\top w_l + b_l + x_l\)，显式地构造特征交叉，交叉的最高阶数随层数增加 <a class="cite" href="#ref-3">[S17-8]</a>。交叉虽然是显式的，却作用在拼接后的长向量上，不区分字段，所以两个方向仍然合在一起做。</li>
+  <li><strong>AutoInt</strong> 不拼接，让字段保持为独立的单元，用多头自注意力在它们之间混合。哪些字段应该组合，由注意力自动判断；多头把特征投影到多个子空间，捕捉不同的交互；叠加多层，建模更高阶的组合 <a class="cite" href="#ref-7">[S17-9]</a>。和 FM 相比，变化落在维度一（权重从哪来）上：“用户 ID 该和哪个字段多交流”，由这个样本的内容决定。</li>
+</ul>
+
+<p>视觉和语言也是这样走过来的。先有两个方向合在一起的结构（卷积、循环单元、拼接加 MLP），再给横向混合单独的结构，并让它的权重由内容决定。从卷积到 ViT、从循环到注意力，都是朝同一个方向的替换。</p>
+
+<h2>17.5　用户行为序列：DIN 的目标注意力</h2>
+
+<p>回到开头的例子。最有用的信息其实在最后一行：她最近浏览过的五件商品。这串行为的长度因人而异，少的几个，多的几百个。</p>
+
+<p>DIN（Deep Interest Network）论文描述了当时的标准做法（他们称为基础模型）：全连接网络只能处理定长输入，所以用池化层把变长的行为嵌入列表变成定长向量，最常用求和池化和平均池化，再把所有向量拼接送入 MLP <a class="cite" href="#ref-5">[S17-12]</a>。换成框架的话，每个历史行为是一个单元，平均池化是一次<strong>权重固定</strong>的横向混合：五个行为，每个各占 1/5。</p>
+
+<p>DIN 的作者看出了问题所在：不管候选广告是什么，用户的兴趣都被压进同一个定长向量，而这个定长向量是表达能力的瓶颈 <a class="cite" href="#ref-5">[S17-11]</a>。他们举的例子和本章的几乎一样：一位游泳爱好者点了推荐的泳镜，主要是因为上周买过泳衣，不是因为她购物清单里的鞋 <a class="cite" href="#ref-5">[S17-11]</a>。</p>
+
+<p>DIN 的办法是让汇总的权重跟着候选物品变：用户兴趣向量 \(v_U(A) = \sum_{j} a(e_j, v_A)\, e_j\)，其中 \(e_j\) 是第 \(j\) 个历史行为的嵌入，\(v_A\) 是候选广告 \(A\) 的嵌入，\(a(\cdot)\) 是一个输出权重的小前馈网络 <a class="cite" href="#ref-5">[S17-13]</a>。展示泳镜时，泳衣、泳帽的权重高；换成展示手机，手机壳的权重就高了（图 17-2）。</p>
+
+<figure>
+  <img src="../figures/ch17-din.svg" alt="上图五个历史行为以相同的 1/5 权重汇总成用户兴趣向量；下图权重由候选物品泳镜决定，泳衣和泳帽的弧线最粗">
+  <figcaption>图 17-2　从平均池化到目标注意力。(a) 基础模型对所有历史行为一视同仁，不管候选物品换成什么，用户兴趣向量都不变。(b) DIN 用候选物品和每个历史行为算出权重，兴趣向量随候选而变。两者都是横向混合，区别在权重从哪里来。图中权重为示意。</figcaption>
+</figure>
+
+<p><strong>这一步和语言模型里的一步几乎是同一件事。</strong>DIN 明确写道，它的局部激活单元与机器翻译中提出的注意力方法思想相似 <a class="cite" href="#ref-5">[S17-13]</a>（引用的就是第 16 章讲过的 Bahdanau 等人的论文）。两边“同一个瓶颈、同一个解法”的完整对照，第 18 章会放在一起讲。</p>
+
+<p><strong>DIN 还有意去掉了 softmax 归一化</strong>，为的是保留兴趣的强度。论文的例子是：一位用户的历史 90% 是服装、10% 是电子产品，面对 T 恤和手机两个候选，T 恤应当激活更多的历史，得到更强的信号，归一化会把这种差别抹掉 <a class="cite" href="#ref-5">[S17-13]</a>。这是维度一（权重从哪来）里一个容易被忽略的细节。归一化时，横向混合求的是<em>加权平均</em>；不归一化时，求的是<em>加权总和</em>，“有多少相关的历史”本身也成了信息（算例见本章末的「深入一层」）。</p>
+
+<p>DIN 论文还提到，用 LSTM 按顺序建模用户行为，并没有带来提升。作者的解释是，用户行为不像受语法约束的文本，几种兴趣交织、快速跳转、突然结束，序列显得嘈杂 <a class="cite" href="#ref-5">[S17-13]</a>。循环网络预设了“前后相继”的强顺序，这个预设在这里并不成立。这是第 11 章所说归纳偏置的另一面：先验和数据的结构对不上时，它的优势就变成了负担。</p>
+
+<h2>17.6　序列推荐：SASRec 与 BERT4Rec</h2>
+
+<p>在 DIN 里，历史行为彼此之间并不交流。下一步是让序列内部也充分混合。2018 年的 SASRec（Self-Attentive Sequential Recommendation）把 Transformer 的自注意力用在用户的物品序列上：每个时间步从行为历史中找出“相关的”物品，用来预测下一个物品 <a class="cite" href="#ref-6">[S17-14]</a>。</p>
+
+<p>SASRec 论文里有两段话，读起来几乎像在复述本书的框架。一段讲因果性：预测第 \(t+1\) 个物品时只应该用前 \(t\) 个，所以禁止第 \(i\) 个位置的查询与第 \(j\)（\(j &gt; i\)）个位置的键之间的一切连接 <a class="cite" href="#ref-6">[S17-15]</a>，这就是第 16 章图 16-2 的右半边。另一段讲前馈网络：自注意力能用自适应权重汇总之前所有物品的嵌入，但终究是线性模型；为引入非线性并<em>考虑不同隐维度之间的交互</em>，在每个位置上施加同一个两层前馈网络，而且位置 \(i\) 和位置 \(j\) 之间没有交互 <a class="cite" href="#ref-6">[S17-15]</a>。前一段说的是横向混合，后一段说的是纵向混合；作者给出的理由，和第 11 章“两者缺一不可”的论点是同一个。</p>
+
+<p>读出也变了。用最后一个位置的输出和所有物品的嵌入做点积，按相关度排序，生成推荐 <a class="cite" href="#ref-6">[S17-16]</a>。读出从“这一个候选会不会被点”变成了“下一个会是哪个”，和语言模型预测下一个词是同一个结构。</p>
+
+<p>2019 年的 BERT4Rec 认为单向模型有局限：每个物品只能编码前面物品的信息，而用户行为也并不总遵循严格的先后顺序。于是它改用双向自注意力。为了不泄露答案，读出也跟着改了，随机遮住一部分物品，根据左右上下文预测被遮住物品的 ID <a class="cite" href="#ref-8">[S17-17]</a>。第 16 章的结论在这里又应验了一次：<strong>读出的形式规定了横向混合可以看哪里</strong>。</p>
+
+<h2>17.7　生成式推荐：HSTU 与 TIGER</h2>
+
+<p>到了 2023—2024 年，推荐系统开始直接借用大语言模型的整套做法。下面两篇代表性的论文，分别从读出和读入两端往前推。</p>
+
+<h3>HSTU：把一切特征写成一条序列</h3>
+
+<p>Meta 的 HSTU 论文一开头就指出：工业界多数深度推荐模型，即使用海量数据和数千个特征训练，也无法随算力扩展；作者的回应是把推荐问题重新表述为生成式框架下的“序列转导”任务 <a class="cite" href="#ref-10">[S17-18]</a>。</p>
+
+<p>最大的变化在<strong>读入</strong>。分散在几千个字段里的类别特征和数值特征，被合成<em>一条</em>时间序列。最长的序列（通常是互动过的物品）作主序列，变化缓慢的序列（如人口属性、关注的创作者）压缩后并进来；数值特征干脆去掉，因为它们统计的那些类别特征已经在序列里，足够强的序列模型可以自己算出来 <a class="cite" href="#ref-10">[S17-19]</a>。这样，“无序的字段单元”和“行为单元”合成了一种：<strong>整个样本就是一条序列</strong>。</p>
+
+<p><strong>读出</strong>被写成了 next-token 预测。排序要求候选物品尽早和历史“交互”，所以作者把物品和用户对它的行为交错排列：\(\Phi_0, a_0, \Phi_1, a_1, \dots\)，排序于是成了“给定前面的一切和下一个物品 \(\Phi_{i+1}\)，预测用户的行为 \(a_{i+1}\)”<a class="cite" href="#ref-10">[S17-20]</a>；检索则是预测下一个会被正向互动的物品。候选物品是序列的最后一个单元，因果注意力自然会让它去查询全部历史。DIN 的目标注意力，就这样被吸收进了序列模型。</p>
+
+<p>再看<strong>处理</strong>。HSTU 的每一层由逐点投影、空间聚合、逐点变换三个子层组成 <a class="cite" href="#ref-10">[S17-21]</a>，几乎一一对应本书的纵向、横向、纵向。作者自己的对照是：传统推荐模型的特征抽取、特征交互、表示变换三个阶段，被一个模块统一替代；其中“特征交互”的做法，是把注意力汇总后的特征和另一个投影 \(U(X)\) 逐元素相乘 <a class="cite" href="#ref-10">[S17-21]</a>。这等于把特征交叉拆成了两步：先用横向混合把相关的信息取过来，再在单元内部逐元素交叉。HSTU 的注意力也不做 softmax 归一化，理由和 DIN 一样：和目标相关的历史有多少，本身就是反映偏好强度的强特征 <a class="cite" href="#ref-10">[S17-21]</a>。</p>
+
+<p>结果是，模型质量随训练算力呈幂律增长，跨越了三个数量级；1.5 万亿参数的模型在线上 A/B 测试中把指标提升了 12.4% <a class="cite" href="#ref-10">[S17-18]</a>。推荐模型也显示出了和语言模型相似的扩展规律。</p>
+
+<h3>TIGER：让物品 ID 变成一串有含义的 token</h3>
+
+<p>Google 的 TIGER 从读入这一端下手。传统的检索把查询和候选物品嵌入同一个空间，再做近似最近邻搜索；TIGER 改成让模型自回归地“写出”目标物品的标识符 <a class="cite" href="#ref-9">[S17-22]</a>。</p>
+
+<p>要紧的是这个标识符怎么定义。普通的物品 ID 只是一个任意的编号，“i_77”和“i_78”毫无关系。TIGER 先用预训练的内容编码器，把标题、描述等变成语义向量，再用 RQ-VAE 量化成几个码字组成的元组，称为“语义 ID”，并要求相似的物品共享前缀：语义 ID 为 (10, 21, 35) 的物品，应当和 (10, 21, 40) 更相似，而不是和 (10, 23, 32) <a class="cite" href="#ref-9">[S17-22]</a>。用户的物品序列被展开成一长串码字，序列到序列模型学着生成下一个物品的语义 ID <a class="cite" href="#ref-9">[S17-23]</a>；模型的词表就由这些码字对应的 token 组成 <a class="cite" href="#ref-9">[S17-24]</a>。</p>
+
+<p>放进框架，TIGER 换了读入和读出两格。先看读入。一个物品现在由几个单元表示，每个单元本身带着内容语义。第 3 章讨论的“切分”问题，第一次在推荐系统的物品上被认真对待了。第 3 章 3.5 节已经点明这层对应：语义 ID 是物品的子词切分，没见过的新物品（冷启动）就相当于文本里的未登录词。再看读出，它从“给每个物品打分再排序”变成了“逐个码字生成”。生成式读出也带来了新问题：生成的语义 ID 可能对应不到真实的物品，不过论文的实验显示这种概率很低 <a class="cite" href="#ref-9">[S17-23]</a>。</p>
+
+<h2>17.8　演进的逻辑：哪一格被换掉了</h2>
+
+<figure>
+  <img src="../figures/ch17-evolution.svg" alt="九行四列的替换图，从逻辑回归到 TIGER，横向混合一列几乎每一行都被替换，读出一列从 SASRec 开始改变">
+  <figcaption>图 17-3　推荐模型的替换图。横向混合一列从“无”开始，几乎每一代都被换掉。读入经历了两次大变化（人工交叉 → 字段嵌入，物品 ID → 行为序列 → 语义 ID）。读出在序列推荐之后，从“给一个候选打分”变成了“预测下一个”。</figcaption>
+</figure>
+
+<p>沿图 17-3 从上往下读，能理出四条线索。</p>
+
+<p><strong>第一，交叉从读入搬进了处理。</strong>人工交叉是在读入阶段完成的。FM 把它变成单元之间的运算，交叉从此成了横向混合，也能泛化到没见过的组合。</p>
+
+<p><strong>第二，横向混合的权重从固定走向由内容决定。</strong>FM 的点积和平均池化与内容无关；AutoInt、DIN、SASRec、HSTU 的权重都由内容决定。</p>
+
+<p><strong>第三，两个方向从合在一起走向分开交替。</strong>拼接加 MLP、DCN 一步混合两个方向。从 AutoInt、SASRec 起，注意力（横向）和前馈网络或逐点变换（纵向）分层交替。</p>
+
+<p><strong>第四，单元的定义一路在变，最后和语言汇合。</strong>从“整个样本一个单元”，到“每个字段一个单元”“每个历史行为一个单元”，到 HSTU 的“整个样本是一条单元序列”，再到 TIGER 的“一个物品是几个单元”。读出也跟着从点击率变成了预测下一个行为或下一个物品。走到这里，推荐模型的四格已经和大语言模型非常接近，差别主要剩在读入上：这里的单元来自用户行为和物品内容，不来自文字。</p>
+
+<h3>2025 年的一条岔路：RankMixer 与 OneTrans</h3>
+
+<p>四条线索读下来，推荐模型像是一路朝大语言模型走。2025 年字节跳动发表的 RankMixer，有一半走了另一条路。作者说它已经全量上线在抖音的推荐排序里 <a class="cite" href="#ref-11">[S17-25]</a>。</p>
+
+<p>先看它怎么排单元。训练数据里有 300 多个特征，作者按语义把它们分成几组，拼起来再切成十几到几十段，每段投影成一个等长的单元。一个单元代表语义相近的一类特征 <a class="cite" href="#ref-11">[S17-25]</a>。每一层只做两件事。</p>
+
+<p>第一件是横向混合。把每个单元切成几段，叫作几个“头”。然后把所有单元的第 1 个头拼成新的第 1 个单元，第 2 个头拼成新的第 2 个单元，以此类推。这一步没有一个参数，怎么拼是事先定好的，和单元里装的是什么无关 <a class="cite" href="#ref-11">[S17-25]</a>。用第 8 章的维度说，它的权重是固定的，范围是全部单元，和第 15 章的 MLP-Mixer 落在同一格。</p>
+
+<p>第二件是纵向混合。每个单元各走一个前馈网络，可这个网络是<strong>这个单元独有的</strong>：有几个单元，就有几套参数。作者写道，传统设计里前馈网络的参数由所有单元共享，他们改成给每个单元一套专门的变换 <a class="cite" href="#ref-11">[S17-25]</a>。</p>
+
+<p>这两处都有对照实验，在同一份数据上只换一处 <a class="cite" href="#ref-11">[S17-26]</a>。把固定的横向混合换成自注意力，效果没有变好，AUC 反而略低 0.03%，计算量却多了七成。把各单元独有的前馈网络换成共享的一套，AUC 下降 0.31%。对第一条，作者的解释是：自注意力靠单元之间的内积算权重；在语言里，所有词处在同一个嵌入空间，内积有意义；推荐的特征来自彼此不同的空间，在它们之间算相似度很难 <a class="cite" href="#ref-11">[S17-25]</a>。</p>
+
+<p>同年的 OneTrans 把用户行为序列和其他特征放进同一个 Transformer。行为单元彼此同质，共用一套参数；用户、物品、上下文这些非序列特征被切成若干个单元，每个单元的注意力投影和前馈网络各用一套 <a class="cite" href="#ref-12">[S17-27]</a>。把这些单元也改成共享参数，点击率预估的 AUC 下降 0.15% <a class="cite" href="#ref-12">[S17-27]</a>。不过 OneTrans 的横向混合用的仍是注意力。</p>
+
+<p>放回框架，两篇各说了一件事。</p>
+
+<p><strong>横向混合不一定要由内容决定。</strong>在 RankMixer 的设置里，固定权重的横向混合追平了自注意力，还省下不少计算。上面第二条线索说的是主流方向，并不是每个模型都得走的路。也不能反过来说自注意力更差：OneTrans 用的就是注意力。两篇合起来只说明，在这种由异质特征组成的单元上，“由内容决定”不是必需的。</p>
+
+<p><strong>纵向混合不一定要所有单元共享参数。</strong>17.2 节说过，推荐的字段彼此异质，每个字段都有自己的嵌入表。在这两个模型里，这种异质性从读入延伸进了处理：每一层的纵向混合，都按单元分开用参数。第 7 章讲过，纵向混合的参数除了让所有单元共享，还可以按单元的类型选，或者按内容选（MoE）；这里就是“按类型选参数”的例子。按本书的分界，这一步的输入已经是向量，所以它仍属于处理，不算读入。语言模型里的词来自同一个词表，没有理由让第 3 个位置和第 5 个位置用不同的参数；推荐的单元是一组数量固定、彼此不同的特征，按单元分参数就说得通了。最后这层解释是本书的推理，两篇论文都没有这样表述。</p>
+
+<p>还要说明两点。两篇都是一家公司在自己的数据上做的实验，外部无法复现，差别都不到 AUC 的百分之一。RankMixer 的作者说，在他们的数据上 AUC 提高 0.0001 就可以认为显著 <a class="cite" href="#ref-11">[S17-25]</a>。细节见下面的「深入一层」。</p>
+
+<aside class="deep">
+  <span class="deep-label">深入一层</span>
+  <h3>两组消融的数字，以及“按类型”在这里指什么</h3>
+  <p><strong>RankMixer 的两张消融表</strong>（RankMixer-100M，以完整模型为基准）<a class="cite" href="#ref-11">[S17-26]</a>。表 2：把逐单元 FFN 换成共享 FFN，ΔAUC 为 −0.31%；去掉多头 token mixing，ΔAUC 为 −0.50%。表 3 比较把信息从特征单元送到各个 FFN 的几种方式：自注意力的 ΔAUC 为 −0.03%，参数多 16%，FLOPs 多 71.8%；把所有单元拼起来过一个大 MLP 再切开，ΔAUC 为 −0.18%；不切分、把整个输入送给每个 FFN，ΔAUC 为 −0.25%。作者对自注意力的评价是“略逊于多头 token mixing，计算代价又高”，并归因于在几百个不同的特征子空间之间学习相似度很难 <a class="cite" href="#ref-11">[S17-26]</a>。</p>
+  <p><strong>OneTrans 的消融</strong>（表 3，以 OneTrans-S 为基准）<a class="cite" href="#ref-12">[S17-27]</a>：让所有单元共享一套 Q/K/V 和 FFN 参数，CTR 的 AUC 为 −0.15%、UAUC 为 −0.29%，CVR 的 AUC 为 −0.14%。同一张表里，把因果注意力换成双向注意力，结果几乎不变。</p>
+  <p><strong>“类型”在这里指单元的位置。</strong>两篇里的单元都不是单个字段。RankMixer 的单元是一组语义相近的特征；它的逐单元 FFN 作用在 token mixing 之后，这时第 \(t\) 个单元是“所有单元的第 \(t\) 个头”拼成的，再加上残差带来的原第 \(t\) 个单元 <a class="cite" href="#ref-11">[S17-25]</a>。OneTrans 的非序列单元是把全部非序列特征拼起来、投影一次再切开得到的 <a class="cite" href="#ref-12">[S17-27]</a>。所以两者都是“第 \(t\) 个槽位用第 \(t\) 套参数”。这能成立，靠的是每个样本的单元数量固定、第 \(t\) 个槽位装的总是同一类特征。语言模型的序列长短不一，同一个位置上可以是任何词，也就没有这种固定的槽位。</p>
+</aside>
+
+<h2>17.9　放进框架</h2>
+
+<table class="framework">
+  <thead>
+    <tr><th>模型</th><th class="c-in">读入</th><th class="c-h">横向混合</th><th class="c-v">纵向混合</th><th class="c-out">读出</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>逻辑回归</td>
+      <td>one-hot 稀疏向量；人工交叉特征（在读入阶段手工“混合”）</td>
+      <td>无（整个样本是一个单元）</td>
+      <td>一次加权求和</td>
+      <td>sigmoid，点击率</td>
+    </tr>
+    <tr>
+      <td>FM</td>
+      <td>每个特征一个 k 维因子向量，每个字段成为一个单元</td>
+      <td>所有单元两两点积后相加（权重固定、稠密、一次）</td>
+      <td>无独立的一层</td>
+      <td>同上</td>
+    </tr>
+    <tr>
+      <td>Wide &amp; Deep</td>
+      <td>字段嵌入（32 维）；宽度部分保留人工交叉</td>
+      <td>拼接后与纵向混合合在 MLP 里，隐含完成</td>
+      <td>拼接后的 3 层 MLP（两个方向一步完成）</td>
+      <td>logistic 输出，点击率</td>
+    </tr>
+    <tr>
+      <td>DeepFM</td>
+      <td>字段嵌入（同为 k 维），FM 与深度部分共享</td>
+      <td>FM 两两点积（显式）＋ MLP 中隐含的交叉</td>
+      <td>拼接后的 MLP</td>
+      <td>sigmoid，点击率</td>
+    </tr>
+    <tr>
+      <td>DCN</td>
+      <td>字段嵌入堆叠成一个长向量</td>
+      <td>交叉网络显式构造交叉，但作用于拼接后的向量，与纵向混合合在一起</td>
+      <td>同左；另有并行的深度网络</td>
+      <td>sigmoid，点击率</td>
+    </tr>
+    <tr>
+      <td>AutoInt</td>
+      <td>数值、类别特征映射到同一空间，每个字段一个单元</td>
+      <td>字段之间的多头自注意力（权重由内容决定）</td>
+      <td>注意力中的逐字段投影，叠多层</td>
+      <td>点击率</td>
+    </tr>
+    <tr>
+      <td>DIN</td>
+      <td>字段嵌入 + 历史行为序列（每个行为一个单元）</td>
+      <td>候选物品对历史行为的目标注意力，权重不归一化；取代平均池化</td>
+      <td>汇总后拼接送入 MLP</td>
+      <td>点击率</td>
+    </tr>
+    <tr>
+      <td>SASRec</td>
+      <td>物品序列 + 位置嵌入</td>
+      <td>因果自注意力的加权求和</td>
+      <td>注意力投影；逐位置前馈网络</td>
+      <td>与全部物品嵌入点积，预测下一个物品</td>
+    </tr>
+    <tr>
+      <td>BERT4Rec</td>
+      <td>同上，加入 [mask] 单元</td>
+      <td>双向自注意力的加权求和</td>
+      <td>注意力投影；逐位置前馈网络</td>
+      <td>预测被遮住的物品（Cloze）</td>
+    </tr>
+    <tr>
+      <td>HSTU</td>
+      <td>全部特征合成一条时间序列，物品与行为交错；去掉数值特征</td>
+      <td>因果的逐点聚合注意力的加权求和（不做 softmax）</td>
+      <td>逐点投影 + 与注意力结果逐元素相乘</td>
+      <td>排序：预测下一个行为；检索：预测下一个物品</td>
+    </tr>
+    <tr>
+      <td>TIGER</td>
+      <td>物品 → 语义 ID（若干码字），序列展开成码字序列</td>
+      <td>Transformer 编码器–解码器注意力的加权求和</td>
+      <td>注意力投影；Transformer 的前馈网络</td>
+      <td>逐个码字生成下一个物品的语义 ID</td>
+    </tr>
+    <tr>
+      <td>RankMixer</td>
+      <td>300 多个特征的嵌入按语义分组、拼接，切成十几到几十个等长单元</td>
+      <td>多头 token mixing：各单元同号的头拼成新单元（无参数、权重固定、稠密）</td>
+      <td>每个单元独有的前馈网络（按类型选参数）</td>
+      <td>末层单元平均池化，再算各任务的预测</td>
+    </tr>
+  </tbody>
+</table>
+
+<aside class="deep">
+  <span class="deep-label">深入一层</span>
+  <h3>FM 的两两交互等于“先求和，再平方”</h3>
+  <p>设一个样本有 \(m\) 个字段，每个字段被激活的特征的因子向量为 \(v_1, \dots, v_m\)。FM 的二阶项是</p>
+  <span class="math-block">\[ \sum_{i&lt;j} \langle v_i, v_j \rangle = \frac{1}{2} \left( \Bigl\lVert \sum_{i} v_i \Bigr\rVert^2 - \sum_{i} \lVert v_i \rVert^2 \right) \]</span>
+  <p>Rendle 证明 FM 可在线性时间 \(O(kn)\) 内计算，用的就是这个改写 <a class="cite" href="#ref-1">[S17-6]</a>。换个角度看这个等式。右边第一项先把所有单元<em>等权相加</em>，这是一次权重固定、覆盖全部单元的横向混合，和求和池化完全相同；然后在得到的这一个向量内部求平方和。第二项减去每个单元和自己的交互。所以 FM 的横向混合实际上是一次“固定权重的全局求和”，非线性（平方）发生在汇总后的单个向量内部。FM 能表达交互，靠的是“先混合、再平方”这个顺序：如果先在单元内部平方、再相加，就只剩第二项，交互也就没了。</p>
+</aside>
+
+<aside class="deep">
+  <span class="deep-label">深入一层</span>
+  <h3>归一化与不归一化：平均和总和的差别</h3>
+  <p>设候选物品与历史行为 \(j\) 的相关分数为 \(s_j\)。softmax 注意力输出 \(\sum_{j} w_j e_j\)，其中 \(w_j = \exp(s_j) / \sum_{l} \exp(s_l)\)，权重之和恒为 1，输出是历史行为的一个凸组合。</p>
+  <p>算一个极端例子。用户甲的历史里有 1 件 T 恤和 9 个与服装无关的行为，用户乙的历史里有 9 件 T 恤和 1 个无关行为；候选是 T 恤，假设 T 恤类行为的分数都是 5，无关行为的分数都是 0，各类行为的嵌入相同。\(e^5\) 约为 148.4，\(e^0 = 1\)。softmax 之后，甲的 T 恤权重约为 \(e^5/(e^5+9) \approx 148.4/157.4 \approx 0.94\)，乙的 9 件 T 恤合计权重约为 \(9e^5/(9e^5+1) \approx 1335.7/1336.7 \approx 0.9993\)。两人的输出都几乎等于“T 恤”的嵌入，大小只差约 6%。如果不归一化（比如 DIN 那样直接用前馈网络的输出作权重），且无关行为的权重接近 0，乙的输出大约是甲的 9 倍。</p>
+  <p>所以 softmax 回答的是“相关的历史<em>长什么样</em>”，不归一化的加权和还回答了“相关的历史<em>有多少</em>”。在语言里，一个词出现几次通常不改变含义；在推荐里，买过 9 次和买过 1 次是完全不同的信号。DIN 和 HSTU 去掉 softmax <a class="cite" href="#ref-5">[S17-13]</a><a class="cite" href="#ref-10">[S17-21]</a>，就是为了留住这个信号。</p>
+</aside>
+
+<!-- 参考文献：由 tools/build_refs.py 生成，请勿手改 -->
+<section class="references">
+<h2>参考文献</h2>
+<p class="ref-note">本章引用的文献，按发表年份排列。条目末尾是正文里的引用编号。</p>
+<ol>
+  <li id="ref-1"><span class="ref-year">2010</span> Rendle. <cite>Factorization Machines</cite>. ICDM 2010. <a href="https://doi.org/10.1109/ICDM.2010.127">doi:10.1109/ICDM.2010.127</a>. <span class="ref-ids">S17-4、S17-5、S17-6</span></li>
+  <li id="ref-2"><span class="ref-year">2016</span> Heng-Tze Cheng, Levent Koc, Jeremiah Harmsen 等. <cite>Wide &amp; Deep Learning for Recommender Systems</cite>. DLRS@RecSys 2016 (Proc. 1st Workshop on Deep Learning for Recommender Systems). <a href="https://arxiv.org/abs/1606.07792">arXiv:1606.07792</a>. <span class="ref-ids">S17-1、S17-2、S17-3</span></li>
+  <li id="ref-3"><span class="ref-year">2017</span> Wang, Fu, Fu 等. <cite>Deep &amp; Cross Network for Ad Click Predictions</cite>. ADKDD 2017（KDD 2017 workshop proceedings）. <a href="https://arxiv.org/abs/1708.05123">arXiv:1708.05123</a>. <span class="ref-ids">S17-8</span></li>
+  <li id="ref-4"><span class="ref-year">2017</span> Guo, Tang, Ye 等. <cite>DeepFM: A Factorization-Machine based Neural Network for CTR Prediction</cite>. IJCAI 2017. <a href="https://arxiv.org/abs/1703.04247">arXiv:1703.04247</a>. <span class="ref-ids">S17-7</span></li>
+  <li id="ref-5"><span class="ref-year">2018</span> Guorui Zhou, Chengru Song, Xiaoqiang Zhu 等. <cite>Deep Interest Network for Click-Through Rate Prediction</cite>. KDD 2018. <a href="https://arxiv.org/abs/1706.06978">arXiv:1706.06978</a>. <span class="ref-ids">S17-11、S17-12、S17-13</span></li>
+  <li id="ref-6"><span class="ref-year">2018</span> Kang, McAuley. <cite>Self-Attentive Sequential Recommendation</cite>. ICDM 2018 (IEEE). <a href="https://arxiv.org/abs/1808.09781">arXiv:1808.09781</a>. <span class="ref-ids">S17-14、S17-15、S17-16</span></li>
+  <li id="ref-7"><span class="ref-year">2019</span> Weiping Song, Chence Shi, Zhiping Xiao 等. <cite>AutoInt: Automatic Feature Interaction Learning via Self-Attentive Neural Networks</cite>. CIKM 2019. <a href="https://arxiv.org/abs/1810.11921">arXiv:1810.11921</a>. <span class="ref-ids">S17-9、S17-10</span></li>
+  <li id="ref-8"><span class="ref-year">2019</span> Sun 等. <cite>BERT4Rec: Sequential Recommendation with Bidirectional Encoder Representations from Transformer</cite>. CIKM 2019. <a href="https://arxiv.org/abs/1904.06690">arXiv:1904.06690</a>. <span class="ref-ids">S17-17</span></li>
+  <li id="ref-9"><span class="ref-year">2023</span> Rajput 等. <cite>Recommender Systems with Generative Retrieval</cite>. NeurIPS 2023. <a href="https://arxiv.org/abs/2305.05065">arXiv:2305.05065</a>. <span class="ref-ids">S17-22、S17-23、S17-24</span></li>
+  <li id="ref-10"><span class="ref-year">2024</span> Zhai 等. <cite>Actions Speak Louder than Words: Trillion-Parameter Sequential Transducers for Generative Recommendations</cite>. ICML 2024 (PMLR 235). <a href="https://arxiv.org/abs/2402.17152">arXiv:2402.17152</a>. <span class="ref-ids">S17-18、S17-19、S17-20、S17-21</span></li>
+  <li id="ref-11"><span class="ref-year">2025</span> Jie Zhu, Zhifang Fan, Xiaoxie Zhu 等. <cite>RankMixer: Scaling Up Ranking Models in Industrial Recommenders</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2507.15551">arXiv:2507.15551</a>. <span class="ref-ids">S17-25、S17-26</span></li>
+  <li id="ref-12"><span class="ref-year">2026</span> Zhaoqi Zhang, Haolei Pei, Jun Guo 等. <cite>OneTrans: Unified Feature Interaction and Sequence Modeling with One Transformer in Industrial Recommender</cite>. WWW 2026（The Web Conference 2026）. <a href="https://arxiv.org/abs/2510.26104">arXiv:2510.26104</a>. <span class="ref-ids">S17-27</span></li>
+</ol>
+</section>
+<!-- /参考文献 -->
+
+<nav class="chapter-nav">
+  <a class="nav-prev" href="ch16.html">上一章：第 16 章 语言：从循环网络到大语言模型</a>
+  <a class="nav-toc" href="../index.html">目录</a>
+  <a class="nav-next" href="ch18.html">下一章：第 18 章 跨领域对照：同一张表上的所有模型</a>
+</nav>
+
+</main>
+</body>
+</html>

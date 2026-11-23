@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 3 章 切分：信息的基本单元是什么 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script defer src="../math.js"></script>
+</head>
+<body>
+<main>
+
+<p class="part-label">第二部分　读入：信息如何被表示</p>
+<h1>第 3 章　切分：信息的基本单元是什么</h1>
+
+<p class="lead">第 2 章默认“一个词就是一个单元”。可是一句中文可以按字切，也可以按词切；一张图可以按像素切，也可以按小方块切。切法一变，单元的个数跟着变，每个单元里装的东西也跟着变。在多数模型里，单元内部的信息在<span class="t-in">读入</span>时就被揉在了一起；单元之间的关系，留给<span class="t-proc">处理</span>阶段去建立。所以<strong>切分决定了后面的横向混合在什么对象之间发生</strong>。</p>
+
+<h2>3.1　一个例子：同一句话的三种切法</h2>
+
+<p>看这句话：</p>
+
+<blockquote class="example">我不喜欢免费试用</blockquote>
+
+<p>按<strong>字</strong>切，得到 8 个单元：我｜不｜喜｜欢｜免｜费｜试｜用。按<strong>词</strong>切，得到 5 个单元：我｜不｜喜欢｜免费｜试用。还可以取个中间：常见的词保持完整，罕见的词拆成更小的片段。这叫<strong>子词</strong>（subword）切分，3.3 节会细讲。把信息切成单元的这一步，英文叫 <strong>tokenize</strong>，切出来的就是第 1 章说的单元（token）。</p>
+
+<figure>
+  <img src="../figures/ch03-granularity.svg" alt="同一句话按字切得到 8 个单元，按词切得到 5 个单元；生词 lower 按子词切成 low 和 er 两个单元">
+  <figcaption>图 3-1　同一份信息，三种切法。切得越细，单元越多，每个单元装的信息越少；切得越粗，单元越少，但需要认识的“不同单元”越多。每个单元随后都按第 2 章的方式查表，变成一个向量；单元之间的关系留给处理阶段。</figcaption>
+</figure>
+
+<p>三种切法差的不只是单元个数。想一想，“喜欢”这个意思是在哪里被理解的：</p>
+
+<ul>
+  <li>按词切时，“喜欢”是一个单元，查表就直接得到它的向量。“喜”和“欢”合成一个意思，这件事在<strong>读入</strong>时就完成了。</li>
+  <li>按字切时，“喜”和“欢”是两个单元，各自查表。它们要合成“喜欢”的意思，只能靠后面的处理阶段让这两个单元交换信息，也就是靠<strong>横向混合</strong>。</li>
+</ul>
+
+<p>同样是把“喜”和“欢”合起来理解，换一种切法，这件事就从读入搬到了处理。本章后面的内容，都从这个观察出发。</p>
+
+<h2>3.2　原理：切分在读入与处理之间分配工作</h2>
+
+<p>把这个观察推广开。任何一种切分，都把原始信息分成了两部分：</p>
+
+<ul>
+  <li><strong>单元内部</strong>的信息：在读入时被一次性地映射成一个向量。不论是查表还是一次线性映射，同一个单元里的所有原始数值都在这一步混在了一起。</li>
+  <li><strong>单元之间</strong>的关系：读入完全不管。它们要等到处理阶段，由横向混合来建立。</li>
+</ul>
+
+<p>这样看来，切分算不上无关紧要的预处理。它是一次<strong>分工</strong>：切得越粗，读入承担得越多，横向混合要处理的单元越少；切得越细，读入越简单，横向混合的负担越重。</p>
+
+<p>视频模型的论文把这个分工说得最清楚。ViViT 讨论了把视频切成单元的两种方法。一种是“均匀抽帧”：每一帧按图像的方式切成小块，不同帧的信息交给后面的 Transformer 去融合。另一种是“管块嵌入”（tubelet embedding）：直接切出跨越若干帧的立体小块，再做线性映射。论文的评论是：后一种方法<strong>在切分时就融合了时空信息</strong>，而前一种方法里，来自不同帧的时间信息由 Transformer 融合 <a class="cite" href="#ref-5">[S3-7]</a>。同样的时间信息，管块嵌入交给了读入，均匀抽帧交给了处理。</p>
+
+<p>切分还决定了另一件事：模型要认识多少种不同的单元。按字切，常用汉字几千个，嵌入表几千行就够了；按词切，词的数量要多得多，而且总有没见过的新词。所以切分要在两种代价之间权衡：</p>
+
+<table>
+  <thead>
+    <tr><th></th><th>切得细（字符、像素）</th><th>切得粗（词、大块）</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>单元个数</td><td>多，横向混合负担重</td><td>少</td></tr>
+    <tr><td>不同单元的种类</td><td>少，嵌入表小，几乎不会遇到没见过的单元</td><td>多，嵌入表大，常遇到没见过的单元</td></tr>
+    <tr><td>单元内部信息由谁整合</td><td>主要靠处理阶段</td><td>主要在读入时完成</td></tr>
+  </tbody>
+</table>
+
+<p>切分甚至能决定哪一条轴算“单元”。看一个多变量时间序列的例子：设想一栋楼里装了 20 个传感器，分别测温度、湿度、用电量等，每小时记录一次，一周下来是一张 168 行（时刻）× 20 列（变量）的表。这张表至少有三种切法：</p>
+
+<ul>
+  <li><strong>一个时刻一个单元。</strong>常规的 Transformer 预测模型把同一时刻的所有变量合成一个单元，横向混合沿时间进行 <a class="cite" href="#ref-10">[S3-8]</a>。</li>
+  <li><strong>一个变量的一小段一个单元。</strong>PatchTST 把每个变量的序列切成若干小段（patch），每段是一个单元，只含一个变量的信息；每个变量的序列各自送进 Transformer，所有变量共用同一套嵌入和权重 <a class="cite" href="#ref-6">[S3-10]</a>。于是横向混合只发生在同一个变量的各段之间，变量与变量之间不混合。</li>
+  <li><strong>一个变量的整条序列一个单元。</strong>iTransformer 把每个变量的整条序列嵌入成一个单元，注意力在变量之间做横向混合，前馈网络对每个变量单元各自加工 <a class="cite" href="#ref-10">[S3-8]</a>。和第一种切法相比，单元轴和维度轴整个对调了。</li>
+</ul>
+
+<p>iTransformer 的作者批评第一种切法，矛头指的就是切分：一个时刻的单元，把可能存在时间延迟的事件、不同物理量的测量揉在了一起，模型可能学不到以变量为中心的表示，注意力图也可能没有意义 <a class="cite" href="#ref-10">[S3-8]</a>。同一张表，哪一条轴算单元、哪一条轴算维度，没有默认答案，由读入决定。</p>
+
+<p>这里有一个术语要小心。PatchTST 论文把第一种切法称为 channel-mixing：一个输入单元装着所有变量的值，被投影进嵌入空间，各变量的信息就此混在一起 <a class="cite" href="#ref-6">[S3-10]</a>。这里的 channel 指变量，混合发生在读入的那次投影里，和本书从第 6 章起说的纵向混合（英文也写作 channel mixing）是两回事。</p>
+
+<p>切分通常也决定了单元的个数，后面的横向混合就在这些单元之间进行。第 20 章会看到一个例外：Perceiver 引入一小组可学习的“潜在单元”，所有输入（比如一张 224×224 图片的 50176 个像素）都必须经过它们形成的瓶颈；潜在单元用注意力去读输入，之后的大部分处理只在这一小组单元之间进行 <a class="cite" href="#ref-4">[S3-12]</a>。单元的个数于是不再由切分决定。</p>
+
+<p>带着这个分工的眼光，下面依次去看文本、图像、推荐系统和音视频，看它们各自是怎样权衡的。</p>
+
+<h2>3.3　文本：字符、词与子词</h2>
+
+<p>以词为单元有一个绕不开的麻烦：词表是固定的，世界上的词却是开放的。新的人名、新造的复合词、拼错的词，都不在表里。Sennrich 等人在神经机器翻译里碰到的就是这个问题：模型通常在固定词表上工作，而翻译是一个开放词表的问题。他们的办法是<strong>把罕见词和未知词编码成子词单元的序列</strong> <a class="cite" href="#ref-1">[S3-1]</a>。</p>
+
+<p>他们采用的算法叫<strong>字节对编码</strong>（Byte Pair Encoding，BPE），原本是一种数据压缩方法：反复把序列中最常见的一对字节替换成一个新字节。用在切词上，做法是 <a class="cite" href="#ref-1">[S3-2]</a>：</p>
+
+<ol>
+  <li>一开始，每个词都拆成单个字符，词尾加一个结束符“·”。符号表就是所有字符。</li>
+  <li>统计所有相邻的符号对，找出出现最多的一对（比如“e”和“r·”），把它们合并成一个新符号“er·”。</li>
+  <li>重复第 2 步。每合并一次，符号表多一个成员。</li>
+</ol>
+
+<p>论文图 1 给了一个玩具例子：从 {low, lowest, newer, wider} 这几个词里，依次学到的合并是 r + · → r·，l + o → lo，lo + w → low，e + r· → er·。测试时遇到训练中没有的词 lower，先拆成字符 l、o、w、e、r、·，再按学到的规则依次合并：r 和 · 合成 r·，l 和 o 合成 lo，lo 和 w 合成 low，e 和 r· 合成 er·，最后得到 low｜er· 两个单元 <a class="cite" href="#ref-1">[S3-2]</a>。模型从没见过 lower 这个词，可它的两个零件都认识。</p>
+
+<p>BPE 让“切多粗”变成了一个可以调节的旋钮：最终的符号表大小等于初始字符表的大小加上合并次数，而合并次数是这个算法唯一的<strong>超参数</strong>（训练前由人定好、不靠学习调整的设置）<a class="cite" href="#ref-1">[S3-2]</a>。合并得少，接近按字符切；合并得多，常见词整个成为一个单元，只有罕见词才被拆开。3.2 节那张权衡表的两列，在这里连成了一条可以连续调节的刻度。</p>
+
+<aside class="deep">
+  <span class="deep-label">深入一层</span>
+  <h3>子词切分为什么比压缩算法多一层意义</h3>
+  <p>BPE 论文特意区分了自己与 Huffman 编码这类压缩方法：压缩只追求短，而 BPE 切出来的符号序列仍然可以解释为子词单元，网络能在这些单元的基础上翻译和生成训练时没见过的新词 <a class="cite" href="#ref-1">[S3-2]</a>。</p>
+  <p>用本书的语言说，Huffman 编码只优化了单元个数，没有考虑单元之间的关系能否被横向混合学会；BPE 切出的单元（如 low、er）在不同的词里反复出现，同一个单元的嵌入在许多上下文里被训练，后续的横向混合才有机会学到“low + er”这类组合规律。切分的好坏，最终要看它切出的单元能否让处理阶段学到可复用的组合。</p>
+  <p>论文还提到一个细节：算法不考虑跨越词边界的符号对 <a class="cite" href="#ref-1">[S3-2]</a>。所以词边界是人预先给定的一条“切分先验”，BPE 只在词的内部做数据驱动的切分。</p>
+</aside>
+
+<p>BPE 的合并次数由人定，词边界也由人给。能不能连“在哪里切”都让模型自己学？2025 年的 H-Net 做了这样的尝试。它的读入只认字节：每个字节查表，得到一个向量，此外不做任何切分。接下来，一个小网络先把这串字节向量加工一遍，再逐个位置判断“要不要在这里断开”，然后只把断点处的向量送进主网络；主网络处理完，结果再还原到每个字节上，交给最后一个小网络 <a class="cite" href="#ref-11">[S3-13]</a>。</p>
+
+<p>判断断点的办法很朴素。把相邻两个位置的向量各投影一次，比一比它们像不像。前后很像，说明还在同一个意思里，不断开；忽然不像了，多半是跨过了一个语素、一个词或一个短语的边界，就在这里断开 <a class="cite" href="#ref-11">[S3-14]</a>。</p>
+
+<p>训练出来的断点有点出人意料。只有一级切块的 H-Net，主要在空格处断开，和按空格切词的做法很接近；有两级切块时，第一级除了在空格处断开，还在每个词的开头几个字符处断开 <a class="cite" href="#ref-11">[S3-15]</a>。没有人教它“词”是什么，它自己找到了差不多的单位。</p>
+
+<p>效果怎样？在算力和数据都对齐的条件下，按字节读入的单级 H-Net 超过了用 BPE 分词的 Transformer；在中文、代码这类缺少明显切分线索的数据上，优势更大，一项中文常识推理测试的成绩从 59.9 提高到 66.3 <a class="cite" href="#ref-11">[S3-13]</a>。不过这是一篇尚未正式发表的单一工作，最大的模型只对齐到 1.3B 参数 Transformer 的计算量，作者自己也说更大规模还有待验证 <a class="cite" href="#ref-11">[S3-16]</a>。所以现在还谈不上“分词已经过时”。</p>
+
+<p>把 H-Net 放回本章的分工里看。它的读入只剩“每个字节查表”这一步；“哪些字节合成一个单元”是在向量上做的，所有位置共用同一套参数，按本书对读入与处理的划分，这一步属于处理。3.1 节说，按词切时“喜”“欢”在读入时就合成了，按字切时要靠横向混合。H-Net 走到了比按字切更细的一端，连“切成什么单元”也交给了处理阶段，由训练去决定。3.2 节那张权衡表上的旋钮，在这里改由梯度来拧（本书的解读）。</p>
+
+<aside class="deep">
+  <span class="deep-label">深入一层</span>
+  <h3>H-Net 的切块，以及它和本书归类的差别</h3>
+  <p>H-Net 的结构像一个 U 形：外层的编码器网络在原始分辨率上处理字节，切块层把序列压短，主网络在压缩后的块上工作，去块层再把序列还原，交给外层的解码器网络 <a class="cite" href="#ref-11">[S3-13]</a>。切块层里的路由模块对编码器的输出 \(\hat{x}_t\) 做两次投影，\(q_t = W_q\hat{x}_t\)，\(k_t = W_k\hat{x}_t\)，用相邻位置的余弦相似度算出断点概率 <a class="cite" href="#ref-11">[S3-14]</a>：</p>
+  <span class="math-block">\[p_t = \frac{1}{2}\left(1 - \frac{q_t^\top k_{t-1}}{\lVert q_t \rVert \, \lVert k_{t-1} \rVert}\right), \qquad b_t = \mathbb{1}\{p_t \ge 0.5\}\]</span>
+  <p>压缩时，作者比较过平均池化、最大池化和交叉注意力等做法，最后选了最简单的一种：\(b_t = 1\) 的向量留下，其余丢掉 <a class="cite" href="#ref-11">[S3-14]</a>。断点是离散的，会挡住反向传播的梯度。为此，去块层里另有一个平滑模块，用路由模块给出的概率对表示做插值，减弱那些拿不准的断点的影响，让切块变得可以学 <a class="cite" href="#ref-11">[S3-14]</a>。</p>
+  <p>用本书的语言说，打分 \(q_t^\top k_{t-1}\) 和第 9 章注意力的打分形式相同，只是每个位置只和左边一个邻居比较；比较的结果不用来决定“和谁混合”，而是决定“这个单元留不留”。这是一种按内容挑的选择，挑的对象是单元本身（本书的归类）。</p>
+  <p>作者自己的看法和本书不同。他们把 H-Net 的外层比作传统语言模型里的分词器、嵌入模块和输出头：这些部分合起来，在原始文本和主网络能处理的向量空间之间来回转换 <a class="cite" href="#ref-11">[S3-17]</a>。照这个看法，编码器和切块层属于“读入”。本书按“输入是不是已经变成向量”来划分：编码器的输入已经是字节查表得到的向量，参数在所有位置之间共享，所以它属于处理，只有字节查表那一步是读入。两种看法描述的是同一个结构，分歧只在边界画在哪里。本书这样画，是为了让“切分”在 H-Net 里也能被看成处理阶段的一种可学习的操作。</p>
+</aside>
+
+<h2>3.4　图像：像素、感受野与小块</h2>
+
+<p>一张图片在计算机里是一个像素网格，每个像素有红、绿、蓝三个数。最细的切法是一个像素一个单元：一张 224×224 的图有五万多个单元，每个单元只有 3 个数，单独看几乎不包含任何意义。</p>
+
+<p><strong>卷积网络</strong>选的就是这种最细的切法。单元太多、太碎的问题，留到处理阶段去解决：每一层只让一个像素和它周围的小邻域（比如 3×3）混合。一个位置在一层里“看得到”的原始像素范围，叫它的<strong>感受野</strong>（receptive field）。层数越多，感受野越大，远处的像素才一点点被混合进来。用本章的语言说，卷积网络把“把像素组织成有意义的局部”这件事，完全交给了处理阶段的横向混合。</p>
+
+<p><strong>Vision Transformer</strong>（ViT）换了一种切法。它把图像切成边长为 \(P\) 的不重叠小方块（patch），每个小块里的全部像素展平成一串数，再用一个可训练的线性映射变成 \(D\) 维向量，作者称之为“patch 嵌入” <a class="cite" href="#ref-3">[S3-3]</a>。一张 \(H \times W\) 的图于是变成 \(N = HW/P^2\) 个单元，这个 \(N\) 就是 Transformer 的输入序列长度 <a class="cite" href="#ref-3">[S3-3]</a>。以 224×224 的图、16×16 的小块为例，\(N = 14\times14 = 196\)，每个小块有 16×16×3 = 768 个数。论文的标题“一张图值 16×16 个词”说的就是这件事。</p>
+
+<figure>
+  <img src="../figures/ch03-patch.svg" alt="一张图被切成 3×3 共 9 个小块，每个小块经线性映射变成一列向量，9 列沿水平方向排开">
+  <figcaption>图 3-2　图像切块。小块内部的像素经一次线性映射揉成一个向量（灰色箭头，属于读入）；9 个向量沿水平方向排成单元序列。小块与小块之间的关系，要等处理阶段的横向混合（橙色）来建立。</figcaption>
+</figure>
+
+<p>把两种切法放在一起，3.2 节说的分工就看得见了。卷积网络里，一个 16×16 区域内的像素要经过好几层横向混合才能整合到一起；ViT 里，这些像素在读入时就被一个线性映射揉成了一个向量。ViT 把一部分原本属于处理的工作，搬到了读入。</p>
+
+<p>两种切法还可以组合。ViT 论文给出了一种“混合结构”：先用卷积网络处理图像，再从卷积网络输出的特征图上切小块；特别地，小块可以只有 1×1 大小，此时特征图上的每个位置就是一个单元 <a class="cite" href="#ref-3">[S3-4]</a>。这时的“单元”是经过若干层处理之后的局部表示，已经不是原始像素的切片。阶段的界线并没有因此移动：卷积网络的各层是处理；在特征图上切 1×1 小块再做投影，吃进去的已经是向量，同样是处理。移动的是<strong>“单元”在哪一层被定义</strong>：送进 Transformer 的单元，可以直接从原始像素上切出来，也可以等若干层处理之后再切。</p>
+
+<aside class="deep">
+  <span class="deep-label">深入一层</span>
+  <h3>patch 嵌入就是一次步长等于核大小的卷积</h3>
+  <p>把每个 \(P \times P \times C\) 的小块展平成长度 \(P^2C\) 的向量，再乘以同一个 \((P^2C) \times D\) 的矩阵 \(E\)，这与“用 \(D\) 个 \(P \times P\) 卷积核、以步长 \(P\) 扫过图像”逐项相同：卷积核在每个位置做的也是小块像素与核权重的逐元素乘积之和，步长等于核大小时各位置互不重叠。ViViT 对管块嵌入也有同样的说明：它是 ViT 嵌入向三维的推广，相当于一次三维卷积 <a class="cite" href="#ref-5">[S3-7]</a>。</p>
+  <p>所以在读入层面，“卷积网络 vs. ViT”的差别不在用不用卷积，两边都用了；差别在<strong>第一次卷积的步长与核大小</strong>：核小、步长小，单元多而碎，整合留给后面的层；核大、步长等于核，单元少而完整，整合在读入时完成。</p>
+</aside>
+
+<h2>3.5　推荐系统：一个样本就是一组单元</h2>
+
+<p>推荐系统的输入看上去和文字、图片毫无关系。一个典型样本是一行表格：</p>
+
+<blockquote class="example">用户 ID = u_12345；城市 = 上海；电影 = 《泰坦尼克号》；类型 = {剧情, 爱情}；票价 = 39</blockquote>
+
+<p>每一列称为一个<strong>字段</strong>（field）。AutoInt 对这种输入的描述是：类别字段是一个 one-hot 向量，数值字段是一个标量；每个类别字段有自己的嵌入矩阵，查表得到一个低维向量 <a class="cite" href="#ref-2">[S3-5]</a>。有些类别字段可以同时取多个值，论文举的例子就是电影《泰坦尼克号》，它的“类型”字段同时是剧情和爱情；这时用多个值嵌入的平均来表示这个字段 <a class="cite" href="#ref-2">[S3-5]</a>。数值字段则乘以一个可学习向量，进入同一个低维空间（第 2 章已经讲过）。</p>
+
+<figure>
+  <img src="../figures/ch03-recsys-tokens.svg" alt="一行推荐样本的五个字段分别查表或乘向量，变成五列向量，沿水平方向排开，没有先后顺序">
+  <figcaption>图 3-3　推荐系统的切分：一个字段就是一个单元。用户 ID、城市、电影各自查自己的表；“类型”有两个值，查表取出两行后求平均；票价乘以一个可学习向量。一个样本就这样变成了一组 5 个单元。与一句话不同，这组单元没有天然的先后顺序。</figcaption>
+</figure>
+
+<p>用本章的眼光看，推荐系统的切分就清楚了：<strong>一个字段就是一个单元，一个样本就是一组单元</strong>。这和“一个词是一个单元，一句话是一串单元”是同一个结构。推荐系统里所说的“特征交叉”，比如“上海的用户是否偏爱爱情片”，就是“城市”单元和“类型”单元之间的关系，放在本书框架里是横向混合。AutoInt 正是让所有字段的嵌入进入一个多头自注意力层，在其中建模字段之间的组合 <a class="cite" href="#ref-2">[S3-5]</a>。</p>
+
+<p>这里也有切分的选择。“类型 = {剧情, 爱情}”取平均后是一个单元；也可以把剧情、爱情各算一个单元。前者把“同一部电影有两个类型”这件事在读入时就揉平了，后者把它留给横向混合。用户看过的电影列表同理：可以平均成一个“兴趣”单元，也可以每部电影一个单元，排成一个序列。照后一种做法，推荐系统的输入就和一句话一模一样了，第 17 章会回到这一点。</p>
+
+<p>3.3 节说的词表固定、世界开放的麻烦，在推荐系统里也有对应物。按物品 ID 查表，相当于“按词切”：每个物品一行嵌入。新上架的物品在训练数据里没有任何用户行为，它那一行从没被训练过，这就是推荐系统常说的<strong>冷启动</strong>。TIGER 的作者就是这样描述的：用随机的原子 ID 表示物品的推荐模型，召回不到新加入的物品 <a class="cite" href="#ref-8">[S3-11]</a>。TIGER 的做法相当于子词切分：先用内容编码器把物品变成一个语义向量，再把它量化成一串码字，称为语义 ID，相似的物品共享前缀 <a class="cite" href="#ref-7">[S17-22]</a>。在作者的冷启动实验里，没见过的新物品只要前 3 个码字与模型生成的相同，就会被纳入候选 <a class="cite" href="#ref-8">[S3-11]</a>。两边的对应可以列成一张表（对应关系是本书的类比）：</p>
+
+<table>
+  <thead>
+    <tr><th></th><th>文本切分</th><th>物品切分</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>没见过的单元</td><td>词表外的生词</td><td>新上架的物品（冷启动）</td></tr>
+    <tr><td>见得少的单元</td><td>罕见词：它的向量只被训练过几次</td><td>长尾物品：它的嵌入只被训练过几次</td></tr>
+    <tr><td>解法</td><td>子词：生词拆成认识的零件（low｜er）</td><td>语义 ID：物品拆成一串码字，相似物品共享前缀</td></tr>
+    <tr><td>零件从哪来</td><td>按共现频率反复合并字符</td><td>对物品的内容向量做量化</td></tr>
+  </tbody>
+</table>
+
+<p>最后一行也是两者的区别：BPE 的零件来自符号共现的统计，语义 ID 的零件来自内容的相似。这种对应只到结构为止，不能把语义 ID 等同于 BPE；例如作者的语义 ID 有 4 个码字，前 3 个由量化得到，第 4 个只用来区分前 3 个相同的物品 <a class="cite" href="#ref-8">[S3-11]</a>。第 17 章会回到 TIGER。</p>
+
+<p>和一句话相比，推荐样本有一处根本不同：字段之间<strong>没有先后顺序</strong>。“城市”排在“电影”前面还是后面，并不改变样本的意思。顺序在什么时候重要、怎样告诉模型，是第 4 章的问题。</p>
+
+<h2>3.6　音频与视频</h2>
+
+<p><strong>音频</strong>原始形态是一条随时间起伏的波形，每秒上万个采样点。Whisper 语音识别模型在进入 Transformer 之前分两步。第一步，把音频重采样到 16000 Hz，在 25 毫秒的窗口上、以 10 毫秒为步长计算 80 个通道的对数梅尔频谱 <a class="cite" href="#ref-9">[S3-6]</a>。换成单元的说法：每 10 毫秒切出一个单元，每个单元是一列 80 个数，描述这一小段时间里各个频段的能量。第二步，让两层宽度为 3 的卷积依次扫过这串单元，其中第二层步长为 2 <a class="cite" href="#ref-9">[S3-6]</a>。按这两个数字算一算。1 秒是 1000 毫秒，每 10 毫秒一个单元，频谱就是每秒 100 个单元。步长为 2 的卷积每隔一个位置才输出一次，于是变成每秒 50 个单元，再进入 Transformer。</p>
+
+<p>这里能看到一种常见的组合：先用一种很细的切法（每 10 毫秒一列），再用一小段卷积把相邻单元合并、缩短序列。按本书的分界，这两层卷积要分开看。第一层卷积直接吃对数梅尔频谱，每次把相邻 3 列频谱映射成一个向量，可以算作读入，相当于一次有重叠的 patch 嵌入。第二层卷积吃进去的已经是向量，属于处理：它把相邻单元的信息合在一起，是一次局部的横向混合，步长为 2 又顺带把序列缩短一半。把这一步放在 Transformer 之前，是为了让后面代价更高的横向混合面对更少的单元。</p>
+
+<p><strong>视频</strong>在图像的两个空间方向之外，多了一个时间方向。3.2 节已经介绍了 ViViT 的两种切法：均匀抽帧时，每个单元只覆盖一帧里的一个小块，一共有 \(n_t \cdot n_h \cdot n_w\) 个单元送进 Transformer；管块嵌入时，每个单元覆盖连续若干帧里的同一块区域 <a class="cite" href="#ref-5">[S3-7]</a>。前者让时间方向的关系全部交给横向混合，后者在读入时就把短时间内的变化揉进了单元。</p>
+
+<h2>3.7　放进框架</h2>
+
+<p>把本章的几种切法放进同一张表：</p>
+
+<table class="framework">
+  <thead>
+    <tr><th class="c-in">读入</th><th class="c-h">横向混合</th><th class="c-v">纵向混合</th><th class="c-out">读出</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>文本：按字符、词或子词（BPE）切分，每个单元查嵌入表</td>
+      <td>在字符／词／子词之间进行</td>
+      <td>每个单元内部各维度之间（第 7 章）</td>
+      <td>由任务决定</td>
+    </tr>
+    <tr>
+      <td>文本（H-Net）：只按字节查表，每个字节一个单元</td>
+      <td>先在字节之间，再在学出来的块之间；切成什么块由处理阶段决定</td>
+      <td>每个单元内部各维度之间</td>
+      <td>由任务决定</td>
+    </tr>
+    <tr>
+      <td>图像（卷积网络）：一个像素（或小邻域）一个单元</td>
+      <td>在相邻像素之间，逐层扩大感受野</td>
+      <td>每个位置的通道之间</td>
+      <td>由任务决定</td>
+    </tr>
+    <tr>
+      <td>图像（ViT）：\(P \times P\) 小块经线性映射成一个单元，块内像素在读入时整合</td>
+      <td>在小块之间进行</td>
+      <td>每个小块内部各维度之间</td>
+      <td>由任务决定</td>
+    </tr>
+    <tr>
+      <td>推荐系统：每个字段查自己的表成为一个单元，多值字段取平均</td>
+      <td>在字段之间（即“特征交叉”）</td>
+      <td>每个字段内部各维度之间</td>
+      <td>由任务决定</td>
+    </tr>
+    <tr>
+      <td>音频（Whisper）：每 10 毫秒一列频谱，第一层卷积把相邻 3 列映射成一个单元</td>
+      <td>第二层卷积在相邻时间片之间做局部混合（步长 2，序列减半）；之后在 Transformer 里的时间片之间进行</td>
+      <td>每个时间片内部各维度之间</td>
+      <td>由任务决定</td>
+    </tr>
+    <tr>
+      <td>多变量时间序列：一个时刻一个单元；或一个变量的一小段一个单元（PatchTST）；或一个变量的整条序列一个单元（iTransformer）</td>
+      <td>沿时间；或同一变量的各段之间；或变量之间</td>
+      <td>每个单元内部各维度之间</td>
+      <td>由任务决定</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>这张表的“读入”一列五花八门，其余三列却出奇地一致：横向混合总是在“单元之间”进行，纵向混合总是在“单元自身”内部进行。不同领域的模型第一眼看去千差万别，差别的大头其实就在读入这一列，说得更准确些，在<strong>切分</strong>上。一旦切好、映射进同一个空间，图像的小块、文本的子词、推荐系统的字段，在处理阶段看来就是同一种东西：一串（或一组）\(D\) 维向量。</p>
+
+<p>给老手一个建议：讨论“某个模型为什么在某个任务上更好”时，不妨先问切分。很多被归到处理结构上的差别，追根溯源，是切分改变了“哪些信息在读入时被整合、哪些留给横向混合”。切好的单元排成一串以后，还剩一个问题：它们原本的顺序和空间位置还在吗？这是第 4 章的主题。</p>
+
+<!-- 参考文献：由 tools/build_refs.py 生成，请勿手改 -->
+<section class="references">
+<h2>参考文献</h2>
+<p class="ref-note">本章引用的文献，按发表年份排列。条目末尾是正文里的引用编号。</p>
+<ol>
+  <li id="ref-1"><span class="ref-year">2016</span> Rico Sennrich, Barry Haddow, Alexandra Birch. <cite>Neural Machine Translation of Rare Words with Subword Units</cite>. ACL 2016. <a href="https://arxiv.org/abs/1508.07909">arXiv:1508.07909</a>. <span class="ref-ids">S3-1、S3-2</span></li>
+  <li id="ref-2"><span class="ref-year">2019</span> Weiping Song, Chence Shi, Zhiping Xiao 等. <cite>AutoInt: Automatic Feature Interaction Learning via Self-Attentive Neural Networks</cite>. CIKM 2019. <a href="https://arxiv.org/abs/1810.11921">arXiv:1810.11921</a>. <span class="ref-ids">S3-5</span></li>
+  <li id="ref-3"><span class="ref-year">2021</span> Alexey Dosovitskiy, Lucas Beyer, Alexander Kolesnikov 等. <cite>An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale</cite>. ICLR 2021. <a href="https://arxiv.org/abs/2010.11929">arXiv:2010.11929</a>. <span class="ref-ids">S3-3、S3-4</span></li>
+  <li id="ref-4"><span class="ref-year">2021</span> Andrew Jaegle, Felix Gimeno, Andrew Brock 等. <cite>Perceiver: General Perception with Iterative Attention</cite>. ICML 2021 (PMLR 139). <a href="https://arxiv.org/abs/2103.03206">arXiv:2103.03206</a>. <span class="ref-ids">S3-12</span></li>
+  <li id="ref-5"><span class="ref-year">2021</span> Anurag Arnab, Mostafa Dehghani, Georg Heigold 等. <cite>ViViT: A Video Vision Transformer</cite>. ICCV 2021. <a href="https://arxiv.org/abs/2103.15691">arXiv:2103.15691</a>. <span class="ref-ids">S3-7</span></li>
+  <li id="ref-6"><span class="ref-year">2023</span> Yuqi Nie, Nam H. Nguyen, Phanwadee Sinthong 等. <cite>A Time Series is Worth 64 Words: Long-term Forecasting with Transformers（PatchTST）</cite>. ICLR 2023. <a href="https://arxiv.org/abs/2211.14730">arXiv:2211.14730</a>. <span class="ref-ids">S3-10</span></li>
+  <li id="ref-7"><span class="ref-year">2023</span> Rajput 等. <cite>Recommender Systems with Generative Retrieval</cite>. NeurIPS 2023. <a href="https://arxiv.org/abs/2305.05065">arXiv:2305.05065</a>. <span class="ref-ids">S17-22</span></li>
+  <li id="ref-8"><span class="ref-year">2023</span> Shashank Rajput 等. <cite>Recommender Systems with Generative Retrieval（TIGER）</cite>. NeurIPS 2023. <a href="https://arxiv.org/abs/2305.05065">arXiv:2305.05065</a>. <span class="ref-ids">S3-11</span></li>
+  <li id="ref-9"><span class="ref-year">2023</span> Alec Radford, Jong Wook Kim, Tao Xu 等. <cite>Robust Speech Recognition via Large-Scale Weak Supervision</cite>. ICML 2023 (PMLR 202). <a href="https://arxiv.org/abs/2212.04356">arXiv:2212.04356</a>. <span class="ref-ids">S3-6</span></li>
+  <li id="ref-10"><span class="ref-year">2024</span> Yong Liu, Tengge Hu, Haoran Zhang 等. <cite>iTransformer: Inverted Transformers Are Effective for Time Series Forecasting</cite>. ICLR 2024. <a href="https://arxiv.org/abs/2310.06625">arXiv:2310.06625</a>. <span class="ref-ids">S3-8</span></li>
+  <li id="ref-11"><span class="ref-year">2025</span> Sukjun Hwang, Brandon Wang, Albert Gu. <cite>Dynamic Chunking for End-to-End Hierarchical Sequence Modeling（H-Net）</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2507.07955">arXiv:2507.07955</a>. <span class="ref-ids">S3-13、S3-14、S3-15、S3-16、S3-17</span></li>
+</ol>
+</section>
+<!-- /参考文献 -->
+
+<nav class="chapter-nav">
+  <a class="nav-prev" href="ch02.html">上一章：第 2 章 万物皆向量</a>
+  <a class="nav-toc" href="../index.html">目录</a>
+  <a class="nav-next" href="ch04.html">下一章：第 4 章 位置与结构</a>
+</nav>
+
+</main>
+</body>
+</html>

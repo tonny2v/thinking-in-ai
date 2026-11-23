@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 20 章 长上下文与高效混合 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script defer src="../math.js"></script>
+</head>
+<body>
+<main>
+
+<p class="part-label">第六部分　用框架看前沿</p>
+<h1>第 20 章　长上下文与高效混合</h1>
+
+<p class="lead">让模型读完一整本书再回答问题，难处几乎都落在<span class="t-proc">横向混合</span>上。单元越多，每个单元要交换信息的对象就越多，要记住的历史也越长。近几年冒出了稀疏注意力、线性注意力、状态空间模型、混合架构，名字一个比一个新。拆开来看，它们回答的还是第 8 章提出的那三个问题：权重从哪来，和谁混合，历史怎么保存。我们一个一个地把它们放回这三个维度里去。</p>
+
+<h2>20.1　一个例子：在一本书里找一封信</h2>
+
+<p>设想你把一部长篇小说整本交给模型，然后问：“第三章里那封没有署名的信，是谁写的？”答案藏在第十七章的一句闲笔里。</p>
+
+<p>按第 3 章讲过的方式，小说先被切成 token，假设切下来有十几万个。DeepSeek-V3.2 支持的上下文长度是 128K，也就是 131,072 个 token <a class="cite" href="#ref-12">[S20-1]</a>。我们就拿这个长度来算。</p>
+
+<p>标准的注意力让每个单元和它之前的<em>所有</em>单元混合。模型读到第 131,072 个 token 时，这一个 token 要和前面 131,071 个 token 逐一算相关度，再加权求和。要做到这一点，前面每个 token 的键和值（第 9 章讲过的 K、V）都得原样留在内存里。这份存档就是第 8 章说过的 <strong>KV 缓存</strong>。书越长，缓存越大；每多读一个 token，要做的混合也多一份。</p>
+
+<p>人读书可不是这样。想想你自己在一本厚书里找答案的办法，大致有三种：</p>
+
+<ul>
+  <li><strong>全文重读</strong>：每遇到一个问题，就把前面所有页从头翻一遍。最可靠，也最慢。标准注意力就是这么读的。</li>
+  <li><strong>先查索引，再细读</strong>：先快速扫一眼，挑出可能相关的几十页，只细读这几页。前面的书页都还在手边，只是不全读。</li>
+  <li><strong>边读边记笔记</strong>：只带一个固定大小的笔记本，读到哪里就把要点改写进笔记，原书随手丢掉。后面再有问题，只能翻笔记。</li>
+</ul>
+
+<p>第二种读法省在“和谁混合”上：只和挑出来的少数单元混合。第三种读法省在“历史怎么保存”上：原文不留，只留压缩过的笔记。这两种省法很容易混为一谈，可它们管的是两个各自独立的维度。我们先看第二种。</p>
+
+<h2>20.2　只和一部分单元混合：稀疏注意力</h2>
+
+<h3>按位置挑：滑动窗口</h3>
+
+<p>最简单的挑法是只看附近。Longformer 让每个 token 只和自己周围一个固定大小窗口里的 token 做注意力，这叫<strong>滑动窗口注意力</strong>（sliding window attention）<a class="cite" href="#ref-1">[S20-2]</a>。每个单元的混合对象从“全部”变成固定的 \(w\) 个，计算量随序列长度线性增长。</p>
+
+<p>只看附近，那远处的信息怎么办？靠层数。第一层里，每个 token 只看到左右各一段。到了第二层，它看到的邻居已经各自看过自己的邻居，视野就翻了一倍。Longformer 的作者指出，\(l\) 层窗口大小为 \(w\) 的注意力叠起来，顶层的感受野是 \(l \times w\) <a class="cite" href="#ref-1">[S20-2]</a>。第 10 章说过“深度决定信息可达的范围”，这里就是一个例子：横向混合做得稀疏，覆盖面靠纵向的层叠补回来。</p>
+
+<h3>按内容挑：DeepSeek 的稀疏注意力</h3>
+
+<p>按位置挑有个毛病：相关的内容不一定在附近。那封信的作者藏在十几章之外，窗口开得再大也够不着。更好的办法是按内容挑。先粗略判断前面哪些 token 和当前 token 有关，再只和这些 token 做完整的注意力。</p>
+
+<p>DeepSeek-V3.2 的 <strong>DSA</strong>（DeepSeek Sparse Attention）就是这样做的 <a class="cite" href="#ref-12">[S20-1]</a>。它分两步：</p>
+
+<ol>
+  <li>一个叫“闪电索引器”（lightning indexer）的小模块，给当前 token 和前面每个 token 打一个相关分。它只有少数几个头，可以用低精度（FP8）计算，所以很便宜。</li>
+  <li>只取分数最高的 \(k\) 个 token，当前 token 只和它们做正式的注意力。训练时，每个 token 选 2048 个。</li>
+</ol>
+
+<p>回到那本书。读到第 131,072 个 token 时，正式的混合对象从 131,071 个减到 2,048 个。131,072 ÷ 2,048 = 64，也就是说，减到了原来的 1/64 左右。</p>
+
+<figure>
+  <img src="../figures/ch20-who-to-mix.svg" alt="三行示意图，分别表示同一个单元在标准注意力、滑动窗口和按内容挑选三种方式下与哪些单元混合">
+  <figcaption>图 20-1　“和谁混合”的三种答案。每一行是同一段序列，最右边的橙色方块是当前单元，橙色弧线连着它要做横向混合的那些单元。标准注意力和前面所有单元混合；滑动窗口只和紧邻的几个混合；DSA 一类的方法先打分，再和分数最高的几个混合，这几个可以散落在任何位置。</figcaption>
+</figure>
+
+<p>先别急着往下走，挑选这一步本身就值得看一眼。闪电索引器要给当前 token 和前面<em>每一个</em> token 打分，这仍是一次和所有单元的稠密交互，计算量仍随长度平方增长，只是比正式的注意力便宜得多 <a class="cite" href="#ref-12">[S20-1]</a>。所以<strong>“挑谁”这件事本身也是一次横向混合</strong>。稀疏注意力并没有白白少做混合。它把一次昂贵的稠密混合拆成了两步：一次廉价的稠密打分，加上一次昂贵的稀疏混合。</p>
+
+<p>再看历史。滑动窗口事先就知道，窗口外的 token 再也不会被看到，可以直接丢掉。DSA 不知道下一个 token 会挑中谁。第十七章那句闲笔，说不定哪一刻就要用上，所以每个 token 的存档都得留着。可见<strong>按内容挑，就不能无损地扔掉历史</strong>。若一定要丢，就是在赌被丢掉的那些不会再被挑中；赌输了，丢掉的也找不回来。DSA 省下的是计算，存储并没有省下来。“和谁混合”和“历史怎么保存”虽是两个维度，却会互相牵制：挑选的依据越依赖内容，历史就越难事先丢弃。</p>
+
+<aside class="deep">
+  <span class="deep-label">深入一层</span>
+  <h3>DSA 的形式与训练</h3>
+  <p>对当前 token 的表示 \(h_t\) 和此前某个 token 的表示 \(h_s\)，索引器的打分是 <a class="cite" href="#ref-12">[S20-1]</a>（§2.1，式 1）</p>
+  <span class="math-block">\[ I_{t,s} = \sum_{j} w_{t,j} \cdot \operatorname{ReLU}(q_{t,j} \cdot k_s) \]</span>
+  <p>其中 \(j\) 遍历索引器的少数几个头，\(q_{t,j}\)、\(w_{t,j}\) 由 \(h_t\) 算出，\(k_s\) 由 \(h_s\) 算出。打分用的仍是“由内容算出的权重”，只是比主注意力简化得多。随后主注意力只在 Top-\(k\) 的键值上计算，主模型的核心注意力复杂度从 \(O(L^2)\) 降到 \(O(Lk)\)，索引器本身仍是 \(O(L^2)\) <a class="cite" href="#ref-12">[S20-1]</a>（§2.3）。</p>
+  <p>训练方式也有讲究。DSA 没有从零训练，而是在已有的稠密注意力模型上继续训练。第一步冻结主模型，只训练索引器：主注意力在各头上求和、归一化后得到一个分布，索引器的打分分布（经 softmax）用 KL 散度去逼近它。第二步打开稀疏选择，全模型一起训练。索引器的输入从计算图中分离出来，它只接受这个 KL 损失的训练信号，主模型只接受语言建模损失 <a class="cite" href="#ref-12">[S20-1]</a>（§2.1.1）。于是，“挑谁”是向“稠密地混合时实际看了谁”学来的。第 24 章会回到这一点：选择这种离散决定，往往需要框架之外的专门训练手段。</p>
+  <h3>另一条路线：NSA 从头稀疏</h3>
+  <p>DeepSeek 与北京大学更早提出的 NSA（Native Sparse Attention）走的是另一条路：不在稠密模型上续训，从预训练开始就以稀疏方式训练 <a class="cite" href="#ref-15">[S20-11]</a>（§1、§2.2）。作者的理由是，在训练好的模型上事后加稀疏，会迫使模型偏离它预训练时的优化轨迹 <a class="cite" href="#ref-15">[S20-11]</a>（§2.2）。</p>
+  <p>NSA 先把历史切成连续的块，再分三路处理 <a class="cite" href="#ref-15">[S20-11]</a>（§1、§3）。压缩分支把每块压成一个粗粒度的单元，当前 token 和所有这些压缩单元做注意力。选择分支挑出少数几块，在块内逐个 token 做正式的注意力。滑动窗口分支只管近处。三路的输出再按门控值加权，门控值由输入经一个 MLP 和 sigmoid 算出 <a class="cite" href="#ref-15">[S20-11]</a>（§3.2）。挑哪几块，用的是压缩分支做注意力时顺带算出的中间分数 <a class="cite" href="#ref-15">[S20-11]</a>（§3.3.2）。所以 NSA 不需要一个另训的索引器，也不需要辅助损失。</p>
+  <p>作者也解释了为什么不另训一个打分网络。选择操作不可微，用神经网络算重要性分数，就得依赖辅助损失，这会增加开销，还常常损害性能。他们试过对每块里的注意力分数做平均池化，当作监督信号，用 KL 散度训练块重要性的预测，损失也更差 <a class="cite" href="#ref-15">[S20-11]</a>（§6.1）。挑选的单位是块而不是单个 token，部分是硬件上的考虑：GPU 连续读取一整块内存，吞吐量远高于按索引零散地读 <a class="cite" href="#ref-15">[S20-11]</a>（§3.3.2）。</p>
+  <p>把两者放在一起看。DSA 让“挑谁”向稠密注意力学；NSA 让“挑谁”寄生在一条本身可微的分支上，省掉了专门的训练手段。不过选出前几块这一步仍是离散的，可微的只是打分。两者的训练场景也不同：NSA 第 6.1 节的比较是从头训练，DSA 是在训练好的稠密模型上续训，所以不能拿前者说后者不好，只能说这是两条都走得通的路。按本书的维度，NSA 在同一层里并联了三格：压缩分支是和所有块的粗粒度稠密混合，选择分支是按内容挑，滑动窗口是按位置挑。它的效果比较对象是作者自己的一个 27B 总参数（3B 激活）的全注意力基线 <a class="cite" href="#ref-15">[S20-11]</a>（§4.1），属于单一工作。</p>
+</aside>
+
+<h2>20.3　把历史压缩成固定大小：线性注意力与状态空间模型</h2>
+
+<p>第三种读法只带一个笔记本，走的是另一条路。它不减少混合对象。每个 token 的信息都会进入笔记，后来的 token 读笔记时，就间接地和前面所有 token 都混合过了。它减少的是<strong>保存下来的东西</strong>：书再长，笔记本也还是那么大。</p>
+
+<h3>线性注意力：去掉 softmax，历史就能累加</h3>
+
+<p>第 9 章讲过，注意力先用查询和每个键算相关度，经过 softmax 归一化，再对值加权求和。softmax 要看到全部相关度才能归一化，模型因此不得不留着每一个键和值。</p>
+
+<p>Katharopoulos 等人把 softmax 换成一个可以拆开的相似度函数，再利用矩阵乘法的结合律调换计算顺序 <a class="cite" href="#ref-2">[S20-3]</a>。这样一改，所有历史 token 的“键 × 值”就可以预先累加成一个固定大小的矩阵。新 token 到来时，只要把自己那一份加进去，再用查询去读这个矩阵。他们的论文标题直接写出了结论：《Transformers are RNNs》。带因果掩码的这类 Transformer 层，可以写成“读入一个输入、更新内部状态、给出输出”的循环神经网络 <a class="cite" href="#ref-2">[S20-3]</a>（§3.4）。</p>
+
+<p>算一算存储量，差别就出来了。假设一个注意力头的键和值都是 64 维。标准注意力读到 131,072 个 token 时，这个头的 KV 缓存要存 2 × 64 × 131,072 ≈ 1680 万个数。线性注意力的状态是 64 × 64 = 4096 个数，书再长也不变。两者相差 4096 倍；书每长一倍，这个倍数也跟着翻一倍。</p>
+
+<h3>状态空间模型：压缩是序列建模的根本问题</h3>
+
+<p><strong>状态空间模型</strong>（state space model，SSM）出自另一条技术路线，却落在同一格里：它也维护一个固定大小的状态，沿序列逐步更新。Mamba 的作者把这件事讲得最透。在他们看来，序列建模的一个根本问题，就是<em>把上下文压缩进一个较小的状态</em>。注意力为什么既有效又低效？因为它根本不压缩上下文，推理时必须把整个上下文显式存成 KV 缓存 <a class="cite" href="#ref-9">[S20-4]</a>（§3.1）。高效的模型，状态必须小；有效的模型，状态必须装得下上下文中所有必要的信息。序列模型的取舍，就由“状态压缩得多好”来刻画 <a class="cite" href="#ref-9">[S20-4]</a>（§3.1）。</p>
+
+<figure>
+  <img src="../figures/ch20-history.svg" alt="左边是随长度不断变长的 KV 缓存，右边是大小固定、每读一个单元就被改写一次的状态">
+  <figcaption>图 20-2　“历史怎么保存”的两种答案。左边是完整保留：每读入一个单元，KV 缓存就多存一列，后来的单元可以回头精确查看任何一个旧单元。右边是压缩成固定大小的状态：每读入一个单元，就把它的信息揉进状态，原单元随即丢弃。存储不随长度增长，旧信息却只能以压缩后的形式留下。</figcaption>
+</figure>
+
+<p>Mamba 在这个基础上又往前走了一步，这一步恰好落在维度一上。早期的状态空间模型，状态怎么更新是固定的，与当前读到什么内容无关。Mamba 的作者指出，这类模型等价于某种线性递推或卷积 <a class="cite" href="#ref-9">[S20-4]</a>（§2）。用本书的话说，它们的横向混合权重是<strong>固定的</strong>，和卷积同属一类。Mamba 让控制状态更新的几个参数变成输入的函数，模型就能“有选择地”按内容决定新输入以多大分量进入状态、旧信息遗忘多少。作者把这叫作<strong>选择机制</strong>（selection mechanism）<a class="cite" href="#ref-9">[S20-4]</a>（摘要、§3.2）。这样一来，横向混合的权重就从固定变成了<strong>由内容决定</strong>。</p>
+
+<p>还拿笔记本来说。权重固定的模型像一个机械的速记员，每页都按同样的比例往下记。有了选择机制，速记员就能判断“这句是闲笔，略过”或者“这个人名要记牢”。笔记本还是那么大，记法却聪明了。</p>
+
+<h3>压缩的代价</h3>
+
+<p>笔记本再聪明，也有装不下的时候。Jelassi 等人用一个最简单的任务说明了这一点：把输入的一串字符原样复制出来。他们证明，两层的 Transformer 能复制长度随模型规模指数增长的字符串；而任何依赖固定大小状态的模型，都不可能准确复制信息量超过其状态容量的字符串。后一条几乎是显然的，装不下就是装不下 <a class="cite" href="#ref-10">[S20-6]</a>（摘要、§1）。他们在预训练好的大模型上也观察到，Transformer 从上下文中复制和检索信息的能力大幅领先于状态空间模型 <a class="cite" href="#ref-10">[S20-6]</a>（摘要）。</p>
+
+<p>“找出那封信是谁写的”正是这类任务。答案是书里某处的原文，要精确地找回来。压缩历史的模型可以记住故事大意，却未必记得那一句闲笔。</p>
+
+<aside class="deep">
+  <span class="deep-label">深入一层</span>
+  <h3>所有横向混合都是一个 \(L \times L\) 矩阵</h3>
+  <p>Mamba-2 的作者 Dao 和 Gu 提供了一个统一的视角 <a class="cite" href="#ref-11">[S20-5]</a>。把一段长为 \(L\) 的序列看成矩阵 \(X\)（每行一个单元），任何只沿序列方向做线性组合的操作都可以写成 \(Y = MX\)，\(M\) 是一个 \(L \times L\) 的矩阵。注意力的 \(M\) 就是注意力权重矩阵；他们证明，状态空间模型的 \(M\) 是一种叫作“半可分矩阵”（semiseparable matrix）的结构化矩阵 <a class="cite" href="#ref-11">[S20-5]</a>（§3，定理 3.5）。他们把这类操作统称为“矩阵混合器”（matrix mixer），把 MLP-Mixer（非结构化矩阵）、傅里叶变换等也归入这个家族，并指出高效的（低于平方复杂度的）序列变换，恰好就是那些混合矩阵带有结构的变换 <a class="cite" href="#ref-11">[S20-5]</a>（§10.2）。</p>
+  <p>这和本书的“横向混合”几乎是同一个概念。“token mixing / channel mixing”这对术语在 MLP-Mixer 中有明确的定义：token-mixing MLP 让不同空间位置（token）之间交流，channel-mixing MLP 让同一 token 的不同通道之间交流 <a class="cite" href="#ref-3">[S20-8]</a>（§2）。三方的用法各有侧重。MLP-Mixer 用这对术语描述一个具体架构里的两种层。Mamba-2 只讨论沿序列方向的混合，并按矩阵 \(M\) 的结构来分类。本书则把两个方向都当作所有模型的基本成分，并用“权重从哪来、和谁混合、历史怎么保存”三个维度给横向混合分类。这三个维度在矩阵视角里各有对应。权重从哪来，问的是 \(M\) 是否依赖输入；和谁混合，问的是 \(M\) 的哪些位置非零；历史怎么保存，问的是计算 \(MX\) 时能否不保存全部 \(X\)，这要看 \(M\) 有没有可以递推计算的结构。</p>
+  <p>状态空间模型的“对偶”形式还表明，同一个 \(M\) 既可以用平方复杂度、类似注意力的方式直接计算，也可以用线性复杂度的递推方式计算 <a class="cite" href="#ref-11">[S20-5]</a>（§1、§2）。这对本书的维度三意味着什么，第 24 章会说明。</p>
+</aside>
+
+<aside class="deep">
+  <span class="deep-label">深入一层</span>
+  <h3>笔记怎么改写，又能分几本</h3>
+  <p>第 8 章说过，压缩成固定大小的状态时，“什么该记、什么该忘，取决于状态的更新规则”。线性注意力的更新规则只会往上加：每读一个 token，就把它的“键 × 值”加进状态，\(S_t = S_{t-1} + k_t v_t^\top\)（第 8 章的写法里，键先经过特征映射 \(\varphi\)），从不擦掉旧的。笔记本写满之后，新旧内容只会叠在一起。</p>
+  <p>Kimi Linear 的作者把这类更新都写成“对状态做一步梯度下降” <a class="cite" href="#ref-14">[S20-12]</a>（§2.2）。只加不减的那种，是在一个无界的相关性目标 \(\mathcal{L}_t(S) = -\langle S^\top k_t, v_t \rangle\) 上下降；他们指出，这个目标不提供任何“该擦掉哪些记忆”的准则，状态会无界地累积，长上下文里新旧内容互相干扰。他们引用的 DeltaNet 换成了“用键还原值”的重建误差 \(\mathcal{L}_t(S) = \tfrac{1}{2}\lVert S^\top k_t - v_t \rVert^2\)，以步长 \(\beta_t\) 走一步，得到</p>
+  <span class="math-block">\[ S_t = (I - \beta_t k_t k_t^\top)\, S_{t-1} + \beta_t k_t v_t^\top \]</span>
+  <p>这就是 delta 规则。按他们的说法，状态成了一个不断朝“\(k_t \mapsto v_t\)”这个映射自我纠正的联想记忆 <a class="cite" href="#ref-14">[S20-12]</a>（§2.2）。用笔记本来说：写之前，先用当前的键查一下“原来记的是什么”，再把它和新值的差记进去，等于把这一行改写，而不是在旁边再添一行。Gated DeltaNet 再乘上一个由内容决定的遗忘系数；Kimi Linear 的 KDA 层把它细到每个维度各有一个独立的遗忘率 <a class="cite" href="#ref-14">[S20-12]</a>（§1、§2.2）。在他们 2 层 2 头的小模型合成任务上，只用乘法衰减、没有 delta 规则的 Mamba2 全部失败 <a class="cite" href="#ref-14">[S20-12]</a>（§5.1）。这个结论只限于那组设置。把线性注意力看成“快权重”的视角也早于这篇报告，它的贡献在于把这一视角用到了工业规模的模型上。第 24 章讲测试时训练时会再回到这个看法：更新规则本身就是一步优化。</p>
+  <p>更新规则管的是一本笔记怎么写。Log-Linear Attention 换了一个问题：笔记能不能不止一本 <a class="cite" href="#ref-17">[S20-13]</a>。它把前缀切成大小按 2 的幂增长的若干段，越近的段越细，越远的段越粗；每段各存一个线性注意力式的固定大小状态，读到第 \(T\) 个 token 时总共只有 \(O(\log T)\) 个状态 <a class="cite" href="#ref-17">[S20-13]</a>（摘要、§3.1、表 1）。作者把三种做法放进同一个“分桶”视角：标准注意力是每个 token 单独一个桶，桶里存的就是它的 KV 缓存；线性注意力和状态空间模型是整段前缀一个桶；它介于两者之间 <a class="cite" href="#ref-17">[S20-13]</a>（§3.1）。当前 token 读这些状态时，各段的权重由当前输入线性算出；如果各段的权重总是相同，它就退回线性注意力 <a class="cite" href="#ref-17">[S20-13]</a>（§3.1）。</p>
+  <p>放回本书的维度。“近处细、远处粗”是按位置写死的分配，哪段压得多、哪段压得少，事先就定了；按内容决定的只是读的时候各段占多少权重。它说明维度三不只两格：保存多少个状态，可以随长度不增，可以按对数增，也可以线性增。第 24 章会从另一个角度讲到，状态有多大本来就是一个连续的量。它也不是两全的方案：语言模型实验只有 700M–800M 参数，受算力限制各只跑了一次；不少任务上它并不比对应的线性注意力好，和 Transformer 在所有基准上都仍有明显差距 <a class="cite" href="#ref-17">[S20-13]</a>（§5）。</p>
+</aside>
+
+<h2>20.4　四格地图</h2>
+
+<p>把“和谁混合”和“历史怎么保存”两个维度交叉，就得到一张四格的图。本章提到的方法都能放进去；维度一（权重从哪来）标在每个方法旁边。</p>
+
+<figure>
+  <img src="../figures/ch20-map.svg" alt="两个维度交叉形成四个格子：稠密且完整保留、选择且完整保留、稠密且压缩、选择且压缩，各种方法落在其中">
+  <figcaption>图 20-3　横向混合的四格地图。横轴是和谁混合，纵轴是历史怎么保存。标准注意力在左上。DSA 在右上：只和少数单元混合，历史却全部保留。滑动窗口也只和少数单元混合，又因为是按位置挑，窗口外的历史可以丢掉，所以画在右侧两格的交界上。线性注意力、早期的状态空间模型和 Mamba 都在左下：每个单元都进入状态，不做挑选；三者的区别在维度一，早期 SSM 的权重是固定的，线性注意力和 Mamba 的权重由内容决定。右下格是 KV 缓存驱逐一类方法（如 H2O）：按注意力分数挑出少数条目留下，其余丢弃，存储有上限；这一格的“固定大小”存的是留下来的原始条目，不是揉合过的状态。StreamingLLM 留下开头几个 token 和最近一段窗口，留谁按位置事先定好，所以和滑动窗口画在一起。括号里标的是维度一，即横向混合的权重是固定的，还是由内容决定。</figcaption>
+</figure>
+
+<p>Mamba 放在“不挑选”一侧，需要解释一下。它的“选择机制”听起来像挑选，其实发生在<em>写</em>入状态的时候：按当前内容决定这个单元以多大的分量写进状态、旧内容忘掉多少。这是一种软的门控，每个单元仍然进入状态，只是轻重不同；它调的是“怎样压缩”，是维度三里压缩策略的一个旋钮。DSA 的挑选发生在<em>读</em>历史的时候：没被挑中的单元，这一步完全不参与混合。一个调的是存储时的轻重，一个定的是读取的对象，所以两者落在不同的维度上。</p>
+
+<p>右下那一格，按内容挑、存储又有上限，住的是 <strong>KV 缓存驱逐</strong>（KV cache eviction）一类方法。H2O 是其中一例 <a class="cite" href="#ref-5">[S20-15]</a>。它的出发点是一个观察：在预训练好的模型里，把每个 token 历来得到的注意力分数累加起来，分布呈幂律，少数几个 token 拿走了大头，作者叫它们“重击者”（heavy hitters）；把它们遮掉，准确率急剧下降 <a class="cite" href="#ref-5">[S20-15]</a>（§3.2）。于是 KV 缓存只给一个固定的预算：生成时每来一个新 token，就按累计注意力分数挑一条踢出去，一半预算留给分数高的 token，一半留给最近的 token <a class="cite" href="#ref-5">[S20-15]</a>（§2.1、§4.1、§5.1）。在作者测试的 OPT、LLaMA、GPT-NeoX 三个系列的模型上，只留 20% 的缓存，多数任务的表现与完整缓存相当 <a class="cite" href="#ref-5">[S20-15]</a>（§5.1）。</p>
+
+<p>这正是 20.2 节说的那场赌。按内容挑就不能无损地扔掉历史，H2O 偏要扔，凭的是“过去常被看的，将来也常被看”。作者也写明了赌输的后果：被踢掉的条目此后再也访问不到，丢掉关键的那几条，模型会严重失灵 <a class="cite" href="#ref-5">[S20-15]</a>（§4.1 图 3、§5.1）。拿那本小说来说，第十七章那句闲笔若在读过之后一直没人留意，累计分数就低，很可能早早被踢掉；等到最后问起那封信，它已经找不回来了（本书的推演）。和左下格对照：Mamba 让每个单元都以不同分量揉进状态，H2O 留下的是少数几条原样的 KV，其余一条不剩；和右上格的 DSA 对照：DSA 每一步都在完整的历史里重新挑，挑错了下一步还能改，H2O 的挑选一旦做出就不能反悔。</p>
+
+<aside class="deep">
+  <span class="deep-label">深入一层</span>
+  <h3>按位置留，还是按内容留：H2O 与 StreamingLLM</h3>
+  <p>H2O 把有预算的生成过程写成一个驱逐策略：缓存里的 token 集合 \(S_i\) 大小恒为 \(k\)，每步最多踢出一条，被踢掉的条目在注意力里按零计 <a class="cite" href="#ref-5">[S20-15]</a>（§2.1，定义 2.1、2.2）。踢谁按一个打分函数贪心地决定，实际用的打分就是注意力矩阵里累加的分数 <a class="cite" href="#ref-5">[S20-15]</a>（§4.1，定义 4.3、算法 1）。理想的做法要知道将来的 token 会看谁，这在生成时拿不到；作者观察到，只用已经生成的 token 的注意力累加出来的“局部”重击者，效果和用上将来注意力的一样好 <a class="cite" href="#ref-5">[S20-15]</a>（§1、§4.1）。他们在注意力满足次模性的假设下给出了贪心选择的近似保证 <a class="cite" href="#ref-5">[S20-15]</a>（§3.2 引理 3.1、§4.2 定理 4.4）。作者自己也指出了一个偏差：越早的 token 被打分的次数越多，累计分数天然偏高，更容易被留下；改用平均分数反而效果变差 <a class="cite" href="#ref-5">[S20-15]</a>（附录 B.2）。</p>
+  <p>StreamingLLM 看上去和它很像，也是在固定大小的缓存里留下少数条目，却属于另一格 <a class="cite" href="#ref-7">[S20-16]</a>。作者发现，模型会把大量注意力分给开头几个 token，不论它们在语义上是否重要，他们叫这些 token “注意力汇”（attention sink），并把原因归于 softmax：权重必须加起来等于 1，没有强匹配时也得分到某处 <a class="cite" href="#ref-7">[S20-16]</a>（§1）。只留最近窗口的做法，一旦开头的 token 被踢出，表现就急剧下降；StreamingLLM 把开头 4 个 token 的 KV 和最近窗口的 KV 一起留下，就能稳定地处理很长的流式文本 <a class="cite" href="#ref-7">[S20-16]</a>（§1、§3.2 图 4）。留谁由位置事先定死，与内容无关，所以按本书的维度它属于“按位置挑”，和滑动窗口同列。代价也随之而来：作者写明它不扩大上下文窗口，不适合需要长期记忆的长文档问答和摘要 <a class="cite" href="#ref-7">[S20-16]</a>（附录 A，Limitations）。H2O 的作者在多文档问答上把关键文档挪到不同位置，关键文档被这类按位置的策略丢掉时，表现就不好 <a class="cite" href="#ref-5">[S20-15]</a>（附录 C.4）。</p>
+</aside>
+
+<p>有了这张图，遇到一个新方法，就可以先问三个问题：它让每个单元和谁混合？它保存了多少历史？混合的权重是固定的，还是由内容决定？三个答案定下来，它在谱系中的位置也就定下来了。它大致会擅长什么、在哪里吃亏，也可以先推测出来。</p>
+
+<h2>20.5　混合架构：不同的层落在不同的格子</h2>
+
+<p>完整保留历史擅长精确检索，压缩历史擅长省资源。于是有一个很自然的想法：<strong>不必让所有层都落在同一格</strong>。</p>
+
+<p>Jamba 就是这么做的。它把 Transformer 层（注意力）和 Mamba 层按一定比例交错堆叠。公开的配置里，注意力层与 Mamba 层的比例是 1 : 7，也就是每 8 层里只有 1 层是注意力 <a class="cite" href="#ref-13">[S20-7]</a>（§2、§3.1）。只有少数层需要 KV 缓存，所以它的 KV 缓存比同规模的纯 Transformer 小 8 倍，支持 256K token 的上下文 <a class="cite" href="#ref-13">[S20-7]</a>（§2）。</p>
+
+<figure>
+  <img src="../figures/ch20-hybrid.svg" alt="八层堆叠，其中一层是注意力层，带有随长度增长的 KV 缓存，另外七层是 Mamba 层，各带一个固定大小的状态">
+  <figcaption>图 20-4　混合架构的分工（以 1 : 7 为例）。八层里只有一层是完整保留历史的注意力层，左侧的蓝色方块是它的 KV 缓存，随长度增长；其余七层把历史压缩成固定大小的状态。按这个比例，KV 缓存只有纯注意力模型的 1/8。层与层之间的灰色箭头是逐层传递的数据流；每层内部都同时有横向混合和纵向混合，图中省略。</figcaption>
+</figure>
+
+<p>Jamba 的消融实验里还有一个更耐人寻味的现象。纯 Mamba 模型在常规指标上表现不错，一到依赖上下文示例的任务就出了问题。比如给几个“影评 → Positive / Negative”的示例，让模型照格式回答，纯 Mamba 模型常常答出“Very Good”“Funny”“3/10”之类，意思也许对，格式却不对；纯注意力模型和混合模型都能守住格式 <a class="cite" href="#ref-13">[S20-7]</a>（§6.2）。作者推测，这反映了状态空间模型在上下文学习上的困难；而只要 8 层里有 1 层是注意力，混合模型就能成功地做上下文学习。他们还在混合模型的注意力层里找到了一些头，最后一个 token 的注意力集中在示例的标签上 <a class="cite" href="#ref-13">[S20-7]</a>（§6.2）。</p>
+
+<p>用本章的框架来读这个现象。照着示例的格式答题，要回到上下文里精确地找到“Positive”这个词，这是检索。固定大小的状态做检索吃亏，只要有一层能完整回看历史，这个能力就补上了。同一个模型里，大部分层便宜地“记大意”，少数层昂贵地“查原文”。</p>
+
+<p>这个缺口落在哪里，Bick、Xing 和 Gu 看得更细 <a class="cite" href="#ref-16">[S20-14]</a>。照格式答选择题，模型要做两件事：先把每个选项的内容收拢到选项末尾的那个换行符上，再从这几个换行符里挑出对的那一个。他们发现，Transformer 和状态空间模型做这件事用的是同一套两步办法，他们叫它“收集—汇总”（Gather-and-Aggregate），而且都集中在极少数几个头里 <a class="cite" href="#ref-16">[S20-14]</a>（摘要、§4）。在一个剪枝过的 Llama-3.1-8B 里，只关掉其中一个头，MMLU 的准确率就从 66% 掉到 25%，和瞎猜一样 <a class="cite" href="#ref-16">[S20-14]</a>（摘要）。两种模型的差别在于“挑”得够不够干脆。把状态空间模型的混合矩阵展开来看，这几个头的混合模式更平滑，做不出有效汇总所需要的那种尖锐的跳转 <a class="cite" href="#ref-16">[S20-14]</a>（摘要）。混合模型训练出来以后，汇总这一步交给了注意力层：在混合模型 Zamba2-7B 里，关掉注意力层中 9 个对 MMLU 特别重要的头，MMLU 从 64.3% 降到 34.9%，知识类任务仍维持在 70% <a class="cite" href="#ref-16">[S20-14]</a>（摘要、§5.3）。</p>
+
+<p>这些证据来自选择题格式和少数几个 7B–8B 的模型，是单一工作的结论。照这个结果，“压缩历史的模型检索弱”可以说得更窄一些：弱处集中在少数几处需要精确挑出一个单元的横向混合上，这几处做得不够尖锐（本书的读法）。这样也就不难理解，为什么 Jamba 每 8 层里只放 1 层注意力就够用。</p>
+
+<p>这样看，混合架构似乎只是一种折中：拿一点质量，换省下来的资源。Kimi Linear 的技术报告给出了不同的结果 <a class="cite" href="#ref-14">[S20-12]</a>。作者用同样的训练方法、同样的参数量、同样的 1.4T 个 token，训练了三个模型：全部用全注意力（MLA，见本节后面的深入栏）的；每 4 层里 3 层换成 KDA 层（一种带门控的线性注意力）的，也就是 Kimi Linear；以及每 4 层里 3 层换成 Gated DeltaNet 的 <a class="cite" href="#ref-14">[S20-12]</a>（§5.4、§5.5）。他们报告，Kimi Linear 在短上下文、长上下文和强化学习几类评测上总体超过纯全注意力。128K 上下文的八项长文本评测里，平均分是 54.5 对 52.2，其中有几项仍是全注意力更高；KV 缓存最多减少 75% <a class="cite" href="#ref-14">[S20-12]</a>（摘要、表 5）。比例也不是越偏向注意力越好。在一组较小模型的消融里，3 : 1 的验证困惑度最低，7 : 1 和 15 : 1 变差，纯全注意力也更差 <a class="cite" href="#ref-14">[S20-12]</a>（§5.2、表 1）。这是模型开发方自己的技术报告，单一工作，没有经过同行评审。至少在这组实验里，混合本身带来了质量上的好处，不只是折中。</p>
+
+<p>层与层之间的分工，也不一定落在维度三上。Gemma 2 是另一种做法：每隔一层，在局部滑动窗口注意力和全局注意力之间交替；局部层的窗口是 4096 个 token，全局层的跨度是 8192 个 token，也就是它的整个上下文长度 <a class="cite" href="#ref-8">[S20-17]</a>（§2、表 1）。两种层都完整保留各自要看的历史，区别只在和谁混合：全局层和所有单元混合，局部层只和附近的单元混合，只需留最近一段的 KV 缓存。放回四格图，Jamba 一类是上下两行的组合，Gemma 2 是左上格和滑动窗口的组合，只在维度二上逐层变化。第 16 章讲过，GPT-3 已经在各层交替使用稠密注意力和局部带状的稀疏注意力，走的是同一条路。20.2 节说过，滑动窗口靠层层叠加才看得远；这里每隔一层就有一层全局注意力，远处的信息不必一层层传过来。作者还报告，推理时把 9B 模型局部层的窗口改小，困惑度只受到不大的影响 <a class="cite" href="#ref-8">[S20-17]</a>（§5，表 10）。</p>
+
+<p>Jamba 还报告了一个意外：混合架构不加任何显式的位置编码，效果和加了差不多。作者推测，放在注意力层之前的 Mamba 层已经隐含地提供了位置信息 <a class="cite" href="#ref-13">[S20-7]</a>（§6.5）。这让人想起第 4 章的问题：位置是在读入阶段注入，还是由处理结构隐含？逐步更新状态的横向混合天然知道先后，注意力本身却不区分位置。两者混在一起，位置信息就可以由前者“顺带”提供。</p>
+
+<p>Kimi Linear 把这件事当成了设计。它的全注意力层完全不用位置编码，把编码位置信息和“越近越重要”的偏好全部交给 KDA 层 <a class="cite" href="#ref-14">[S20-12]</a>（§4）。Jamba 的意外和这个设计说的是同一件事：在混合架构里，位置信息可以全部由逐步更新状态的那部分横向混合提供，不必在读入阶段另外注入（本书的读法）。</p>
+
+<aside class="deep">
+  <span class="deep-label">深入一层</span>
+  <h3>另一个旋钮：每条历史存多大</h3>
+  <p>“历史怎么保存”这个维度，本书只区分了“完整保留”和“压缩成固定大小”，说的是<em>存多少条</em>。实践中还有另一个旋钮：<em>每条存多大</em>。DeepSeek-V3 使用的多头潜在注意力（Multi-head Latent Attention，MLA）对键和值做低秩联合压缩，生成时只需缓存一个压缩后的潜在向量（外加一小段用于位置编码的键）。这样 KV 缓存大幅缩小，性能与标准多头注意力相当 <a class="cite" href="#ref-6">[S20-9]</a>（§2.1.1）。DSA 正是在 MLA 的基础上实现的 <a class="cite" href="#ref-12">[S20-1]</a>（§2.1）。所以 DeepSeek-V3.2 同时用了两种节省：每条历史压小（MLA），每次只读一部分（DSA）。但条数仍随长度增长，它仍落在“完整保留”一侧。</p>
+</aside>
+
+<aside class="deep">
+  <span class="deep-label">深入一层</span>
+  <h3>另一种压缩：把整个输入压成固定数量的单元</h3>
+  <p>到这里为止，单元有多少个一直由读入决定：小说切成多少个 token，就有多少个单元，横向混合在这些单元之间进行（第 3 章）。Perceiver 换了一种做法。它引入一小组可学习的<strong>潜在单元</strong>（latent units），用作者的话说，是让它们形成一个“注意力瓶颈”，输入必须从中穿过 <a class="cite" href="#ref-4">[S20-10]</a>（§1）。具体做法是一次交叉注意力：查询来自一组由参数给定的潜在单元，个数 \(N\) 远小于输入长度 \(M\)；键和值来自输入。以 224 × 224 的 ImageNet 图像为例，每个像素算一个单元，\(M = 50176\)，标准自注意力的代价是 \(O(M^2)\)，这次交叉注意力只要 \(O(MN)\) <a class="cite" href="#ref-4">[S20-10]</a>（§3.1）。此后的深层 Transformer 只在 \(N\) 个潜在单元之间做自注意力，每层代价 \(O(N^2)\)，与输入多大无关。作者称之为把网络深度与输入大小解耦 <a class="cite" href="#ref-4">[S20-10]</a>（§1、§3.1）。为了不在一次读取中漏掉需要的细节，也可以安排多次交叉注意力，让潜在单元反复回到输入里取信息 <a class="cite" href="#ref-4">[S20-10]</a>（§3.1）。</p>
+  <p>放回本章的地图，这是一种与维度三不同的压缩。线性注意力和状态空间模型沿序列把历史一步步压进固定大小的状态；Perceiver 一次性把整个输入压成固定数量的单元，横向混合的主场从输入单元换到了一组与输入无关、由参数给定的单元上。它和 20.2 节的“先选再混”也不一样：它不挑选输入单元，所有输入单元都把信息交给少数几个中转的单元，输入单元彼此之间从不直接混合。</p>
+  <p>按第 2 章的分界，它并不难归类。交叉注意力的查询、键、值都已经是向量，这一步属于处理。潜在单元的初值是一组固定的可学习向量，不随输入变化，可以类比第 12 章的 [CLS]：本身不对应输入里的任何内容，靠横向混合把输入的信息汇到自己身上，只是这里有 \(N\) 个。它真正特别的地方在于，<strong>处理阶段有多少个单元，由模型自己决定</strong>，不再随输入长度变化。第 24 章把这一点列进了框架表。</p>
+</aside>
+
+<h2>20.6　放进框架</h2>
+
+<p>本章这些方法动的都是横向混合。读入、读出和纵向混合，都和第 16 章的语言模型一样（MoE 对纵向混合的改变留到第 21 章）。</p>
+
+<table class="framework">
+  <thead>
+    <tr><th class="c-in">读入</th><th class="c-h">横向混合</th><th class="c-v">纵向混合</th><th class="c-out">读出</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td rowspan="7">子词 token 查表得到向量（与第 16 章相同）</td>
+      <td><strong>标准注意力</strong>：权重由内容决定；和所有之前的单元混合；完整保留历史（KV 缓存）</td>
+      <td rowspan="7">注意力或 SSM 中的投影，加上 FFN（与第 16 章相同）</td>
+      <td rowspan="7">自回归预测下一个 token（与第 16 章相同）</td>
+    </tr>
+    <tr><td><strong>滑动窗口</strong>：权重由内容决定；按位置只和窗口内单元混合；窗口外历史可丢弃；靠层叠扩大覆盖范围</td></tr>
+    <tr><td><strong>DSA</strong>：先用廉价的稠密打分挑出 Top-\(k\)，再与之做完整注意力；按内容挑选，因此完整保留历史</td></tr>
+    <tr><td><strong>线性注意力</strong>：权重由内容决定；每个单元都写入状态，不挑选；历史压缩成固定大小的状态</td></tr>
+    <tr><td><strong>Mamba（选择性 SSM）</strong>：状态更新的参数由内容决定（早期 SSM 为固定）；每个单元都写入状态，不挑选，按内容决定写入多少、遗忘多少；固定大小的状态</td></tr>
+    <tr><td><strong>KV 缓存驱逐（如 H2O）</strong>：权重由内容决定；按累计注意力分数挑出留下的单元，其余丢弃；存储有上限，丢掉的不可恢复</td></tr>
+    <tr><td><strong>混合架构（如 Jamba、Kimi Linear、Gemma 2）</strong>：逐层选择不同格子。Jamba、Kimi Linear 在维度三上分层：少数注意力层完整保留历史，多数 Mamba 或线性注意力层压缩历史；Gemma 2 在维度二上分层：局部滑动窗口层与全局注意力层交替</td></tr>
+  </tbody>
+</table>
+
+<p>表里四列，有三列原样照抄第 16 章，变化全挤在一格里。这件事本身就说明了一点：近几年“长上下文”方向的大部分进展，是在横向混合这一格里重新取舍，整个范式并没有被改写。下一章会看到，纵向混合那一格里也在发生同样性质的变化。</p>
+
+<!-- 参考文献：由 tools/build_refs.py 生成，请勿手改 -->
+<section class="references">
+<h2>参考文献</h2>
+<p class="ref-note">本章引用的文献，按发表年份排列。条目末尾是正文里的引用编号。</p>
+<ol>
+  <li id="ref-1"><span class="ref-year">2020</span> Iz Beltagy, Matthew E. Peters, Arman Cohan. <cite>Longformer: The Long-Document Transformer</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2004.05150">arXiv:2004.05150</a>. <span class="ref-ids">S20-2</span></li>
+  <li id="ref-2"><span class="ref-year">2020</span> Angelos Katharopoulos, Apoorv Vyas, Nikolaos Pappas 等. <cite>Transformers are RNNs: Fast Autoregressive Transformers with Linear Attention</cite>. ICML 2020 (PMLR 119). <a href="https://arxiv.org/abs/2006.16236">arXiv:2006.16236</a>. <span class="ref-ids">S20-3</span></li>
+  <li id="ref-3"><span class="ref-year">2021</span> Ilya Tolstikhin, Neil Houlsby, Alexander Kolesnikov 等. <cite>MLP-Mixer: An all-MLP Architecture for Vision</cite>. NeurIPS 2021. <a href="https://arxiv.org/abs/2105.01601">arXiv:2105.01601</a>. <span class="ref-ids">S20-8</span></li>
+  <li id="ref-4"><span class="ref-year">2021</span> Andrew Jaegle, Felix Gimeno, Andrew Brock 等. <cite>Perceiver: General Perception with Iterative Attention</cite>. ICML 2021 (PMLR 139). <a href="https://arxiv.org/abs/2103.03206">arXiv:2103.03206</a>. <span class="ref-ids">S20-10</span></li>
+  <li id="ref-5"><span class="ref-year">2023</span> Zhenyu Zhang, Ying Sheng, Tianyi Zhou 等. <cite>H2O: Heavy-Hitter Oracle for Efficient Generative Inference of Large Language Models</cite>. NeurIPS 2023. <a href="https://arxiv.org/abs/2306.14048">arXiv:2306.14048</a>. <span class="ref-ids">S20-15</span></li>
+  <li id="ref-6"><span class="ref-year">2024</span> DeepSeek-AI. <cite>DeepSeek-V3 Technical Report</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2412.19437">arXiv:2412.19437</a>. <span class="ref-ids">S20-9</span></li>
+  <li id="ref-7"><span class="ref-year">2024</span> Guangxuan Xiao, Yuandong Tian, Beidi Chen 等. <cite>Efficient Streaming Language Models with Attention Sinks</cite>. ICLR 2024. <a href="https://arxiv.org/abs/2309.17453">arXiv:2309.17453</a>. <span class="ref-ids">S20-16</span></li>
+  <li id="ref-8"><span class="ref-year">2024</span> Gemma Team, Google DeepMind. <cite>Gemma 2: Improving Open Language Models at a Practical Size</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2408.00118">arXiv:2408.00118</a>. <span class="ref-ids">S20-17</span></li>
+  <li id="ref-9"><span class="ref-year">2024</span> Albert Gu, Tri Dao. <cite>Mamba: Linear-Time Sequence Modeling with Selective State Spaces</cite>. COLM 2024. <a href="https://arxiv.org/abs/2312.00752">arXiv:2312.00752</a>. <span class="ref-ids">S20-4</span></li>
+  <li id="ref-10"><span class="ref-year">2024</span> Jelassi, Brandfonbrener, Kakade 等. <cite>Repeat After Me: Transformers are Better than State Space Models at Copying</cite>. ICML 2024 (PMLR 235). <a href="https://arxiv.org/abs/2402.01032">arXiv:2402.01032</a>. <span class="ref-ids">S20-6</span></li>
+  <li id="ref-11"><span class="ref-year">2024</span> Tri Dao, Albert Gu. <cite>Transformers are SSMs: Generalized Models and Efficient Algorithms Through Structured State Space Duality</cite>. ICML 2024 (PMLR 235). <a href="https://arxiv.org/abs/2405.21060">arXiv:2405.21060</a>. <span class="ref-ids">S20-5</span></li>
+  <li id="ref-12"><span class="ref-year">2025</span> DeepSeek-AI. <cite>DeepSeek-V3.2: Pushing the Frontier of Open Large Language Models</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2512.02556">arXiv:2512.02556</a>. <span class="ref-ids">S20-1</span></li>
+  <li id="ref-13"><span class="ref-year">2025</span> Lieber, Lenz, Bata 等. <cite>Jamba: A Hybrid Transformer-Mamba Language Model</cite>. ICLR 2025（正式版题为 Jamba: Hybrid Transformer-Mamba Language Models）. <a href="https://arxiv.org/abs/2403.19887">arXiv:2403.19887</a>. <span class="ref-ids">S20-7</span></li>
+  <li id="ref-14"><span class="ref-year">2025</span> Kimi Team. <cite>Kimi Linear: An Expressive, Efficient Attention Architecture</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2510.26692">arXiv:2510.26692</a>. <span class="ref-ids">S20-12</span></li>
+  <li id="ref-15"><span class="ref-year">2025</span> Jingyang Yuan, Huazuo Gao, Damai Dai 等. <cite>Native Sparse Attention: Hardware-Aligned and Natively Trainable Sparse Attention</cite>. ACL 2025（Long Papers），pp. 23078–23097，Best Paper. <a href="https://arxiv.org/abs/2502.11089">arXiv:2502.11089</a>. <span class="ref-ids">S20-11</span></li>
+  <li id="ref-16"><span class="ref-year">2025</span> Aviv Bick, Eric P. Xing, Albert Gu. <cite>Understanding the Skill Gap in Recurrent Language Models: The Role of the Gather-and-Aggregate Mechanism</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2504.18574">arXiv:2504.18574</a>. <span class="ref-ids">S20-14</span></li>
+  <li id="ref-17"><span class="ref-year">2026</span> Han Guo, Songlin Yang, Tarushii Goel 等. <cite>Log-Linear Attention</cite>. ICLR 2026. <a href="https://arxiv.org/abs/2506.04761">arXiv:2506.04761</a>. <span class="ref-ids">S20-13</span></li>
+</ol>
+</section>
+<!-- /参考文献 -->
+
+<nav class="chapter-nav">
+  <a class="nav-prev" href="ch19.html">上一章：第 19 章 设计一个网络：从问题的结构到网络的结构</a>
+  <a class="nav-toc" href="../index.html">目录</a>
+  <a class="nav-next" href="ch21.html">下一章：第 21 章 条件计算</a>
+</nav>
+
+</main>
+</body>
+</html>
