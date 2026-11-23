@@ -32,7 +32,7 @@
   <line x1="342.0" y1="164" x2="342.0" y2="130" stroke="#bbbbbb" stroke-width="1"/>
   <text x="332.0" y="122" text-anchor="middle" font-size="12" fill="#888">4 → 3 没有通路</text>
   <text x="210" y="310" text-anchor="middle" font-size="12" fill="#333">单元 4 对单元 3 的输出没有任何影响，</text>
-  <text x="210" y="330" text-anchor="middle" font-size="12" fill="#333">这一对关系得不到任何梯度，也就学不到</text>
+  <text x="210" y="330" text-anchor="middle" font-size="12" fill="#333">本位置的损失不会沿这条依赖回到单元 4</text>
   <text x="210" y="354" text-anchor="middle" font-size="12" fill="#888">（这正是自回归训练想要的：不许偷看答案）</text>
   <line x1="450" y1="20" x2="450" y2="385" stroke="#dddddd"/>
   <text x="690" y="30" text-anchor="middle" font-size="15" fill="#222" font-weight="bold">DSA：先选再混</text>
@@ -53,7 +53,7 @@
   <path d="M718.0,168 Q788.0,108 858.0,165" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
   <path d="M858.0,202 Q788.0,262 718.0,205" fill="none" stroke="#888888" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#gradu)"/>
   <text x="690" y="70" text-anchor="middle" font-size="12" fill="#B37A00">索引器打分，只选出 2 和 4 参与混合</text>
-  <text x="690" y="284" text-anchor="middle" font-size="12" fill="#666">主模型的梯度只回到被选中的单元</text>
+  <text x="690" y="284" text-anchor="middle" font-size="12" fill="#666">本次汇总的梯度只回到被选中的单元</text>
   <text x="510.0" y="156" text-anchor="middle" font-size="11" fill="#999">未选中</text>
   <rect x="560" y="300" width="260" height="76" rx="6" fill="#ffffff" stroke="#888888" stroke-width="1.2"/>
   <text x="690" y="324" text-anchor="middle" font-size="12" fill="#333">“选谁”这一步本身不可微，</text>
