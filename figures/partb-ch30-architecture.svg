@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 560" role="img" aria-labelledby="title desc">
+<title id="title">第 30 章离线机制实验的数据流</title>
+<desc id="desc">历史窗口：B × 32；均值与尺度仅来自可见历史；连续分块与投影：8 个长度 4 的 patch → B × 8 × 32；位置与因果注意力：两层堆叠；每个 patch 只看自己和过去；最后状态预测头：B × 32 → B × 4；恢复历史尺度；保留任务上的预测误差：比较未来 4 步 MAE 与重复最后值基线</desc>
+<rect width="760" height="560" fill="white"/>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#888"/></marker></defs>
+<g font-family="sans-serif">
+<text x="380" y="28" text-anchor="middle" font-size="18" fill="#666">第 30 章 · 本章可运行实验的数据流（简化架构）</text>
+<rect x="40" y="48" width="680" height="76" rx="8" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="380" y="77" text-anchor="middle" font-size="21" fill="#0072B2">历史窗口</text>
+<text x="380" y="104" text-anchor="middle" font-size="16" fill="#222">B × 32；均值与尺度仅来自可见历史</text>
+<path d="M380 125V144" stroke="#888" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="40" y="148" width="680" height="76" rx="8" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="380" y="177" text-anchor="middle" font-size="21" fill="#0072B2">连续分块与投影</text>
+<text x="380" y="204" text-anchor="middle" font-size="16" fill="#222">8 个长度 4 的 patch → B × 8 × 32</text>
+<path d="M380 225V244" stroke="#888" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="40" y="248" width="680" height="76" rx="8" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="380" y="277" text-anchor="middle" font-size="21" fill="#B37A00">位置与因果注意力</text>
+<text x="380" y="304" text-anchor="middle" font-size="16" fill="#222">两层堆叠；每个 patch 只看自己和过去</text>
+<path d="M380 325V344" stroke="#888" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="40" y="348" width="680" height="76" rx="8" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="380" y="377" text-anchor="middle" font-size="21" fill="#009E73">最后状态预测头</text>
+<text x="380" y="404" text-anchor="middle" font-size="16" fill="#222">B × 32 → B × 4；恢复历史尺度</text>
+<path d="M380 425V444" stroke="#888" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="40" y="448" width="680" height="76" rx="8" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="380" y="477" text-anchor="middle" font-size="21" fill="#009E73">保留任务上的预测误差</text>
+<text x="380" y="504" text-anchor="middle" font-size="16" fill="#222">比较未来 4 步 MAE 与重复最后值基线</text>
+<text x="380" y="547" text-anchor="middle" font-size="14" fill="#666">蓝：读入　橙：处理　绿：读出；真实模型的差异见正文</text>
+</g></svg>

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 31 章 视觉基础模型：表征、分割与生成 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css">
+<script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script>
+</head><body><main>
+<p class="part-label">Part B　领域基础模型：架构与实践</p>
+<h1>第 31 章　视觉基础模型：表征、分割与生成</h1><p class="lead">视觉基础模型不是一条从分类器走向更大分类器的直线。DINO 学可迁移表征，CLIP 学图文对齐，SAM 接收提示输出分割，扩散模型生成图像。它们可能都用 Transformer，却在输入、交互和训练目标上做了不同选择。</p>
+
+<h2>31.1　patch 是接口，预训练决定接口里有什么</h2>
+<p>一张 \(B\times3\times H\times W\) 图像按边长 \(P\) 切分，得到 \(N=HW/P^2\) 个 patch。把每个 patch 展平再线性投影，与核大小和步长都为 \(P\) 的卷积等价。加入位置后，ViT 在 patch 间混合；分类 token、全局平均或密集 token 读出则服务不同目标。</p>
+<p>用随机初始化的 ViT 跑通前向，只证明接口存在。要获得可迁移语义，还需预训练数据、目标、增强和优化。比较架构前，应控制是否使用预训练及其数据规模。</p>
+<h2>31.2　DINO 系列：监督信号来自另一个视图</h2>
+<p>DINO 路线用同一图像的不同裁剪建立教师—学生目标，教师通常由学生参数的指数移动平均更新。学生要预测教师输出的分布，教师分支不通过该损失反传；温度、中心化等机制帮助避免所有输入都得到同一个输出。这里的“无标签”不是没有学习目标。</p>
+<p>DINOv2 结合图像级与 patch 级自监督训练；DINOv3 进一步把大规模、可迁移且空间上有用的特征作为重点，并引入 Gram anchoring 等机制维护密集特征质量。应分别检查全局向量和 patch 向量：分类好，不保证边界、对应点和小目标同样好。DINOv3 家族还包含 ViT 与 ConvNeXt 主干，不能把家族名称等同于一种骨干架构。</p>
+<p>实际使用先冻结主干做线性探测，再尝试近邻检索与少量微调。这样可以区分“预训练已经给出了什么”与“下游训练又学到了什么”。预处理分辨率、归一化和 token 选择必须与检查点一致。</p>
+<h2>31.3　SAM：提示不是分类标签</h2>
+<p>SAM 把图像编码器、提示编码器和掩码解码器分开。图像可先编码并缓存；点、框或已有掩码作为提示，参与后续交互，输出一组候选掩码及质量相关估计。交互式追加提示时，不必把整张图反复编码，这是一种架构带来的计算复用。</p>
+<p>SAM 2 把流式记忆引入视频分割，历史状态成为当前帧预测的条件。SAM 3 扩展到以文字或视觉样例指定开放词汇概念，官方架构强调 presence token 与分离的 detector–tracker；3.1 又更新了多对象共享记忆。点选一个对象、识别某个概念的所有实例、在视频里跟踪对象，是不同的任务，不能用一个 IoU 数字替代全部评测。</p>
+<h2>31.4　生成路线：从潜变量到 DiT</h2>
+<p>潜空间生成先用图像自编码器把像素压成空间 latent，再在 latent 上做扩散或流匹配。DiT 以 Transformer 处理带噪 latent patch，时间步和条件信息通过额外嵌入、调制或交叉注意力影响计算。DiT 是骨干架构选择，不等于某一种噪声调度或训练目标。</p>
+<span class="math-block">\[x_t=(1-t)x_0+t\epsilon,\qquad v^*=\epsilon-x_0\]</span>
+<p>上式是一条示例性的直线路径：从数据走向噪声，流匹配模型学习该路径的速度。若从噪声生成数据，积分方向要反过来；一些实现采用相反的时间定义，不能直接复制符号。常见扩散模型还可以预测噪声、干净样本或其他参数化。把“预测什么”与“如何采样”分开，才能比较架构。</p>
+<h2>31.5　离线实验：追踪 token 与提示路径</h2>
+<p>脚本首先数值验证 patch 卷积和线性投影等价，再调用真实 Transformers ViT 实现，得到 16 个 patch 加一个 CLS token。随后冻结 ViT，用一个二维坐标提示查询图像 token，生成低分辨率掩码并上采样。反传后检查提示分支有梯度、主干没有梯度。</p>
+<p>这是解释“缓存图像特征、轻量提示读出”的简化模型，没有 SAM 的多掩码歧义处理、专用提示编码和训练数据，也没有训练出分割能力。损失能反传不代表掩码正确。</p>
+<p>完整可运行源码：<a href="../examples/part_b/vision.py">vision.py</a>。</p>
+<details class="code-example"><summary>展开完整 PyTorch / Transformers 示例</summary><pre><code class="language-python">&quot;&quot;&quot;ViT token tracing and a simplified prompt-to-mask decoder; random weights.&quot;&quot;&quot;
+import torch
+from torch import nn
+from transformers import ViTConfig, ViTModel
+
+
+class TinyFlowTransformer(nn.Module):
+    &quot;&quot;&quot;Minimal time-conditioned latent transformer; not a pretrained DiT.&quot;&quot;&quot;
+    def __init__(self):
+        super().__init__()
+        self.patch = nn.Conv2d(4, 32, kernel_size=2, stride=2)
+        self.position = nn.Parameter(torch.randn(1, 16, 32) * .02)
+        self.time = nn.Sequential(nn.Linear(1, 32), nn.SiLU(), nn.Linear(32, 32))
+        layer = nn.TransformerEncoderLayer(32, 4, 64, dropout=0., batch_first=True)
+        self.blocks = nn.TransformerEncoder(layer, 2, enable_nested_tensor=False)
+        self.out = nn.Linear(32, 16)  # 4 channels x 2x2 latent patch
+
+    def forward(self, latent, time):
+        tokens = self.patch(latent).flatten(2).transpose(1, 2)
+        tokens = tokens + self.position + self.time(time[:, None])[:, None]
+        patches = self.out(self.blocks(tokens))
+        return patches.reshape(-1, 4, 4, 4, 2, 2).permute(0, 3, 1, 4, 2, 5).reshape(-1, 4, 8, 8)
+
+
+def main():
+    torch.manual_seed(7)
+    image = torch.randn(2, 3, 32, 32)
+    patch = nn.Conv2d(3, 32, kernel_size=8, stride=8)
+    patches = nn.functional.unfold(image, 8, stride=8).transpose(1, 2)
+    linear = nn.functional.linear(patches, patch.weight.flatten(1), patch.bias)
+    torch.testing.assert_close(linear, patch(image).flatten(2).transpose(1, 2))
+    model = ViTModel(ViTConfig(image_size=32, patch_size=8, hidden_size=32,
+        num_hidden_layers=2, num_attention_heads=4, intermediate_size=64))
+    model.requires_grad_(False).eval()
+    with torch.no_grad():
+        tokens = model(pixel_values=image).last_hidden_state
+    assert tokens.shape == (2, 17, 32)  # CLS + 4x4 patches
+    # A coordinate prompt reads image tokens and becomes a mask query.
+    prompt = nn.Linear(2, 32)
+    attention = nn.MultiheadAttention(32, 4, batch_first=True)
+    query = prompt(torch.tensor([[[.2, .4]], [[.8, .6]]]))
+    query, _ = attention(query, tokens[:, 1:], tokens[:, 1:])
+    logits = (query @ tokens[:, 1:].transpose(1, 2)).reshape(2, 1, 4, 4)
+    logits = nn.functional.interpolate(logits, (32, 32), mode=&#x27;bilinear&#x27;, align_corners=False)
+    target = torch.zeros_like(logits); target[:, :, 8:24, 8:24] = 1
+    nn.functional.binary_cross_entropy_with_logits(logits, target).backward()
+    assert prompt.weight.grad.abs().sum() &gt; 0
+    assert all(p.grad is None for p in model.parameters())
+    flow = TinyFlowTransformer()
+    clean, noise = torch.randn(2, 4, 8, 8), torch.randn(2, 4, 8, 8)
+    time = torch.rand(2)
+    noisy = (1-time[:, None, None, None]) * clean + time[:, None, None, None] * noise
+    velocity = flow(noisy, time)
+    nn.functional.mse_loss(velocity, noise-clean).backward()
+    assert flow.time[0].weight.grad.abs().sum() &gt; 0
+    # For this straight path an oracle velocity recovers clean data at t=0.
+    reconstructed = noise.clone()
+    for _ in range(8):
+        reconstructed -= (noise-clean) / 8
+    torch.testing.assert_close(reconstructed, clean, atol=1e-6, rtol=1e-5)
+    print(&quot;vision PASS: patch projection; ViT tokens; frozen backbone; prompt and flow gradients; reverse integration&quot;)
+
+
+if __name__ == &#x27;__main__&#x27;:
+    main()
+</code></pre></details>
+<h2>31.6　真实模型实验怎样分组</h2>
+<p>真实权重脚本提供 DINOv3 特征提取入口，使用本地图像及 Transformers 的官方处理器。SAM 与生成模型则进入各自官方环境：先完成一次标准推理，再改变提示、分辨率或采样步数。本版未执行这些权重下载与实际图像评测。</p>
+<table><thead><tr><th>任务</th><th>固定的条件</th><th>值得改变的架构因素</th><th>指标</th></tr></thead><tbody>
+<tr><td>表征迁移</td><td>训练划分、读出预算</td><td>CLS / patch pooling、冻结 / 微调</td><td>准确率、检索 Recall、吞吐</td></tr>
+<tr><td>提示分割</td><td>提示生成规则、对象集合</td><td>点数、记忆长度、缓存策略</td><td>IoU、边界质量、交互延迟</td></tr>
+<tr><td>图像生成</td><td>提示集合、分辨率、种子</td><td>条件注入、采样步数、引导强度</td><td>条件遵循、质量、多样性、耗时</td></tr>
+</tbody></table>
+<p>不要把 CLIP 相似度当作完整图像质量标准，也不要用单张挑选后的漂亮样例证明生成稳定性。涉及文字、空间关系和计数时，应该专门构造失败样例，并保存完整样本集合。</p>
+
+<section class="references"><h2>资料与版本来源</h2><p class="ref-note">官方仓库与论文；资料核对日期：2026-11-28。代码依赖与权重实验状态见第 28 章。</p><ol><li><a href="https://github.com/facebookresearch/dinov3">DINOv3 官方模型、架构与 Transformers 入口</a></li><li><a href="https://github.com/facebookresearch/dinov2">DINOv2 官方训练与表征说明</a></li><li><a href="https://github.com/facebookresearch/sam3">SAM 3 / 3.1 官方架构与示例</a></li><li><a href="https://github.com/facebookresearch/sam2">SAM 2：流式视频记忆</a></li><li><a href="https://github.com/facebookresearch/DiT">DiT 原始实现与论文</a></li></ol></section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch30.html">上一章：第 30 章 时间序列基础模型：TimesFM 与 Chronos</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch32.html">下一章：第 32 章 语言基础模型：稠密、专家、状态与生成</a></nav>
+</main></body></html>

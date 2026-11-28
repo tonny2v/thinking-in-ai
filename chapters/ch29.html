@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 29 章 表格基础模型：从字段交互到 TabPFN · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css">
+<script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script>
+</head><body><main>
+<p class="part-label">Part B　领域基础模型：架构与实践</p>
+<h1>第 29 章　表格基础模型：从字段交互到 TabPFN</h1><p class="lead">一张表有两条容易混淆的轴：一行内部的字段，以及当前任务中多行样本。普通分类器用训练行更新参数；TabPFN 的上下文预测则让模型读取带标签的训练行，再预测未标注的查询行。适应当前任务的计算因此进入了前向过程。</p>
+
+<h2>29.1　先问：哪条轴在混合</h2>
+<p>设当前任务有 \(N\) 条上下文、\(Q\) 条查询和 \(F\) 个字段。普通样本独立模型的隐藏状态常是 \(B\times F\times D\)，其中批次里的样本彼此不交互。上下文表格模型还需表达任务维度：\(B\times(N+Q)\times F\times D\)。这里 \(B\) 是不同任务，不能把来自不同任务的标签放进同一个上下文。</p>
+<p>数值字段可以经标量投影进入隐藏空间，类别字段可用嵌入，缺失状态应显式编码。给字段编号可以区分语义，但也会引入字段顺序依赖。变长字段、类别与数值混合、缺失值和高基数 ID，是实际表格模型的设计要求，不能由一个 <code>Linear(F,D)</code> 自动解决。</p>
+<table class="framework"><thead><tr><th class="c-in">读入</th><th class="c-h">横向混合</th><th class="c-v">纵向混合</th><th class="c-out">读出</th></tr></thead><tbody><tr><td>字段值、字段身份、缺失状态、上下文标签</td><td>字段交互与上下文样本交互</td><td>投影、FFN、字段或行状态加工</td><td>查询行类别分布或回归分布</td></tr></tbody></table>
+<h2>29.2　TabPFN 学的是一类任务的预测规则</h2>
+<p>Prior-data Fitted Network 的思路是：先从任务先验中采样一个数据生成过程，再采样带标签上下文和查询，训练网络直接预测查询标签。不同训练轮次可以对应不同函数、噪声、特征依赖和数据规模。模型学习跨任务的条件预测，而非只记住一张业务表。</p>
+<span class="math-block">\[\min_\theta\;\mathbb E_{\mathcal T\sim p(\mathcal T)}\;\mathbb E_{C,Q\sim\mathcal T}\left[-\sum_{(x,y)\in Q}\log p_\theta(y\mid x,C)\right]\]</span>
+<p>这可理解为摊销一类贝叶斯后验预测的计算：预训练承担昂贵学习，部署时一次前向利用当前上下文。它是由训练先验、模型容量和优化共同限定的近似，不等于对任意真实表格都得到了精确贝叶斯解。真实分布偏离先验时，性能可以下降。</p>
+<h2>29.3　从原始 TabPFN 到后续版本</h2>
+<p>原始 TabPFN 展示了在合成任务上预训练、通过训练样本上下文预测的小数据分类路线。后续版本扩展了任务类型、数据规模和表示方式，不能把最初模型的结构与限制原封不动套给整个家族。截至核对日，官方仓库默认示例已采用 TabPFN-3.5，并给出 3.5-Fast 入口；仓库示意图包含 distribution embedder、行内与跨行注意力以及逐行读出。</p>
+<p>理解这些变化时，应对照具体版本的技术报告和代码：值怎样被编码，字段与行注意力按什么次序发生，查询可访问哪些样本，推理是否缓存上下文，是否额外做集成或微调。下面的例子只保留“字段→行→上下文预测”这条路径，并不是任何版本 TabPFN 的重实现。</p>
+<h2>29.4　最危险的错误：把查询答案放进上下文</h2>
+<p>我们的最小模型为已标注行加入类别嵌入，为查询加入“未知”嵌入。特征标准化只用上下文统计量。行注意力允许读取上下文列，禁止读取查询列：上下文状态因此不会被查询污染，不同查询也不会彼此改变结果。这是一种明确的、可独立批处理的教学设定，不声称所有真实版本都使用相同掩码。</p>
+<p>脚本包含三个反证实验。其一，同时重排上下文特征与标签，预测应保持不变；其二，修改其他查询，第一条查询不应变化；其三，翻转上下文标签，预测应变化。这些测试分别检查集合对称性、查询隔离和标签条件化。随机网络通过它们，仍不代表已经学会可靠分类。</p>
+<h2>29.5　运行核心机制</h2>
+<p>执行 <code>python examples/part_b/tabular.py</code>。代码中的 <code>feature_attention</code> 在行内混合字段，<code>row_attention</code> 在任务内混合行，<code>label</code> 把已知答案放进上下文。最后对查询输出交叉熵并反传，检查上下文标签路径确实参与计算。</p>
+<p>完整可运行源码：<a href="../examples/part_b/tabular.py">tabular.py</a>。</p>
+<details class="code-example"><summary>展开完整 PyTorch / Transformers 示例</summary><pre><code class="language-python">&quot;&quot;&quot;A context-conditioned table model; mechanism demo, NOT a TabPFN replica.&quot;&quot;&quot;
+import torch
+from torch import nn
+
+
+class ContextTable(nn.Module):
+    def __init__(self, features=4, width=32):
+        super().__init__()
+        self.value = nn.Linear(1, width)
+        self.field = nn.Parameter(torch.randn(features, width) * 0.02)
+        self.feature_attention = nn.MultiheadAttention(width, 4, batch_first=True)
+        self.label = nn.Embedding(3, width)  # classes 0/1; 2 means unknown
+        self.row_attention = nn.MultiheadAttention(width, 4, batch_first=True)
+        self.head = nn.Sequential(nn.LayerNorm(width), nn.Linear(width, 2))
+
+    def forward(self, context_x, context_y, query_x):
+        # Fit preprocessing on context ONLY, never on query labels/features.
+        mean = context_x.mean(1, keepdim=True)
+        scale = context_x.std(1, keepdim=True).clamp_min(1e-4)
+        x = (torch.cat([context_x, query_x], 1) - mean) / scale
+        b, rows, fields = x.shape
+        cells = self.value(x.unsqueeze(-1)) + self.field
+        cells = cells.reshape(b * rows, fields, -1)
+        cells, _ = self.feature_attention(cells, cells, cells, need_weights=False)
+        row = cells.mean(1).reshape(b, rows, -1)
+        labels = torch.cat([context_y, torch.full(
+            query_x.shape[:2], 2, device=x.device, dtype=torch.long)], 1)
+        row = row + self.label(labels)
+        # All rows may read context rows; no row may read query rows.
+        mask = torch.zeros(rows, rows, device=x.device, dtype=torch.bool)
+        mask[:, context_x.size(1):] = True
+        mixed, _ = self.row_attention(row, row, row, attn_mask=mask, need_weights=False)
+        return self.head((row + mixed)[:, context_x.size(1):])
+
+
+def main():
+    torch.manual_seed(7)
+    model = ContextTable().eval()
+    x, q = torch.randn(2, 12, 4), torch.randn(2, 3, 4)
+    y = (x[..., 0] &gt; 0).long()
+    p = model(x, y, q)
+    perm = torch.randperm(12)
+    torch.testing.assert_close(p, model(x[:, perm], y[:, perm], q), atol=1e-6, rtol=1e-5)
+    q2 = q.clone(); q2[:, 1:] += 100
+    torch.testing.assert_close(p[:, :1], model(x, y, q2)[:, :1])
+    difference = (p - model(x, 1 - y, q)).abs().max().item()
+    assert difference &gt; 1e-5
+    nn.functional.cross_entropy(p.flatten(0, 1), (q[..., 0] &gt; 0).long().flatten()).backward()
+    assert model.label.weight.grad.abs().sum() &gt; 0
+    print(f&quot;tabular PASS: context permutation; query isolation; label sensitivity={difference:.4f}&quot;)
+
+
+if __name__ == &#x27;__main__&#x27;:
+    main()
+</code></pre></details>
+<h2>29.6　加载真实模型，并与树模型公平比较</h2>
+<p>真实权重入口见 <a href="../examples/part_b/pretrained.py">pretrained.py</a> 的 <code>tabpfn</code> 子命令。它使用独立的可选 TabPFN 安装，选择明确的 3.5-Fast 模型版本，在可重复的合成二分类任务上划分训练与测试。<code>fit</code> 在默认上下文推理路线中准备训练上下文，不能据此声称运行了梯度训练；家族里的微调扩展则属于另一条路线。</p>
+<p>正式评测至少加入逻辑回归、梯度提升树和调参预算相当的基线，报告多个数据集与多次拆分上的 ROC-AUC、log loss、校准、延迟和峰值内存。不能用同一份测试结果选择特征、提示、集成策略或超参数。金融、医疗等数据还需按主体或时间分组。</p>
+<p><strong>对照实验：</strong>逐步增加上下文规模；给输入加入无关字段；制造类别不平衡；把合成训练任务换成有时间漂移的业务表。记录哪里退化，再检查是上下文容量、字段表示还是预训练先验不匹配。基础模型的价值需要测量，不能从“基础”二字直接推出优于树模型。</p>
+
+<section class="references"><h2>资料与版本来源</h2><p class="ref-note">官方仓库与论文；资料核对日期：2026-11-28。代码依赖与权重实验状态见第 28 章。</p><ol><li><a href="https://github.com/PriorLabs/TabPFN">TabPFN 官方代码、版本与模型入口</a></li><li><a href="https://arxiv.org/abs/2207.01848">原始 TabPFN：任务先验与上下文预测</a></li><li><a href="https://www.nature.com/articles/s41586-024-08328-6">TabPFN 后续表格基础模型研究</a></li></ol></section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch28.html">上一章：第 28 章 实践起点：从架构图到可验证的代码</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch30.html">下一章：第 30 章 时间序列基础模型：TimesFM 与 Chronos</a></nav>
+</main></body></html>

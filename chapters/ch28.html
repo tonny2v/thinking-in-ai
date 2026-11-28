@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 28 章 实践起点：从架构图到可验证的代码 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css">
+<script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script>
+</head><body><main>
+<p class="part-label">Part B　领域基础模型：架构与实践</p>
+<h1>第 28 章　实践起点：从架构图到可验证的代码</h1><p class="lead">Part A 提供共同语言，Part B 按领域进入真实的基础模型。我们不从模型排行榜出发，而从数据的结构出发：什么是一个单元，哪些对象需要交互，模型通过什么任务预训练，到了新数据上又怎样适应。每篇把架构拆到张量与代码，再用实验检查自己的理解。</p>
+
+<h2>28.1　基础模型的“大”，不只在参数量</h2>
+<p>传统工作流是在一个数据集上拟合一组参数，再对同分布的新样本预测。基础模型把学习分成两段：先在许多任务或大量数据上预训练，再通过上下文、任务头、微调或提示适应当前任务。参数规模、预训练覆盖范围和适应方式，是三个不同的量。</p>
+<p>表格模型可以把当前训练集作为上下文；时间序列模型可以只看一段历史便预测未来；视觉表征模型可以冻结主干，只训练一个小读出头。这些做法都利用预训练，但适应机制并不相同。后面的代码会明确区分 <code>fit</code>、更新梯度和更新上下文，不能只凭一个 API 名称判断有没有训练。</p>
+<h2>28.2　每篇都要画出两张图</h2>
+<p>第一张是前向计算图：原始数据、单元、隐藏状态和输出怎样连接。第二张是学习图：预训练数据从哪里来，标签在哪里出现，哪些参数被更新。只有前者，容易把一个随机初始化的网络当成有能力的模型；只有后者，又容易把训练数据的优势误归给架构。</p>
+<table><thead><tr><th>检查点</th><th>在代码里找什么</th><th>怎样反证自己的理解</th></tr></thead><tbody>
+<tr><td>读入</td><td>tokenizer、数值编码、patch 投影、缺失掩码</td><td>换单位、换字段顺序、改变切分，输出是否按预期变化</td></tr>
+<tr><td>横向混合</td><td>注意力、卷积、状态更新及掩码</td><td>修改不允许访问的未来，检查过去输出是否改变</td></tr>
+<tr><td>纵向混合</td><td>投影、MLP、门控与专家</td><td>检查选中与未选中参数的梯度</td></tr>
+<tr><td>读出与目标</td><td>logits、分位数、掩码、候选分数及损失</td><td>核对标签是否错位、候选集合是否改变了指标</td></tr>
+</tbody></table>
+<h2>28.3　两级实验，分别回答两个问题</h2>
+<p><strong>离线机制实验</strong>使用小尺寸 PyTorch 模块，或由 Transformers 配置直接构造的随机模型。不下载权重，在 CPU 上检查张量、掩码、梯度与缓存等性质。其中只有时间序列实验进行了小规模合成数据训练；其余通过计算图性质检验实现。它们不能证明任何预训练模型的实际任务能力。</p>
+<p><strong>真实权重实验</strong>加载模型发布者提供的检查点，使用独立测试集比较效果、耗时和内存。下载链接、访问许可、设备和依赖由各模型决定，不能假定所有模型都能用同一版 Transformers、同一块显卡运行。本书提供单独的入口和官方来源，明确标记尚未执行的检查点实验。</p>
+<h2>28.4　建立可重复环境</h2>
+<p>以下命令在仓库根目录执行，使用 Python 3.12。CPU 版 Torch 单独从官方索引安装；有 GPU 的读者按 PyTorch 官方说明选择与驱动匹配的版本，不要把 CPU wheel 当作 CUDA 环境。</p>
+<pre><code>python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -r examples/part_b/requirements.txt
+python examples/part_b/run_all.py</code></pre>
+<p>依赖声明：<a href="../examples/part_b/requirements.txt">requirements.txt</a>；运行入口：<a href="../examples/part_b/run_all.py">run_all.py</a>。这些是直接依赖的验证版本，不是全部传递依赖的锁文件；正式复现实验还应记录操作系统、完整包版本、代码提交和权重 revision。随机种子减少波动，不能保证跨硬件逐位相同。</p>
+<p>统一入口开启离线模式、限制 CPU 线程，并通过子进程保留失败退出码。六个脚本依次检查表格上下文、时序预测、视觉 token、语言缓存、推荐序列、多模态交互。任何断言失败都会停止，不会把跳过当作通过。</p>
+<h2>28.5　先防泄漏，再谈指标</h2>
+<p>表格数据的插补、缩放和特征选择只在训练折上拟合；时间序列按时间滚动切分，未来协变量只包含预测时真正已知的信息；推荐系统按事件时间切分，并记录候选与负采样策略；图像和文本要处理近重复及用户、来源或主体重叠。随机拆分不是所有领域的通用答案。</p>
+<p>预训练模型还可能见过公开测试集。无法确认训练数据去重情况时，应把它作为评测限制写出。零样本只描述当前任务没有梯度适配，不说明训练语料从未接触过同类任务，也不自动排除数据污染。</p>
+<h2>28.6　阅读地图与版本边界</h2>
+<p>第 29–34 章依次进入表格、时间序列、视觉、语言、推荐和多模态。每章先讲稳定的架构路线，再区分具体版本。本版资料核对日期为 2026 年 11 月 28 日；“最新”只指该日期核对的官方发布，不构成对全领域模型的穷举。</p>
+<p>推荐顺序是先跑离线脚本，解释每条断言为什么成立，再下载一个真实模型。遇到新架构时，修改对应模块与实验，而不是只替换模型 ID。Part B 的目标，是让读者有能力检查架构，而不仅是调用它。</p>
+
+<section class="references"><h2>资料与版本来源</h2><p class="ref-note">官方仓库与论文；资料核对日期：2026-11-28。代码依赖与权重实验状态见第 28 章。</p><ol><li><a href="https://pytorch.org/get-started/locally/">PyTorch：安装与可重复性</a></li><li><a href="https://huggingface.co/docs/transformers/model_doc/auto">Transformers：通过配置构建模型</a></li></ol></section>
+<nav class="chapter-nav"><a class="nav-prev" href="epilogue.html">上一章：Part A 结语</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch29.html">下一章：第 29 章 表格基础模型：从字段交互到 TabPFN</a></nav>
+</main></body></html>

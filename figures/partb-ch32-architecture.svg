@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 560" role="img" aria-labelledby="title desc">
+<title id="title">第 32 章离线机制实验的数据流</title>
+<desc id="desc">token ID 与嵌入：B × L → B × L × 64；随机小配置；归一化与因果 GQA：4 个查询头、2 个 KV 头；RoPE 与 Q/K norm；残差与门控 FFN：两层 decoder；每层保留自身 K/V 缓存；词表投影：B × L × 64 logits（此处词表大小为 64）；计算路径检查：未来隔离；增量与完整 logits 一致；标签内部移位</desc>
+<rect width="760" height="560" fill="white"/>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#888"/></marker></defs>
+<g font-family="sans-serif">
+<text x="380" y="28" text-anchor="middle" font-size="18" fill="#666">第 32 章 · 本章可运行实验的数据流（简化架构）</text>
+<rect x="40" y="48" width="680" height="76" rx="8" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="380" y="77" text-anchor="middle" font-size="21" fill="#0072B2">token ID 与嵌入</text>
+<text x="380" y="104" text-anchor="middle" font-size="16" fill="#222">B × L → B × L × 64；随机小配置</text>
+<path d="M380 125V144" stroke="#888" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="40" y="148" width="680" height="76" rx="8" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="380" y="177" text-anchor="middle" font-size="21" fill="#B37A00">归一化与因果 GQA</text>
+<text x="380" y="204" text-anchor="middle" font-size="16" fill="#222">4 个查询头、2 个 KV 头；RoPE 与 Q/K norm</text>
+<path d="M380 225V244" stroke="#888" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="40" y="248" width="680" height="76" rx="8" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="380" y="277" text-anchor="middle" font-size="21" fill="#B37A00">残差与门控 FFN</text>
+<text x="380" y="304" text-anchor="middle" font-size="16" fill="#222">两层 decoder；每层保留自身 K/V 缓存</text>
+<path d="M380 325V344" stroke="#888" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="40" y="348" width="680" height="76" rx="8" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="380" y="377" text-anchor="middle" font-size="21" fill="#009E73">词表投影</text>
+<text x="380" y="404" text-anchor="middle" font-size="16" fill="#222">B × L × 64 logits（此处词表大小为 64）</text>
+<path d="M380 425V444" stroke="#888" stroke-width="2" marker-end="url(#arrow)"/>
+<rect x="40" y="448" width="680" height="76" rx="8" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="380" y="477" text-anchor="middle" font-size="21" fill="#009E73">计算路径检查</text>
+<text x="380" y="504" text-anchor="middle" font-size="16" fill="#222">未来隔离；增量与完整 logits 一致；标签内部移位</text>
+<text x="380" y="547" text-anchor="middle" font-size="14" fill="#666">蓝：读入　橙：处理　绿：读出；真实模型的差异见正文</text>
+</g></svg>

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 32 章 语言基础模型：稠密、专家、状态与生成 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css">
+<script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script>
+</head><body><main>
+<p class="part-label">Part B　领域基础模型：架构与实践</p>
+<h1>第 32 章　语言基础模型：稠密、专家、状态与生成</h1><p class="lead">语言模型的共同接口是 token 序列，但同一个 next-token 损失可以训练出结构很不相同的模型。我们从一个真正可执行的 Qwen3 小配置出发，追踪因果注意力与缓存，再把 MoE、状态空间和扩散放到不同的架构坐标上。</p>
+
+<h2>32.1　先把一层 decoder 拆开</h2>
+<p>token ID 经嵌入进入残差流。典型预归一化 decoder 块依次包含归一化、因果注意力、残差相加，再经过归一化、门控 FFN 与第二次残差相加。最后的归一化和词表投影给出 logits。分词、特殊 token 与聊天模板属于输入协议；训练同样的主干而换掉这些协议，也可能得到完全不同的行为。</p>
+<p>以 Qwen3 稠密架构为具体案例，重点查看 RoPE、分组查询注意力（GQA）、Q/K 归一化及门控 FFN。GQA 中查询头数可多于 KV 头数：多个查询头共享一组 K/V 状态，主要降低 KV 缓存占用。FFN 常写成 \(W_d[\operatorname{SiLU}(W_gx)\odot W_ux]\)，它不是普通的单路两层 MLP。</p>
+<h2>32.2　KV 缓存保存的是历史状态，不是参数</h2>
+<p>自回归 prefill 一次处理前缀并保存各层 K/V；decode 每次新增一个 token，读取历史缓存。标准全注意力缓存大小近似随 \(B\times L\times n_{kv}\times d_h\times\text{层数}\) 增长，再乘 K/V 两份和每元素字节数。GQA、量化与滑动窗口改变不同因素，不能混为一个“加速技巧”。</p>
+<p>缓存正确时，eval 模式下完整序列前向与逐 token 增量前向应得到近似相同 logits。比较必须控制位置编号、掩码、dropout 和数值精度。<code>eval()</code> 关闭训练行为，但不关闭梯度；<code>inference_mode()</code> 才负责关闭自动求导记录。</p>
+<h2>32.3　MoE 改的是参数使用方式</h2>
+<p>稠密 FFN 每个 token 都使用同一组权重；MoE 路由器为当前状态选择少数专家。总参数反映容量与权重存储，激活参数更接近单 token 计算规模，但实际延迟还受路由、负载、通信和显存带宽影响。更多总参数不保证单机更快。</p>
+<p>架构审阅应检查 top-k、共享专家、门控归一化、容量限制以及平衡损失。序列级辅助目标和专家溢出处理还可能引入跨 token 依赖，因此“专家逐 token 计算”不代表整个部署与训练系统没有其他交互。下面的小配置是稠密 Qwen3，不含 MoE；不能把它的运行结果归给专家模型。</p>
+<h2>32.4　状态空间与混合架构改的是历史算法</h2>
+<p>注意力保留显式历史 K/V；选择性状态空间模型把历史压进随输入更新的固定维状态。Mamba 一类模型使用内容相关的选择机制，不能等同于固定系数线性递推。混合架构在某些层保留注意力，另一些层使用递推或其他高效混合，以交换精确检索、长历史成本与吞吐。</p>
+<p>比较时应分开测 prefill 与 decode：一个模型可能长输入处理很快，却在逐字生成或多请求批处理中有不同表现。还要用重复键检索、长距离复制等任务检查历史压缩的代价。上下文标称长度不是有效检索能力的保证。</p>
+<h3>另外两个旋钮：缓存压缩与稀疏检索</h3>
+<p>DeepSeek 的 MLA 将每个 token 的 K/V 信息压进低维潜状态，并对位置相关部分作专门处理，以减少历史缓存。它不同于 GQA 的“减少 KV 头数”，也不同于递推模型把全部历史压进一个固定大小状态：MLA 仍保留随历史长度增长的逐 token 记录。不同推理实现是否显式重建 K/V，会影响实际算量。</p>
+<p>DSA 则先用较轻的索引器筛选历史位置，再在选中集合上做精细注意力。它改变“读哪些历史”，不自动解决“每条历史存多大”。选择离散 top-k 位置还有索引训练、掩码一致性和专用内核的问题。DeepSeek-V3.2-Exp 官方代码曾专门修正索引器与 MLA 的 RoPE 布局差异，这说明只画出高层结构仍不足以保证实现正确。</p>
+<p>Qwen3-Next 是另一种组合：将 Gated DeltaNet 等状态更新机制与注意力、稀疏 MoE 结合。它说明“历史怎样保存”与“每个 token 用哪些参数”可以同时改变。这里讨论其架构路线，不把本章稠密 Qwen3 小配置的测试结果转用于这些模型；它们也需要各自匹配的库版本与算子。</p>
+<h2>32.5　扩散语言模型改的是训练与生成顺序</h2>
+<p>离散掩码扩散随机遮住部分 token，模型利用允许可见的上下文预测缺失内容，生成时逐轮填充或重遮。它与从左到右的因果 decoder 有不同的掩码、损失采样与推理调度。一次迭代可以同时更新多个位置，但多轮迭代、置信度选择与缓存复用会影响最终成本；并行输出不自动意味着更低延迟。</p>
+<p>因此稠密/MoE、注意力/状态空间、自回归/扩散是不同设计轴。不能把它们排成互斥的四种“模型种类”。后训练的偏好目标、强化学习与思维链预算又是另一层问题，不能单由骨干结构推出推理能力。</p>
+<h2>32.6　用 Transformers 检查真正的计算路径</h2>
+<p>脚本通过 <code>Qwen3Config</code> 构造两层、64 隐藏维的真实实现，完全不下载检查点。测试修改未来不影响前缀 logits，再逐 token 更新 <code>past_key_values</code>，与完整前向比对。最后传入 <code>labels=ids</code> 计算损失：该实现内部做下一 token 的位置错位，用户不应再手动移位一次。</p>
+<p>输出的随机模型 loss 仅用于检查求导。这里使用有限的任意整数 token，不是真实分词，也不能生成有意义的语言。真实预训练入口另用 tokenizer 和发布者的聊天模板。</p>
+<p>完整可运行源码：<a href="../examples/part_b/language.py">language.py</a>。</p>
+<details class="code-example"><summary>展开完整 PyTorch / Transformers 示例</summary><pre><code class="language-python">&quot;&quot;&quot;Real Transformers Qwen3 implementation, tiny random config; no downloads.&quot;&quot;&quot;
+import torch
+from torch import nn
+from transformers import Qwen3Config, Qwen3ForCausalLM
+
+
+class TopKExperts(nn.Module):
+    &quot;&quot;&quot;Small separate routing demo; not Qwen3&#x27;s production MoE implementation.&quot;&quot;&quot;
+    def __init__(self, width=16, experts=4, top_k=2):
+        super().__init__()
+        self.top_k = top_k
+        self.router = nn.Linear(width, experts)
+        self.experts = nn.ModuleList([nn.Sequential(nn.Linear(width, 32), nn.SiLU(),
+                                                  nn.Linear(32, width)) for _ in range(experts)])
+
+    def forward(self, x):
+        logits, indices = self.router(x).topk(self.top_k, dim=-1)
+        gates = logits.softmax(-1)
+        output = torch.zeros_like(x)
+        for i, expert in enumerate(self.experts):
+            token, slot = (indices == i).nonzero(as_tuple=True)
+            if token.numel():
+                output.index_add_(0, token, expert(x[token]) * gates[token, slot, None])
+        return output
+
+
+def main():
+    torch.manual_seed(7)
+    config = Qwen3Config(vocab_size=64, hidden_size=64, intermediate_size=128,
+        num_hidden_layers=2, num_attention_heads=4, num_key_value_heads=2,
+        head_dim=16, max_position_embeddings=128, attention_dropout=0.,
+        pad_token_id=0, bos_token_id=1, eos_token_id=2)
+    config._attn_implementation = &#x27;eager&#x27;
+    model = Qwen3ForCausalLM(config).eval()
+    ids = torch.tensor([[1, 5, 8, 9, 12, 2]])
+    with torch.no_grad():
+        full = model(ids, use_cache=False).logits
+        changed = ids.clone(); changed[:, 3:] = 20
+        torch.testing.assert_close(full[:, :3], model(changed).logits[:, :3])
+        cache = None; pieces = []
+        for t in range(ids.size(1)):
+            out = model(ids[:, t:t+1], past_key_values=cache, use_cache=True)
+            pieces.append(out.logits); cache = out.past_key_values
+        torch.testing.assert_close(full, torch.cat(pieces, 1), atol=1e-5, rtol=1e-4)
+    loss = model(ids, labels=ids, use_cache=False).loss  # model shifts labels internally
+    loss.backward()
+    assert torch.isfinite(loss) and model.model.embed_tokens.weight.grad.abs().sum() &gt; 0
+    moe = TopKExperts()
+    with torch.no_grad():
+        moe.router.weight.zero_()
+        moe.router.bias.copy_(torch.tensor([4., 3., -3., -4.]))
+    moe(torch.randn(5, 16)).square().mean().backward()
+    assert moe.experts[0][0].weight.grad.abs().sum() &gt; 0
+    assert moe.experts[2][0].weight.grad is None
+    assert moe.router.weight.grad.abs().sum() &gt; 0
+    print(f&quot;language PASS: causality; KV-cache; shifted-label loss={loss.item():.4f}; sparse expert gradients&quot;)
+
+
+if __name__ == &#x27;__main__&#x27;:
+    main()
+</code></pre></details>
+<h2>32.7　真实权重与架构对照</h2>
+<p><code>pretrained.py qwen</code> 使用 <code>Qwen/Qwen3-0.6B</code>，按官方模板明确关闭思考模式，贪心生成并仅解码新增 token。这个检查点是可控制成本的入门案例，不被称为最新或最强模型。所有真实权重实验在本版均未执行。</p>
+<p><strong>对照实验：</strong>在小模型上改变 KV 头数、层数与 FFN 宽度，先比较参数量和缓存形状；有训练预算时用同一数据和 token 预算重新训练后比较能力。不能只随机修改预训练配置再硬加载权重。对已训练模型比较时，记录预训练、后训练、量化和提示差异，避免把它们归给架构。</p>
+<p>应用层的 RAG、工具调用与 Agent 应在理解模型接口后展开：RAG 添加外部上下文，工具调用增加执行回路，本身不等于换了一种骨干模型。本篇把重点放在能解释这些上层系统计算成本与局限的结构。</p>
+
+<section class="references"><h2>资料与版本来源</h2><p class="ref-note">官方仓库与论文；资料核对日期：2026-11-28。代码依赖与权重实验状态见第 28 章。</p><ol><li><a href="https://github.com/QwenLM/Qwen3">Qwen3 官方架构家族与调用模板</a></li><li><a href="https://huggingface.co/docs/transformers/model_doc/qwen3">Transformers Qwen3 文档</a></li><li><a href="https://github.com/deepseek-ai/DeepSeek-V3">DeepSeek-V3：MLA 与专家结构</a></li><li><a href="https://github.com/deepseek-ai/DeepSeek-V3.2-Exp">DeepSeek-V3.2-Exp：DSA、索引器与实现说明</a></li><li><a href="https://github.com/QwenLM/Qwen3-Next">Qwen3-Next：混合架构</a></li><li><a href="https://github.com/state-spaces/mamba">Mamba：选择性状态空间模型</a></li><li><a href="https://github.com/ML-GSAI/LLaDA">LLaDA：离散扩散语言模型</a></li></ol></section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch31.html">上一章：第 31 章 视觉基础模型：表征、分割与生成</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch33.html">下一章：第 33 章 推荐基础模型：从行为序列到生成式检索</a></nav>
+</main></body></html>
