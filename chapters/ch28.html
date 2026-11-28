@@ -5,10 +5,20 @@
 <link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css">
 <script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script>
 </head><body><main>
-<p class="part-label">Part B　领域基础模型：架构与实践</p>
-<h1>第 28 章　实践起点：从架构图到可验证的代码</h1><p class="lead">Part A 提供共同语言，Part B 按领域进入真实的基础模型。我们不从模型排行榜出发，而从数据的结构出发：什么是一个单元，哪些对象需要交互，模型通过什么任务预训练，到了新数据上又怎样适应。每篇把架构拆到张量与代码，再用实验检查自己的理解。</p>
+<p class="part-label">Part B　领域实践：从经典模型到基础模型</p>
+<h1>第 28 章　实践起点：从架构图到可验证的代码</h1><p class="lead">Part A 提供共同语言，Part B 按领域完成从简单基线、经典模型到现代基础模型的实践。我们不从模型排行榜出发，而从数据的结构出发：什么是一个单元，哪些对象需要交互，模型通过什么任务预训练，到了新数据上又怎样适应。每篇把架构拆到张量与代码，再用实验检查自己的理解。</p>
 
-<h2>28.1　基础模型的“大”，不只在参数量</h2>
+<h2>28.1　每个领域先把经典路线做完整</h2>
+<p>每篇按“定义任务与指标 → 简单基线 → 经典架构 → 核心训练与对照 → 基础模型扩展”推进。逻辑回归、树、CNN、RNN、FM 等是独立需要掌握的内容，不是为基础模型列几个名字的前情提要。先验证这些模型，再讨论新架构改变了哪一步。</p>
+<table><thead><tr><th>领域</th><th>经典主线</th><th>在此基础上的扩展</th></tr></thead><tbody>
+<tr><td>表格</td><td>逻辑回归、树、MLP、字段注意力</td><td>TabPFN：预训练后的上下文预测</td></tr>
+<tr><td>时间序列</td><td>朴素/季节性、自回归、GRU、TCN、Transformer</td><td>TimesFM / Chronos：跨序列预训练</td></tr>
+<tr><td>视觉</td><td>CNN、ResNet、迁移学习、ViT</td><td>DINO、CLIP、SAM、生成架构</td></tr>
+<tr><td>自然语言</td><td>词袋、嵌入、RNN/GRU、Transformer、next-token 训练</td><td>预训练、MoE、状态空间、扩散与应用适配</td></tr>
+<tr><td>推荐</td><td>LR/FM、双塔、排序、DIN、SASRec</td><td>HSTU、语义 ID 与生成式检索</td></tr>
+<tr><td>多模态</td><td>早期/后期/门控融合、交叉注意力</td><td>预训练对齐、条件融合与统一生成</td></tr>
+</tbody></table>
+<h3>基础模型的“大”，不只在参数量</h3>
 <p>传统工作流是在一个数据集上拟合一组参数，再对同分布的新样本预测。基础模型把学习分成两段：先在许多任务或大量数据上预训练，再通过上下文、任务头、微调或提示适应当前任务。参数规模、预训练覆盖范围和适应方式，是三个不同的量。</p>
 <p>表格模型可以把当前训练集作为上下文；时间序列模型可以只看一段历史便预测未来；视觉表征模型可以冻结主干，只训练一个小读出头。这些做法都利用预训练，但适应机制并不相同。后面的代码会明确区分 <code>fit</code>、更新梯度和更新上下文，不能只凭一个 API 名称判断有没有训练。</p>
 <h2>28.2　每篇都要画出两张图</h2>
@@ -20,7 +30,7 @@
 <tr><td>读出与目标</td><td>logits、分位数、掩码、候选分数及损失</td><td>核对标签是否错位、候选集合是否改变了指标</td></tr>
 </tbody></table>
 <h2>28.3　两级实验，分别回答两个问题</h2>
-<p><strong>离线机制实验</strong>使用小尺寸 PyTorch 模块，或由 Transformers 配置直接构造的随机模型。不下载权重，在 CPU 上检查张量、掩码、梯度与缓存等性质。其中只有时间序列实验进行了小规模合成数据训练；其余通过计算图性质检验实现。它们不能证明任何预训练模型的实际任务能力。</p>
+<p><strong>离线机制实验</strong>使用小尺寸 PyTorch 模块，或由 Transformers 配置直接构造的随机模型。不下载权重，在 CPU 上检查张量、掩码、梯度与缓存等性质。新增经典路线会训练表格基线、时序模型、卷积网络、GRU 语言模型与融合模型；原有现代机制实验中，时间序列进行了小规模合成数据训练，其他主要检查计算图性质。它们不能证明任何预训练模型的实际任务能力。</p>
 <p><strong>真实权重实验</strong>加载模型发布者提供的检查点，使用独立测试集比较效果、耗时和内存。下载链接、访问许可、设备和依赖由各模型决定，不能假定所有模型都能用同一版 Transformers、同一块显卡运行。本书提供单独的入口和官方来源，明确标记尚未执行的检查点实验。</p>
 <h2>28.4　建立可重复环境</h2>
 <p>以下命令在仓库根目录执行，使用 Python 3.12。CPU 版 Torch 单独从官方索引安装；有 GPU 的读者按 PyTorch 官方说明选择与驱动匹配的版本，不要把 CPU wheel 当作 CUDA 环境。</p>
@@ -30,14 +40,14 @@ python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/
 python -m pip install -r examples/part_b/requirements.txt
 python examples/part_b/run_all.py</code></pre>
 <p>依赖声明：<a href="../examples/part_b/requirements.txt">requirements.txt</a>；运行入口：<a href="../examples/part_b/run_all.py">run_all.py</a>。这些是直接依赖的验证版本，不是全部传递依赖的锁文件；正式复现实验还应记录操作系统、完整包版本、代码提交和权重 revision。随机种子减少波动，不能保证跨硬件逐位相同。</p>
-<p>统一入口开启离线模式、限制 CPU 线程，并通过子进程保留失败退出码。六个脚本依次检查表格上下文、时序预测、视觉 token、语言缓存、推荐序列、多模态交互。任何断言失败都会停止，不会把跳过当作通过。</p>
+<p>统一入口开启离线模式、限制 CPU 线程，并通过子进程保留失败退出码。十二个脚本按领域成对运行：先经典路线，再现代机制。既检查训练后的保留集结果，也检查表格上下文、未来隔离、视觉 token、语言缓存、推荐序列与多模态交互。任何断言失败都会停止，不会把跳过当作通过。</p>
 <h2>28.5　先防泄漏，再谈指标</h2>
 <p>表格数据的插补、缩放和特征选择只在训练折上拟合；时间序列按时间滚动切分，未来协变量只包含预测时真正已知的信息；推荐系统按事件时间切分，并记录候选与负采样策略；图像和文本要处理近重复及用户、来源或主体重叠。随机拆分不是所有领域的通用答案。</p>
 <p>预训练模型还可能见过公开测试集。无法确认训练数据去重情况时，应把它作为评测限制写出。零样本只描述当前任务没有梯度适配，不说明训练语料从未接触过同类任务，也不自动排除数据污染。</p>
 <h2>28.6　阅读地图与版本边界</h2>
 <p>第 29–34 章依次进入表格、时间序列、视觉、语言、推荐和多模态。每章先讲稳定的架构路线，再区分具体版本。本版资料核对日期为 2026 年 11 月 28 日；“最新”只指该日期核对的官方发布，不构成对全领域模型的穷举。</p>
-<p>推荐顺序是先跑离线脚本，解释每条断言为什么成立，再下载一个真实模型。遇到新架构时，修改对应模块与实验，而不是只替换模型 ID。Part B 的目标，是让读者有能力检查架构，而不仅是调用它。</p>
+<p>推荐顺序是先完成该领域的经典训练与基线比较，再跑现代机制脚本并解释每条断言，最后按需要下载真实模型。遇到新架构时，修改对应模块与实验，而不是只替换模型 ID。Part B 的目标，是让读者有能力检查架构，而不仅是调用它。</p>
 
 <section class="references"><h2>资料与版本来源</h2><p class="ref-note">官方仓库与论文；资料核对日期：2026-11-28。代码依赖与权重实验状态见第 28 章。</p><ol><li><a href="https://pytorch.org/get-started/locally/">PyTorch：安装与可重复性</a></li><li><a href="https://huggingface.co/docs/transformers/model_doc/auto">Transformers：通过配置构建模型</a></li></ol></section>
-<nav class="chapter-nav"><a class="nav-prev" href="epilogue.html">上一章：Part A 结语</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch29.html">下一章：第 29 章 表格基础模型：从字段交互到 TabPFN</a></nav>
+<nav class="chapter-nav"><a class="nav-prev" href="epilogue.html">上一章：Part A 结语</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch29.html">下一章：第 29 章 表格学习：从线性模型、树与 MLP 到 TabPFN</a></nav>
 </main></body></html>

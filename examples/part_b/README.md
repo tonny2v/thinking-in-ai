@@ -1,4 +1,4 @@
-# Part B：领域基础模型的架构与实践
+# Part B：领域实践，从经典模型到基础模型
 
 配套第 28–34 章。代码使用 PyTorch 与 Hugging Face Transformers；正文中的完整源码与这些文件一致。
 
@@ -14,10 +14,16 @@ python -m pip install -r examples/part_b/requirements.txt
 python examples/part_b/run_all.py
 ```
 
-本环境已用以上直接依赖版本执行六项实验。requirements.txt 固定直接依赖，并非完整的传递依赖锁文件。使用 GPU 时按 PyTorch 官方安装说明选择 CUDA wheel。脚本不需要 GPU，不下载数据或检查点；统一入口启用 Hugging Face 离线模式并限制 CPU 线程。预计几十秒，具体取决于硬件。单独运行脚本也可设置 `OMP_NUM_THREADS=2 MKL_NUM_THREADS=2`。
+本环境已用以上直接依赖版本执行十二项实验：每个领域先运行经典路线，再运行原有现代机制实验。requirements.txt 固定直接依赖，并非完整的传递依赖锁文件。使用 GPU 时按 PyTorch 官方安装说明选择 CUDA wheel。脚本不需要 GPU，不下载数据或检查点；统一入口启用 Hugging Face 离线模式并限制 CPU 线程。运行时间取决于 CPU 资源，新增训练实验在较慢环境可能需要数分钟。单独运行脚本也可设置 `OMP_NUM_THREADS=2 MKL_NUM_THREADS=2`。
 
 | 脚本 | 检查对象 | 能证明什么 |
 |---|---|---|
+| classic_tabular.py | 逻辑回归、MLP、梯度提升树、字段注意力 | 同一保留集的分类对照；字段梯度 |
+| classic_timeseries.py | 最后值、季节性、自回归、GRU、TCN | 时间切分预测；TCN 未来隔离 |
+| classic_vision.py | CNN、残差块、冻结特征 | 条纹分类训练、捷径与冻结参数 |
+| classic_language.py | 词袋分类器、GRU 语言模型 | 合成分类训练、顺序与 next-token 损失 |
+| classic_recommendation.py | FM、双塔、DIN、SASRec 简化块 | 交互恒等式、候选条件化、因果性与梯度 |
+| classic_multimodal.py | 早期、后期、门控融合 | 互补信息任务上的训练对照 |
 | tabular.py | 字段与行注意力、标签上下文 | 上下文重排不变、查询隔离、标签敏感与梯度 |
 | timeseries.py | 因果 patch 模型、合成任务训练 | 在保留的合成任务上优于重复最后值 |
 | vision.py | ViT、提示掩码与时间条件流模型 | patch 等价、冻结主干、提示/时间梯度、积分方向 |
@@ -25,11 +31,11 @@ python examples/part_b/run_all.py
 | recommendation.py | 简化 HSTU 机制、残差量化 | 因果性、下一物品梯度、合法前缀及碰撞映射 |
 | multimodal.py | 真实 CLIP 小配置、简化类型专家 | 双塔独立、对比损失、类型分支梯度 |
 
-随机权重没有任务能力。除时序小实验外，这里不训练出完整模型。ContextTable 不是 TabPFN；GatedHistory 不是 HSTU 复现；提示头不是 SAM；TinyFlowTransformer 不是 DiT 检查点；类型专家不是完整 BAGEL。模型缩小后的结构性质不等于预训练能力评测。
+随机权重没有任务能力。经典路线包含多个小型合成训练实验；原有现代机制实验除时序模型外主要检查计算图。这里不训练出完整的领域基础模型。ContextTable 不是 TabPFN；GatedHistory 不是 HSTU 复现；提示头不是 SAM；TinyFlowTransformer 不是 DiT 检查点；类型专家不是完整 BAGEL。模型缩小后的结构性质不等于预训练能力评测。
 
 ### 本次执行记录
 
-日期：2026-11-28。核心实验均通过。合成时间序列模型 MAE 0.0366，对照最后值 MAE 0.2828（种子见源码）。这些结果不可推广为基础模型性能排行。最终逐项输出见 [VALIDATION.md](VALIDATION.md)。
+日期：2026-11-28。经典与扩展实验的结果分别记录；两种时序脚本的数据生成方式不同，不应跨脚本比较数值。原有 patch 时序模型 MAE 0.0366，对照最后值 MAE 0.2828（种子见源码）。这些结果不可推广为基础模型性能排行。最终逐项输出见 [VALIDATION.md](VALIDATION.md)。
 
 ## 真实检查点：单独的可选路线
 
