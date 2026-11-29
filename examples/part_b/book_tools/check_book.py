@@ -144,19 +144,21 @@ def main():
                 "prism-bash.min.js",
             ]
         ), key
-        if n <= 48 or n in (59, 60):
+        if n <= 49 or n in (59, 60):
             assert "横向混合" not in text and "纵向混合" not in text, key
     for path in ROOT.glob("figures/*.svg"):
         ElementTree.parse(path)
     chain = (
         ["a-history.html", "b-intro.html"]
         + [f"ch{n}.html" for n in range(28, 49)]
-        + ["ch59.html", "ch60.html"]
+        + ["ch49.html", "ch59.html", "ch60.html"]
         + ["intro.html", "ch00.html"]
         + [f"ch{n:02}.html" for n in range(1, 10)]
         + [f"ch{n}.html" for n in range(10, 25)]
         + ["epilogue.html", "d-intro.html"]
-        + [f"ch{n}.html" for n in range(49, 59)]
+        + [f"ch{n}.html" for n in range(50, 56)]
+        + ["ch61.html", "ch62.html", "ch63.html"]
+        + ["ch56.html", "ch57.html", "ch58.html"]
         + [
             "learning-feedback.html",
             "ch25.html",

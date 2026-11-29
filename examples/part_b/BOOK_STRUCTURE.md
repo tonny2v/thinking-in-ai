@@ -1,9 +1,9 @@
 # 五篇结构与阅读路径
 
 - **Part A：人工智能的演进与科普**。目前为六节历史导读，围绕问题、方法与条件变化，不按型号堆清单。
-- **Part B：从直觉、图解和数学到代码**。前八部分分别有 2–3 章，另有生成基础和高效序列专题；不用“横向/纵向混合”作为先修术语。
+- **Part B：从直觉、图解和数学到代码**。前八部分分别有 2–3 章，另有生成/循环计算和高效序列专题；不用“横向/纵向混合”作为先修术语。
 - **Part C：统一分析框架**。保留引言、线代预备章、C1–C24 与结语，按六部分组织；原学习三章迁入 E。
-- **Part D：现代模型架构分析**。循环深度、领域演进对照，以及 Llama、Qwen、RankMixer 的逐模块分析。U-Net、Diffusion、Flow Matching、Diffusion Transformer（DiT）、SSM/Mamba 与 Linear Attention 的基础推导放在 B，现代系统使用这些部件时在 D 回指。
+- **Part D：领域模型的演进**。沿表格、时序、视觉、语言、推荐、多模态、AI4S 与具身机器人串讲，再以 Llama、Qwen、RankMixer 深入分析。U-Net、Diffusion、Flow Matching、Diffusion Transformer（DiT）、Loop Transformer、SSM/Mamba 与 Linear Attention 的基础推导放在 B，现代系统使用这些部件时在 D 回指。
 
 - **Part E：学习与改进机制**。E1 反馈与更新，E2 梯度，E3 知识，E4 奖励，E5 自动研究，E6 反思演化，E7 嵌套优化，E8 反馈检验。梯度、奖励与外层搜索允许嵌套，不作为互斥类别。
 

@@ -1,0 +1,97 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 D9 章　具身智能：从控制到动作生成与 VLA · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part D　领域模型的演进</p><h1>第 D9 章　具身智能：从控制到动作生成与 VLA</h1><p class="lead">行动模型输出会改变下一次观察，因此不能只评估某个动作像不像数据。控制器、模仿学习、动作生成和视觉语言动作模型，分别在历史、目标和反馈上作出不同选择。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch63.svg" alt="第 D9 章　具身智能：从控制到动作生成与 VLA的计算示意"><figcaption>状态 + 目标 → 动作块 a1…aH；只执行前 K 步，环境产生新观察；新观察 / 新目标 → 重新规划；监督误差、闭环成功与控制成本分别验证</figcaption></figure><!-- lesson-generated:end --><h2>D9.1　预测与闭环控制不是同一个问题</h2><p>控制器根据当前状态与目标选择动作，环境更新后再观测。经典控制与规划显式利用动力学、误差和约束；监督行为克隆从演示拟合状态到动作，部署时却会进入自己造成的新状态。训练数据与实际访问分布的差异，是行动领域的核心问题之一。</p><p>模型动作可能是关节量、末端位姿、速度或其他控制接口。坐标系、单位、频率和执行延迟必须一致，不能只比较输出向量维数。</p><h2>D9.2　动作块：从逐步预测到滚动执行</h2><p>ACT 等路线把未来一段动作作为输出，以组织时间一致性并分摊推断成本。一次预测 H 步，不代表要盲目执行 H 步。常见做法只执行前 K 步，再读新观察重规划；H、K 和反馈频率共同决定响应性与成本。</p><p>本章用二维积分系统把位移均分为四步，训练一个小网络拟合动作块。另一段解析规划器演示目标改变后重新规划；代码没有把神经网络误差转换成真实闭环成功率，也没有操作硬件或运行真实机器人仿真。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/embodied.py" data-snippet="1"><figcaption>片段 1 · 可手算的动作块</figcaption><p>目标和状态都是二维；解析规则只用于教学。</p><pre><code class="language-python">def teacher_chunk(state, goal, horizon=4):
+    # 简单积分动力学下，均分位移得到一段动作；只作可核对的教学目标。
+    return ((goal - state) / horizon)[:, None].expand(-1, horizon, -1)
+</code></pre><p class="snippet-source">摘自 domains/embodied.py · teacher_chunk；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/embodied.py" data-snippet="2"><figcaption>片段 2 · 构造监督动作块与保留集</figcaption><p>状态、目标和标签共用明确的二维积分协议。</p><pre><code class="language-python">state, goal = torch.randn(320, 2), torch.randn(320, 2)
+target = teacher_chunk(state, goal)
+policy = nn.Sequential(nn.Linear(4, 32), nn.Tanh(), nn.Linear(32, 8))
+optimizer = torch.optim.Adam(policy.parameters(), lr=0.02)
+
+def prediction(s, g):
+    return policy(torch.cat([s, g], -1)).reshape(-1, 4, 2)
+
+policy.eval()
+with torch.no_grad():
+    before = (
+        (prediction(state[256:], goal[256:]) - target[256:])
+        .square()
+        .mean()
+        .item()
+    )
+policy.train()
+</code></pre><p class="snippet-source">摘自 domains/embodied.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/embodied.py" data-snippet="3"><figcaption>片段 3 · 只用训练部分拟合动作头</figcaption><p>训练降低的是合成动作误差，不是真实机器人任务指标。</p><pre><code class="language-python">for _ in range(100):
+    loss = (
+        (prediction(state[:256], goal[:256]) - target[:256]).square().mean()
+    )
+    optimizer.zero_grad(set_to_none=True)
+    loss.backward()
+    optimizer.step()
+</code></pre><p class="snippet-source">摘自 domains/embodied.py · main.loop；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>D9.3　Diffusion Policy：学习条件动作分布</h2><p>同一状态可能有多条合理轨迹，平均回归可能生成谁都不像的动作。扩散策略在观察条件下建模动作序列分布，通过多步去噪采样；流匹配策略可以学习相应连续路径的速度。它们复用 Part B 的生成原理，但输出语义、执行约束和闭环时序不同于图像。</p><p>条件数据、采样步数和控制频率共同决定是否能及时行动。更多推理步骤可能改善某些输出，却错过控制时限；不能只报离线重建损失。</p><h2>D9.4　VLA：把语言与视觉接到动作接口</h2><p>视觉语言动作模型将图像、语言任务说明、状态与动作连接起来。openpi 中 π0 使用流式动作生成路线，π0-FAST 使用动作 token 的自回归接口，π0.5 则扩展其使用范围。它们说明共享语义表示与动作读出可以采用不同生成方式，不应仅按参数规模排序。</p><p>文本预训练可能帮助理解任务，却不能自动解决物体接触、动力学或执行误差。动作编码、时间尺度、机器人本体差异与训练演示覆盖需要单独分析。</p><h2>D9.5　数据切分与闭环评价</h2><p>按轨迹而不是相邻帧随机拆分，再考虑新物体、新任务、新环境和新本体。离线动作 MSE 与任务成功、恢复能力、时延和动作约束分别报告。奖励学习需要明确环境与反馈，见 Part E；不要把所有动作训练都叫强化学习。</p><p>本章保留二维 toy 的保留集 MSE 与重规划检查，只验证接口和数据流程。真实行动能力需要匹配任务的闭环实验，不能由一条合成动作序列证明。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/embodied.py" data-snippet="4"><figcaption>片段 4 · 只执行一步，再按新目标重规划</figcaption><p>此处闭环逻辑使用解析规划器，与前面的学习误差分开验证。</p><pre><code class="language-python">observed = start + old_plan[:, 0]
+new_goal = -torch.ones(1, 2)
+new_plan = teacher_chunk(observed, new_goal)
+assert not torch.equal(new_plan, old_plan)
+torch.testing.assert_close(observed + new_plan.sum(1), new_goal)
+</code></pre><p class="snippet-source">摘自 domains/embodied.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>D9.6　从领域演进回到结构选择</h2><p>控制、规划、模仿、生成和 VLA 可以组合，不是必须逐代淘汰。比较模型时，先问它得到了什么观察、输出什么动作、何时再次观测，再讨论骨干、生成器和参数。接下来的 Llama、Qwen 与 RankMixer 案例继续解剖具体模块，但每种模块仍需放回这样的领域协议。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/domains/embodied.py">下载 domains/embodied.py</a></p><pre><code class="language-bash">python examples/part_b/domains/embodied.py</code></pre><details class="code-example" open><summary>domains/embodied.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;二维积分系统的动作块学习与滚动重规划；无机械臂或真实仿真。&quot;&quot;&quot;
+
+import torch
+from torch import nn
+
+
+def teacher_chunk(state, goal, horizon=4):
+    # 简单积分动力学下，均分位移得到一段动作；只作可核对的教学目标。
+    return ((goal - state) / horizon)[:, None].expand(-1, horizon, -1)
+
+
+def main():
+    torch.manual_seed(7)
+    state, goal = torch.randn(320, 2), torch.randn(320, 2)
+    target = teacher_chunk(state, goal)
+    policy = nn.Sequential(nn.Linear(4, 32), nn.Tanh(), nn.Linear(32, 8))
+    optimizer = torch.optim.Adam(policy.parameters(), lr=0.02)
+
+    def prediction(s, g):
+        return policy(torch.cat([s, g], -1)).reshape(-1, 4, 2)
+
+    policy.eval()
+    with torch.no_grad():
+        before = (
+            (prediction(state[256:], goal[256:]) - target[256:])
+            .square()
+            .mean()
+            .item()
+        )
+    policy.train()
+    for _ in range(100):
+        loss = (
+            (prediction(state[:256], goal[:256]) - target[:256]).square().mean()
+        )
+        optimizer.zero_grad(set_to_none=True)
+        loss.backward()
+        optimizer.step()
+    policy.eval()
+    with torch.no_grad():
+        after = (
+            (prediction(state[256:], goal[256:]) - target[256:])
+            .square()
+            .mean()
+            .item()
+        )
+    assert after &lt; before
+    # 只执行第一步，再读取改变后的目标重规划；不是盲目执行整段旧计划。
+    start, original_goal = torch.zeros(1, 2), torch.ones(1, 2)
+    old_plan = teacher_chunk(start, original_goal)
+    observed = start + old_plan[:, 0]
+    new_goal = -torch.ones(1, 2)
+    new_plan = teacher_chunk(observed, new_goal)
+    assert not torch.equal(new_plan, old_plan)
+    torch.testing.assert_close(observed + new_plan.sum(1), new_goal)
+    print(
+        f&quot;embodied PASS: held-out toy action-chunk MSE {before:.4f}-&gt;{after:.4f}; execute-first/replan (not robot success rate)&quot;
+    )
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references"><h2>一手资料与验证范围</h2><p>资料核对日期：2026-11-29。代码是小型教学机制实验，未运行真实科学基础模型、天气系统或机器人硬件。</p><ol><li><a href="https://github.com/tonyzhaozh/act">ACT 官方实现</a></li><li><a href="https://diffusion-policy.cs.columbia.edu/">Diffusion Policy</a></li><li><a href="https://github.com/Physical-Intelligence/openpi">openpi：π0、FAST、π0.5</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch62.html">上一章：第 D8 章　AI4S：从数值求解到神经算子与天气模型</a><a class="nav-toc" href="../index.html#part-d">Part D 目录</a><a class="nav-next" href="ch56.html">下一章：第 D10 章　Llama 架构解剖：从配置到计算路径</a></nav></main></body></html>

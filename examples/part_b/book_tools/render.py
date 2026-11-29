@@ -217,6 +217,62 @@ def diagram(n, title, flow):
         text(
             380, 375, "门控 / Delta 是其他写入规则，不能无条件沿用同一公式", 16
         )
+    elif n == 61:
+        points = [(100, 110), (205, 110), (165, 205), (90, 210)]
+        rotated = [(570 - (y - 160), 160 + (x - 150)) for x, y in points]
+        colors = ["#0072B2", "#009E73", "#B37A00", "#8250df"]
+        for group in (points, rotated):
+            for a, b in [(0, 1), (1, 2), (2, 3), (3, 0), (0, 2)]:
+                svg.append(
+                    f'<path d="M{group[a][0]} {group[a][1]}L{group[b][0]} {group[b][1]}" stroke="#aaa"/>'
+                )
+            for i, (x, y) in enumerate(group):
+                svg.append(
+                    f'<circle cx="{x}" cy="{y}" r="13" fill="{colors[i]}"/>'
+                )
+        arrow(285, 165, 440, 165)
+        text(365, 135, "整体旋转 / 平移", 16)
+        text(150, 275, "原子及距离图", 18)
+        text(570, 275, "距离保持，能量保持", 18)
+        text(380, 350, "力是向量：随坐标一起旋转；不代表随机模型物理准确", 16)
+    elif n == 62:
+        import math
+
+        svg.append(
+            '<path d="M65 230H710M65 80V310" stroke="#888" fill="none"/>'
+        )
+        for amplitude, color in [
+            (70, "#0072B2"),
+            (70 * math.exp(-0.2 * 9 * 0.4), "#B37A00"),
+        ]:
+            pts = " ".join(
+                f"{70+630*i/128:.2f},{195-amplitude*math.sin(6*math.pi*i/128):.2f}"
+                for i in range(129)
+            )
+            svg.append(
+                f'<polyline points="{pts}" fill="none" stroke="{color}" stroke-width="3"/>'
+            )
+        text(380, 335, "单一频率示意：热方程使幅值按 exp(−κk²t) 衰减", 17)
+        text(380, 375, "网格可以改变；物理区间、单位与频率解释必须一致", 17)
+    elif n == 63:
+        box(40, 75, 220, 60, "观察状态与目标")
+        box(490, 75, 220, 60, "产生未来动作块", "#B37A00")
+        arrow(265, 105, 485, 105)
+        for i in range(4):
+            box(
+                215 + i * 100,
+                200,
+                85,
+                55,
+                f"a{i+1}",
+                "#009E73" if i == 0 else "#aaa",
+            )
+        arrow(600, 140, 600, 195)
+        svg.append(
+            '<path d="M250 260V335H150V140" fill="none" stroke="#777" stroke-width="2" marker-end="url(#a)"/>'
+        )
+        text(465, 315, "只执行前 K 步，再观测与重规划", 17)
+        text(400, 385, "动作预测误差与闭环任务成功，分别检验", 18)
     else:
         for i, label in enumerate(flow[:4]):
             box(

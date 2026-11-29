@@ -1318,5 +1318,138 @@
         "stop": "print("
       }
     ]
+  },
+  "61": {
+    "sources": [
+      "domains/ai4s_molecules.py"
+    ],
+    "flow": [
+      "原子种类与坐标 → 距离图",
+      "邻域消息 → 原子状态 → 能量求和",
+      "F = −∇x E；变换坐标后核对力",
+      "对称性、标签精度与动力学分别验证"
+    ],
+    "snippets": [
+      {
+        "section": 2,
+        "source": "domains/ai4s_molecules.py",
+        "node": "DistanceEnergy.forward",
+        "caption": "把几何约束写入结构",
+        "explanation": "距离、共享消息和求和读出提供不变性；这不是物理精度。"
+      },
+      {
+        "section": 3,
+        "source": "domains/ai4s_molecules.py",
+        "node": "energy_and_force",
+        "caption": "能量导数提供力",
+        "explanation": "没有独立伪造一个与能量无关的力头。"
+      },
+      {
+        "section": 6,
+        "source": "domains/ai4s_molecules.py",
+        "node": "main",
+        "caption": "刚体变换的能量与力",
+        "explanation": "坐标旋转/平移后，能量相同，力按同一旋转变换。",
+        "start": "model =",
+        "stop": "order ="
+      },
+      {
+        "section": 6,
+        "source": "domains/ai4s_molecules.py",
+        "node": "main",
+        "start": "order =",
+        "stop": "print(",
+        "caption": "原子重排与总力",
+        "explanation": "同时重排坐标与种类，读出不变、力对应重排。"
+      }
+    ]
+  },
+  "62": {
+    "sources": [
+      "domains/scientific_fields.py"
+    ],
+    "flow": [
+      "初值函数与物理区间",
+      "rFFT → 按物理频率施加作用",
+      "irFFT → 不同网格上的场",
+      "解析解、滚动稳定与概率校准分开测"
+    ],
+    "snippets": [
+      {
+        "section": 3,
+        "source": "domains/scientific_fields.py",
+        "node": "heat_operator",
+        "caption": "同一物理频率对应不同网格",
+        "explanation": "使用一致 FFT 归一化，不能把数组索引当物理尺度。"
+      },
+      {
+        "section": 3,
+        "source": "domains/scientific_fields.py",
+        "node": "SpectralMultiplier.forward",
+        "caption": "可学习的频域乘子",
+        "explanation": "这只是神经算子相关部件，不是完整 FNO。"
+      },
+      {
+        "section": 5,
+        "source": "domains/scientific_fields.py",
+        "node": "main.loop",
+        "caption": "两个网格上的解析对照",
+        "explanation": "固定物理区间和频率，分别与热方程解析解比较。"
+      },
+      {
+        "section": 5,
+        "source": "domains/scientific_fields.py",
+        "node": "main",
+        "start": "parameter =",
+        "stop": "print(",
+        "caption": "物理参数与谱权重都可以求导",
+        "explanation": "梯度存在不等于已经完成神经算子训练。"
+      }
+    ]
+  },
+  "63": {
+    "sources": [
+      "domains/embodied.py"
+    ],
+    "flow": [
+      "状态 + 目标 → 动作块 a1…aH",
+      "只执行前 K 步，环境产生新观察",
+      "新观察 / 新目标 → 重新规划",
+      "监督误差、闭环成功与控制成本分别验证"
+    ],
+    "snippets": [
+      {
+        "section": 2,
+        "source": "domains/embodied.py",
+        "node": "teacher_chunk",
+        "caption": "可手算的动作块",
+        "explanation": "目标和状态都是二维；解析规则只用于教学。"
+      },
+      {
+        "section": 2,
+        "source": "domains/embodied.py",
+        "node": "main",
+        "caption": "构造监督动作块与保留集",
+        "explanation": "状态、目标和标签共用明确的二维积分协议。",
+        "start": "state, goal =",
+        "stop": "for _"
+      },
+      {
+        "section": 2,
+        "source": "domains/embodied.py",
+        "node": "main.loop",
+        "caption": "只用训练部分拟合动作头",
+        "explanation": "训练降低的是合成动作误差，不是真实机器人任务指标。"
+      },
+      {
+        "section": 5,
+        "source": "domains/embodied.py",
+        "node": "main",
+        "caption": "只执行一步，再按新目标重规划",
+        "explanation": "此处闭环逻辑使用解析规划器，与前面的学习误差分开验证。",
+        "start": "observed =",
+        "stop": "print("
+      }
+    ]
   }
 }

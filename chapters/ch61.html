@@ -1,0 +1,107 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 D7 章　AI4S：从分子图到结构与材料模型 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part D　领域模型的演进</p><h1>第 D7 章　AI4S：从分子图到结构与材料模型</h1><p class="lead">科学任务的输入不总是词或像素，输出也不总是一个类别。分子、蛋白质与材料要求模型尊重几何、物种、相互作用和评价协议。本章沿特征回归、图网络、几何模型到结构生成的发展，比较每次替换解决了什么。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch61.svg" alt="第 D7 章　AI4S：从分子图到结构与材料模型的计算示意"><figcaption>原子种类与坐标 → 距离图；邻域消息 → 原子状态 → 能量求和；F = −∇x E；变换坐标后核对力；对称性、标签精度与动力学分别验证</figcaption></figure><!-- lesson-generated:end --><h2>D7.1　先区分要预测的是性质、能量还是结构</h2><p>给一组原子预测一个性质、给坐标预测能量与力、给蛋白序列预测结构、给目标条件生成分子，是不同任务。它们共享某些表示，却不共享全部输出含义和评测。把“分子基础模型”列成一个名字，无法说明它会做哪一种。</p><p>传统路线常从人工描述符、物理计算或经验势函数出发，再用统计回归拟合性质。图网络让原子、键和邻域共同决定表示；三维模型进一步利用距离、角度和旋转结构。物理计算既可能是基线，也可能提供昂贵的训练标签，并未因神经网络出现而消失。</p><h2>D7.2　从图消息传递到几何与等变模型</h2><p>只按原子编号输入 MLP，会把任意排列当成有意义变化；距离图让同一种规则作用于邻域，求和读出消除原子顺序。三维旋转下，标量能量应保持不变，向量力应相应旋转。可写为 E(Rx+t)=E(x)，F(Rx+t)=RF(x)，具体乘法方向由行/列向量约定决定。</p><p>本章代码仅用种类嵌入和距离做完整图消息，再求和输出能量。对坐标求负梯度得到力，检查刚体变换、原子重排及总力。随机权重也能满足这些对称性，因此“对称性正确”与“物理预测准确”必须分开。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/ai4s_molecules.py" data-snippet="1"><figcaption>片段 1 · 把几何约束写入结构</figcaption><p>距离、共享消息和求和读出提供不变性；这不是物理精度。</p><pre><code class="language-python">def forward(self, positions, species):
+    # 距离不随整体平移/旋转变化；相同规则用于每个原子。
+    h = self.atom(species)
+    difference = positions[:, :, None] - positions[:, None, :]
+    distance = (difference.square().sum(-1, keepdim=True) + 1e-12).sqrt()
+    count = positions.size(1)
+    left = h[:, :, None].expand(-1, -1, count, -1)
+    right = h[:, None, :].expand(-1, count, -1, -1)
+    message = self.message(torch.cat([left, right, distance], -1))
+    neighbors = ~torch.eye(count, dtype=torch.bool, device=positions.device)
+    state = h + (message * neighbors[None, :, :, None]).sum(2)
+    return self.readout(state).sum(1).squeeze(-1)
+</code></pre><p class="snippet-source">摘自 domains/ai4s_molecules.py · DistanceEnergy.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>D7.3　机器学习势：能量与导数共同约束</h2><p>等变消息传递与 MACE 等模型为原子相互作用组织更多几何结构；训练目标可能同时包含能量、力和应力。能量误差小不保证导数误差小，静态误差低也不保证长时间动力学稳定。周期材料还需处理边界、晶胞与邻域，不能直接使用本章的非周期欧氏距离图。</p><p>距离标量模型也不是完整的几何网络。方向信息、角相关、多体项、局部截断和物种覆盖会改变表达。本例不包含这些工程，不执行分子动力学，也不声称得到真实势能面。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/ai4s_molecules.py" data-snippet="2"><figcaption>片段 2 · 能量导数提供力</figcaption><p>没有独立伪造一个与能量无关的力头。</p><pre><code class="language-python">def energy_and_force(model, x, species):
+    # 不原地改变调用者的坐标；力是能量对坐标的负梯度。
+    positions = x.detach().clone().requires_grad_(True)
+    energy = model(positions, species)
+    force = -torch.autograd.grad(energy.sum(), positions)[0]
+    return energy.detach(), force
+</code></pre><p class="snippet-source">摘自 domains/ai4s_molecules.py · energy_and_force；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>D7.4　蛋白质路线：序列、关系与结构生成</h2><p>蛋白任务从序列统计、进化信息和接触预测，发展到 AlphaFold 2 的联合表示、关系更新与坐标推断。AlphaFold 3 进一步扩展生物分子相互作用建模，并使用扩散式结构生成。二者不能只按“都叫 AlphaFold”忽略对象、目标与结构变化。</p><p>另一条路线在大规模序列上预训练表示，再用于下游功能、结构或设计。序列似然、几何准确与实验有效性是不同证据。与 <a href="ch19.html">Part C 的蛋白结构设计例子</a>对照，可以看到领域约束怎样决定单元、关系和读出，而不是把通用语言模型直接改个输入名字。</p><h2>D7.5　AI4S 的测试切分决定结论大小</h2><p>随机拆分可能让相近分子骨架、同源序列或相近构象跨越训练与测试。应按任务考虑 scaffold、时间、同源簇、化学空间或结构分布外切分。检查标签计算方法、实验噪声与重复数据；相同指标若来自不同标签协议也不可直接比较。</p><p>评估要覆盖误差、置信度、几何合法性、稳定性以及必要的实验验证。生成分子可合成、蛋白有功能、材料满足约束，不能仅由生成模型分数证明。领域模型的演进改变了可表达结构，并不取消独立科学检验。</p><h2>D7.6　用机制实验建立最低限度的可信度</h2><p>运行本章源码，先核对能量不变性与力等变性，再讨论监督拟合和真实科学性能。它没有外部科学数据和预训练权重。下一章换到连续场，模型学习的对象将从原子集合变成函数或网格上的状态。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/ai4s_molecules.py" data-snippet="3"><figcaption>片段 3 · 刚体变换的能量与力</figcaption><p>坐标旋转/平移后，能量相同，力按同一旋转变换。</p><pre><code class="language-python">model = DistanceEnergy().double().eval()
+x = torch.randn(2, 4, 3, dtype=torch.float64)
+species = torch.tensor([[0, 1, 2, 1], [2, 0, 1, 3]])
+energy, force = energy_and_force(model, x, species)
+rotation = torch.tensor(
+    [[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]], dtype=x.dtype
+)
+moved = x @ rotation.T + torch.tensor([2.0, -3.0, 1.0], dtype=x.dtype)
+new_energy, new_force = energy_and_force(model, moved, species)
+torch.testing.assert_close(energy, new_energy)
+torch.testing.assert_close(new_force, force @ rotation.T)
+</code></pre><p class="snippet-source">摘自 domains/ai4s_molecules.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/ai4s_molecules.py" data-snippet="4"><figcaption>片段 4 · 原子重排与总力</figcaption><p>同时重排坐标与种类，读出不变、力对应重排。</p><pre><code class="language-python">order = torch.tensor([2, 0, 3, 1])
+permuted_energy, permuted_force = energy_and_force(
+    model, x[:, order], species[:, order]
+)
+torch.testing.assert_close(energy, permuted_energy)
+torch.testing.assert_close(permuted_force, force[:, order])
+torch.testing.assert_close(
+    force.sum(1), torch.zeros(2, 3, dtype=x.dtype), atol=1e-10, rtol=1e-8
+)
+</code></pre><p class="snippet-source">摘自 domains/ai4s_molecules.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/domains/ai4s_molecules.py">下载 domains/ai4s_molecules.py</a></p><pre><code class="language-bash">python examples/part_b/domains/ai4s_molecules.py</code></pre><details class="code-example" open><summary>domains/ai4s_molecules.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;距离图的能量不变性与力等变性；不训练真实分子势。&quot;&quot;&quot;
+
+import torch
+from torch import nn
+
+
+class DistanceEnergy(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.atom = nn.Embedding(4, 8)
+        self.message = nn.Sequential(
+            nn.Linear(17, 16), nn.SiLU(), nn.Linear(16, 8)
+        )
+        self.readout = nn.Linear(8, 1)
+
+    def forward(self, positions, species):
+        # 距离不随整体平移/旋转变化；相同规则用于每个原子。
+        h = self.atom(species)
+        difference = positions[:, :, None] - positions[:, None, :]
+        distance = (difference.square().sum(-1, keepdim=True) + 1e-12).sqrt()
+        count = positions.size(1)
+        left = h[:, :, None].expand(-1, -1, count, -1)
+        right = h[:, None, :].expand(-1, count, -1, -1)
+        message = self.message(torch.cat([left, right, distance], -1))
+        neighbors = ~torch.eye(count, dtype=torch.bool, device=positions.device)
+        state = h + (message * neighbors[None, :, :, None]).sum(2)
+        return self.readout(state).sum(1).squeeze(-1)
+
+
+def energy_and_force(model, x, species):
+    # 不原地改变调用者的坐标；力是能量对坐标的负梯度。
+    positions = x.detach().clone().requires_grad_(True)
+    energy = model(positions, species)
+    force = -torch.autograd.grad(energy.sum(), positions)[0]
+    return energy.detach(), force
+
+
+def main():
+    torch.manual_seed(7)
+    model = DistanceEnergy().double().eval()
+    x = torch.randn(2, 4, 3, dtype=torch.float64)
+    species = torch.tensor([[0, 1, 2, 1], [2, 0, 1, 3]])
+    energy, force = energy_and_force(model, x, species)
+    rotation = torch.tensor(
+        [[0.0, -1.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]], dtype=x.dtype
+    )
+    moved = x @ rotation.T + torch.tensor([2.0, -3.0, 1.0], dtype=x.dtype)
+    new_energy, new_force = energy_and_force(model, moved, species)
+    torch.testing.assert_close(energy, new_energy)
+    torch.testing.assert_close(new_force, force @ rotation.T)
+    order = torch.tensor([2, 0, 3, 1])
+    permuted_energy, permuted_force = energy_and_force(
+        model, x[:, order], species[:, order]
+    )
+    torch.testing.assert_close(energy, permuted_energy)
+    torch.testing.assert_close(permuted_force, force[:, order])
+    torch.testing.assert_close(
+        force.sum(1), torch.zeros(2, 3, dtype=x.dtype), atol=1e-10, rtol=1e-8
+    )
+    print(
+        &quot;ai4s_molecules PASS: energy rigid-motion/permutation invariance; force equivariance; zero total force (not physical accuracy)&quot;
+    )
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references"><h2>一手资料与验证范围</h2><p>资料核对日期：2026-11-29。代码是小型教学机制实验，未运行真实科学基础模型、天气系统或机器人硬件。</p><ol><li><a href="https://github.com/google-deepmind/alphafold">AlphaFold 2 官方实现</a></li><li><a href="https://github.com/google-deepmind/alphafold3">AlphaFold 3 官方实现</a></li><li><a href="https://github.com/ACEsuit/mace">MACE：高阶等变消息传递与势模型</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch55.html">上一章：第 D6 章　多模态：从特征融合到对齐与统一生成</a><a class="nav-toc" href="../index.html#part-d">Part D 目录</a><a class="nav-next" href="ch62.html">下一章：第 D8 章　AI4S：从数值求解到神经算子与天气模型</a></nav></main></body></html>

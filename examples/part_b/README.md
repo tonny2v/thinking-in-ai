@@ -1,8 +1,8 @@
 # 配套代码：Part B 基础实现与 Part D 架构分析
 
-全书现在按五篇组织：A 历史与科普导读；B 从直觉、图解和数学到代码；C 统一结构分析；D 现代模型架构；E 学习与改进机制。B 不要求先掌握 C 的分析术语。
+全书现在按五篇组织：A 历史与科普导读；B 从直觉、图解和数学到代码；C 统一结构分析；D 领域模型的演进；E 学习与改进机制。B 不要求先掌握 C 的分析术语。
 
-页面使用各篇内的 B1–B23、C1–C24、D1–D10、E1–E8 编号；HTML 稳定文件路径保留原数字，文件名不等于显示章号。
+页面使用各篇内的 B1–B24、C1–C24、D1–D12、E1–E8 编号；HTML 稳定文件路径保留原数字，文件名不等于显示章号。
 
 ## 先装统一的 CPU 教学环境
 
@@ -26,9 +26,11 @@ python examples/part_b/foundations/run_all.py
 python examples/part_b/architectures/run_all.py
 # Part D 领域篇配套：6 个经典、6 个现代机制实验
 python examples/part_b/run_all.py
+# AI4S 与具身智能：3 个机制实验
+python examples/part_b/domains/run_all.py
 ```
 
-合计 40 个 CPU 实验，均已执行通过。训练和检查对象不同：不要把无梯度错误、loss 能下降、真值表拟合、保留集成绩和真实预训练能力混为一谈。结果与未执行项见 [VALIDATION.md](VALIDATION.md)。
+合计 43 个 CPU 实验，均已执行通过。训练和检查对象不同：不要把无梯度错误、loss 能下降、真值表拟合、保留集成绩和真实预训练能力混为一谈。结果与未执行项见 [VALIDATION.md](VALIDATION.md)。
 
 | 课程 | 内容 | 文件目录 |
 |---|---|---|
@@ -40,11 +42,12 @@ python examples/part_b/run_all.py
 | B12–B13 GAN | 交替更新、模式覆盖、梯度惩罚 | foundations/gan.py、gan_diagnostics.py |
 | B14–B15 Attention | 显式权重、多头、交叉注意力 | foundations/attention.py、multihead.py |
 | B16–B17 Transformer | decoder、MLM、条件生成 | foundations/transformer.py、transformer_tasks.py |
-| B18–B21 生成基础 | U-Net、DDPM、Flow Matching、Diffusion Transformer（DiT）及采样链 | architectures/unet.py、diffusion.py、flow_matching.py、dit.py、diffusion_transformer.py |
-| B22–B23 高效序列 | SSM/Mamba、核线性注意力、Delta 更新 | architectures/ssm.py、linear_attention.py |
-| D1 循环深度 | 共享参数、计算轮数、梯度汇集 | architectures/loop_transformer.py |
-| D2–D7 领域分析 | 表格、时序、视觉、语言、推荐、多模态 | classic_*.py 与同领域的非 classic 脚本 |
-| D8–D10 具体架构 | Llama、Qwen、RankMixer | architectures/llama.py、qwen.py、rankmixer.py |
+| B18–B22 生成与循环 | U-Net、DDPM、Flow Matching、Diffusion Transformer（DiT）及采样链、Loop Transformer | architectures/unet.py、diffusion.py、flow_matching.py、dit.py、diffusion_transformer.py、loop_transformer.py |
+| B23–B24 高效序列 | SSM/Mamba、核线性注意力、Delta 更新 | architectures/ssm.py、linear_attention.py |
+| D1–D6 领域演进 | 表格、时序、视觉、语言、推荐、多模态 | classic_*.py 与同领域的非 classic 脚本 |
+| D7–D8 AI4S | 分子/结构、连续场与天气 | domains/ai4s_molecules.py、scientific_fields.py |
+| D9 具身智能 | 监督动作块与滚动重规划 | domains/embodied.py |
+| D10–D12 深入案例 | Llama、Qwen、RankMixer | architectures/llama.py、qwen.py、rankmixer.py |
 
 ContextTable 不是 TabPFN；GatedHistory 不是完整 HSTU；简化提示头不是 SAM；TinyFlowTransformer 不是预训练 DiT；类型 FFN 不是完整 BAGEL。Llama/Qwen 调用真实库实现的小配置，但权重随机。RankMixer 是固定槽位机制示例，不复现工业 AUC。
 
@@ -52,7 +55,7 @@ GAN 的更新路径检查不保证训练分布收敛；VAE 部分检查重参数
 
 ## 正文短片段与章末完整代码
 
-正文 107 段 Python 片段均从真实源码按 AST 抽取，带中文注释和上下文说明；33 个代码章节各有机制图，章末提供 40 份完整程序及下载链接。短片段展示当前概念，不保证脱离完整程序初始化即可单独执行。
+正文 119 段 Python 片段均从真实源码按 AST 抽取，带中文注释和上下文说明；36 个代码章节各有机制图，章末提供 43 份完整程序及下载链接。短片段展示当前概念，不保证脱离完整程序初始化即可单独执行。
 
 ```bash
 # 修改源码后重新同步片段、完整程序与图示
@@ -149,3 +152,7 @@ Part E 将原 C25–C27 保留并迁为 E2–E4，新增反馈总览 E1、自动
 ## SSM / Linear Attention / Diffusion Transformer 的验证边界
 
 SSM 比较固定系数递推与卷积，并检查简化选择性状态，不是完整 Mamba。线性注意力比较正核矩阵与递推/分块状态，另验证 delta 校正；不声称等价于 softmax attention。Diffusion Transformer 训练 4 通道、8×8 的高斯合成 latent 噪声预测并运行完整反向链；不是图像生成质量评测。单独下载 diffusion_transformer.py 时需保留同目录 dit.py。
+
+## 新领域的验证范围
+
+Part D 已改为“领域模型的演进”。AI4S 分分子/结构与连续场/天气两章，另有具身机器人一章。三个程序只核对几何性质、可解析的频域算子及二维积分动作任务，没有运行 AlphaFold、MACE、GraphCast、FNO、VLA 预训练权重或真实硬件。资料与范围见 [domains/SOURCES.md](domains/SOURCES.md)。

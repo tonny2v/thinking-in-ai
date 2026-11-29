@@ -1,3 +1,22 @@
+# 领域演进与 Loop 位置更新（2026-11-29）
+
+- Loop Transformer 移入 Part B 第九部分，显示 B22；SSM/Linear Attention 顺延 B23/B24。原稳定 URL 保留。
+- Part D 改为“领域模型的演进”，D1–D6 为既有六领域；新增 D7 AI4S 分子/结构、D8 AI4S 连续场/天气、D9 具身机器人；深入案例为 D10–D12。
+- 新增三个 CPU 机制实验，实际执行通过；旧 40 个程序未修改，本次不重复训练。
+- 75 HTML pages; 2174 local links/anchors; 259 unique local resources; 119 source-derived snippets; 43 complete programs; five-part reading chain.
+- 215 highlighted blocks preserve source; 1340 formulas render.
+- 259 个页面引用资源返回非空本地 HTTP 200；SVG、生成幂等、Python 编译和 diff 检查通过。
+- 分子实验只验证对称性与导数关系；连续场只验证周期热方程及谱乘子；具身实验只有二维合成动作与解析重规划。没有真实科学精度、天气质量、机器人成功率或预训练模型声明。
+
+```text
+ai4s_molecules PASS: energy rigid-motion/permutation invariance; force equivariance; zero total force (not physical accuracy)
+scientific_fields PASS: spectral solution on two grids; physical-parameter and learned-multiplier gradients (not full neural-operator validation)
+embodied PASS: held-out toy action-chunk MSE 0.2725->0.0005; execute-first/replan (not robot success rate)
+All three AI4S/embodied mechanism experiments passed; no pretrained models or hardware actions.
+```
+
+---
+
 # SSM / Linear Attention / Diffusion Transformer 更新（2026-11-29）
 
 - 新增 B22 SSM/Mamba、B23 Linear Attention/Delta；Part B 第十部分单列序列计算方法，并讨论其与生成目标的组合。
