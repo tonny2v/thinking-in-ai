@@ -22,14 +22,17 @@ def user_differences(exposures):
     return [fmean(differences) for differences in by_user.values()]
 
 
-def paired_interval(differences, *, repeats=10000, seed=82):
-    """用用户级差值的有放回重采样构造百分位区间。"""
+def paired_interval(groups, *, repeats=10000, seed=82):
+    """每组内重抽整位用户，再按给定的人群权重合并。"""
     random = Random(seed)
     means = []
     for _ in range(repeats):
-        # 抽到某人两次，他的配对差在这次平均里就占两份。
-        sampled = random.choices(differences, k=len(differences))
-        means.append(fmean(sampled))
+        # 若两组权重是固定的，每轮保持权重，只让各组抽到的人变化。
+        combined = 0.0
+        for differences, weight in groups:
+            sampled = random.choices(differences, k=len(differences))
+            combined += weight * fmean(sampled)
+        means.append(combined)
     percentiles = quantiles(means, n=200, method="inclusive")
     return percentiles[4], percentiles[194]  # 第 2.5 和 97.5 百分位
 
@@ -38,10 +41,19 @@ def main():
     # 与前章复用相同的测试日期、预测函数和损失，方案固定后才读取标签。
     rows = [row for row in load_log() if row.day >= 5]
     differences = user_differences(rows)
-    lower, upper = paired_interval(differences)
+    lower, upper = paired_interval([(differences, 1.0)])
     print(f"测试用户 {len(differences)}，曝光 {len(rows)}")
     print(f"用户等权的平均差 A−B = {fmean(differences):+.5f}")
     print(f"用户配对 bootstrap 95% 百分位区间 = [{lower:+.5f}, {upper:+.5f}]")
+    # 与第 7.3 章的假设一致，所有人记录数相同，用户比例和曝光比例一一对应。
+    fixed_mix = [
+        (user_differences(row for row in rows if row.cohort == cohort), weight)
+        for cohort, weight in (("returning", 0.10), ("new", 0.90))
+    ]
+    target_difference = sum(weight * fmean(group) for group, weight in fixed_mix)
+    target_lower, target_upper = paired_interval(fixed_mix)
+    assert abs(target_difference - 0.0147578125) < 1e-12
+    print(f"固定九成新用户: A−B = {target_difference:+.5f}, 区间 [{target_lower:+.5f}, {target_upper:+.5f}]")
     # 消除十进制概率转换为浮点数带来的末位误差。
     signs = [round(d, 12) for d in differences]
     print("B 损失较低 / 相同 / 较高的用户数 =",

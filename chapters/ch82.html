@@ -26,14 +26,17 @@
 <p>桌上摆 16 张卡，每张卡写着一位用户的平均差 \(d_u\)。有放回地抽 16 张，可能抽到同一人两次，也可能漏掉某人。算这一摞卡的平均差，放回全部卡，再抽下一摞。重复多次得到的分布，描述的是观察到的用户组成发生波动时，这种平均差会怎样变化。这是 bootstrap 用经验分布近似重复抽样的思路 <a class="cite" href="#ref-1">[S7.4-1]</a>。</p>
 <p>为什么一张卡同时装着 A 和 B？假设两种方案给每个人的预测完全相同。按人配对时，所有卡片上的差值都为零，任何一次重抽也得零。若给 A、B 各抽一批用户，两边碰到的难题数量会偶然不同，完全相同的预测也能冒出一个差距。Koehn 在比较两个翻译系统时让两者共用每轮重抽的句子，保留的是同一种配对关系。本例把同一用户的整段记录作为抽样单位，以容纳一天和另一天之间的相关性 <a class="cite" href="#ref-2">[S7.4-2]</a>。</p>
 <p>实现先把每位用户的记录压成一个差值。这一步对用户等权的均值成立，每次抽到某人时，保留其完整记录再重算会得到同一个数。如果改报跨用户合并后的 AUC，就要带回被抽中的记录，按新样本重新计算 AUC。</p>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/paired.py" data-snippet="2"><figcaption>片段 2 · 整位用户一起重采样</figcaption><p>每轮有放回抽取与原样本相同人数，再计算平均差。</p><pre><code class="language-python">def paired_interval(differences, *, repeats=10000, seed=82):
-    &quot;&quot;&quot;用用户级差值的有放回重采样构造百分位区间。&quot;&quot;&quot;
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/paired.py" data-snippet="2"><figcaption>片段 2 · 整位用户一起重采样</figcaption><p>每轮在各组内重抽整位用户，再按事先约定的人群占比合并。</p><pre><code class="language-python">def paired_interval(groups, *, repeats=10000, seed=82):
+    &quot;&quot;&quot;每组内重抽整位用户，再按给定的人群权重合并。&quot;&quot;&quot;
     random = Random(seed)
     means = []
     for _ in range(repeats):
-        # 抽到某人两次，他的配对差在这次平均里就占两份。
-        sampled = random.choices(differences, k=len(differences))
-        means.append(fmean(sampled))
+        # 若两组权重是固定的，每轮保持权重，只让各组抽到的人变化。
+        combined = 0.0
+        for differences, weight in groups:
+            sampled = random.choices(differences, k=len(differences))
+            combined += weight * fmean(sampled)
+        means.append(combined)
     percentiles = quantiles(means, n=200, method=&quot;inclusive&quot;)
     return percentiles[4], percentiles[194]  # 第 2.5 和 97.5 百分位
 </code></pre><p class="snippet-source">摘自 examples/part_g/paired.py · paired_interval；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>7.4.4　把区间读回日志</h2>
@@ -45,9 +48,27 @@
 <tr><td>按人比较平均损失</td><td>A 较低 12 人，B 较低 4 人，持平 0 人</td></tr>
 </tbody></table>
 <p>本例每人恰有四条记录，因此按记录平均与按用户平均的点估计相同。12 人倾向 A，另外 4 人的差值仍会按实际大小拉动总均值。区间同时容纳 A 较好和 B 较好的方向，靠这批用户还难判断哪个方案在目标人群中平均占优。要声称“两者差得足够小”，还需先确定业务上可忽略的差值范围，再看整个区间是否落在其中。</p>
-<p>这个区间把各用户视作可以独立重抽的单位，允许同一人多次记录相关。每一轮对所有活跃用户等概率抽样，所以新老用户比例也可能改变。若部署人群已经规定了新老用户的占比，可在两组内各自抽用户，再用预定占比合并结果。只有 16 人时，百分位区间本身也较粗。增加重抽轮数能稳定数值，却无法补足真实用户或未来日期。所有人同时遇到的节假日冲击、重新训练模型时的随机性，都需要相应的日期或训练重复来衡量。</p>
+<p>这个区间把各用户视作可以独立重抽的单位，允许同一人多次记录相关。每一轮对所有活跃用户等概率抽样，所以新老用户比例也可能改变。下一节会把部署人群的比例固定下来，再看这个区间怎样变化。只有 16 人时，百分位区间本身也较粗。增加重抽轮数能稳定数值，却无法补足真实用户或未来日期。所有人同时遇到的节假日冲击、重新训练模型时的随机性，都需要相应的日期或训练重复来衡量。</p>
 <p>本例沿用预先固定的规则。若先看上一章的分组结果，再据此调整 A，测试用户已经参与了模型选择。在同一批人上重抽，只能量出这些数据上差值的波动。要评价改动后的方案，需将其冻结，再读取一批未参与修改的用户或新的预留窗口。</p>
-<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p>单独下载本章程序时，请把 <a href="../examples/part_g/exposure_log.py">exposure_log.py</a> 和 <a href="../examples/part_g/subgroups.py">subgroups.py</a> 放在程序所在目录。</p><p><a href="../examples/part_g/paired.py">下载 examples/part_g/paired.py</a></p><pre><code class="language-bash">python examples/part_g/paired.py</code></pre><details class="code-example" open><summary>examples/part_g/paired.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;在同一批曝光上配对比较两个点击预测方案，以用户为重采样单位。&quot;&quot;&quot;
+<h2>7.4.5　人群比例已经定好，怎么重抽</h2>
+<p>接回上一章提出的场景，未来窗口规定新用户占九成。手上仍只有新老各 8 位用户。如果每轮把 16 人混起来抽，再平分给所有抽到的人，估计的是一个用户占比也会变动的平均差。我们可以先在有历史的 8 人里抽 8 人，在无历史的 8 人里也抽 8 人。算出各组的平均差后，分别乘 0.10、0.90 再相加。两边每人都有四条曝光，因此本例的用户权重也代表曝光权重。换成长短不同的历史，要先选定按人还是按曝光计分，再按该口径重算。</p>
+<table><caption>同一组配对差，两个目标人群的估计</caption><thead><tr><th scope="col">比较口径</th><th scope="col">A−B</th><th scope="col">近似 95% 区间</th></tr></thead><tbody>
+<tr><td>沿用日志构成，混合抽用户</td><td>−0.03121</td><td>[−0.07176, +0.01547]</td></tr>
+<tr><td>固定新用户九成，组内抽用户</td><td>+0.01476</td><td>[−0.04149, +0.07262]</td></tr>
+</tbody></table>
+<p>点估计翻了方向，两个区间都跨过零。第二行以给定的 90% 和组内分布稳定为条件，只计算同类用户的抽样波动。若九成本身是另行估出来的，还要把它的不确定性带进去。Agarwal 等在强化学习基准上以每个任务内的多次独立运行为单位做分层重采样，再计算跨任务汇总。同样的原则是先找出能重抽的单位，再保留比较时约定的分层构成。在这里一项任务就对应一份共享日志，不能照搬他们的运行层级 <a class="cite" href="#ref-3">[S7.4-3]</a>。</p>
+<p>如果提交一个新方案之后才选择有利的比例，这行区间也不会自动校正选择偏差。应在看结果前确定主要人群与指标，把多种比例当作敏感性分析。如果团队每天根据同一块测试榜决定下一步，可以回到第 5 篇，把开发记录和最后一次独立验收拆开 <a href="learning-validation.html">5.8 反馈失效时</a>。</p>
+<p>还有一种波动在第 7.6 章才会出现。同样 16 个人来到线上试验，只改随机分到哪个策略，组间差也会随之改变。Brennan 等把“抽到哪些用户”的抽样不确定性与“同一批用户怎样分配”的设计不确定性区别开，针对后一类研究因果 bootstrap。这里每位用户都有两套预测分数，可以形成配对差。线上试验每人只观测一个分配结果，不能照搬这张配对差表 <a class="cite" href="#ref-4">[S7.4-4]</a>。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/paired.py" data-snippet="3"><figcaption>片段 3 · 保留九成新用户的目标占比</figcaption><p>重抽改变每一组里抽到的人。两组在最终差值里的权重固定。</p><pre><code class="language-python"># 与第 7.3 章的假设一致，所有人记录数相同，用户比例和曝光比例一一对应。
+fixed_mix = [
+    (user_differences(row for row in rows if row.cohort == cohort), weight)
+    for cohort, weight in ((&quot;returning&quot;, 0.10), (&quot;new&quot;, 0.90))
+]
+target_difference = sum(weight * fmean(group) for group, weight in fixed_mix)
+target_lower, target_upper = paired_interval(fixed_mix)
+assert abs(target_difference - 0.0147578125) &lt; 1e-12
+print(f&quot;固定九成新用户: A−B = {target_difference:+.5f}, 区间 [{target_lower:+.5f}, {target_upper:+.5f}]&quot;)
+</code></pre><p class="snippet-source">摘自 examples/part_g/paired.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p>单独下载本章程序时，请把 <a href="../examples/part_g/exposure_log.py">exposure_log.py</a> 和 <a href="../examples/part_g/subgroups.py">subgroups.py</a> 放在程序所在目录。</p><p><a href="../examples/part_g/paired.py">下载 examples/part_g/paired.py</a></p><pre><code class="language-bash">python examples/part_g/paired.py</code></pre><details class="code-example" open><summary>examples/part_g/paired.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;在同一批曝光上配对比较两个点击预测方案，以用户为重采样单位。&quot;&quot;&quot;
 
 from collections import defaultdict
 from random import Random
@@ -71,14 +92,17 @@ def user_differences(exposures):
     return [fmean(differences) for differences in by_user.values()]
 
 
-def paired_interval(differences, *, repeats=10000, seed=82):
-    &quot;&quot;&quot;用用户级差值的有放回重采样构造百分位区间。&quot;&quot;&quot;
+def paired_interval(groups, *, repeats=10000, seed=82):
+    &quot;&quot;&quot;每组内重抽整位用户，再按给定的人群权重合并。&quot;&quot;&quot;
     random = Random(seed)
     means = []
     for _ in range(repeats):
-        # 抽到某人两次，他的配对差在这次平均里就占两份。
-        sampled = random.choices(differences, k=len(differences))
-        means.append(fmean(sampled))
+        # 若两组权重是固定的，每轮保持权重，只让各组抽到的人变化。
+        combined = 0.0
+        for differences, weight in groups:
+            sampled = random.choices(differences, k=len(differences))
+            combined += weight * fmean(sampled)
+        means.append(combined)
     percentiles = quantiles(means, n=200, method=&quot;inclusive&quot;)
     return percentiles[4], percentiles[194]  # 第 2.5 和 97.5 百分位
 
@@ -87,10 +111,19 @@ def main():
     # 与前章复用相同的测试日期、预测函数和损失，方案固定后才读取标签。
     rows = [row for row in load_log() if row.day &gt;= 5]
     differences = user_differences(rows)
-    lower, upper = paired_interval(differences)
+    lower, upper = paired_interval([(differences, 1.0)])
     print(f&quot;测试用户 {len(differences)}，曝光 {len(rows)}&quot;)
     print(f&quot;用户等权的平均差 A−B = {fmean(differences):+.5f}&quot;)
     print(f&quot;用户配对 bootstrap 95% 百分位区间 = [{lower:+.5f}, {upper:+.5f}]&quot;)
+    # 与第 7.3 章的假设一致，所有人记录数相同，用户比例和曝光比例一一对应。
+    fixed_mix = [
+        (user_differences(row for row in rows if row.cohort == cohort), weight)
+        for cohort, weight in ((&quot;returning&quot;, 0.10), (&quot;new&quot;, 0.90))
+    ]
+    target_difference = sum(weight * fmean(group) for group, weight in fixed_mix)
+    target_lower, target_upper = paired_interval(fixed_mix)
+    assert abs(target_difference - 0.0147578125) &lt; 1e-12
+    print(f&quot;固定九成新用户: A−B = {target_difference:+.5f}, 区间 [{target_lower:+.5f}, {target_upper:+.5f}]&quot;)
     # 消除十进制概率转换为浮点数带来的末位误差。
     signs = [round(d, 12) for d in differences]
     print(&quot;B 损失较低 / 相同 / 较高的用户数 =&quot;,
@@ -106,6 +139,8 @@ if __name__ == &quot;__main__&quot;:
 <ol>
   <li id="ref-1"><span class="ref-year">1979</span> Bradley Efron. <cite>Bootstrap Methods: Another Look at the Jackknife</cite>. The Annals of Statistics, 7(1), 1–26. <a href="https://doi.org/10.1214/aos/1176344552">原文</a>. <span class="ref-ids">S7.4-1</span></li>
   <li id="ref-2"><span class="ref-year">2004</span> Philipp Koehn. <cite>Statistical Significance Tests for Machine Translation Evaluation</cite>. EMNLP 2004, 388–395. <a href="https://aclanthology.org/W04-3250/">ACL Anthology</a>. <span class="ref-ids">S7.4-2</span></li>
+  <li id="ref-3"><span class="ref-year">2021</span> Rishabh Agarwal, Max Schwarzer, Pablo Samuel Castro, Aaron C. Courville, Marc G. Bellemare. <cite>Deep Reinforcement Learning at the Edge of the Statistical Precipice</cite>. NeurIPS 2021。<a href="https://arxiv.org/abs/2108.13264">原文</a>，<a href="https://github.com/google-research/rliable">作者重采样实现</a>。 <span class="ref-ids">S7.4-3</span></li>
+  <li id="ref-4"><span class="ref-year">2025</span> Jennifer Brennan, Sébastien Lahaie, Adel Javanmard, Nick Doudchenko, Jean Pouget-Abadie. <cite>Integer Programming for Generalized Causal Bootstrap Designs</cite>. ICML 2025，PMLR 267。<a href="https://proceedings.mlr.press/v267/brennan25a.html">原文</a>。 <span class="ref-ids">S7.4-4</span></li>
 </ol>
 </section>
 <nav class="chapter-nav"><a class="nav-prev" href="ch81.html">上一页：7.3 分组评测</a><a class="nav-toc" href="../index.html#part-g">第 7 篇目录</a><a class="nav-next" href="ch83.html">下一页：7.5 生成模型怎么评</a></nav>

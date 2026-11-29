@@ -2048,6 +2048,13 @@
         "caption": "用已知展示概率还原点击贡献",
         "explanation": "每次可观察的小众点击除以自己的曝光概率，最终除以全体请求数。",
         "source": "@/examples/part_g/exposure.py"
+      },
+      {
+        "section": 5,
+        "node": "always_niche_with_reward_model",
+        "caption": "对每次请求先预测，再用匹配曝光的残差修正",
+        "explanation": "残差按旧策略的展示概率加权。用同一批非零权重核对权重有效样本量。",
+        "source": "@/examples/part_g/exposure.py"
       }
     ],
     "flow": [
@@ -2152,7 +2159,16 @@
         "section": 3,
         "node": "paired_interval",
         "caption": "整位用户一起重采样",
-        "explanation": "每轮有放回抽取与原样本相同人数，再计算平均差。",
+        "explanation": "每轮在各组内重抽整位用户，再按事先约定的人群占比合并。",
+        "source": "@/examples/part_g/paired.py"
+      },
+      {
+        "section": 5,
+        "node": "main",
+        "start": "fixed_mix =",
+        "stop": "signs =",
+        "caption": "保留九成新用户的目标占比",
+        "explanation": "重抽改变每一组里抽到的人。两组在最终差值里的权重固定。",
         "source": "@/examples/part_g/paired.py"
       }
     ],

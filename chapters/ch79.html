@@ -39,7 +39,6 @@
 <p>再把旧策略的概率放回估计中。新策略每次选小众商品。一次原属有历史组的请求只有 \(0.50\) 的机会把小众点击留下来，观察到的小众点击在估计里记 \(1/0.50=2\) 次。在无历史组则记 \(1/0.25=4\) 次。展示了热门商品的行没有可用的小众反馈。不过分母仍是新策略将面对的 112 次请求，因此估计为 \((24\cdot2+3\cdot4)/112=60/112\approx53.6\%\)。这叫逆倾向加权。它等价于让每个实际被观察到的结果，按被观察的机会还原它在均值里的贡献。直接算出的 \(27/41\approx65.9\%\) 用的则是 41 次历史小众曝光作分母。前一节的分组估计用每一格实际展示数，现在这一步用已知的展示概率，两者在有限日志上可以不同 <a class="cite" href="#ref-1">[S7.1-1]</a>。</p>
 <p>这里估计的结果是展示后当次是否点击。即便两种商品都有覆盖，日志若只记当次点击，就没有留下换用新推荐策略后用户还会不会回来。这些问题需要相应的后续结果和观察设计。</p>
 <p>设旧策略把无历史组获小众商品的概率从 0.25 改成 0，新策略却想在这一组推小众商品。旧日志会永远缺一整格。在这份日志背后，可以存在两个同样符合观测的世界，一个世界的这群人见到小众商品大多会点，另一个世界大多不点。再多同样的日志也分不开这两个世界。Swaminathan 和 Joachims 解释了日志策略缺少支持时反事实学习为何会失效。若概率只是很小，偶然看到几次也会让结论对少数点击格外敏感 <a class="cite" href="#ref-1">[S7.1-1]</a>。</p>
-<p>运行章末代码可以重做分组分母和概率覆盖审计。接下来看同样的 112 行如何切成训练和测试。即使每一组都有机会出现两种商品，某条测试行仍可能借助了同一用户在未来才留下的结果。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/exposure.py" data-snippet="2"><figcaption>片段 2 · 检查新策略所需的展示机会</figcaption><p>每条请求都保留两个候选的策略概率，即使实际只展示其中一个。</p><pre><code class="language-python">def support_audit(rows: tuple[Exposure, ...]) -&gt; None:
     # p_niche 是展示前的策略概率。未被选中的另一个选项也有概率。
     for cohort in COHORTS:
@@ -63,7 +62,40 @@
         row.clicked / row.p_niche for row in rows if row.item == &quot;niche&quot;
     )
     return weighted_clicks / len(rows)
-</code></pre><p class="snippet-source">摘自 examples/part_g/exposure.py · always_niche_estimate；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p>单独下载本章程序时，请把 <a href="../examples/part_g/exposure_log.py">exposure_log.py</a> 放在程序所在目录。</p><p><a href="../examples/part_g/exposure.py">下载 examples/part_g/exposure.py</a></p><pre><code class="language-bash">python examples/part_g/exposure.py</code></pre><details class="code-example" open><summary>examples/part_g/exposure.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;从共享日志数展示、点击与旧策略的覆盖范围。&quot;&quot;&quot;
+</code></pre><p class="snippet-source">摘自 examples/part_g/exposure.py · always_niche_estimate；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>7.1.5　先预测一次，再用日志纠正</h2>
+<p>回到第 1 天用户 1。她看到了热门商品，点了。假设新策略总选小众商品，而我们在评测前已写好一张概率表，估计有历史组看小众商品时的点击率为 0.70，无历史组为 0.30。这条记录虽然没有观测到小众商品的反馈，仍可提供 0.70 的基线预测。只有当日志真的展示了小众商品，才能看预报偏高还是偏低。这时用同一个展示概率给误差加权。例如，某条有历史组的小众曝光得到一次点击，预报少算了 \(1-0.70=0.30\)，旧策略只在一半请求里展示小众商品，这次残差的贡献就是 \(0.30/0.50=0.60\)。</p>
+<p>设 \(a_i\) 是旧策略实际展示的商品，\(e_i\) 是这次请求下展示小众商品的概率，\(m_i\) 是新策略所选小众商品的预报点击率。对全部请求取平均的量是</p>
+\[
+\widehat V=\frac{1}{N}\sum_{i=1}^N\left[m_i+\frac{\mathbf 1\{a_i=\text{小众}\}}{e_i}(y_i-m_i)\right].
+\]
+<p>这叫双重稳健估计。旧策略在给定请求信息后随机展示，且有正概率覆盖目标动作时，如果 \(e_i\) 正确，残差项在期望中补足预测误差。若奖励模型给出了正确的条件均值，使用正的倾向估计时，已匹配样本的残差条件均值为零。推导把奖励预测和权重视为给定量。实践中宜用独立数据或交叉拟合产生留出预测，并检查低覆盖区域。缺少覆盖时，预测模型仍能给数，那个数依赖外推 <a class="cite" href="#ref-3">[S7.1-3]</a>。</p>
+<table><caption>同一份 112 条日志，估计一律展示小众商品时的即时点击率</caption><thead><tr><th scope="col">计算方式</th><th scope="col">结果</th><th scope="col">用了什么</th></tr></thead><tbody>
+<tr><td>只用预测</td><td>52.86%</td><td>\((64×0.70+48×0.30)/112\)</td></tr>
+<tr><td>逆倾向加权</td><td>53.57%</td><td>\(60/112\)</td></tr>
+<tr><td>预测加残差</td><td>57.32%</td><td>预测的分子为 59.2，残差贡献为 \(2(24-29×0.70)+4(3-12×0.30)=5\)</td></tr>
+</tbody></table>
+<p>对这次确定性的新策略，没有匹配的行给权重 0，29 条有历史组的小众曝光各重 2，12 条无历史组各重 4。用 \((\sum_i w_i)^2/\sum_i w_i^2\) 看权重集中程度，结果约为 36.48。这个诊断只描述权重，不能当成独立用户数或用来直接给出置信区间。研究者会在低覆盖时比较权重截断和残差模型带来的取舍。截断减轻极端权重的影响，同时会改变估计量 <a class="cite" href="#ref-4">[S7.1-4]</a>。</p>
+<p>这条思路仍在发展。Behnamnia 等在 ICML 2025 提出了对加权奖励作 log-sum-exp 变换的估计量，并在论文条件下分析偏差和方差。回到我们的日志，两组的权重分别为 2 和 4。若把无历史组的展示概率降至 0.01，一次匹配的权重会变成 100。新方法可以研究怎样减弱这一条记录对结果的支配。若概率降为零，无法从这种展示日志辨认该组的小众商品点击率 <a class="cite" href="#ref-5">[S7.1-5]</a>。</p>
+<p>章末程序可以复算逆倾向和双重稳健估计，检查同一份日志里的分母和权重。接下来把这 112 行切成训练和测试。即使每组都有机会看到两种商品，测试行仍可能借助该用户未来才留下的结果。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/exposure.py" data-snippet="4"><figcaption>片段 4 · 对每次请求先预测，再用匹配曝光的残差修正</figcaption><p>残差按旧策略的展示概率加权。用同一批非零权重核对权重有效样本量。</p><pre><code class="language-python">def always_niche_with_reward_model(rows: tuple[Exposure, ...]) -&gt; tuple[float, float]:
+    &quot;&quot;&quot;用事先给定的预测加上倾向加权残差，返回双重稳健估计与权重有效样本量。&quot;&quot;&quot;
+    # 这两个预测值是教学设定，没有用本次评测的点击拟合。
+    predicted_click = {&quot;returning&quot;: 0.70, &quot;new&quot;: 0.30}
+    total_value = 0.0
+    weights = []
+    for row in rows:
+        if row.p_niche &lt;= 0:
+            raise ValueError(&quot;旧策略对某些请求没有展示小众商品的机会&quot;)
+        baseline = predicted_click[row.cohort]
+        # 对每次请求都有预测，只有实际展示小众商品时才知道预测差了多少。
+        total_value += baseline
+        if row.item == &quot;niche&quot;:
+            weight = 1 / row.p_niche
+            weights.append(weight)
+            total_value += weight * (row.clicked - baseline)
+    effective_sample = sum(weights) ** 2 / sum(w * w for w in weights) if weights else 0.0
+    return total_value / len(rows), effective_sample
+</code></pre><p class="snippet-source">摘自 examples/part_g/exposure.py · always_niche_with_reward_model；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p>单独下载本章程序时，请把 <a href="../examples/part_g/exposure_log.py">exposure_log.py</a> 放在程序所在目录。</p><p><a href="../examples/part_g/exposure.py">下载 examples/part_g/exposure.py</a></p><pre><code class="language-bash">python examples/part_g/exposure.py</code></pre><details class="code-example" open><summary>examples/part_g/exposure.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;从共享日志数展示、点击与旧策略的覆盖范围。&quot;&quot;&quot;
 
 from exposure_log import Exposure, load_log
 
@@ -107,6 +139,26 @@ def always_niche_estimate(rows: tuple[Exposure, ...]) -&gt; float:
     return weighted_clicks / len(rows)
 
 
+def always_niche_with_reward_model(rows: tuple[Exposure, ...]) -&gt; tuple[float, float]:
+    &quot;&quot;&quot;用事先给定的预测加上倾向加权残差，返回双重稳健估计与权重有效样本量。&quot;&quot;&quot;
+    # 这两个预测值是教学设定，没有用本次评测的点击拟合。
+    predicted_click = {&quot;returning&quot;: 0.70, &quot;new&quot;: 0.30}
+    total_value = 0.0
+    weights = []
+    for row in rows:
+        if row.p_niche &lt;= 0:
+            raise ValueError(&quot;旧策略对某些请求没有展示小众商品的机会&quot;)
+        baseline = predicted_click[row.cohort]
+        # 对每次请求都有预测，只有实际展示小众商品时才知道预测差了多少。
+        total_value += baseline
+        if row.item == &quot;niche&quot;:
+            weight = 1 / row.p_niche
+            weights.append(weight)
+            total_value += weight * (row.clicked - baseline)
+    effective_sample = sum(weights) ** 2 / sum(w * w for w in weights) if weights else 0.0
+    return total_value / len(rows), effective_sample
+
+
 def main() -&gt; None:
     rows = load_log()
     # 同一用户同一天只展示一件，两种商品都有候选资格。
@@ -131,6 +183,10 @@ def main() -&gt; None:
     print(&quot;\n旧策略的概率覆盖&quot;)
     support_audit(rows)
     print(f&quot;总展示小众商品的逆概率估计: {always_niche_estimate(rows):.4f}&quot;)
+    corrected, effective_sample = always_niche_with_reward_model(rows)
+    assert abs(corrected - 64.2 / 112) &lt; 1e-12
+    assert abs(effective_sample - 106**2 / 308) &lt; 1e-12
+    print(f&quot;双重稳健估计: {corrected:.4f}, 权重有效样本量: {effective_sample:.2f}&quot;)
 
 
 if __name__ == &quot;__main__&quot;:
@@ -140,7 +196,10 @@ if __name__ == &quot;__main__&quot;:
 <p class="ref-note">论文按发表年份排列，条目末尾是正文引用编号。</p>
 <p class="ref-note">正文中的数值来自共享合成日志与对应脚本。详细字段见<a href="../examples/part_g/exposure_log.py">共用日志源码</a>。</p>
 <ol>
+  <li id="ref-3"><span class="ref-year">2011</span> Miroslav Dudík, John Langford, Lihong Li. <cite>Doubly Robust Policy Evaluation and Learning</cite>. ICML 2011。<a href="https://arxiv.org/abs/1103.4601">原文</a>，<a href="https://github.com/st-tech/zr-obp/blob/master/obp/ope/estimators.py">Open Bandit Pipeline 实现</a>。 <span class="ref-ids">S7.1-3</span></li>
 <li id="ref-1"><span class="ref-year">2015</span> Adith Swaminathan, Thorsten Joachims. <cite>Counterfactual Risk Minimization: Learning from Logged Bandit Feedback</cite>. ICML 2015，PMLR 37, 814–823. <a href="https://proceedings.mlr.press/v37/swaminathan15.html">论文</a>. <span class="ref-ids">S7.1-1</span></li>
   <li id="ref-2"><span class="ref-year">2016</span> Tobias Schnabel, Adith Swaminathan, Ashudeep Singh, Navin Chandak, Thorsten Joachims. <cite>Recommendations as Treatments: Debiasing Learning and Evaluation</cite>. ICML 2016，PMLR 48, 1670–1679. <a href="https://proceedings.mlr.press/v48/schnabel16.html">论文</a>. <span class="ref-ids">S7.1-2</span></li>
+  <li id="ref-4"><span class="ref-year">2020</span> Yi Su, Maria Dimakopoulou, Akshay Krishnamurthy, Miroslav Dudík. <cite>Doubly Robust Off-Policy Evaluation with Shrinkage</cite>. ICML 2020，PMLR 119。<a href="https://proceedings.mlr.press/v119/su20a.html">原文</a>。 <span class="ref-ids">S7.1-4</span></li>
+  <li id="ref-5"><span class="ref-year">2025</span> Armin Behnamnia, Gholamali Aminian, Alireza Aghaei 等. <cite>Log-Sum-Exponential Estimator for Off-Policy Evaluation and Learning</cite>. ICML 2025，PMLR 267。<a href="https://proceedings.mlr.press/v267/behnamnia25a.html">原文</a>。 <span class="ref-ids">S7.1-5</span></li>
 </ol>
 </section><nav class="chapter-nav"><a class="nav-prev" href="ch74.html">上一页：6.11 复合目标</a><a class="nav-toc" href="../index.html#part-g">第 7 篇目录</a><a class="nav-next" href="ch80.html">下一页：7.2 怎样的测试才算没见过</a></nav></main></body></html>

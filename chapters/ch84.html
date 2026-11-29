@@ -43,7 +43,12 @@ assert (new_returns, old_returns, difference) == (5, 7, -0.25)
             extreme += 1
         assignments += 1
     return extreme, assignments
-</code></pre><p class="snippet-source">摘自 examples/part_g/experiment.py · exact_randomization_test；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>7.6.5　一本书里的三个问题落在同一张实验表上</h2>
+</code></pre><p class="snippet-source">摘自 examples/part_g/experiment.py · exact_randomization_test；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>7.6.5　第一次看起来有效，要停吗</h2>
+<p>第 9 天分配策略，按每个人的入组时间等到第七天结束，才能知道他在这个窗口是否回访。如果推广阶段每天都有一批人入组，看板会陆续收到完整结果。现在假设团队每天用单次检验的阈值 0.05，首次过线就宣布成功。在一个便于手算的对照里，假设十次检验的样本彼此独立、效应都为零，每次以 5% 的概率误报，十次里至少误报一次的概率是 \(1-0.95^{10}\approx40.1\%\)。每日查看同一场累计实验时，十次结果相互关联，这个数字只是独立情形的演算。</p>
+<p>如果团队事先确定要查十次，一个直接的做法是给每次查看分配 0.005 的显著性预算。只要每次在该预定时点的检验都控制住这份预算，任一次误报的概率上界就是十份预算之和，不依赖十次结果彼此独立。若希望每天监测并根据数据选择停止时刻，可以改用符合实验设计的序贯方法。例如在假设满足时，95% 的置信序列以至少 95% 的概率在所有受保证的时刻同时覆盖目标量。这和给每个固定日期各做一次 95% 区间的保证不同。Howard 等给出了时间一致界，作者软件也有平均处理效应的示例 <a class="cite" href="#ref-5">[S7.6-5]</a>。</p>
+<p>看板出分前，先把分配时点、随访是否完整、预先约定的最小效果和停止规则写在一起。打算提高留存，还应约定延迟或投诉等护栏指标。如果用户争用同一库存，跨组影响会改变要估计的效果，此时连随机化单位都值得重选。</p>
+<p>还有一种“序贯”发生在分配用户时。Wen 等在 ICML 2026 研究用户逐个到来、团队需要依次作出分配决定的情形。其目标是在设定的模型偏离范围内控制效应估计的最坏均方误差。这与已经分配完毕后怎么监测属于两道题。若在本例按新老用户分层随机，原来的 12,870 个等规模分配就要换成新设计允许的名单，才能进行相应的精确检验 <a class="cite" href="#ref-6">[S7.6-6]</a>。</p>
+<h2>7.6.6　一本书里的三个问题落在同一张实验表上</h2>
 <p>回看这一篇。时间切分决定能模拟哪一次未来预测，成对比较与分群帮助我们解释分数差异，展示机制决定历史日志支持哪些候选。同样，给生成模型打分时也得说明模型答了哪一组问题、谁在评分。现在换成策略上线，观察单位又从一次模型输出变为一个人的整段经历。</p>
 <p>从全书的模型和训练目标走到这里，可以把一项改动写成三个接续的问题。模型交出了什么输出？训练时，什么观察会推动这个输出改变？当输出真的改变了一个人的选择，我们又留下什么证据来衡量后果？在推荐例子里，排序分数、被展示商品的点击、随机分流后的回访，分别给这三个问题提供了一部分答案。</p>
 <section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p>单独下载本章程序时，请把 <a href="../examples/part_g/exposure_log.py">exposure_log.py</a> 放在程序所在目录。</p><p><a href="../examples/part_g/experiment.py">下载 examples/part_g/experiment.py</a></p><pre><code class="language-bash">python examples/part_g/experiment.py</code></pre><details class="code-example" open><summary>examples/part_g/experiment.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;对历史日志中的同一批用户另做一次合成的随机试验，估计按分配的七日留存差。&quot;&quot;&quot;
@@ -114,5 +119,7 @@ if __name__ == &quot;__main__&quot;:
   <li id="ref-2"><span class="ref-year">2009</span> Ron Kohavi, Roger Longbotham, Dan Sommerfield, Randal M. Henne. <cite>Controlled Experiments on the Web: Survey and Practical Guide</cite>. Data Mining and Knowledge Discovery. <a href="https://doi.org/10.1007/s10618-008-0114-1">DOI</a>. <span class="ref-ids">S7.6-2</span></li>
   <li id="ref-3"><span class="ref-year">2011</span> Lihong Li, Wei Chu, John Langford, Xuanhui Wang. <cite>Unbiased Offline Evaluation of Contextual-bandit-based News Article Recommendation Algorithms</cite>. WSDM. <a href="https://doi.org/10.1145/1935826.1935878">DOI</a>. <span class="ref-ids">S7.6-3</span></li>
   <li id="ref-4"><span class="ref-year">2017</span> Susan Athey, Guido W. Imbens. <cite>The Econometrics of Randomized Experiments</cite>. Handbook of Economic Field Experiments. <a href="https://arxiv.org/abs/1607.00698">作者预印本</a>. <span class="ref-ids">S7.6-4</span></li>
+  <li id="ref-5"><span class="ref-year">2021</span> Steven R. Howard, Aaditya Ramdas, Jon McAuliffe, Jasjeet Sekhon. <cite>Time-uniform, nonparametric, nonasymptotic confidence sequences</cite>. The Annals of Statistics 49(2), 1055–1080。<a href="https://arxiv.org/abs/1810.08240">原文</a>，<a href="https://github.com/gostevehoward/confseq">作者软件与示例</a>。 <span class="ref-ids">S7.6-5</span></li>
+  <li id="ref-6"><span class="ref-year">2026</span> Qianglin Wen, Xiangkun Wu, Chengchun Shi 等. <cite>Robust Sequential Experimental Design for A/B Testing</cite>. ICML 2026，PMLR 306。<a href="https://proceedings.mlr.press/v306/wen26i.html">原文</a>。 <span class="ref-ids">S7.6-6</span></li>
 </ol>
 </section><nav class="chapter-nav"><a class="nav-prev" href="ch83.html">上一页：7.5 生成模型的评测</a><a class="nav-toc" href="../index.html#part-g">第 7 篇目录</a><span class="nav-next"></span></nav></main></body></html>

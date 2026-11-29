@@ -42,6 +42,26 @@ def always_niche_estimate(rows: tuple[Exposure, ...]) -> float:
     return weighted_clicks / len(rows)
 
 
+def always_niche_with_reward_model(rows: tuple[Exposure, ...]) -> tuple[float, float]:
+    """用事先给定的预测加上倾向加权残差，返回双重稳健估计与权重有效样本量。"""
+    # 这两个预测值是教学设定，没有用本次评测的点击拟合。
+    predicted_click = {"returning": 0.70, "new": 0.30}
+    total_value = 0.0
+    weights = []
+    for row in rows:
+        if row.p_niche <= 0:
+            raise ValueError("旧策略对某些请求没有展示小众商品的机会")
+        baseline = predicted_click[row.cohort]
+        # 对每次请求都有预测，只有实际展示小众商品时才知道预测差了多少。
+        total_value += baseline
+        if row.item == "niche":
+            weight = 1 / row.p_niche
+            weights.append(weight)
+            total_value += weight * (row.clicked - baseline)
+    effective_sample = sum(weights) ** 2 / sum(w * w for w in weights) if weights else 0.0
+    return total_value / len(rows), effective_sample
+
+
 def main() -> None:
     rows = load_log()
     # 同一用户同一天只展示一件，两种商品都有候选资格。
@@ -66,6 +86,10 @@ def main() -> None:
     print("\n旧策略的概率覆盖")
     support_audit(rows)
     print(f"总展示小众商品的逆概率估计: {always_niche_estimate(rows):.4f}")
+    corrected, effective_sample = always_niche_with_reward_model(rows)
+    assert abs(corrected - 64.2 / 112) < 1e-12
+    assert abs(effective_sample - 106**2 / 308) < 1e-12
+    print(f"双重稳健估计: {corrected:.4f}, 权重有效样本量: {effective_sample:.2f}")
 
 
 if __name__ == "__main__":
