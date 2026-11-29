@@ -1,0 +1,20 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 E5 章 实验驱动的自动研究：autoresearch 与接受规则 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script></head><body><main><p class="part-label">Part E　学习与改进机制</p><h1>第 E5 章　实验驱动的自动研究：autoresearch 与接受规则</h1><p class="lead">让模型提出一个研究改动，并不等于这个改动已经正确。自动研究循环的核心是把假设变成可执行实验，再根据固定协议比较、记录和选择。autoresearch 提供了一个具体、可检查的基线。</p><figure><img src="../figures/learning-autoresearch.svg" alt="实验驱动的自动研究：autoresearch 与接受规则的过程示意"><figcaption>反馈、更新机制与更新对象分开登记；图示用于理解计算与选择关系，不代表已经复现相关系统。</figcaption></figure>
+<h2>E5.1　外层在改程序，内层在训练参数</h2>
+<p>设训练配置与程序版本为 a，当前任务的数据为 D。一次实验按 a 初始化并训练参数 θ，再输出验证指标与资源记录。外层代理看这些记录，决定下次修改 a。a 可以改变网络宽度、优化器和批次等选择；θ 则在一次训练中被梯度更新。两个循环处理不同对象。</p>
+<p>我们这里讨论 karpathy/autoresearch 的公开基线，不把所有被称为 autoresearch 的系统都当成相同算法。它的意义首先在于把“想法—实施—评估—保留”变成一个可持续执行的过程。</p>
+<h2>E5.2　公开基线的实验合同</h2>
+<p>本版核对的仓库将代理可编辑对象集中在 train.py；prepare.py 中的数据准备、评估和固定约定保持不变；program.md 描述外层研究流程。训练时间预算是 5 分钟，不包括启动和编译，主要指标 val_bpb 是验证集 bits per byte，越低越好。这里的分钟数与文件边界是该版本的实现选择，不是自动研究的一般定义。</p>
+<p>固定时间使同一环境下不同配置更容易比较，但它同时偏好能在这段时间内取得好结果的实现。较大模型可能训练 token 更少，硬件、内核与编译成本也会影响解释。不能把一台机器上的结果不加条件地与另一台比较，或者据短预算推出长训练最优。</p>
+<h2>E5.3　贪心保留解决什么，又限制什么</h2>
+<p>基线流程强调建立当前最好版本，提出修改，训练、评估并记录；指标改善时保留，否则回到此前版本继续。这个接受规则有爬山式搜索的特征，但候选提议本身可以很复杂。实现还讨论复杂度与简洁性：分数相近时，更简单的改动也可能值得保留，因此不宜把整套方法简化为严格的单一数值 if 判断。</p>
+<span class="math-block">\[a_{t+1}=\begin{cases}a'_t,&\text{候选通过约定的接受条件},\\a_t,&\text{否则。}\end{cases}\]</span>
+<p>若先变差再组合才会变好的两步修改都被拒绝，单一 incumbent 可能跨不过这个低谷。多起点、保留探索分支、随机接受或候选池可以改变这一点，但也改变了算法和计算预算，不能免费算入同一个基线。</p>
+<h2>E5.4　改进不是一句总结，而是一份实验记录</h2>
+<p>至少记录基线版本、候选差异、随机种子、数据与评估版本、训练和总耗时、成功或失败状态。报告应区分 keep、discard 与 crash；失败是信息，但不应被包装为最优分数。若评价协议改变，前后分数不能直接接成一条进步曲线。</p>
+<p>当差异接近测量噪声时，需要复测与相同种子的成对比较。外层看到一次低分，可能只是训练初始化或样本扰动。日志中既保留胜者，也保留失败与成本，才有机会识别真实规律。</p>
+<h2>E5.5　外层“学到了什么”</h2>
+<p>一次接受通常持久改变程序或配置，代理自己的语言模型权重未必变化。候选历史、日志和上下文会影响后续提议，但那是另一种状态更新。应分别问：被训练模型学到了什么，研究代理保存了什么，以及哪个选择使系统对独立任务更好。</p>
+<p>因此可以称其为系统级改进或自动实验搜索，但不能看到多轮进步就声称代理已经通过强化学习更新了策略。要作这种声明，还需要明确的学习目标、策略更新过程和证据。</p>
+<h2>E5.6　验证集是搜索反馈，不是最终裁判</h2>
+<p>反复根据验证集挑选程序，等于让搜索过程持续适应该集合。即使每次内层训练只读训练集，外层仍可能过拟合验证集。保留未进入提议与接受过程的测试集，并在预先约定时评估；跨任务推广则需要新的任务集合。E8 会把这条原则与奖励投机放在一起讨论。</p>
+<section class="references"><h2>资料与范围</h2><p class="ref-note">资料核对日期：2026-11-29。autoresearch 与 GEPA 的具体行为引用固定提交；概念归类和教学例子由本书给出。未执行完整自动研究或 GEPA 优化实验，不转述未经复现的性能。</p><ol><li><a href="https://github.com/karpathy/autoresearch/blob/228791fb499afffb54b46200aca536f79142f117/README.md">autoresearch README：固定提交</a></li><li><a href="https://github.com/karpathy/autoresearch/blob/228791fb499afffb54b46200aca536f79142f117/program.md">autoresearch program.md：固定提交</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch27.html">上一章：第 E4 章 奖励与行动</a><a class="nav-toc" href="../index.html#part-e">Part E 目录</a><a class="nav-next" href="learning-gepa.html">下一章：第 E6 章 反思与演化</a></nav></main></body></html>

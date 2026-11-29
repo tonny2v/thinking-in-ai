@@ -1,8 +1,8 @@
 # 配套代码：Part B 基础实现与 Part D 架构分析
 
-全书现在按四篇组织：A 历史与科普导读；B 从直觉、图解和数学到代码；C 原有统一分析框架；D 现代模型架构。B 不要求先掌握 C 的分析术语。
+全书现在按五篇组织：A 历史与科普导读；B 从直觉、图解和数学到代码；C 统一结构分析；D 现代模型架构；E 学习与改进机制。B 不要求先掌握 C 的分析术语。
 
-页面使用各篇内的 B1–B21、C1–C27、D1–D10 编号；HTML 稳定文件路径保留原数字，文件名不等于显示章号。
+页面使用各篇内的 B1–B21、C1–C24、D1–D10、E1–E8 编号；HTML 稳定文件路径保留原数字，文件名不等于显示章号。
 
 ## 先装统一的 CPU 教学环境
 
@@ -56,7 +56,7 @@ GAN 的更新路径检查不保证训练分布收敛；VAE 部分检查重参数
 ```bash
 # 修改源码后重新同步片段、完整程序与图示
 python examples/part_b/book_tools/render.py
-# 验证四篇链接、导航、片段与完整源码同源
+# 验证五篇链接、导航、片段与完整源码同源
 python examples/part_b/book_tools/check_book.py
 ```
 
@@ -140,3 +140,7 @@ DINO、CLIP、Qwen 接受 `--revision FULL_MODEL_COMMIT_SHA`，默认 `main` 方
 - BAGEL：https://github.com/ByteDance-Seed/Bagel
 
 这些系统的环境、数据、权重与硬件差异较大，正文解释架构与实验设计，不提供“已复现完整工程”的声明。采用官方配置后，应记录验证范围与失败项。
+
+## Part E 学习与改进
+
+Part E 将原 C25–C27 保留并迁为 E2–E4，新增反馈总览 E1、自动研究 E5、GEPA 反思演化 E6、嵌套优化 E7 与反馈检验 E8。共八章、五张新增图；可微参数训练与系统级搜索明确区分。没有运行真实 autoresearch/GEPA 优化，也没有为其报告效果数字。来源固定提交与范围见 [../part_e/SOURCES.md](../part_e/SOURCES.md)。

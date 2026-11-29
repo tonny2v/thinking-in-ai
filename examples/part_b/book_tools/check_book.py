@@ -1,4 +1,4 @@
-"""验证四篇目录、双向导航、片段同源、完整代码和本地资源。"""
+"""验证五篇目录、双向导航、片段同源、完整代码和本地资源。"""
 
 from pathlib import Path
 from html import unescape
@@ -134,17 +134,20 @@ def main():
         + [f"ch{n}.html" for n in range(28, 49)]
         + ["intro.html", "ch00.html"]
         + [f"ch{n:02}.html" for n in range(1, 10)]
-        + [f"ch{n}.html" for n in range(10, 28)]
+        + [f"ch{n}.html" for n in range(10, 25)]
         + ["epilogue.html", "d-intro.html"]
         + [f"ch{n}.html" for n in range(49, 59)]
+        + ["learning-feedback.html", "ch25.html", "ch26.html", "ch27.html",
+           "learning-autoresearch.html", "learning-gepa.html",
+           "learning-nested.html", "learning-validation.html"]
     )
     for a, b in zip(chain, chain[1:]):
         assert pages[ROOT / "chapters" / a].nav.get("nav-next") == b, (a, b)
         assert pages[ROOT / "chapters" / b].nav.get("nav-prev") == a, (a, b)
-    assert {"part-a", "part-b", "part-c", "part-d"} <= pages[ROOT / "index.html"].ids
+    assert {"part-a", "part-b", "part-c", "part-d", "part-e"} <= pages[ROOT / "index.html"].ids
     Path("/tmp/book-code-blocks.json").write_text(json.dumps(blocks))
     Path("/tmp/book-local-resources.json").write_text(json.dumps(sorted(urls)))
-    summary = f"{len(pages)} HTML pages; {links} local links/anchors; {len(urls)} unique local resources; {count} source-derived snippets; {full} complete programs; four-part reading chain."
+    summary = f"{len(pages)} HTML pages; {links} local links/anchors; {len(urls)} unique local resources; {count} source-derived snippets; {full} complete programs; five-part reading chain."
     print("PASS:", summary)
     Path("/tmp/book-final-validation.txt").write_text(summary)
 

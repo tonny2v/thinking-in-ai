@@ -1,0 +1,20 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 E8 章 反馈失效时：指标、过拟合与改进成本 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script></head><body><main><p class="part-label">Part E　学习与改进机制</p><h1>第 E8 章　反馈失效时：指标、过拟合与改进成本</h1><p class="lead">所有更新都围绕反馈发生，反馈因此也成为系统最容易适应的对象。一个数持续变好，既可能是能力增长，也可能是搜索过程越来越会迎合测量方法。最后要检验的，是改进结论本身。</p><figure><img src="../figures/learning-validation.svg" alt="反馈失效时：指标、过拟合与改进成本的过程示意"><figcaption>反馈、更新机制与更新对象分开登记；图示用于理解计算与选择关系，不代表已经复现相关系统。</figcaption></figure>
+<h2>E8.1　目标、代理指标与真实需要</h2>
+<p>预测损失、点击率、奖励模型分数和验证通过率，都是把需求操作化后的目标。它们可能只覆盖需求的一部分。短期奖励高，未必长期价值高；平均 loss 低，也可能掩盖少数关键任务退化。先说明指标为何与使用目标相关，再说明遗漏了什么。</p>
+<p>优化机制会利用目标中可用的路径。模型学到相关统计、策略利用奖励漏洞、提示专门迎合验证样例，表面上不同，却都要求我们核对“分数提高”是否仍指向原本的需要。</p>
+<h2>E8.2　多轮验证会成为隐含训练</h2>
+<p>候选不读取验证标签的梯度，也不代表没有适应该验证集。只要外层持续根据其成绩接受、拒绝或反思，这个反馈就参与了系统选择。试的候选越多，单个赢家可能越受测量噪声影响；反复读错误轨迹还会增加案例特定适应。</p>
+<p>区分三种数据角色：内层拟合、外层开发与选择、最终保留测试。名称不重要，实际访问记录重要。测试集若也被反复用来决定修改，就已经承担开发反馈，不能继续被称为未见证据。</p>
+<h2>E8.3　失败、弃置与选择偏差</h2>
+<p>只展示被保留的实验，会隐藏搜索成本与脆弱性。应保留 crash、超预算、数值不稳和回退；说明何时提前停止以及失败是否计入预算。与基线比较时，同样给予预处理、调参、提示选择和复测机会，避免只给新方法做大量搜索。</p>
+<p>“选中一次低分”与“可重复改善”是不同证据。对同一数据划分与种子做成对比较，并在多个任务和合理扰动下复测，比事后解释一个漂亮结果更可靠。</p>
+<h2>E8.4　复杂度、资源与退化行为</h2>
+<p>一个更复杂的提示可能只对当前调用模型有效，一段更快代码可能依赖特定硬件，一种奖励策略可能牺牲多样性。除了主指标，还应记录资源、覆盖、校准或失败类型等与任务相关的维度。多指标也会增加选择空间，因此要预先说明优先级和最终报告方式。</p>
+<p>简洁性可以作为接受标准，但也需要明确它是参数少、代码短、依赖少还是推理成本低。这些概念不完全一致，不能用“更简单”替代具体比较。</p>
+<h2>E8.5　一份改进声明应该包含什么</h2>
+<ol><li>被更新的对象、提议方式与接受规则。</li><li>反馈内容、数据访问与评价器版本。</li><li>完整预算，包含失败、提议与复测。</li><li>合理基线、种子与跨任务结果。</li><li>未参与选择的最终检验，以及仍未覆盖的使用条件。</li></ol>
+<p>这些要求不是额外的一套算法，而是让学习结论可被审查。某项未检验不意味着方法必然无效，只意味着结论还不能扩展到那项。</p>
+<h2>E8.6　把五篇合起来</h2>
+<p>Part A 给历史背景，Part B 把操作与架构变成可运行程序，Part C 提供结构比较语言，Part D 核对现代模型的具体设计。Part E 再补上反馈与更新：系统不仅要能计算，还要知道修改从何而来、怎样被选择，以及何时应该相信它确实更好了。</p>
+<p>梯度、奖励、实验选择与反思演化可以在同一个系统里嵌套。保留它们的区别，也保留它们的连接，才能读懂下一个自动改进系统。</p>
+<section class="references"><h2>资料与范围</h2><p class="ref-note">资料核对日期：2026-11-29。autoresearch 与 GEPA 的具体行为引用固定提交；概念归类和教学例子由本书给出。未执行完整自动研究或 GEPA 优化实验，不转述未经复现的性能。</p><ol><li><a href="https://arxiv.org/abs/1506.02629">重复使用保留集与适应性分析</a></li><li><a href="https://github.com/gepa-ai/gepa/blob/ce5b0d6e3d6af6c6dbec6de2c54536bbb961d309/README.md">GEPA：独立评测与候选选择的实现入口</a></li><li><a href="https://github.com/karpathy/autoresearch/blob/228791fb499afffb54b46200aca536f79142f117/program.md">autoresearch：基线和实验记录约定</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="learning-nested.html">上一章：第 E7 章 嵌套优化</a><a class="nav-toc" href="../index.html#part-e">Part E 目录</a><span class="nav-next"></span></nav></main></body></html>
