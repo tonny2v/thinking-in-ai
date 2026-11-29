@@ -1,6 +1,6 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>9.2　工具、状态与任务分派 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 9 篇 · Agent</p><h1>9.2　工具、状态与任务分派</h1><p class="lead">上一章从一次回答走到行动循环。现在把一条工具调用拆开看，再把同一套接口往外推到技能选择和任务分派。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch88.svg" alt="9.2　工具、状态与任务分派的计算示意"><figcaption>模型提出读取退款明细；宿主按工具接口核对要读的表；用调用编号登记表和结果状态；下一步同时看状态与明细内容</figcaption></figure><!-- lesson-generated:end -->
-<h2 id="tools-and-state">9.2.1　工具调用要保留哪些信息</h2>
-<p>在 <a href="ch87.html#model-to-system">9.1</a> 的月报里，模型可以提议“读取退款明细”，宿主程序负责检查工具名和参数、真正调用读取函数、记录结果，并把一份新的观察交回模型。工具表为空与工具表没取到，要用不同的返回值表达。观察到空表才支持“表中没有退款”；调用失败只说明这次没有得到证据。把错误当成空数据，会直接把假结论写进月报。</p>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>10.2　工具、状态与任务分派 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 10 篇 · Agent</p><h1>10.2　工具、状态与任务分派</h1><p class="lead">上一章从一次回答走到行动循环。现在把一条工具调用拆开看，再把同一套接口往外推到技能选择和任务分派。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch88.svg" alt="10.2　工具、状态与任务分派的计算示意"><figcaption>模型提出读取退款明细；宿主按工具接口核对要读的表；用调用编号登记表和结果状态；下一步同时看状态与明细内容</figcaption></figure><!-- lesson-generated:end -->
+<h2 id="tools-and-state">10.2.1　工具调用要保留哪些信息</h2>
+<p>在 <a href="ch87.html#model-to-system">10.1</a> 的月报里，模型可以提议“读取退款明细”，宿主程序负责检查工具名和参数、真正调用读取函数、记录结果，并把一份新的观察交回模型。工具表为空与工具表没取到，要用不同的返回值表达。观察到空表才支持“表中没有退款”；调用失败只说明这次没有得到证据。把错误当成空数据，会直接把假结论写进月报。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_h/tool_observation.py" data-snippet="1"><figcaption>片段 1 · 把请求与观察放到同一个调用编号下</figcaption><p>空结果和不可用状态分别记录。</p><pre><code class="language-python">def execute(request: Request, tables: dict[str, tuple[tuple[str, int], ...]]) -&gt; Observation:
     # 这里模拟的是本地、只读的月报工具；工具名在进入执行器前已经确定。
     if request.table not in {&quot;交易明细&quot;, &quot;退款明细&quot;}:
@@ -8,31 +8,31 @@
     if request.table not in tables:
         return Observation(request.call_id, request.table, &quot;不可用&quot;)
     return Observation(request.call_id, request.table, &quot;已读取&quot;, tables[request.table])
-</code></pre><p class="snippet-source">摘自 examples/part_h/tool_observation.py · execute；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="record-state">9.2.2　把过程写成可恢复的状态</h2>
+</code></pre><p class="snippet-source">摘自 examples/part_h/tool_observation.py · execute；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="record-state">10.2.2　把过程写成可恢复的状态</h2>
 <p>可把第 \(t\) 步的状态记为 \(s_t\)，它包含任务目标、已有证据和剩余预算。策略根据状态提议动作 \(a_t\)，环境返回观察 \(o_{t+1}\)，宿主将它登记进新状态。模型上下文可以只取当前问题相关的记录。完整的结构化调用、结果和来源由程序保存，需要恢复时再取。对于会写入外部状态的动作，还应检查权限、记录动作标识，并先查明上次是否已经生效再重试。</p>
-<h2 id="toolformer">9.2.3　Toolformer 怎样用下一 token 训练学会调用</h2>
-<p>如果原始文本里没有调用记录，训练模型时从哪儿拿到示范？Schick 等人的 Toolformer 先为每种 API 准备少量示例，提示已有的语言模型在普通文本中提出候选调用，包括插入位置和参数。执行候选以后，才会得到真正的返回值。论文演示了计算器、日历、问答、搜索和翻译等工具 <a class="cite" href="#ref-4">[S9.2-4]</a>。</p>
+<h2 id="toolformer">10.2.3　Toolformer 怎样用下一 token 训练学会调用</h2>
+<p>如果原始文本里没有调用记录，训练模型时从哪儿拿到示范？Schick 等人的 Toolformer 先为每种 API 准备少量示例，提示已有的语言模型在普通文本中提出候选调用，包括插入位置和参数。执行候选以后，才会得到真正的返回值。论文演示了计算器、日历、问答、搜索和翻译等工具 <a class="cite" href="#ref-4">[S10.2-4]</a>。</p>
 <p>以“17 × 24 等于 408”为例。候选调用是计算 \(17\times24\)，结果为 408。对同一段后文，分别算三份加权的下一 token 负对数损失。第一份完全不插入调用。第二份插入调用，只展示工具名和参数。第三份同时给出调用和工具结果。把前两种中较小的损失作为基线，这样要留下调用，返回值本身得帮助模型预测后文。下表用教学数字演示论文的筛选规则。</p>
 <table><caption>同一段后文的三种条件</caption><thead><tr><th scope="col">提供给模型的内容</th><th scope="col">加权损失</th></tr></thead><tbody>
 <tr><td>原文，无调用</td><td>2.4</td></tr>
 <tr><td>调用计算器，暂不给结果</td><td>1.8</td></tr>
 <tr><td>调用计算器，并给结果 408</td><td>0.9</td></tr>
 </tbody></table>
-<p>改善量是 \(\min(2.4,1.8)-0.9=0.9\)。阈值若设为 0.5，就留下这次调用；若第三份损失是 1.6，改善只有 0.2，就丢弃。最后把保留的调用和结果插回文本，继续做语言模型微调。筛选看已有后文是否更好预测，权重更新使用下一 token 目标。对网络工具是否真能完成用户交付，需要另外用执行结果来验证。<a class="cite" href="#ref-4">[S9.2-4]</a></p>
+<p>改善量是 \(\min(2.4,1.8)-0.9=0.9\)。阈值若设为 0.5，就留下这次调用；若第三份损失是 1.6，改善只有 0.2，就丢弃。最后把保留的调用和结果插回文本，继续做语言模型微调。筛选看已有后文是否更好预测，权重更新使用下一 token 目标。对网络工具是否真能完成用户交付，需要另外用执行结果来验证。<a class="cite" href="#ref-4">[S10.2-4]</a></p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_h/tool_observation.py" data-snippet="2"><figcaption>片段 2 · 比较有返回值和两种对照</figcaption><p>给入同一后文在三种前缀下的加权损失，只保留改善超过门槛的候选。</p><pre><code class="language-python">def keep_call(no_call_loss: float, call_only_loss: float, result_loss: float, threshold: float) -&gt; bool:
     # Toolformer 的两种对照分别拿掉整个调用、只拿掉返回值。
     # 教学示例直接传入加权后缀损失。
     reference_loss = min(no_call_loss, call_only_loss)
     return reference_loss - result_loss &gt;= threshold
-</code></pre><p class="snippet-source">摘自 examples/part_h/tool_observation.py · keep_call；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="react">9.2.4　从一次检索到多轮选择</h2>
-<p>Yao 等人的 ReAct 把这个过程描述得很清楚。在每一步，Agent 从环境收到一个观察，再按照策略、根据到目前为止的全部上下文（所有过去的观察和动作）选择一个动作 <a class="cite" href="#ref-1">[S9.2-1]</a>。ReAct 的关键想法，是把动作空间扩充为“外部动作 + 语言”。语言形式的动作就是“思考”。这类动作会更新上下文，后续推理和行动可以接着用；外部观察则由工具或环境返回 <a class="cite" href="#ref-1">[S9.2-1]</a>。在问答任务上，工具可以搜索维基百科词条或在页面中查找字符串。给出答案是另一个可选动作，会结束本轮任务 <a class="cite" href="#ref-1">[S9.2-1]</a>。有一点要说明：ReAct 主要是用少量示例去提示一个冻结的大模型，训练方面只做了初步的微调实验。作者在引言末尾提出，与强化学习等范式结合可能会进一步释放它的潜力 <a class="cite" href="#ref-1">[S9.2-1]</a>。</p>
-<p>检索也可以作为这样的一个动作。固定 RAG 流程可以总在回答前检索一次。将检索交给策略选择后，上一轮检索结果可以触发改写查询，或者触发直接结束。两者用到的检索器可以相同，区别发生在谁决定调用、何时调用以及结果如何回到下一轮。检索模型本身见 <a href="ch26.html">5.3 外部记忆</a>。</p><h2 id="planning">9.2.5　从工具调用到技能选择</h2>
-<p>一直托着杯子时，可以直接讨论下一块动作。若有一本书挡住了手伸向杯子的路径，指令仍是“把杯子移到托盘”，系统先得决定从哪一项技能开始。SayCan 将候选技能的两项分数相乘：语言模型估计当前指令和历史下下一项技能是否合适，技能的价值函数给动作在当前状态下的可执行性打分。每轮选得分最高的技能，执行技能，再以新的观测和已完成的步骤重算。<a class="cite" href="#ref-2">[S9.2-2]</a></p>
+</code></pre><p class="snippet-source">摘自 examples/part_h/tool_observation.py · keep_call；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="react">10.2.4　从一次检索到多轮选择</h2>
+<p>Yao 等人的 ReAct 把这个过程描述得很清楚。在每一步，Agent 从环境收到一个观察，再按照策略、根据到目前为止的全部上下文（所有过去的观察和动作）选择一个动作 <a class="cite" href="#ref-1">[S10.2-1]</a>。ReAct 的关键想法，是把动作空间扩充为“外部动作 + 语言”。语言形式的动作就是“思考”。这类动作会更新上下文，后续推理和行动可以接着用；外部观察则由工具或环境返回 <a class="cite" href="#ref-1">[S10.2-1]</a>。在问答任务上，工具可以搜索维基百科词条或在页面中查找字符串。给出答案是另一个可选动作，会结束本轮任务 <a class="cite" href="#ref-1">[S10.2-1]</a>。有一点要说明：ReAct 主要是用少量示例去提示一个冻结的大模型，训练方面只做了初步的微调实验。作者在引言末尾提出，与强化学习等范式结合可能会进一步释放它的潜力 <a class="cite" href="#ref-1">[S10.2-1]</a>。</p>
+<p>检索也可以作为这样的一个动作。固定 RAG 流程可以总在回答前检索一次。将检索交给策略选择后，上一轮检索结果可以触发改写查询，或者触发直接结束。两者用到的检索器可以相同，区别发生在谁决定调用、何时调用以及结果如何回到下一轮。检索模型本身见 <a href="ch26.html">5.3 外部记忆</a>。</p><h2 id="planning">10.2.5　从工具调用到技能选择</h2>
+<p>一直托着杯子时，可以直接讨论下一块动作。若有一本书挡住了手伸向杯子的路径，指令仍是“把杯子移到托盘”，系统先得决定从哪一项技能开始。SayCan 将候选技能的两项分数相乘：语言模型估计当前指令和历史下下一项技能是否合适，技能的价值函数给动作在当前状态下的可执行性打分。每轮选得分最高的技能，执行技能，再以新的观测和已完成的步骤重算。<a class="cite" href="#ref-2">[S10.2-2]</a></p>
 <p>假设在这张桌上，“拿杯子”的语言分是 0.8，但书挡住抓取，其可行分是 0.1，乘积为 0.08。“移开书”的语言分是 0.3，可行分是 0.9，乘积为 0.27，于是先移书。书移开后再观察。如果拿杯子的可行分升到 0.9，且语言分保持 0.8，它此时得到 0.72。拿到杯子后，再从可用技能里选把杯子送到托盘，并检查任务是否完成。这些是假设分数，用来展示同一句命令为什么会随状态更新改变决策。如果技能库里无从移开书，或者可行性模型根本没发现阻挡，这个评分规则也无法补出缺失的技能或观测。</p>
 <p>模块化的输出是“本轮执行哪项技能”，技能内部可以自己用小动作块和反馈循环。<a href="ch63.html">4.9 中 π₀ 的动作专家</a>直接给出连续控制片段。对照两种接口时，把语言任务能否分解、每项技能执行是否成功、执行中何时重看观测分别测量，才能定位失败发生在哪一层。</p>
-<h2 id="delegation">9.2.6　并行分派看关键路径，也看总用量</h2>
-<p>2026 年的 Kimi K2.5 报告把动作扩到了多位工作者之间的分工。以整理两份互不依赖的档案为例，主代理可以同时分派两项工作。报告中的训练更新负责分工的主代理，子代理使用冻结的模型，其结果作为环境返回的观察。奖励除了检查任务结果，还会在训练过程中逐步撤掉鼓励分派和完成的辅助项。这样，策略可以在任务足够简单时直接做，在适合拆分时并行做 <a class="cite" href="#ref-3">[S9.2-3]</a>（§3）。</p>
-<p>若两份档案分别用 3 步和 8 步整理，并行阶段的关键路径贡献 8 步，两个子代理一共却做了 11 步，二者都还没计主代理的开销。K2.5 的报告用类似的关键步骤计量并行进度。要理解收益，得同时比较完成质量、关键路径和总用量。后一步如果必须等待第一份档案，任务自然会进入后续阶段 <a class="cite" href="#ref-3">[S9.2-3]</a>（§3）。</p><p>上述案例都留下操作、观察和停机条件。<a href="ch89.html#training">9.3</a> 会区分轨迹里的哪一项是策略的行动、哪一项是环境提供的证据，并把这一区别用到学习信号上。</p>
+<h2 id="delegation">10.2.6　并行分派看关键路径，也看总用量</h2>
+<p>2026 年的 Kimi K2.5 报告把动作扩到了多位工作者之间的分工。以整理两份互不依赖的档案为例，主代理可以同时分派两项工作。报告中的训练更新负责分工的主代理，子代理使用冻结的模型，其结果作为环境返回的观察。奖励除了检查任务结果，还会在训练过程中逐步撤掉鼓励分派和完成的辅助项。这样，策略可以在任务足够简单时直接做，在适合拆分时并行做 <a class="cite" href="#ref-3">[S10.2-3]</a>（§3）。</p>
+<p>若两份档案分别用 3 步和 8 步整理，并行阶段的关键路径贡献 8 步，两个子代理一共却做了 11 步，二者都还没计主代理的开销。K2.5 的报告用类似的关键步骤计量并行进度。要理解收益，得同时比较完成质量、关键路径和总用量。后一步如果必须等待第一份档案，任务自然会进入后续阶段 <a class="cite" href="#ref-3">[S10.2-3]</a>（§3）。</p><p>上述案例都留下操作、观察和停机条件。<a href="ch89.html#training">10.3</a> 会区分轨迹里的哪一项是策略的行动、哪一项是环境提供的证据，并把这一区别用到学习信号上。</p>
 <section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_h/tool_observation.py">下载 examples/part_h/tool_observation.py</a></p><pre><code class="language-bash">python examples/part_h/tool_observation.py</code></pre><details class="code-example" open><summary>examples/part_h/tool_observation.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;让工具调用保留调用编号，并区分已读空表与未能读取。&quot;&quot;&quot;
 
 from dataclasses import dataclass
@@ -86,10 +86,10 @@ def main() -&gt; None:
 if __name__ == &quot;__main__&quot;:
     main()
 </code></pre></details></section><section class="references"><h2>参考文献</h2><ol>
-<li id="ref-2"><span class="ref-year">2022</span> Michael Ahn 等. <cite>Do As I Can, Not As I Say: Grounding Language in Robotic Affordances</cite>. 2022 年预印本. <a href="https://arxiv.org/abs/2204.01691">arXiv:2204.01691</a> · <a href="https://github.com/google-research/google-research/tree/master/saycan">作者项目</a>. <span class="ref-ids">S9.2-2</span></li>
-<li id="ref-1"><span class="ref-year">2023</span> Shunyu Yao, Jeffrey Zhao, Dian Yu 等. <cite>ReAct: Synergizing Reasoning and Acting in Language Models</cite>. ICLR 2023. <a href="https://arxiv.org/abs/2210.03629">arXiv:2210.03629</a>. <span class="ref-ids">S9.2-1</span></li>
-<li id="ref-4"><span class="ref-year">2023</span> Timo Schick, Jane Dwivedi-Yu, Roberto Dessì 等. <cite>Toolformer: Language Models Can Teach Themselves to Use Tools</cite>. NeurIPS 2023，见 §2 的数据构造与筛选。<a href="https://arxiv.org/abs/2302.04761">论文</a>。 <span class="ref-ids">S9.2-4</span></li>
-<li id="ref-3"><span class="ref-year">2026</span> Kimi Team. <cite>Kimi K2.5: Visual Agentic Intelligence</cite>. Moonshot AI 技术报告. <a href="https://github.com/MoonshotAI/Kimi-K2.5/blob/master/tech_report.pdf">官方报告</a>. <span class="ref-ids">S9.2-3</span></li>
+<li id="ref-2"><span class="ref-year">2022</span> Michael Ahn 等. <cite>Do As I Can, Not As I Say: Grounding Language in Robotic Affordances</cite>. 2022 年预印本. <a href="https://arxiv.org/abs/2204.01691">arXiv:2204.01691</a> · <a href="https://github.com/google-research/google-research/tree/master/saycan">作者项目</a>. <span class="ref-ids">S10.2-2</span></li>
+<li id="ref-1"><span class="ref-year">2023</span> Shunyu Yao, Jeffrey Zhao, Dian Yu 等. <cite>ReAct: Synergizing Reasoning and Acting in Language Models</cite>. ICLR 2023. <a href="https://arxiv.org/abs/2210.03629">arXiv:2210.03629</a>. <span class="ref-ids">S10.2-1</span></li>
+<li id="ref-4"><span class="ref-year">2023</span> Timo Schick, Jane Dwivedi-Yu, Roberto Dessì 等. <cite>Toolformer: Language Models Can Teach Themselves to Use Tools</cite>. NeurIPS 2023，见 §2 的数据构造与筛选。<a href="https://arxiv.org/abs/2302.04761">论文</a>。 <span class="ref-ids">S10.2-4</span></li>
+<li id="ref-3"><span class="ref-year">2026</span> Kimi Team. <cite>Kimi K2.5: Visual Agentic Intelligence</cite>. Moonshot AI 技术报告. <a href="https://github.com/MoonshotAI/Kimi-K2.5/blob/master/tech_report.pdf">官方报告</a>. <span class="ref-ids">S10.2-3</span></li>
 </ol></section>
-<nav class="chapter-nav"><a class="nav-prev" href="ch87.html">上一页：9.1 从模型输出到行动闭环</a><a class="nav-toc" href="../index.html#part-h">第 9 篇目录</a><a class="nav-next" href="ch89.html">下一页：9.3 工具调用的强化学习与策略改进</a></nav>
+<nav class="chapter-nav"><a class="nav-prev" href="ch87.html">上一页：10.1 从模型输出到行动闭环</a><a class="nav-toc" href="../index.html#part-h">第 10 篇目录</a><a class="nav-next" href="ch89.html">下一页：10.3 工具调用的强化学习与策略改进</a></nav>
 </main></body></html>

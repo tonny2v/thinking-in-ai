@@ -731,6 +731,57 @@ def diagram(n, title, flow):
             box(501, y, 226, 40, cached)
             text(614, y + 60, detail, 15)
         text(380, 410, "新位置输入总数为 15 和 6，最后一次选出的 token 还未前向。", 17)
+    elif n == 97:
+        box(252, 68, 256, 50, "相同的输入　[1, 2]")
+        arrow(310, 125, 211, 160)
+        arrow(450, 125, 549, 160)
+        for x, hidden, partial in ((210, "[1, 2]", "[1, 2]"), (550, "[4, 1]", "[6, 4]")):
+            box(x - 132, 169, 264, 49, f"升维分片与 ReLU　{hidden}")
+            arrow(x, 222, x, 252)
+            box(x - 132, 261, 264, 49, f"降维分片部分和　{partial}", "#B37A00")
+            arrow(x, 317, (x + 380) // 2, 356)
+        box(233, 365, 294, 53, "All-reduce 求和　[7, 6]", "#009E73")
+    elif n == 98:
+        colors = ("#0072B2", "#009E73", "#B37A00")
+        for x, label, color in zip((190, 335, 521), ("低精度权重", "梯度", "主权重与 Adam 状态"), colors):
+            text(x, 93, label, 17, color)
+        states = (
+            ("普通数据并行", (2, 2, 12)),
+            ("ZeRO-1", (2, 2, 3)),
+            ("ZeRO-2", (2, 0.5, 3)),
+            ("ZeRO-3", (0.5, 0.5, 3)),
+        )
+        for i, (name, sizes) in enumerate(states):
+            y = 130 + i * 65
+            text(112, y + 27, name, 18)
+            x = 207
+            for size, color in zip(sizes, colors):
+                width = size * 29
+                svg.append(f'<rect x="{x}" y="{y}" width="{width}" height="38" fill="{color}" stroke="#fff"/>')
+                x += width
+            text(x + 24, y + 26, f"{sum(sizes):g}", 17)
+        text(380, 410, "4 个数据并行 rank · 每卡每个原模型参数的常驻字节数", 17)
+    elif n == 99:
+        text(380, 84, "两个请求共享前 5 个 token，块大小为 4", 20)
+        text(93, 161, "请求 A", 18)
+        box(149, 127, 239, 53, "1　2　3　4", "#009E73")
+        box(411, 127, 239, 53, "5　6　7　8")
+        text(93, 258, "请求 B", 18)
+        box(149, 224, 239, 53, "1　2　3　4", "#009E73")
+        box(411, 224, 239, 53, "5　9　·　·", "#B37A00")
+        arrow(268, 184, 268, 219)
+        text(268, 316, "第一个完整块命中", 18, "#007A59")
+        text(531, 316, "第二个块未命中", 18)
+        text(380, 395, "请求 B 复用 4 个 token 对应的 KV", 20)
+    elif n == 100:
+        text(380, 83, "同一对请求按最长公共前缀分岔", 20)
+        box(200, 118, 360, 55, "共同前缀　1　2　3　4　5", "#009E73")
+        arrow(302, 181, 213, 239)
+        arrow(458, 181, 547, 239)
+        box(96, 249, 226, 53, "请求 A　6　7　8")
+        box(438, 249, 226, 53, "请求 B　9")
+        text(380, 365, "页大小为 1 时可复用 5 个 token", 19)
+        text(380, 405, "页大小为 4 时向下对齐，可复用 4 个", 18)
     else:
         for i, label in enumerate(flow[:4]):
             box(
@@ -743,7 +794,7 @@ def diagram(n, title, flow):
             )
             if i < 3:
                 arrow(380, 125 + i * 85, 380, 146 + i * 85)
-    if n not in range(79, 87) and n not in (90, 92):
+    if n not in range(79, 87) and n not in (90, 92, 97, 98, 99, 100):
         text(380, 438, "机制示意；数值与形状请结合本节代码检查", 14, "#666")
     svg.append("</g></svg>")
     path = ROOT / "figures" / f"lesson-ch{n}.svg"

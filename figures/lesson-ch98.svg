@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" role="img" aria-labelledby="t d">
+<title id="t">8.4　DeepSpeed ZeRO：训练状态放在哪里</title><desc id="d">列出低精度权重和梯度；单独计入主权重与 Adam 矩；按 ZeRO 阶段决定哪些项均分；得到每卡常驻状态的字节数</desc>
+<rect width="760" height="460" fill="#fff"/>
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#777"/></marker></defs>
+<g font-family="sans-serif" fill="#222">
+<text x="380" y="30" font-size="20" fill="#222" text-anchor="middle">8.4　DeepSpeed ZeRO：训练状态放在哪里</text>
+<text x="190" y="93" font-size="17" fill="#0072B2" text-anchor="middle">低精度权重</text>
+<text x="335" y="93" font-size="17" fill="#009E73" text-anchor="middle">梯度</text>
+<text x="521" y="93" font-size="17" fill="#B37A00" text-anchor="middle">主权重与 Adam 状态</text>
+<text x="112" y="157" font-size="18" fill="#222" text-anchor="middle">普通数据并行</text>
+<rect x="207" y="130" width="58" height="38" fill="#0072B2" stroke="#fff"/>
+<rect x="265" y="130" width="58" height="38" fill="#009E73" stroke="#fff"/>
+<rect x="323" y="130" width="348" height="38" fill="#B37A00" stroke="#fff"/>
+<text x="695" y="156" font-size="17" fill="#222" text-anchor="middle">16</text>
+<text x="112" y="222" font-size="18" fill="#222" text-anchor="middle">ZeRO-1</text>
+<rect x="207" y="195" width="58" height="38" fill="#0072B2" stroke="#fff"/>
+<rect x="265" y="195" width="58" height="38" fill="#009E73" stroke="#fff"/>
+<rect x="323" y="195" width="87" height="38" fill="#B37A00" stroke="#fff"/>
+<text x="434" y="221" font-size="17" fill="#222" text-anchor="middle">7</text>
+<text x="112" y="287" font-size="18" fill="#222" text-anchor="middle">ZeRO-2</text>
+<rect x="207" y="260" width="58" height="38" fill="#0072B2" stroke="#fff"/>
+<rect x="265" y="260" width="14.5" height="38" fill="#009E73" stroke="#fff"/>
+<rect x="279.5" y="260" width="87" height="38" fill="#B37A00" stroke="#fff"/>
+<text x="390.5" y="286" font-size="17" fill="#222" text-anchor="middle">5.5</text>
+<text x="112" y="352" font-size="18" fill="#222" text-anchor="middle">ZeRO-3</text>
+<rect x="207" y="325" width="14.5" height="38" fill="#0072B2" stroke="#fff"/>
+<rect x="221.5" y="325" width="14.5" height="38" fill="#009E73" stroke="#fff"/>
+<rect x="236.0" y="325" width="87" height="38" fill="#B37A00" stroke="#fff"/>
+<text x="347.0" y="351" font-size="17" fill="#222" text-anchor="middle">4</text>
+<text x="380" y="410" font-size="17" fill="#222" text-anchor="middle">4 个数据并行 rank · 每卡每个原模型参数的常驻字节数</text>
+</g></svg>

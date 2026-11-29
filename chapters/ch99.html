@@ -1,0 +1,77 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>9.5　vLLM：PagedAttention、逐步调度与前缀复用 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 9 篇 · 模型推理</p><h1>9.5　vLLM：PagedAttention、逐步调度与前缀复用</h1><p class="lead">同一个模型收到两条请求，前半段是同一份说明，后半段不同。怎样让两个解码序列各自增长，同时共享可复用的历史？vLLM 把这件事分在内存管理、调度和前缀查找三处做。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch99.svg" alt="9.5　vLLM：PagedAttention、逐步调度与前缀复用的计算示意"><figcaption>A 的 8 个 token 切成两个完整块；B 的前 5 个 token 和 A 一样；只命中第一个完整块，共 4 个位置；不同父前缀下，相同后缀不能命中</figcaption></figure><!-- lesson-generated:end -->
+<h2 id="vllm-paged-attention">9.5.1　KV 要增长，物理内存怎样给</h2>
+<p>每个请求需要的 token 数往往事先不知道。如果为每条请求都预留一段最大长度的连续显存，短请求也会占用没用到的空间。PagedAttention 按固定大小在逻辑上分块，块表记录每个逻辑块在哪块物理内存。新的 token 填满了当前块再申请下一块。注意力内核通过映射访问 KV，所以同一请求的不同块可以落在不连续的物理位置。最后一块仍可能只用了一部分。原论文还展示了某些解码策略下怎样共享已有块，分支继续写时各自获得所需的空间 <a class="cite" href="#ref-2">[S9.5-2]</a>。</p>
+<h2 id="vllm-continuous-batch">9.5.2　批次按步变，进度按 token 算</h2>
+<p>如果每轮都能加入新请求，已经结束的序列就不用继续占着整批。Orca 把批次调度细化到迭代级；vLLM 的实现也根据每条请求的进度填充当轮资源 <a class="cite" href="#ref-1">[S9.5-1]</a>。在 vLLM v1 当前源码里，请求保存已经计算的 token 数与应处理的 token 数，调度器检查剩余 token 预算、可用 KV 块等条件。长提示可拆成块与解码进度穿插。对比不同策略时，记录首 token 时延、后续间隔和每秒完成的输出 token <a class="cite" href="#ref-5">[S9.5-5]</a>。</p>
+<p>这和减少一次前向内核成本是两件事。以投机解码为例，草稿分布给 \(q(A)=0.9,q(B)=0.1\)，目标分布给 \(p(A)=0.6,p(B)=0.4\)。抽到草稿 A 以 \(0.6/0.9\) 接受，B 总接受。接受的概率质量分别是 0.6、0.1，拒绝的 0.3 由 \(p-q\) 的正部补到 B，合成后才还原目标分布。原算法用短草稿和一次目标校验来争取减少逐 token 等待。这个例子的接受率 70% 本身不能换算为吞吐 <a class="cite" href="#ref-3">[S9.5-3]</a>。vLLM 的发布材料也会单独列出新的投机解码接口，实际可用方式依赖版本和模型 <a class="cite" href="#ref-4">[S9.5-4]</a>。</p>
+<h2 id="vllm-prefix-cache">9.5.3　两条请求相同到哪里，块就能复用到哪里</h2>
+<p>设教学块大小为 4。先完成 A 的前缀 \((1,2,3,4,5,6,7,8)\)，它有两个完整块。B 的提示是 \((1,2,3,4,5,9)\)。前五个 token 相同，但可命中的完整块只有第一个，所以本例复用四个位置，B 的 \(5,9\) 还要计算。再看 C，前四项完全不同、后四项却和 A 一样。这四个相同 token 出现在不同的前缀里，过去的注意力结果可能不同，不能按这个后缀命中。</p>
+<p>vLLM v1 自动前缀缓存（APC）的块键包含父块哈希、当前块的 token 和额外信息，例如所用的适配器。运行中的请求引用相应块。请求释放后，未被占用的块可以留待命中，也可以在资源不足时被回收。命中后主要省掉重复的提示前向，新的回答仍要解码。即便整段提示与缓存相同，当前 V1 实现仍将命中上界设为提示长度减一，以便进行产生下一 token logits 的前向。完整块的对齐还可能让末块被重算。章末程序演示的是比较键，服务的哈希、引用与回收由框架实现 <a class="cite" href="#ref-5">[S9.5-5]</a> <a class="cite" href="#ref-6">[S9.5-6]</a>。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/inference/block_cache.py" data-snippet="1"><figcaption>片段 1 · 让父前缀参与每个块键</figcaption><p>按块追加 token，当前位置之后不完整的尾块不进入缓存键。</p><pre><code class="language-python">def full_block_keys(tokens: Tokens, block_size: int) -&gt; list[Key]:
+    # 嵌套前缀序列仅用作教学键。vLLM 对父块哈希、当前块和附加信息计算哈希。
+    keys = []
+    prefix = ()
+    for start in range(0, len(tokens) - block_size + 1, block_size):
+        block = tokens[start:start + block_size]
+        prefix += (block,)
+        keys.append(prefix)
+    return keys
+</code></pre><p class="snippet-source">摘自 examples/inference/block_cache.py · full_block_keys；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/inference/block_cache.py" data-snippet="2"><figcaption>片段 2 · 数出能连续命中的完整块</figcaption><p>教学键保留父块内容，用来核对相同后缀为何不足以命中。</p><pre><code class="language-python">def matched_block_tokens(tokens: Tokens, block_size: int, cached: set[Key]) -&gt; int:
+    matched = 0
+    for key in full_block_keys(tokens, block_size):
+        if key not in cached:
+            break
+        matched += block_size
+    return matched
+</code></pre><p class="snippet-source">摘自 examples/inference/block_cache.py · matched_block_tokens；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/inference/block_cache.py">下载 examples/inference/block_cache.py</a></p><pre><code class="language-bash">python examples/inference/block_cache.py</code></pre><details class="code-example" open><summary>examples/inference/block_cache.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;用固定大小的完整块演示父前缀怎样参与缓存键。&quot;&quot;&quot;
+
+from typing import TypeAlias
+
+Tokens: TypeAlias = tuple[int, ...]
+Key: TypeAlias = tuple[Tokens, ...]
+
+
+def full_block_keys(tokens: Tokens, block_size: int) -&gt; list[Key]:
+    # 嵌套前缀序列仅用作教学键。vLLM 对父块哈希、当前块和附加信息计算哈希。
+    keys = []
+    prefix = ()
+    for start in range(0, len(tokens) - block_size + 1, block_size):
+        block = tokens[start:start + block_size]
+        prefix += (block,)
+        keys.append(prefix)
+    return keys
+
+
+def matched_block_tokens(tokens: Tokens, block_size: int, cached: set[Key]) -&gt; int:
+    matched = 0
+    for key in full_block_keys(tokens, block_size):
+        if key not in cached:
+            break
+        matched += block_size
+    return matched
+
+
+def main() -&gt; None:
+    a = (1, 2, 3, 4, 5, 6, 7, 8)
+    b = (1, 2, 3, 4, 5, 9)
+    c = (9, 9, 9, 9, 5, 6, 7, 8)
+    cached = set(full_block_keys(a, 4))
+    assert matched_block_tokens(b, 4, cached) == 4
+    assert matched_block_tokens(c, 4, cached) == 0
+    assert full_block_keys(a, 4)[1] != full_block_keys(c, 4)[1]
+    print(&quot;B 共享前 5 个 token，教学块大小为 4，可复用 4 个。C 只有后缀相同，不能复用前缀缓存。&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references"><h2>参考文献</h2><ol>
+<li id="ref-1"><span class="ref-year">2022</span> Gyeong-In Yu, Joo Seong Jeong, Geon-Woo Kim 等. <cite>Orca: A Distributed Serving System for Transformer-Based Generative Models</cite>. OSDI 2022。<a href="https://www.usenix.org/conference/osdi22/presentation/yu">论文</a>。 <span class="ref-ids">S9.5-1</span></li>
+<li id="ref-2"><span class="ref-year">2023</span> Woosuk Kwon, Zhuohan Li, Siyuan Zhuang 等. <cite>Efficient Memory Management for Large Language Model Serving with PagedAttention</cite>. SOSP 2023。<a href="https://arxiv.org/abs/2309.06180">论文</a>。 <span class="ref-ids">S9.5-2</span></li>
+<li id="ref-3"><span class="ref-year">2023</span> Yaniv Leviathan, Matan Kalman, Yossi Matias. <cite>Fast Inference from Transformers via Speculative Decoding</cite>. ICML 2023。<a href="https://proceedings.mlr.press/v202/leviathan23a.html">论文与算法</a>。 <span class="ref-ids">S9.5-3</span></li>
+<li id="ref-4"><span class="ref-year">2026</span> vLLM 团队. <cite>vLLM v0.34.0</cite>. 发布记录，含投机插件注册与分开配置图捕获大小。<a href="https://github.com/vllm-project/vllm/releases/tag/v0.34.0">发布说明</a>。 <span class="ref-ids">S9.5-4</span></li>
+<li id="ref-5"><span class="ref-year">—</span> vLLM 团队. <cite>vLLM V1 调度与 KV 缓存</cite>. v0.34.0 的 token 预算、前缀查询和块分配源码。<a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/sched/scheduler.py">调度器</a> · <a href="https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/v1/core/kv_cache_manager.py">缓存管理器</a>。 <span class="ref-ids">S9.5-5</span></li>
+<li id="ref-6"><span class="ref-year">—</span> vLLM 团队. <cite>Automatic Prefix Caching</cite>. 块键、完整块以及生命周期设计。<a href="https://github.com/vllm-project/vllm/blob/main/docs/design/prefix_caching.md">官方设计说明</a>。 <span class="ref-ids">S9.5-6</span></li>
+</ol></section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch94.html">上一页：9.4 测试时计算与推理策略</a><a class="nav-toc" href="../index.html#part-inference">第 9 篇目录</a><a class="nav-next" href="ch100.html">下一页：9.6 SGLang 的前缀与输出约束</a></nav>
+</main></body></html>

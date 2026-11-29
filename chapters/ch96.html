@@ -1,0 +1,96 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>8.2　从 DDP 到 FSDP2：副本与分片 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 8 篇 · 模型训练</p><h1>8.2　从 DDP 到 FSDP2：副本与分片</h1><p class="lead">现在有两张卡，第一张看到一条记录，第二张看到两条。先让两卡分别得到梯度。同步时应该平分两个进程，还是平分三条记录？</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch96.svg" alt="8.2　从 DDP 到 FSDP2：副本与分片的计算示意"><figcaption>两个 CPU rank 分别取 1 条和 2 条记录；同步有效条数，再按样本给局部损失加权；DDP 归约后两边得到相同梯度；两个副本执行同一次 SGD 更新</figcaption></figure><!-- lesson-generated:end -->
+<h2 id="ddp-gradient-average">8.2.1　DDP 同步的是梯度</h2>
+<p>数据并行让每个 rank 保留一份模型，送进不同数据。PyTorch DistributedDataParallel（DDP）在反向中按桶启动梯度归约，默认得到这些 rank 的平均梯度，每个 rank 随后更新自己的副本。归约可以与仍在计算的反向部分重叠。DDP 不会自动替你划分数据。若每个 rank 都读取了整个数据集，硬件更多，却没有对应地增加有效样本覆盖 <a class="cite" href="#ref-1">[S8.2-1]</a> <a class="cite" href="#ref-2">[S8.2-2]</a>。</p>
+<p>若两卡分别有 \(N_0\) 和 \(N_1\) 个有效 token，目标是把每个 token 等权。先让第 \(r\) 张卡使用局部损失和 \(L_r\) 乘上 \(2/(N_0+N_1)\)，再反向。DDP 的两卡平均就给出 \(\nabla(L_0+L_1)/(N_0+N_1)\)。对两个卡各自的局部均值取平均，会让有效 token 较少的卡贡献过大。示例在本地实际启动两个 CPU rank，用 Gloo 同步。两边分别拿一条和两条记录，梯度都是 \(-28/3\)，一次 SGD 后权重都是 1.933333。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/ddp_step.py" data-snippet="1"><figcaption>片段 1 · 启动两个 CPU rank</figcaption><p>两个子进程通过同一个本地路径建立 Gloo 进程组。</p><pre><code class="language-python">def main() -&gt; None:
+    with TemporaryDirectory() as directory:
+        rendezvous = (Path(directory) / &quot;gloo&quot;).as_uri()
+        mp.spawn(rank_step, args=(rendezvous,), nprocs=2)
+</code></pre><p class="snippet-source">摘自 examples/training/ddp_step.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/ddp_step.py" data-snippet="2"><figcaption>片段 2 · 让两个 rank 的梯度平均对应三条记录</figcaption><p>这个标量例子在本地用 PyTorch DDP 和 Gloo 实跑。</p><pre><code class="language-python">def rank_step(rank, rendezvous):
+    torch.set_num_threads(1)
+    world_size = 2
+    dist.init_process_group(&quot;gloo&quot;, init_method=rendezvous, rank=rank, world_size=world_size)
+    try:
+        model = torch.nn.Linear(1, 1, bias=False)
+        with torch.no_grad():
+            model.weight.fill_(1)
+        ddp = DistributedDataParallel(model)
+        optimizer = torch.optim.SGD(ddp.parameters(), lr=0.1)
+        shard = torch.tensor([[1.0]]) if rank == 0 else torch.tensor([[2.0], [3.0]])
+        count = torch.tensor(len(shard))
+        dist.all_reduce(count, op=dist.ReduceOp.SUM)
+
+        optimizer.zero_grad(set_to_none=True)
+        squared_error = (ddp(shard) - 2 * shard).square().sum()
+        # 默认 DDP 会在 rank 间平均梯度，先乘组大小，抵消平摊。
+        loss = squared_error * world_size / count
+        loss.backward()
+        torch.testing.assert_close(model.weight.grad, torch.tensor([[-28.0 / 3]]))
+        optimizer.step()
+        torch.testing.assert_close(model.weight, torch.tensor([[1 + 2.8 / 3]]))
+        print(f&quot;rank {rank}：{len(shard)} 条记录，更新后权重 {model.weight.item():.6f}&quot;)
+    finally:
+        dist.destroy_process_group()
+</code></pre><p class="snippet-source">摘自 examples/training/ddp_step.py · rank_step；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="ddp-accumulation">8.2.2　几个 microbatch 什么时候同步一次</h2>
+<p>若每个 rank 要累积四份序列，前 3 次可以用 <code>no_sync()</code> 包住前向和反向，再在第 4 次同步积攒的梯度。所有 rank 都得遵循相容的通信次序，最后一份数据或填充不整齐时尤其要检查。全局有效数、每次更新读到多少 token、学习率计划按什么步数计，应在日志里写清。否则改并行方案时，可能同时改了真正的训练批大小 <a class="cite" href="#ref-2">[S8.2-2]</a>。</p>
+<h2 id="fsdp2-state-sharding">8.2.3　用 FSDP2 缩小副本占用</h2>
+<p>DDP 的每个 rank 平时保有一份模型参数、梯度和本地优化器对应的状态。FSDP2 的 <code>fully_shard</code> 则在设备网格的分片维度上把这些状态沿数据并行组分开。参数平时用 DTensor 表示。前向前对即将计算的模块做 all-gather，临时得到完整参数。若前向后选择重新分片，反向前还需再聚合。梯度计算结束后做 reduce-scatter，各 rank 拿回自己负责的梯度分片。优化器应在分片之后基于这些参数构造 <a class="cite" href="#ref-3">[S8.2-3]</a>。</p>
+<table><caption>同一次更新里的持有与通信</caption><thead><tr><th scope="col">方式</th><th scope="col">各 rank 平时持有什么</th><th scope="col">计算时怎样协调</th></tr></thead><tbody>
+<tr><td>DDP</td><td>模型副本与对应状态</td><td>反向归约梯度</td></tr>
+<tr><td>FSDP2</td><td>参数、梯度与优化器状态的本地分片</td><td>计算前聚合当前模块，反向后分发归约梯度</td></tr>
+</tbody></table>
+<p>分片省下的是常驻空间，计算当前层仍会出现完整参数和通信缓冲。包裹粒度改变峰值与通信次数。可以沿一次真实训练步核对模块何时聚合和释放，再记录峰值。章末 DDP 代码验证了同步的归约口径。FSDP2 的分片流程依据官方实现讲解。</p>
+<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/training/ddp_step.py">下载 examples/training/ddp_step.py</a></p><pre><code class="language-bash">python examples/training/ddp_step.py</code></pre><details class="code-example" open><summary>examples/training/ddp_step.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;在本地启动两个 CPU rank，验证 DDP 梯度平均与不等长样本的归约。&quot;&quot;&quot;
+
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import torch
+import torch.distributed as dist
+import torch.multiprocessing as mp
+from torch.nn.parallel import DistributedDataParallel
+
+
+def rank_step(rank, rendezvous):
+    torch.set_num_threads(1)
+    world_size = 2
+    dist.init_process_group(&quot;gloo&quot;, init_method=rendezvous, rank=rank, world_size=world_size)
+    try:
+        model = torch.nn.Linear(1, 1, bias=False)
+        with torch.no_grad():
+            model.weight.fill_(1)
+        ddp = DistributedDataParallel(model)
+        optimizer = torch.optim.SGD(ddp.parameters(), lr=0.1)
+        shard = torch.tensor([[1.0]]) if rank == 0 else torch.tensor([[2.0], [3.0]])
+        count = torch.tensor(len(shard))
+        dist.all_reduce(count, op=dist.ReduceOp.SUM)
+
+        optimizer.zero_grad(set_to_none=True)
+        squared_error = (ddp(shard) - 2 * shard).square().sum()
+        # 默认 DDP 会在 rank 间平均梯度，先乘组大小，抵消平摊。
+        loss = squared_error * world_size / count
+        loss.backward()
+        torch.testing.assert_close(model.weight.grad, torch.tensor([[-28.0 / 3]]))
+        optimizer.step()
+        torch.testing.assert_close(model.weight, torch.tensor([[1 + 2.8 / 3]]))
+        print(f&quot;rank {rank}：{len(shard)} 条记录，更新后权重 {model.weight.item():.6f}&quot;)
+    finally:
+        dist.destroy_process_group()
+
+
+def main() -&gt; None:
+    with TemporaryDirectory() as directory:
+        rendezvous = (Path(directory) / &quot;gloo&quot;).as_uri()
+        mp.spawn(rank_step, args=(rendezvous,), nprocs=2)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references"><h2>参考文献</h2><ol>
+<li id="ref-1"><span class="ref-year">2020</span> Shen Li, Yanli Zhao, Rohan Varma 等. <cite>PyTorch Distributed: Experiences on Accelerating Data Parallel Training</cite>. PVLDB 2020。<a href="https://arxiv.org/abs/2006.15704">论文</a>。 <span class="ref-ids">S8.2-1</span></li>
+<li id="ref-2"><span class="ref-year">—</span> PyTorch. <cite>DistributedDataParallel notes and implementation</cite>. PyTorch 2.9.1 官方说明。<a href="https://github.com/pytorch/pytorch/blob/v2.9.1/docs/source/notes/ddp.rst">梯度桶、归约与重叠</a>。 <span class="ref-ids">S8.2-2</span></li>
+<li id="ref-3"><span class="ref-year">—</span> PyTorch. <cite>FSDP2 fully_shard</cite>. PyTorch 官方源码中的接口说明。<a href="https://github.com/pytorch/pytorch/blob/main/torch/distributed/fsdp/_fully_shard/_fully_shard.py">模块分片与前后向钩子</a>。 <span class="ref-ids">S8.2-3</span></li>
+</ol></section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch95.html">上一页：8.1 PyTorch 训练更新</a><a class="nav-toc" href="../index.html#part-training">第 8 篇目录</a><a class="nav-next" href="ch97.html">下一页：8.3 Megatron 的张量与流水线并行</a></nav>
+</main></body></html>

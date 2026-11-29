@@ -1,8 +1,8 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>8.1　从一次前向到逐 token 生成 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 8 篇 · 模型推理</p><h1>8.1　从一次前向到逐 token 生成</h1><p class="lead">评测表上的一段回答，是模型按步骤生成的。沿着一次请求，看清模型交出什么、解码器怎样选择，以及一次生成在哪里结束。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch91.svg" alt="8.1　从一次前向到逐 token 生成的计算示意"><figcaption>读取末位 logits；按温度重新计算概率；保留达到 top-p 质量的最短前缀；归一化，采样后回到下一步</figcaption></figure><!-- lesson-generated:end -->
-<h2 id="inputs-and-logits">8.1.1　从提示词到下一位置的分数</h2>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>9.1　从一次前向到逐 token 生成 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 9 篇 · 模型推理</p><h1>9.1　从一次前向到逐 token 生成</h1><p class="lead">上一篇从训练步骤得到更新后的权重。现在把权重加载进模型，把注意力转向它如何按步骤生成回答。沿着一次请求，看清模型交出什么、解码器怎样选择，以及一次生成在哪里结束。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch91.svg" alt="9.1　从一次前向到逐 token 生成的计算示意"><figcaption>读取末位 logits；按温度重新计算概率；保留达到 top-p 质量的最短前缀；归一化，采样后回到下一步</figcaption></figure><!-- lesson-generated:end -->
+<h2 id="inputs-and-logits">9.1.1　从提示词到下一位置的分数</h2>
 <p>一条聊天消息先按约定的模板排出角色和正文，再由分词器变成 token 编号。对解码器模型而言，输入 \([x_1,\ldots,x_t]\) 后，取末位的 logits 作为下一位置的词表分数。<a href="ch70.html">6.7</a> 用下一 token 的真实标签训练这些分数。现在参数已经固定，解码器从分数里选出一个编号，放回前缀，继续下一步。</p>
-<h2 id="decoding-policy">8.1.2　同一组 logits，能选出什么</h2>
-<p>例如，三个候选编号的 logits 是 \(2,1,0\)。贪心解码每次取最高的第一项。如果把分数除以正温度再做 softmax，就可以按概率采样。温度降到 0.5 时，这组三项的分布会比温度 1 时更集中在第一项。Top-p 则累加排序后的概率，保留达到阈值的最小前缀，再归一化采样。记录模型版本、聊天模板、解码策略和停止条件，别让两个不同协议的输出共用同一份评测结论 <a class="cite" href="#ref-1">[S8.1-1]</a>。</p>
+<h2 id="decoding-policy">9.1.2　同一组 logits，能选出什么</h2>
+<p>例如，三个候选编号的 logits 是 \(2,1,0\)。贪心解码每次取最高的第一项。如果把分数除以正温度再做 softmax，就可以按概率采样。温度降到 0.5 时，这组三项的分布会比温度 1 时更集中在第一项。Top-p 则累加排序后的概率，保留达到阈值的最小前缀，再归一化采样。记录模型版本、聊天模板、解码策略和停止条件，别让两个不同协议的输出共用同一份评测结论 <a class="cite" href="#ref-1">[S9.1-1]</a>。</p>
 <p>用程序复算。温度为 1 时，第一项概率约 0.665。温度降为 0.5 时约为 0.867。用温度 1 和 top-p=0.8，第一项本身不够，累计前两项已经超过 0.8，因此保留两项，重归一化后约为 0.731、0.269。改变策略也会改变后续前缀，下一步的 logits 会随之变化。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/inference/decoding.py" data-snippet="1"><figcaption>片段 1 · 从同一组分数得到截断分布</figcaption><p>这段只算保留的编号及概率，贪心取最大项可以作为检查。</p><pre><code class="language-python">def nucleus_distribution(logits: torch.Tensor, *, temperature: float, top_p: float):
     # 先排序，再保留达到概率质量门槛所需的最短前缀。
@@ -12,14 +12,14 @@
     keep = before &lt; top_p
     retained = values[keep]
     return token_ids[keep], retained / retained.sum()
-</code></pre><p class="snippet-source">摘自 examples/inference/decoding.py · nucleus_distribution；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="stopping-rule">8.1.3　何时继续，何时停止</h2>
+</code></pre><p class="snippet-source">摘自 examples/inference/decoding.py · nucleus_distribution；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="stopping-rule">9.1.3　何时继续，何时停止</h2>
 <p>一次前向可以给输入中的每个位置都算一组 logits。生成时，用当前最后位置那一组来选择下一个 token。若选择了结束标记，或达到新生成 token 的上限，就结束请求。这里的生成上限只计新增编号。模型能读进去的总长度还受其上下文上限约束，输入提示也占其中的空间。</p>
 <p>对话是这个机制的应用。历史对话可以按模板重新排成一段前缀，模型从最后的位置继续写。后面的篇章会把工具返回也按同样方式纳入前缀。眼下先看一条生成路径中，已经处理过的历史怎样复用。</p>
 <nav aria-label="模型推理后续章节"><ol class="toc">
-<li id="prefill-and-decode"><a href="ch92.html#prefill-and-decode">8.2 预填充与逐步解码</a></li>
-<li id="kv-cache-budget"><a href="ch92.html#kv-cache-budget">8.2 KV 缓存容量</a></li>
-<li id="latency-and-throughput"><a href="ch93.html#latency-and-throughput">8.3 推理服务的时延与吞吐</a></li>
-<li id="reasoning-and-tool-boundary"><a href="ch94.html#reasoning-and-tool-boundary">8.4 测试时计算与外部工具</a></li>
+<li id="prefill-and-decode"><a href="ch92.html#prefill-and-decode">9.2 预填充与逐步解码</a></li>
+<li id="kv-cache-budget"><a href="ch92.html#kv-cache-budget">9.2 KV 缓存容量</a></li>
+<li id="latency-and-throughput"><a href="ch93.html#latency-and-throughput">9.3 推理服务的时延与吞吐</a></li>
+<li id="reasoning-and-tool-boundary"><a href="ch94.html#reasoning-and-tool-boundary">9.4 测试时计算与外部工具</a></li>
 </ol></nav>
 <section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/inference/decoding.py">下载 examples/inference/decoding.py</a></p><pre><code class="language-bash">python examples/inference/decoding.py</code></pre><details class="code-example" open><summary>examples/inference/decoding.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;用同一组 logits 对照贪心、温度和 top-p 的采样范围。&quot;&quot;&quot;
 
@@ -52,7 +52,7 @@ def main() -&gt; None:
 if __name__ == &quot;__main__&quot;:
     main()
 </code></pre></details></section><section class="references"><h2>参考文献</h2><ol>
-<li id="ref-1"><span class="ref-year">—</span> Hugging Face. <cite>Generation strategies</cite>. Transformers 文档。<a href="https://github.com/huggingface/transformers/blob/main/docs/source/en/generation_strategies.md">文档源码</a>。 <span class="ref-ids">S8.1-1</span></li>
+<li id="ref-1"><span class="ref-year">—</span> Hugging Face. <cite>Generation strategies</cite>. Transformers 文档。<a href="https://github.com/huggingface/transformers/blob/main/docs/source/en/generation_strategies.md">文档源码</a>。 <span class="ref-ids">S9.1-1</span></li>
 </ol></section>
-<nav class="chapter-nav"><a class="nav-prev" href="ch84.html">上一页：7.8 从预测到干预</a><a class="nav-toc" href="../index.html#part-inference">第 8 篇目录</a><a class="nav-next" href="ch92.html">下一页：8.2 预填充、逐步解码与 KV 缓存</a></nav>
+<nav class="chapter-nav"><a class="nav-prev" href="ch98.html">上一页：8.4 DeepSpeed ZeRO</a><a class="nav-toc" href="../index.html#part-inference">第 9 篇目录</a><a class="nav-next" href="ch92.html">下一页：9.2 预填充、逐步解码与 KV 缓存</a></nav>
 </main></body></html>

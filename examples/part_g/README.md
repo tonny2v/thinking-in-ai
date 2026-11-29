@@ -28,4 +28,4 @@ python examples/part_g/run_all.py
 
 单独运行时，把命令里的 `run_all.py` 换成表中的文件名。若下载到本地，请把章节列出的依赖放在同一目录。各章的论文、作者实现及核对范围见[研究笔记](../RESEARCH_G.md)。
 
-模型推理的示例见[第 8 篇运行说明](../inference/README.md)。
+模型推理的示例见[第 9 篇运行说明](../inference/README.md)。

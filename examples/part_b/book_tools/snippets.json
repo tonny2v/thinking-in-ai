@@ -2432,5 +2432,172 @@
         "source": "@/examples/inference/scheduling.py"
       }
     ]
+  },
+  "95": {
+    "sources": [
+      "@/examples/training/optimizer_step.py"
+    ],
+    "flow": [
+      "汇总本次更新的有效标签数",
+      "每份 microbatch 前向并计算损失和",
+      "用同一分母累计反向梯度",
+      "整个批次只做一次参数更新"
+    ],
+    "snippets": [
+      {
+        "section": 2,
+        "node": "main",
+        "caption": "核对整批与拆批的输入",
+        "explanation": "标签 −100 被屏蔽，两个模型从同一组权重起步。",
+        "source": "@/examples/training/optimizer_step.py",
+        "start": "features =",
+        "stop": "for full, split"
+      },
+      {
+        "section": 2,
+        "node": "update",
+        "caption": "用全局分母积累梯度",
+        "explanation": "两份 microbatch 各有 1 和 2 个有效 token，除数都是 3。",
+        "source": "@/examples/training/optimizer_step.py"
+      }
+    ]
+  },
+  "96": {
+    "sources": [
+      "@/examples/training/ddp_step.py"
+    ],
+    "flow": [
+      "两个 CPU rank 分别取 1 条和 2 条记录",
+      "同步有效条数，再按样本给局部损失加权",
+      "DDP 归约后两边得到相同梯度",
+      "两个副本执行同一次 SGD 更新"
+    ],
+    "snippets": [
+      {
+        "section": 1,
+        "node": "main",
+        "caption": "启动两个 CPU rank",
+        "explanation": "两个子进程通过同一个本地路径建立 Gloo 进程组。",
+        "source": "@/examples/training/ddp_step.py"
+      },
+      {
+        "section": 1,
+        "node": "rank_step",
+        "caption": "让两个 rank 的梯度平均对应三条记录",
+        "explanation": "这个标量例子在本地用 PyTorch DDP 和 Gloo 实跑。",
+        "source": "@/examples/training/ddp_step.py"
+      }
+    ]
+  },
+  "97": {
+    "sources": [
+      "@/examples/training/tensor_parallel.py"
+    ],
+    "flow": [
+      "升维权重按输出维切两份",
+      "激活保持本地分片",
+      "降维权重按相同输入索引切分",
+      "两片部分和相加得到完整输出"
+    ],
+    "snippets": [
+      {
+        "section": 1,
+        "node": "split_mlp",
+        "caption": "先列切再行切，最后相加",
+        "explanation": "一台 CPU 上的张量等式，求和对应两个 TP rank 的合并。",
+        "source": "@/examples/training/tensor_parallel.py"
+      },
+      {
+        "section": 1,
+        "node": "main",
+        "caption": "把部分和与整层结果对照",
+        "explanation": "只在第二次矩阵乘法之后把两个同形输出相加。",
+        "source": "@/examples/training/tensor_parallel.py",
+        "start": "left, right =",
+        "stop": "print("
+      }
+    ]
+  },
+  "98": {
+    "sources": [
+      "@/examples/training/zero_budget.py"
+    ],
+    "flow": [
+      "列出低精度权重和梯度",
+      "单独计入主权重与 Adam 矩",
+      "按 ZeRO 阶段决定哪些项均分",
+      "得到每卡常驻状态的字节数"
+    ],
+    "snippets": [
+      {
+        "section": 1,
+        "node": "state_bytes_per_parameter",
+        "caption": "按阶段拆分三种训练状态",
+        "explanation": "分片度为 4 时，四种方式分别为 16、7、5.5、4 B/参数。",
+        "source": "@/examples/training/zero_budget.py"
+      },
+      {
+        "section": 1,
+        "node": "main",
+        "caption": "核对四种常驻状态合计",
+        "explanation": "用 Fraction 保留半字节这样的平均占用。",
+        "source": "@/examples/training/zero_budget.py",
+        "stop": "for stage, row"
+      }
+    ]
+  },
+  "99": {
+    "sources": [
+      "@/examples/inference/block_cache.py"
+    ],
+    "flow": [
+      "A 的 8 个 token 切成两个完整块",
+      "B 的前 5 个 token 和 A 一样",
+      "只命中第一个完整块，共 4 个位置",
+      "不同父前缀下，相同后缀不能命中"
+    ],
+    "snippets": [
+      {
+        "section": 3,
+        "node": "full_block_keys",
+        "caption": "让父前缀参与每个块键",
+        "explanation": "按块追加 token，当前位置之后不完整的尾块不进入缓存键。",
+        "source": "@/examples/inference/block_cache.py"
+      },
+      {
+        "section": 3,
+        "node": "matched_block_tokens",
+        "caption": "数出能连续命中的完整块",
+        "explanation": "教学键保留父块内容，用来核对相同后缀为何不足以命中。",
+        "source": "@/examples/inference/block_cache.py"
+      }
+    ]
+  },
+  "100": {
+    "sources": [
+      "@/examples/inference/radix_prefix.py"
+    ],
+    "flow": [
+      "在树中查询最长相同前缀",
+      "在分岔位置拆开一条边",
+      "已缓存分支和新分支共用前缀",
+      "实际可复用位置还要按页边界对齐"
+    ],
+    "snippets": [
+      {
+        "section": 1,
+        "node": "split_edge",
+        "caption": "找到分岔处，再把两条路径拆开",
+        "explanation": "程序只模拟前缀节点拆分，具体实现还会记录页索引与引用。",
+        "source": "@/examples/inference/radix_prefix.py"
+      },
+      {
+        "section": 1,
+        "node": "main.loop",
+        "caption": "把逻辑命中长度向下对齐",
+        "explanation": "共享前缀长 5 时，对照页大小 1 和 4。",
+        "source": "@/examples/inference/radix_prefix.py"
+      }
+    ]
   }
 }

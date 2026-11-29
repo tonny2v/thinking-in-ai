@@ -1,8 +1,8 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>9.1　从模型输出到行动闭环 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 9 篇 · Agent</p><h1>9.1　从模型输出到行动闭环</h1><p class="lead">月报上的两个数字差了 1,000 元。模型能指出差额。要把它解释清楚，还要知道可以查哪些表，以及什么时候需要继续查。</p>
-<p><a href="ch94.html#reasoning-and-tool-boundary">上一章</a>结束在一张还没读到的退款表。本章说明模型生成的请求怎样由宿主程序执行，以及结果如何成为下一轮的观察。</p>
-<h2 id="model-to-system">9.1.1　一次模型调用能交付什么</h2>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>10.1　从模型输出到行动闭环 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 10 篇 · Agent</p><h1>10.1　从模型输出到行动闭环</h1><p class="lead">月报上的两个数字差了 1,000 元。模型能指出差额。要把它解释清楚，还要知道可以查哪些表，以及什么时候需要继续查。</p>
+<p><a href="ch94.html#reasoning-and-tool-boundary">第 9 篇的例子</a>留了一张还没读到的退款表。本章说明模型生成的请求怎样由宿主程序执行，以及结果如何成为下一轮的观察。</p>
+<h2 id="model-to-system">10.1.1　一次模型调用能交付什么</h2>
 <p>月报写着净收入 6,000 元，交易总额却写着 7,000 元。这两张表采用同一报告期。把两个数字交给模型，它可以算出相差 1,000 元。光凭这两行，漏记退款、重复交易或统计口径不同都能解释差额。要推进任务，需要读新的记录。</p>
-<h2 id="next-token-to-tool">9.1.2　下一 token 怎样变成一次工具调用</h2>
+<h2 id="next-token-to-tool">10.1.2　下一 token 怎样变成一次工具调用</h2>
 <p>在 <a href="ch70.html">6.7 的下一 token 目标</a>里，模型读到前缀 \(x_{\le t}\)，给下一个 token 分配概率。重复预测，就能写出一句解释。同样的机制也能写出一个结构化请求，例如 <code>{"name":"read_table","arguments":{"table":"退款明细"}}</code>。花括号、字段和参数值都来自模型在这一前缀下生成的 token。具体怎样分词取决于词表。</p>
 <p>接下来由宿主程序识别完整的调用请求，核对工具名和参数，再读表。程序把查到的 <code>R01，金额 1000</code> 作为工具返回接到上下文里，模型从新前缀继续做下一 token 预测。于是两段生成之间插进了一步真实的数据读取。</p>
 <table><caption>模型怎样在两个前缀上续写</caption><thead><tr><th scope="col">当前已有内容</th><th scope="col">下一段模型输出</th><th scope="col">运行程序怎样处理</th></tr></thead><tbody>
@@ -10,25 +10,25 @@
 <tr><td>工具返回 R01，金额 1,000 元</td><td>“差额与退款 R01 的金额一致”</td><td>保存证据编号并结束此轮</td></tr>
 </tbody></table>
 <p>工具的清单和参数说明给出了可选动作。受约束解码可以帮助输出符合格式。学会选对表、知道何时值得查，以及查完该不该再查，是后面的学习问题。<a href="ch88.html#toolformer">Toolformer</a> 从文本中构造调用示范。<a href="ch89.html#tool-call-rl">工具调用的强化学习</a> 则用执行轨迹的奖励更新策略。</p>
-<h2 id="workflow">9.1.3　从固定流程走到按结果分支</h2>
+<h2 id="workflow">10.1.3　从固定流程走到按结果分支</h2>
 <p>先加一条固定工作流。程序按顺序读汇总表、查交易明细、汇总重复行。模型可以把结果写成人读得懂的说明。这回明细里没有重复，程序仍然卡在 1,000 元差额上。现在给系统一个可选动作：如果查重没解释差额，就去读退款表；如果表取不到，保留已有证据并说明缺哪一份。选择要根据刚刚读到的东西。这条<strong>观察 → 选择 → 执行 → 再观察</strong>的循环，是接下来要讲的 Agent（智能体）。</p>
 <table><caption>同一任务的三种组织方式</caption><thead><tr><th scope="col">设置</th><th scope="col">下一步由什么决定</th><th scope="col">这次可得到的结果</th></tr></thead><tbody>
 <tr><td>一次模型调用</td><td>输入给定，生成一次回答</td><td>算出差额</td></tr>
 <tr><td>固定查重工作流</td><td>程序规定好步骤</td><td>能定位重复行</td></tr>
 <tr><td>根据观察选择工具</td><td>目录、读到的证据和剩余预算</td><td>需要时追查退款，资料缺失时明确停下</td></tr>
 </tbody></table>
-<h2 id="decision-and-control">9.1.4　模型与程序怎样分工</h2>
+<h2 id="decision-and-control">10.1.4　模型与程序怎样分工</h2>
 <p>固定流程也能写条件分支。任务边界清楚时，用规则就能表达许多分支。需要面对新目录、读懂字段含义或在多种可能证据间选择时，可以由模型提议下一项动作，再由程序核验和执行。<a href="ch22.html">3.23 推理时的混合</a>讨论怎样分配模型内部的推理计算。这里要额外算上工具能读到的数据、工具运行时间和多次调用的代价。</p>
-<p>可以把决定一分为二。模型提出下一步，程序判断这个动作能不能执行，并负责把结果接回来。月报模型可以建议查退款，但需要读取哪一张表、有没有读取权限、是否还能再调用，都由实际运行的系统核对。ReAct 论文展示了把推理和外部动作放到同一条轨迹上的做法。<a href="ch88.html#tools-and-state">9.2</a> 会跟踪这条轨迹上的请求和返回值。<a class="cite" href="#ref-1">[S9.1-1]</a></p>
-<nav aria-label="第 9 篇后续章节"><ol class="toc">
-<li id="tools-and-state"><a href="ch88.html#tools-and-state">9.2 工具、状态与任务分派</a></li>
-<li id="planning"><a href="ch88.html#planning">9.2 的技能选择与并行分派</a></li>
-<li id="training"><a href="ch89.html#training">9.3 工具调用的强化学习与策略改进</a></li>
-<li id="improving"><a href="ch89.html#improving">9.3 的跨任务改进</a></li>
-<li id="evaluation"><a href="ch90.html#evaluation">9.4 怎样评测 Agent 的整段任务</a></li>
+<p>可以把决定一分为二。模型提出下一步，程序判断这个动作能不能执行，并负责把结果接回来。月报模型可以建议查退款，但需要读取哪一张表、有没有读取权限、是否还能再调用，都由实际运行的系统核对。ReAct 论文展示了把推理和外部动作放到同一条轨迹上的做法。<a href="ch88.html#tools-and-state">10.2</a> 会跟踪这条轨迹上的请求和返回值。<a class="cite" href="#ref-1">[S10.1-1]</a></p>
+<nav aria-label="第 10 篇后续章节"><ol class="toc">
+<li id="tools-and-state"><a href="ch88.html#tools-and-state">10.2 工具、状态与任务分派</a></li>
+<li id="planning"><a href="ch88.html#planning">10.2 的技能选择与并行分派</a></li>
+<li id="training"><a href="ch89.html#training">10.3 工具调用的强化学习与策略改进</a></li>
+<li id="improving"><a href="ch89.html#improving">10.3 的跨任务改进</a></li>
+<li id="evaluation"><a href="ch90.html#evaluation">10.4 怎样评测 Agent 的整段任务</a></li>
 </ol></nav>
 <section class="references"><h2>参考文献</h2><ol>
-<li id="ref-1"><span class="ref-year">2023</span> Shunyu Yao, Jeffrey Zhao, Dian Yu 等. <cite>ReAct: Synergizing Reasoning and Acting in Language Models</cite>. ICLR 2023. <a href="https://arxiv.org/abs/2210.03629">arXiv:2210.03629</a>. <span class="ref-ids">S9.1-1</span></li>
+<li id="ref-1"><span class="ref-year">2023</span> Shunyu Yao, Jeffrey Zhao, Dian Yu 等. <cite>ReAct: Synergizing Reasoning and Acting in Language Models</cite>. ICLR 2023. <a href="https://arxiv.org/abs/2210.03629">arXiv:2210.03629</a>. <span class="ref-ids">S10.1-1</span></li>
 </ol></section>
-<nav class="chapter-nav"><a class="nav-prev" href="ch94.html">上一页：8.4 测试时计算与推理策略</a><a class="nav-toc" href="../index.html#part-h">第 9 篇目录</a><a class="nav-next" href="ch88.html">下一页：9.2 工具、状态与任务分派</a></nav>
+<nav class="chapter-nav"><a class="nav-prev" href="ch100.html">上一页：9.6 SGLang</a><a class="nav-toc" href="../index.html#part-h">第 10 篇目录</a><a class="nav-next" href="ch88.html">下一页：10.2 工具、状态与任务分派</a></nav>
 </main></body></html>

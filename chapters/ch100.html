@@ -1,0 +1,60 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>9.6　SGLang：RadixAttention 与结构化生成 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 9 篇 · 模型推理</p><h1>9.6　SGLang：RadixAttention 与结构化生成</h1><p class="lead">同一份系统说明、同一份文档和多次生成，往往形成共用的开头。SGLang 用压缩前缀树记住这些开头，再用约束解码控制模型下一步可以写什么。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch100.svg" alt="9.6　SGLang：RadixAttention 与结构化生成的计算示意"><figcaption>在树中查询最长相同前缀；在分岔位置拆开一条边；已缓存分支和新分支共用前缀；实际可复用位置还要按页边界对齐</figcaption></figure><!-- lesson-generated:end -->
+<h2 id="sglang-radix">9.6.1　一条共享前缀怎样分成两条边</h2>
+<p>上一章的 A 是 \((1,2,3,4,5,6,7,8)\)，B 是 \((1,2,3,4,5,9)\)。在压缩前缀树上，可以让两条序列先共走 \((1,2,3,4,5)\)，然后一条走 \((6,7,8)\)，另一条走 \((9)\)。匹配时从根往下走，找到最长已缓存前缀，必要时在分岔处拆边。树节点记录与 KV 位置相关的信息，正在用的路径留有引用。回收时需要考虑占用和可回收的节点。RadixAttention 的论文与当前实现都可沿匹配、插入和回收读一遍 <a class="cite" href="#ref-1">[S9.6-1]</a> <a class="cite" href="#ref-3">[S9.6-3]</a>。</p>
+<p>树图中的共同前缀是五个 token。实际能复用多少还受页边界与当前缓存制约。按每页一个位置的教学设置，可复用五个；页大小为 4 时，向下对齐，只复用前四个位置。用这组输入对照两种机制时，应给出相同的具体页大小，不能看到树就承诺多命中一个 token。SGLang 的发布说明还会区分不同后端或模型的缓存能力。例如 v0.5.23 的文件式 HiCache L3 条目带有并行和注意力配置条件 <a class="cite" href="#ref-2">[S9.6-2]</a>。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/inference/radix_prefix.py" data-snippet="1"><figcaption>片段 1 · 找到分岔处，再把两条路径拆开</figcaption><p>程序只模拟前缀节点拆分，具体实现还会记录页索引与引用。</p><pre><code class="language-python">def split_edge(cached: Tokens, incoming: Tokens) -&gt; tuple[Tokens, Tokens, Tokens]:
+    # 只演示压缩树的一条边遇到新请求时怎样分裂。
+    common_length = 0
+    for old, new in zip(cached, incoming):
+        if old != new:
+            break
+        common_length += 1
+    return cached[:common_length], cached[common_length:], incoming[common_length:]
+</code></pre><p class="snippet-source">摘自 examples/inference/radix_prefix.py · split_edge；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/inference/radix_prefix.py" data-snippet="2"><figcaption>片段 2 · 把逻辑命中长度向下对齐</figcaption><p>共享前缀长 5 时，对照页大小 1 和 4。</p><pre><code class="language-python">for page_size in (1, 4):
+    # 演示页边界对复用量的限制，跟具体部署的配置和后端有关。
+    reusable = len(shared) // page_size * page_size
+    print(f&quot;每页 {page_size} 个位置时，可复用 {reusable} 个位置。&quot;)
+</code></pre><p class="snippet-source">摘自 examples/inference/radix_prefix.py · main.loop；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="sglang-structured">9.6.2　文法约束改变了采样的可选集合</h2>
+<p>假设输出必须是一条只有 <code>amount</code> 字段的 JSON，值为数字。生成到冒号之后时，约束系统允许能推进合法值的 token，屏蔽会使当前前缀无法继续为合法 JSON 的 token。文法判断要考虑 token 可能包含多个字符。实现上可在采样之前给词表使用位掩码，再按剩下的分数选择。SGLang 的 XGrammar 后端提供下一 token 的 bitmask，并在采纳 token 后推进文法匹配状态 <a class="cite" href="#ref-4">[S9.6-4]</a>。</p>
+<p>如果模型合法地生成了 <code>{"amount":900}</code>，而真实退款是 1,000，文法这一关已经通过。金额正确性还需要查表或比较标准答案。这也把推理服务的职责和 Agent 的任务职责接起来。服务负责生成合法的工具请求。第 10 篇再讲谁真正执行请求、怎样记录结果和核验任务完成。</p>
+<h2 id="engine-comparison">9.6.3　同一批请求上怎样比较两套引擎</h2>
+<p>至少准备三种输入。第一种短提示、一次性回答，测服务预热后、提示缓存未命中时的基线。第二种让多条请求共用长提示，区分空缓存和重复发送后的命中。第三种要求固定 JSON 形状，分别量生成合法率和内容正确率。固定权重、词表、聊天模板、采样、并发与 token 预算，另报首 token 时延、后续间隔与 KV 占用。两套引擎都有缓存和调度，测量时要记录具体机制是否启用。这两章的 Python 示例只复算数据结构的关键步骤。</p>
+<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/inference/radix_prefix.py">下载 examples/inference/radix_prefix.py</a></p><pre><code class="language-bash">python examples/inference/radix_prefix.py</code></pre><details class="code-example" open><summary>examples/inference/radix_prefix.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;复算两条请求的最长共同前缀及其在压缩树上的分支。&quot;&quot;&quot;
+
+Tokens = tuple[int, ...]
+
+
+def split_edge(cached: Tokens, incoming: Tokens) -&gt; tuple[Tokens, Tokens, Tokens]:
+    # 只演示压缩树的一条边遇到新请求时怎样分裂。
+    common_length = 0
+    for old, new in zip(cached, incoming):
+        if old != new:
+            break
+        common_length += 1
+    return cached[:common_length], cached[common_length:], incoming[common_length:]
+
+
+def main() -&gt; None:
+    a = (1, 2, 3, 4, 5, 6, 7, 8)
+    b = (1, 2, 3, 4, 5, 9)
+    shared, old_branch, new_branch = split_edge(a, b)
+    assert (shared, old_branch, new_branch) == ((1, 2, 3, 4, 5), (6, 7, 8), (9,))
+    assert shared + old_branch == a and shared + new_branch == b
+    print(&quot;共享边&quot;, shared, &quot;已有分支&quot;, old_branch, &quot;新增分支&quot;, new_branch)
+    for page_size in (1, 4):
+        # 演示页边界对复用量的限制，跟具体部署的配置和后端有关。
+        reusable = len(shared) // page_size * page_size
+        print(f&quot;每页 {page_size} 个位置时，可复用 {reusable} 个位置。&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references"><h2>参考文献</h2><ol>
+<li id="ref-1"><span class="ref-year">2024</span> Lianmin Zheng, Liangsheng Yin, Zhiqiang Xie 等. <cite>SGLang: Efficient Execution of Structured Language Model Programs</cite>. NeurIPS 2024。<a href="https://arxiv.org/abs/2312.07104">论文</a>。 <span class="ref-ids">S9.6-1</span></li>
+<li id="ref-2"><span class="ref-year">2026</span> SGLang 团队. <cite>SGLang v0.5.23</cite>. 发布记录含符合条件的文件式 HiCache L3。<a href="https://github.com/sgl-project/sglang/releases/tag/v0.5.23">发布说明</a>。 <span class="ref-ids">S9.6-2</span></li>
+<li id="ref-3"><span class="ref-year">—</span> SGLang 团队. <cite>Radix cache implementation</cite>. 匹配、插入、分页对齐与引用回收。<a href="https://github.com/sgl-project/sglang/blob/main/python/sglang/srt/mem_cache/radix_cache.py">源码</a>。 <span class="ref-ids">S9.6-3</span></li>
+<li id="ref-4"><span class="ref-year">—</span> SGLang 团队. <cite>XGrammar constrained decoding backend</cite>. 文法状态和下一 token 掩码。<a href="https://github.com/sgl-project/sglang/blob/main/python/sglang/srt/constrained/xgrammar_backend.py">源码</a>。 <span class="ref-ids">S9.6-4</span></li>
+</ol></section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch99.html">上一页：9.5 vLLM：PagedAttention、逐步调度与前缀复用</a><a class="nav-toc" href="../index.html#part-inference">第 9 篇目录</a><a class="nav-next" href="ch87.html">下一页：10.1 从模型输出到行动闭环</a></nav>
+</main></body></html>

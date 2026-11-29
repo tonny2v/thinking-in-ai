@@ -1,6 +1,6 @@
-# 配套代码：Part B 基础实现、Part D 领域演进、Part F 学习目标、Part G 泛化评测、Part H 模型推理与 Part I Agent
+# 配套代码：Part B 基础实现、Part D 领域演进、Part F 学习目标、Part G 泛化评测、Part H 模型训练、Part I 模型推理与 Part J Agent
 
-全书现在按九篇组织：A 历史与科普导读；B 从直觉、图解和数学到代码；C 统一结构分析；D 领域模型的演进；E 学习与改进机制；F 学习目标与损失函数；G 泛化与评测；H 模型推理；I Agent 与任务执行。B 不要求先掌握 C 的分析术语。
+全书现在按十篇组织：A 历史与科普导读；B 从直觉、图解和数学到代码；C 统一结构分析；D 领域模型的演进；E 学习与改进机制；F 学习目标与损失函数；G 泛化与评测；H 模型训练；I 模型推理；J Agent 与任务执行。B 不要求先掌握 C 的分析术语。
 
 页面用“篇.章.节”显示编号。例如 2.1 是 Part B 第一章，2.1.1 是其中第一节。HTML 文件路径沿用原数字。
 
@@ -32,11 +32,18 @@ python examples/part_b/domains/run_all.py
 python examples/part_f/run_all.py
 # Part G：10 个泛化与评测示例，使用 Python 标准库
 python examples/part_g/run_all.py
-# Part H：解码、KV 缓存、推理调度
+# Part H：单步更新、双 CPU rank、张量分片与状态账本
+python examples/training/optimizer_step.py
+python examples/training/ddp_step.py
+python examples/training/tensor_parallel.py
+python examples/training/zero_budget.py
+# Part I：解码、KV 缓存、调度与前缀数据结构
 python examples/inference/decoding.py
 python examples/inference/kv_cache.py
 python examples/inference/scheduling.py
-# Part I：工具返回值与 Toolformer 筛选、轨迹掩码与奖励更新、月报评测
+python examples/inference/block_cache.py
+python examples/inference/radix_prefix.py
+# Part J：工具返回值与 Toolformer 筛选、轨迹掩码与奖励更新、月报评测
 python examples/part_h/tool_observation.py
 python examples/part_h/trajectory_mask.py
 python examples/part_h/monthly_audit.py

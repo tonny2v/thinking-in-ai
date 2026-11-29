@@ -1,7 +1,7 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>8.2　预填充、逐步解码与 KV 缓存 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 8 篇 · 模型推理</p><h1>8.2　预填充、逐步解码与 KV 缓存</h1><p class="lead">提示有四个 token，要生成三个新 token。把完整前缀反复送进模型，和每步只送一个新位置，为什么能得到一样的结果？</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch92.svg" alt="8.2　预填充、逐步解码与 KV 缓存的计算示意"><figcaption>处理四个提示位置，得到第一个 token 的分数；解码每步只提交一个新位置；同一前缀上对照有缓存与无缓存的 logits；用每层 KV 头数和精度估算缓存字节数</figcaption></figure><!-- lesson-generated:end -->
-<h2 id="prefill-and-decode">8.2.1　先处理提示，再按位置续算</h2>
-<p>预填充（prefill）一次处理整段提示，同时得到每层这些位置的 K、V 和末位的下一 token 分数。选出第一个新 token 后，解码（decode）只提交这个新位置。每层给新位置算 Q、K、V，用新 Q 读历史和当前的 K、V，再把这一位置的 K、V 加入缓存。因果掩码保证旧位置的表示只依赖它之前的内容，所以未来多一个 token，原有 K、V 仍可复用 <a class="cite" href="#ref-1">[S8.2-1]</a>。</p>
-<h2 id="cache-equivalence">8.2.2　同一前缀走两条计算路径</h2>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>9.2　预填充、逐步解码与 KV 缓存 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 9 篇 · 模型推理</p><h1>9.2　预填充、逐步解码与 KV 缓存</h1><p class="lead">提示有四个 token，要生成三个新 token。把完整前缀反复送进模型，和每步只送一个新位置，为什么能得到一样的结果？</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch92.svg" alt="9.2　预填充、逐步解码与 KV 缓存的计算示意"><figcaption>处理四个提示位置，得到第一个 token 的分数；解码每步只提交一个新位置；同一前缀上对照有缓存与无缓存的 logits；用每层 KV 头数和精度估算缓存字节数</figcaption></figure><!-- lesson-generated:end -->
+<h2 id="prefill-and-decode">9.2.1　先处理提示，再按位置续算</h2>
+<p>预填充（prefill）一次处理整段提示，同时得到每层这些位置的 K、V 和末位的下一 token 分数。选出第一个新 token 后，解码（decode）只提交这个新位置。每层给新位置算 Q、K、V，用新 Q 读历史和当前的 K、V，再把这一位置的 K、V 加入缓存。因果掩码保证旧位置的表示只依赖它之前的内容，所以未来多一个 token，原有 K、V 仍可复用 <a class="cite" href="#ref-1">[S9.2-1]</a>。</p>
+<h2 id="cache-equivalence">9.2.2　同一前缀走两条计算路径</h2>
 <table><caption>四个提示位置，生成三个新 token</caption><thead><tr><th scope="col">要选出的 token</th><th scope="col">每次重算整个前缀</th><th scope="col">预填充后使用 KV 缓存</th></tr></thead><tbody>
 <tr><td>第 1 个</td><td>输入 4 个位置</td><td>输入 4 个位置，保存历史</td></tr>
 <tr><td>第 2 个</td><td>输入 5 个位置</td><td>输入 1 个新位置，读前 4 个</td></tr>
@@ -23,9 +23,9 @@
         sequence = torch.cat((sequence, next_token), dim=1)
         past = output.past_key_values if use_cache else None
     return sequence, torch.stack(logits_by_step), input_lengths, past
-</code></pre><p class="snippet-source">摘自 examples/inference/kv_cache.py · greedy_steps；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="kv-cache-budget">8.2.3　省掉了哪些计算，又存下了多少数据</h2>
+</code></pre><p class="snippet-source">摘自 examples/inference/kv_cache.py · greedy_steps；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="kv-cache-budget">9.2.3　省掉了哪些计算，又存下了多少数据</h2>
 <p>标准稠密缓存里，单个请求每多一个 token，每层都要为每个 KV 头留一份键和一份值。FP16 或 BF16 每元素占 2 字节。假设模型有 32 层、8 个 KV 头，每头 128 维，每 token 的逻辑缓存就是 \(2\times32\times8\times128\times2=131072\) 字节，即 128 KiB。4,096 个已处理的位置约占 512 MiB。不同请求的缓存随各自长度增长。这个账本只算 K/V 数据，权重、临时张量和实际分配开销还要另外计。</p>
-<p>复用 K/V 省掉了对旧位置重新做投影和层计算。新查询仍要读可见历史。上下文越长，这一步要带进来的 K/V 越多。GQA 用较少的 KV 头改变公式中的一项，可对照 <a href="ch56.html">4.10 Llama</a>。请求越来越多时，服务还要决定怎样分配这些缓存空间。<a href="ch93.html#request-scheduling">8.3</a> 会用两个槽位的例子解释为什么。</p>
+<p>复用 K/V 省掉了对旧位置重新做投影和层计算。新查询仍要读可见历史。上下文越长，这一步要带进来的 K/V 越多。GQA 用较少的 KV 头改变公式中的一项，可对照 <a href="ch56.html">4.10 Llama</a>。请求越来越多时，服务还要决定怎样分配这些缓存空间。<a href="ch93.html#request-scheduling">9.3</a> 会用两个槽位的例子解释为什么。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/inference/kv_cache.py" data-snippet="2"><figcaption>片段 2 · 从张量维度算一个请求的缓存大小</figcaption><p>每个位置、每层、每个 KV 头都保存两个向量。</p><pre><code class="language-python">def dense_kv_bytes(*, tokens: int, layers: int, kv_heads: int, head_width: int, bytes_per_element: int) -&gt; int:
     # 单请求的逻辑缓存。每个位置、每层、每个 KV 头同时保存键和值。
     return 2 * tokens * layers * kv_heads * head_width * bytes_per_element
@@ -89,7 +89,7 @@ def main() -&gt; None:
 if __name__ == &quot;__main__&quot;:
     main()
 </code></pre></details></section><section class="references"><h2>参考文献</h2><ol>
-<li id="ref-1"><span class="ref-year">—</span> Hugging Face. <cite>Caching</cite>. Transformers 文档。<a href="https://github.com/huggingface/transformers/blob/main/docs/source/en/cache_explanation.md">文档源码</a>。 <span class="ref-ids">S8.2-1</span></li>
+<li id="ref-1"><span class="ref-year">—</span> Hugging Face. <cite>Caching</cite>. Transformers 文档。<a href="https://github.com/huggingface/transformers/blob/main/docs/source/en/cache_explanation.md">文档源码</a>。 <span class="ref-ids">S9.2-1</span></li>
 </ol></section>
-<nav class="chapter-nav"><a class="nav-prev" href="ch91.html">上一页：8.1 从一次前向到逐 token 生成</a><a class="nav-toc" href="../index.html#part-inference">第 8 篇目录</a><a class="nav-next" href="ch93.html">下一页：8.3 推理服务的时延、吞吐与调度</a></nav>
+<nav class="chapter-nav"><a class="nav-prev" href="ch91.html">上一页：9.1 从一次前向到逐 token 生成</a><a class="nav-toc" href="../index.html#part-inference">第 9 篇目录</a><a class="nav-next" href="ch93.html">下一页：9.3 推理服务的时延、吞吐与调度</a></nav>
 </main></body></html>
