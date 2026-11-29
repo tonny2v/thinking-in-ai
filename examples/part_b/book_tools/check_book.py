@@ -106,7 +106,7 @@ def check_numbering(pages, groups):
             expected = [f"{prefix}.{n}" for n in range(1, len(sections) + 1)]
             assert sections and sections == expected, (name, sections)
             source = path.read_text()
-            anchored, expected_row = chapter_row(path, source)
+            anchored, expected_row = chapter_row(path, source, open_sections=bool(row[2]))
             assert anchored == source and expected_row == row[0], name
             count += 1
     assert len(list(CHAPTER_ROW.finditer(index))) == count

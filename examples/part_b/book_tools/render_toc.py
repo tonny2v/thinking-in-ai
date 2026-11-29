@@ -9,8 +9,8 @@ ROOT = Path(__file__).resolve().parents[3]
 HEADING = re.compile(r"<(h[12])\b([^>]*)>(.*?)</\1>", re.S)
 HEADING_ID = re.compile(r"""\s+id=(["'])([^"']+)\1""")
 CHAPTER_ROW = re.compile(
-    r'<li class="toc-chapter" data-chapter="([a-z\d-]+\.html)">'
-    r'(?:\s*<h3>.*?</h3>\s*<details>.*?</details>)?\s*</li>',
+    r'<li class="toc-chapter" data-chapter="([a-z\d-]+\.html)"( data-sections-open)?>'
+    r'(?:\s*<h3>.*?</h3>\s*<details(?: open)?>.*?</details>)?\s*</li>',
     re.S,
 )
 
@@ -20,7 +20,7 @@ def numbered_heading(markup):
     return re.fullmatch(r"(\d+\.\d+(?:\.\d+)?) (.+)", text)
 
 
-def chapter_row(path, source):
+def chapter_row(path, source, *, open_sections=False):
     """补齐节标题锚点，并返回更新后的正文和目录行。"""
     chapters = []
     sections = []
@@ -52,10 +52,11 @@ def chapter_row(path, source):
         raise ValueError(f"{path.name} 需要一个编号章名和至少一个编号小节")
     number, title = chapters[0]
     target = f"chapters/{path.name}"
+    open_flag = " data-sections-open" if open_sections else ""
     row = [
-        f'<li class="toc-chapter" data-chapter="{path.name}">',
+        f'<li class="toc-chapter" data-chapter="{path.name}"{open_flag}>',
         f'  <h3>{numbered_link(target, number, title)}</h3>',
-        '  <details>',
+        '  <details open>' if open_sections else '  <details>',
         f'    <summary aria-label="{number} 章小节">小节</summary>',
         '    <ol class="toc toc-sections">',
     ]
@@ -83,7 +84,7 @@ def render():
         if path in chapter_updates:
             raise ValueError(f"{path.name} 在主目录出现多次")
         source = path.read_text()
-        updated, row = chapter_row(path, source)
+        updated, row = chapter_row(path, source, open_sections=bool(match[2]))
         chapter_updates[path] = (source, updated)
         return row
 
