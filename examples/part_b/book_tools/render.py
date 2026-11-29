@@ -12,9 +12,18 @@ BASE = ROOT / "examples/part_b"
 MANIFEST = Path(__file__).with_name("snippets.json")
 
 
+def source_path(source):
+    """兼容原 Part B 相对路径与 @/ 开头的仓库路径。"""
+    return ROOT / source[2:] if source.startswith("@/") else BASE / source
+
+
+def source_label(source):
+    return source[2:] if source.startswith("@/") else source
+
+
 def extract(spec):
     """按 AST 节点选取完整语句，避免手工复制导致片段漂移。"""
-    source = (BASE / spec["source"]).read_text()
+    source = source_path(spec["source"]).read_text()
     lines = source.splitlines(keepends=True)
     node = ast.parse(source)
     for name in spec["node"].split("."):
@@ -273,6 +282,131 @@ def diagram(n, title, flow):
         )
         text(465, 315, "只执行前 K 步，再观测与重规划", 17)
         text(400, 385, "动作预测误差与闭环任务成功，分别检验", 18)
+    elif n == 67:
+        text(380, 75, "有效目标决定直接监督位置")
+        for row, (label, values) in enumerate(
+            [
+                ("标签", ["1", "0", "0", "1"]),
+                ("有效 m", ["1", "1", "0", "0"]),
+                ("目标梯度", ["非零", "非零", "0", "0"]),
+            ]
+        ):
+            text(140, 135 + row * 78, label, 17)
+            for col, value in enumerate(values):
+                box(
+                    220 + col * 100,
+                    103 + row * 78,
+                    85,
+                    53,
+                    value,
+                    "#009E73" if col < 2 else "#aaa",
+                )
+        text(380, 370, "先求逐位置损失，再除以有效数 2")
+        text(380, 405, "只说明输出目标；输入屏蔽需要另行处理", 17)
+    elif n == 70:
+        text(380, 75, "真实前缀中的当前位置 → 下一个 token")
+        for col, value in enumerate(["A", "B", "C", "D"]):
+            x = 160 + col * 125
+            box(x, 110, 95, 55, value)
+            box(
+                x,
+                240,
+                95,
+                55,
+                ["B", "C", "D", "PAD"][col],
+                "#aaa" if col == 3 else "#009E73",
+            )
+            arrow(x + 47, 175, x + 47, 230)
+        text(100, 145, "输入", 17)
+        text(100, 275, "目标", 17)
+        text(380, 350, "目标 = ids[:, 1:]；此图采用外部移位")
+        text(380, 395, "PAD → ignore_index；有效 token 才进入分母", 17)
+    elif n == 72:
+        text(380, 75, "直线路径：噪声误差 = (1−t) × 速度误差")
+        arrow(130, 340, 650, 340)
+        arrow(130, 350, 130, 110)
+        points = " ".join(
+            f"{150 + k * 4.5:.2f},{340 - (1 - k / 100) ** 2 * 200:.2f}"
+            for k in range(101)
+        )
+        svg.append(
+            f'<polyline points="{points}" fill="none" stroke="#0072B2" stroke-width="3"/>'
+        )
+        text(95, 145, "1", 16)
+        text(150, 370, "t=0", 16)
+        text(600, 370, "t=1", 16)
+        text(450, 150, "平方误差权重：(1−t)²", 18, "#0072B2")
+        text(380, 410, "同一预测的参数化转换，不等于无权重的目标相同", 16)
+    elif n == 73:
+        text(380, 75, "PPO 单样本代理：min(rA, clip(r)A)，ε=0.2")
+        for center, advantage in [(210, 1), (550, -1)]:
+            arrow(center - 125, 300, center + 125, 300)
+            text(center, 110, f"优势 A={advantage:+d}")
+            points = []
+            for k in range(101):
+                ratio = 0.4 + k * 0.012
+                gain = min(
+                    ratio * advantage, max(0.8, min(1.2, ratio)) * advantage
+                )
+                y = 290 - 90 * gain if advantage > 0 else 140 - 90 * gain
+                points.append(f"{center - 100 + k * 2:.2f},{y:.2f}")
+            svg.append(
+                f'<polyline points="{" ".join(points)}" fill="none" stroke="#0072B2" stroke-width="3"/>'
+            )
+            text(center, 333, "ratio r：0.4 → 1.6", 16)
+        text(380, 380, "正优势限制过度提高；负优势限制过度降低")
+        text(380, 412, "训练最小化此代理的负值；不是硬 KL 约束", 17)
+    elif n == 66:
+        # 同一残差横轴下的真实曲线：MSE=e²、MAE=|e|、Huber(delta=1)。
+        text(380, 70, "相同误差，惩罚与梯度不同")
+        arrow(100, 340, 675, 340)
+        arrow(380, 355, 380, 95)
+        for e in (-2, -1, 0, 1, 2):
+            text(380 + e * 125, 365, str(e), 14)
+        text(690, 340, "e", 16)
+        for fn, color in [
+            (lambda e: e * e, "#0072B2"),
+            (lambda e: abs(e), "#B37A00"),
+            (lambda e: 0.5 * e * e if abs(e) <= 1 else abs(e) - 0.5, "#009E73"),
+        ]:
+            points = " ".join(
+                f"{380 + (-2 + k / 50) * 125:.2f},{340 - fn(-2 + k / 50) * 50:.2f}"
+                for k in range(201)
+            )
+            svg.append(
+                f'<polyline points="{points}" fill="none" stroke="{color}" stroke-width="3"/>'
+            )
+        text(190, 400, "蓝：e²", 17, "#0072B2")
+        text(380, 400, "黄：|e|", 17, "#B37A00")
+        text(585, 400, "绿：Huber，δ=1", 17, "#009E73")
+    elif n == 69:
+        text(380, 68, "N 对表示 → N × N 相似度")
+        for row in range(4):
+            text(150, 120 + row * 63, f"查询 {row + 1}", 16)
+            for col in range(4):
+                box(
+                    210 + col * 97,
+                    90 + row * 63,
+                    88,
+                    50,
+                    "配对" if row == col else "候选",
+                    "#009E73" if row == col else "#aaa",
+                )
+        text(635, 185, "每行 CE", 18, "#0072B2")
+        text(400, 375, "转置后再按列方向做 CE", 18, "#0072B2")
+        text(380, 408, "非对角候选可能是假负例；温度缩放整个矩阵", 16)
+    elif n == 74:
+        text(380, 75, "L₁=(θ−1)²，L₂=(θ+1)²")
+        arrow(100, 210, 670, 210)
+        for x, label in [(180, "−1"), (380, "0"), (580, "1")]:
+            text(x, 240, label)
+        arrow(380, 185, 190, 185, "#0072B2")
+        arrow(380, 155, 570, 155, "#009E73")
+        text(235, 125, "梯度 ∇L₁=−2", 18, "#0072B2")
+        text(535, 100, "梯度 ∇L₂=+2", 18, "#009E73")
+        text(380, 295, "θ=0：等权总梯度为 0，但两项损失各为 1")
+        text(380, 340, "100 L₁ + L₂：同一点的总梯度变成 −198")
+        text(380, 390, "箭头表示梯度；梯度下降沿相反方向更新", 17)
     else:
         for i, label in enumerate(flow[:4]):
             box(
@@ -355,7 +489,7 @@ def render():
                 + '</p><pre><code class="language-python">'
                 + escape(code)
                 + '</code></pre><p class="snippet-source">摘自 '
-                + escape(spec["source"])
+                + escape(source_label(spec["source"]))
                 + " · "
                 + escape(spec["node"])
                 + '；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->'
@@ -382,16 +516,17 @@ def render():
             s = s[:pos] + text + s[pos:]
         full = '<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p>'
         for source in entry["sources"]:
-            text = (BASE / source).read_text()
+            text = source_path(source).read_text()
+            relative = source_path(source).relative_to(ROOT).as_posix()
             full += (
-                '<p><a href="../examples/part_b/'
-                + source
+                '<p><a href="../'
+                + relative
                 + '">下载 '
-                + source
-                + '</a></p><pre><code class="language-bash">python examples/part_b/'
-                + source
+                + source_label(source)
+                + '</a></p><pre><code class="language-bash">python '
+                + relative
                 + '</code></pre><details class="code-example" open><summary>'
-                + escape(source)
+                + escape(source_label(source))
                 + ' · 完整代码</summary><pre><code class="language-python">'
                 + escape(text)
                 + "</code></pre></details>"

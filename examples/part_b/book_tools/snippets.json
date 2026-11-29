@@ -1451,5 +1451,401 @@
         "stop": "print("
       }
     ]
+  },
+  "64": {
+    "sources": [
+      "@/examples/part_f/objectives.py"
+    ],
+    "snippets": [
+      {
+        "section": 2,
+        "node": "main",
+        "caption": "交叉熵就是对应标签的 NLL",
+        "explanation": "先逐样本读取 log probability，再与 API 核对。",
+        "source": "@/examples/part_f/objectives.py",
+        "start": "logits =",
+        "stop": "mean_gradient ="
+      },
+      {
+        "section": 3,
+        "node": "main",
+        "caption": "sum 与 mean 改变梯度尺度",
+        "explanation": "同一批次的总和梯度是平均梯度的两倍。",
+        "source": "@/examples/part_f/objectives.py",
+        "start": "mean_gradient =",
+        "stop": "probability ="
+      },
+      {
+        "section": 4,
+        "node": "main",
+        "caption": "由成本推导阈值",
+        "explanation": "此例明确假设概率已校准，且误报和漏报代价已知。",
+        "source": "@/examples/part_f/objectives.py",
+        "start": "probability =",
+        "stop": "print("
+      }
+    ],
+    "flow": [
+      "任务与监督来源",
+      "输出概率与错误代价",
+      "逐项损失 + 掩码 + 归约",
+      "决策与独立评价"
+    ]
+  },
+  "65": {
+    "sources": [
+      "@/examples/part_f/classification.py"
+    ],
+    "snippets": [
+      {
+        "section": 1,
+        "node": "main",
+        "caption": "稳定的二元似然",
+        "explanation": "原始 logit 直接进入 softplus 公式。",
+        "source": "@/examples/part_f/classification.py",
+        "start": "logits =",
+        "stop": "p ="
+      },
+      {
+        "section": 2,
+        "node": "main",
+        "caption": "平滑标签与 KL 分解",
+        "explanation": "这里目标分布固定，所以其熵对参数是常数。",
+        "source": "@/examples/part_f/classification.py",
+        "start": "scores =",
+        "stop": "(manual.mean()"
+      },
+      {
+        "section": 3,
+        "node": "main",
+        "caption": "focal 与正类权重",
+        "explanation": "focal 因子参与求导；pos_weight 只加权正类项。",
+        "source": "@/examples/part_f/classification.py",
+        "start": "p =",
+        "stop": "scores ="
+      }
+    ],
+    "flow": [
+      "原始 logit",
+      "Bernoulli 或 categorical 似然",
+      "标签平滑 / 权重 / focal",
+      "概率、分类与成本分别评价"
+    ]
+  },
+  "66": {
+    "sources": [
+      "@/examples/part_f/regression.py"
+    ],
+    "snippets": [
+      {
+        "section": 2,
+        "node": "main",
+        "caption": "离群误差的梯度",
+        "explanation": "误差为 10 时，对照平方误差与 Huber。",
+        "source": "@/examples/part_f/regression.py",
+        "start": "error =",
+        "stop": "loss = pinball"
+      },
+      {
+        "section": 3,
+        "node": "pinball",
+        "caption": "实现 pinball",
+        "explanation": "误差约定为真实值减预测值。",
+        "source": "@/examples/part_f/regression.py"
+      },
+      {
+        "section": 4,
+        "node": "main",
+        "caption": "带尺度的高斯 NLL",
+        "explanation": "方差既出现在分母，也出现在 log 项。",
+        "source": "@/examples/part_f/regression.py",
+        "start": "mean =",
+        "stop": "print("
+      }
+    ],
+    "flow": [
+      "同一个残差 e",
+      "平方 / 绝对 / Huber 的曲线",
+      "分位数改变不对称代价",
+      "概率头同时约束位置与尺度"
+    ]
+  },
+  "67": {
+    "sources": [
+      "@/examples/part_f/structured.py"
+    ],
+    "snippets": [
+      {
+        "section": 1,
+        "node": "masked_bce",
+        "caption": "有效位置的分母",
+        "explanation": "全无有效标签时显式报错，而不静默产生 NaN。",
+        "source": "@/examples/part_f/structured.py"
+      },
+      {
+        "section": 2,
+        "node": "soft_dice",
+        "caption": "明确 Dice 的平滑约定",
+        "explanation": "沿最后一个像素轴求和，返回每个样本的损失。",
+        "source": "@/examples/part_f/structured.py"
+      },
+      {
+        "section": 3,
+        "node": "main",
+        "caption": "从力误差反传到能量参数",
+        "explanation": "create_graph 保留力对参数的求导链。",
+        "source": "@/examples/part_f/structured.py",
+        "start": "coefficient =",
+        "stop": "print("
+      }
+    ],
+    "flow": [
+      "有效位置与对应监督",
+      "局部误差 + 全局重叠",
+      "导数、边界与物理残差",
+      "核对单位、权重和约束满足程度"
+    ]
+  },
+  "68": {
+    "sources": [
+      "@/examples/part_f/ranking.py"
+    ],
+    "snippets": [
+      {
+        "section": 2,
+        "node": "main",
+        "caption": "相对分差与梯度",
+        "explanation": "共用分数平移不影响 pairwise 目标。",
+        "source": "@/examples/part_f/ranking.py",
+        "start": "positive =",
+        "stop": "small ="
+      },
+      {
+        "section": 3,
+        "node": "main",
+        "caption": "候选集合改变分母",
+        "explanation": "增加高分干扰项后，正确候选的 loss 上升。",
+        "source": "@/examples/part_f/ranking.py",
+        "start": "small =",
+        "stop": "print("
+      }
+    ],
+    "flow": [
+      "展示标签 / 成对偏好 / 候选列表",
+      "单点概率或相对分差",
+      "负采样定义竞争集合",
+      "Recall、NDCG 与在线目标"
+    ]
+  },
+  "69": {
+    "sources": [
+      "@/examples/part_f/contrastive.py"
+    ],
+    "snippets": [
+      {
+        "section": 1,
+        "node": "main",
+        "caption": "相似度矩阵上的交叉熵",
+        "explanation": "归一化、温度、目标位置缺一不可。",
+        "source": "@/examples/part_f/contrastive.py",
+        "start": "left =",
+        "stop": "symmetric ="
+      },
+      {
+        "section": 2,
+        "node": "main",
+        "caption": "双向 CLIP 式目标",
+        "explanation": "同一矩阵分别按行与按列竞争。",
+        "source": "@/examples/part_f/contrastive.py",
+        "start": "symmetric =",
+        "stop": "scores ="
+      },
+      {
+        "section": 3,
+        "node": "main.entropy",
+        "caption": "检查固定相似度的熵",
+        "explanation": "该函数承接完整程序中的固定 scores 向量。",
+        "source": "@/examples/part_f/contrastive.py"
+      }
+    ],
+    "flow": [
+      "配对规则定义正例",
+      "归一化表示形成相似度矩阵",
+      "行 CE + 列 CE 与温度",
+      "检查假负例、塌缩和迁移评价"
+    ]
+  },
+  "70": {
+    "sources": [
+      "@/examples/part_f/sequence.py"
+    ],
+    "snippets": [
+      {
+        "section": 2,
+        "node": "main",
+        "caption": "显式移位并忽略 padding",
+        "explanation": "这里采用手写接口，移位发生在模型之外。",
+        "source": "@/examples/part_f/sequence.py",
+        "start": "logits =",
+        "stop": "safe ="
+      },
+      {
+        "section": 3,
+        "node": "main",
+        "caption": "手工核对有效 token 归约",
+        "explanation": "输出位置无直接监督梯度，不代表所有中间状态无梯度。",
+        "source": "@/examples/part_f/sequence.py",
+        "start": "safe =",
+        "stop": "perplexity ="
+      },
+      {
+        "section": 4,
+        "node": "main",
+        "caption": "PPL 与 bpb",
+        "explanation": "12 字节仅为单位换算示意，不是真实压缩结果。",
+        "source": "@/examples/part_f/sequence.py",
+        "start": "perplexity =",
+        "stop": "print("
+      }
+    ],
+    "flow": [
+      "真实序列与条件前缀",
+      "下一 token 标签移位一次",
+      "有效目标位置的 NLL",
+      "按 token 或原始字节解释单位"
+    ]
+  },
+  "71": {
+    "sources": [
+      "@/examples/part_f/latent_adversarial.py"
+    ],
+    "snippets": [
+      {
+        "section": 2,
+        "node": "main",
+        "caption": "KL 与重参数化",
+        "explanation": "恒等解码和零观测仅用于核对目标与梯度。",
+        "source": "@/examples/part_f/latent_adversarial.py",
+        "start": "mean =",
+        "stop": "fake_logit ="
+      },
+      {
+        "section": 4,
+        "node": "main",
+        "caption": "两种生成器目标",
+        "explanation": "判别器确信为假时，比较对同一 logit 的导数。",
+        "source": "@/examples/part_f/latent_adversarial.py",
+        "start": "fake_logit =",
+        "stop": "print("
+      }
+    ],
+    "flow": [
+      "潜变量边缘化难以直接计算",
+      "重建似然 + 后验到先验 KL",
+      "对抗生成器可使用不同代理目标",
+      "分别评价覆盖、质量与条件遵循"
+    ]
+  },
+  "72": {
+    "sources": [
+      "@/examples/part_f/diffusion_flow.py"
+    ],
+    "snippets": [
+      {
+        "section": 2,
+        "node": "main",
+        "caption": "噪声到 x₀ 的误差换算",
+        "explanation": "只在给定非零 alpha 处核对，不处理全部调度。",
+        "source": "@/examples/part_f/diffusion_flow.py",
+        "start": "alpha, sigma =",
+        "stop": "print("
+      },
+      {
+        "section": 3,
+        "node": "main",
+        "caption": "直线路径的噪声与速度",
+        "explanation": "MSE 相差的时间因子由代数关系决定。",
+        "source": "@/examples/part_f/diffusion_flow.py",
+        "start": "clean, noise =",
+        "stop": "alpha, sigma ="
+      }
+    ],
+    "flow": [
+      "定义数据到噪声的路径与端点",
+      "选择噪声 / x₀ / 速度标签",
+      "换算误差引入时间权重",
+      "另行验证求解器与条件采样"
+    ]
+  },
+  "73": {
+    "sources": [
+      "@/examples/part_f/policy_preference.py"
+    ],
+    "snippets": [
+      {
+        "section": 1,
+        "node": "main",
+        "caption": "正优势鼓励所选动作",
+        "explanation": "优势在此视作给定常数。",
+        "source": "@/examples/part_f/policy_preference.py",
+        "start": "logits =",
+        "stop": "ratio ="
+      },
+      {
+        "section": 3,
+        "node": "main",
+        "caption": "PPO 的 min 与 clip",
+        "explanation": "只验证特定分支的代理梯度，不运行轨迹训练。",
+        "source": "@/examples/part_f/policy_preference.py",
+        "start": "ratio =",
+        "stop": "chosen ="
+      },
+      {
+        "section": 4,
+        "node": "main",
+        "caption": "相对参考策略的 DPO",
+        "explanation": "示意值是整段回答 log probability，不是 token 概率。",
+        "source": "@/examples/part_f/policy_preference.py",
+        "start": "chosen =",
+        "stop": "print("
+      }
+    ],
+    "flow": [
+      "回报或成对偏好反馈",
+      "估计优势 / 固定参考策略",
+      "策略代理、价值回归或 DPO",
+      "评估真实回报与偏好泛化"
+    ]
+  },
+  "74": {
+    "sources": [
+      "@/examples/part_f/multiobjective.py"
+    ],
+    "snippets": [
+      {
+        "section": 2,
+        "node": "main",
+        "caption": "相反梯度与尺度效应",
+        "explanation": "同一计算图保留到各项梯度提取结束。",
+        "source": "@/examples/part_f/multiobjective.py",
+        "start": "parameter =",
+        "stop": "assert a =="
+      },
+      {
+        "section": 2,
+        "node": "main",
+        "caption": "驻点不等于各项最优",
+        "explanation": "等权抵消与权重改变均有可手算结果。",
+        "source": "@/examples/part_f/multiobjective.py",
+        "start": "assert a ==",
+        "stop": "print("
+      }
+    ],
+    "flow": [
+      "每项的单位、分母与来源",
+      "权重与采样共同定义折中",
+      "共享参数上的梯度可能冲突",
+      "独立评价检查真实任务需求"
+    ]
   }
 }

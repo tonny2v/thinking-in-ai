@@ -1,0 +1,82 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 F2 章　分类目标：交叉熵、KL 与不平衡 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part F　学习目标与损失函数</p><h1>第 F2 章　分类目标：交叉熵、KL 与不平衡</h1><p class="lead">分类不是让正确类别的数字“尽量大”这么简单。logit 要经过概率归一化；标签可以是类别也可以是分布；类别权重、平滑和 focal 又分别改变不同部分。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch65.svg" alt="第 F2 章　分类目标：交叉熵、KL 与不平衡的计算示意"><figcaption>原始 logit；Bernoulli 或 categorical 似然；标签平滑 / 权重 / focal；概率、分类与成本分别评价</figcaption></figure><!-- lesson-generated:end -->
+<h2>F2.1　二分类：从 Bernoulli 到稳定计算</h2><p>令 logit 为 z，概率 p=σ(z)，标签 y∈{0,1}。Bernoulli 负对数似然为 −y log p−(1−y)log(1−p)，可改写为：</p>\[\ell(z,y)=\operatorname{softplus}(z)-yz,\qquad \frac{\partial\ell}{\partial z}=\sigma(z)-y.\]<p>正确且自信时梯度趋小，错误且自信时仍有纠正信号。代码把原始 logit 交给 BCEWithLogitsLoss，避免手动 sigmoid 后再取 log 的数值问题。多标签任务通常对多个 Bernoulli 分别建模，不等于类别互斥的 softmax。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/classification.py" data-snippet="1"><figcaption>片段 1 · 稳定的二元似然</figcaption><p>原始 logit 直接进入 softplus 公式。</p><pre><code class="language-python">logits = torch.tensor([2.0, -1.0, 0.5], requires_grad=True)
+labels = torch.tensor([1.0, 0.0, 1.0])
+# 稳定公式直接读取 logit，不先计算概率再取 log。
+manual = F.softplus(logits) - labels * logits
+torch.testing.assert_close(
+    manual,
+    F.binary_cross_entropy_with_logits(logits, labels, reduction=&quot;none&quot;),
+)
+</code></pre><p class="snippet-source">摘自 examples/part_f/classification.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>F2.2　多分类：一个类别还是一个目标分布</h2><p>互斥类别用 softmax。若目标分布为 q，模型分布为 p：</p>\[H(q,p)=-\sum_k q_k\log p_k=H(q)+D_{\mathrm{KL}}(q\Vert p).\]<p>固定 q 时，最小化交叉熵与这个方向的 KL 有相同参数梯度，但数值相差目标熵。PyTorch 的 KLDivLoss 通常接收模型 log probability 与目标 probability，不能把两个概率张量随便代入。若 q 也参与学习，熵项不再是常数。</p><p>本例 label smoothing 使用 q=0.9 onehot(y)+0.1/K。它让目标不再要求正确类概率为 1；并非把模型预测在事后统一减去一个常数。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/classification.py" data-snippet="2"><figcaption>片段 2 · 平滑标签与 KL 分解</figcaption><p>这里目标分布固定，所以其熵对参数是常数。</p><pre><code class="language-python">scores = torch.tensor(
+    [[2.0, 0.0, -1.0], [-1.0, 1.0, 0.0]], requires_grad=True
+)
+target = torch.tensor([0, 1])
+distribution = F.one_hot(target, 3).float() * 0.9 + 0.1 / 3
+smoothed = -(distribution * scores.log_softmax(-1)).sum(-1).mean()
+torch.testing.assert_close(
+    smoothed, F.cross_entropy(scores, target, label_smoothing=0.1)
+)
+logp = scores.log_softmax(-1)
+kl = (distribution * (distribution.log() - logp)).sum(-1).mean()
+entropy = -(distribution * distribution.log()).sum(-1).mean()
+torch.testing.assert_close(smoothed, entropy + kl)
+</code></pre><p class="snippet-source">摘自 examples/part_f/classification.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>F2.3　类别权重与 focal 改变什么</h2><p>BCE 的 pos_weight 只乘正类项。focal 则用 (1−p_t)<sup>γ</sup> 乘基本交叉熵，降低容易样本的贡献，其中 p_t 是真实标签的预测概率。代码取 γ=2，不含额外 α 权重；该因子也参与反向传播，不只是一个固定样本权重。</p><p>权重可能来自类别频率或任务成本，两种理由需要分开。BCE 的 mean 默认按元素数归约；整数类别目标下的加权多类 CE，其 mean 分母与目标类别权重和有关。不要假定所有 API 都“除以权重和”。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/classification.py" data-snippet="3"><figcaption>片段 3 · focal 与正类权重</figcaption><p>focal 因子参与求导；pos_weight 只加权正类项。</p><pre><code class="language-python">p = logits.sigmoid()
+pt = torch.where(labels.bool(), p, 1 - p)
+focal = (1 - pt).square() * manual
+assert torch.all(focal &lt;= manual)
+# pos_weight 只改变正类项；不是把整个批次除以权重和。
+weighted = F.binary_cross_entropy_with_logits(
+    logits, labels, pos_weight=torch.tensor(3.0), reduction=&quot;none&quot;
+)
+torch.testing.assert_close(weighted[labels == 0], manual[labels == 0])
+</code></pre><p class="snippet-source">摘自 examples/part_f/classification.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>F2.4　准确率、校准与阈值各看一面</h2><p>同样的 argmax 可以有不同交叉熵；同样的准确率也可能有不同的置信度质量。类别稀少时还应按任务核对 precision、recall、PR 曲线和成本。使用类别权重、重采样或 focal 后，概率校准需要另行评估。</p><p>损失选择不能修复错标签、数据泄漏和分布漂移。先留好评价数据，再检查目标是否覆盖关注的错误。</p><h2>F2.5　蒸馏：从教师分布读取软监督</h2><p>教师与学生使用同一类别接口时，可在温度 T 下比较分布：</p>\[q_T=\operatorname{softmax}(z_{\mathrm{teacher}}/T),\quad p_T=\operatorname{softmax}(z_{\mathrm{student}}/T),\quad \mathcal L_{\mathrm{KD}}=T^2D_{\mathrm{KL}}(q_T\Vert p_T).\]<p>较高温度暴露非首选类别的相对关系；T² 是常见的梯度尺度补偿约定，不保证与任意 T 下的训练动态等价。固定教师时，交叉熵与此方向 KL 仍相差目标熵。标签 CE 与蒸馏项的混合权重需要说明，教师错误也会被传递。本章平滑目标的实验验证 CE/KL 分解，未执行教师学生训练。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_f/classification.py">下载 examples/part_f/classification.py</a></p><pre><code class="language-bash">python examples/part_f/classification.py</code></pre><details class="code-example" open><summary>examples/part_f/classification.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;二元/多类交叉熵、平滑目标、focal 与类别权重的含义。&quot;&quot;&quot;
+
+import torch
+from torch.nn import functional as F
+
+
+def main():
+    logits = torch.tensor([2.0, -1.0, 0.5], requires_grad=True)
+    labels = torch.tensor([1.0, 0.0, 1.0])
+    # 稳定公式直接读取 logit，不先计算概率再取 log。
+    manual = F.softplus(logits) - labels * logits
+    torch.testing.assert_close(
+        manual,
+        F.binary_cross_entropy_with_logits(logits, labels, reduction=&quot;none&quot;),
+    )
+    p = logits.sigmoid()
+    pt = torch.where(labels.bool(), p, 1 - p)
+    focal = (1 - pt).square() * manual
+    assert torch.all(focal &lt;= manual)
+    # pos_weight 只改变正类项；不是把整个批次除以权重和。
+    weighted = F.binary_cross_entropy_with_logits(
+        logits, labels, pos_weight=torch.tensor(3.0), reduction=&quot;none&quot;
+    )
+    torch.testing.assert_close(weighted[labels == 0], manual[labels == 0])
+
+    scores = torch.tensor(
+        [[2.0, 0.0, -1.0], [-1.0, 1.0, 0.0]], requires_grad=True
+    )
+    target = torch.tensor([0, 1])
+    distribution = F.one_hot(target, 3).float() * 0.9 + 0.1 / 3
+    smoothed = -(distribution * scores.log_softmax(-1)).sum(-1).mean()
+    torch.testing.assert_close(
+        smoothed, F.cross_entropy(scores, target, label_smoothing=0.1)
+    )
+    logp = scores.log_softmax(-1)
+    kl = (distribution * (distribution.log() - logp)).sum(-1).mean()
+    entropy = -(distribution * distribution.log()).sum(-1).mean()
+    torch.testing.assert_close(smoothed, entropy + kl)
+    (manual.mean() + smoothed).backward()
+    assert logits.grad.abs().sum() &gt; 0 and scores.grad.abs().sum() &gt; 0
+    print(
+        &quot;classification PASS: stable BCE; focal scaling; positive weights; smoothed CE=entropy+KL&quot;
+    )
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references"><h2>资料与实验范围</h2><p>本章程序使用合成张量核对公式、归约与梯度；不代表已完成真实数据训练或模型能力评测。运行方式与版本见 <a href="../examples/part_f/README.md">Part F 代码说明</a>。</p><ol><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html">CrossEntropyLoss</a></li><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.BCEWithLogitsLoss.html">BCEWithLogitsLoss</a></li><li><a href="https://arxiv.org/abs/1708.02002">Focal Loss</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch64.html">上一章：第 F1 章</a><a class="nav-toc" href="../index.html#part-f">Part F 目录</a><a class="nav-next" href="ch66.html">下一章：第 F3 章</a></nav></main></body></html>

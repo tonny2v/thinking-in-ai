@@ -1,4 +1,4 @@
-"""验证五篇目录、双向导航、片段同源、完整代码和本地资源。"""
+"""验证六篇目录、双向导航、片段同源、完整代码和本地资源。"""
 
 from pathlib import Path
 from html import unescape
@@ -133,7 +133,8 @@ def main():
             r'<code class="language-python">(.*?)</code>', complete, re.S
         )
         assert [unescape(s) for s in codes] == [
-            (renderer.BASE / source).read_text() for source in entry["sources"]
+            renderer.source_path(source).read_text()
+            for source in entry["sources"]
         ], key
         full += len(codes)
         assert all(
@@ -170,15 +171,21 @@ def main():
             "learning-validation.html",
         ]
     )
+    chain += [f"ch{n}.html" for n in range(64, 75)]
     for a, b in zip(chain, chain[1:]):
         assert pages[ROOT / "chapters" / a].nav.get("nav-next") == b, (a, b)
         assert pages[ROOT / "chapters" / b].nav.get("nav-prev") == a, (a, b)
-    assert {"part-a", "part-b", "part-c", "part-d", "part-e"} <= pages[
-        ROOT / "index.html"
-    ].ids
+    assert {
+        "part-a",
+        "part-b",
+        "part-c",
+        "part-d",
+        "part-e",
+        "part-f",
+    } <= pages[ROOT / "index.html"].ids
     Path("/tmp/book-code-blocks.json").write_text(json.dumps(blocks))
     Path("/tmp/book-local-resources.json").write_text(json.dumps(sorted(urls)))
-    summary = f"{len(pages)} HTML pages; {links} local links/anchors; {len(urls)} unique local resources; {count} source-derived snippets; {full} complete programs; five-part reading chain."
+    summary = f"{len(pages)} HTML pages; {links} local links/anchors; {len(urls)} unique local resources; {count} source-derived snippets; {full} complete programs; six-part reading chain."
     print("PASS:", summary)
     Path("/tmp/book-final-validation.txt").write_text(summary)
 

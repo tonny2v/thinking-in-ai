@@ -1,0 +1,54 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 F5 章　排序目标：点、对与候选列表 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part F　学习目标与损失函数</p><h1>第 F5 章　排序目标：点、对与候选列表</h1><p class="lead">推荐和检索常常只关心谁排在前面。预测一个点击概率、比较一对候选、在候选列表中选正确项，是三种不同监督问题。排序损失还依赖候选怎样被采到。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch68.svg" alt="第 F5 章　排序目标：点、对与候选列表的计算示意"><figcaption>展示标签 / 成对偏好 / 候选列表；单点概率或相对分差；负采样定义竞争集合；Recall、NDCG 与在线目标</figcaption></figure><!-- lesson-generated:end -->
+<h2>F5.1　Pointwise：每个样本独立拟合</h2><p>点击率模型常对展示后的二元点击使用 BCE，回归相关度则可用平方误差。独立分数可以用于排序，但监督来源是展示策略下观察到的标签，不是所有物品的真实偏好。未曝光不等于不喜欢。</p><p>类别权重、曝光偏差与负采样会改变被优化的风险。若目标是概率，需要核对采样分布与校准；若只关心排名，也不能忽略评价候选与训练候选是否一致。</p>
+<h2>F5.2　Pairwise：把正确顺序变成分差</h2><p>给定正例分数 s⁺ 与负例分数 s⁻，BPR 的 logistic 形式为：</p>\[\ell=-\log\sigma(s^+-s^-)=\operatorname{softplus}(-(s^+-s^-)).\]<p>同时给两者加同一个常数，目标不变，说明它识别相对顺序而非绝对概率。梯度下降会提高正例、降低负例。hinge 形式 max(0,m−s⁺+s⁻) 在超过间隔后归零；logistic 对有限分差仍有梯度。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/ranking.py" data-snippet="1"><figcaption>片段 1 · 相对分差与梯度</figcaption><p>共用分数平移不影响 pairwise 目标。</p><pre><code class="language-python">positive = torch.tensor([2.0, 0.0], requires_grad=True)
+negative = torch.tensor([0.0, 1.0], requires_grad=True)
+gap = positive - negative
+bpr = F.softplus(-gap)
+torch.testing.assert_close(bpr, -F.logsigmoid(gap))
+shifted = F.softplus(-((positive + 7) - (negative + 7)))
+torch.testing.assert_close(bpr, shifted)
+hinge = F.relu(1 - gap)
+assert hinge.tolist() == [0.0, 2.0]
+bpr.mean().backward()
+assert torch.all(positive.grad &lt; 0) and torch.all(negative.grad &gt; 0)
+</code></pre><p class="snippet-source">摘自 examples/part_f/ranking.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>F5.3　Listwise：分母定义了竞争者</h2><p>在候选集合 C 中把正确候选 j 当作类别：</p>\[\ell=-s_j+\log\sum_{k\in C}\exp(s_k).\]<p>增加一个高分干扰项，原正例分数不变，损失仍会上升。小批次 softmax、采样 softmax 和全物品 softmax 的分母不同；若要近似同一个全量目标，需要明确相应采样修正，不能把它们直接视为数值等价。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/ranking.py" data-snippet="2"><figcaption>片段 2 · 候选集合改变分母</figcaption><p>增加高分干扰项后，正确候选的 loss 上升。</p><pre><code class="language-python"># 候选集合改变，同一个正例的相对概率也会改变。
+small = torch.tensor([[2.0, 0.0]])
+large = torch.tensor([[2.0, 0.0, 3.0]])
+assert F.cross_entropy(large, torch.tensor([0])) &gt; F.cross_entropy(
+    small, torch.tensor([0])
+)
+</code></pre><p class="snippet-source">摘自 examples/part_f/ranking.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>F5.4　NDCG 与在线价值：排序还要评估什么</h2><p>NDCG 对位置和相关度有自己的折扣定义，Recall@K 关注候选召回，训练 pairwise 或 softmax 不会自动直接优化这些硬排序指标。实践中可采用近似排序或按评价增益加权，但需要说明替代关系。</p><p>离线排序、线上点击和长期满意度也不同。连接 <a href="ch54.html">推荐演进</a>与 <a href="ch58.html">RankMixer</a>时，骨干变了不意味着目标或曝光协议自动改变。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_f/ranking.py">下载 examples/part_f/ranking.py</a></p><pre><code class="language-bash">python examples/part_f/ranking.py</code></pre><details class="code-example" open><summary>examples/part_f/ranking.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;配对排序、间隔损失与候选集合上的 softmax。&quot;&quot;&quot;
+
+import torch
+from torch.nn import functional as F
+
+
+def main():
+    positive = torch.tensor([2.0, 0.0], requires_grad=True)
+    negative = torch.tensor([0.0, 1.0], requires_grad=True)
+    gap = positive - negative
+    bpr = F.softplus(-gap)
+    torch.testing.assert_close(bpr, -F.logsigmoid(gap))
+    shifted = F.softplus(-((positive + 7) - (negative + 7)))
+    torch.testing.assert_close(bpr, shifted)
+    hinge = F.relu(1 - gap)
+    assert hinge.tolist() == [0.0, 2.0]
+    bpr.mean().backward()
+    assert torch.all(positive.grad &lt; 0) and torch.all(negative.grad &gt; 0)
+
+    # 候选集合改变，同一个正例的相对概率也会改变。
+    small = torch.tensor([[2.0, 0.0]])
+    large = torch.tensor([[2.0, 0.0, 3.0]])
+    assert F.cross_entropy(large, torch.tensor([0])) &gt; F.cross_entropy(
+        small, torch.tensor([0])
+    )
+    print(
+        &quot;ranking PASS: BPR/logistic equivalence; score-shift invariance; margin; candidate-set effect&quot;
+    )
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references"><h2>资料与实验范围</h2><p>本章程序使用合成张量核对公式、归约与梯度；不代表已完成真实数据训练或模型能力评测。运行方式与版本见 <a href="../examples/part_f/README.md">Part F 代码说明</a>。</p><ol><li><a href="https://arxiv.org/abs/1205.2618">BPR：Bayesian Personalized Ranking</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch67.html">上一章：第 F4 章</a><a class="nav-toc" href="../index.html#part-f">Part F 目录</a><a class="nav-next" href="ch69.html">下一章：第 F6 章</a></nav></main></body></html>

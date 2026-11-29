@@ -1,3 +1,31 @@
+# Part F 学习目标与损失函数（2026-11-29）
+
+- 全书扩展为六篇；新增 F1–F11，五个部分依次覆盖目标基础、预测、关系与表示、生成、奖励偏好与复合目标。
+- 11 张本地 SVG，包括残差损失曲线、有效位置掩码、InfoNCE 候选矩阵、下一 token 移位、时间权重、PPO 代理曲线与梯度冲突；另外几章使用有具体语义的流程图。
+- 29 段同源短代码、11 份中文注释完整程序。代码生成器支持仓库根路径，原 Part B 路径保持兼容；旧章节生成结果未变。
+- 实际运行全部 11 个 Part F CPU 程序，均通过。没有修改或重复执行先前 43 个训练/机制实验。
+- 86 HTML pages; 2382 local links/anchors; 293 unique local resources; 148 source-derived snippets; 54 complete programs; six-part reading chain.
+- 266 个高亮代码块还原后与源码一致；1364 处公式通过本地 KaTeX 严格解析。
+- 293 个页面直接引用资源返回非空本地 HTTP 200；SVG XML、生成幂等、Python 编译与 diff 检查通过。
+- 数值检查不代表模型任务效果：序列 bpb 仅换算假设字节数；ELBO 使用恒等解码与零观测；GAN/PPO/DPO 只检查给定张量的目标和梯度；没有下载模型、执行真实任务训练或报告生成/RL 成绩。
+
+```text
+objectives PASS: likelihood=CE; reduction scale; cost-sensitive threshold differs from probability fitting
+classification PASS: stable BCE; focal scaling; positive weights; smoothed CE=entropy+KL
+regression PASS: robust gradients; asymmetric quantiles; Gaussian scale term
+structured PASS: masked gradients; empty Dice convention; energy/force composite gradients
+ranking PASS: BPR/logistic equivalence; score-shift invariance; margin; candidate-set effect
+contrastive PASS: InfoNCE as candidate CE; symmetric loss gradients; temperature entropy
+sequence PASS: shifted targets; valid-token mean; zero padding gradients; nats/bits units
+latent_adversarial PASS: analytic KL; reparameterized ELBO; distinct GAN gradient strengths
+diffusion_flow PASS: epsilon/velocity and x0/epsilon error conversions; time weights matter
+policy_preference PASS: advantage signs; PPO surrogate clipping; reference-relative DPO gradients
+multiobjective PASS: opposing gradients cancel; scale changes compromise; stationarity is not per-task optimality
+All eleven objective experiments passed; no pretrained models or empirical performance claims.
+```
+
+---
+
 # 领域演进与 Loop 位置更新（2026-11-29）
 
 - Loop Transformer 移入 Part B 第九部分，显示 B22；SSM/Linear Attention 顺延 B23/B24。原稳定 URL 保留。

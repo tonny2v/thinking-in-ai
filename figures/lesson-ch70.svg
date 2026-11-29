@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" role="img" aria-labelledby="t d">
+<title id="t">第 F7 章　序列目标：下一 token、掩码与码长</title><desc id="d">真实序列与条件前缀；下一 token 标签移位一次；有效目标位置的 NLL；按 token 或原始字节解释单位</desc>
+<rect width="760" height="460" fill="#fff"/>
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#777"/></marker></defs>
+<g font-family="sans-serif" fill="#222">
+<text x="380" y="30" font-size="20" fill="#222" text-anchor="middle">第 F7 章　序列目标：下一 token、掩码与码长</text>
+<text x="380" y="75" font-size="18" fill="#222" text-anchor="middle">真实前缀中的当前位置 → 下一个 token</text>
+<rect x="160" y="110" width="95" height="55" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="207.5" y="143.5" font-size="18" fill="#222" text-anchor="middle">A</text>
+<rect x="160" y="240" width="95" height="55" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="207.5" y="273.5" font-size="18" fill="#222" text-anchor="middle">B</text>
+<path d="M207 175L207 230" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<rect x="285" y="110" width="95" height="55" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="332.5" y="143.5" font-size="18" fill="#222" text-anchor="middle">B</text>
+<rect x="285" y="240" width="95" height="55" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="332.5" y="273.5" font-size="18" fill="#222" text-anchor="middle">C</text>
+<path d="M332 175L332 230" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<rect x="410" y="110" width="95" height="55" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="457.5" y="143.5" font-size="18" fill="#222" text-anchor="middle">C</text>
+<rect x="410" y="240" width="95" height="55" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="457.5" y="273.5" font-size="18" fill="#222" text-anchor="middle">D</text>
+<path d="M457 175L457 230" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<rect x="535" y="110" width="95" height="55" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="582.5" y="143.5" font-size="18" fill="#222" text-anchor="middle">D</text>
+<rect x="535" y="240" width="95" height="55" rx="7" fill="#f6f7f9" stroke="#aaa" stroke-width="2"/>
+<text x="582.5" y="273.5" font-size="18" fill="#222" text-anchor="middle">PAD</text>
+<path d="M582 175L582 230" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<text x="100" y="145" font-size="17" fill="#222" text-anchor="middle">输入</text>
+<text x="100" y="275" font-size="17" fill="#222" text-anchor="middle">目标</text>
+<text x="380" y="350" font-size="18" fill="#222" text-anchor="middle">目标 = ids[:, 1:]；此图采用外部移位</text>
+<text x="380" y="395" font-size="17" fill="#222" text-anchor="middle">PAD → ignore_index；有效 token 才进入分母</text>
+<text x="380" y="438" font-size="14" fill="#666" text-anchor="middle">机制示意；数值与形状请结合本节代码检查</text>
+</g></svg>
