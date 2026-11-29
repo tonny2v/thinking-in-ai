@@ -1,0 +1,310 @@
+"""从真实 Python 源码生成短片段、章末完整代码和本地图示。"""
+
+from pathlib import Path
+import ast
+from html import escape
+import json
+import re
+import textwrap
+
+ROOT = Path(__file__).resolve().parents[3]
+BASE = ROOT / "examples/part_b"
+MANIFEST = Path(__file__).with_name("snippets.json")
+
+
+def extract(spec):
+    """按 AST 节点选取完整语句，避免手工复制导致片段漂移。"""
+    source = (BASE / spec["source"]).read_text()
+    lines = source.splitlines(keepends=True)
+    node = ast.parse(source)
+    for name in spec["node"].split("."):
+        if name == "loop":
+            node = next(x for x in node.body if isinstance(x, ast.For))
+        elif name == "with":
+            node = next(x for x in node.body if isinstance(x, ast.With))
+        else:
+            node = next(x for x in node.body if getattr(x, "name", "") == name)
+    if "start" in spec or "stop" in spec:
+        body = node.body
+
+        def find(prefix, begin=0):
+            for i in range(begin, len(body)):
+                line = lines[body[i].lineno - 1].strip()
+                if line.startswith(prefix):
+                    return i
+            raise ValueError(f"{spec['source']} {spec['node']}: missing {prefix}")
+
+        first = find(spec["start"]) if "start" in spec else 0
+        last = find(spec["stop"], first + 1) if "stop" in spec else len(body)
+        start, end = body[first].lineno - 1, body[last - 1].end_lineno
+    else:
+        start, end = node.lineno - 1, node.end_lineno
+    # 紧挨语句的解释也是源码的一部分；保留它，去掉外围函数缩进。
+    while start and lines[start - 1].lstrip().startswith("#"):
+        start -= 1
+    return textwrap.dedent("".join(lines[start:end])).rstrip() + "\n"
+
+
+def diagram(n, title, flow):
+    """所有图为可缩放 SVG；附带纯文字描述以便辅助阅读。"""
+    svg = [
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" role="img" aria-labelledby="t d">',
+        '<title id="t">'
+        + escape(title)
+        + '</title><desc id="d">'
+        + escape("；".join(flow))
+        + "</desc>",
+        '<rect width="760" height="460" fill="#fff"/>',
+        '<defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#777"/></marker></defs>',
+        '<g font-family="sans-serif" fill="#222">',
+    ]
+
+    def text(x, y, t, size=18, color="#222"):
+        svg.append(
+            f'<text x="{x}" y="{y}" font-size="{size}" fill="{color}" text-anchor="middle">{escape(t)}</text>'
+        )
+
+    def box(x, y, w, h, label, color="#0072B2"):
+        svg.append(
+            f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="7" fill="#f6f7f9" stroke="{color}" stroke-width="2"/>'
+        )
+        text(x + w / 2, y + h / 2 + 6, label)
+
+    def arrow(x, y, xx, yy, color="#777"):
+        svg.append(
+            f'<path d="M{x} {y}L{xx} {yy}" stroke="{color}" stroke-width="2" marker-end="url(#a)"/>'
+        )
+
+    text(380, 30, title, 20)
+    if n in (28, 29, 58):
+        # 具体坐标网格，而不是只有算子名称的方框。
+        text(180, 75, "输入：按行排列")
+        text(565, 75, "输出：观察坐标来源")
+        rows, cols = (4, 4) if n == 58 else (2, 3)
+        outrows, outcols = (4, 4) if n == 58 else (3, 2)
+        for row in range(rows):
+            for col in range(cols):
+                value = row * cols + col
+                box(
+                    45 + col * 67,
+                    100 + row * 52,
+                    60,
+                    44,
+                    str(value),
+                    ["#0072B2", "#009E73", "#B37A00", "#8250df"][row % 4],
+                )
+        for row in range(outrows):
+            for col in range(outcols):
+                value = (col * cols + row) if n != 58 else col * 4 + row
+                box(
+                    440 + col * 67,
+                    100 + row * 52,
+                    60,
+                    44,
+                    str(value),
+                    ["#0072B2", "#009E73", "#B37A00", "#8250df"][col % 4],
+                )
+        arrow(335, 170, 420, 170)
+        text(380, 310, "颜色标记来源；数字重排不等于学习新的权重", 16)
+        if n == 58:
+            text(380, 345, "图示为头块编号；每个头块内部仍保留自己的坐标", 16)
+        else:
+            text(380, 345, "reshape 按逻辑顺序分组；transpose 交换轴的角色", 16)
+    elif n == 33:
+        for row in range(4):
+            for col in range(4):
+                box(60 + col * 55, 85 + row * 55, 49, 49, str(int(row >= 2)))
+        svg.append(
+            '<rect x="57" y="82" width="165" height="165" fill="none" stroke="#B37A00" stroke-width="4"/>'
+        )
+        box(350, 135, 150, 80, "3×3 核", "#B37A00")
+        arrow(290, 170, 345, 170)
+        arrow(505, 170, 555, 170)
+        for row in range(2):
+            for col in range(2):
+                box(565 + col * 65, 110 + row * 65, 55, 55, "3", "#009E73")
+        text(380, 345, "同一个核移动到四个有效窗口；每个窗口做一次点积", 18)
+    elif n in (35, 36, 49):
+        for i in range(4):
+            box(35 + i * 180, 135, 145, 70, "Fθ" if n == 49 else f"h{i}", "#B37A00")
+            if i < 3:
+                arrow(182 + i * 180, 170, 210 + i * 180, 170)
+            text(108 + i * 180, 250, "同一参数 θ", 16)
+        text(
+            380,
+            335,
+            "循环深度：同一位置再加工" if n == 49 else "时间展开：读入下一个事件",
+            19,
+        )
+        text(380, 375, "共享参数收集每次使用位置的梯度；共享不等于免费计算", 16)
+    elif n == 41:
+        for row in range(4):
+            for col in range(4):
+                color = "#0072B2" if col <= row else "#bbb"
+                box(
+                    220 + col * 72,
+                    90 + row * 60,
+                    65,
+                    50,
+                    "可读" if col <= row else "0",
+                    color,
+                )
+        text(380, 365, "行是查询，列是键；上三角的未来位置被屏蔽", 18)
+        text(380, 405, "先屏蔽分数，再按行 softmax，最后读取 V", 17)
+    elif n == 45:
+        box(50, 100, 180, 65, "浅层：高分辨率")
+        box(270, 225, 210, 65, "深层：低分辨率", "#B37A00")
+        box(530, 100, 180, 65, "恢复：高分辨率", "#009E73")
+        arrow(230, 165, 300, 225)
+        arrow(480, 225, 570, 165)
+        arrow(235, 130, 525, 130)
+        text(380, 95, "skip：保留浅层细节", 17)
+        text(380, 350, "拼接通道后再融合；并非逐坐标相加", 18)
+    elif n == 39:
+        box(60, 100, 150, 65, "噪声 z")
+        box(300, 100, 150, 65, "生成器 G")
+        box(550, 100, 150, 65, "判别器 D")
+        arrow(215, 130, 295, 130)
+        arrow(455, 130, 545, 130)
+        box(110, 245, 250, 70, "D 步：fake.detach()", "#B37A00")
+        box(405, 245, 250, 70, "G 步：穿过冻结的 D", "#009E73")
+        text(380, 380, "更新谁与允许梯度穿过谁，是两件不同的事", 18)
+    elif n == 38:
+        box(50, 170, 130, 65, "编码器")
+        box(280, 90, 140, 60, "均值 μ")
+        box(280, 250, 140, 60, "log σ²")
+        box(530, 170, 180, 65, "z = μ + σ ε", "#009E73")
+        arrow(180, 190, 280, 120)
+        arrow(180, 210, 280, 280)
+        arrow(420, 120, 535, 185)
+        arrow(420, 280, 535, 225)
+        text(380, 370, "ε 独立采样；参数通过确定变换参与反向传播", 18)
+    else:
+        for i, label in enumerate(flow[:4]):
+            box(
+                65,
+                65 + i * 85,
+                630,
+                58,
+                label,
+                ["#0072B2", "#B37A00", "#B37A00", "#009E73"][i],
+            )
+            if i < 3:
+                arrow(380, 125 + i * 85, 380, 146 + i * 85)
+    text(380, 438, "机制示意；数值与形状请结合本节代码检查", 14, "#666")
+    svg.append("</g></svg>")
+    path = ROOT / "figures" / f"lesson-ch{n}.svg"
+    path.write_text("\n".join(svg))
+    return path
+
+
+def render():
+    manifest = json.loads(MANIFEST.read_text())
+    total = 0
+    for key, entry in manifest.items():
+        n = int(key)
+        p = ROOT / "chapters" / f"ch{n}.html"
+        s = p.read_text()
+        # 生成区每次先清除，因此重复执行不会叠加片段。
+        s = re.sub(
+            r"<!-- lesson-generated:start -->.*?<!-- lesson-generated:end -->",
+            "",
+            s,
+            flags=re.S,
+        )
+        s = re.sub(
+            r'<details class="code-example"[^>]*>.*?</details>', "", s, flags=re.S
+        )
+        s = re.sub(r'<section class="complete-code".*?</section>', "", s, flags=re.S)
+        title = re.search(r"<h1>(.*?)</h1>", s)[1]
+        flow = entry.get(
+            "flow",
+            [
+                "明确输入的对象与张量轴",
+                "按图追踪中间状态",
+                "把当前概念实现为可检查的代码",
+                "核对输出、梯度与失效条件",
+            ],
+        )
+        diagram(n, title, flow)
+        lead = (
+            '<!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch'
+            + key
+            + '.svg" alt="'
+            + escape(title, quote=True)
+            + '的计算示意"><figcaption>'
+            + escape("；".join(flow))
+            + "</figcaption></figure><!-- lesson-generated:end -->"
+        )
+        pos = s.index("</p>", s.index('class="lead"')) + 4
+        s = s[:pos] + lead + s[pos:]
+        grouped = {}
+        for i, spec in enumerate(entry["snippets"], 1):
+            code = extract(spec)
+            total += 1
+            figure = (
+                '<!-- lesson-generated:start --><figure class="code-snippet" data-source="'
+                + escape(spec["source"], quote=True)
+                + '" data-snippet="'
+                + str(i)
+                + '"><figcaption>片段 '
+                + str(i)
+                + " · "
+                + escape(spec["caption"])
+                + "</figcaption><p>"
+                + escape(spec["explanation"])
+                + '</p><pre><code class="language-python">'
+                + escape(code)
+                + '</code></pre><p class="snippet-source">摘自 '
+                + escape(spec["source"])
+                + " · "
+                + escape(spec["node"])
+                + '；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->'
+            )
+            grouped.setdefault(spec["section"], []).append(figure)
+        headings = list(re.finditer(r"<h2(?: [^>]*)?>(?:[A-Z]?\d+)\.(\d+)[\s　]", s))
+        inserts = []
+        for section, figures in grouped.items():
+            heading = next((h for h in headings if int(h[1]) == section), None)
+            if not heading:
+                raise ValueError(f"chapter {key}: missing section {section}")
+            following = re.search(
+                r'<h2|<section class="references"', s[heading.end() :]
+            )
+            pos = heading.end() + following.start() if following else s.index("</main>")
+            inserts.append((pos, "\n".join(figures)))
+        for pos, text in sorted(inserts, reverse=True):
+            s = s[:pos] + text + s[pos:]
+        full = '<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p>'
+        for source in entry["sources"]:
+            text = (BASE / source).read_text()
+            full += (
+                '<p><a href="../examples/part_b/'
+                + source
+                + '">下载 '
+                + source
+                + '</a></p><pre><code class="language-bash">python examples/part_b/'
+                + source
+                + '</code></pre><details class="code-example" open><summary>'
+                + escape(source)
+                + ' · 完整代码</summary><pre><code class="language-python">'
+                + escape(text)
+                + "</code></pre></details>"
+            )
+        full += "</section>"
+        pos = s.index('<section class="references">')
+        s = s[:pos] + full + s[pos:]
+        # 只规范 HTML 片段间的空行；绝不改动 pre 内的源码空白。
+        chunks = re.split(r"(<pre>.*?</pre>)", s, flags=re.S)
+        s = "".join(
+            chunk if i % 2 else re.sub(r"\n{2,}", "\n", chunk)
+            for i, chunk in enumerate(chunks)
+        )
+        p.write_text(s)
+    print(
+        f"Rendered {total} source-derived snippets and {len(manifest)} illustrated chapters"
+    )
+
+
+if __name__ == "__main__":
+    render()

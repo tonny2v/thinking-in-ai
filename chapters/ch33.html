@@ -1,65 +1,86 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 33 章　Autoencoder：压缩、重建与可采样的表示 · Thinking in Artificial Intelligence</title>
-<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　从张量到模型：原理与代码 · 第五部分　自编码器与潜空间</p><h1>第 33 章　Autoencoder：压缩、重建与可采样的表示</h1><p class="lead">把输入压进一个较小向量，再还原输入，迫使表示保留重建所需的结构。但能重建不等于能随意从潜空间采样。我们用一个低维数据流形训练自编码器，再解释 VAE 为什么增加概率约束。</p>
-<h2>33.1　瓶颈迫使网络选择保留什么</h2>
-<p>编码器 \(z=f(x)\)，解码器 \(\hat x=g(z)\)，目标是重建误差。没有容量、噪声或其他约束时，模型可能只是复制输入。瓶颈维数小，也不自动保证语义：保留哪些区别由损失、数据与结构决定。</p>
-<p>本例从一个标量 z 生成 [z,2z,-z] 加小噪声，因此三维观测大体沿一条线变化。训练 3→1→3 线性自编码器，在独立样本上测 MSE。它展示受约束数据可被压缩，不说明任意三维输入都能无损压成一维。线性自编码器与 PCA 在特定平方损失和最优解条件下相关，潜坐标并不唯一。</p>
-<h2>33.2　去噪与稀疏改变学习压力</h2>
-<p>去噪自编码器读入受损输入、重建干净目标，要求利用结构而非原样复制。稀疏约束限制激活方式；卷积自编码器利用空间局部性。异常检测用重建误差时，要验证模型是否也能重建异常，阈值只能在允许的验证数据上决定。</p>
-<h2>33.3　VAE：让潜变量成为一个分布</h2>
-<p>编码器输出对角高斯的均值与 log 方差，以 \(z=\mu+\exp(\frac12\log\sigma^2)\odot\epsilon\)、\(\epsilon\sim\mathcal N(0,I)\) 重参数化。噪声先采样，参数通过确定的变换参与计算，因此梯度能传回均值和方差分支。</p>
-<span class="math-block">\[\operatorname{KL}(q(z\mid x)\Vert\mathcal N(0,I))=\frac12\sum_j(\mu_j^2+\exp(\log\sigma_j^2)-1-\log\sigma_j^2)\]</span>
-<p>训练将重建项与 KL 相加：前者保留输入细节，后者把潜分布约束到可采样先验附近。重建项对应似然假设，MSE 不适用于所有数据。代码用 MSE 加 0.01 KL 仅演示梯度，是带权教学目标，不声称等同于标准单位权 ELBO；VAE 分支没有完整训练。</p>
-<h2>33.4　重建质量与生成质量分开测</h2>
-<p>普通自编码器在训练点之间的空白区域可能没有意义，直接采样标准高斯没有依据。VAE 也会有重建与先验匹配取舍、后验塌缩等问题。先看重建，再看采样、覆盖和插值；不能只展示最好的几个样例。</p>
-<p>这套接口会在现代视觉生成中再次出现：图像自编码器先建立 latent，扩散或流匹配模型再学习 latent 分布。把压缩模型和生成模型分开，才能判断哪一环限制清晰度与细节。</p>
-<h2>运行与检查</h2><p>在仓库根目录、配置好的 Python 环境中执行：</p><pre><code class="language-bash">python examples/part_b/foundations/autoencoder.py</code></pre><p>下载完整源码：<a href="../examples/part_b/foundations/autoencoder.py">autoencoder.py</a>。先预测形状与输出，再运行代码；下面是同一份源文件。</p><details class="code-example" open><summary>完整 PyTorch 示例</summary><pre><code class="language-python">&quot;&quot;&quot;A trained linear bottleneck and an untrained VAE gradient demonstration.&quot;&quot;&quot;
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 B6 章　卷积：局部窗口、参数共享与残差 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　第三部分　卷积：局部、深度与迁移</p><h1>第 B6 章　卷积：局部窗口、参数共享与残差</h1><p class="lead">把一个小核在图像上移动，每个位置执行同一组点积。卷积的直觉来自这个局部动作，而不来自某个网络名字。先亲手算出边缘响应，再理解通道、步长、分组和残差网络。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch33.svg" alt="第 B6 章　卷积：局部窗口、参数共享与残差的计算示意"><figcaption>图像中的局部窗口；同一核共享到所有位置；沿空间和通道做点积；梯度回到核；步长决定输出网格</figcaption></figure><!-- lesson-generated:end -->
+<h2>B6.1　一张四乘四图上的边缘</h2>
+<p>让图像上两行是 0，下两行是 1。核的三行分别为 [-1,-1,-1]、[0,0,0]、[1,1,1]。下部减去上部的对比，在每个有效窗口得到 3。它检测的是局部上下变化，不是在“理解物体”。PyTorch Conv2d 实际按互相关约定计算，不先翻转核；讲数学卷积时应注明区别。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/convolution.py" data-snippet="1"><figcaption>片段 1 · 亲手算边缘响应</figcaption><p>核做下部减上部；有效窗口都得到 3。</p><pre><code class="language-python"># 手工构造上下明暗不同的图像，用局部核检测变化。
+image = torch.zeros(1, 1, 4, 4)
+image[:, :, 2:] = 1
+edge = torch.tensor(
+    [[[[-1.0, -1.0, -1.0], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0]]]]
+)
+response = nn.functional.conv2d(image, edge)
+assert response.tolist() == [[[[3.0, 3.0], [3.0, 3.0]]]]
+print(&quot;horizontal-edge response =&quot;, response.flatten().tolist())
+</code></pre><p class="snippet-source">摘自 foundations/convolution.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B6.2　窗口展平后，仍然是矩阵乘法</h2>
+<p>输入是 B×Cᵢ×H×W，核是 Cₒ×Cᵢ×kH×kW。<code>unfold</code> 收集每个局部窗口，卷积核展平后与窗口点积，输出通道成为多种检测规则。脚本用 einsum 重算结果，与 Conv2d 数值比较。</p>
+<span class="math-block">\[H_{out}=\left\lfloor\frac{H+2p-d(k-1)-1}{s}+1\right\rfloor\]</span>
+<p>上式是单个方向的输出尺寸，p 为 padding、d 为 dilation、s 为 stride。补零决定边界规则，步长决定采样密度，膨胀改变核访问的间距。它们不只是调 shape 的参数，还会改变哪些信息被看到或丢掉。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/convolution.py" data-snippet="2"><figcaption>片段 2 · 用窗口矩阵复算卷积</figcaption><p>unfold 的列是局部窗口，核展开后做点积。</p><pre><code class="language-python"># 把每个窗口展平，核点积应与 Conv2d 完全对应。
+conv = nn.Conv2d(2, 3, kernel_size=3, padding=1, stride=2)
+x = torch.randn(2, 2, 7, 7)
+windows = nn.functional.unfold(x, 3, padding=1, stride=2)
+manual = (
+    torch.einsum(&quot;ok,bkl-&gt;bol&quot;, conv.weight.flatten(1), windows)
+    + conv.bias[None, :, None]
+)
+torch.testing.assert_close(conv(x).flatten(2), manual)
+assert conv(x).shape == (2, 3, 4, 4)
+</code></pre><p class="snippet-source">摘自 foundations/convolution.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B6.3　空间混合与通道混合</h2>
+<p>标准卷积同时组合局部位置与通道；depthwise 将通道分组为互不交流的空间处理，1×1 卷积再组合通道。脚本修改另一通道，验证 depthwise 当前通道输出不变。减少计算往往也限制了一层能表达的耦合，需要组合多层恢复。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/convolution.py" data-snippet="3"><figcaption>片段 3 · 观察通道隔离</figcaption><p>改第二通道不应影响第一个 depthwise 输出。</p><pre><code class="language-python"># 分组卷积隔离通道：改另一通道不能影响当前输出。
+depthwise = nn.Conv2d(2, 2, 3, padding=1, groups=2, bias=False)
+changed = x.clone()
+changed[:, 1] += 100
+torch.testing.assert_close(depthwise(x)[:, 0], depthwise(changed)[:, 0])
+</code></pre><p class="snippet-source">摘自 foundations/convolution.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B6.4　从小分类器到 ResNet</h2>
+<p>卷积、激活、全局平均和线性头组成一个分类器，交叉熵的梯度可以沿同一条路径更新卷积核。加深后用残差块 \(y=x+F(x)\) 或其带激活版本，让子层学习增量；尺寸变化必须安排投影。残差提供较短路径，不是梯度永不消失的保证。</p>
+<p>本章先做卷积数值与梯度实验；<a href="../examples/part_b/classic_vision.py">classic_vision.py</a> 进一步训练小型 CNN 与残差分类器，并检查冻结主干。后面的视觉领域篇才比较 ResNet、ViT、自监督表征及现代生成模型。</p>
+<h2>B6.5　从直观变化设计实验</h2>
+<p>把图像平移一格，分别在无边界区域、带 padding 区域和 stride=2 时比较输出。把核旋转或改变符号，先预测响应会如何改变。再逐层计算感受野，不能仅凭网络很深就声称覆盖整张图。视频还需要时间轴的局部或全局交互，不能把通道数增加直接当作时序建模。</p>
+<h2>运行与检查</h2><p>在仓库根目录、配置好的 Python 环境中执行：</p><pre><code class="language-bash">python examples/part_b/foundations/convolution.py</code></pre><p>下载完整源码：<a href="../examples/part_b/foundations/convolution.py">convolution.py</a>。先预测形状与输出，再运行代码；下面是同一份源文件。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/foundations/convolution.py">下载 foundations/convolution.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/convolution.py</code></pre><details class="code-example" open><summary>foundations/convolution.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;观察局部核响应，并验证卷积窗口、通道隔离和梯度。&quot;&quot;&quot;
+
 import torch
 from torch import nn
 
 
-class Autoencoder(nn.Module):
-    def __init__(self):
-        super().__init__()
-        self.encoder, self.decoder = nn.Linear(3, 1), nn.Linear(1, 3)
-
-    def forward(self, x):
-        return self.decoder(self.encoder(x))
-
-
-class VAE(nn.Module):
-    def __init__(self):
-        super().__init__()
-        self.encoder = nn.Sequential(nn.Linear(3, 12), nn.ReLU())
-        self.mu, self.logvar = nn.Linear(12, 2), nn.Linear(12, 2)
-        self.decoder = nn.Linear(2, 3)
-
-    def forward(self, x):
-        h = self.encoder(x)
-        mu, logvar = self.mu(h), self.logvar(h)
-        z = mu + torch.exp(.5*logvar)*torch.randn_like(mu)
-        kl = .5*(mu.square()+logvar.exp()-1-logvar).sum(-1).mean()
-        return self.decoder(z), kl
-
-
 def main():
+    &quot;&quot;&quot;准备数据、执行本节实验，并用断言核对数值或梯度。&quot;&quot;&quot;
     torch.manual_seed(7)
-    z = torch.randn(320, 1)
-    x = z @ torch.tensor([[1., 2., -1.]]) + .02*torch.randn(320, 3)
-    model = Autoencoder()
-    opt = torch.optim.Adam(model.parameters(), lr=.03)
-    for _ in range(250):
-        loss = nn.functional.mse_loss(model(x[:256]), x[:256])
-        opt.zero_grad(set_to_none=True); loss.backward(); opt.step()
-    with torch.no_grad():
-        error = nn.functional.mse_loss(model(x[256:]), x[256:]).item()
-    assert error &lt; .01
-    vae = VAE()
-    reconstructed, kl = vae(x[:16])
-    (nn.functional.mse_loss(reconstructed, x[:16]) + .01*kl).backward()
-    assert kl &gt;= 0 and vae.logvar.weight.grad.abs().sum() &gt; 0
-    print(f&#x27;autoencoder PASS: 3-&gt;1-&gt;3 reconstruction MSE={error:.5f}; VAE reparameterization/KL gradients (untrained)&#x27;)
+    # 手工构造上下明暗不同的图像，用局部核检测变化。
+    image = torch.zeros(1, 1, 4, 4)
+    image[:, :, 2:] = 1
+    edge = torch.tensor(
+        [[[[-1.0, -1.0, -1.0], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0]]]]
+    )
+    response = nn.functional.conv2d(image, edge)
+    assert response.tolist() == [[[[3.0, 3.0], [3.0, 3.0]]]]
+    print(&quot;horizontal-edge response =&quot;, response.flatten().tolist())
+    # 把每个窗口展平，核点积应与 Conv2d 完全对应。
+    conv = nn.Conv2d(2, 3, kernel_size=3, padding=1, stride=2)
+    x = torch.randn(2, 2, 7, 7)
+    windows = nn.functional.unfold(x, 3, padding=1, stride=2)
+    manual = (
+        torch.einsum(&quot;ok,bkl-&gt;bol&quot;, conv.weight.flatten(1), windows)
+        + conv.bias[None, :, None]
+    )
+    torch.testing.assert_close(conv(x).flatten(2), manual)
+    assert conv(x).shape == (2, 3, 4, 4)
+    # 分组卷积隔离通道：改另一通道不能影响当前输出。
+    depthwise = nn.Conv2d(2, 2, 3, padding=1, groups=2, bias=False)
+    changed = x.clone()
+    changed[:, 1] += 100
+    torch.testing.assert_close(depthwise(x)[:, 0], depthwise(changed)[:, 0])
+    # 接上空间汇总和分类头，检查梯度确实传到卷积核。
+    classifier = nn.Sequential(
+        conv, nn.ReLU(), nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Linear(3, 2)
+    )
+    nn.functional.cross_entropy(classifier(x), torch.tensor([0, 1])).backward()
+    assert conv.weight.grad.abs().sum() &gt; 0
+    print(
+        &quot;convolution PASS: local edge; unfold equivalence; output size; depthwise isolation; gradients&quot;
+    )
 
 
-if __name__ == &#x27;__main__&#x27;:
+if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/1312.6114">VAE：Auto-Encoding Variational Bayes</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch32.html">上一章：第 32 章</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch34.html">下一章：第 34 章</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Conv2d.html">Conv2d 定义与尺寸公式</a></li><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Unfold.html">Unfold：局部窗口提取</a></li><li><a href="https://arxiv.org/abs/1512.03385">ResNet 原论文</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch32.html">上一章：第 B5 章</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch34.html">下一章：第 B7 章</a></nav></main></body></html>

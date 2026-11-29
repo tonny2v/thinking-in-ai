@@ -1,76 +1,72 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 36 章　Transformer：把基本操作组装成模型 · Thinking in Artificial Intelligence</title>
-<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　从张量到模型：原理与代码 · 第八部分　Transformer</p><h1>第 36 章　Transformer：把基本操作组装成模型</h1><p class="lead">嵌入、位置、归一化、注意力、MLP、残差和读出，都已经在前面出现。Transformer 是这些部件的一种组织方式。这一章亲手搭一个小型因果 decoder，再沿计算图理解现代模型改变了哪里。</p>
-<h2>36.1　先看一个可读的 block</h2>
-<p>本例采用 pre-norm：\(h=x+\operatorname{Attn}(\operatorname{LN}(x))\)，然后 \(y=h+\operatorname{FFN}(\operatorname{LN}(h))\)。注意力在位置之间交换信息，FFN 在位置内部加工，残差保留增量通道。LayerNorm 通常沿每个 token 的隐藏维计算，不能随意改成跨样本统计。</p>
-<span class="math-block">\[\operatorname{LN}(x)=\gamma\odot\frac{x-\mu}{\sqrt{v+\varepsilon}}+\beta\]</span><p>其中均值与方差在当前 token 的隐藏坐标上计算，仿射参数重新调节尺度与偏移。归一化帮助控制计算尺度，却不是把数据变成了任务无关的“正确分布”。</p>
-<p>经典原始 Transformer 使用的归一化布局与这里不同；pre-norm 是教学和现代实践中的一个选择，不应把示例说成逐式复现原论文。模型有两层、三个头、24 隐藏维，不下载预训练权重。</p>
-<h2>36.2　位置、掩码与任务共同决定接口</h2>
-<p>示例把可学习位置向量加到 token 嵌入，并用因果掩码隔离未来。没有位置且没有任何破坏对称性的结构，内容注意力不能凭空知道排列；因果掩码本身也提供部分顺序结构，不能无条件断言所有无位置模型都无法表示顺序。</p>
-<p>encoder 用于完整可见输入的表示，decoder-only 做因果续写，encoder–decoder 另用交叉注意力读取源序列。结构名称不是任务，预训练目标与数据才赋予表示用途。</p>
-<h2>36.3　标签必须只错开一次</h2>
-<p>本例 forward 只返回当前位置 logits，损失显式比较 <code>model(ids[:,:-1])</code> 与 <code>ids[:,1:]</code>。后面的 Hugging Face Qwen 示例在传入 labels 时内部移位，不能再在外面移一次。看懂损失计算，比只确认 loss 在下降更重要。</p>
-<p>训练仍使用 abcabd 的合成过程，与 RNN 课的任务相呼应；测试位于同一过程更晚的位置。它验证训练流程和因果性，不是自然语言基准。代码还扰动未来 token，确认早期输出不变。</p>
-<h2>36.4　从课堂模型到现代 Transformer</h2>
-<p>现代实现可能把 LayerNorm 换成 RMSNorm，把普通 MLP 换成门控 FFN，把多头注意力换成 GQA/MLA，把稠密参数换成专家，把全部历史读取换成稀疏或压缩状态。每次都应问改变了张量、求导、信息可达性还是执行算法。KV 缓存存放历史计算结果，参数是训练规则，二者不是一件事。</p>
-<p>课堂模型没有缓存和真实 tokenizer；第九部分的语言篇使用真正 Transformers 小配置检查缓存与正式标签接口，再提供真实权重入口。应先区分随机初始化、从头训练、预训练与后训练，再比较架构效果。</p>
-<h2>36.5　进入领域篇：沿历史看取舍</h2>
-<p>接下来的表格、时序、视觉、语言、推荐和多模态篇，重新把这些部件放回数据约束。经典路线作为对照保留，重点看现代模型为何选择新的 token、目标、状态与适配方式。相同的 API 或骨干，不代表相同的预训练能力，也不能替代严格的数据切分与实际评测。</p>
-<h2>运行与检查</h2><p>在仓库根目录、配置好的 Python 环境中执行：</p><pre><code class="language-bash">python examples/part_b/foundations/transformer.py</code></pre><p>下载完整源码：<a href="../examples/part_b/foundations/transformer.py">transformer.py</a>。先预测形状与输出，再运行代码；下面是同一份源文件。</p><details class="code-example" open><summary>完整 PyTorch 示例</summary><pre><code class="language-python">&quot;&quot;&quot;A readable pre-norm causal decoder, trained on a tiny synthetic grammar.&quot;&quot;&quot;
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 B9 章 序列训练：变长、padding 与条件生成 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　第四部分　RNN：状态与序列训练</p><h1>第 B9 章　序列训练：变长、padding 与条件生成</h1><p class="lead">本章将概念、数学关系、图示和可运行代码放在一起，通过可核对的中间结果理解结构。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch36.svg" alt="第 B9 章　序列训练：变长、padding 与条件生成的计算示意"><figcaption>长度 [5,3,1] 与补齐张量；pack：仅有效位置进入 RNN；按各自末位置读取最终状态；loss 只平均有效 token</figcaption></figure><!-- lesson-generated:end --><h2>B9.1　长度也是输入协议的一部分</h2><p>三条序列长度是 5、3、1，补齐后的张量统一为 [3,5,2]。零值未必代表“没有事件”；若将 padding 送入 RNN，状态仍会更新。最后一列状态不一定是真正末状态。应显式保存长度，区分补齐值与有效观测。</p><h2>B9.2　packed 计算与逐条计算核对</h2><p>pack_padded_sequence 让 RNN 只处理有效时间步。长度保留在 CPU，enforce_sorted=False 允许输入未按长度排序。解包后，逐样本有效前缀与单独运行应相同；脚本核对最终状态和所有有效位置。长度为零、截断与跨批次状态复用需要另外定义，不能靠 pack 自动猜测。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/sequences.py" data-snippet="1"><figcaption>片段 1 · 把长度传给 packed 序列</figcaption><p>长度控制哪些时间步参与递推，不靠补齐数值猜测。</p><pre><code class="language-python">lengths = torch.tensor([5, 3, 1])
+x = torch.randn(3, 5, 2)
+rnn = nn.GRU(2, 4, batch_first=True)
+# packed 输入只处理有效时间步，长度张量保留在 CPU。
+packed = pack_padded_sequence(
+    x, lengths, batch_first=True, enforce_sorted=False
+)
+packed_out, final = rnn(packed)
+output, _ = pad_packed_sequence(
+    packed_out, batch_first=True, total_length=5
+)
+</code></pre><p class="snippet-source">摘自 foundations/sequences.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/sequences.py" data-snippet="2"><figcaption>片段 2 · 与逐条运行核对</figcaption><p>同时比较有效前缀和最终状态。</p><pre><code class="language-python">for i, length in enumerate(lengths.tolist()):
+    # 与逐条、不含 padding 的计算逐一核对。
+    one, one_final = rnn(x[i : i + 1, :length])
+    torch.testing.assert_close(final[:, i : i + 1], one_final)
+    torch.testing.assert_close(output[i, :length], one[0])
+</code></pre><p class="snippet-source">摘自 foundations/sequences.py · main.loop；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B9.3　损失掩码不同于注意力掩码</h2><p>损失掩码决定哪些位置提供监督，注意力掩码决定哪些位置可读。仅把 padding 标签的 loss 置零，不能保证网络从未读取 padding；反之屏蔽键也不自动去掉其输出位置的损失。有效 token 平均与先逐句平均再平均，会给予长短句不同权重，选择须与任务一致。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/sequences.py" data-snippet="3"><figcaption>片段 3 · 只监督有效位置</figcaption><p>注意平均的分母是有效 token 数，而非补齐矩形大小。</p><pre><code class="language-python"># 逐 token 损失只平均有效位置；补齐标签不应提供监督。
+logits = nn.Linear(4, 3)(output)
+labels = torch.zeros(3, 5, dtype=torch.long)
+valid = torch.arange(5)[None] &lt; lengths[:, None]
+losses = nn.functional.cross_entropy(
+    logits.flatten(0, 1), labels.flatten(), reduction=&quot;none&quot;
+).reshape(3, 5)
+loss = (losses * valid).sum() / valid.sum()
+loss.backward()
+assert torch.isfinite(loss)
+</code></pre><p class="snippet-source">摘自 foundations/sequences.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B9.4　从 teacher forcing 到 seq2seq</h2><p>条件生成训练常将真实目标前缀送入 decoder，预测下一个目标；推理时前缀来自模型本身，错误会反馈。encoder–decoder 还需区分源长度和目标长度，encoder 的全句可见不代表 decoder 可以看到未来答案。后面的注意力与 Transformer 章节会把访问关系写成矩阵，而不是只画一个黑盒。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/foundations/sequences.py">下载 foundations/sequences.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/sequences.py</code></pre><details class="code-example" open><summary>foundations/sequences.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;变长序列不能把 padding 当真实事件；按有效长度取状态和损失。&quot;&quot;&quot;
+
 import torch
 from torch import nn
-
-
-class Block(nn.Module):
-    def __init__(self, width=24):
-        super().__init__()
-        self.norm1, self.norm2 = nn.LayerNorm(width), nn.LayerNorm(width)
-        self.attn = nn.MultiheadAttention(width, 3, dropout=0., batch_first=True)
-        self.ffn = nn.Sequential(nn.Linear(width, 48), nn.GELU(), nn.Linear(48, width))
-
-    def forward(self, x):
-        mask = torch.ones(x.size(1), x.size(1), dtype=torch.bool, device=x.device).triu(1)
-        h = self.norm1(x)
-        x = x + self.attn(h, h, h, attn_mask=mask, need_weights=False)[0]
-        return x + self.ffn(self.norm2(x))
-
-
-class TinyDecoder(nn.Module):
-    def __init__(self):
-        super().__init__()
-        self.token, self.position = nn.Embedding(6, 24), nn.Embedding(32, 24)
-        self.blocks = nn.Sequential(Block(), Block())
-        self.final = nn.Sequential(nn.LayerNorm(24), nn.Linear(24, 6))
-
-    def forward(self, ids):
-        x = self.token(ids) + self.position(torch.arange(ids.size(1), device=ids.device))
-        return self.final(self.blocks(x))
+from torch.nn.utils.rnn import pack_padded_sequence, pad_packed_sequence
 
 
 def main():
     torch.manual_seed(7)
-    model = TinyDecoder()
-    windows = torch.tensor([1, 2, 3, 1, 2, 4]*140).unfold(0, 13, 1)
-    # Consecutive windows include all six starting phases of the grammar.
-    # A stride of 4 would omit odd phases and change the evaluation task.
-    train, test = windows[:120], windows[650:]
-    opt = torch.optim.AdamW(model.parameters(), lr=.01)
-    def nll(ids):
-        # This handwritten decoder does NOT shift labels inside forward.
-        return nn.functional.cross_entropy(model(ids[:, :-1]).flatten(0, 1), ids[:, 1:].flatten())
-    before = nll(test).item()
-    for _ in range(100):
-        loss = nll(train)
-        opt.zero_grad(set_to_none=True); loss.backward(); opt.step()
-    model.eval()
-    with torch.no_grad():
-        after = nll(test).item()
-        ids = test[:2, :-1]
-        altered = ids.clone(); altered[:, 5:] = 5
-        torch.testing.assert_close(model(ids)[:, :5], model(altered)[:, :5])
-    assert after &lt; before/2
-    print(f&#x27;transformer PASS: pre-norm causal decoder; shifted loss; future isolation; synthetic NLL {before:.4f}-&gt;{after:.4f}&#x27;)
+    lengths = torch.tensor([5, 3, 1])
+    x = torch.randn(3, 5, 2)
+    rnn = nn.GRU(2, 4, batch_first=True)
+    # packed 输入只处理有效时间步，长度张量保留在 CPU。
+    packed = pack_padded_sequence(
+        x, lengths, batch_first=True, enforce_sorted=False
+    )
+    packed_out, final = rnn(packed)
+    output, _ = pad_packed_sequence(
+        packed_out, batch_first=True, total_length=5
+    )
+    for i, length in enumerate(lengths.tolist()):
+        # 与逐条、不含 padding 的计算逐一核对。
+        one, one_final = rnn(x[i : i + 1, :length])
+        torch.testing.assert_close(final[:, i : i + 1], one_final)
+        torch.testing.assert_close(output[i, :length], one[0])
+
+    # 逐 token 损失只平均有效位置；补齐标签不应提供监督。
+    logits = nn.Linear(4, 3)(output)
+    labels = torch.zeros(3, 5, dtype=torch.long)
+    valid = torch.arange(5)[None] &lt; lengths[:, None]
+    losses = nn.functional.cross_entropy(
+        logits.flatten(0, 1), labels.flatten(), reduction=&quot;none&quot;
+    ).reshape(3, 5)
+    loss = (losses * valid).sum() / valid.sum()
+    loss.backward()
+    assert torch.isfinite(loss)
+    print(
+        &quot;sequences PASS: packed/individual agreement, valid-token loss, gradients&quot;
+    )
 
 
-if __name__ == &#x27;__main__&#x27;:
+if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a></li><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.MultiheadAttention.html">PyTorch MultiheadAttention</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch35.html">上一章：第 35 章</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch37.html">下一章：第 37 章</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.utils.rnn.pack_padded_sequence.html">Packed sequences</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch35.html">上一章：第 B8 章</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch37.html">下一章：第 B10 章</a></nav></main></body></html>

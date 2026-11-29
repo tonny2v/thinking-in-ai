@@ -1,52 +1,74 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 34 章　GAN：用一个网络教另一个网络生成 · Thinking in Artificial Intelligence</title>
-<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　从张量到模型：原理与代码 · 第六部分　GAN 与生成训练</p><h1>第 34 章　GAN：用一个网络教另一个网络生成</h1><p class="lead">没有逐样本的正确输出时，怎样判断生成样本是否像真实数据？GAN 引入一个判别器，把学习目标变成两个网络之间的交替优化。重点不只是损失公式，更是每一步梯度应该流到哪里。</p>
-<h2>34.1　两个网络，两种职责</h2>
-<p>生成器 G 把噪声映射为样本，判别器 D 输出真假 logit。D 看真实样本和生成样本，学习分辨；G 希望生成样本被判为真实。样本没有一一对应的目标图像，不能直接用某张随机真图的 MSE 训练生成器。</p>
-<h2>34.2　非饱和损失与更新路径</h2>
-<span class="math-block">\[L_D=\operatorname{BCELogits}(D(x),1)+\operatorname{BCELogits}(D(G(z).\mathrm{detach}()),0),\quad L_G=\operatorname{BCELogits}(D(G(z)),1)\]</span>
-<p>更新 D 时 fake detach，防止这一步修改 G。更新 G 时冻结 D 的参数，但仍允许梯度穿过 D 的计算回到 fake；对 D 前向套 no_grad 会把这条必要路径也切掉。代码用 BCEWithLogitsLoss，不在 D 末端重复加 sigmoid。</p>
-<h2>34.3　先做一维生成，检查训练机制</h2>
-<p>真实数据来自均值 2、标准差 0.5 的一维高斯。脚本交替更新 120 轮，检查 D 步没有 G 梯度、G 步不累计 D 参数梯度，并输出生成均值和标准差。这些断言验证训练路径，不证明分布已收敛；短训练甚至可能得到很差的统计量。</p>
-<h2>34.4　为什么损失下降不保证生成好</h2>
-<p>两个目标同时变化，单个损失曲线不等于固定监督任务里的进步。G 可能只生成少数样本骗过当前 D，形成模式塌缩；D 太强或太弱也会影响 G 的信号。真实分布多样时，应检查覆盖、质量和稳定性，而不是只看判别准确率。</p>
-<p>DCGAN 用卷积组织图像生成与判别，WGAN 改变分布距离与 critic 目标，梯度惩罚约束另一种训练几何；这些方法有各自条件，不能只改一个激活或损失名就称为复现。现代扩散与流匹配提供了其他生成路线，但 GAN 的梯度路径、对抗目标与生成分布问题仍值得独立理解。</p>
-<h2>34.5　练习：把可视化当作诊断</h2>
-<p>把真实分布改成两个分离高斯，画生成直方图随训练变化；同时记录每种模式的覆盖和比例。固定种子后改变 G/D 更新比与学习率，不预设更长训练必然更好。一维问题上先看清失败，再上图像模型更容易定位原因。</p>
-<h2>运行与检查</h2><p>在仓库根目录、配置好的 Python 环境中执行：</p><pre><code class="language-bash">python examples/part_b/foundations/gan.py</code></pre><p>下载完整源码：<a href="../examples/part_b/foundations/gan.py">gan.py</a>。先预测形状与输出，再运行代码；下面是同一份源文件。</p><details class="code-example" open><summary>完整 PyTorch 示例</summary><pre><code class="language-python">&quot;&quot;&quot;Non-saturating GAN update paths on 1D data; no quality/convergence claim.&quot;&quot;&quot;
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 B7 章 卷积网络的深度：感受野、ResNet 与迁移 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　第三部分　卷积：局部、深度与迁移</p><h1>第 B7 章　卷积网络的深度：感受野、ResNet 与迁移</h1><p class="lead">本章将概念、数学关系、图示和可运行代码放在一起，通过可核对的中间结果理解结构。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch34.svg" alt="第 B7 章　卷积网络的深度：感受野、ResNet 与迁移的计算示意"><figcaption>输入 B×4×8×8；主路 3×3 stride2 → B×8×4×4；捷径 1×1 stride2 → 同形状；逐坐标相加 → 激活 → 分类读出</figcaption></figure><!-- lesson-generated:end --><h2>B7.1　范围怎样随深度增长</h2><p>设输入跳距 j₀=1、感受野 r₀=1。卷积后 jₗ=jₗ₋₁sₗ，rₗ=rₗ₋₁+(kₗ−1)dₗjₗ₋₁。步长改变后续跳距，膨胀扩大本层采样范围；扩大理论可达范围不保证训练模型真的利用全部位置。画出每个输出对应的输入集合，比只背层数更可靠。</p><h2>B7.2　残差相加要求两个分支对齐</h2><p>本例主支路把 [B,4,8,8] 下采样为 [B,8,4,4]，捷径用 1×1、stride=2 做相同变换。相加既要求尺寸匹配，也要求两路位置约定一致。它不是 U-Net 的通道拼接：相加保留通道数，拼接扩大通道数，后续参数也随之变化。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/cnn_resnet.py" data-snippet="1"><figcaption>片段 1 · 捷径也需要匹配尺寸</figcaption><p>主分支和 1×1 捷径同时改变通道与分辨率。</p><pre><code class="language-python">class DownsampleBlock(nn.Module):
+    def __init__(self):
+        super().__init__()
+        # 主支路和捷径同时把 8×8、4 通道变成 4×4、8 通道。
+        self.branch = nn.Sequential(
+            nn.Conv2d(4, 8, 3, stride=2, padding=1),
+            nn.ReLU(),
+            nn.Conv2d(8, 8, 3, padding=1),
+        )
+        self.skip = nn.Conv2d(4, 8, 1, stride=2)
+
+    def forward(self, x):
+        return torch.relu(self.branch(x) + self.skip(x))
+</code></pre><p class="snippet-source">摘自 foundations/cnn_resnet.py · DownsampleBlock；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B7.3　平移等变为什么有边界条件</h2><p>共享卷积核在对应内部窗口产生相同结果；padding、裁剪、stride 和下采样会改变边界或采样相位。脚本只比较有效区域的一格平移，不作全图无条件等变声明。分类的全局汇总可以增加某些平移不变性，但也可能丢失定位所需结构。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/cnn_resnet.py" data-snippet="2"><figcaption>片段 2 · 只比较对应的内部位置</figcaption><p>这个检查避免把边界或 stride 的差异混入等变性。</p><pre><code class="language-python"># 边界不参与平移比较：有效卷积在对应内部位置保持等变。
+conv = nn.Conv2d(1, 1, 3, bias=False)
+image = torch.randn(1, 1, 9, 9)
+torch.testing.assert_close(
+    conv(image[:, :, :, 1:]), conv(image)[:, :, :, 1:]
+)
+</code></pre><p class="snippet-source">摘自 foundations/cnn_resnet.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B7.4　冻结、微调与数据增强</h2><p>冻结参数不等于设置 eval；带 BatchNorm 的主干还可能更新运行统计。先冻结主干训练读出，再按验证结果解冻部分层，是一种预算安排。数据增强必须保存标签语义，医学图像、字符与自然图片不能共享所有增强假设。小脚本验证冻结后的梯度边界，真实迁移则要在独立数据上比较随机、监督与自监督初始化。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/cnn_resnet.py" data-snippet="3"><figcaption>片段 3 · 冻结主干，保留读出梯度</figcaption><p>分类头仍学习；主干参数不保存梯度。</p><pre><code class="language-python">block = DownsampleBlock()
+x = torch.randn(2, 4, 8, 8)
+assert block(x).shape == (2, 8, 4, 4)
+# 冻结特征层后，下游头仍可训练，但不会给主干存储梯度。
+block.requires_grad_(False)
+head = nn.Sequential(nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Linear(8, 2))
+nn.functional.cross_entropy(head(block(x)), torch.tensor([0, 1])).backward()
+assert all(p.grad is None for p in block.parameters())
+assert head[-1].weight.grad.abs().sum() &gt; 0
+</code></pre><p class="snippet-source">摘自 foundations/cnn_resnet.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/foundations/cnn_resnet.py">下载 foundations/cnn_resnet.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/cnn_resnet.py</code></pre><details class="code-example" open><summary>foundations/cnn_resnet.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;残差、降采样和冻结的形状与梯度实验；不是完整 ResNet 训练。&quot;&quot;&quot;
+
 import torch
 from torch import nn
 
 
+class DownsampleBlock(nn.Module):
+    def __init__(self):
+        super().__init__()
+        # 主支路和捷径同时把 8×8、4 通道变成 4×4、8 通道。
+        self.branch = nn.Sequential(
+            nn.Conv2d(4, 8, 3, stride=2, padding=1),
+            nn.ReLU(),
+            nn.Conv2d(8, 8, 3, padding=1),
+        )
+        self.skip = nn.Conv2d(4, 8, 1, stride=2)
+
+    def forward(self, x):
+        return torch.relu(self.branch(x) + self.skip(x))
+
+
 def main():
     torch.manual_seed(7)
-    generator = nn.Sequential(nn.Linear(2, 16), nn.ReLU(), nn.Linear(16, 1))
-    discriminator = nn.Sequential(nn.Linear(1, 16), nn.LeakyReLU(.2), nn.Linear(16, 1))
-    go = torch.optim.Adam(generator.parameters(), lr=.003)
-    do = torch.optim.Adam(discriminator.parameters(), lr=.003)
-    criterion = nn.BCEWithLogitsLoss()
-    for _ in range(120):
-        discriminator.requires_grad_(True)
-        go.zero_grad(set_to_none=True); do.zero_grad(set_to_none=True)
-        real = 2 + .5*torch.randn(64, 1)
-        fake = generator(torch.randn(64, 2))
-        dloss = criterion(discriminator(real), torch.ones_like(real)) + criterion(discriminator(fake.detach()), torch.zeros_like(fake))
-        dloss.backward()
-        assert all(p.grad is None for p in generator.parameters())
-        do.step()
-        do.zero_grad(set_to_none=True)
-        discriminator.requires_grad_(False)
-        fake = generator(torch.randn(64, 2))
-        gloss = criterion(discriminator(fake), torch.ones_like(fake))
-        gloss.backward()
-        assert generator[0].weight.grad.abs().sum() &gt; 0
-        assert all(p.grad is None for p in discriminator.parameters())
-        go.step()
-    with torch.no_grad():
-        samples = generator(torch.randn(1024, 2))
-    assert torch.isfinite(samples).all()
-    print(f&#x27;gan PASS: detached D update; gradient through frozen D to G; sample mean={samples.mean():.3f}, std={samples.std():.3f} (not a convergence test)&#x27;)
+    block = DownsampleBlock()
+    x = torch.randn(2, 4, 8, 8)
+    assert block(x).shape == (2, 8, 4, 4)
+    # 冻结特征层后，下游头仍可训练，但不会给主干存储梯度。
+    block.requires_grad_(False)
+    head = nn.Sequential(nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Linear(8, 2))
+    nn.functional.cross_entropy(head(block(x)), torch.tensor([0, 1])).backward()
+    assert all(p.grad is None for p in block.parameters())
+    assert head[-1].weight.grad.abs().sum() &gt; 0
+    # 边界不参与平移比较：有效卷积在对应内部位置保持等变。
+    conv = nn.Conv2d(1, 1, 3, bias=False)
+    image = torch.randn(1, 1, 9, 9)
+    torch.testing.assert_close(
+        conv(image[:, :, :, 1:]), conv(image)[:, :, :, 1:]
+    )
+    print(
+        &quot;cnn_resnet PASS: projected shortcut, freezing, interior translation equivariance&quot;
+    )
 
 
-if __name__ == &#x27;__main__&#x27;:
+if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/1406.2661">GAN 原论文</a></li><li><a href="https://docs.pytorch.org/tutorials/beginner/dcgan_faces_tutorial.html">PyTorch DCGAN 教程</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch33.html">上一章：第 33 章</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch35.html">下一章：第 35 章</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/1512.03385">ResNet</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch33.html">上一章：第 B6 章</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch35.html">下一章：第 B8 章</a></nav></main></body></html>

@@ -1,45 +1,94 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 31 章　卷积：局部窗口、参数共享与残差 · Thinking in Artificial Intelligence</title>
-<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　从张量到模型：原理与代码 · 第三部分　卷积</p><h1>第 31 章　卷积：局部窗口、参数共享与残差</h1><p class="lead">把一个小核在图像上移动，每个位置执行同一组点积。卷积的直觉来自这个局部动作，而不来自某个网络名字。先亲手算出边缘响应，再理解通道、步长、分组和残差网络。</p>
-<h2>31.1　一张四乘四图上的边缘</h2>
-<p>让图像上两行是 0，下两行是 1。核的三行分别为 [-1,-1,-1]、[0,0,0]、[1,1,1]。下部减去上部的对比，在每个有效窗口得到 3。它检测的是局部上下变化，不是在“理解物体”。PyTorch Conv2d 实际按互相关约定计算，不先翻转核；讲数学卷积时应注明区别。</p>
-<h2>31.2　窗口展平后，仍然是矩阵乘法</h2>
-<p>输入是 B×Cᵢ×H×W，核是 Cₒ×Cᵢ×kH×kW。<code>unfold</code> 收集每个局部窗口，卷积核展平后与窗口点积，输出通道成为多种检测规则。脚本用 einsum 重算结果，与 Conv2d 数值比较。</p>
-<span class="math-block">\[H_{out}=\left\lfloor\frac{H+2p-d(k-1)-1}{s}+1\right\rfloor\]</span>
-<p>上式是单个方向的输出尺寸，p 为 padding、d 为 dilation、s 为 stride。补零决定边界规则，步长决定采样密度，膨胀改变核访问的间距。它们不只是调 shape 的参数，还会改变哪些信息被看到或丢掉。</p>
-<h2>31.3　空间混合与通道混合</h2>
-<p>标准卷积同时组合局部位置与通道；depthwise 将通道分组为互不交流的空间处理，1×1 卷积再组合通道。脚本修改另一通道，验证 depthwise 当前通道输出不变。减少计算往往也限制了一层能表达的耦合，需要组合多层恢复。</p>
-<h2>31.4　从小分类器到 ResNet</h2>
-<p>卷积、激活、全局平均和线性头组成一个分类器，交叉熵的梯度可以沿同一条路径更新卷积核。加深后用残差块 \(y=x+F(x)\) 或其带激活版本，让子层学习增量；尺寸变化必须安排投影。残差提供较短路径，不是梯度永不消失的保证。</p>
-<p>本章先做卷积数值与梯度实验；<a href="../examples/part_b/classic_vision.py">classic_vision.py</a> 进一步训练小型 CNN 与残差分类器，并检查冻结主干。后面的视觉领域篇才比较 ResNet、ViT、自监督表征及现代生成模型。</p>
-<h2>31.5　从直观变化设计实验</h2>
-<p>把图像平移一格，分别在无边界区域、带 padding 区域和 stride=2 时比较输出。把核旋转或改变符号，先预测响应会如何改变。再逐层计算感受野，不能仅凭网络很深就声称覆盖整张图。视频还需要时间轴的局部或全局交互，不能把通道数增加直接当作时序建模。</p>
-<h2>运行与检查</h2><p>在仓库根目录、配置好的 Python 环境中执行：</p><pre><code class="language-bash">python examples/part_b/foundations/convolution.py</code></pre><p>下载完整源码：<a href="../examples/part_b/foundations/convolution.py">convolution.py</a>。先预测形状与输出，再运行代码；下面是同一份源文件。</p><details class="code-example" open><summary>完整 PyTorch 示例</summary><pre><code class="language-python">&quot;&quot;&quot;Observe a local kernel, unfold contraction, groups and a classifier gradient.&quot;&quot;&quot;
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 B4 章　MLP：从线性边界到分段非线性 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　第二部分　MLP：表达与训练</p><h1>第 B4 章　MLP：从线性边界到分段非线性</h1><p class="lead">一个线性打分器只能固定地累加证据。MLP 在中间增加非线性，使后续计算取决于当前输入激活了哪些通路。我们从四个点开始，训练出一个完整可运行的异或分类器。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch31.svg" alt="第 B4 章　MLP：从线性边界到分段非线性的计算示意"><figcaption>XOR 四个点：线性边界不足；Linear → ReLU → 隐藏表示；隐藏表示 → logit → 稳定损失；训练真值表；不声称独立泛化</figcaption></figure><!-- lesson-generated:end -->
+<h2>B4.1　先看线性模型为什么失败</h2>
+<p>二维输入 [0,0] 和 [1,1] 为负例，[0,1] 和 [1,0] 为正例。四点交错，单条直线无法分开。把输出接 sigmoid 不会改变阈值 0.5 对应的线性边界；问题不在于概率函数“太简单”，而在于前面的表示不够。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/mlp.py" data-snippet="1"><figcaption>片段 1 · 定义 XOR 数据</figcaption><p>这四个点是训练真值表，不是独立泛化评测。</p><pre><code class="language-python"># 四个输入覆盖 XOR 真值表；这不是独立测试集。
+x = torch.tensor([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]])
+y = torch.tensor([0.0, 1.0, 1.0, 0.0])
+model = XORModel()
+opt = torch.optim.Adam(model.parameters(), lr=0.03)
+</code></pre><p class="snippet-source">摘自 foundations/mlp.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B4.2　一层隐藏状态重新组织空间</h2>
+<span class="math-block">\[h=\operatorname{ReLU}(XW_1^{\mathsf T}+b_1),\qquad z=hW_2^{\mathsf T}+b_2\]</span>
+<p>每个隐藏单元先问一个线性问题，再把负结果截为零。不同输入会激活不同区域，第二层把这些局部响应组合成新边界。这里用行样本约定，而 <code>nn.Linear(in,out)</code> 存储的 weight 形状是 out×in，所以公式里有转置。</p>
+<p>去掉 ReLU，两次仿射仍可合成一次：\(W=W_2W_1\)，\(b=W_2b_1+b_2\)。脚本数值验证这件事，避免把层数本身误认为非线性能力。隐藏维数增加可扩大表达，但不自动带来更好的泛化。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/mlp.py" data-snippet="2"><figcaption>片段 2 · 两层网络只增加一个非线性</figcaption><p>输入 [B,2] 经隐藏层再输出一个 logit。</p><pre><code class="language-python">class XORModel(nn.Module):
+    def __init__(self):
+        &quot;&quot;&quot;定义本模型使用的参数与子模块；输入输出约定见 forward。&quot;&quot;&quot;
+        super().__init__()
+        self.hidden = nn.Linear(2, 8)
+        self.output = nn.Linear(8, 1)
+
+    def forward(self, x):
+        &quot;&quot;&quot;输入 x 为 [批次, 2]；隐藏层重组特征，输出每条样本的二分类 logit。&quot;&quot;&quot;
+        return self.output(torch.relu(self.hidden(x))).squeeze(-1)
+</code></pre><p class="snippet-source">摘自 foundations/mlp.py · XORModel；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B4.3　logits 与损失要配套</h2>
+<p>模型输出一个原始 logit，用 <code>binary_cross_entropy_with_logits</code> 训练；该损失内部处理 sigmoid 相关的数值稳定计算，不要先 sigmoid 再传进去。预测时才用 sigmoid 得到 0–1 数值，再按阈值分类。多类互斥任务通常使用多个 logits 与 cross entropy，不能不分任务地统一套一个损失。</p>
+<h2>B4.4　运行一个最小学习闭环</h2>
+<p>脚本显式定义 Linear、ReLU 与输出层，使用 Adam 训练 400 步，然后在 eval 和无梯度上下文中打印四个点的预测。这里只检验真值表被学会：四个输入都已在训练中出现，不能称为独立测试集泛化。</p>
+<p>练习：删去非线性；把隐藏宽度从 8 改为 1；记录不同初始化的结果。比较时固定训练预算并保留失败次数。再到领域部分的表格实验，对有独立保留集的任务比较线性、树与 MLP。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/mlp.py" data-snippet="3"><figcaption>片段 3 · 训练循环分成明确步骤</figcaption><p>损失读 logits；逐行检查清梯度、反向和更新。</p><pre><code class="language-python"># 训练时直接给损失 logits，避免重复 sigmoid。
+for _ in range(400):
+    model.train()
+    logits = model(x)
+    loss = nn.functional.binary_cross_entropy_with_logits(logits, y)
+    opt.zero_grad(set_to_none=True)
+    loss.backward()
+    opt.step()
+</code></pre><p class="snippet-source">摘自 foundations/mlp.py · main.loop；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B4.5　初始化、正则化与优化各在做什么</h2>
+<p>初始化影响激活与梯度的初始尺度；学习率影响每步移动；权重衰减、dropout 和早停控制不同的训练偏好。它们不等于改变输入信息。小样本训练准确率高也可能只是记忆。学习曲线至少同时画训练与验证指标，检查是欠拟合、过拟合还是优化失败，再决定加宽或加深。</p>
+<h2>运行与检查</h2><p>在仓库根目录、配置好的 Python 环境中执行：</p><pre><code class="language-bash">python examples/part_b/foundations/mlp.py</code></pre><p>下载完整源码：<a href="../examples/part_b/foundations/mlp.py">mlp.py</a>。先预测形状与输出，再运行代码；下面是同一份源文件。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/foundations/mlp.py">下载 foundations/mlp.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/mlp.py</code></pre><details class="code-example" open><summary>foundations/mlp.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;用两层感知机学习 XOR；同时验证没有非线性时仿射层可合并。&quot;&quot;&quot;
+
 import torch
 from torch import nn
 
 
+class XORModel(nn.Module):
+    def __init__(self):
+        &quot;&quot;&quot;定义本模型使用的参数与子模块；输入输出约定见 forward。&quot;&quot;&quot;
+        super().__init__()
+        self.hidden = nn.Linear(2, 8)
+        self.output = nn.Linear(8, 1)
+
+    def forward(self, x):
+        &quot;&quot;&quot;输入 x 为 [批次, 2]；隐藏层重组特征，输出每条样本的二分类 logit。&quot;&quot;&quot;
+        return self.output(torch.relu(self.hidden(x))).squeeze(-1)
+
+
 def main():
+    &quot;&quot;&quot;准备数据、执行本节实验，并用断言核对数值或梯度。&quot;&quot;&quot;
     torch.manual_seed(7)
-    image = torch.zeros(1, 1, 4, 4); image[:, :, 2:] = 1
-    edge = torch.tensor([[[[-1., -1., -1.], [0., 0., 0.], [1., 1., 1.]]]])
-    response = nn.functional.conv2d(image, edge)
-    assert response.tolist() == [[[[3., 3.], [3., 3.]]]]
-    print(&#x27;horizontal-edge response =&#x27;, response.flatten().tolist())
-    conv = nn.Conv2d(2, 3, kernel_size=3, padding=1, stride=2)
-    x = torch.randn(2, 2, 7, 7)
-    windows = nn.functional.unfold(x, 3, padding=1, stride=2)
-    manual = torch.einsum(&#x27;ok,bkl-&gt;bol&#x27;, conv.weight.flatten(1), windows) + conv.bias[None, :, None]
-    torch.testing.assert_close(conv(x).flatten(2), manual)
-    assert conv(x).shape == (2, 3, 4, 4)
-    depthwise = nn.Conv2d(2, 2, 3, padding=1, groups=2, bias=False)
-    changed = x.clone(); changed[:, 1] += 100
-    torch.testing.assert_close(depthwise(x)[:, 0], depthwise(changed)[:, 0])
-    classifier = nn.Sequential(conv, nn.ReLU(), nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Linear(3, 2))
-    nn.functional.cross_entropy(classifier(x), torch.tensor([0, 1])).backward()
-    assert conv.weight.grad.abs().sum() &gt; 0
-    print(&#x27;convolution PASS: local edge; unfold equivalence; output size; depthwise isolation; gradients&#x27;)
+    # 四个输入覆盖 XOR 真值表；这不是独立测试集。
+    x = torch.tensor([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]])
+    y = torch.tensor([0.0, 1.0, 1.0, 0.0])
+    model = XORModel()
+    opt = torch.optim.Adam(model.parameters(), lr=0.03)
+    # 训练时直接给损失 logits，避免重复 sigmoid。
+    for _ in range(400):
+        model.train()
+        logits = model(x)
+        loss = nn.functional.binary_cross_entropy_with_logits(logits, y)
+        opt.zero_grad(set_to_none=True)
+        loss.backward()
+        opt.step()
+    # 评估模式与不记录梯度是两件事，预测时同时设置。
+    model.eval()
+    with torch.inference_mode():
+        probabilities = model(x).sigmoid()
+    assert torch.equal((probabilities &gt; 0.5).float(), y)
+    # 移去中间非线性后，两次仿射可合并。
+    # 去掉中间非线性后，权重和偏置能合成为一层。
+    a, b = nn.Linear(2, 5), nn.Linear(5, 1)
+    composed = nn.functional.linear(
+        x, b.weight @ a.weight, b.weight @ a.bias + b.bias
+    )
+    torch.testing.assert_close(b(a(x)), composed)
+    print(
+        &quot;mlp PASS: XOR probabilities&quot;,
+        probabilities.tolist(),
+        &quot;; affine composition&quot;,
+    )
 
 
-if __name__ == &#x27;__main__&#x27;:
+if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details><section class="references"><h2>参考资料</h2><ol><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Conv2d.html">Conv2d 定义与尺寸公式</a></li><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Unfold.html">Unfold：局部窗口提取</a></li><li><a href="https://arxiv.org/abs/1512.03385">ResNet 原论文</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch30.html">上一章：第 30 章</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch32.html">下一章：第 32 章</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://docs.pytorch.org/tutorials/beginner/basics/buildmodel_tutorial.html">PyTorch：构建神经网络</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch30.html">上一章：第 B3 章</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch32.html">下一章：第 B5 章</a></nav></main></body></html>

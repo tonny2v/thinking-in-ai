@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" role="img" aria-labelledby="t d">
+<title id="t">第 D10 章　RankMixer 架构解剖：固定重排与槽位参数</title><desc id="d">固定语义槽位 B×N×D；每槽位切 N 头 → 交换 token/头轴；无参数重排 + 原槽位残差；每个槽位独立 FFN → 排序读出</desc>
+<rect width="760" height="460" fill="#fff"/>
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#777"/></marker></defs>
+<g font-family="sans-serif" fill="#222">
+<text x="380" y="30" font-size="20" fill="#222" text-anchor="middle">第 D10 章　RankMixer 架构解剖：固定重排与槽位参数</text>
+<text x="180" y="75" font-size="18" fill="#222" text-anchor="middle">输入：按行排列</text>
+<text x="565" y="75" font-size="18" fill="#222" text-anchor="middle">输出：观察坐标来源</text>
+<rect x="45" y="100" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="75.0" y="128.0" font-size="18" fill="#222" text-anchor="middle">0</text>
+<rect x="112" y="100" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="142.0" y="128.0" font-size="18" fill="#222" text-anchor="middle">1</text>
+<rect x="179" y="100" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="209.0" y="128.0" font-size="18" fill="#222" text-anchor="middle">2</text>
+<rect x="246" y="100" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="276.0" y="128.0" font-size="18" fill="#222" text-anchor="middle">3</text>
+<rect x="45" y="152" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="75.0" y="180.0" font-size="18" fill="#222" text-anchor="middle">4</text>
+<rect x="112" y="152" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="142.0" y="180.0" font-size="18" fill="#222" text-anchor="middle">5</text>
+<rect x="179" y="152" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="209.0" y="180.0" font-size="18" fill="#222" text-anchor="middle">6</text>
+<rect x="246" y="152" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="276.0" y="180.0" font-size="18" fill="#222" text-anchor="middle">7</text>
+<rect x="45" y="204" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="75.0" y="232.0" font-size="18" fill="#222" text-anchor="middle">8</text>
+<rect x="112" y="204" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="142.0" y="232.0" font-size="18" fill="#222" text-anchor="middle">9</text>
+<rect x="179" y="204" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="209.0" y="232.0" font-size="18" fill="#222" text-anchor="middle">10</text>
+<rect x="246" y="204" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="276.0" y="232.0" font-size="18" fill="#222" text-anchor="middle">11</text>
+<rect x="45" y="256" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#8250df" stroke-width="2"/>
+<text x="75.0" y="284.0" font-size="18" fill="#222" text-anchor="middle">12</text>
+<rect x="112" y="256" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#8250df" stroke-width="2"/>
+<text x="142.0" y="284.0" font-size="18" fill="#222" text-anchor="middle">13</text>
+<rect x="179" y="256" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#8250df" stroke-width="2"/>
+<text x="209.0" y="284.0" font-size="18" fill="#222" text-anchor="middle">14</text>
+<rect x="246" y="256" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#8250df" stroke-width="2"/>
+<text x="276.0" y="284.0" font-size="18" fill="#222" text-anchor="middle">15</text>
+<rect x="440" y="100" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="470.0" y="128.0" font-size="18" fill="#222" text-anchor="middle">0</text>
+<rect x="507" y="100" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="537.0" y="128.0" font-size="18" fill="#222" text-anchor="middle">4</text>
+<rect x="574" y="100" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="604.0" y="128.0" font-size="18" fill="#222" text-anchor="middle">8</text>
+<rect x="641" y="100" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#8250df" stroke-width="2"/>
+<text x="671.0" y="128.0" font-size="18" fill="#222" text-anchor="middle">12</text>
+<rect x="440" y="152" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="470.0" y="180.0" font-size="18" fill="#222" text-anchor="middle">1</text>
+<rect x="507" y="152" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="537.0" y="180.0" font-size="18" fill="#222" text-anchor="middle">5</text>
+<rect x="574" y="152" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="604.0" y="180.0" font-size="18" fill="#222" text-anchor="middle">9</text>
+<rect x="641" y="152" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#8250df" stroke-width="2"/>
+<text x="671.0" y="180.0" font-size="18" fill="#222" text-anchor="middle">13</text>
+<rect x="440" y="204" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="470.0" y="232.0" font-size="18" fill="#222" text-anchor="middle">2</text>
+<rect x="507" y="204" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="537.0" y="232.0" font-size="18" fill="#222" text-anchor="middle">6</text>
+<rect x="574" y="204" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="604.0" y="232.0" font-size="18" fill="#222" text-anchor="middle">10</text>
+<rect x="641" y="204" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#8250df" stroke-width="2"/>
+<text x="671.0" y="232.0" font-size="18" fill="#222" text-anchor="middle">14</text>
+<rect x="440" y="256" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="470.0" y="284.0" font-size="18" fill="#222" text-anchor="middle">3</text>
+<rect x="507" y="256" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="537.0" y="284.0" font-size="18" fill="#222" text-anchor="middle">7</text>
+<rect x="574" y="256" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="604.0" y="284.0" font-size="18" fill="#222" text-anchor="middle">11</text>
+<rect x="641" y="256" width="60" height="44" rx="7" fill="#f6f7f9" stroke="#8250df" stroke-width="2"/>
+<text x="671.0" y="284.0" font-size="18" fill="#222" text-anchor="middle">15</text>
+<path d="M335 170L420 170" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<text x="380" y="310" font-size="16" fill="#222" text-anchor="middle">颜色标记来源；数字重排不等于学习新的权重</text>
+<text x="380" y="345" font-size="16" fill="#222" text-anchor="middle">图示为头块编号；每个头块内部仍保留自己的坐标</text>
+<text x="380" y="438" font-size="14" fill="#666" text-anchor="middle">机制示意；数值与形状请结合本节代码检查</text>
+</g></svg>

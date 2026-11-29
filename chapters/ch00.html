@@ -14,7 +14,7 @@
 
 <main>
 
-<p class="part-label">预备知识　向量处理的语言</p>
+<p class="part-label">Part C · 预备知识　向量处理的语言</p>
 <h1>预备章　线性代数：信息怎样变成可计算的对象</h1>
 
 <p class="lead">把一封邮件变成几个数以后，机器究竟能对这些数做什么？为什么神经网络里到处都是向量和矩阵？先从两个要求出发：我们希望把许多线索放在一起处理，也希望同一套处理规则能反复使用。向量组织线索，矩阵组织规则，深度学习再从数据中调整这些规则。这一章先把这套语言搭起来，下一章再用它走完一个最小模型。</p>
@@ -25,7 +25,7 @@
 <span class="math-block">\[x=\begin{bmatrix}3\\4\\0\end{bmatrix}\]</span>
 <p>这就是一个向量。这里的三个位置依次表示“免费”的次数、链接数、是否为熟人。顺序是约定的一部分，不能把第二个数偷偷换成邮件长度。我们把许多线索放进同一个对象，让后面的规则可以一次接收它们。</p>
 <p>向量的维数就是坐标的个数。它不是样本数，也不是信息丰富程度的直接量尺。把同一个数重复一百遍，得到一百维向量，并没有凭空多出一百条独立线索。</p>
-<p>同样重要的是：<strong>信息变成数字，不等于信息的意义已经被解释了。</strong>给“免费”和“会议”各分配一个编号，编号之差没有天然的语义。用哪些数、按什么单位、怎样让数之间的关系服务于任务，是表示的设计问题。第 2 章会进一步讨论如何学习表示。</p>
+<p>同样重要的是：<strong>信息变成数字，不等于信息的意义已经被解释了。</strong>给“免费”和“会议”各分配一个编号，编号之差没有天然的语义。用哪些数、按什么单位、怎样让数之间的关系服务于任务，是表示的设计问题。第 C2 章会进一步讨论如何学习表示。</p>
 
 <h2>预备.2　为什么先学相加和缩放</h2>
 
@@ -66,7 +66,7 @@
 <p>两次操作可以合成一个矩阵。即使两层都加偏置，合成以后仍是一次仿射变换。<strong>只把线性层叠深，不会因此得到更丰富的非线性输入输出关系。</strong>分层参数化仍可能影响优化与计算成本，但不能打破这个表达限制。</p>
 <p>深度网络在层间引入非线性，例如 \(\operatorname{ReLU}(u)=\max(0,u)\)，让一条通路是否传递信息取决于当前输入：</p>
 <span class="math-block">\[h=\operatorname{ReLU}(W_1x+c_1),\qquad y=W_2h+c_2\]</span>
-<p>这个整体一般不能再合成一个固定矩阵。不同输入可以激活不同通路，模型因而有机会表达“单独出现时可疑，一起出现时反而正常”这样的组合。下一章会用异或说明一次加权求和的边界，第 7 章再展开非线性加工。</p>
+<p>这个整体一般不能再合成一个固定矩阵。不同输入可以激活不同通路，模型因而有机会表达“单独出现时可疑，一起出现时反而正常”这样的组合。下一章会用异或说明一次加权求和的边界，第 C7 章再展开非线性加工。</p>
 
 <h2>预备.6　变换之后，什么信息还在</h2>
 
@@ -89,7 +89,7 @@
 <p>前者对应本书的<span class="t-proc">纵向混合</span>，后者是<span class="t-proc">横向混合</span>的一种基本形式。这里的 \(X\) 是一个样本里的多个单元，不能把单元轴和多个独立样本组成的批次轴混为一谈。</p>
 <p>注意力把这个语言再推进一步：先从输入算出查询 \(Q\)、键 \(K\) 和值 \(V\)，用点积得到单元间分数，再把分数归一化为权重：</p>
 <span class="math-block">\[A(X)=\operatorname{softmax}\!\left(\frac{QK^{\mathsf T}}{\sqrt{d_k}}\right),\qquad Y=A(X)V\]</span>
-<p>这里 \(Q,K\) 各有 \(n\) 行、\(d_k\) 列，softmax 按行计算。固定权重 \(A\) 后，对 \(V\) 的汇集是线性的；但实际的 \(A\) 也由输入决定，整个注意力一般不是输入的线性变换。<strong>公式里有矩阵乘法，不代表整个模型是线性的。</strong>第 9 章会拆开说明这些矩阵各自做了什么。</p>
+<p>这里 \(Q,K\) 各有 \(n\) 行、\(d_k\) 列，softmax 按行计算。固定权重 \(A\) 后，对 \(V\) 的汇集是线性的；但实际的 \(A\) 也由输入决定，整个注意力一般不是输入的线性变换。<strong>公式里有矩阵乘法，不代表整个模型是线性的。</strong>第 C9 章会拆开说明这些矩阵各自做了什么。</p>
 
 <h2>预备.8　学习：让数据决定怎样变换</h2>
 
@@ -97,7 +97,7 @@
 <p>对最简单的 \(y=Wx\)，设损失对输出的梯度为 \(g=\nabla_y L\)，那么：</p>
 <span class="math-block">\[\nabla_W L=gx^{\mathsf T},\qquad \nabla_x L=W^{\mathsf T}g\]</span>
 <p>第一式把“输出需要怎样改”与“这次输入有哪些坐标”配在一起，得到每个权重该怎样调整的局部信息。第二式把输出端的变化要求传回输入端，供前面的层继续计算梯度。这里的转置是求导产生的反向映射，<strong>不是求逆，也不意味着能还原已经丢掉的信息。</strong></p>
-<p>最基本的梯度下降写成 \(W\leftarrow W-\eta\nabla_W L\)，\(\eta\) 控制一步改多少。实际深度网络还有非线性、归一化以及更复杂的优化器；链式法则把这些局部导数接起来。第 25 章会系统讨论这条反向路径。训练也不保证找到全局最优，更不保证仅靠一次更新就学到可解释的规则。</p>
+<p>最基本的梯度下降写成 \(W\leftarrow W-\eta\nabla_W L\)，\(\eta\) 控制一步改多少。实际深度网络还有非线性、归一化以及更复杂的优化器；链式法则把这些局部导数接起来。第 C25 章会系统讨论这条反向路径。训练也不保证找到全局最优，更不保证仅靠一次更新就学到可解释的规则。</p>
 
 <h2>预备.9　带着哪些问题进入下一章</h2>
 
@@ -109,7 +109,7 @@
 <h2>延伸阅读</h2>
 <ol>
 <li>Gilbert Strang. <cite>Introduction to Linear Algebra</cite>. 关于向量、线性变换、列空间与零空间的系统说明。配套课程：<a href="https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/">MIT 18.06 Linear Algebra</a>。</li>
-<li>Ian Goodfellow, Yoshua Bengio, Aaron Courville. <cite>Deep Learning</cite>, 2016. <a href="https://www.deeplearningbook.org/contents/linear_algebra.html">第 2 章：Linear Algebra</a>；<a href="https://www.deeplearningbook.org/contents/mlp.html">第 6 章：Deep Feedforward Networks</a>。</li>
+<li>Ian Goodfellow, Yoshua Bengio, Aaron Courville. <cite>Deep Learning</cite>, 2016. <a href="https://www.deeplearningbook.org/contents/linear_algebra.html">第 C2 章：Linear Algebra</a>；<a href="https://www.deeplearningbook.org/contents/mlp.html">第 C6 章：Deep Feedforward Networks</a>。</li>
 <li>Ashish Vaswani 等. <cite>Attention Is All You Need</cite>, 2017. <a href="https://arxiv.org/abs/1706.03762">arXiv:1706.03762</a>。注意力的点积与加权汇集见第 3.2 节。</li>
 </ol>
 </section>
@@ -117,7 +117,7 @@
 <nav class="chapter-nav">
 <a class="nav-prev" href="intro.html">上一章：引言 换一个角度理解人工智能</a>
 <a class="nav-toc" href="../index.html">目录</a>
-<a class="nav-next" href="ch01.html">下一章：第 1 章 一个神经元里的三个阶段</a>
+<a class="nav-next" href="ch01.html">下一章：第 C1 章 一个神经元里的三个阶段</a>
 </nav>
 
 </main>

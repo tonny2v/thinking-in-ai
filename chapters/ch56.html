@@ -1,0 +1,80 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 D8 章 Llama 架构解剖：从配置到计算路径 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part D　现代模型架构分析 · 具体模型架构解剖</p><h1>第 D8 章　Llama 架构解剖：从配置到计算路径</h1><p class="lead">本章将概念、数学关系、图示和可运行代码放在一起，通过可核对的中间结果理解结构。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch56.svg" alt="第 D8 章　Llama 架构解剖：从配置到计算路径的计算示意"><figcaption>token / 位置 → 残差流；RMSNorm → RoPE / GQA → 残差；RMSNorm → SwiGLU → 残差；末端归一化 → 词表 logits</figcaption></figure><!-- lesson-generated:end --><h2>D8.1　先指定版本，不用家族名替代结构</h2><p>本章以 Llama 3 系列的稠密 decoder 路线为对象：RMSNorm、RoPE、GQA、门控 FFN 与因果词表读出。不同 Llama 代际、规模和多模态版本存在差异，不将这张图宣称为所有 Llama 的完整结构。代码用 Transformers 4.57.3 的随机小配置核对算子，不加载预训练权重。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/llama.py" data-snippet="1"><figcaption>片段 1 · 配置不是预训练权重</figcaption><p>尺寸刻意缩小，仍使用真实 Llama 实现。</p><pre><code class="language-python">config = LlamaConfig(
+    vocab_size=32,
+    hidden_size=32,
+    intermediate_size=64,
+    num_hidden_layers=2,
+    num_attention_heads=4,
+    num_key_value_heads=2,
+    max_position_embeddings=64,
+)
+model = LlamaForCausalLM(config).eval()
+layer = model.model.layers[0]
+</code></pre><p class="snippet-source">摘自 architectures/llama.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>D8.2　RMSNorm 与 SwiGLU 逐式核对</h2><p>RMSNorm 用均方根缩放状态，通常不减均值；公式为 x·rsqrt(mean(x²)+eps) 再乘可学习权重。SwiGLU 将 SiLU(gate_proj(x)) 与 up_proj(x) 逐元素相乘，再 down_proj 回隐藏维。脚本直接调用层内权重重算，确认不是仅凭模块名字作解释。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/llama.py" data-snippet="2"><figcaption>片段 2 · 用同一组权重重算公式</figcaption><p>RMSNorm 不减均值；SwiGLU 先门控再投影。</p><pre><code class="language-python">x = torch.randn(2, 4, 32)
+normalized = x * torch.rsqrt(
+    x.square().mean(-1, keepdim=True) + config.rms_norm_eps
+)
+torch.testing.assert_close(
+    layer.input_layernorm(x), normalized * layer.input_layernorm.weight
+)
+mlp = layer.mlp
+manual = mlp.down_proj(
+    nn.functional.silu(mlp.gate_proj(x)) * mlp.up_proj(x)
+)
+torch.testing.assert_close(mlp(x), manual)
+</code></pre><p class="snippet-source">摘自 architectures/llama.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>D8.3　RoPE、GQA 与缓存分别改变什么</h2><p>RoPE 将位置信息作用到 Q/K；GQA 让多个查询头共享一组 K/V；缓存保存历史投影。它们分别处理位置、参数布局与推理复用。长上下文不仅取决于位置外推参数，还受训练、有效检索和内存限制。应分开统计 prefill 与 decode。</p><h2>D8.4　架构分析的交付物</h2><p>记录配置到张量尺寸的映射、每层参数、KV 缓存随长度的增长，以及损失标签怎样错位。再单独记录 tokenizer、预训练、后训练与量化。小代码通过不代表复现 Llama 能力；真实检查点还需要固定版本与独立评测。最后比较架构变化时，控制其余训练条件。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/llama.py" data-snippet="3"><figcaption>片段 3 · 确认标签与梯度接口</figcaption><p>Hugging Face 负责内部移位，不在外面重复。</p><pre><code class="language-python">ids = torch.tensor([[1, 4, 5, 2]])
+loss = model(ids, labels=ids, use_cache=False).loss
+loss.backward()
+assert model.model.embed_tokens.weight.grad.abs().sum() &gt; 0
+</code></pre><p class="snippet-source">摘自 architectures/llama.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>D8.5　用公式估算 KV 缓存</h2>
+<p>标准缓存元素数约为 2·B·L·nKV·dHead·层数，再乘每元素字节数。2 对应 K 和 V。GQA 改变 nKV，不改变查询头数；权重量化也不自动等于 KV 量化。以本章小配置、批次 1、长度 32、float32 为预算例子，2×1×32×2×8×2×4=8192 字节，不计管理和临时激活。</p>
+<p>prefill 同时计算前缀，decode 每步只增加一个位置，但读取历史缓存。吞吐、单请求延迟和峰值内存需要分开测；批次、上下文长度、实现内核和数据类型相同，数字才有可比性。</p>
+<h2>D8.6　旋转位置与分组头如何组合</h2>
+<p>RoPE 在成对坐标上旋转 Q/K，位置关系进入点积；同一位置对两个向量共同旋转保留相对角度。代码中的具体频率、位置缩放与缓存更新都需对照版本。GQA 的“共享”发生在 K/V 头，不代表所有查询得到了同一个分数，它们仍有不同 Q。</p>
+<table><tr><th>模块</th><th>沿什么轴工作</th><th>不能据此推出</th></tr><tr><td>RMSNorm</td><td>每 token 的隐藏坐标</td><td>已理解句子语义</td></tr><tr><td>RoPE</td><td>每头的位置相关成对坐标</td><td>任意长上下文都可靠</td></tr><tr><td>GQA</td><td>多个 Q 头共享较少 K/V 头</td><td>不同头的读取相同</td></tr><tr><td>SwiGLU</td><td>同一 token 内的门控特征</td><td>每维有固定人类含义</td></tr></table>
+<h2>D8.7　把能力来源从结构中分离</h2>
+<p>同一骨干的 base、instruction、量化与不同上下文版本不能只按家族名称比较。结构分析交付张量和算法解释，训练分析交付数据与目标，能力评测交付控制条件下的结果。真实产品还需记录 tokenizer、聊天模板、采样和执行环境，不能用随机配置测试替代这些证据。</p>
+<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/llama.py">下载 architectures/llama.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/llama.py</code></pre><details class="code-example" open><summary>architectures/llama.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;调用真实 Transformers Llama 小配置，逐式核对 RMSNorm 与 SwiGLU。&quot;&quot;&quot;
+
+import torch
+from torch import nn
+from transformers import LlamaConfig, LlamaForCausalLM
+
+
+def main():
+    torch.manual_seed(7)
+    config = LlamaConfig(
+        vocab_size=32,
+        hidden_size=32,
+        intermediate_size=64,
+        num_hidden_layers=2,
+        num_attention_heads=4,
+        num_key_value_heads=2,
+        max_position_embeddings=64,
+    )
+    model = LlamaForCausalLM(config).eval()
+    layer = model.model.layers[0]
+    x = torch.randn(2, 4, 32)
+    normalized = x * torch.rsqrt(
+        x.square().mean(-1, keepdim=True) + config.rms_norm_eps
+    )
+    torch.testing.assert_close(
+        layer.input_layernorm(x), normalized * layer.input_layernorm.weight
+    )
+    mlp = layer.mlp
+    manual = mlp.down_proj(
+        nn.functional.silu(mlp.gate_proj(x)) * mlp.up_proj(x)
+    )
+    torch.testing.assert_close(mlp(x), manual)
+    ids = torch.tensor([[1, 4, 5, 2]])
+    loss = model(ids, labels=ids, use_cache=False).loss
+    loss.backward()
+    assert model.model.embed_tokens.weight.grad.abs().sum() &gt; 0
+    print(
+        &quot;llama PASS: real tiny Llama, RMSNorm, SwiGLU, internally shifted causal loss&quot;
+    )
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://github.com/meta-llama/llama3/blob/main/llama/model.py">Meta Llama 3 官方模型代码</a></li><li><a href="https://huggingface.co/docs/transformers/model_doc/llama">Transformers Llama</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch55.html">上一章：第 D7 章</a><a class="nav-toc" href="../index.html#part-d">Part D 目录</a><a class="nav-next" href="ch57.html">下一章：第 D9 章</a></nav></main></body></html>

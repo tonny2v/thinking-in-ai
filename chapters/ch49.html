@@ -1,0 +1,77 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 D1 章 Loop Transformer：共享深度与潜在迭代 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part D　现代模型架构分析 · 循环深度</p><h1>第 D1 章　Loop Transformer：共享深度与潜在迭代</h1><p class="lead">本章将概念、数学关系、图示和可运行代码放在一起，通过可核对的中间结果理解结构。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch49.svg" alt="第 D1 章　Loop Transformer：共享深度与潜在迭代的计算示意"><figcaption>固定输入 token 与初始状态 h0；同一块 Fθ：h0 → h1 → h2 → …；轮数增加：参数固定，计算增加；反向：每轮对共享 θ 的贡献相加</figcaption></figure><!-- lesson-generated:end --><h2>D1.1　在这里，loop 指计算深度循环</h2><p>本章用 Loop Transformer 指同一 Transformer 计算块重复作用于隐藏状态的架构族，不指某个未指定的商业检查点。它与输出更多思维链 token 不同：可以在不改变外部序列长度的情况下，增加潜状态的更新轮数。模型也可以把非共享前后层与循环核心组合起来。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/loop_transformer.py" data-snippet="1"><figcaption>片段 1 · 每轮复用的计算块</figcaption><p>循环的是隐藏状态处理，不是输出 token。</p><pre><code class="language-python">def forward(self, x):
+    blocked = torch.ones(x.size(1), x.size(1), dtype=torch.bool).triu(1)
+    h = self.norm(x)
+    x = (
+        x
+        + self.attention(h, h, h, attn_mask=blocked, need_weights=False)[0]
+    )
+    return x + self.ffn(self.norm(x))
+</code></pre><p class="snippet-source">摘自 architectures/loop_transformer.py · SharedBlock.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>D1.2　共享减少参数，不免费减少计算</h2><p>h(k+1)=Fθ(h(k)) 使用同一 θ。把循环次数从 2 增到 8，不新增核心权重，但增加运算、激活或重计算成本；若每轮的注意力状态不同，也不能不加分析地复用全部 K/V。一次更新可能整合上下文，更多轮数是否有用仍需训练。</p><h2>D1.3　共享参数的梯度来自所有使用位置</h2><p>脚本将同一 block 用两次，与两份初始相同但不共享的 block 比较。前向应一致，共享参数梯度应等于两个使用位置梯度之和。这个恒等式解释参数共享如何学习，不证明训练后模型会收敛到更好的推理过程。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/loop_transformer.py" data-snippet="2"><figcaption>片段 2 · 同值参数与真正共享参数</figcaption><p>两种前向初始相同，但梯度保存的位置不同。</p><pre><code class="language-python">shared = SharedBlock()
+first, second = copy.deepcopy(shared), copy.deepcopy(shared)
+x = torch.randn(2, 4, 12)
+tied = shared(shared(x))
+untied = second(first(x))
+torch.testing.assert_close(tied, untied)
+</code></pre><p class="snippet-source">摘自 architectures/loop_transformer.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/loop_transformer.py" data-snippet="3"><figcaption>片段 3 · 共享梯度等于各轮贡献之和</figcaption><p>核对一个具体 FFN 权重，而不是只比较参数个数。</p><pre><code class="language-python">tied.square().mean().backward()
+untied.square().mean().backward()
+# 共享参数的梯度等于两次使用位置的梯度之和。
+torch.testing.assert_close(
+    shared.ffn[0].weight.grad,
+    first.ffn[0].weight.grad + second.ffn[0].weight.grad,
+)
+</code></pre><p class="snippet-source">摘自 architectures/loop_transformer.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>D1.4　训练与测试循环次数不一致时</h2><p>训练可采不同循环深度，测试可调整计算预算；无限加深并没有保证。需观察迭代稳定性、状态变化、精度—成本曲线，防止震荡、退化或仅重复磨平表示。早停、状态注入与步数编码都是需实证比较的设计。不要把共享深度、Universal Transformer、递归推理和所有“多想一会”方法视为完全同一个算法。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/loop_transformer.py">下载 architectures/loop_transformer.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/loop_transformer.py</code></pre><details class="code-example" open><summary>architectures/loop_transformer.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;共享同一 Transformer 块沿深度循环；不等同于生成更多 token。&quot;&quot;&quot;
+
+import copy
+import torch
+from torch import nn
+
+
+class SharedBlock(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.norm = nn.LayerNorm(12)
+        self.attention = nn.MultiheadAttention(
+            12, 3, dropout=0.0, batch_first=True
+        )
+        self.ffn = nn.Sequential(
+            nn.Linear(12, 24), nn.GELU(), nn.Linear(24, 12)
+        )
+
+    def forward(self, x):
+        blocked = torch.ones(x.size(1), x.size(1), dtype=torch.bool).triu(1)
+        h = self.norm(x)
+        x = (
+            x
+            + self.attention(h, h, h, attn_mask=blocked, need_weights=False)[0]
+        )
+        return x + self.ffn(self.norm(x))
+
+
+def main():
+    torch.manual_seed(7)
+    shared = SharedBlock()
+    first, second = copy.deepcopy(shared), copy.deepcopy(shared)
+    x = torch.randn(2, 4, 12)
+    tied = shared(shared(x))
+    untied = second(first(x))
+    torch.testing.assert_close(tied, untied)
+    tied.square().mean().backward()
+    untied.square().mean().backward()
+    # 共享参数的梯度等于两次使用位置的梯度之和。
+    torch.testing.assert_close(
+        shared.ffn[0].weight.grad,
+        first.ffn[0].weight.grad + second.ffn[0].weight.grad,
+    )
+    assert sum(p.numel() for p in shared.parameters()) * 2 == sum(
+        p.numel() for m in [first, second] for p in m.parameters()
+    )
+    print(
+        &quot;loop_transformer PASS: tied/untied forward, summed shared gradients, parameter-count distinction&quot;
+    )
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/2502.17416">On the Power of Looped Transformers</a></li><li><a href="https://arxiv.org/abs/1807.03819">Universal Transformers</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="d-intro.html">上一章：Part D 导读</a><a class="nav-toc" href="../index.html#part-d">Part D 目录</a><a class="nav-next" href="ch50.html">下一章：第 D2 章</a></nav></main></body></html>

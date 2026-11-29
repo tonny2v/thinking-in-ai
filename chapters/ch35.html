@@ -1,42 +1,118 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 35 章　注意力：从查询、匹配到加权读取 · Thinking in Artificial Intelligence</title>
-<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　从张量到模型：原理与代码 · 第七部分　Attention</p><h1>第 35 章　注意力：从查询、匹配到加权读取</h1><p class="lead">查询表达现在要找什么，键用于匹配，值是实际搬运的内容。先看一张权重表如何产生，再把这张表乘上内容。注意力的数学不神秘，但轴、缩放和掩码的小错误足以让模型看到答案。</p>
-<h2>35.1　查找与内容分开</h2>
-<p>设查询 Q 为 B×H×Lq×d，键 K 为 B×H×Lk×d，值 V 为 B×H×Lk×dv。Q 与每个 K 点积形成 Lq×Lk 分数，按键轴归一化，再加权读取 V。自注意力的 Q/K/V 来自同一组输入，交叉注意力的查询与键值来自不同来源。</p>
-<span class="math-block">\[A=\operatorname{softmax}(QK^{\mathsf T}/\sqrt d+M),\qquad Y=AV\]</span>
-<p>每一行是一条查询如何分配读取比例；内容不一定被完整复制，也可能被平均而丢失差别。缩放控制点积随维度变化的尺度，不是保证所有实际输入都有同一方差的定理。</p>
-<h2>35.2　因果掩码：不是把未来权重设成小一点</h2>
-<p>不允许的位置在 softmax 前填负无穷，归一化后权重为零。若整行都被屏蔽，显式 softmax 可能出现 NaN，应设计合法可见位置并遵循具体算子约定。补齐掩码、因果掩码和跨模态块掩码解决不同问题。</p>
-<p>注意 API 的布尔方向：<code>scaled_dot_product_attention</code> 的布尔 True 表示允许；<code>MultiheadAttention</code> 的布尔 attn_mask True 表示屏蔽。不要在两者之间不加转换地复制掩码。本章脚本对显式计算与 SDPA 比对，并修改未来的 V 验证前缀隔离。</p>
-<h2>35.3　多头与投影</h2>
-<p>多头把不同的投影空间并行使用，再拼接并投影回残差流。它增加多种匹配和内容通路，不等于每个头天然对应一种人类概念。将头轴误当作序列轴时，shape 可能仍合法，但计算含义完全变了。</p>
-<p>注意力一般不是输入的线性函数，因为 Q/K 和权重也随输入变化。固定 A 后，对 V 的汇集才是线性的。注意力权重也不是完整的因果解释，值投影、输出投影和残差都会改变最终影响。</p>
-<h2>35.4　从显式矩阵到高效算子</h2>
-<p>脚本打印第一条样本第一个头的四行权重，检查行和、未来屏蔽和 Q/K/V 梯度。再与 PyTorch SDPA 比较。高效实现可能改变内存访问、融合和数值路径，正确性应在容差内验证；并不要求显式保存整张注意力矩阵。</p>
-<p>练习：让两个 key 完全相同但 value 不同，预测它们怎样被平均；保持 V 不变只改 Q，观察匹配；最后把查询长度改为 2、键长保持 4，完成交叉注意力。理解这些变化后再进入完整 Transformer。</p>
-<h2>运行与检查</h2><p>在仓库根目录、配置好的 Python 环境中执行：</p><pre><code class="language-bash">python examples/part_b/foundations/attention.py</code></pre><p>下载完整源码：<a href="../examples/part_b/foundations/attention.py">attention.py</a>。先预测形状与输出，再运行代码；下面是同一份源文件。</p><details class="code-example" open><summary>完整 PyTorch 示例</summary><pre><code class="language-python">&quot;&quot;&quot;Read explicit attention weights, compare SDPA, and verify a causal mask.&quot;&quot;&quot;
-import math
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 B8 章　RNN：沿时间传递的记忆 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　第四部分　RNN：状态与序列训练</p><h1>第 B8 章　RNN：沿时间传递的记忆</h1><p class="lead">同一个单元按顺序反复使用，把过去压进一个状态。RNN 的参数共享发生在时间上，状态则随内容变化。我们先手动展开一次递推，再训练模型记住开头的一位信息。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch35.svg" alt="第 B8 章　RNN：沿时间传递的记忆的计算示意"><figcaption>序列 x1,x2,…；同一权重沿时间更新状态；门控选择保留和写入；末状态或逐位置读出</figcaption></figure><!-- lesson-generated:end -->
+<h2>B8.1　展开时间，看到共享参数</h2>
+<span class="math-block">\[h_t=\tanh(W_xx_t+b_x+W_hh_{t-1}+b_h)\]</span>
+<p>每一步使用相同矩阵，只是当前输入和旧状态不同。脚本手写循环与 nn.RNN 比对，确认批次、时间、输入维度的含义。RNN 的状态是本次序列的计算结果，参数才是跨样本学习的规则。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/recurrent.py" data-snippet="1"><figcaption>片段 1 · 手动时间展开</figcaption><p>相同权重在四个时间步复用，结果与 nn.RNN 对照。</p><pre><code class="language-python">rnn = nn.RNN(2, 3, nonlinearity=&quot;tanh&quot;, batch_first=True)
+sequence = torch.randn(2, 4, 2)
+h = torch.zeros(2, 3)
+steps = []
+for t in range(4):
+    h = torch.tanh(
+        nn.functional.linear(
+            sequence[:, t], rnn.weight_ih_l0, rnn.bias_ih_l0
+        )
+        + nn.functional.linear(h, rnn.weight_hh_l0, rnn.bias_hh_l0)
+    )
+    steps.append(h)
+torch.testing.assert_close(rnn(sequence)[0], torch.stack(steps, 1))
+</code></pre><p class="snippet-source">摘自 foundations/recurrent.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B8.2　BPTT：梯度沿展开的路径返回</h2>
+<p>反向传播通过时间展开图逐步相乘局部导数，长路径可能衰减或放大。截断 BPTT 用 detach 切断过去图以限制计算，但也切断跨边界的学习信号；它不等于让模型真正遗忘状态。状态若跨批次复用，要保证样本对应且没有把独立序列串起来。</p>
+<h2>B8.3　LSTM 与 GRU 的门控直觉</h2>
+<p>LSTM 分别控制写入、遗忘与输出，GRU 用更新与重置门组织旧状态和候选状态。门控允许部分信息沿相对稳定的路径保留，但固定维状态仍会压缩历史。PyTorch 不同门控实现的具体代数顺序需以文档为准，不能把手绘示意当作逐式实现。</p>
+<span class="math-block">\[r_t=\sigma(W_{ir}x_t+b_{ir}+W_{hr}h_{t-1}+b_{hr}),\quad z_t=\sigma(W_{iz}x_t+b_{iz}+W_{hz}h_{t-1}+b_{hz})\]</span>
+<span class="math-block">\[n_t=\tanh(W_{in}x_t+b_{in}+r_t\odot(W_{hn}h_{t-1}+b_{hn})),\quad h_t=(1-z_t)\odot n_t+z_t\odot h_{t-1}\]</span>
+<p>这里采用 PyTorch 的 GRU 约定：重置门乘在隐藏线性变换之后。逐坐标看，更新门在候选内容与旧状态之间插值；它不是给整个向量选一个统一开关。</p>
+<p>本例使用 GRU：第一步输入 +1 或 -1，后续只有小噪声，最后分类第一步的符号。训练用 256 条，另留 64 条验证记忆。测试只覆盖六步合成序列，不保证可记住长文档；把长度增大后应该重新训练与评测。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/recurrent.py" data-snippet="2"><figcaption>片段 2 · 末状态读出记忆</figcaption><p>输入 [B,T,1]，从最后隐藏状态预测首位符号。</p><pre><code class="language-python">class MemoryGRU(nn.Module):
+    def __init__(self):
+        &quot;&quot;&quot;定义本模型使用的参数与子模块；输入输出约定见 forward。&quot;&quot;&quot;
+        super().__init__()
+        # 同一组参数沿时间复用；手算结果应等于 nn.RNN。
+        self.rnn = nn.GRU(1, 12, batch_first=True)
+        self.head = nn.Linear(12, 2)
+
+    def forward(self, x):
+        &quot;&quot;&quot;输入为 [批次, 时间, 1]；用最后隐藏状态读出开头那一位信息。&quot;&quot;&quot;
+        _, state = self.rnn(x)
+        return self.head(state[-1])
+</code></pre><p class="snippet-source">摘自 foundations/recurrent.py · MemoryGRU；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/recurrent.py" data-snippet="3"><figcaption>片段 3 · 独立保留样本检查</figcaption><p>训练用前 256 条，后 64 条不更新参数。</p><pre><code class="language-python"># 首时刻放入目标符号，后续是小噪声，检查状态能否保留信息。
+x = 0.1 * torch.randn(320, 6, 1)
+y = torch.randint(0, 2, (320,))
+x[:, 0, 0] = 2 * y.float() - 1
+model = MemoryGRU()
+opt = torch.optim.Adam(model.parameters(), lr=0.02)
+# 训练只使用前 256 条，末尾 64 条保留用于检查。
+for _ in range(100):
+    loss = nn.functional.cross_entropy(model(x[:256]), y[:256])
+    opt.zero_grad(set_to_none=True)
+    loss.backward()
+    opt.step()
+</code></pre><p class="snippet-source">摘自 foundations/recurrent.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B8.4　单向、双向与变长序列</h2>
+<p>单向状态不能访问未来，双向编码器把正向与反向信息合并，适合可以读取完整输入的任务。因果生成不能用双向未来状态。padding 不是实际事件，变长训练可使用 pack/pad、长度索引或掩码；简单取张量最后一列，可能取到补齐位置。</p>
+<h2>B8.5　从状态瓶颈走向注意力</h2>
+<p>把整个源句压进一个末状态，会让读出依赖这个有限记忆。注意力让读出按需访问多个历史状态，之后 Transformer 进一步改变并行和访问方式。RNN 没有因此失去价值：流式、低状态成本与时序归纳偏置仍是实际设计因素。领域部分会再对比 GRU、TCN、Transformer 与现代状态空间架构。</p>
+<h2>运行与检查</h2><p>在仓库根目录、配置好的 Python 环境中执行：</p><pre><code class="language-bash">python examples/part_b/foundations/recurrent.py</code></pre><p>下载完整源码：<a href="../examples/part_b/foundations/recurrent.py">recurrent.py</a>。先预测形状与输出，再运行代码；下面是同一份源文件。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/foundations/recurrent.py">下载 foundations/recurrent.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/recurrent.py</code></pre><details class="code-example" open><summary>foundations/recurrent.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;手动展开 RNN，再用 GRU 记住序列开头的一位信息。&quot;&quot;&quot;
+
 import torch
-from torch.nn import functional as F
+from torch import nn
+
+
+class MemoryGRU(nn.Module):
+    def __init__(self):
+        &quot;&quot;&quot;定义本模型使用的参数与子模块；输入输出约定见 forward。&quot;&quot;&quot;
+        super().__init__()
+        # 同一组参数沿时间复用；手算结果应等于 nn.RNN。
+        self.rnn = nn.GRU(1, 12, batch_first=True)
+        self.head = nn.Linear(12, 2)
+
+    def forward(self, x):
+        &quot;&quot;&quot;输入为 [批次, 时间, 1]；用最后隐藏状态读出开头那一位信息。&quot;&quot;&quot;
+        _, state = self.rnn(x)
+        return self.head(state[-1])
 
 
 def main():
+    &quot;&quot;&quot;准备数据、执行本节实验，并用断言核对数值或梯度。&quot;&quot;&quot;
     torch.manual_seed(7)
-    q, k, v = [torch.randn(2, 2, 4, 3, requires_grad=True) for _ in range(3)]
-    allowed = torch.ones(4, 4, dtype=torch.bool).tril()
-    scores = (q @ k.transpose(-1, -2)) / math.sqrt(3)
-    weights = scores.masked_fill(~allowed, float(&#x27;-inf&#x27;)).softmax(-1)
-    output = weights @ v
-    torch.testing.assert_close(weights.sum(-1), torch.ones(2, 2, 4))
-    torch.testing.assert_close(output, F.scaled_dot_product_attention(q, k, v, attn_mask=allowed))
-    # In SDPA boolean True means allowed. MHA boolean attn_mask uses the opposite convention.
-    changed = v.detach().clone(); changed[:, :, 2:] += 100
-    torch.testing.assert_close(output[:, :, :2], F.scaled_dot_product_attention(q, k, changed, attn_mask=allowed)[:, :, :2])
-    output.square().mean().backward()
-    assert all(t.grad.abs().sum() &gt; 0 for t in [q, k, v])
-    print(&#x27;first-head causal weights =&#x27;, weights[0, 0].detach().tolist())
-    print(&#x27;attention PASS: normalized rows; explicit=SDPA; mask semantics; future isolation; Q/K/V gradients&#x27;)
+    rnn = nn.RNN(2, 3, nonlinearity=&quot;tanh&quot;, batch_first=True)
+    sequence = torch.randn(2, 4, 2)
+    h = torch.zeros(2, 3)
+    steps = []
+    for t in range(4):
+        h = torch.tanh(
+            nn.functional.linear(
+                sequence[:, t], rnn.weight_ih_l0, rnn.bias_ih_l0
+            )
+            + nn.functional.linear(h, rnn.weight_hh_l0, rnn.bias_hh_l0)
+        )
+        steps.append(h)
+    torch.testing.assert_close(rnn(sequence)[0], torch.stack(steps, 1))
+    # 首时刻放入目标符号，后续是小噪声，检查状态能否保留信息。
+    x = 0.1 * torch.randn(320, 6, 1)
+    y = torch.randint(0, 2, (320,))
+    x[:, 0, 0] = 2 * y.float() - 1
+    model = MemoryGRU()
+    opt = torch.optim.Adam(model.parameters(), lr=0.02)
+    # 训练只使用前 256 条，末尾 64 条保留用于检查。
+    for _ in range(100):
+        loss = nn.functional.cross_entropy(model(x[:256]), y[:256])
+        opt.zero_grad(set_to_none=True)
+        loss.backward()
+        opt.step()
+    model.eval()
+    with torch.no_grad():
+        accuracy = (model(x[256:]).argmax(-1) == y[256:]).float().mean().item()
+    assert accuracy &gt; 0.9
+    changed = sequence.clone()
+    changed[:, 2:] += 99
+    torch.testing.assert_close(rnn(sequence)[0][:, :2], rnn(changed)[0][:, :2])
+    print(
+        f&quot;recurrent PASS: manual unroll; future isolation; delayed-bit accuracy={accuracy:.4f}&quot;
+    )
 
 
-if __name__ == &#x27;__main__&#x27;:
+if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details><section class="references"><h2>参考资料</h2><ol><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.functional.scaled_dot_product_attention.html">SDPA：掩码与算子定义</a></li><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.MultiheadAttention.html">MultiheadAttention：不同的布尔掩码约定</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch34.html">上一章：第 34 章</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch36.html">下一章：第 36 章</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.RNN.html">RNN 官方定义</a></li><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.GRU.html">GRU 门控与输入输出约定</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch34.html">上一章：第 B7 章</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch36.html">下一章：第 B9 章</a></nav></main></body></html>

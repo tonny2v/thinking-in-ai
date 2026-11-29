@@ -1,157 +1,109 @@
-<!doctype html>
-<html lang="zh-CN"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>第 37 章 表格学习：从线性模型、树与 MLP 到 TabPFN · Thinking in Artificial Intelligence</title>
-<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css">
-<script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script>
-<script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script>
-</head><body><main>
-<p class="part-label">Part B　从张量到模型：原理与代码 · 第九部分　领域演进与现代模型</p>
-<h1>第 37 章　表格学习：从线性模型、树与 MLP 到 TabPFN</h1><p class="lead">前面的架构实验已经建立张量、训练和核心模块的共同语言。本章沿领域历史复盘，重点比较经典选择怎样发展为现代模型。同一张表先用线性模型建立基线，再用树和 MLP 学习字段交互，最后进入字段注意力与 TabPFN。每一步都追问：哪些关系原来的模型表达不了，新结构增加了什么，训练与推理付出了什么代价。基础模型是这条实践路线的扩展。</p>
-
-<aside class="deep"><span class="deep-label">本篇路线</span><p><a href="#classic-route">先完成经典模型与训练实验</a>，再进入<a href="#foundation-route">基础模型的架构扩展</a>。两段都明确数据与评测约定；跨实验比较前须统一任务与预算。基础模型内容全部保留。</p></aside>
-<h2 id="classic-route">37.1　先做逻辑回归：一条线索的贡献能否随另一条改变</h2>
-<p>先把任务定义成一行对应一个标签，训练折只负责拟合，验证折选择模型，测试折最后评估。数值缩放、缺失值插补与类别词表只从训练折学习。高基数类别不能简单把 ID 当连续实数；可先 one-hot，或在后续神经网络中使用字段嵌入。</p>
-<p>逻辑回归用 \(z=w^{\mathsf T}x+b\) 产生 logit，再用 sigmoid 或二类 softmax 训练。对于原始特征，它只能拟合线性边界。若标签取决于两个字段的乘积符号，单一字段的固定贡献不足以表达交互；显式加入乘积特征可以改变这个限制，所以比较时必须记录特征工程。</p>
-<p>脚本固定一份含四个数值字段的合成表，目标依赖两个字段的乘积，并留出 300 行作为测试。线性层与 MLP 使用相同输入、拆分与训练步数。它们的差异用于观察表达结构，不被解释成所有业务表的性能排名。</p>
-<h2>37.2　树模型与 MLP：两种不同的交互机制</h2>
-<p>决策树沿路径不断询问“这个字段是否小于阈值”，叶子给出预测；一个字段的作用取决于前面经过哪些条件，因此天然能形成条件交互。梯度提升树逐轮加入新树拟合当前目标的下降方向。它不靠反向传播穿过离散分裂，也不需要把全部数据硬塞进 token mixing 解释。</p>
-<p>本例使用 scikit-learn 的 <code>HistGradientBoostingClassifier</code>，作为表格实践不可缺少的树基线。历史阈值、直方图分箱、缺失处理与类别支持取决于具体实现；调参预算应独立记账。树不用特征标准化才能工作，例子仍给各模型提供同一份训练折缩放数据，以减少实验变量。</p>
-<p>MLP 将字段拼成向量，经 <code>Linear → ReLU → Linear</code> 形成分段非线性边界。它直接混合所有输入坐标，参数规模与字段数耦合；数值尺度、正则化与样本量会影响优化。读者应增加无关字段与缺失，比较逻辑回归、树、MLP 的泛化，而不只是训练损失。</p>
-<h2>37.3　字段注意力：为每一列保留一个单元</h2>
-<p>从 MLP 进一步走到字段 Transformer：把每个字段值编码为向量，加入字段身份，以字段为 token 做自注意力，再汇总分类。相比拼接 MLP，它显式保留了字段交互轴。FT-Transformer 等模型还需要专门处理数值与类别编码、归一化、训练配方；下面只实现最小字段注意力模块，不声称重现其完整成绩。</p>
-<p>脚本对该模块做一次有标签损失反传，检查字段嵌入有梯度；它没有训练到可比的预测水平，不能将其随机输出与前三个训练基线比较。先检查结构，再以相同数据预算训练，是两种不同的实验。</p>
-<h2>37.4　运行经典路线，再进入预训练上下文预测</h2>
-<p>执行 <code>python examples/part_b/classic_tabular.py</code>。它输出线性模型、MLP、梯度提升树的测试准确率，并验证字段注意力的梯度。训练固定，没有使用测试集挑选超参数；真实数据应再加入独立验证折和多次拆分。</p>
-<p>前面这些模型通过当前训练集更新参数。下面保留原有 TabPFN 内容，讨论另一种适应方式：预训练后把当前训练行及其标签放进上下文。这里的“训练行之间交互”是元任务内部的计算，不能与普通批次里彼此独立的样本混为一谈。</p><p>完整源码：<a href="../examples/part_b/classic_tabular.py">classic_tabular.py</a>。</p><details class="code-example"><summary>展开经典模型 PyTorch / scikit-learn 示例</summary><pre><code class="language-python">&quot;&quot;&quot;Linear/MLP/tree baselines and a field-attention module on the SAME table.&quot;&quot;&quot;
-import torch
-from torch import nn
-from sklearn.ensemble import HistGradientBoostingClassifier
-
-
-class FieldAttention(nn.Module):
-    def __init__(self, fields=4, width=16):
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 B10 章　Autoencoder：压缩、重建与可采样的表示 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　第五部分　自编码器与潜空间</p><h1>第 B10 章　Autoencoder：压缩、重建与可采样的表示</h1><p class="lead">把输入压进一个较小向量，再还原输入，迫使表示保留重建所需的结构。但能重建不等于能随意从潜空间采样。我们用一个低维数据流形训练自编码器，再解释 VAE 为什么增加概率约束。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch37.svg" alt="第 B10 章　Autoencoder：压缩、重建与可采样的表示的计算示意"><figcaption>输入三维观测 x；编码器压缩到一维 z；decoder 重建三维输入；独立样本重建；不等于任意无损压缩</figcaption></figure><!-- lesson-generated:end -->
+<h2>B10.1　瓶颈迫使网络选择保留什么</h2>
+<p>编码器 \(z=f(x)\)，解码器 \(\hat x=g(z)\)，目标是重建误差。没有容量、噪声或其他约束时，模型可能只是复制输入。瓶颈维数小，也不自动保证语义：保留哪些区别由损失、数据与结构决定。</p>
+<p>本例从一个标量 z 生成 [z,2z,-z] 加小噪声，因此三维观测大体沿一条线变化。训练 3→1→3 线性自编码器，在独立样本上测 MSE。它展示受约束数据可被压缩，不说明任意三维输入都能无损压成一维。线性自编码器与 PCA 在特定平方损失和最优解条件下相关，潜坐标并不唯一。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/autoencoder.py" data-snippet="1"><figcaption>片段 1 · 瓶颈限制表示尺寸</figcaption><p>3→1→3 只适合这里的受约束数据，不保留任意三维差别。</p><pre><code class="language-python">class Autoencoder(nn.Module):
+    def __init__(self):
+        &quot;&quot;&quot;定义本模型使用的参数与子模块；输入输出约定见 forward。&quot;&quot;&quot;
         super().__init__()
-        self.value = nn.Linear(1, width)
-        self.field = nn.Parameter(torch.randn(fields, width) * .02)
-        self.cls = nn.Parameter(torch.zeros(1, 1, width))
-        layer = nn.TransformerEncoderLayer(width, 2, 32, dropout=0., batch_first=True)
-        self.layers = nn.TransformerEncoder(layer, 2, enable_nested_tensor=False)
-        self.head = nn.Linear(width, 2)
+        self.encoder, self.decoder = nn.Linear(3, 1), nn.Linear(1, 3)
 
     def forward(self, x):
-        tokens = self.value(x.unsqueeze(-1)) + self.field
-        tokens = torch.cat([self.cls.expand(x.size(0), -1, -1), tokens], 1)
-        return self.head(self.layers(tokens)[:, 0])
+        &quot;&quot;&quot;把 [批次, 3] 压成 [批次, 1]，再重建为三个坐标。&quot;&quot;&quot;
+        return self.decoder(self.encoder(x))
+</code></pre><p class="snippet-source">摘自 foundations/autoencoder.py · Autoencoder；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/autoencoder.py" data-snippet="2"><figcaption>片段 2 · 训练与保留集重建</figcaption><p>噪声观测来自一条近似直线，测试样本未参与更新。</p><pre><code class="language-python"># 三维观测主要来自一个标量，因此数据靠近一条直线。
+z = torch.randn(320, 1)
+x = z @ torch.tensor([[1.0, 2.0, -1.0]]) + 0.02 * torch.randn(320, 3)
+model = Autoencoder()
+opt = torch.optim.Adam(model.parameters(), lr=0.03)
+# 只训练普通自编码器；验证样本不参与参数更新。
+for _ in range(250):
+    loss = nn.functional.mse_loss(model(x[:256]), x[:256])
+    opt.zero_grad(set_to_none=True)
+    loss.backward()
+    opt.step()
+with torch.no_grad():
+    error = nn.functional.mse_loss(model(x[256:]), x[256:]).item()
+assert error &lt; 0.01
+</code></pre><p class="snippet-source">摘自 foundations/autoencoder.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B10.2　去噪与稀疏改变学习压力</h2>
+<p>去噪自编码器读入受损输入、重建干净目标，要求利用结构而非原样复制。稀疏约束限制激活方式；卷积自编码器利用空间局部性。异常检测用重建误差时，要验证模型是否也能重建异常，阈值只能在允许的验证数据上决定。</p>
+<h2>B10.3　VAE：让潜变量成为一个分布</h2>
+<p>编码器输出对角高斯的均值与 log 方差，以 \(z=\mu+\exp(\frac12\log\sigma^2)\odot\epsilon\)、\(\epsilon\sim\mathcal N(0,I)\) 重参数化。噪声先采样，参数通过确定的变换参与计算，因此梯度能传回均值和方差分支。</p>
+<span class="math-block">\[\operatorname{KL}(q(z\mid x)\Vert\mathcal N(0,I))=\frac12\sum_j(\mu_j^2+\exp(\log\sigma_j^2)-1-\log\sigma_j^2)\]</span>
+<p>训练将重建项与 KL 相加：前者保留输入细节，后者把潜分布约束到可采样先验附近。重建项对应似然假设，MSE 不适用于所有数据。代码用 MSE 加 0.01 KL 仅演示梯度，是带权教学目标，不声称等同于标准单位权 ELBO；VAE 分支没有完整训练。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/autoencoder.py" data-snippet="3"><figcaption>片段 3 · 均值、方差与可微采样</figcaption><p>噪声独立采样，参数通过确定变换接入梯度。</p><pre><code class="language-python">def forward(self, x):
+    &quot;&quot;&quot;输出重建与批次平均 KL；噪声通过重参数化参与可微计算。&quot;&quot;&quot;
+    h = self.encoder(x)
+    mu, logvar = self.mu(h), self.logvar(h)
+    z = mu + torch.exp(0.5 * logvar) * torch.randn_like(mu)
+    kl = 0.5 * (mu.square() + logvar.exp() - 1 - logvar).sum(-1).mean()
+    return self.decoder(z), kl
+</code></pre><p class="snippet-source">摘自 foundations/autoencoder.py · VAE.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B10.4　重建质量与生成质量分开测</h2>
+<p>普通自编码器在训练点之间的空白区域可能没有意义，直接采样标准高斯没有依据。VAE 也会有重建与先验匹配取舍、后验塌缩等问题。先看重建，再看采样、覆盖和插值；不能只展示最好的几个样例。</p>
+<p>这套接口会在现代视觉生成中再次出现：图像自编码器先建立 latent，扩散或流匹配模型再学习 latent 分布。把压缩模型和生成模型分开，才能判断哪一环限制清晰度与细节。</p>
+<h2>运行与检查</h2><p>在仓库根目录、配置好的 Python 环境中执行：</p><pre><code class="language-bash">python examples/part_b/foundations/autoencoder.py</code></pre><p>下载完整源码：<a href="../examples/part_b/foundations/autoencoder.py">autoencoder.py</a>。先预测形状与输出，再运行代码；下面是同一份源文件。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/foundations/autoencoder.py">下载 foundations/autoencoder.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/autoencoder.py</code></pre><details class="code-example" open><summary>foundations/autoencoder.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;训练低维瓶颈重建，并检查 VAE 的重参数化与 KL 梯度。&quot;&quot;&quot;
 
-
-def main():
-    torch.manual_seed(7)
-    x = torch.randn(1000, 4)
-    y = (x[:, 0] * x[:, 1] + .2 * x[:, 2] &gt; 0).long()
-    train, test = x[:700], x[700:]
-    mean, scale = train.mean(0), train.std(0).clamp_min(1e-4)
-    train, test = (train-mean)/scale, (test-mean)/scale
-    accuracy = {}
-    for name, model in [(&#x27;linear&#x27;, nn.Linear(4, 2)),
-                        (&#x27;mlp&#x27;, nn.Sequential(nn.Linear(4, 32), nn.ReLU(), nn.Linear(32, 2)))]:
-        optimizer = torch.optim.Adam(model.parameters(), lr=.03)
-        for _ in range(160):
-            loss = nn.functional.cross_entropy(model(train), y[:700])
-            optimizer.zero_grad(); loss.backward(); optimizer.step()
-        with torch.no_grad():
-            accuracy[name] = (model(test).argmax(-1) == y[700:]).float().mean().item()
-    tree = HistGradientBoostingClassifier(max_iter=60, max_leaf_nodes=7, random_state=7)
-    tree.fit(train.numpy(), y[:700].numpy())
-    accuracy[&#x27;tree&#x27;] = tree.score(test.numpy(), y[700:].numpy())
-    assert accuracy[&#x27;mlp&#x27;] &gt; accuracy[&#x27;linear&#x27;] + .15
-    attention = FieldAttention()
-    nn.functional.cross_entropy(attention(train[:16]), y[:16]).backward()
-    assert attention.field.grad.abs().sum() &gt; 0
-    print(&#x27;classic_tabular PASS: held-out accuracy&#x27;, {k: round(v, 4) for k,v in accuracy.items()},
-          &#x27;; field-attention gradients (untrained)&#x27;)
-
-
-if __name__ == &#x27;__main__&#x27;:
-    main()
-</code></pre></details>
-<h2 id="foundation-route">37.5　先问：哪条轴在混合</h2><figure><img src="../figures/partb-ch29-architecture.svg" alt="第 37 章扩展机制实验的数据流"><figcaption>后半篇的现代机制实验；经典路线及其代码见前半篇。此图只展示简化接口，不代表完整基础模型。</figcaption></figure>
-<p>设当前任务有 \(N\) 条上下文、\(Q\) 条查询和 \(F\) 个字段。普通样本独立模型的隐藏状态常是 \(B\times F\times D\)，其中批次里的样本彼此不交互。上下文表格模型还需表达任务维度：\(B\times(N+Q)\times F\times D\)。这里 \(B\) 是不同任务，不能把来自不同任务的标签放进同一个上下文。</p>
-<p>数值字段可以经标量投影进入隐藏空间，类别字段可用嵌入，缺失状态应显式编码。给字段编号可以区分语义，但也会引入字段顺序依赖。变长字段、类别与数值混合、缺失值和高基数 ID，是实际表格模型的设计要求，不能由一个 <code>Linear(F,D)</code> 自动解决。</p>
-<table class="framework"><thead><tr><th class="c-in">读入</th><th class="c-h">横向混合</th><th class="c-v">纵向混合</th><th class="c-out">读出</th></tr></thead><tbody><tr><td>字段值、字段身份、缺失状态、上下文标签</td><td>字段交互与上下文样本交互</td><td>投影、FFN、字段或行状态加工</td><td>查询行类别分布或回归分布</td></tr></tbody></table>
-<h2>37.6　TabPFN 学的是一类任务的预测规则</h2>
-<p>Prior-data Fitted Network 的思路是：先从任务先验中采样一个数据生成过程，再采样带标签上下文和查询，训练网络直接预测查询标签。不同训练轮次可以对应不同函数、噪声、特征依赖和数据规模。模型学习跨任务的条件预测，而非只记住一张业务表。</p>
-<span class="math-block">\[\min_\theta\;\mathbb E_{\mathcal T\sim p(\mathcal T)}\;\mathbb E_{C,Q\sim\mathcal T}\left[-\sum_{(x,y)\in Q}\log p_\theta(y\mid x,C)\right]\]</span>
-<p>这可理解为摊销一类贝叶斯后验预测的计算：预训练承担昂贵学习，部署时一次前向利用当前上下文。它是由训练先验、模型容量和优化共同限定的近似，不等于对任意真实表格都得到了精确贝叶斯解。真实分布偏离先验时，性能可以下降。</p>
-<h2>37.7　从原始 TabPFN 到后续版本</h2>
-<p>原始 TabPFN 展示了在合成任务上预训练、通过训练样本上下文预测的小数据分类路线。后续版本扩展了任务类型、数据规模和表示方式，不能把最初模型的结构与限制原封不动套给整个家族。截至核对日，官方仓库默认示例已采用 TabPFN-3.5，并给出 3.5-Fast 入口；仓库示意图包含 distribution embedder、行内与跨行注意力以及逐行读出。</p>
-<p>理解这些变化时，应对照具体版本的技术报告和代码：值怎样被编码，字段与行注意力按什么次序发生，查询可访问哪些样本，推理是否缓存上下文，是否额外做集成或微调。下面的例子只保留“字段→行→上下文预测”这条路径，并不是任何版本 TabPFN 的重实现。</p>
-<h2>37.8　最危险的错误：把查询答案放进上下文</h2>
-<p>我们的最小模型为已标注行加入类别嵌入，为查询加入“未知”嵌入。特征标准化只用上下文统计量。行注意力允许读取上下文列，禁止读取查询列：上下文状态因此不会被查询污染，不同查询也不会彼此改变结果。这是一种明确的、可独立批处理的教学设定，不声称所有真实版本都使用相同掩码。</p>
-<p>脚本包含三个反证实验。其一，同时重排上下文特征与标签，预测应保持不变；其二，修改其他查询，第一条查询不应变化；其三，翻转上下文标签，预测应变化。这些测试分别检查集合对称性、查询隔离和标签条件化。随机网络通过它们，仍不代表已经学会可靠分类。</p>
-<h2>37.9　运行核心机制</h2>
-<p>执行 <code>python examples/part_b/tabular.py</code>。代码中的 <code>feature_attention</code> 在行内混合字段，<code>row_attention</code> 在任务内混合行，<code>label</code> 把已知答案放进上下文。最后对查询输出交叉熵并反传，检查上下文标签路径确实参与计算。</p>
-<p>完整可运行源码：<a href="../examples/part_b/tabular.py">tabular.py</a>。</p>
-<details class="code-example"><summary>展开完整 PyTorch / Transformers 示例</summary><pre><code class="language-python">&quot;&quot;&quot;A context-conditioned table model; mechanism demo, NOT a TabPFN replica.&quot;&quot;&quot;
 import torch
 from torch import nn
 
 
-class ContextTable(nn.Module):
-    def __init__(self, features=4, width=32):
+class Autoencoder(nn.Module):
+    def __init__(self):
+        &quot;&quot;&quot;定义本模型使用的参数与子模块；输入输出约定见 forward。&quot;&quot;&quot;
         super().__init__()
-        self.value = nn.Linear(1, width)
-        self.field = nn.Parameter(torch.randn(features, width) * 0.02)
-        self.feature_attention = nn.MultiheadAttention(width, 4, batch_first=True)
-        self.label = nn.Embedding(3, width)  # classes 0/1; 2 means unknown
-        self.row_attention = nn.MultiheadAttention(width, 4, batch_first=True)
-        self.head = nn.Sequential(nn.LayerNorm(width), nn.Linear(width, 2))
+        self.encoder, self.decoder = nn.Linear(3, 1), nn.Linear(1, 3)
 
-    def forward(self, context_x, context_y, query_x):
-        # Fit preprocessing on context ONLY, never on query labels/features.
-        mean = context_x.mean(1, keepdim=True)
-        scale = context_x.std(1, keepdim=True).clamp_min(1e-4)
-        x = (torch.cat([context_x, query_x], 1) - mean) / scale
-        b, rows, fields = x.shape
-        cells = self.value(x.unsqueeze(-1)) + self.field
-        cells = cells.reshape(b * rows, fields, -1)
-        cells, _ = self.feature_attention(cells, cells, cells, need_weights=False)
-        row = cells.mean(1).reshape(b, rows, -1)
-        labels = torch.cat([context_y, torch.full(
-            query_x.shape[:2], 2, device=x.device, dtype=torch.long)], 1)
-        row = row + self.label(labels)
-        # All rows may read context rows; no row may read query rows.
-        mask = torch.zeros(rows, rows, device=x.device, dtype=torch.bool)
-        mask[:, context_x.size(1):] = True
-        mixed, _ = self.row_attention(row, row, row, attn_mask=mask, need_weights=False)
-        return self.head((row + mixed)[:, context_x.size(1):])
+    def forward(self, x):
+        &quot;&quot;&quot;把 [批次, 3] 压成 [批次, 1]，再重建为三个坐标。&quot;&quot;&quot;
+        return self.decoder(self.encoder(x))
+
+
+class VAE(nn.Module):
+    def __init__(self):
+        &quot;&quot;&quot;定义本模型使用的参数与子模块；输入输出约定见 forward。&quot;&quot;&quot;
+        super().__init__()
+        self.encoder = nn.Sequential(nn.Linear(3, 12), nn.ReLU())
+        self.mu, self.logvar = nn.Linear(12, 2), nn.Linear(12, 2)
+        self.decoder = nn.Linear(2, 3)
+
+    def forward(self, x):
+        &quot;&quot;&quot;输出重建与批次平均 KL；噪声通过重参数化参与可微计算。&quot;&quot;&quot;
+        h = self.encoder(x)
+        mu, logvar = self.mu(h), self.logvar(h)
+        z = mu + torch.exp(0.5 * logvar) * torch.randn_like(mu)
+        kl = 0.5 * (mu.square() + logvar.exp() - 1 - logvar).sum(-1).mean()
+        return self.decoder(z), kl
 
 
 def main():
+    &quot;&quot;&quot;准备数据、执行本节实验，并用断言核对数值或梯度。&quot;&quot;&quot;
     torch.manual_seed(7)
-    model = ContextTable().eval()
-    x, q = torch.randn(2, 12, 4), torch.randn(2, 3, 4)
-    y = (x[..., 0] &gt; 0).long()
-    p = model(x, y, q)
-    perm = torch.randperm(12)
-    torch.testing.assert_close(p, model(x[:, perm], y[:, perm], q), atol=1e-6, rtol=1e-5)
-    q2 = q.clone(); q2[:, 1:] += 100
-    torch.testing.assert_close(p[:, :1], model(x, y, q2)[:, :1])
-    difference = (p - model(x, 1 - y, q)).abs().max().item()
-    assert difference &gt; 1e-5
-    nn.functional.cross_entropy(p.flatten(0, 1), (q[..., 0] &gt; 0).long().flatten()).backward()
-    assert model.label.weight.grad.abs().sum() &gt; 0
-    print(f&quot;tabular PASS: context permutation; query isolation; label sensitivity={difference:.4f}&quot;)
+    # 三维观测主要来自一个标量，因此数据靠近一条直线。
+    z = torch.randn(320, 1)
+    x = z @ torch.tensor([[1.0, 2.0, -1.0]]) + 0.02 * torch.randn(320, 3)
+    model = Autoencoder()
+    opt = torch.optim.Adam(model.parameters(), lr=0.03)
+    # 只训练普通自编码器；验证样本不参与参数更新。
+    for _ in range(250):
+        loss = nn.functional.mse_loss(model(x[:256]), x[:256])
+        opt.zero_grad(set_to_none=True)
+        loss.backward()
+        opt.step()
+    with torch.no_grad():
+        error = nn.functional.mse_loss(model(x[256:]), x[256:]).item()
+    assert error &lt; 0.01
+    # VAE 分支只检查重参数化和 KL 的求导，不宣称训练完成。
+    vae = VAE()
+    reconstructed, kl = vae(x[:16])
+    (nn.functional.mse_loss(reconstructed, x[:16]) + 0.01 * kl).backward()
+    assert kl &gt;= 0 and vae.logvar.weight.grad.abs().sum() &gt; 0
+    print(
+        f&quot;autoencoder PASS: 3-&gt;1-&gt;3 reconstruction MSE={error:.5f}; VAE reparameterization/KL gradients (untrained)&quot;
+    )
 
 
-if __name__ == &#x27;__main__&#x27;:
+if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details>
-<h2>37.10　加载真实模型，并与树模型公平比较</h2>
-<p>真实权重入口见 <a href="../examples/part_b/pretrained.py">pretrained.py</a> 的 <code>tabpfn</code> 子命令。它使用独立的可选 TabPFN 安装，选择明确的 3.5-Fast 模型版本，在可重复的合成二分类任务上划分训练与测试。<code>fit</code> 在默认上下文推理路线中准备训练上下文，不能据此声称运行了梯度训练；家族里的微调扩展则属于另一条路线。</p>
-<p>正式评测至少加入逻辑回归、梯度提升树和调参预算相当的基线，报告多个数据集与多次拆分上的 ROC-AUC、log loss、校准、延迟和峰值内存。不能用同一份测试结果选择特征、提示、集成策略或超参数。金融、医疗等数据还需按主体或时间分组。</p>
-<p><strong>对照实验：</strong>逐步增加上下文规模；给输入加入无关字段；制造类别不平衡；把合成训练任务换成有时间漂移的业务表。记录哪里退化，再检查是上下文容量、字段表示还是预训练先验不匹配。基础模型的价值需要测量，不能从“基础”二字直接推出优于树模型。</p>
-
-<section class="references"><h2>资料与版本来源</h2><p class="ref-note">官方仓库与论文；资料核对日期：2026-11-28。代码依赖与权重实验状态见Part B 导读。</p><ol><li><a href="https://github.com/PriorLabs/TabPFN">TabPFN 官方代码、版本与模型入口</a></li><li><a href="https://arxiv.org/abs/2207.01848">原始 TabPFN：任务先验与上下文预测</a></li><li><a href="https://www.nature.com/articles/s41586-024-08328-6">TabPFN 后续表格基础模型研究</a></li><li><a href="https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.HistGradientBoostingClassifier.html">scikit-learn：HistGradientBoostingClassifier</a></li><li><a href="https://arxiv.org/abs/2106.11959">FT-Transformer 与表格深度模型基线</a></li></ol></section>
-<nav class="chapter-nav"><a class="nav-prev" href="ch36.html">上一章：第 36 章 Transformer</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch38.html">下一章：第 38 章 时间序列：从朴素预测、GRU 与 TCN 到基础模型</a></nav>
-</main></body></html>
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/1312.6114">VAE：Auto-Encoding Variational Bayes</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch36.html">上一章：第 B9 章</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch38.html">下一章：第 B11 章</a></nav></main></body></html>

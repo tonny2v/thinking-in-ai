@@ -1,18 +1,28 @@
-# Part B 验证记录
+# 本版验证记录
 
-## 2026-11-29：分部重排与基础课程
+日期：2026-11-29；Linux CPU，Python 3.12、Torch 2.9.1+cpu、Transformers 4.57.3、NumPy 2.3.5、scikit-learn 1.7.2。
 
-- Part B 为九部分：PyTorch、MLP、卷积、RNN、自编码器、GAN、注意力、Transformer、领域演进与现代模型。
-- 新基础章节为第 28–36 章；先前六个领域章节完整保留并迁移为第 37–42 章；独立导读为 b-intro.html。
-- `python examples/part_b/foundations/run_all.py`：九项基础实验完整执行通过；无外部数据或权重。
-- 初次 Transformer 检查发现按步长采样遗漏部分语法起点；改用连续窗口覆盖所有起点后，单项与完整入口均通过，没有放宽断言。
-- 十二项领域实验的 Python 源文件与上一提交相同，沿用下方此前验证结果；本次不重复报告为重新运行。
-- `python -m compileall -q examples/part_b`：通过。
-- 全书 HTML、链接与锚点、本地 HTTP、连续编号及双向阅读顺序：通过。
-- 47 HTML pages; 1644 local links/anchors; 170 HTTP 200 resources; 21 embedded Python examples match; nine parts; full bidirectional chapter chain.
-- 本地 Prism 1.30.0 Python/Bash 语法高亮：31 个代码块的高亮输出解码后与输入逐字一致，生成 8560 个语法 token。
-- 67 处 Part B 公式用仓库 KaTeX 严格解析通过。
+## 实际执行
+
+- 基础课程 17 项、生成/具体架构专题 8 项、领域实验 12 项，合计 37 项 CPU 程序均通过。
+- 注释与 Black 排版后，对旧实验移除 docstring 的 AST 比较，运行逻辑保持不变；修改过的运行清单单独执行。
+- `compileall`：全部 Python 文件通过。
+- 四篇目录、前后双向导航、章内锚点、HTML 标签、SVG XML：通过。
+- 65 HTML pages; 2015 local links/anchors; 233 unique local resources; 96 source-derived snippets; 37 complete programs; four-part reading chain.
+- 180 code blocks preserve source after highlighting; 18330 syntax tokens; 1330 KaTeX formulas.
+- 233 个页面直接引用的本地资源经本地 HTTP 检查，均返回非空 200。
+- 片段与完整代码同源检查：96 个短片段及 37 份完整程序均与源文件逐字对应（短片段只移除外围缩进）。
+- 生成器重复执行时 HTML/SVG 哈希不变。
+- Part B 不含“横向混合/纵向混合”的先修术语。
 - `git diff --check`：通过。
+
+## 结论范围
+
+PASS 包括数值、形状、梯度、访问隔离或指定合成任务，不代表所有模型获得真实任务能力。GAN 只验证更新路径，不保证生成收敛；VAE 主要验证重参数化/KL；随机 Llama/Qwen 只验证实际库实现的模块接口。RankMixer 是机制教学版，不复现工业 AUC。
+
+真实预训练权重、GPU 性能、完整大型工程、线上推荐指标、浏览器截图与 GitHub Pages 远端部署均未在本版验证。Prism 的语法引擎与页面资源接入已检查，不等于完成浏览器视觉截图测试。Part A 当前是一份六节历史科普导读。
+
+## 基础实验 17 项
 
 ```text
 x = [[0.0, 1.0, 2.0], [3.0, 4.0, 5.0]]
@@ -22,43 +32,44 @@ broadcast x+bias = [[10.0, 21.0, 32.0], [13.0, 24.0, 35.0]]
 sum over columns = [3.0, 12.0]
 matrix product = [[2.0, 3.0], [8.0, 9.0]]
 tensors PASS: values, axes, views, broadcasting, reductions, matmul, indexing
+layout PASS: strides, storage, broadcast gradients, batched contraction, repeated indices
 autograd PASS: analytic derivative; accumulation; detach; VJP; MSE 1.5850->1.2894
 mlp PASS: XOR probabilities [0.0006410356727428734, 0.9996815919876099, 0.9991188645362854, 0.0006741975666955113] ; affine composition
+training PASS: train/eval behavior, correctly weighted accumulation, clipping
 horizontal-edge response = [3.0, 3.0, 3.0, 3.0]
 convolution PASS: local edge; unfold equivalence; output size; depthwise isolation; gradients
+cnn_resnet PASS: projected shortcut, freezing, interior translation equivariance
 recurrent PASS: manual unroll; future isolation; delayed-bit accuracy=1.0000
+sequences PASS: packed/individual agreement, valid-token loss, gradients
 autoencoder PASS: 3->1->3 reconstruction MSE=0.00059; VAE reparameterization/KL gradients (untrained)
+vae PASS: stochastic samples, analytic KL, reparameterized gradients, deterministic decoding
 gan PASS: detached D update; gradient through frozen D to G; sample mean=3.727, std=1.000 (not a convergence test)
+gan_diagnostics PASS: mode collapse counterexample; gradient-penalty path
 first-head causal weights = [[1.0, 0.0, 0.0, 0.0], [0.4369288384914398, 0.5630711317062378, 0.0, 0.0], [0.20600703358650208, 0.5133594274520874, 0.2806336283683777, 0.0], [0.08489450812339783, 0.7315819263458252, 0.02571691945195198, 0.15780673921108246]]
 attention PASS: normalized rows; explicit=SDPA; mask semantics; future isolation; Q/K/V gradients
+multihead PASS: split/merge equivalence; cross-attention axes; query gradients
 transformer PASS: pre-norm causal decoder; shifted loss; future isolation; synthetic NLL 1.8305->0.0390
-All nine foundation lessons passed; no external data or checkpoints.
+/workspace/.venvs/thinking-partb/lib/python3.12/site-packages/torch/nn/modules/transformer.py:392: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.self_attn.num_heads is odd
+  warnings.warn(
+transformer_tasks PASS: selected-token MLM loss; encoder-decoder target causality
+All seventeen foundation lessons passed; no external data or checkpoints.
 ```
 
-GAN 的 PASS 仅指更新路径和数值有限：当前生成均值 3.727、标准差 1.000 与目标 2、0.5 明显不同，不能称为分布收敛。VAE 只测试重参数化及 KL 梯度；XOR 只验证已知真值表，合成序列不代表自然语言泛化。
+## 专题实验 8 项
 
-本次未执行真实预训练权重、完整大型工程、GPU 基准、浏览器截图或远端 Pages 部署。高亮已验证本地语法引擎和页面资源接入，不能据此声称完成了浏览器视觉截图检查。
+```text
+unet PASS: skip concatenation, restored resolution, gradients in both paths
+diffusion PASS: closed-form noising, oracle reconstruction, epsilon loss, reverse-step dimensions
+flow_matching PASS: path endpoints, conditional velocity gradient, reverse-time oracle integration
+dit PASS: latent patches, position/time conditioning, zero-gated identity, unpatchify, modulation gradients
+loop_transformer PASS: tied/untied forward, summed shared gradients, parameter-count distinction
+llama PASS: real tiny Llama, RMSNorm, SwiGLU, internally shifted causal loss
+qwen PASS: real dense/MoE configs, per-head Q norm, router axes/top-k, causal gradients
+rankmixer PASS: parameter-free head routing, preserved values, fixed-slot FFN gradients
+All eight architecture experiments passed; no pretrained checkpoints.
+```
 
----
-
-## 先前领域实验记录（2026-11-28，原章节编号与页面数量仅对应当时版本）
-
-# Part B 验证记录
-
-日期：2026-11-28；平台：Linux CPU。
-
-Python / Torch / Transformers / NumPy / scikit-learn：`3.12.14 2.9.1+cpu 4.57.3 2.3.5 1.7.2`。
-
-## 已执行
-
-- `python examples/part_b/run_all.py`：十二项经典与现代机制实验通过，不下载数据或权重。
-- 语言经典示例新增词袋分类训练后，单独复跑该脚本通过；其余代码未变。下方合并记录使用最后一次语言输出。
-- `python -m compileall -q examples/part_b`：通过。
-- 全书 HTML 标签、链接、锚点、本地 HTTP 非空 200、SVG 解析：通过。
-- 六个领域均为经典路线在先，基础模型扩展在后；小节编号连续，前后导航正常。
-- 十二处正文 Python 源码与下载文件逐字一致。
-- 34 处 Part B 数学公式经仓库 KaTeX 严格解析：通过。
-- `git diff --check`：通过。
+## 领域实验 12 项
 
 ```text
 classic_tabular PASS: held-out accuracy {'linear': 0.65, 'mlp': 0.97, 'tree': 0.9433} ; field-attention gradients (untrained)
@@ -75,20 +86,3 @@ classic_multimodal PASS: held-out complementary-task accuracy {'early': 0.9767, 
 multimodal PASS: contrastive loss; independent CLIP encoders; gradients in both type-routed experts
 All twelve offline experiments passed. No pretrained checkpoints were evaluated.
 ```
-
-页面检查：38 HTML pages; 1504 local links/anchors; 148 unique nonempty HTTP 200 resources; 12 embedded/downloadable sources match; 6 domains classic-first; sequential section numbers.
-
-## 实验解释
-
-- 表格线性、MLP、树使用相同拆分；字段注意力只检查梯度，不报告随机模型的预测成绩。
-- 经典时序实验按时间切分，季节性与线性自回归在当前任务上优于 GRU、TCN。复杂结构不必然更优。
-- 经典时序与原有 patch 时序使用不同生成任务，不能直接跨脚本比较 MAE。
-- CNN/ResNet 的条纹任务、词袋分类、GRU 字符过程与融合任务均为合成教学数据，不代表真实业务表现。
-- 推荐经典示例检查 FM、双塔、DIN、SASRec 机制，没有真实目录的 Recall/NDCG 评测。
-
-## 尚未执行
-
-- `pretrained.py` 全部真实检查点：未下载、未运行，不报告其任务性能。
-- SAM、DiT、HSTU、BAGEL 等官方完整训练/推理工程与 GPU 基准。
-- 浏览器交互与视觉截图；已完成 HTTP、HTML、SVG 与 KaTeX 检查。
-- GitHub Pages 远端部署；本地验证不证明远端部署完成。

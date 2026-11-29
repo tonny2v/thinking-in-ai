@@ -1,33 +1,10 @@
-# Part B：从张量到模型，原理与代码
+# 配套代码：Part B 基础实现与 Part D 架构分析
 
-配套 Part B 导读、第 28–36 章基础课程和第 37–42 章领域串讲。代码使用 PyTorch 与 Hugging Face Transformers；正文中的完整源码与这些文件一致。
+全书现在按四篇组织：A 历史与科普导读；B 从直觉、图解和数学到代码；C 原有统一分析框架；D 现代模型架构。B 不要求先掌握 C 的分析术语。
 
-## 前八部分：九个基础课程实验
+页面使用各篇内的 B1–B21、C1–C27、D1–D10 编号；HTML 稳定文件路径保留原数字，文件名不等于显示章号。
 
-顺序是张量与自动求导 → MLP → 卷积 → RNN → 自编码器 / VAE → GAN → 注意力 → Transformer。
-
-| 部分 | 章节 | 源码 | 观察什么 |
-|---|---|---|---|
-| 一：PyTorch | 28–29 | foundations/tensors.py、autograd.py | 数值、轴、布局、广播、索引、求导、detach |
-| 二：MLP | 30 | foundations/mlp.py | XOR、非线性与仿射合并 |
-| 三：卷积 | 31 | foundations/convolution.py | 窗口、边缘、unfold、通道、输出尺寸 |
-| 四：RNN | 32 | foundations/recurrent.py | 手动时间展开、GRU 记忆 |
-| 五：自编码器 | 33 | foundations/autoencoder.py | 重建、瓶颈、VAE 重参数化与 KL |
-| 六：GAN | 34 | foundations/gan.py | 交替更新与 G/D 梯度隔离 |
-| 七：注意力 | 35 | foundations/attention.py | 显式权重、SDPA、掩码方向 |
-| 八：Transformer | 36 | foundations/transformer.py | pre-norm decoder、位置、因果标签与训练 |
-
-配置下面的统一环境后，在仓库根目录运行：
-
-```bash
-python examples/part_b/foundations/run_all.py
-```
-
-九个示例不下载外部数据或权重。XOR 是真值表拟合；GRU、AE 与 decoder 是小型合成任务；VAE 仅检查求导；GAN 只验证更新路径，不保证分布收敛。不要把这些实验当作真实领域评测。
-
-页面使用仓库本地 Prism 1.30.0 高亮 Python 与 Bash；语法颜色不改变源码或复制结果，不依赖外部 CDN。
-
-## 第九部分：领域演进与现代模型的 CPU 离线实验
+## 先装统一的 CPU 教学环境
 
 从仓库根目录执行（Python 3.12，Linux x86-64）：
 
@@ -36,31 +13,54 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -r examples/part_b/requirements.txt
+```
+
+requirements.txt 固定直接依赖，不是完整的传递依赖锁文件。GPU 按 PyTorch 官方说明安装相应 wheel。教学实验不下载外部数据或权重；统一运行器限制 CPU 线程，任何失败会以非零状态停止。
+
+## 三组可独立运行的实验
+
+```bash
+# Part B 前八部分：17 个基本操作、训练与经典架构实验
+python examples/part_b/foundations/run_all.py
+# 生成架构与 Part D 专题：8 个实验
+python examples/part_b/architectures/run_all.py
+# Part D 领域篇配套：6 个经典、6 个现代机制实验
 python examples/part_b/run_all.py
 ```
 
-本环境已用以上直接依赖版本执行十二项实验：每个领域先运行经典路线，再运行原有现代机制实验。requirements.txt 固定直接依赖，并非完整的传递依赖锁文件。使用 GPU 时按 PyTorch 官方安装说明选择 CUDA wheel。脚本不需要 GPU，不下载数据或检查点；统一入口启用 Hugging Face 离线模式并限制 CPU 线程。运行时间取决于 CPU 资源，新增训练实验在较慢环境可能需要数分钟。单独运行脚本也可设置 `OMP_NUM_THREADS=2 MKL_NUM_THREADS=2`。
+合计 37 个 CPU 实验，均已执行通过。训练和检查对象不同：不要把无梯度错误、loss 能下降、真值表拟合、保留集成绩和真实预训练能力混为一谈。结果与未执行项见 [VALIDATION.md](VALIDATION.md)。
 
-| 脚本 | 检查对象 | 能证明什么 |
+| 课程 | 内容 | 文件目录 |
 |---|---|---|
-| classic_tabular.py | 逻辑回归、MLP、梯度提升树、字段注意力 | 同一保留集的分类对照；字段梯度 |
-| classic_timeseries.py | 最后值、季节性、自回归、GRU、TCN | 时间切分预测；TCN 未来隔离 |
-| classic_vision.py | CNN、残差块、冻结特征 | 条纹分类训练、捷径与冻结参数 |
-| classic_language.py | 词袋分类器、GRU 语言模型 | 合成分类训练、顺序与 next-token 损失 |
-| classic_recommendation.py | FM、双塔、DIN、SASRec 简化块 | 交互恒等式、候选条件化、因果性与梯度 |
-| classic_multimodal.py | 早期、后期、门控融合 | 互补信息任务上的训练对照 |
-| tabular.py | 字段与行注意力、标签上下文 | 上下文重排不变、查询隔离、标签敏感与梯度 |
-| timeseries.py | 因果 patch 模型、合成任务训练 | 在保留的合成任务上优于重复最后值 |
-| vision.py | ViT、提示掩码与时间条件流模型 | patch 等价、冻结主干、提示/时间梯度、积分方向 |
-| language.py | 真实 Qwen3 小配置、独立的简化 MoE | 因果性、KV 缓存等价、标签错位、稀疏专家梯度 |
-| recommendation.py | 简化 HSTU 机制、残差量化 | 因果性、下一物品梯度、合法前缀及碰撞映射 |
-| multimodal.py | 真实 CLIP 小配置、简化类型专家 | 双塔独立、对比损失、类型分支梯度 |
+| B1–B3 PyTorch | 张量值、轴、布局、广播、索引、收缩与求导 | foundations/tensors.py、layout.py、autograd.py |
+| B4–B5 MLP | XOR、训练状态、微批次和裁剪 | foundations/mlp.py、training.py |
+| B6–B7 卷积 | 窗口、共享、残差、迁移 | foundations/convolution.py、cnn_resnet.py |
+| B8–B9 RNN | 时间展开、GRU、变长和有效标签 | foundations/recurrent.py、sequences.py |
+| B10–B11 AE/VAE | 瓶颈、重建、采样与 KL | foundations/autoencoder.py、vae.py |
+| B12–B13 GAN | 交替更新、模式覆盖、梯度惩罚 | foundations/gan.py、gan_diagnostics.py |
+| B14–B15 Attention | 显式权重、多头、交叉注意力 | foundations/attention.py、multihead.py |
+| B16–B17 Transformer | decoder、MLM、条件生成 | foundations/transformer.py、transformer_tasks.py |
+| B18–B21 生成基础 | U-Net、DDPM、Flow Matching、DiT | architectures/unet.py、diffusion.py、flow_matching.py、dit.py |
+| D1 循环深度 | 共享参数、计算轮数、梯度汇集 | architectures/loop_transformer.py |
+| D2–D7 领域分析 | 表格、时序、视觉、语言、推荐、多模态 | classic_*.py 与同领域的非 classic 脚本 |
+| D8–D10 具体架构 | Llama、Qwen、RankMixer | architectures/llama.py、qwen.py、rankmixer.py |
 
-随机权重没有任务能力。经典路线包含多个小型合成训练实验；原有现代机制实验除时序模型外主要检查计算图。这里不训练出完整的领域基础模型。ContextTable 不是 TabPFN；GatedHistory 不是 HSTU 复现；提示头不是 SAM；TinyFlowTransformer 不是 DiT 检查点；类型专家不是完整 BAGEL。模型缩小后的结构性质不等于预训练能力评测。
+ContextTable 不是 TabPFN；GatedHistory 不是完整 HSTU；简化提示头不是 SAM；TinyFlowTransformer 不是预训练 DiT；类型 FFN 不是完整 BAGEL。Llama/Qwen 调用真实库实现的小配置，但权重随机。RankMixer 是固定槽位机制示例，不复现工业 AUC。
 
-### 本次执行记录
+GAN 的更新路径检查不保证训练分布收敛；VAE 部分检查重参数化与 KL，不报告完整生成训练。合成时序和条纹成绩不能转述为真实业务表现。不同脚本的数据与预算不同，不可跨脚本直接排名。
 
-日期：2026-11-28。经典与扩展实验的结果分别记录；两种时序脚本的数据生成方式不同，不应跨脚本比较数值。原有 patch 时序模型 MAE 0.0366，对照最后值 MAE 0.2828（种子见源码）。这些结果不可推广为基础模型性能排行。最终逐项输出见 [VALIDATION.md](VALIDATION.md)。
+## 正文短片段与章末完整代码
+
+正文 96 段 Python 片段均从真实源码按 AST 抽取，带中文注释和上下文说明；31 个代码章节各有机制图，章末提供 37 份完整程序及下载链接。短片段展示当前概念，不保证脱离完整程序初始化即可单独执行。
+
+```bash
+# 修改源码后重新同步片段、完整程序与图示
+python examples/part_b/book_tools/render.py
+# 验证四篇链接、导航、片段与完整源码同源
+python examples/part_b/book_tools/check_book.py
+```
+
+维护说明见 [book_tools/README.md](book_tools/README.md)。本地 Prism 高亮 Python/Bash，不依赖外部 CDN；验证高亮后的文本解码仍与原始源码逐字相同。
 
 ## 真实检查点：单独的可选路线
 

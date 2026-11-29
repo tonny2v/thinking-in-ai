@@ -1,0 +1,84 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 B21 章 DiT：把生成条件写入 Transformer · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　第九部分　现代生成：U-Net、Diffusion、Flow Matching、DiT</p><h1>第 B21 章　DiT：把生成条件写入 Transformer</h1><p class="lead">本章将概念、数学关系、图示和可运行代码放在一起，通过可核对的中间结果理解结构。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch48.svg" alt="第 B21 章　DiT：把生成条件写入 Transformer的计算示意"><figcaption>latent → patch token + 位置；时间/类别 → shift、scale、gate；调制 Norm → Attention / FFN → gated residual；输出 patch → unpatchify → latent 预测</figcaption></figure><!-- lesson-generated:end --><h2>B21.1　latent 先切 patch，再恢复网格</h2><p>输入是带噪 latent，不必是 RGB。示例 [B,4,8,8] 以 2×2 patch 变成 16 个 token，每个 16 维；输出为每个 patch 预测 4×2×2 个数，再按原空间顺序 unpatchify。切块与还原必须一致，单纯 reshape 能得到同形状，却可能把通道和空间拼错。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/dit.py" data-snippet="1"><figcaption>片段 1 · latent 网格转成 token</figcaption><p>空间 4×4 个 patch，共 16 条 token。</p><pre><code class="language-python">latent = torch.randn(2, 4, 8, 8)
+patch = nn.Conv2d(4, 16, 2, stride=2)
+tokens = patch(latent).flatten(2).transpose(1, 2)
+position = nn.Parameter(torch.randn(1, 16, 16) * 0.02)
+tokens = tokens + position
+</code></pre><p class="snippet-source">摘自 architectures/dit.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B21.2　adaLN 把条件变成尺度、偏移与写入门</h2><p>时间或类别条件经过网络，产生每个 block 的 shift、scale 和 gate。归一化状态先按条件调制，再做注意力或 FFN；gate 控制写入残差流的幅度。它不同于把时间只加到 token 一次，也不同于交叉注意力读取一组文本 token。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/dit.py" data-snippet="2"><figcaption>片段 2 · 条件调制尺度、偏移和写入门</figcaption><p>注意力和 FFN 分别有一套调制分支。</p><pre><code class="language-python">def forward(self, x, condition):
+    shift1, scale1, gate1, shift2, scale2, gate2 = self.modulation(
+        condition
+    ).chunk(6, -1)
+    # 条件调节归一化后的状态；门控控制向残差写入多少。
+    h = self.norm(x) * (1 + scale1[:, None]) + shift1[:, None]
+    x = x + gate1[:, None] * self.attn(h, h, h, need_weights=False)[0]
+    h = self.norm(x) * (1 + scale2[:, None]) + shift2[:, None]
+    return x + gate2[:, None] * self.ffn(h)
+</code></pre><p class="snippet-source">摘自 architectures/dit.py · AdaptiveBlock.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B21.3　adaLN-Zero 的初始恒等不代表条件永远不起作用</h2><p>示例把调制头零初始化，使两个写入门从零开始，block 初始等于恒等映射。第一次反传会给调制参数提供信号，部分更早分支可能因零门暂时没有梯度，这不是自动求导失败。应检查预期路径，而非要求所有参数每步都有非零梯度。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/dit.py" data-snippet="3"><figcaption>片段 3 · 零门控与第一次反向</figcaption><p>初始 block 等于恒等映射，调制头仍可获得梯度。</p><pre><code class="language-python">time = nn.Linear(1, 16)
+condition = time(torch.tensor([[0.2], [0.8]]))
+block = AdaptiveBlock()
+# 零初始化的写入门使 block 开始时为恒等映射。
+torch.testing.assert_close(block(tokens, condition), tokens)
+output = nn.Linear(16, 16)(block(tokens, condition))
+restored = (
+    output.reshape(2, 4, 4, 4, 2, 2)
+    .permute(0, 3, 1, 4, 2, 5)
+    .reshape(2, 4, 8, 8)
+)
+restored.square().mean().backward()
+assert block.modulation.weight.grad.abs().sum() &gt; 0
+</code></pre><p class="snippet-source">摘自 architectures/dit.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B21.4　DiT 是骨干，生成目标另选</h2><p>同一 latent Transformer 可预测噪声、速度或其他目标，但时间标度、损失与采样公式必须一起适配。真实 DiT 还有条件编码、训练配方和自编码器；小脚本没有完整训练，不生成有意义图像。领域篇会再将 U-Net 与 DiT 放回算力、分辨率和数据预算中比较。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/dit.py">下载 architectures/dit.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/dit.py</code></pre><details class="code-example" open><summary>architectures/dit.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;带 adaLN-Zero 的最小 latent Transformer；非预训练 DiT。&quot;&quot;&quot;
+
+import torch
+from torch import nn
+
+
+class AdaptiveBlock(nn.Module):
+    def __init__(self, width=16):
+        super().__init__()
+        self.norm = nn.LayerNorm(width, elementwise_affine=False)
+        self.attn = nn.MultiheadAttention(width, 2, batch_first=True)
+        self.ffn = nn.Sequential(
+            nn.Linear(width, 32), nn.GELU(), nn.Linear(32, width)
+        )
+        self.modulation = nn.Linear(width, 6 * width)
+        nn.init.zeros_(self.modulation.weight)
+        nn.init.zeros_(self.modulation.bias)
+
+    def forward(self, x, condition):
+        shift1, scale1, gate1, shift2, scale2, gate2 = self.modulation(
+            condition
+        ).chunk(6, -1)
+        # 条件调节归一化后的状态；门控控制向残差写入多少。
+        h = self.norm(x) * (1 + scale1[:, None]) + shift1[:, None]
+        x = x + gate1[:, None] * self.attn(h, h, h, need_weights=False)[0]
+        h = self.norm(x) * (1 + scale2[:, None]) + shift2[:, None]
+        return x + gate2[:, None] * self.ffn(h)
+
+
+def main():
+    torch.manual_seed(7)
+    latent = torch.randn(2, 4, 8, 8)
+    patch = nn.Conv2d(4, 16, 2, stride=2)
+    tokens = patch(latent).flatten(2).transpose(1, 2)
+    position = nn.Parameter(torch.randn(1, 16, 16) * 0.02)
+    tokens = tokens + position
+    time = nn.Linear(1, 16)
+    condition = time(torch.tensor([[0.2], [0.8]]))
+    block = AdaptiveBlock()
+    # 零初始化的写入门使 block 开始时为恒等映射。
+    torch.testing.assert_close(block(tokens, condition), tokens)
+    output = nn.Linear(16, 16)(block(tokens, condition))
+    restored = (
+        output.reshape(2, 4, 4, 4, 2, 2)
+        .permute(0, 3, 1, 4, 2, 5)
+        .reshape(2, 4, 8, 8)
+    )
+    restored.square().mean().backward()
+    assert block.modulation.weight.grad.abs().sum() &gt; 0
+    print(
+        &quot;dit PASS: latent patches, position/time conditioning, zero-gated identity, unpatchify, modulation gradients&quot;
+    )
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/2212.09748">DiT 原论文</a></li><li><a href="https://github.com/facebookresearch/DiT">DiT 官方代码</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch47.html">上一章：第 B20 章</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="intro.html">进入 Part C：统一分析框架</a></nav></main></body></html>

@@ -1,0 +1,153 @@
+"""验证四篇目录、双向导航、片段同源、完整代码和本地资源。"""
+
+from pathlib import Path
+from html import unescape
+from html.parser import HTMLParser
+from urllib.parse import urlsplit, unquote
+import importlib.util
+import json
+import re
+from xml.etree import ElementTree
+
+ROOT = Path(__file__).resolve().parents[3]
+spec = importlib.util.spec_from_file_location(
+    "book_render", Path(__file__).with_name("render.py")
+)
+renderer = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(renderer)
+
+
+class Page(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.ids = set()
+        self.links = []
+        self.stack = []
+        self.code = []
+        self.capture = None
+        self.text = ""
+        self.nav = {}
+
+    def handle_starttag(self, tag, attrs):
+        data = dict(attrs)
+        if "id" in data:
+            assert data["id"] not in self.ids, data["id"]
+            self.ids.add(data["id"])
+        for key, value in attrs:
+            if key in ("src", "href") and value:
+                self.links.append(value)
+        if tag not in {
+            "meta",
+            "link",
+            "img",
+            "br",
+            "hr",
+            "input",
+            "source",
+            "wbr",
+            "area",
+            "base",
+            "col",
+            "embed",
+            "param",
+            "track",
+        }:
+            self.stack.append(tag)
+        if tag == "code" and data.get("class", "").startswith("language-"):
+            self.capture = data["class"].removeprefix("language-")
+            self.text = ""
+        if tag == "a" and data.get("class") in ("nav-prev", "nav-next"):
+            self.nav[data["class"]] = data["href"]
+
+    def handle_endtag(self, tag):
+        assert self.stack and self.stack.pop() == tag, ("invalid nesting", tag)
+        if tag == "code" and self.capture:
+            self.code.append(dict(language=self.capture, source=self.text))
+            self.capture = None
+
+    def handle_data(self, text):
+        if self.capture:
+            self.text += text
+
+
+def main():
+    pages = {}
+    urls = set()
+    links = 0
+    blocks = []
+    for path in ROOT.rglob("*.html"):
+        page = Page()
+        page.feed(path.read_text())
+        assert not page.stack, path
+        pages[path.resolve()] = page
+        blocks.extend(page.code)
+    for path, page in pages.items():
+        urls.add(str(path.relative_to(ROOT)))
+        for value in page.links:
+            link = urlsplit(value)
+            if link.scheme or link.netloc:
+                continue
+            target = (path.parent / unquote(link.path)).resolve() if link.path else path
+            assert target.is_relative_to(ROOT) and target.is_file(), (path, value)
+            if link.fragment and target in pages:
+                assert unquote(link.fragment) in pages[target].ids, (path, value)
+            urls.add(str(target.relative_to(ROOT)))
+            links += 1
+    manifest = json.loads(Path(__file__).with_name("snippets.json").read_text())
+    count = 0
+    full = 0
+    for key, entry in manifest.items():
+        n = int(key)
+        text = (ROOT / "chapters" / f"ch{n}.html").read_text()
+        figures = re.findall(r'<figure class="code-snippet".*?</figure>', text, re.S)
+        assert len(figures) == len(entry["snippets"]), key
+        for figure in figures:
+            snippet_number = int(re.search(r'data-snippet="(\d+)"', figure)[1])
+            selection = entry["snippets"][snippet_number - 1]
+            value = unescape(
+                re.search(r'<code class="language-python">(.*?)</code>', figure, re.S)[
+                    1
+                ]
+            )
+            assert value == renderer.extract(selection), (key, selection["caption"])
+            count += 1
+        complete = re.search(
+            r'<section class="complete-code".*?</section>', text, re.S
+        )[0]
+        codes = re.findall(
+            r'<code class="language-python">(.*?)</code>', complete, re.S
+        )
+        assert [unescape(s) for s in codes] == [
+            (renderer.BASE / source).read_text() for source in entry["sources"]
+        ], key
+        full += len(codes)
+        assert all(
+            x in text
+            for x in ["prism-core.min.js", "prism-python.min.js", "prism-bash.min.js"]
+        ), key
+        if n <= 48:
+            assert "横向混合" not in text and "纵向混合" not in text, key
+    for path in ROOT.glob("figures/*.svg"):
+        ElementTree.parse(path)
+    chain = (
+        ["a-history.html", "b-intro.html"]
+        + [f"ch{n}.html" for n in range(28, 49)]
+        + ["intro.html", "ch00.html"]
+        + [f"ch{n:02}.html" for n in range(1, 10)]
+        + [f"ch{n}.html" for n in range(10, 28)]
+        + ["epilogue.html", "d-intro.html"]
+        + [f"ch{n}.html" for n in range(49, 59)]
+    )
+    for a, b in zip(chain, chain[1:]):
+        assert pages[ROOT / "chapters" / a].nav.get("nav-next") == b, (a, b)
+        assert pages[ROOT / "chapters" / b].nav.get("nav-prev") == a, (a, b)
+    assert {"part-a", "part-b", "part-c", "part-d"} <= pages[ROOT / "index.html"].ids
+    Path("/tmp/book-code-blocks.json").write_text(json.dumps(blocks))
+    Path("/tmp/book-local-resources.json").write_text(json.dumps(sorted(urls)))
+    summary = f"{len(pages)} HTML pages; {links} local links/anchors; {len(urls)} unique local resources; {count} source-derived snippets; {full} complete programs; four-part reading chain."
+    print("PASS:", summary)
+    Path("/tmp/book-final-validation.txt").write_text(summary)
+
+
+if __name__ == "__main__":
+    main()

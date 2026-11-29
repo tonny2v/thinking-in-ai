@@ -1,54 +1,65 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 29 章　自动求导与训练：计算怎样变成学习 · Thinking in Artificial Intelligence</title>
-<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　从张量到模型：原理与代码 · 第一部分　PyTorch 与张量直觉</p><h1>第 29 章　自动求导与训练：计算怎样变成学习</h1><p class="lead">张量程序先算出一个结果，自动求导再回答：若某个输入或参数改一点，结果会怎样变？这一章从手算一条导数开始，把计算图、梯度累积与训练步骤接起来。</p>
-<h2>29.1　梯度测量局部变化，不是参数的新值</h2>
-<p>设 \(\hat y=Xw+b\)，损失是 \(L=\frac1B\sum_i(\hat y_i-y_i)^2\)。权重梯度为 \(\nabla_w L=\frac2B X^{\mathsf T}(\hat y-y)\)。每条输入给权重提供证据，每条误差决定证据应向哪边推。学习率决定沿负梯度走多远，导数本身不规定步长。</p>
-<p>先对这个公式手算，再比较 <code>loss.backward()</code> 后的 <code>w.grad</code>。自动求导记录前向中可微操作的关系，按链式法则反向计算；它没有理解标签正确与否，也不会自动修正损失定义。</p>
-<h2>29.2　求和、广播与矩阵乘法的反向直觉</h2>
-<p>前向把许多贡献求和，反向将上游要求送回各条支路。一个偏置广播到多个样本，反向时对应梯度从这些位置加起来。矩阵乘法 \(Y=XW\) 的反向是 \(\nabla_X L=GW^{\mathsf T}\)、\(\nabla_W L=X^{\mathsf T}G\)。转置来自导数的索引关系，不是求逆。</p>
-<p>非标量输出调用 backward 时需要说明怎样组合输出方向。脚本对 [z,z²] 传入 [3,4]，在 z=2 时得到 19。这是向量—雅可比乘积，不是自动构建完整雅可比矩阵。普通训练先把批次损失归约成一个标量，因此通常不显式提供这个向量。</p>
-<h2>29.3　五步训练循环</h2>
-<ol><li>前向：用当前参数计算预测。</li><li>损失：把任务要求写成可优化的标量。</li><li>清梯度：<code>optimizer.zero_grad(set_to_none=True)</code>。</li><li>反向：<code>loss.backward()</code>。</li><li>更新：<code>optimizer.step()</code>。</li></ol>
-<p>梯度默认累积，不会每次 backward 自动清空。脚本对两个新建的前向图分别反传，验证梯度变成两倍；直接重用已经释放的图不是同一回事。梯度累积可用于模拟大批次，但需正确缩放损失和安排更新。</p>
-<h2>29.4　detach、冻结与 eval</h2>
-<p><code>detach()</code> 切断某条求导路径，通常仍共享数据存储；<code>clone()</code> 复制数据，却不必切断求导。冻结参数不阻止对该模块输入求梯度，GAN 会用到这一点。<code>eval()</code> 调整 dropout 和部分归一化行为，<code>no_grad()/inference_mode()</code> 控制是否记录求导，职责不同。</p>
-<p>脚本让 3z 的一条路径 detach 后再乘 z，z=2 的导数为 6，而不是把完整 3z² 求导得到的 12。先画清哪条边被切断，再使用 detach；不要把“不报错”当作梯度正确。</p>
-<h2>29.5　把训练和评估分开</h2>
-<p>本例只验证一次下降和导数，不构成泛化评测。实际训练需要独立验证集、数据加载、设备移动、保存 model state 与优化器状态，并记录随机种子。测试时用 eval 与无梯度上下文；测试指标不能反过来反复选模型。下一章将把完整循环放到一个非线性任务上。</p>
-<h2>运行与检查</h2><p>在仓库根目录、配置好的 Python 环境中执行：</p><pre><code class="language-bash">python examples/part_b/foundations/autograd.py</code></pre><p>下载完整源码：<a href="../examples/part_b/foundations/autograd.py">autograd.py</a>。先预测形状与输出，再运行代码；下面是同一份源文件。</p><details class="code-example" open><summary>完整 PyTorch 示例</summary><pre><code class="language-python">&quot;&quot;&quot;Manual derivative, autograd, accumulation, detach and an optimizer step.&quot;&quot;&quot;
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 B2 章 布局与轴：从 stride 到广播的反向累加 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　第一部分　PyTorch：张量与训练基础</p><h1>第 B2 章　布局与轴：从 stride 到广播的反向累加</h1><p class="lead">本章将概念、数学关系、图示和可运行代码放在一起，通过可核对的中间结果理解结构。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch29.svg" alt="第 B2 章　布局与轴：从 stride 到广播的反向累加的计算示意"><figcaption>共享存储 [0,1,2,3,4,5]；原布局 stride=[3,1] ↔ 转置 [1,3]；广播：四行共享同一个 b；反向：四条路径相加，grad(b)=4</figcaption></figure><!-- lesson-generated:end --><h2>B2.1　同一份数字，两种读取顺序</h2><p>转置前 x 的 shape 是 [2,3]，stride 是 [3,1]：向下跨三个存储位置，向右跨一个。转置后 shape=[3,2]、stride=[1,3]。坐标到存储的偏移可写成 offset+i·s₀+j·s₁；存储没变，坐标的解释变了。</p><table><tr><th>逻辑坐标</th><th>原表偏移</th><th>转置后偏移</th></tr><tr><td>(0,1)</td><td>1</td><td>3</td></tr><tr><td>(1,0)</td><td>3</td><td>1</td></tr></table><p>contiguous 按新的逻辑顺序整理存储，会得到 [0,3,1,4,2,5]。性能排查先检查布局，不要为了消除报错到处强行 contiguous；复制会占内存，也不能修复错误的轴语义。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/layout.py" data-snippet="1"><figcaption>片段 1 · stride 与存储顺序</figcaption><p>转置并不立即复制；contiguous 按新顺序整理数据。</p><pre><code class="language-python"># 每一行是一个对象；转置只改变读数顺序，不立即复制数据。
+x = torch.arange(6.0).reshape(2, 3)
+transposed = x.T
+assert transposed.stride() == (1, 3)
+assert (
+    transposed.untyped_storage().data_ptr()
+    == x.untyped_storage().data_ptr()
+)
+# contiguous 为“按列读取”的新顺序安排连续存储。
+packed = transposed.contiguous()
+assert packed.flatten().tolist() == [0, 3, 1, 4, 2, 5]
+</code></pre><p class="snippet-source">摘自 foundations/layout.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B2.2　广播共享的是参数，反向汇集的是贡献</h2><p>四条样本共用三维偏置。前向每条都加同一 b，若对所有输出求和，反向每个偏置的梯度是 4。一般地，广播引入的轴会在反向被求和；mean 目标还要除以对应元素数。梯度大小的差异可能来自损失归约，而不只是模型不稳定。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/layout.py" data-snippet="2"><figcaption>片段 2 · 广播的反向求和</figcaption><p>同一个 b 被四行使用，因此每个坐标梯度为 4。</p><pre><code class="language-python"># 同一偏置被四条样本使用，反向时四份贡献相加。
+bias = torch.tensor([1.0, 2.0, 3.0], requires_grad=True)
+(torch.zeros(4, 3) + bias).sum().backward()
+torch.testing.assert_close(bias.grad, torch.full((3,), 4.0))
+</code></pre><p class="snippet-source">摘自 foundations/layout.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B2.3　把注意力的轴写成收缩关系</h2><p>Q=[B,H,Lq,d]，K=[B,H,Lk,d]。最后的 d 被收缩，输出 [B,H,Lq,Lk]；B 与 H 保留。einsum 把两个位置轴用不同字母命名，避免在长度恰好相等时掩盖错误。矩阵乘法没有“词义”，只有索引与求和。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/layout.py" data-snippet="3"><figcaption>片段 3 · 批量轴保留，特征轴收缩</figcaption><p>查询与键的位置轴各自保留，最后一维收缩。</p><pre><code class="language-python"># Q 的行是查询、K 的行是候选；公共的最后一维被求和。
+q = torch.arange(12.0).reshape(1, 2, 2, 3)
+k = torch.arange(18.0).reshape(1, 2, 3, 3)
+score = q @ k.transpose(-1, -2)
+torch.testing.assert_close(score, torch.einsum(&quot;bhqd,bhkd-&gt;bhqk&quot;, q, k))
+</code></pre><p class="snippet-source">摘自 foundations/layout.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B2.4　重复索引为什么产生更大的梯度</h2><p>从同一表格两次读取第 0 行、一次读取第 2 行，对结果求和，表的梯度是 [2,0,1]。这是多条求导路径汇集，不是 bug。嵌入、稀疏索引与共享参数都依赖这个规则。练习：给每次读取不同权重，先手算再观察 .grad；区分梯度汇集与原地覆盖。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/layout.py" data-snippet="4"><figcaption>片段 4 · 共享索引的梯度</figcaption><p>重复两次读取第 0 项，会把两条反向路径相加。</p><pre><code class="language-python"># 重复读取同一位置会在反向中累积，而不是覆盖。
+table = torch.arange(3.0, requires_grad=True)
+table[torch.tensor([0, 0, 2])].sum().backward()
+torch.testing.assert_close(table.grad, torch.tensor([2.0, 0.0, 1.0]))
+</code></pre><p class="snippet-source">摘自 foundations/layout.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/foundations/layout.py">下载 foundations/layout.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/layout.py</code></pre><details class="code-example" open><summary>foundations/layout.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;用共享存储和反向累加，解释转置、广播、批量收缩与索引。&quot;&quot;&quot;
+
 import torch
 
 
 def main():
-    x = torch.tensor([[1., 2.], [3., -1.]])
-    y = torch.tensor([[1.], [2.]])
-    w = torch.nn.Parameter(torch.tensor([[.2], [-.3]]))
-    b = torch.nn.Parameter(torch.zeros(1))
-    prediction = x @ w + b
-    loss = (prediction-y).square().mean()
-    manual = 2 * x.T @ (prediction-y) / x.size(0)
-    loss.backward()
-    torch.testing.assert_close(w.grad, manual)
-    first = w.grad.clone()
-    ((x @ w + b-y).square().mean()).backward()
-    torch.testing.assert_close(w.grad, 2*first)  # gradients accumulate
-    optimizer = torch.optim.SGD([w, b], lr=.01)
-    optimizer.zero_grad(set_to_none=True)
-    initial = loss.item()
-    ((x @ w + b-y).square().mean()).backward()
-    optimizer.step()
-    final = (x @ w+b-y).square().mean().item()
-    assert final &lt; initial
-    z = torch.tensor(2., requires_grad=True)
-    stopped = (z*3).detach()
-    (stopped*z).backward()
-    assert z.grad.item() == 6  # not derivative of 3*z*z, because one path is detached
-    scalar = torch.tensor(2., requires_grad=True)
-    output = torch.stack([scalar, scalar.square()])
-    output.backward(torch.tensor([3., 4.]))
-    assert scalar.grad.item() == 19  # vector-Jacobian product: 3 + 4*(2*2)
-    print(f&#x27;autograd PASS: analytic derivative; accumulation; detach; VJP; MSE {initial:.4f}-&gt;{final:.4f}&#x27;)
+    # 每一行是一个对象；转置只改变读数顺序，不立即复制数据。
+    x = torch.arange(6.0).reshape(2, 3)
+    transposed = x.T
+    assert transposed.stride() == (1, 3)
+    assert (
+        transposed.untyped_storage().data_ptr()
+        == x.untyped_storage().data_ptr()
+    )
+    # contiguous 为“按列读取”的新顺序安排连续存储。
+    packed = transposed.contiguous()
+    assert packed.flatten().tolist() == [0, 3, 1, 4, 2, 5]
+
+    # 同一偏置被四条样本使用，反向时四份贡献相加。
+    bias = torch.tensor([1.0, 2.0, 3.0], requires_grad=True)
+    (torch.zeros(4, 3) + bias).sum().backward()
+    torch.testing.assert_close(bias.grad, torch.full((3,), 4.0))
+
+    # Q 的行是查询、K 的行是候选；公共的最后一维被求和。
+    q = torch.arange(12.0).reshape(1, 2, 2, 3)
+    k = torch.arange(18.0).reshape(1, 2, 3, 3)
+    score = q @ k.transpose(-1, -2)
+    torch.testing.assert_close(score, torch.einsum(&quot;bhqd,bhkd-&gt;bhqk&quot;, q, k))
+
+    # 重复读取同一位置会在反向中累积，而不是覆盖。
+    table = torch.arange(3.0, requires_grad=True)
+    table[torch.tensor([0, 0, 2])].sum().backward()
+    torch.testing.assert_close(table.grad, torch.tensor([2.0, 0.0, 1.0]))
+    print(
+        &quot;layout PASS: strides, storage, broadcast gradients, batched contraction, repeated indices&quot;
+    )
 
 
-if __name__ == &#x27;__main__&#x27;:
+if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details><section class="references"><h2>参考资料</h2><ol><li><a href="https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html">Autograd 官方教程</a></li><li><a href="https://docs.pytorch.org/tutorials/beginner/basics/optimization_tutorial.html">优化循环</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch28.html">上一章：第 28 章</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch30.html">下一章：第 30 章</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://docs.pytorch.org/docs/stable/tensor_view.html">Tensor Views</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch28.html">上一章：第 B1 章</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch30.html">下一章：第 B3 章</a></nav></main></body></html>
