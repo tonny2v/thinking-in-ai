@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 39 章 图像与视频：从 CNN、ResNet 与 ViT 到基础模型 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css">
+<script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script>
+<script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script>
+</head><body><main>
+<p class="part-label">Part B　从张量到模型：原理与代码 · 第九部分　领域演进与现代模型</p>
+<h1>第 39 章　图像与视频：从 CNN、ResNet 与 ViT 到基础模型</h1><p class="lead">前面的架构实验已经建立张量、训练和核心模块的共同语言。本章沿领域历史复盘，重点比较经典选择怎样发展为现代模型。从小型卷积分类器开始，观察局部感受野和参数共享；加入残差连接理解深度；再用 ViT 改变单元与交互方式。在此基础上，DINO、CLIP、SAM 和生成模型扩展预训练目标与任务接口。</p>
+
+<aside class="deep"><span class="deep-label">本篇路线</span><p><a href="#classic-route">先完成经典模型与训练实验</a>，再进入<a href="#foundation-route">基础模型的架构扩展</a>。两段都明确数据与评测约定；跨实验比较前须统一任务与预算。基础模型内容全部保留。</p></aside>
+<h2 id="classic-route">39.1　CNN：从像素到局部模式</h2>
+<p>图像张量按批次×通道×高×宽排列。卷积在每个空间位置复用相同核，同时组合邻域和输入通道；非线性与下采样把局部模式逐步组织成更大范围的特征。平移等变来自共享结构，但边界、步长与采样会改变严格性质；数据增强也不是架构本身的证明。</p>
+<p>先做分类闭环：读入像素，经卷积提取特征，全局平均后接线性分类头，用交叉熵训练。本例区分有噪声的横条纹与竖条纹，训练与测试图像独立生成。它验证模型能学局部方向，不代表自然图像识别能力。</p>
+<h2>39.2　ResNet：改变优化路径，保留卷积结构</h2>
+<p>残差块输出 \(y=\operatorname{ReLU}(x+F(x))\)。同尺寸块直接相加，通道数或分辨率变化时通常要用投影捷径匹配形状。残差使恒等或接近恒等的映射更易表示，仍不能保证总梯度一定不消失。这里不把“有捷径”直接解释成“学得更好”。</p>
+<p>脚本实现两个同通道卷积的最小残差块，省略标准 ResNet 的 BatchNorm、stage 下采样与深层配置。它与普通 CNN 在同一条纹任务上训练；把残差支路置零时，对非负输入应等于恒等映射，这个限定来自相加后的 ReLU。</p>
+<h2>39.3　迁移学习与 ViT：先分清结构，再分清权重来源</h2>
+<p>冻结主干、只训练分类头是迁移学习的一种方式；解冻末端 stage、再小学习率全量微调，是另外两档预算。<code>requires_grad_(False)</code> 决定哪些参数求梯度，<code>eval()</code> 决定 dropout/归一化行为，两者不能互相替代。本例只在已经训练的条纹主干上演示冻结，不声称使用了 ImageNet 预训练。</p>
+<p>ViT 将图块当作单元，经位置编码与全局注意力处理。与 CNN 相比，位置共享、局部性与数据增强的归纳偏置不同；全局可达不等于少数据时必然占优。下面原有的 ViT patch 等价实验仍保留，作为从卷积接口走向 Transformer 的桥梁，随后再进入 DINO 等基础模型。</p>
+<h2>39.4　运行卷积与残差实验</h2>
+<p>执行 <code>python examples/part_b/classic_vision.py</code>，训练 CNN 与小型残差分类器，报告保留图像的准确率，检查捷径和冻结参数。真实项目再替换为独立来源、主体去重的数据，并比较随机初始化、监督预训练和自监督预训练。</p>
+<p>继续学习检测、分割和视频时，需要增加位置相关读出、密集标签与时间交互；分类头不能直接替代这些任务。SAM 的提示接口和流式记忆，正是在经典密集预测任务上增加新的可迁移能力。</p><p>完整源码：<a href="../examples/part_b/classic_vision.py">classic_vision.py</a>。</p><details class="code-example"><summary>展开经典模型 PyTorch / scikit-learn 示例</summary><pre><code class="language-python">&quot;&quot;&quot;Train a small CNN and ResNet on synthetic stripes; freeze for a head update.&quot;&quot;&quot;
+import torch
+from torch import nn
+
+
+class ResidualBlock(nn.Module):
+    def __init__(self, channels=8):
+        super().__init__()
+        self.branch = nn.Sequential(nn.Conv2d(channels, channels, 3, padding=1), nn.ReLU(),
+                                    nn.Conv2d(channels, channels, 3, padding=1))
+
+    def forward(self, x):
+        return torch.relu(x + self.branch(x))
+
+
+class StripeClassifier(nn.Module):
+    def __init__(self, residual=False):
+        super().__init__()
+        middle = ResidualBlock() if residual else nn.Sequential(nn.Conv2d(8, 8, 3, padding=1), nn.ReLU())
+        self.features = nn.Sequential(nn.Conv2d(1, 8, 3, padding=1), nn.ReLU(), middle,
+                                      nn.AdaptiveAvgPool2d(1), nn.Flatten())
+        self.head = nn.Linear(8, 2)
+
+    def forward(self, x):
+        return self.head(self.features(x))
+
+
+def main():
+    torch.manual_seed(7)
+    y = torch.randint(0, 2, (240,))
+    horizontal = (torch.arange(12) % 2).float()[None, :, None].expand(1, 12, 12)
+    vertical = horizontal.transpose(-1, -2)
+    image = torch.stack([horizontal if k == 0 else vertical for k in y])
+    image += .15 * torch.randn_like(image)
+    scores = {}
+    for name, model in [(&#x27;cnn&#x27;, StripeClassifier()), (&#x27;resnet&#x27;, StripeClassifier(True))]:
+        opt = torch.optim.Adam(model.parameters(), lr=.02)
+        for _ in range(50):
+            loss = nn.functional.cross_entropy(model(image[:160]), y[:160])
+            opt.zero_grad(); loss.backward(); opt.step()
+        model.eval()
+        with torch.no_grad():
+            scores[name] = (model(image[160:]).argmax(-1) == y[160:]).float().mean().item()
+        assert scores[name] &gt; .9
+        model.zero_grad(set_to_none=True)
+        model.features.requires_grad_(False)
+        nn.functional.cross_entropy(model(image[:16]), y[:16]).backward()
+        assert model.head.weight.grad is not None
+        assert all(p.grad is None for p in model.features.parameters())
+    block = ResidualBlock()
+    for p in block.branch.parameters():
+        nn.init.zeros_(p)
+    positive = torch.rand(2, 8, 5, 5)
+    torch.testing.assert_close(block(positive), positive)
+    print(&#x27;classic_vision PASS: held-out stripe accuracy&#x27;, scores, &#x27;; residual shortcut; frozen-feature gradients&#x27;)
+
+
+if __name__ == &#x27;__main__&#x27;:
+    main()
+</code></pre></details>
+<h2 id="foundation-route">39.5　patch 是接口，预训练决定接口里有什么</h2><figure><img src="../figures/partb-ch31-architecture.svg" alt="第 39 章扩展机制实验的数据流"><figcaption>后半篇的现代机制实验；经典路线及其代码见前半篇。此图只展示简化接口，不代表完整基础模型。</figcaption></figure>
+<p>一张 \(B\times3\times H\times W\) 图像按边长 \(P\) 切分，得到 \(N=HW/P^2\) 个 patch。把每个 patch 展平再线性投影，与核大小和步长都为 \(P\) 的卷积等价。加入位置后，ViT 在 patch 间混合；分类 token、全局平均或密集 token 读出则服务不同目标。</p>
+<p>用随机初始化的 ViT 跑通前向，只证明接口存在。要获得可迁移语义，还需预训练数据、目标、增强和优化。比较架构前，应控制是否使用预训练及其数据规模。</p>
+<h2>39.6　DINO 系列：监督信号来自另一个视图</h2>
+<p>DINO 路线用同一图像的不同裁剪建立教师—学生目标，教师通常由学生参数的指数移动平均更新。学生要预测教师输出的分布，教师分支不通过该损失反传；温度、中心化等机制帮助避免所有输入都得到同一个输出。这里的“无标签”不是没有学习目标。</p>
+<p>DINOv2 结合图像级与 patch 级自监督训练；DINOv3 进一步把大规模、可迁移且空间上有用的特征作为重点，并引入 Gram anchoring 等机制维护密集特征质量。应分别检查全局向量和 patch 向量：分类好，不保证边界、对应点和小目标同样好。DINOv3 家族还包含 ViT 与 ConvNeXt 主干，不能把家族名称等同于一种骨干架构。</p>
+<p>实际使用先冻结主干做线性探测，再尝试近邻检索与少量微调。这样可以区分“预训练已经给出了什么”与“下游训练又学到了什么”。预处理分辨率、归一化和 token 选择必须与检查点一致。</p>
+<h2>39.7　SAM：提示不是分类标签</h2>
+<p>SAM 把图像编码器、提示编码器和掩码解码器分开。图像可先编码并缓存；点、框或已有掩码作为提示，参与后续交互，输出一组候选掩码及质量相关估计。交互式追加提示时，不必把整张图反复编码，这是一种架构带来的计算复用。</p>
+<p>SAM 2 把流式记忆引入视频分割，历史状态成为当前帧预测的条件。SAM 3 扩展到以文字或视觉样例指定开放词汇概念，官方架构强调 presence token 与分离的 detector–tracker；3.1 又更新了多对象共享记忆。点选一个对象、识别某个概念的所有实例、在视频里跟踪对象，是不同的任务，不能用一个 IoU 数字替代全部评测。</p>
+<h2>39.8　生成路线：从潜变量到 DiT</h2>
+<p>潜空间生成先用图像自编码器把像素压成空间 latent，再在 latent 上做扩散或流匹配。DiT 以 Transformer 处理带噪 latent patch，时间步和条件信息通过额外嵌入、调制或交叉注意力影响计算。DiT 是骨干架构选择，不等于某一种噪声调度或训练目标。</p>
+<span class="math-block">\[x_t=(1-t)x_0+t\epsilon,\qquad v^*=\epsilon-x_0\]</span>
+<p>上式是一条示例性的直线路径：从数据走向噪声，流匹配模型学习该路径的速度。若从噪声生成数据，积分方向要反过来；一些实现采用相反的时间定义，不能直接复制符号。常见扩散模型还可以预测噪声、干净样本或其他参数化。把“预测什么”与“如何采样”分开，才能比较架构。</p>
+<h2>39.9　离线实验：追踪 token 与提示路径</h2>
+<p>脚本首先数值验证 patch 卷积和线性投影等价，再调用真实 Transformers ViT 实现，得到 16 个 patch 加一个 CLS token。随后冻结 ViT，用一个二维坐标提示查询图像 token，生成低分辨率掩码并上采样。反传后检查提示分支有梯度、主干没有梯度。</p>
+<p>这是解释“缓存图像特征、轻量提示读出”的简化模型，没有 SAM 的多掩码歧义处理、专用提示编码和训练数据，也没有训练出分割能力。损失能反传不代表掩码正确。</p>
+<p>完整可运行源码：<a href="../examples/part_b/vision.py">vision.py</a>。</p>
+<details class="code-example"><summary>展开完整 PyTorch / Transformers 示例</summary><pre><code class="language-python">&quot;&quot;&quot;ViT token tracing and a simplified prompt-to-mask decoder; random weights.&quot;&quot;&quot;
+import torch
+from torch import nn
+from transformers import ViTConfig, ViTModel
+
+
+class TinyFlowTransformer(nn.Module):
+    &quot;&quot;&quot;Minimal time-conditioned latent transformer; not a pretrained DiT.&quot;&quot;&quot;
+    def __init__(self):
+        super().__init__()
+        self.patch = nn.Conv2d(4, 32, kernel_size=2, stride=2)
+        self.position = nn.Parameter(torch.randn(1, 16, 32) * .02)
+        self.time = nn.Sequential(nn.Linear(1, 32), nn.SiLU(), nn.Linear(32, 32))
+        layer = nn.TransformerEncoderLayer(32, 4, 64, dropout=0., batch_first=True)
+        self.blocks = nn.TransformerEncoder(layer, 2, enable_nested_tensor=False)
+        self.out = nn.Linear(32, 16)  # 4 channels x 2x2 latent patch
+
+    def forward(self, latent, time):
+        tokens = self.patch(latent).flatten(2).transpose(1, 2)
+        tokens = tokens + self.position + self.time(time[:, None])[:, None]
+        patches = self.out(self.blocks(tokens))
+        return patches.reshape(-1, 4, 4, 4, 2, 2).permute(0, 3, 1, 4, 2, 5).reshape(-1, 4, 8, 8)
+
+
+def main():
+    torch.manual_seed(7)
+    image = torch.randn(2, 3, 32, 32)
+    patch = nn.Conv2d(3, 32, kernel_size=8, stride=8)
+    patches = nn.functional.unfold(image, 8, stride=8).transpose(1, 2)
+    linear = nn.functional.linear(patches, patch.weight.flatten(1), patch.bias)
+    torch.testing.assert_close(linear, patch(image).flatten(2).transpose(1, 2))
+    model = ViTModel(ViTConfig(image_size=32, patch_size=8, hidden_size=32,
+        num_hidden_layers=2, num_attention_heads=4, intermediate_size=64))
+    model.requires_grad_(False).eval()
+    with torch.no_grad():
+        tokens = model(pixel_values=image).last_hidden_state
+    assert tokens.shape == (2, 17, 32)  # CLS + 4x4 patches
+    # A coordinate prompt reads image tokens and becomes a mask query.
+    prompt = nn.Linear(2, 32)
+    attention = nn.MultiheadAttention(32, 4, batch_first=True)
+    query = prompt(torch.tensor([[[.2, .4]], [[.8, .6]]]))
+    query, _ = attention(query, tokens[:, 1:], tokens[:, 1:])
+    logits = (query @ tokens[:, 1:].transpose(1, 2)).reshape(2, 1, 4, 4)
+    logits = nn.functional.interpolate(logits, (32, 32), mode=&#x27;bilinear&#x27;, align_corners=False)
+    target = torch.zeros_like(logits); target[:, :, 8:24, 8:24] = 1
+    nn.functional.binary_cross_entropy_with_logits(logits, target).backward()
+    assert prompt.weight.grad.abs().sum() &gt; 0
+    assert all(p.grad is None for p in model.parameters())
+    flow = TinyFlowTransformer()
+    clean, noise = torch.randn(2, 4, 8, 8), torch.randn(2, 4, 8, 8)
+    time = torch.rand(2)
+    noisy = (1-time[:, None, None, None]) * clean + time[:, None, None, None] * noise
+    velocity = flow(noisy, time)
+    nn.functional.mse_loss(velocity, noise-clean).backward()
+    assert flow.time[0].weight.grad.abs().sum() &gt; 0
+    # For this straight path an oracle velocity recovers clean data at t=0.
+    reconstructed = noise.clone()
+    for _ in range(8):
+        reconstructed -= (noise-clean) / 8
+    torch.testing.assert_close(reconstructed, clean, atol=1e-6, rtol=1e-5)
+    print(&quot;vision PASS: patch projection; ViT tokens; frozen backbone; prompt and flow gradients; reverse integration&quot;)
+
+
+if __name__ == &#x27;__main__&#x27;:
+    main()
+</code></pre></details>
+<h2>39.10　真实模型实验怎样分组</h2>
+<p>真实权重脚本提供 DINOv3 特征提取入口，使用本地图像及 Transformers 的官方处理器。SAM 与生成模型则进入各自官方环境：先完成一次标准推理，再改变提示、分辨率或采样步数。本版未执行这些权重下载与实际图像评测。</p>
+<table><thead><tr><th>任务</th><th>固定的条件</th><th>值得改变的架构因素</th><th>指标</th></tr></thead><tbody>
+<tr><td>表征迁移</td><td>训练划分、读出预算</td><td>CLS / patch pooling、冻结 / 微调</td><td>准确率、检索 Recall、吞吐</td></tr>
+<tr><td>提示分割</td><td>提示生成规则、对象集合</td><td>点数、记忆长度、缓存策略</td><td>IoU、边界质量、交互延迟</td></tr>
+<tr><td>图像生成</td><td>提示集合、分辨率、种子</td><td>条件注入、采样步数、引导强度</td><td>条件遵循、质量、多样性、耗时</td></tr>
+</tbody></table>
+<p>不要把 CLIP 相似度当作完整图像质量标准，也不要用单张挑选后的漂亮样例证明生成稳定性。涉及文字、空间关系和计数时，应该专门构造失败样例，并保存完整样本集合。</p>
+
+<section class="references"><h2>资料与版本来源</h2><p class="ref-note">官方仓库与论文；资料核对日期：2026-11-28。代码依赖与权重实验状态见Part B 导读。</p><ol><li><a href="https://github.com/facebookresearch/dinov3">DINOv3 官方模型、架构与 Transformers 入口</a></li><li><a href="https://github.com/facebookresearch/dinov2">DINOv2 官方训练与表征说明</a></li><li><a href="https://github.com/facebookresearch/sam3">SAM 3 / 3.1 官方架构与示例</a></li><li><a href="https://github.com/facebookresearch/sam2">SAM 2：流式视频记忆</a></li><li><a href="https://github.com/facebookresearch/DiT">DiT 原始实现与论文</a></li><li><a href="https://arxiv.org/abs/1512.03385">ResNet 原论文</a></li><li><a href="https://arxiv.org/abs/2010.11929">ViT 原论文</a></li></ol></section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch38.html">上一章：第 38 章 时间序列：从朴素预测、GRU 与 TCN 到基础模型</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch40.html">下一章：第 40 章 自然语言：从词袋、RNN 与 Transformer 到大模型</a></nav>
+</main></body></html>

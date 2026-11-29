@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 37 章 表格学习：从线性模型、树与 MLP 到 TabPFN · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css">
+<script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script>
+<script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script>
+</head><body><main>
+<p class="part-label">Part B　从张量到模型：原理与代码 · 第九部分　领域演进与现代模型</p>
+<h1>第 37 章　表格学习：从线性模型、树与 MLP 到 TabPFN</h1><p class="lead">前面的架构实验已经建立张量、训练和核心模块的共同语言。本章沿领域历史复盘，重点比较经典选择怎样发展为现代模型。同一张表先用线性模型建立基线，再用树和 MLP 学习字段交互，最后进入字段注意力与 TabPFN。每一步都追问：哪些关系原来的模型表达不了，新结构增加了什么，训练与推理付出了什么代价。基础模型是这条实践路线的扩展。</p>
+
+<aside class="deep"><span class="deep-label">本篇路线</span><p><a href="#classic-route">先完成经典模型与训练实验</a>，再进入<a href="#foundation-route">基础模型的架构扩展</a>。两段都明确数据与评测约定；跨实验比较前须统一任务与预算。基础模型内容全部保留。</p></aside>
+<h2 id="classic-route">37.1　先做逻辑回归：一条线索的贡献能否随另一条改变</h2>
+<p>先把任务定义成一行对应一个标签，训练折只负责拟合，验证折选择模型，测试折最后评估。数值缩放、缺失值插补与类别词表只从训练折学习。高基数类别不能简单把 ID 当连续实数；可先 one-hot，或在后续神经网络中使用字段嵌入。</p>
+<p>逻辑回归用 \(z=w^{\mathsf T}x+b\) 产生 logit，再用 sigmoid 或二类 softmax 训练。对于原始特征，它只能拟合线性边界。若标签取决于两个字段的乘积符号，单一字段的固定贡献不足以表达交互；显式加入乘积特征可以改变这个限制，所以比较时必须记录特征工程。</p>
+<p>脚本固定一份含四个数值字段的合成表，目标依赖两个字段的乘积，并留出 300 行作为测试。线性层与 MLP 使用相同输入、拆分与训练步数。它们的差异用于观察表达结构，不被解释成所有业务表的性能排名。</p>
+<h2>37.2　树模型与 MLP：两种不同的交互机制</h2>
+<p>决策树沿路径不断询问“这个字段是否小于阈值”，叶子给出预测；一个字段的作用取决于前面经过哪些条件，因此天然能形成条件交互。梯度提升树逐轮加入新树拟合当前目标的下降方向。它不靠反向传播穿过离散分裂，也不需要把全部数据硬塞进 token mixing 解释。</p>
+<p>本例使用 scikit-learn 的 <code>HistGradientBoostingClassifier</code>，作为表格实践不可缺少的树基线。历史阈值、直方图分箱、缺失处理与类别支持取决于具体实现；调参预算应独立记账。树不用特征标准化才能工作，例子仍给各模型提供同一份训练折缩放数据，以减少实验变量。</p>
+<p>MLP 将字段拼成向量，经 <code>Linear → ReLU → Linear</code> 形成分段非线性边界。它直接混合所有输入坐标，参数规模与字段数耦合；数值尺度、正则化与样本量会影响优化。读者应增加无关字段与缺失，比较逻辑回归、树、MLP 的泛化，而不只是训练损失。</p>
+<h2>37.3　字段注意力：为每一列保留一个单元</h2>
+<p>从 MLP 进一步走到字段 Transformer：把每个字段值编码为向量，加入字段身份，以字段为 token 做自注意力，再汇总分类。相比拼接 MLP，它显式保留了字段交互轴。FT-Transformer 等模型还需要专门处理数值与类别编码、归一化、训练配方；下面只实现最小字段注意力模块，不声称重现其完整成绩。</p>
+<p>脚本对该模块做一次有标签损失反传，检查字段嵌入有梯度；它没有训练到可比的预测水平，不能将其随机输出与前三个训练基线比较。先检查结构，再以相同数据预算训练，是两种不同的实验。</p>
+<h2>37.4　运行经典路线，再进入预训练上下文预测</h2>
+<p>执行 <code>python examples/part_b/classic_tabular.py</code>。它输出线性模型、MLP、梯度提升树的测试准确率，并验证字段注意力的梯度。训练固定，没有使用测试集挑选超参数；真实数据应再加入独立验证折和多次拆分。</p>
+<p>前面这些模型通过当前训练集更新参数。下面保留原有 TabPFN 内容，讨论另一种适应方式：预训练后把当前训练行及其标签放进上下文。这里的“训练行之间交互”是元任务内部的计算，不能与普通批次里彼此独立的样本混为一谈。</p><p>完整源码：<a href="../examples/part_b/classic_tabular.py">classic_tabular.py</a>。</p><details class="code-example"><summary>展开经典模型 PyTorch / scikit-learn 示例</summary><pre><code class="language-python">&quot;&quot;&quot;Linear/MLP/tree baselines and a field-attention module on the SAME table.&quot;&quot;&quot;
+import torch
+from torch import nn
+from sklearn.ensemble import HistGradientBoostingClassifier
+
+
+class FieldAttention(nn.Module):
+    def __init__(self, fields=4, width=16):
+        super().__init__()
+        self.value = nn.Linear(1, width)
+        self.field = nn.Parameter(torch.randn(fields, width) * .02)
+        self.cls = nn.Parameter(torch.zeros(1, 1, width))
+        layer = nn.TransformerEncoderLayer(width, 2, 32, dropout=0., batch_first=True)
+        self.layers = nn.TransformerEncoder(layer, 2, enable_nested_tensor=False)
+        self.head = nn.Linear(width, 2)
+
+    def forward(self, x):
+        tokens = self.value(x.unsqueeze(-1)) + self.field
+        tokens = torch.cat([self.cls.expand(x.size(0), -1, -1), tokens], 1)
+        return self.head(self.layers(tokens)[:, 0])
+
+
+def main():
+    torch.manual_seed(7)
+    x = torch.randn(1000, 4)
+    y = (x[:, 0] * x[:, 1] + .2 * x[:, 2] &gt; 0).long()
+    train, test = x[:700], x[700:]
+    mean, scale = train.mean(0), train.std(0).clamp_min(1e-4)
+    train, test = (train-mean)/scale, (test-mean)/scale
+    accuracy = {}
+    for name, model in [(&#x27;linear&#x27;, nn.Linear(4, 2)),
+                        (&#x27;mlp&#x27;, nn.Sequential(nn.Linear(4, 32), nn.ReLU(), nn.Linear(32, 2)))]:
+        optimizer = torch.optim.Adam(model.parameters(), lr=.03)
+        for _ in range(160):
+            loss = nn.functional.cross_entropy(model(train), y[:700])
+            optimizer.zero_grad(); loss.backward(); optimizer.step()
+        with torch.no_grad():
+            accuracy[name] = (model(test).argmax(-1) == y[700:]).float().mean().item()
+    tree = HistGradientBoostingClassifier(max_iter=60, max_leaf_nodes=7, random_state=7)
+    tree.fit(train.numpy(), y[:700].numpy())
+    accuracy[&#x27;tree&#x27;] = tree.score(test.numpy(), y[700:].numpy())
+    assert accuracy[&#x27;mlp&#x27;] &gt; accuracy[&#x27;linear&#x27;] + .15
+    attention = FieldAttention()
+    nn.functional.cross_entropy(attention(train[:16]), y[:16]).backward()
+    assert attention.field.grad.abs().sum() &gt; 0
+    print(&#x27;classic_tabular PASS: held-out accuracy&#x27;, {k: round(v, 4) for k,v in accuracy.items()},
+          &#x27;; field-attention gradients (untrained)&#x27;)
+
+
+if __name__ == &#x27;__main__&#x27;:
+    main()
+</code></pre></details>
+<h2 id="foundation-route">37.5　先问：哪条轴在混合</h2><figure><img src="../figures/partb-ch29-architecture.svg" alt="第 37 章扩展机制实验的数据流"><figcaption>后半篇的现代机制实验；经典路线及其代码见前半篇。此图只展示简化接口，不代表完整基础模型。</figcaption></figure>
+<p>设当前任务有 \(N\) 条上下文、\(Q\) 条查询和 \(F\) 个字段。普通样本独立模型的隐藏状态常是 \(B\times F\times D\)，其中批次里的样本彼此不交互。上下文表格模型还需表达任务维度：\(B\times(N+Q)\times F\times D\)。这里 \(B\) 是不同任务，不能把来自不同任务的标签放进同一个上下文。</p>
+<p>数值字段可以经标量投影进入隐藏空间，类别字段可用嵌入，缺失状态应显式编码。给字段编号可以区分语义，但也会引入字段顺序依赖。变长字段、类别与数值混合、缺失值和高基数 ID，是实际表格模型的设计要求，不能由一个 <code>Linear(F,D)</code> 自动解决。</p>
+<table class="framework"><thead><tr><th class="c-in">读入</th><th class="c-h">横向混合</th><th class="c-v">纵向混合</th><th class="c-out">读出</th></tr></thead><tbody><tr><td>字段值、字段身份、缺失状态、上下文标签</td><td>字段交互与上下文样本交互</td><td>投影、FFN、字段或行状态加工</td><td>查询行类别分布或回归分布</td></tr></tbody></table>
+<h2>37.6　TabPFN 学的是一类任务的预测规则</h2>
+<p>Prior-data Fitted Network 的思路是：先从任务先验中采样一个数据生成过程，再采样带标签上下文和查询，训练网络直接预测查询标签。不同训练轮次可以对应不同函数、噪声、特征依赖和数据规模。模型学习跨任务的条件预测，而非只记住一张业务表。</p>
+<span class="math-block">\[\min_\theta\;\mathbb E_{\mathcal T\sim p(\mathcal T)}\;\mathbb E_{C,Q\sim\mathcal T}\left[-\sum_{(x,y)\in Q}\log p_\theta(y\mid x,C)\right]\]</span>
+<p>这可理解为摊销一类贝叶斯后验预测的计算：预训练承担昂贵学习，部署时一次前向利用当前上下文。它是由训练先验、模型容量和优化共同限定的近似，不等于对任意真实表格都得到了精确贝叶斯解。真实分布偏离先验时，性能可以下降。</p>
+<h2>37.7　从原始 TabPFN 到后续版本</h2>
+<p>原始 TabPFN 展示了在合成任务上预训练、通过训练样本上下文预测的小数据分类路线。后续版本扩展了任务类型、数据规模和表示方式，不能把最初模型的结构与限制原封不动套给整个家族。截至核对日，官方仓库默认示例已采用 TabPFN-3.5，并给出 3.5-Fast 入口；仓库示意图包含 distribution embedder、行内与跨行注意力以及逐行读出。</p>
+<p>理解这些变化时，应对照具体版本的技术报告和代码：值怎样被编码，字段与行注意力按什么次序发生，查询可访问哪些样本，推理是否缓存上下文，是否额外做集成或微调。下面的例子只保留“字段→行→上下文预测”这条路径，并不是任何版本 TabPFN 的重实现。</p>
+<h2>37.8　最危险的错误：把查询答案放进上下文</h2>
+<p>我们的最小模型为已标注行加入类别嵌入，为查询加入“未知”嵌入。特征标准化只用上下文统计量。行注意力允许读取上下文列，禁止读取查询列：上下文状态因此不会被查询污染，不同查询也不会彼此改变结果。这是一种明确的、可独立批处理的教学设定，不声称所有真实版本都使用相同掩码。</p>
+<p>脚本包含三个反证实验。其一，同时重排上下文特征与标签，预测应保持不变；其二，修改其他查询，第一条查询不应变化；其三，翻转上下文标签，预测应变化。这些测试分别检查集合对称性、查询隔离和标签条件化。随机网络通过它们，仍不代表已经学会可靠分类。</p>
+<h2>37.9　运行核心机制</h2>
+<p>执行 <code>python examples/part_b/tabular.py</code>。代码中的 <code>feature_attention</code> 在行内混合字段，<code>row_attention</code> 在任务内混合行，<code>label</code> 把已知答案放进上下文。最后对查询输出交叉熵并反传，检查上下文标签路径确实参与计算。</p>
+<p>完整可运行源码：<a href="../examples/part_b/tabular.py">tabular.py</a>。</p>
+<details class="code-example"><summary>展开完整 PyTorch / Transformers 示例</summary><pre><code class="language-python">&quot;&quot;&quot;A context-conditioned table model; mechanism demo, NOT a TabPFN replica.&quot;&quot;&quot;
+import torch
+from torch import nn
+
+
+class ContextTable(nn.Module):
+    def __init__(self, features=4, width=32):
+        super().__init__()
+        self.value = nn.Linear(1, width)
+        self.field = nn.Parameter(torch.randn(features, width) * 0.02)
+        self.feature_attention = nn.MultiheadAttention(width, 4, batch_first=True)
+        self.label = nn.Embedding(3, width)  # classes 0/1; 2 means unknown
+        self.row_attention = nn.MultiheadAttention(width, 4, batch_first=True)
+        self.head = nn.Sequential(nn.LayerNorm(width), nn.Linear(width, 2))
+
+    def forward(self, context_x, context_y, query_x):
+        # Fit preprocessing on context ONLY, never on query labels/features.
+        mean = context_x.mean(1, keepdim=True)
+        scale = context_x.std(1, keepdim=True).clamp_min(1e-4)
+        x = (torch.cat([context_x, query_x], 1) - mean) / scale
+        b, rows, fields = x.shape
+        cells = self.value(x.unsqueeze(-1)) + self.field
+        cells = cells.reshape(b * rows, fields, -1)
+        cells, _ = self.feature_attention(cells, cells, cells, need_weights=False)
+        row = cells.mean(1).reshape(b, rows, -1)
+        labels = torch.cat([context_y, torch.full(
+            query_x.shape[:2], 2, device=x.device, dtype=torch.long)], 1)
+        row = row + self.label(labels)
+        # All rows may read context rows; no row may read query rows.
+        mask = torch.zeros(rows, rows, device=x.device, dtype=torch.bool)
+        mask[:, context_x.size(1):] = True
+        mixed, _ = self.row_attention(row, row, row, attn_mask=mask, need_weights=False)
+        return self.head((row + mixed)[:, context_x.size(1):])
+
+
+def main():
+    torch.manual_seed(7)
+    model = ContextTable().eval()
+    x, q = torch.randn(2, 12, 4), torch.randn(2, 3, 4)
+    y = (x[..., 0] &gt; 0).long()
+    p = model(x, y, q)
+    perm = torch.randperm(12)
+    torch.testing.assert_close(p, model(x[:, perm], y[:, perm], q), atol=1e-6, rtol=1e-5)
+    q2 = q.clone(); q2[:, 1:] += 100
+    torch.testing.assert_close(p[:, :1], model(x, y, q2)[:, :1])
+    difference = (p - model(x, 1 - y, q)).abs().max().item()
+    assert difference &gt; 1e-5
+    nn.functional.cross_entropy(p.flatten(0, 1), (q[..., 0] &gt; 0).long().flatten()).backward()
+    assert model.label.weight.grad.abs().sum() &gt; 0
+    print(f&quot;tabular PASS: context permutation; query isolation; label sensitivity={difference:.4f}&quot;)
+
+
+if __name__ == &#x27;__main__&#x27;:
+    main()
+</code></pre></details>
+<h2>37.10　加载真实模型，并与树模型公平比较</h2>
+<p>真实权重入口见 <a href="../examples/part_b/pretrained.py">pretrained.py</a> 的 <code>tabpfn</code> 子命令。它使用独立的可选 TabPFN 安装，选择明确的 3.5-Fast 模型版本，在可重复的合成二分类任务上划分训练与测试。<code>fit</code> 在默认上下文推理路线中准备训练上下文，不能据此声称运行了梯度训练；家族里的微调扩展则属于另一条路线。</p>
+<p>正式评测至少加入逻辑回归、梯度提升树和调参预算相当的基线，报告多个数据集与多次拆分上的 ROC-AUC、log loss、校准、延迟和峰值内存。不能用同一份测试结果选择特征、提示、集成策略或超参数。金融、医疗等数据还需按主体或时间分组。</p>
+<p><strong>对照实验：</strong>逐步增加上下文规模；给输入加入无关字段；制造类别不平衡；把合成训练任务换成有时间漂移的业务表。记录哪里退化，再检查是上下文容量、字段表示还是预训练先验不匹配。基础模型的价值需要测量，不能从“基础”二字直接推出优于树模型。</p>
+
+<section class="references"><h2>资料与版本来源</h2><p class="ref-note">官方仓库与论文；资料核对日期：2026-11-28。代码依赖与权重实验状态见Part B 导读。</p><ol><li><a href="https://github.com/PriorLabs/TabPFN">TabPFN 官方代码、版本与模型入口</a></li><li><a href="https://arxiv.org/abs/2207.01848">原始 TabPFN：任务先验与上下文预测</a></li><li><a href="https://www.nature.com/articles/s41586-024-08328-6">TabPFN 后续表格基础模型研究</a></li><li><a href="https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.HistGradientBoostingClassifier.html">scikit-learn：HistGradientBoostingClassifier</a></li><li><a href="https://arxiv.org/abs/2106.11959">FT-Transformer 与表格深度模型基线</a></li></ol></section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch36.html">上一章：第 36 章 Transformer</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch38.html">下一章：第 38 章 时间序列：从朴素预测、GRU 与 TCN 到基础模型</a></nav>
+</main></body></html>

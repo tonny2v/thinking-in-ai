@@ -12,7 +12,7 @@
 <h1 class="book-title">Thinking in Artificial Intelligence</h1>
 <p class="lead">任何信息处理系统都只做三件事：<span class="t-in">读入</span>、<span class="t-proc">处理</span>、<span class="t-out">读出</span>。处理，归根结底是横向与纵向两个方向的混合。本书用这个框架解释视觉、语言、推荐系统中的主流模型与前沿方向，最后讨论学习：权重从哪里来，知识怎样写进参数，模型怎样学会行动。</p>
 
-<nav class="part-nav" aria-label="全书分部"><a href="#part-a">Part A · 理解原理</a><a href="#part-b">Part B · 领域实践</a></nav>
+<nav class="part-nav" aria-label="全书分部"><a href="#part-a">Part A · 理解原理</a><a href="#part-b">Part B · 原理与代码</a></nav>
 <h2 id="part-a" class="part-heading">Part A　理解原理</h2>
 <p>从引言、线性代数预备章到第 27 章及结语，建立读入、处理、读出的共同语言。</p>
 <p class="toc-single"><a href="chapters/intro.html">引言　换一个角度理解人工智能</a></p>
@@ -67,19 +67,33 @@
 </ol>
 <p class="toc-single"><a href="chapters/epilogue.html">Part A 结语　一张表，和它的边界</a></p>
 
-<h2 id="part-b" class="part-heading">Part B　领域实践：从经典模型到基础模型</h2>
-<p>按领域从简单基线、经典架构与训练实验出发，再补充基础模型。使用 PyTorch、scikit-learn 与 Transformers，包含六个经典模型实验、六个现代架构机制实验，以及单独标记的真实权重入口。</p>
-<ol class="toc">
-<li><a href="chapters/ch28.html">第 28 章　实践起点：从架构图到可验证的代码</a></li>
-<li><a href="chapters/ch29.html">第 29 章　表格学习：从线性模型、树与 MLP 到 TabPFN</a></li>
-<li><a href="chapters/ch30.html">第 30 章　时间序列：从朴素预测、GRU 与 TCN 到基础模型</a></li>
-<li><a href="chapters/ch31.html">第 31 章　图像与视频：从 CNN、ResNet 与 ViT 到基础模型</a></li>
-<li><a href="chapters/ch32.html">第 32 章　自然语言：从词袋、RNN 与 Transformer 到大模型</a></li>
-<li><a href="chapters/ch33.html">第 33 章　推荐系统：从 FM、双塔与序列建模到生成式推荐</a></li>
-<li><a href="chapters/ch34.html">第 34 章　多模态：从特征融合到对齐与统一生成</a></li>
-</ol>
-<p><a href="examples/part_b/README.md">示例运行说明</a> · <a href="examples/part_b/run_all.py">离线实验入口</a></p>
-<p class="toc-note">各章引用的来源列在该章末尾的参考文献中。</p>
+<h2 id="part-b" class="part-heading">Part B　从张量到模型：原理与代码</h2>
+<p>前八部分按“直觉 → 数学原理 → 代码”学习基础操作与经典架构，第九部分按领域串讲历史，侧重现代模型。</p><p class="toc-single"><a href="chapters/b-intro.html">Part B 导读　从直觉、数学到代码</a></p>
+<h3>第一部分　PyTorch 与张量直觉</h3>
+<ol class="toc"><li><a href="chapters/ch28.html">第 28 章　张量：数字怎样排列、移动与组合</a></li>
+<li><a href="chapters/ch29.html">第 29 章　自动求导与训练：计算怎样变成学习</a></li></ol>
+<h3>第二部分　经典 MLP</h3>
+<ol class="toc"><li><a href="chapters/ch30.html">第 30 章　MLP：从线性边界到分段非线性</a></li></ol>
+<h3>第三部分　卷积</h3>
+<ol class="toc"><li><a href="chapters/ch31.html">第 31 章　卷积：局部窗口、参数共享与残差</a></li></ol>
+<h3>第四部分　RNN 与序列状态</h3>
+<ol class="toc"><li><a href="chapters/ch32.html">第 32 章　RNN：沿时间传递的记忆</a></li></ol>
+<h3>第五部分　自编码器与潜空间</h3>
+<ol class="toc"><li><a href="chapters/ch33.html">第 33 章　Autoencoder：压缩、重建与可采样的表示</a></li></ol>
+<h3>第六部分　GAN 与生成训练</h3>
+<ol class="toc"><li><a href="chapters/ch34.html">第 34 章　GAN：用一个网络教另一个网络生成</a></li></ol>
+<h3>第七部分　Attention</h3>
+<ol class="toc"><li><a href="chapters/ch35.html">第 35 章　注意力：从查询、匹配到加权读取</a></li></ol>
+<h3>第八部分　Transformer</h3>
+<ol class="toc"><li><a href="chapters/ch36.html">第 36 章　Transformer：把基本操作组装成模型</a></li></ol>
+<h3>第九部分　领域演进与现代模型</h3>
+<ol class="toc"><li><a href="chapters/ch37.html">第 37 章　表格学习：从线性模型、树与 MLP 到 TabPFN</a></li>
+<li><a href="chapters/ch38.html">第 38 章　时间序列：从朴素预测、GRU 与 TCN 到基础模型</a></li>
+<li><a href="chapters/ch39.html">第 39 章　图像与视频：从 CNN、ResNet 与 ViT 到基础模型</a></li>
+<li><a href="chapters/ch40.html">第 40 章　自然语言：从词袋、RNN 与 Transformer 到大模型</a></li>
+<li><a href="chapters/ch41.html">第 41 章　推荐系统：从 FM、双塔与序列建模到生成式推荐</a></li>
+<li><a href="chapters/ch42.html">第 42 章　多模态：从特征融合到对齐与统一生成</a></li></ol>
+<p><a href="examples/part_b/README.md">运行说明</a> · <a href="examples/part_b/foundations/run_all.py">基础实验入口</a> · <a href="examples/part_b/run_all.py">领域实验入口</a></p><p class="toc-note">各章引用的来源列在该章末尾的参考文献中。</p>
 
 </main>
 </body>

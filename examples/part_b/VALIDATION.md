@@ -1,5 +1,50 @@
 # Part B 验证记录
 
+## 2026-11-29：分部重排与基础课程
+
+- Part B 为九部分：PyTorch、MLP、卷积、RNN、自编码器、GAN、注意力、Transformer、领域演进与现代模型。
+- 新基础章节为第 28–36 章；先前六个领域章节完整保留并迁移为第 37–42 章；独立导读为 b-intro.html。
+- `python examples/part_b/foundations/run_all.py`：九项基础实验完整执行通过；无外部数据或权重。
+- 初次 Transformer 检查发现按步长采样遗漏部分语法起点；改用连续窗口覆盖所有起点后，单项与完整入口均通过，没有放宽断言。
+- 十二项领域实验的 Python 源文件与上一提交相同，沿用下方此前验证结果；本次不重复报告为重新运行。
+- `python -m compileall -q examples/part_b`：通过。
+- 全书 HTML、链接与锚点、本地 HTTP、连续编号及双向阅读顺序：通过。
+- 47 HTML pages; 1644 local links/anchors; 170 HTTP 200 resources; 21 embedded Python examples match; nine parts; full bidirectional chapter chain.
+- 本地 Prism 1.30.0 Python/Bash 语法高亮：31 个代码块的高亮输出解码后与输入逐字一致，生成 8560 个语法 token。
+- 67 处 Part B 公式用仓库 KaTeX 严格解析通过。
+- `git diff --check`：通过。
+
+```text
+x = [[0.0, 1.0, 2.0], [3.0, 4.0, 5.0]]
+reshape(3,2) = [[0.0, 1.0], [2.0, 3.0], [4.0, 5.0]]
+transpose = [[0.0, 3.0], [1.0, 4.0], [2.0, 5.0]]
+broadcast x+bias = [[10.0, 21.0, 32.0], [13.0, 24.0, 35.0]]
+sum over columns = [3.0, 12.0]
+matrix product = [[2.0, 3.0], [8.0, 9.0]]
+tensors PASS: values, axes, views, broadcasting, reductions, matmul, indexing
+autograd PASS: analytic derivative; accumulation; detach; VJP; MSE 1.5850->1.2894
+mlp PASS: XOR probabilities [0.0006410356727428734, 0.9996815919876099, 0.9991188645362854, 0.0006741975666955113] ; affine composition
+horizontal-edge response = [3.0, 3.0, 3.0, 3.0]
+convolution PASS: local edge; unfold equivalence; output size; depthwise isolation; gradients
+recurrent PASS: manual unroll; future isolation; delayed-bit accuracy=1.0000
+autoencoder PASS: 3->1->3 reconstruction MSE=0.00059; VAE reparameterization/KL gradients (untrained)
+gan PASS: detached D update; gradient through frozen D to G; sample mean=3.727, std=1.000 (not a convergence test)
+first-head causal weights = [[1.0, 0.0, 0.0, 0.0], [0.4369288384914398, 0.5630711317062378, 0.0, 0.0], [0.20600703358650208, 0.5133594274520874, 0.2806336283683777, 0.0], [0.08489450812339783, 0.7315819263458252, 0.02571691945195198, 0.15780673921108246]]
+attention PASS: normalized rows; explicit=SDPA; mask semantics; future isolation; Q/K/V gradients
+transformer PASS: pre-norm causal decoder; shifted loss; future isolation; synthetic NLL 1.8305->0.0390
+All nine foundation lessons passed; no external data or checkpoints.
+```
+
+GAN 的 PASS 仅指更新路径和数值有限：当前生成均值 3.727、标准差 1.000 与目标 2、0.5 明显不同，不能称为分布收敛。VAE 只测试重参数化及 KL 梯度；XOR 只验证已知真值表，合成序列不代表自然语言泛化。
+
+本次未执行真实预训练权重、完整大型工程、GPU 基准、浏览器截图或远端 Pages 部署。高亮已验证本地语法引擎和页面资源接入，不能据此声称完成了浏览器视觉截图检查。
+
+---
+
+## 先前领域实验记录（2026-11-28，原章节编号与页面数量仅对应当时版本）
+
+# Part B 验证记录
+
 日期：2026-11-28；平台：Linux CPU。
 
 Python / Torch / Transformers / NumPy / scikit-learn：`3.12.14 2.9.1+cpu 4.57.3 2.3.5 1.7.2`。

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第 42 章 多模态：从特征融合到对齐与统一生成 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css">
+<script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script>
+<script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script>
+</head><body><main>
+<p class="part-label">Part B　从张量到模型：原理与代码 · 第九部分　领域演进与现代模型</p>
+<h1>第 42 章　多模态：从特征融合到对齐与统一生成</h1><p class="lead">前面的架构实验已经建立张量、训练和核心模块的共同语言。本章沿领域历史复盘，重点比较经典选择怎样发展为现代模型。先理解早期融合、后期融合与门控如何组合两路信号，再进入 CLIP 对齐、视觉语言交互和统一生成。经典融合仍是实际系统的重要基线；基础模型在其上增加可迁移表示与新的任务接口。</p>
+
+<aside class="deep"><span class="deep-label">本篇路线</span><p><a href="#classic-route">先完成经典模型与训练实验</a>，再进入<a href="#foundation-route">基础模型的架构扩展</a>。两段都明确数据与评测约定；跨实验比较前须统一任务与预算。基础模型内容全部保留。</p></aside>
+<h2 id="classic-route">42.1　早期与后期融合：交互放在哪里</h2>
+<p>早期融合先拼接各路特征，再用共享网络输出。它允许模型在预测前学习跨模态关系，但要求解决尺度、缺失和对齐。后期融合先各自产生分数，再加权合并；它便于复用独立模型，最终函数却可能限制跨路组合。早与晚的含义应明确到模型层级：特征级“早融合”不一定意味着从原始像素开始共享编码。</p>
+<p>本例两路各有两个数，标签取决于两路首坐标乘积的符号。拼接后的非线性 MLP 能表达该关系；两个线性分类器的均值仍是线性边界，无法表达完整的异或型结构。这个反例针对指定的后期线性模型，不是证明所有后期融合都无效。</p>
+<h2>42.2　门控与交叉注意力：根据当前输入决定怎样融合</h2>
+<p>门控网络从当前输入产生 \(g\in(0,1)^D\)，组合两路表示 \(h=g\odot h_a+(1-g)\odot h_b\)。它可根据内容改变权重，但门控值不天然等于可靠性或因果解释；若训练数据偏向某一路，也可能学会忽略另一模态。缺失模态需显式标记并在训练中覆盖，而不是随意填零后默认可靠。</p>
+<p>交叉注意力把一路作为查询，另一路作为键和值，建立更细粒度的条件交互。这仍可以是小规模监督模型，并不要求先拥有基础模型。后文 Flamingo、LLaVA 的架构，正是在可迁移编码器与语言模型基础上组织这些交互。</p>
+<h2>42.3　运行融合对照，再进入预训练对齐</h2>
+<p>执行 <code>python examples/part_b/classic_multimodal.py</code>，在同一数据划分上训练早期、后期线性和门控融合，报告保留样本准确率。再把一路换成噪声，或只在测试时破坏配对，观察模型依赖了哪路信息；这些额外对照需要重新记录结果，不能从当前一次实验直接推断。</p>
+<p>随后保留 CLIP、条件融合和 BAGEL 等统一生成内容。它们分别扩展预训练对齐、跨 token 条件化与任务统一；不能把前面的监督融合基线从章节中删除。</p><p>完整源码：<a href="../examples/part_b/classic_multimodal.py">classic_multimodal.py</a>。</p><details class="code-example"><summary>展开经典模型 PyTorch / scikit-learn 示例</summary><pre><code class="language-python">&quot;&quot;&quot;Early/late/gated fusion on complementary synthetic modalities.&quot;&quot;&quot;
+import torch
+from torch import nn
+
+
+class EarlyFusion(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.net = nn.Sequential(nn.Linear(4, 32), nn.ReLU(), nn.Linear(32, 2))
+
+    def forward(self, a, b):
+        return self.net(torch.cat([a, b], -1))
+
+
+class LateFusion(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.a, self.b = nn.Linear(2, 2), nn.Linear(2, 2)
+
+    def forward(self, a, b):
+        return (self.a(a) + self.b(b)) / 2
+
+
+class GatedFusion(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.a, self.b = nn.Linear(2, 16), nn.Linear(2, 16)
+        self.gate = nn.Linear(4, 16)
+        self.head = nn.Linear(16, 2)
+
+    def forward(self, a, b):
+        gate = self.gate(torch.cat([a,b], -1)).sigmoid()
+        return self.head(gate*self.a(a) + (1-gate)*self.b(b))
+
+
+def main():
+    torch.manual_seed(7)
+    a, b = torch.randn(900, 2), torch.randn(900, 2)
+    y = (a[:, 0]*b[:, 0] &gt; 0).long()
+    scores = {}
+    for name, model in [(&#x27;early&#x27;, EarlyFusion()), (&#x27;late_linear&#x27;, LateFusion()), (&#x27;gated&#x27;, GatedFusion())]:
+        opt = torch.optim.Adam(model.parameters(), lr=.03)
+        for _ in range(140):
+            loss = nn.functional.cross_entropy(model(a[:600],b[:600]), y[:600])
+            opt.zero_grad(); loss.backward(); opt.step()
+        model.eval()
+        with torch.no_grad():
+            scores[name] = (model(a[600:],b[600:]).argmax(-1) == y[600:]).float().mean().item()
+    assert scores[&#x27;early&#x27;] &gt; scores[&#x27;late_linear&#x27;] + .15
+    print(&#x27;classic_multimodal PASS: held-out complementary-task accuracy&#x27;, {k:round(v,4) for k,v in scores.items()})
+
+
+if __name__ == &#x27;__main__&#x27;:
+    main()
+</code></pre></details>
+<h2 id="foundation-route">42.4　双塔对齐：先独立表示，再匹配</h2><figure><img src="../figures/partb-ch34-architecture.svg" alt="第 42 章扩展机制实验的数据流"><figcaption>后半篇的现代机制实验；经典路线及其代码见前半篇。此图只展示简化接口，不代表完整基础模型。</figcaption></figure>
+<p>CLIP 分别编码图像和文本，经投影与归一化得到同维向量。一个批次里计算所有图文对的相似度，以正确配对为标签做双向交叉熵。训练目标让两种模态可比较，但单张图的表示在前向时不依赖当前提供的文字，因此没有词—区域级的条件化交互。</p>
+<span class="math-block">\[S_{ij}=\exp(a)\,\frac{v_i^{\mathsf T}t_j}{\lVert v_i\rVert\lVert t_j\rVert},\qquad L=\tfrac12\bigl[\operatorname{CE}(S,I)+\operatorname{CE}(S^{\mathsf T},I)\bigr]\]</span>
+<p>批次内其他配对承担负例角色，却可能有未标出的真匹配；数据去重、批次构造和温度参数会改变监督。零样本分类还依赖候选描述与模板，不能把模板选择用掉的验证预算忽略。</p>
+<h2>42.5　融合：让表示依赖于问题</h2>
+<p>LLaVA 一类路线把视觉编码器输出经投影或连接器接到语言模型，图像 token 与文本在后续层交互。Flamingo 一类路线则使用压缩视觉表示与插入式交叉注意力。前者要关注视觉 token 数和上下文预算，后者要关注交互层频率、记忆接口与哪些模态参数被冻结。</p>
+<p>当问题改变时，同一张图在融合模型里的后续状态可以变化；这与双塔缓存固定向量有根本区别。代价是条件化交互通常需要对每个问题再计算，不能直接复用全部融合后状态。缓存应该明确保存的是视觉编码、前缀 K/V 还是检索向量。</p>
+<h2>42.6　统一生成：离散词表与连续潜变量</h2>
+<p>Chameleon 类路线把图像量化为离散 token，与文本共用序列预测接口。统一了词表和损失形式，却要承担图像分词器的重建瓶颈与长序列成本。另一条路线让文本继续自回归，图像 latent 使用扩散或流匹配，主干部分共享，读入读出与注意力掩码按任务变化。</p>
+<p>训练混合序列时，文本通常遵循因果生成，待生成图像组可能允许组内双向交互，图像噪声时间步也需进入模型。必须把“读入可见哪些内容”画成块掩码，不能给整个图文串套一个无条件双向注意力后仍声称没有答案泄漏。</p>
+<h2>42.7　BAGEL：共享交互，不要求所有参数相同</h2>
+<p>BAGEL 使用 Mixture-of-Transformer-Experts（MoT）与不同视觉编码路径，将理解用的语义信息和生成用的像素 latent 纳入一个系统。官方称其训练组织为 Next Group of Token Prediction。文字与视觉单元能够在序列中交互，同时按类型选择部分 Transformer 参数；“统一”不等于每一个线性矩阵都共享。</p>
+<p>这里的按类型选择与 MoE 的按内容 top-k 路由不同：类型在输入协议中已经给定，不需要路由器临时发现“这个 token 是图像”。真实 MoT 在注意力投影等处也可能分开参数。下面只演示共享注意力加类型 FFN，不是 BAGEL 的完整块，更没有它的图像生成器。</p>
+<table><thead><tr><th>设计</th><th>模态在哪里相遇</th><th>能直接支持什么接口</th><th>主要瓶颈</th></tr></thead><tbody>
+<tr><td>双塔对齐</td><td>末端相似度</td><td>检索、开放词汇匹配</td><td>前向缺少细粒度条件化交互</td></tr>
+<tr><td>视觉接入语言模型</td><td>连接器后的注意力</td><td>图像条件文本生成</td><td>视觉分辨率与 token 预算</td></tr>
+<tr><td>统一离散序列</td><td>共享序列处理</td><td>图文 token 自回归生成</td><td>量化与序列长度</td></tr>
+<tr><td>混合目标与类型专家</td><td>共享序列的交互、分化的参数路径</td><td>文本与连续视觉生成</td><td>掩码、目标平衡、训练与采样复杂性</td></tr>
+</tbody></table>
+<h2>42.8　离线实验：检查“相遇”发生在哪里</h2>
+<p>脚本构建随机的小型 Transformers CLIP，计算图文匹配矩阵与双向损失。将文字批次翻转后，图像向量应保持相同，验证双塔前向独立；相似度则随文字配对变化。接着把两类 token 放进同一序列，注意力混合后分别经过两组 FFN，并检查两个分支都有梯度。</p>
+<p>随机 CLIP 没有可用语义；随机专家也没有理解与生成分工。断言验证的是计算路径，而非多模态任务质量。要证明分工有益，应控制总参数、激活计算、数据和训练预算做真实训练对照。</p>
+<p>完整可运行源码：<a href="../examples/part_b/multimodal.py">multimodal.py</a>。</p>
+<details class="code-example"><summary>展开完整 PyTorch / Transformers 示例</summary><pre><code class="language-python">&quot;&quot;&quot;Real CLIP architecture and a minimal type-routed block; random weights.&quot;&quot;&quot;
+import torch
+from torch import nn
+from transformers import CLIPConfig, CLIPModel
+
+
+class TypeRoutedBlock(nn.Module):
+    def __init__(self, width=32):
+        super().__init__()
+        self.attention = nn.MultiheadAttention(width, 4, batch_first=True)
+        self.experts = nn.ModuleList([nn.Sequential(nn.Linear(width, 64), nn.GELU(), nn.Linear(64, width)) for _ in range(2)])
+
+    def forward(self, x, types):
+        h, _ = self.attention(x, x, x, need_weights=False)
+        h = x + h
+        out = h.clone()
+        for kind, expert in enumerate(self.experts):
+            mask = types == kind
+            out[mask] = out[mask] + expert(h[mask])
+        return out
+
+
+def main():
+    torch.manual_seed(7)
+    model = CLIPModel(CLIPConfig(projection_dim=16,
+        text_config=dict(vocab_size=64, hidden_size=32, intermediate_size=64,
+            num_hidden_layers=2, num_attention_heads=4, max_position_embeddings=16,
+            bos_token_id=1, eos_token_id=2, pad_token_id=0),
+        vision_config=dict(image_size=32, patch_size=8, hidden_size=32,
+            intermediate_size=64, num_hidden_layers=2, num_attention_heads=4))).eval()
+    ids = torch.tensor([[1, 4, 5, 2], [1, 8, 9, 2]])
+    pixels = torch.randn(2, 3, 32, 32)
+    out = model(input_ids=ids, pixel_values=pixels, return_loss=True)
+    torch.testing.assert_close(out.logits_per_image, out.logits_per_text.T)
+    out.loss.backward()
+    assert model.visual_projection.weight.grad.abs().sum() &gt; 0
+    with torch.no_grad():
+        changed = model(input_ids=ids.flip(0), pixel_values=pixels)
+        torch.testing.assert_close(out.image_embeds, changed.image_embeds)
+    routed = TypeRoutedBlock()
+    x = torch.randn(2, 6, 32)
+    types = torch.tensor([[0, 0, 0, 1, 1, 1]]).expand(2, -1)
+    result = routed(x, types)
+    result.square().mean().backward()
+    assert all(e[0].weight.grad.abs().sum() &gt; 0 for e in routed.experts)
+    print(&quot;multimodal PASS: contrastive loss; independent CLIP encoders; gradients in both type-routed experts&quot;)
+
+
+if __name__ == &#x27;__main__&#x27;:
+    main()
+</code></pre></details>
+<h2>42.9　真实模型与组合任务</h2>
+<p>预训练入口提供 CLIP 的本地图像—候选文字比较示例。它不输出开放式图像描述；回答图像问题需换用视觉语言生成模型及其专用处理器。BAGEL 等统一模型按官方环境运行，记录模型 revision、图像预处理、随机种子与图像采样参数。本版不声称验证了这些真实权重任务。</p>
+<p><strong>综合实验：</strong>准备同一组图像，先做检索，再做带空间关系的问答，最后做局部编辑。分别记录正确率或人工核验规则，测量图像重编码与缓存复用的成本。增加模态不一定提高表现：不相关图像可能造成干扰，模态不平衡可能损害文字任务，统一损失也可能掩盖某一路退化。</p>
+<h2>42.10　Part B 的收束：把模型变成可检查的设计</h2>
+<p>表格把上下文样本带进前向，时间序列处理数值尺度与未来窗口，视觉区分全局表征与密集输出，语言在显式缓存与压缩状态间取舍，推荐把目录和行为编进预测接口，多模态决定何处共享、何处分化。它们都能用 Part A 的问题分析，却不能用一个模型模板代替领域约束。</p>
+<p>读完以后，最有价值的成果不是收藏六个模型名称，而是一组你能亲自验证的问题：张量的每条轴代表谁，哪些边允许信息流动，训练目标奖励什么，预训练贡献了什么，实验还有哪些解释没有排除。下一次换模型时，把代码与这些问题一起换。</p>
+
+<section class="references"><h2>资料与版本来源</h2><p class="ref-note">官方仓库与论文；资料核对日期：2026-11-28。代码依赖与权重实验状态见Part B 导读。</p><ol><li><a href="https://github.com/openai/CLIP">CLIP 官方代码与目标</a></li><li><a href="https://github.com/haotian-liu/LLaVA">LLaVA 官方实现</a></li><li><a href="https://arxiv.org/abs/2204.14198">Flamingo 原论文</a></li><li><a href="https://arxiv.org/abs/2405.09818">Chameleon 原论文</a></li><li><a href="https://github.com/ByteDance-Seed/Bagel">BAGEL 官方架构、训练与示例</a></li><li><a href="https://arxiv.org/abs/1705.09406">多模态融合的分类与挑战</a></li></ol></section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch41.html">上一章：第 41 章 推荐系统：从 FM、双塔与序列建模到生成式推荐</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><span class="nav-next"></span></nav>
+</main></body></html>

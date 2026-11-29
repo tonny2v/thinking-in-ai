@@ -1,167 +1,65 @@
-<!doctype html>
-<html lang="zh-CN"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>第 33 章 推荐系统：从 FM、双塔与序列建模到生成式推荐 · Thinking in Artificial Intelligence</title>
-<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css">
-<script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script>
-</head><body><main>
-<p class="part-label">Part B　领域实践：从经典模型到基础模型</p>
-<h1>第 33 章　推荐系统：从 FM、双塔与序列建模到生成式推荐</h1><p class="lead">从线性点击率模型和 FM 的字段交互出发，区分候选召回与排序；再用双塔、DIN 和 SASRec 建立行为建模路径。HSTU 和 TIGER 保留在后半篇，分别扩展序列处理与物品检索编码。</p>
-
-<aside class="deep"><span class="deep-label">本篇路线</span><p><a href="#classic-route">先完成经典模型与训练实验</a>，再进入<a href="#foundation-route">基础模型的架构扩展</a>。两段都明确数据与评测约定；跨实验比较前须统一任务与预算。基础模型内容全部保留。</p></aside>
-<h2 id="classic-route">33.1　从逻辑回归到 FM：让字段之间出现关系</h2>
-<p>点击率逻辑回归把字段特征线性相加，用户与物品的匹配通常需要交互。FM 用每个特征的隐向量表示二阶关系，输出包括偏置、一次项和两两内积项。对离散字段先查嵌入，对数值字段还需按数值缩放对应向量；脚本只验证给定字段向量的交互部分。</p>
-<span class="math-block">\[s_{\mathrm{FM}}=\frac12\sum_k\left[\left(\sum_i v_{i,k}\right)^2-\sum_i v_{i,k}^2\right]\]</span>
-<p>这个恒等式与显式枚举字段对等价，减少了重复计算。把字段嵌入拼接给 MLP，则得到另一类非线性交互；Wide &amp; Deep、DeepFM 等路线组合不同部分，应逐项检查输入与参数是否共享，不能都简写成一个不加区别的 MLP。</p>
-<h2>33.2　双塔召回与候选排序：两种不同成本</h2>
-<p>双塔分别编码用户和物品，再用内积匹配。物品向量可离线索引，在线用用户向量做近邻检索；代价是最终交互被限制在匹配函数里。一个批次的对角配对可用交叉熵训练，但批内其他物品不必都是真负例，也不代表已经解决曝光偏差。</p>
-<p>排序模型在少量候选上使用更丰富的字段交叉与历史条件化，可以牺牲单候选成本换效果。不能用只测排序的准确率声称召回系统同样改进；端到端还需检查候选覆盖和检索延迟。</p>
-<h2>33.3　DIN 与 SASRec：目标条件化和历史序列化</h2>
-<p>DIN 根据当前候选与每个历史行为的关系计算权重，汇集与当前候选相关的兴趣。本例用历史、候选、差与积构造打分输入，并用 softmax 汇集，是教学简化；真实 DIN 还涉及原论文的激活与训练细节。换候选后权重应改变，但这不自动使它适合全库逐候选计算。</p>
-<p>SASRec 则先用物品嵌入、位置与因果自注意力编码历史，再预测后续物品。用户状态可以先算好用于检索。代码使用通用 PyTorch 注意力块演示这条路径，并非逐项复现原论文的归一化、采样损失与训练配方。测试序列不含 padding；真实变长数据还需键掩码、损失掩码与一致的位置约定。</p>
-<h2>33.4　运行经典机制，再扩展到 HSTU 与 TIGER</h2>
-<p>执行 <code>python examples/part_b/classic_recommendation.py</code>：验证 FM 恒等式、双塔两侧梯度、DIN 对候选的敏感性，以及 SASRec 简化块的因果性与下一物品损失。它不训练真实用户推荐系统，因此不报告 Recall 或 NDCG 成绩。</p>
-<p>完成这些接口后再读 HSTU，才能具体比较其汇集、门控和工程变化；读 TIGER 时则与传统物品 ID、双塔目录索引对比。生成式检索是新增路线，不抹去字段排序、召回与行为建模各自的作用。</p><p>完整源码：<a href="../examples/part_b/classic_recommendation.py">classic_recommendation.py</a>。</p><details class="code-example"><summary>展开经典模型 PyTorch / scikit-learn 示例</summary><pre><code class="language-python">&quot;&quot;&quot;FM, two-tower retrieval, target-conditioned DIN and a causal SASRec sketch.&quot;&quot;&quot;
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 33 章　Autoencoder：压缩、重建与可采样的表示 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　从张量到模型：原理与代码 · 第五部分　自编码器与潜空间</p><h1>第 33 章　Autoencoder：压缩、重建与可采样的表示</h1><p class="lead">把输入压进一个较小向量，再还原输入，迫使表示保留重建所需的结构。但能重建不等于能随意从潜空间采样。我们用一个低维数据流形训练自编码器，再解释 VAE 为什么增加概率约束。</p>
+<h2>33.1　瓶颈迫使网络选择保留什么</h2>
+<p>编码器 \(z=f(x)\)，解码器 \(\hat x=g(z)\)，目标是重建误差。没有容量、噪声或其他约束时，模型可能只是复制输入。瓶颈维数小，也不自动保证语义：保留哪些区别由损失、数据与结构决定。</p>
+<p>本例从一个标量 z 生成 [z,2z,-z] 加小噪声，因此三维观测大体沿一条线变化。训练 3→1→3 线性自编码器，在独立样本上测 MSE。它展示受约束数据可被压缩，不说明任意三维输入都能无损压成一维。线性自编码器与 PCA 在特定平方损失和最优解条件下相关，潜坐标并不唯一。</p>
+<h2>33.2　去噪与稀疏改变学习压力</h2>
+<p>去噪自编码器读入受损输入、重建干净目标，要求利用结构而非原样复制。稀疏约束限制激活方式；卷积自编码器利用空间局部性。异常检测用重建误差时，要验证模型是否也能重建异常，阈值只能在允许的验证数据上决定。</p>
+<h2>33.3　VAE：让潜变量成为一个分布</h2>
+<p>编码器输出对角高斯的均值与 log 方差，以 \(z=\mu+\exp(\frac12\log\sigma^2)\odot\epsilon\)、\(\epsilon\sim\mathcal N(0,I)\) 重参数化。噪声先采样，参数通过确定的变换参与计算，因此梯度能传回均值和方差分支。</p>
+<span class="math-block">\[\operatorname{KL}(q(z\mid x)\Vert\mathcal N(0,I))=\frac12\sum_j(\mu_j^2+\exp(\log\sigma_j^2)-1-\log\sigma_j^2)\]</span>
+<p>训练将重建项与 KL 相加：前者保留输入细节，后者把潜分布约束到可采样先验附近。重建项对应似然假设，MSE 不适用于所有数据。代码用 MSE 加 0.01 KL 仅演示梯度，是带权教学目标，不声称等同于标准单位权 ELBO；VAE 分支没有完整训练。</p>
+<h2>33.4　重建质量与生成质量分开测</h2>
+<p>普通自编码器在训练点之间的空白区域可能没有意义，直接采样标准高斯没有依据。VAE 也会有重建与先验匹配取舍、后验塌缩等问题。先看重建，再看采样、覆盖和插值；不能只展示最好的几个样例。</p>
+<p>这套接口会在现代视觉生成中再次出现：图像自编码器先建立 latent，扩散或流匹配模型再学习 latent 分布。把压缩模型和生成模型分开，才能判断哪一环限制清晰度与细节。</p>
+<h2>运行与检查</h2><p>在仓库根目录、配置好的 Python 环境中执行：</p><pre><code class="language-bash">python examples/part_b/foundations/autoencoder.py</code></pre><p>下载完整源码：<a href="../examples/part_b/foundations/autoencoder.py">autoencoder.py</a>。先预测形状与输出，再运行代码；下面是同一份源文件。</p><details class="code-example" open><summary>完整 PyTorch 示例</summary><pre><code class="language-python">&quot;&quot;&quot;A trained linear bottleneck and an untrained VAE gradient demonstration.&quot;&quot;&quot;
 import torch
 from torch import nn
 
 
-def fm_interaction(fields):
-    return .5 * (fields.sum(1).square() - fields.square().sum(1)).sum(-1)
-
-
-class TargetAttention(nn.Module):
-    def __init__(self, width=16):
+class Autoencoder(nn.Module):
+    def __init__(self):
         super().__init__()
-        self.score = nn.Sequential(nn.Linear(width*4, 16), nn.ReLU(), nn.Linear(16, 1))
-
-    def forward(self, history, target):
-        target = target[:, None].expand_as(history)
-        feature = torch.cat([history, target, history-target, history*target], -1)
-        weight = self.score(feature).squeeze(-1).softmax(-1)
-        return (weight[..., None]*history).sum(1), weight
-
-
-class SequenceRecommender(nn.Module):
-    def __init__(self, catalog=24, width=16):
-        super().__init__()
-        self.items = nn.Embedding(catalog, width)
-        self.position = nn.Embedding(16, width)
-        layer = nn.TransformerEncoderLayer(width, 2, 32, dropout=0., batch_first=True)
-        self.layers = nn.TransformerEncoder(layer, 2, enable_nested_tensor=False)
-
-    def forward(self, ids):
-        n = ids.size(1)
-        x = self.items(ids) + self.position(torch.arange(n, device=ids.device))
-        mask = torch.ones(n, n, dtype=torch.bool, device=ids.device).triu(1)
-        return self.layers(x, mask=mask) @ self.items.weight.T
-
-
-def main():
-    torch.manual_seed(7)
-    fields = torch.randn(4, 5, 16)
-    explicit = sum((fields[:, i]*fields[:, j]).sum(-1) for i in range(5) for j in range(i+1, 5))
-    torch.testing.assert_close(fm_interaction(fields), explicit)
-    users, items = nn.Linear(6, 16), nn.Linear(8, 16)
-    scores = users(torch.randn(4, 6)) @ items(torch.randn(4, 8)).T
-    nn.functional.cross_entropy(scores, torch.arange(4)).backward()
-    assert users.weight.grad.abs().sum() &gt; 0 and items.weight.grad.abs().sum() &gt; 0
-    din = TargetAttention()
-    history = torch.randn(4, 6, 16)
-    _, a = din(history, torch.randn(4, 16))
-    _, b = din(history, torch.randn(4, 16))
-    assert (a-b).abs().max() &gt; 1e-5
-    model = SequenceRecommender().eval()
-    ids = torch.randint(1, 24, (4, 8))
-    changed = ids.clone(); changed[:, 4:] = 0
-    output = model(ids)
-    torch.testing.assert_close(output[:, :4], model(changed)[:, :4])
-    nn.functional.cross_entropy(output[:, :-1].flatten(0, 1), ids[:, 1:].flatten()).backward()
-    assert model.items.weight.grad.abs().sum() &gt; 0
-    print(&#x27;classic_recommendation PASS: FM identity; two-tower gradients; target-sensitive DIN; SASRec causality/loss&#x27;)
-
-
-if __name__ == &#x27;__main__&#x27;:
-    main()
-</code></pre></details>
-<h2 id="foundation-route">33.5　先确定生成的究竟是什么</h2><figure><img src="../figures/partb-ch33-architecture.svg" alt="第 33 章扩展机制实验的数据流"><figcaption>后半篇的现代机制实验；经典路线及其代码见前半篇。此图只展示简化接口，不代表完整基础模型。</figcaption></figure>
-<p>推荐至少包括候选召回、候选排序与交互反馈。序列模型可以输出用户状态，再与物品向量计算分数；生成式检索可以直接生成一个物品的编码。两者都能使用 next-item 目标，但推理算法、物品库更新和延迟约束不同。“生成式推荐”也不一定生成自然语言解释。</p>
-<p>单元可能是物品，也可能是“物品、动作、时间、上下文”的事件。点击、购买和跳过不能不加区分地混成同一标签。曝光决定哪些反馈可被观察，缺失反馈不必然是负偏好，离线数据也未必能识别新的推荐策略效果。</p>
-<h2>33.6　HSTU：不把所有证据压成概率平均</h2>
-<p>HSTU（Hierarchical Sequential Transduction Unit）沿行为序列进行高效建模。其关键机制包括从状态投影出多个分支，依据 Q/K 与相对位置、时间等偏置计算交互，用点式非线性权重汇集 V，再结合归一化、门控与输出投影。官方实现还涉及可变长序列、融合算子和训练采样；这些系统部分影响是否真的高效。</p>
-<p>与标准 softmax 注意力相比，SiLU 一类点式权重不会把每行强制归一成总和为 1。重复证据因而可能改变总体强度，而不只是改变平均比例。但符号、尺度和稳定性也需要处理：SiLU 权重可以为负，不应再解释成概率。实际模型还可能使用长度相关归一化，不能只把 softmax 替换掉就声称复现了 HSTU。</p>
-<span class="math-block">\[S=\operatorname{SiLU}(QK^{\mathsf T}/\sqrt d+B),\quad Z=SV,\quad Y=X+W_o\bigl(\operatorname{LN}(Z)\odot\operatorname{SiLU}(U)\bigr)\]</span>
-<p>上式与下面的代码是教学简化，保留非 softmax 汇集与门控，不是论文的逐式实现。它省略真实时间偏置、多头布局、专用归一化和高效内核。HSTU 的规模化预训练也不自动意味着发布了一个能直接用于任意业务目录的通用检查点。</p>
-<h2>33.7　TIGER：把物品变成可生成的语义编码</h2>
-<p>TIGER 使用物品内容表示，通过残差量化得到多级离散编码，再基于用户历史生成目标物品编码。第一级选择粗表示，后续级别编码前面尚未解释的残差。原方法结合 RQ-VAE 等训练过程；我们的脚本只演示固定码本下的逐级最近邻，不训练自编码器。</p>
-<span class="math-block">\[r_0=z,\quad c_j=\arg\min_k\lVert r_{j-1}-e_{j,k}\rVert^2,\quad r_j=r_{j-1}-e_{j,c_j}\]</span>
-<p>模型不再必须对全部物品做一个巨大的平坦词表分类，而可以分步生成码字。但多级编码可能碰撞，任意码字组合也不一定对应目录中的物品。需要合法前缀约束、候选映射及消歧机制；束搜索只在允许的路径上展开，否则生成“语法正确”的码不代表得到真实物品。</p>
-<p>新物品也不是自动解决：它需要内容编码及码本分配，且分配要与历史索引、解码约束一致。若码本或内容编码器更新，旧交互中的物品编码与新目录可能失配。冷启动优势必须在严格的时间切分下测量。</p>
-<h2>33.8　离线实验：因果汇集与语义前缀</h2>
-<p>脚本前半在物品序列上运行简化 HSTU 块。先改变后半段物品，确认前半状态不变，再对下一物品计算全目录交叉熵。真实大目录常用采样损失或检索索引，本例的小目录全 softmax 不模拟这些工程条件。</p>
-<p>后半将 24 个物品向量量化成两级码字，查出一个合法一级前缀允许的二级码，最后把完整码映射回候选列表。列表而非单一 ID 的设计，明确保留了碰撞；随机码本不具有学好的语义。</p>
-<p>完整可运行源码：<a href="../examples/part_b/recommendation.py">recommendation.py</a>。</p>
-<details class="code-example"><summary>展开完整 PyTorch / Transformers 示例</summary><pre><code class="language-python">&quot;&quot;&quot;HSTU-inspired SiLU aggregation and semantic-code decoding; NOT a HSTU replica.&quot;&quot;&quot;
-import torch
-from torch import nn
-
-
-class GatedHistory(nn.Module):
-    def __init__(self, width=32):
-        super().__init__()
-        self.qkvu = nn.Linear(width, 4 * width)
-        self.norm = nn.LayerNorm(width)
-        self.out = nn.Linear(width, width)
+        self.encoder, self.decoder = nn.Linear(3, 1), nn.Linear(1, 3)
 
     def forward(self, x):
-        q, k, v, u = self.qkvu(x).chunk(4, -1)
-        score = (q @ k.transpose(-1, -2)) / q.size(-1) ** .5
-        n = x.size(1)
-        # Simplified relative-position bias; actual HSTU also models time.
-        distance = (torch.arange(n, device=x.device)[:, None] - torch.arange(n, device=x.device)[None]).abs()
-        weight = nn.functional.silu(score - .01 * distance)
-        weight = weight.masked_fill(torch.ones(n, n, device=x.device, dtype=torch.bool).triu(1), 0)
-        return x + self.out(self.norm(weight @ v) * nn.functional.silu(u))
+        return self.decoder(self.encoder(x))
+
+
+class VAE(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.encoder = nn.Sequential(nn.Linear(3, 12), nn.ReLU())
+        self.mu, self.logvar = nn.Linear(12, 2), nn.Linear(12, 2)
+        self.decoder = nn.Linear(2, 3)
+
+    def forward(self, x):
+        h = self.encoder(x)
+        mu, logvar = self.mu(h), self.logvar(h)
+        z = mu + torch.exp(.5*logvar)*torch.randn_like(mu)
+        kl = .5*(mu.square()+logvar.exp()-1-logvar).sum(-1).mean()
+        return self.decoder(z), kl
 
 
 def main():
     torch.manual_seed(7)
-    items = nn.Embedding(24, 32)
-    block = GatedHistory().eval()
-    ids = torch.randint(1, 24, (4, 8))
-    h = block(items(ids))
-    changed = ids.clone(); changed[:, 4:] = 0
-    torch.testing.assert_close(h[:, :4], block(items(changed))[:, :4])
-    scores = h[:, :-1] @ items.weight.T
-    loss = nn.functional.cross_entropy(scores.flatten(0, 1), ids[:, 1:].flatten())
-    loss.backward()
-    assert items.weight.grad.abs().sum() &gt; 0
-    # Residual quantization: each stage encodes what the previous stage missed.
-    vectors = torch.randn(24, 8)
-    codebooks = torch.randn(2, 4, 8)
-    residual = vectors.clone(); codes = []
-    for book in codebooks:
-        code = torch.cdist(residual, book).argmin(-1)
-        codes.append(code); residual = residual - book[code]
-    codes = torch.stack(codes, 1)
-    # Decode only catalog-valid prefixes. Collisions map to a candidate LIST.
-    prefix = int(codes[0, 0])
-    allowed = sorted(set(codes[codes[:, 0] == prefix, 1].tolist()))
-    candidate_ids = (codes == codes[0]).all(-1).nonzero().flatten().tolist()
-    assert 0 in candidate_ids and int(codes[0, 1]) in allowed
-    print(f&quot;recommendation PASS: causality; next-item gradient; valid semantic prefixes; collision candidates={candidate_ids}&quot;)
+    z = torch.randn(320, 1)
+    x = z @ torch.tensor([[1., 2., -1.]]) + .02*torch.randn(320, 3)
+    model = Autoencoder()
+    opt = torch.optim.Adam(model.parameters(), lr=.03)
+    for _ in range(250):
+        loss = nn.functional.mse_loss(model(x[:256]), x[:256])
+        opt.zero_grad(set_to_none=True); loss.backward(); opt.step()
+    with torch.no_grad():
+        error = nn.functional.mse_loss(model(x[256:]), x[256:]).item()
+    assert error &lt; .01
+    vae = VAE()
+    reconstructed, kl = vae(x[:16])
+    (nn.functional.mse_loss(reconstructed, x[:16]) + .01*kl).backward()
+    assert kl &gt;= 0 and vae.logvar.weight.grad.abs().sum() &gt; 0
+    print(f&#x27;autoencoder PASS: 3-&gt;1-&gt;3 reconstruction MSE={error:.5f}; VAE reparameterization/KL gradients (untrained)&#x27;)
 
 
 if __name__ == &#x27;__main__&#x27;:
     main()
-</code></pre></details>
-<h2>33.9　评测不能只写一个 Recall@K</h2>
-<p>训练、验证和测试按时间切分，用户在某个预测时刻的历史只能包含过去事件。热门度、物品向量和码本也需要遵循训练截止时间。报告全库评测还是采样候选评测，负样本从哪里来，是否排除历史消费，以及新物品是否可进入候选。候选集合不同，Recall@K 不可直接比较。</p>
-<p>至少比较热门推荐、矩阵分解或双塔、SASRec 类序列基线，再比较 HSTU 与语义 ID 路线。除 Recall/NDCG 外，报告覆盖率、长尾与新物品分组结果，以及端到端延迟。离线指标不能直接证明因果收益，在线实验还需考虑曝光与反馈回路。</p>
-<h2>33.10　架构实验与真实工程入口</h2>
-<p><strong>对照实验：</strong>固定投影和训练预算，对比 softmax 与 SiLU 汇集；添加相同事件，测量输出的强度与方向变化；改变语义编码层数、每层码本大小，统计重建误差、碰撞率、合法束搜索耗时。改变非线性后应重新训练与调参，不能只比较未训练前向结果。</p>
-<p>真实 HSTU 实验应使用官方仓库的配置与数据说明，区分论文基线、开放实现与生产内核。TIGER 应复现物品表示、码本学习、序列训练和检索四段流程，不能只接一个语言模型就略过索引。本版交付的是可运行机制与评测设计，不报告未经执行的大规模推荐成绩。</p>
-
-<section class="references"><h2>资料与版本来源</h2><p class="ref-note">官方仓库与论文；资料核对日期：2026-11-28。代码依赖与权重实验状态见第 28 章。</p><ol><li><a href="https://github.com/facebookresearch/generative-recommenders">HSTU 官方实现、配置与基线说明</a></li><li><a href="https://arxiv.org/abs/2402.17152">HSTU 原论文</a></li><li><a href="https://arxiv.org/abs/2305.05065">TIGER：Recommender Systems with Generative Retrieval</a></li><li><a href="https://arxiv.org/abs/1808.09781">SASRec 原论文</a></li><li><a href="https://arxiv.org/abs/1706.06978">DIN 原论文</a></li><li><a href="https://www.tensorflow.org/recommenders/examples/basic_retrieval">双塔检索：TensorFlow Recommenders 教程</a></li></ol></section>
-<nav class="chapter-nav"><a class="nav-prev" href="ch32.html">上一章：第 32 章 自然语言：从词袋、RNN 与 Transformer 到大模型</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch34.html">下一章：第 34 章 多模态：从特征融合到对齐与统一生成</a></nav>
-</main></body></html>
+</code></pre></details><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/1312.6114">VAE：Auto-Encoding Variational Bayes</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch32.html">上一章：第 32 章</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch34.html">下一章：第 34 章</a></nav></main></body></html>

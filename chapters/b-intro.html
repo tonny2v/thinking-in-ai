@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Part B 导读　从直觉、数学到代码 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　从张量到模型：原理与代码 · 导读</p><h1>Part B 导读　从直觉、数学到代码</h1><p class="lead">先看清一个张量操作，再把操作组装成模型，最后回到领域历史理解现代架构。代码不只提供答案，也帮助检查我们对计算的理解。</p>
+<h2>先打基础，再按领域串讲</h2>
+<p>Part B 的前八部分按操作与架构组织，每章都从可观察的例子出发，写出数学关系，再实现和检查代码。第九部分按领域沿历史串讲，保留经典基线，重点分析现代与基础模型在这些部件上增加或替换了什么。</p>
+<table><thead><tr><th>部分</th><th>章节</th><th>学习目标</th></tr></thead><tbody>
+<tr><td>一：PyTorch 基础</td><td>28–29</td><td>张量、轴、存储、广播、索引、矩阵乘法、自动求导与训练</td></tr>
+<tr><td>二：MLP</td><td>30</td><td>线性限制、非线性、损失与训练闭环</td></tr>
+<tr><td>三：卷积</td><td>31</td><td>局部窗口、参数共享、通道、残差</td></tr>
+<tr><td>四：RNN</td><td>32</td><td>递推状态、门控、时间展开与序列边界</td></tr>
+<tr><td>五：自编码器</td><td>33</td><td>压缩、重建、VAE 与潜空间</td></tr>
+<tr><td>六：GAN</td><td>34</td><td>对抗目标、交替更新和梯度路径</td></tr>
+<tr><td>七：注意力</td><td>35</td><td>Q/K/V、权重、掩码、多头与高效算子</td></tr>
+<tr><td>八：Transformer</td><td>36</td><td>组装 decoder、位置、归一化、因果生成与训练</td></tr>
+<tr><td>九：领域演进与现代模型</td><td>37–42</td><td>表格、时序、视觉、语言、推荐、多模态的历史与现代取舍</td></tr>
+</tbody></table>
+<h2>统一环境与两组实验</h2>
+<p>使用 Python 3.12。CPU 实验从官方索引安装 Torch；GPU 使用者按官方说明匹配驱动与 wheel。固定直接依赖不等于锁定全部传递依赖，正式复现还需记录系统和完整版本。</p>
+<pre><code class="language-bash">python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -r examples/part_b/requirements.txt
+# 前八部分：九个由基础到架构的实验
+python examples/part_b/foundations/run_all.py
+# 第九部分：六个经典实验与六个现代机制实验
+python examples/part_b/run_all.py</code></pre>
+<p><a href="../examples/part_b/README.md">完整运行说明</a>与<a href="../examples/part_b/requirements.txt">直接依赖版本</a>。离线实验使用小模型或合成数据，不下载检查点；随机小配置不能证明预训练模型能力。真实权重入口需要各自环境与许可，验证状态单独记录。</p>
+<h2>读代码的三个问题</h2>
+<p>每个中间张量的轴表示谁？前向哪些位置允许交流？反向哪些参数收到梯度？先写出预测，再运行打印和断言。不把 loss 下降当作唯一正确性证据，也不把保留集表现和训练真值表混在一起。</p>
+<p>代码在页面内使用本地 Prism 高亮，Python 与 shell 命令分别标记。源码下载链接与页面文本一致；高亮不改变可复制的代码。未加载脚本时仍显示普通代码，阅读不依赖外部 CDN。</p>
+<h2>训练与评测的共同约定</h2>
+<p>表格预处理只在训练折拟合；序列按时间和主体切分；图像、文本处理近重复；推荐注明候选集合与负采样。合成任务说明生成规则和验证边界。模型名称、参数规模、训练数据与预算必须分开记录，不能把不同脚本的数据直接拿来排名。</p>
+<p>领域篇的发布信息与具体版本沿用其资料核对记录；新基础章节以可稳定运行的 PyTorch 操作为重点。读完后应能够解释一次计算为何成立，并设计能推翻错误理解的实验。</p>
+<section class="references"><h2>参考资料</h2><ol></ol></section><nav class="chapter-nav"><a class="nav-prev" href="epilogue.html">上一章：Part A 结语</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch28.html">下一章：第 28 章 张量</a></nav></main></body></html>

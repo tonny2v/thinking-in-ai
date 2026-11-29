@@ -1,180 +1,63 @@
-<!doctype html>
-<html lang="zh-CN"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>第 32 章 自然语言：从词袋、RNN 与 Transformer 到大模型 · Thinking in Artificial Intelligence</title>
-<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css">
-<script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script>
-</head><body><main>
-<p class="part-label">Part B　领域实践：从经典模型到基础模型</p>
-<h1>第 32 章　自然语言：从词袋、RNN 与 Transformer 到大模型</h1><p class="lead">先让文字进入一个可训练的分类器，再比较词袋对顺序的忽略与 RNN 对历史的递推。完成小型 next-token 训练后，进入 Transformer、预训练语言模型及 MoE、状态空间和扩散等扩展；最后再看检索、微调和应用接口。</p>
-
-<aside class="deep"><span class="deep-label">本篇路线</span><p><a href="#classic-route">先完成经典模型与训练实验</a>，再进入<a href="#foundation-route">基础模型的架构扩展</a>。两段都明确数据与评测约定；跨实验比较前须统一任务与预算。基础模型内容全部保留。</p></aside>
-<h2 id="classic-route">32.1　词袋与嵌入平均：先建立文本分类闭环</h2>
-<p>最简单的文本基线是分词、计数或 TF-IDF，再接逻辑回归。词序不参与计算，但关键词分布常能构成强基线。嵌入平均把每个 token 查表后求均值，再接分类头；它能学习表示，仍然不区分相同词集合的不同排列。</p>
-<p>脚本的 <code>BagClassifier</code> 使用嵌入平均，并验证反转同一 token 序列不会改变输出。例子没有 padding；真实变长文本必须用掩码排除补齐位置，不能把 padding 嵌入也算进均值。分词器与词表只能在允许的数据上建立。</p>
-<h2>32.2　RNN / GRU：顺序进入了计算路径</h2>
-<p>RNN 用前一状态与当前词更新新状态；LSTM 与 GRU 用门控改善信息保持和优化路径，但固定维状态仍会压缩历史。分类任务可以使用末状态或带掩码汇总；生成任务则在每个位置接词表头，预测下一个 token。双向编码器适合读取完整文本的任务，不能直接用双向未来状态训练因果生成而声称没有泄漏。</p>
-<p>本例先在按 token 计数构造的合成分类任务上训练嵌入平均分类器，再用 <code>nn.GRU</code> 实现小型语言模型，验证顺序敏感性和未来隔离，再训练重复的 <code>abcabd</code> 合成过程。测试来自该过程更晚的位置，只证明训练与位置错位正确，不是自然语言泛化。真实语言模型还要按文档拆分，避免重复段落跨越训练和测试。</p>
-<h2>32.3　Transformer 与预训练：两次不同的扩展</h2>
-<p>从 RNN 到 Transformer，改变的是历史访问与并行算法：位置编码提供顺序，注意力连接历史，FFN 加工每个 token。编码器式模型通常用于双向表示与掩码预测，decoder 用因果掩码做续写，encoder–decoder 通过交叉注意力做条件生成。它们有不同输入输出协议，不能只靠 <code>Transformer</code> 这个名称判断行为。</p>
-<p>从随机小模型到预训练模型，又改变了学习范围与迁移方式。先跑下面的 GRU 训练，再运行原有 Qwen3 随机小配置的缓存与标签实验，最后加载真实预训练权重。这个顺序把“架构是否正确”“训练是否有效”“预训练带来什么”分成了可检验的问题。</p>
-<h2>32.4　运行经典路线，并把应用放回模型接口之上</h2>
-<p>执行 <code>python examples/part_b/classic_language.py</code>。它检查词袋与 GRU 的区别，输出合成分类准确率及语言过程训练前后的测试负对数似然。后文继续保留稠密、MoE、状态空间、稀疏注意力和扩散的架构扩展。</p>
-<p>应用实践在此基础上分三步：先用正式 tokenizer 和聊天模板调用预训练模型，做结构化输出并验证格式；再做 RAG，独立测量检索命中与带证据回答，区分找不到资料和模型读错资料；有稳定数据与评价后再比较冻结主干、LoRA 和全量微调。RAG 增加外部输入，LoRA 改变参数适配，不是替代经典文本表示与序列建模的另一套分类。</p><p>完整源码：<a href="../examples/part_b/classic_language.py">classic_language.py</a>。</p><details class="code-example"><summary>展开经典模型 PyTorch / scikit-learn 示例</summary><pre><code class="language-python">&quot;&quot;&quot;Bag-of-embeddings versus a GRU, and a tiny next-token training loop.&quot;&quot;&quot;
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 32 章　RNN：沿时间传递的记忆 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　从张量到模型：原理与代码 · 第四部分　RNN 与序列状态</p><h1>第 32 章　RNN：沿时间传递的记忆</h1><p class="lead">同一个单元按顺序反复使用，把过去压进一个状态。RNN 的参数共享发生在时间上，状态则随内容变化。我们先手动展开一次递推，再训练模型记住开头的一位信息。</p>
+<h2>32.1　展开时间，看到共享参数</h2>
+<span class="math-block">\[h_t=\tanh(W_xx_t+b_x+W_hh_{t-1}+b_h)\]</span>
+<p>每一步使用相同矩阵，只是当前输入和旧状态不同。脚本手写循环与 nn.RNN 比对，确认批次、时间、输入维度的含义。RNN 的状态是本次序列的计算结果，参数才是跨样本学习的规则。</p>
+<h2>32.2　BPTT：梯度沿展开的路径返回</h2>
+<p>反向传播通过时间展开图逐步相乘局部导数，长路径可能衰减或放大。截断 BPTT 用 detach 切断过去图以限制计算，但也切断跨边界的学习信号；它不等于让模型真正遗忘状态。状态若跨批次复用，要保证样本对应且没有把独立序列串起来。</p>
+<h2>32.3　LSTM 与 GRU 的门控直觉</h2>
+<p>LSTM 分别控制写入、遗忘与输出，GRU 用更新与重置门组织旧状态和候选状态。门控允许部分信息沿相对稳定的路径保留，但固定维状态仍会压缩历史。PyTorch 不同门控实现的具体代数顺序需以文档为准，不能把手绘示意当作逐式实现。</p>
+<span class="math-block">\[r_t=\sigma(W_{ir}x_t+b_{ir}+W_{hr}h_{t-1}+b_{hr}),\quad z_t=\sigma(W_{iz}x_t+b_{iz}+W_{hz}h_{t-1}+b_{hz})\]</span>
+<span class="math-block">\[n_t=\tanh(W_{in}x_t+b_{in}+r_t\odot(W_{hn}h_{t-1}+b_{hn})),\quad h_t=(1-z_t)\odot n_t+z_t\odot h_{t-1}\]</span>
+<p>这里采用 PyTorch 的 GRU 约定：重置门乘在隐藏线性变换之后。逐坐标看，更新门在候选内容与旧状态之间插值；它不是给整个向量选一个统一开关。</p>
+<p>本例使用 GRU：第一步输入 +1 或 -1，后续只有小噪声，最后分类第一步的符号。训练用 256 条，另留 64 条验证记忆。测试只覆盖六步合成序列，不保证可记住长文档；把长度增大后应该重新训练与评测。</p>
+<h2>32.4　单向、双向与变长序列</h2>
+<p>单向状态不能访问未来，双向编码器把正向与反向信息合并，适合可以读取完整输入的任务。因果生成不能用双向未来状态。padding 不是实际事件，变长训练可使用 pack/pad、长度索引或掩码；简单取张量最后一列，可能取到补齐位置。</p>
+<h2>32.5　从状态瓶颈走向注意力</h2>
+<p>把整个源句压进一个末状态，会让读出依赖这个有限记忆。注意力让读出按需访问多个历史状态，之后 Transformer 进一步改变并行和访问方式。RNN 没有因此失去价值：流式、低状态成本与时序归纳偏置仍是实际设计因素。领域部分会再对比 GRU、TCN、Transformer 与现代状态空间架构。</p>
+<h2>运行与检查</h2><p>在仓库根目录、配置好的 Python 环境中执行：</p><pre><code class="language-bash">python examples/part_b/foundations/recurrent.py</code></pre><p>下载完整源码：<a href="../examples/part_b/foundations/recurrent.py">recurrent.py</a>。先预测形状与输出，再运行代码；下面是同一份源文件。</p><details class="code-example" open><summary>完整 PyTorch 示例</summary><pre><code class="language-python">&quot;&quot;&quot;Manual RNN unrolling and a GRU delayed-bit memory experiment.&quot;&quot;&quot;
 import torch
 from torch import nn
 
 
-class BagClassifier(nn.Module):
+class MemoryGRU(nn.Module):
     def __init__(self):
         super().__init__()
-        self.embedding = nn.Embedding(6, 16)
-        self.head = nn.Linear(16, 2)
-
-    def forward(self, ids):
-        return self.head(self.embedding(ids).mean(1))
-
-
-class GRULanguageModel(nn.Module):
-    def __init__(self):
-        super().__init__()
-        self.embedding = nn.Embedding(6, 16)
-        self.rnn = nn.GRU(16, 24, batch_first=True)
-        self.head = nn.Linear(24, 6)
-
-    def forward(self, ids):
-        state, _ = self.rnn(self.embedding(ids))
-        return self.head(state)
-
-
-def main():
-    torch.manual_seed(7)
-    bag, gru = BagClassifier().eval(), GRULanguageModel().eval()
-    ids = torch.tensor([[1, 2, 3, 1, 2, 4]])
-    torch.testing.assert_close(bag(ids), bag(ids.flip(1)))
-    assert (gru(ids)[:, -1] - gru(ids.flip(1))[:, -1]).abs().max() &gt; 1e-5
-    altered = ids.clone(); altered[:, 3:] = 5
-    torch.testing.assert_close(gru(ids)[:, :3], gru(altered)[:, :3])
-    documents = torch.randint(1, 6, (400, 8))
-    labels = ((documents == 1).sum(1) &gt; (documents == 2).sum(1)).long()
-    classifier_opt = torch.optim.Adam(bag.parameters(), lr=.03)
-    for _ in range(60):
-        classification_loss = nn.functional.cross_entropy(bag(documents[:300]), labels[:300])
-        classifier_opt.zero_grad(); classification_loss.backward(); classifier_opt.step()
-    with torch.no_grad():
-        accuracy = (bag(documents[300:]).argmax(-1) == labels[300:]).float().mean().item()
-    assert accuracy &gt; .9
-    # Fixed synthetic grammar: abcabd repeats. Evaluation uses later positions
-    # of the same process, NOT held-out natural-language documents.
-    stream = torch.tensor([1, 2, 3, 1, 2, 4] * 150)
-    windows = stream.unfold(0, 13, 1)
-    train, target = windows[:500, :-1], windows[:500, 1:]
-    test, truth = windows[700:, :-1], windows[700:, 1:]
-    opt = torch.optim.Adam(gru.parameters(), lr=.02)
-    def loss(x, y):
-        return nn.functional.cross_entropy(gru(x).flatten(0, 1), y.flatten())
-    initial = loss(test, truth).item()
-    for _ in range(80):
-        value = loss(train, target)
-        opt.zero_grad(); value.backward(); opt.step()
-    with torch.no_grad():
-        final = loss(test, truth).item()
-    assert final &lt; initial / 2
-    print(f&#x27;classic_language PASS: bag accuracy={accuracy:.4f}; order invariance; GRU causality; synthetic NLL {initial:.4f} -&gt; {final:.4f}&#x27;)
-
-
-if __name__ == &#x27;__main__&#x27;:
-    main()
-</code></pre></details>
-<h2 id="foundation-route">32.5　先把一层 decoder 拆开</h2><figure><img src="../figures/partb-ch32-architecture.svg" alt="第 32 章扩展机制实验的数据流"><figcaption>后半篇的现代机制实验；经典路线及其代码见前半篇。此图只展示简化接口，不代表完整基础模型。</figcaption></figure>
-<p>token ID 经嵌入进入残差流。典型预归一化 decoder 块依次包含归一化、因果注意力、残差相加，再经过归一化、门控 FFN 与第二次残差相加。最后的归一化和词表投影给出 logits。分词、特殊 token 与聊天模板属于输入协议；训练同样的主干而换掉这些协议，也可能得到完全不同的行为。</p>
-<p>以 Qwen3 稠密架构为具体案例，重点查看 RoPE、分组查询注意力（GQA）、Q/K 归一化及门控 FFN。GQA 中查询头数可多于 KV 头数：多个查询头共享一组 K/V 状态，主要降低 KV 缓存占用。FFN 常写成 \(W_d[\operatorname{SiLU}(W_gx)\odot W_ux]\)，它不是普通的单路两层 MLP。</p>
-<h2>32.6　KV 缓存保存的是历史状态，不是参数</h2>
-<p>自回归 prefill 一次处理前缀并保存各层 K/V；decode 每次新增一个 token，读取历史缓存。标准全注意力缓存大小近似随 \(B\times L\times n_{kv}\times d_h\times\text{层数}\) 增长，再乘 K/V 两份和每元素字节数。GQA、量化与滑动窗口改变不同因素，不能混为一个“加速技巧”。</p>
-<p>缓存正确时，eval 模式下完整序列前向与逐 token 增量前向应得到近似相同 logits。比较必须控制位置编号、掩码、dropout 和数值精度。<code>eval()</code> 关闭训练行为，但不关闭梯度；<code>inference_mode()</code> 才负责关闭自动求导记录。</p>
-<h2>32.7　MoE 改的是参数使用方式</h2>
-<p>稠密 FFN 每个 token 都使用同一组权重；MoE 路由器为当前状态选择少数专家。总参数反映容量与权重存储，激活参数更接近单 token 计算规模，但实际延迟还受路由、负载、通信和显存带宽影响。更多总参数不保证单机更快。</p>
-<p>架构审阅应检查 top-k、共享专家、门控归一化、容量限制以及平衡损失。序列级辅助目标和专家溢出处理还可能引入跨 token 依赖，因此“专家逐 token 计算”不代表整个部署与训练系统没有其他交互。下面的小配置是稠密 Qwen3，不含 MoE；不能把它的运行结果归给专家模型。</p>
-<h2>32.8　状态空间与混合架构改的是历史算法</h2>
-<p>注意力保留显式历史 K/V；选择性状态空间模型把历史压进随输入更新的固定维状态。Mamba 一类模型使用内容相关的选择机制，不能等同于固定系数线性递推。混合架构在某些层保留注意力，另一些层使用递推或其他高效混合，以交换精确检索、长历史成本与吞吐。</p>
-<p>比较时应分开测 prefill 与 decode：一个模型可能长输入处理很快，却在逐字生成或多请求批处理中有不同表现。还要用重复键检索、长距离复制等任务检查历史压缩的代价。上下文标称长度不是有效检索能力的保证。</p>
-<h3>另外两个旋钮：缓存压缩与稀疏检索</h3>
-<p>DeepSeek 的 MLA 将每个 token 的 K/V 信息压进低维潜状态，并对位置相关部分作专门处理，以减少历史缓存。它不同于 GQA 的“减少 KV 头数”，也不同于递推模型把全部历史压进一个固定大小状态：MLA 仍保留随历史长度增长的逐 token 记录。不同推理实现是否显式重建 K/V，会影响实际算量。</p>
-<p>DSA 则先用较轻的索引器筛选历史位置，再在选中集合上做精细注意力。它改变“读哪些历史”，不自动解决“每条历史存多大”。选择离散 top-k 位置还有索引训练、掩码一致性和专用内核的问题。DeepSeek-V3.2-Exp 官方代码曾专门修正索引器与 MLA 的 RoPE 布局差异，这说明只画出高层结构仍不足以保证实现正确。</p>
-<p>Qwen3-Next 是另一种组合：将 Gated DeltaNet 等状态更新机制与注意力、稀疏 MoE 结合。它说明“历史怎样保存”与“每个 token 用哪些参数”可以同时改变。这里讨论其架构路线，不把本章稠密 Qwen3 小配置的测试结果转用于这些模型；它们也需要各自匹配的库版本与算子。</p>
-<h2>32.9　扩散语言模型改的是训练与生成顺序</h2>
-<p>离散掩码扩散随机遮住部分 token，模型利用允许可见的上下文预测缺失内容，生成时逐轮填充或重遮。它与从左到右的因果 decoder 有不同的掩码、损失采样与推理调度。一次迭代可以同时更新多个位置，但多轮迭代、置信度选择与缓存复用会影响最终成本；并行输出不自动意味着更低延迟。</p>
-<p>因此稠密/MoE、注意力/状态空间、自回归/扩散是不同设计轴。不能把它们排成互斥的四种“模型种类”。后训练的偏好目标、强化学习与思维链预算又是另一层问题，不能单由骨干结构推出推理能力。</p>
-<h2>32.10　用 Transformers 检查真正的计算路径</h2>
-<p>脚本通过 <code>Qwen3Config</code> 构造两层、64 隐藏维的真实实现，完全不下载检查点。测试修改未来不影响前缀 logits，再逐 token 更新 <code>past_key_values</code>，与完整前向比对。最后传入 <code>labels=ids</code> 计算损失：该实现内部做下一 token 的位置错位，用户不应再手动移位一次。</p>
-<p>输出的随机模型 loss 仅用于检查求导。这里使用有限的任意整数 token，不是真实分词，也不能生成有意义的语言。真实预训练入口另用 tokenizer 和发布者的聊天模板。</p>
-<p>完整可运行源码：<a href="../examples/part_b/language.py">language.py</a>。</p>
-<details class="code-example"><summary>展开完整 PyTorch / Transformers 示例</summary><pre><code class="language-python">&quot;&quot;&quot;Real Transformers Qwen3 implementation, tiny random config; no downloads.&quot;&quot;&quot;
-import torch
-from torch import nn
-from transformers import Qwen3Config, Qwen3ForCausalLM
-
-
-class TopKExperts(nn.Module):
-    &quot;&quot;&quot;Small separate routing demo; not Qwen3&#x27;s production MoE implementation.&quot;&quot;&quot;
-    def __init__(self, width=16, experts=4, top_k=2):
-        super().__init__()
-        self.top_k = top_k
-        self.router = nn.Linear(width, experts)
-        self.experts = nn.ModuleList([nn.Sequential(nn.Linear(width, 32), nn.SiLU(),
-                                                  nn.Linear(32, width)) for _ in range(experts)])
+        self.rnn = nn.GRU(1, 12, batch_first=True)
+        self.head = nn.Linear(12, 2)
 
     def forward(self, x):
-        logits, indices = self.router(x).topk(self.top_k, dim=-1)
-        gates = logits.softmax(-1)
-        output = torch.zeros_like(x)
-        for i, expert in enumerate(self.experts):
-            token, slot = (indices == i).nonzero(as_tuple=True)
-            if token.numel():
-                output.index_add_(0, token, expert(x[token]) * gates[token, slot, None])
-        return output
+        _, state = self.rnn(x)
+        return self.head(state[-1])
 
 
 def main():
     torch.manual_seed(7)
-    config = Qwen3Config(vocab_size=64, hidden_size=64, intermediate_size=128,
-        num_hidden_layers=2, num_attention_heads=4, num_key_value_heads=2,
-        head_dim=16, max_position_embeddings=128, attention_dropout=0.,
-        pad_token_id=0, bos_token_id=1, eos_token_id=2)
-    config._attn_implementation = &#x27;eager&#x27;
-    model = Qwen3ForCausalLM(config).eval()
-    ids = torch.tensor([[1, 5, 8, 9, 12, 2]])
+    rnn = nn.RNN(2, 3, nonlinearity=&#x27;tanh&#x27;, batch_first=True)
+    sequence = torch.randn(2, 4, 2)
+    h = torch.zeros(2, 3); steps = []
+    for t in range(4):
+        h = torch.tanh(nn.functional.linear(sequence[:, t], rnn.weight_ih_l0, rnn.bias_ih_l0)
+                       + nn.functional.linear(h, rnn.weight_hh_l0, rnn.bias_hh_l0))
+        steps.append(h)
+    torch.testing.assert_close(rnn(sequence)[0], torch.stack(steps, 1))
+    x = .1*torch.randn(320, 6, 1)
+    y = torch.randint(0, 2, (320,))
+    x[:, 0, 0] = 2*y.float()-1
+    model = MemoryGRU()
+    opt = torch.optim.Adam(model.parameters(), lr=.02)
+    for _ in range(100):
+        loss = nn.functional.cross_entropy(model(x[:256]), y[:256])
+        opt.zero_grad(set_to_none=True); loss.backward(); opt.step()
+    model.eval()
     with torch.no_grad():
-        full = model(ids, use_cache=False).logits
-        changed = ids.clone(); changed[:, 3:] = 20
-        torch.testing.assert_close(full[:, :3], model(changed).logits[:, :3])
-        cache = None; pieces = []
-        for t in range(ids.size(1)):
-            out = model(ids[:, t:t+1], past_key_values=cache, use_cache=True)
-            pieces.append(out.logits); cache = out.past_key_values
-        torch.testing.assert_close(full, torch.cat(pieces, 1), atol=1e-5, rtol=1e-4)
-    loss = model(ids, labels=ids, use_cache=False).loss  # model shifts labels internally
-    loss.backward()
-    assert torch.isfinite(loss) and model.model.embed_tokens.weight.grad.abs().sum() &gt; 0
-    moe = TopKExperts()
-    with torch.no_grad():
-        moe.router.weight.zero_()
-        moe.router.bias.copy_(torch.tensor([4., 3., -3., -4.]))
-    moe(torch.randn(5, 16)).square().mean().backward()
-    assert moe.experts[0][0].weight.grad.abs().sum() &gt; 0
-    assert moe.experts[2][0].weight.grad is None
-    assert moe.router.weight.grad.abs().sum() &gt; 0
-    print(f&quot;language PASS: causality; KV-cache; shifted-label loss={loss.item():.4f}; sparse expert gradients&quot;)
+        accuracy = (model(x[256:]).argmax(-1) == y[256:]).float().mean().item()
+    assert accuracy &gt; .9
+    changed = sequence.clone(); changed[:, 2:] += 99
+    torch.testing.assert_close(rnn(sequence)[0][:, :2], rnn(changed)[0][:, :2])
+    print(f&#x27;recurrent PASS: manual unroll; future isolation; delayed-bit accuracy={accuracy:.4f}&#x27;)
 
 
 if __name__ == &#x27;__main__&#x27;:
     main()
-</code></pre></details>
-<h2>32.11　真实权重与架构对照</h2>
-<p><code>pretrained.py qwen</code> 使用 <code>Qwen/Qwen3-0.6B</code>，按官方模板明确关闭思考模式，贪心生成并仅解码新增 token。这个检查点是可控制成本的入门案例，不被称为最新或最强模型。所有真实权重实验在本版均未执行。</p>
-<p><strong>对照实验：</strong>在小模型上改变 KV 头数、层数与 FFN 宽度，先比较参数量和缓存形状；有训练预算时用同一数据和 token 预算重新训练后比较能力。不能只随机修改预训练配置再硬加载权重。对已训练模型比较时，记录预训练、后训练、量化和提示差异，避免把它们归给架构。</p>
-<p>应用层的 RAG、工具调用与 Agent 应在理解模型接口后展开：RAG 添加外部上下文，工具调用增加执行回路，本身不等于换了一种骨干模型。本篇把重点放在能解释这些上层系统计算成本与局限的结构。</p>
-
-<section class="references"><h2>资料与版本来源</h2><p class="ref-note">官方仓库与论文；资料核对日期：2026-11-28。代码依赖与权重实验状态见第 28 章。</p><ol><li><a href="https://github.com/QwenLM/Qwen3">Qwen3 官方架构家族与调用模板</a></li><li><a href="https://huggingface.co/docs/transformers/model_doc/qwen3">Transformers Qwen3 文档</a></li><li><a href="https://github.com/deepseek-ai/DeepSeek-V3">DeepSeek-V3：MLA 与专家结构</a></li><li><a href="https://github.com/deepseek-ai/DeepSeek-V3.2-Exp">DeepSeek-V3.2-Exp：DSA、索引器与实现说明</a></li><li><a href="https://github.com/QwenLM/Qwen3-Next">Qwen3-Next：混合架构</a></li><li><a href="https://github.com/state-spaces/mamba">Mamba：选择性状态空间模型</a></li><li><a href="https://github.com/ML-GSAI/LLaDA">LLaDA：离散扩散语言模型</a></li><li><a href="https://pytorch.org/tutorials/beginner/text_sentiment_ngrams_tutorial.html">PyTorch：文本分类教程</a></li><li><a href="https://arxiv.org/abs/1706.03762">原始 Transformer</a></li></ol></section>
-<nav class="chapter-nav"><a class="nav-prev" href="ch31.html">上一章：第 31 章 图像与视频：从 CNN、ResNet 与 ViT 到基础模型</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch33.html">下一章：第 33 章 推荐系统：从 FM、双塔与序列建模到生成式推荐</a></nav>
-</main></body></html>
+</code></pre></details><section class="references"><h2>参考资料</h2><ol><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.RNN.html">RNN 官方定义</a></li><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.GRU.html">GRU 门控与输入输出约定</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch31.html">上一章：第 31 章</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch33.html">下一章：第 33 章</a></nav></main></body></html>

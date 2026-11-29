@@ -1,8 +1,33 @@
-# Part B：领域实践，从经典模型到基础模型
+# Part B：从张量到模型，原理与代码
 
-配套第 28–34 章。代码使用 PyTorch 与 Hugging Face Transformers；正文中的完整源码与这些文件一致。
+配套 Part B 导读、第 28–36 章基础课程和第 37–42 章领域串讲。代码使用 PyTorch 与 Hugging Face Transformers；正文中的完整源码与这些文件一致。
 
-## 已验证的 CPU 离线实验
+## 前八部分：九个基础课程实验
+
+顺序是张量与自动求导 → MLP → 卷积 → RNN → 自编码器 / VAE → GAN → 注意力 → Transformer。
+
+| 部分 | 章节 | 源码 | 观察什么 |
+|---|---|---|---|
+| 一：PyTorch | 28–29 | foundations/tensors.py、autograd.py | 数值、轴、布局、广播、索引、求导、detach |
+| 二：MLP | 30 | foundations/mlp.py | XOR、非线性与仿射合并 |
+| 三：卷积 | 31 | foundations/convolution.py | 窗口、边缘、unfold、通道、输出尺寸 |
+| 四：RNN | 32 | foundations/recurrent.py | 手动时间展开、GRU 记忆 |
+| 五：自编码器 | 33 | foundations/autoencoder.py | 重建、瓶颈、VAE 重参数化与 KL |
+| 六：GAN | 34 | foundations/gan.py | 交替更新与 G/D 梯度隔离 |
+| 七：注意力 | 35 | foundations/attention.py | 显式权重、SDPA、掩码方向 |
+| 八：Transformer | 36 | foundations/transformer.py | pre-norm decoder、位置、因果标签与训练 |
+
+配置下面的统一环境后，在仓库根目录运行：
+
+```bash
+python examples/part_b/foundations/run_all.py
+```
+
+九个示例不下载外部数据或权重。XOR 是真值表拟合；GRU、AE 与 decoder 是小型合成任务；VAE 仅检查求导；GAN 只验证更新路径，不保证分布收敛。不要把这些实验当作真实领域评测。
+
+页面使用仓库本地 Prism 1.30.0 高亮 Python 与 Bash；语法颜色不改变源码或复制结果，不依赖外部 CDN。
+
+## 第九部分：领域演进与现代模型的 CPU 离线实验
 
 从仓库根目录执行（Python 3.12，Linux x86-64）：
 
