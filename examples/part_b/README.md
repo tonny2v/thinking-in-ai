@@ -47,8 +47,8 @@ python examples/part_f/run_all.py
 | 2.18–2.22 生成与循环 | U-Net、DDPM、Flow Matching、Diffusion Transformer（DiT）及采样链、Loop Transformer | architectures/unet.py、diffusion.py、flow_matching.py、dit.py、diffusion_transformer.py、loop_transformer.py |
 | 2.23–2.24 高效序列 | SSM/Mamba、核线性注意力、Delta 更新 | architectures/ssm.py、linear_attention.py |
 | 4.1–4.6 领域演进 | 表格、时序、视觉、语言、推荐、多模态 | classic_*.py 与同领域的非 classic 脚本 |
-| 4.7–4.8 AI4S | 分子/结构、连续场与天气 | domains/ai4s_molecules.py、scientific_fields.py |
-| 4.9 具身智能 | 监督动作块与滚动重规划 | domains/embodied.py |
+| 4.7–4.8 AI4S | 周期晶胞、结构预测、谱算子与集合预报 | domains/ai4s_molecules.py、scientific_fields.py |
+| 4.9 具身智能 | 动作块监督、示范聚合、绕行与滚动执行 | domains/embodied.py |
 | 6.1–6.11 目标与损失 | 概率、预测、排序、对比、生成、偏好与复合目标 | [Part F 运行说明](../part_f/README.md) |
 | 4.10–4.12 深入案例 | Llama、Qwen、RankMixer | architectures/llama.py、qwen.py、rankmixer.py |
 | 4.13–4.14 语言深入案例 | GPT-2 标签与缓存对齐、DeepSeek-V3 MLA 和分组路由 | architectures/gpt2.py、deepseek_v3.py |
@@ -160,4 +160,4 @@ SSM 比较固定系数递推与卷积，并检查简化选择性状态，不是�
 
 ## 新领域的验证范围
 
-Part D 已改为“领域模型的演进”。AI4S 分分子/结构与连续场/天气两章，另有具身机器人一章。三个程序只核对几何性质、可解析的频域算子及二维积分动作任务，没有运行 AlphaFold、MACE、GraphCast、FNO、VLA 预训练权重或真实硬件。资料与范围见 [domains/SOURCES.md](domains/SOURCES.md)。
+4.7 的程序在一个正交晶胞里找最近周期像，并用有限差分复核力。4.8 用 32 点网格的初值与下一帧拟合谱乘子，在 64 点网格上检验五步预报，再对降水集合计算 Brier 分数。4.9 在二维桌面任务中比较动作误差、绕障成功和目标移动后的响应。这些结果都来自本地 CPU 教学实验。相关模型的一手资料见 [domains/SOURCES.md](domains/SOURCES.md)。

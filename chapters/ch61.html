@@ -1,8 +1,13 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>4.7　AI4S：从分子图到结构与材料模型 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 4 篇 · 领域模型的演进</p><h1>4.7　AI4S：从分子图到结构与材料模型</h1><p class="lead">把整个分子转个方向，它的能量应该怎么变？如果一股力原来朝纸的上方，分子连同它转过 90 度，新的力应该朝哪边？从这两个问题下手，可以看懂为什么同一组坐标会有两种不同的输出。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch61.svg" alt="4.7　AI4S：从分子图到结构与材料模型的计算示意"><figcaption>原子种类与坐标 → 距离图；邻域消息 → 原子状态 → 能量求和；F = −∇x E；变换坐标后核对力；对称性、标签精度与动力学分别验证</figcaption></figure><!-- lesson-generated:end --><h2>4.7.1　一个例子：把两个原子转九十度</h2>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>4.7　AI4S：从分子图到结构与材料模型 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 4 篇 · 领域模型的演进</p><h1>4.7　AI4S：从分子图到结构与材料模型</h1><p class="lead">把一组原子转过 90 度，能量和力各会怎么变？把同样的问题搬到周期晶体中，还要先判断哪一个原子像才是邻居。我们会手算一对原子的能量和力，再看结构预测怎样从关系出发得到坐标。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch61.svg" alt="4.7　AI4S：从分子图到结构与材料模型的计算示意"><figcaption>原子种类与坐标 → 距离图；邻域消息 → 原子状态 → 能量求和；F = −∇x E；变换坐标后核对力；对称性、标签精度与动力学分别验证</figcaption></figure><!-- lesson-generated:end --><h2>4.7.1　一个例子：把两个原子转九十度</h2>
 <p>在纸上画两个原子，一个在 (0,0)，一个在 (2,0)。假设教学用的相互作用只认距离，用 \(E=(r-1)^2\) 计能量。此时 r=2，E=1。把第二个点转到 (0,2)，r 和 E 都没变。一个会跟着纸张朝向改变的能量值，就把坐标系当成了物理条件。</p>
 <p>可是力要辨方向。第二个原子若向右挪一点，距离变大，能量会上升，所以原来纸面上的力向左，大小为 2。转过 90 度后，向上挪才会增大能量，于是力改为向下，大小仍为 2。这两个结果给了两个词的含义：<strong>不变</strong>是答案数值相同，<strong>等变</strong>是答案跟着输入按同一个规则转动。</p>
-<p>给一组原子预测一个性质、给坐标预测能量与力、给蛋白序列预测结构、给目标条件生成分子，是不同任务。它们共享某些表示，却不共享全部输出含义和评测。把“分子基础模型”列成一个名字，无法说明它会做哪一种。</p><p>传统路线常从人工描述符、物理计算或经验势函数出发，再用统计回归拟合性质。图网络让原子、键和邻域共同决定表示；三维模型进一步利用距离、角度和旋转结构。物理计算既可能是基线，也可能提供昂贵的训练标签，并未因神经网络出现而消失。</p><h2>4.7.2　从图消息传递到几何与等变模型</h2><p>只按原子编号输入 MLP，会把任意排列当成有意义变化；距离图让同一种规则作用于邻域，按原子求和消除原子顺序的影响。三维旋转下，标量能量应保持不变，向量力应相应旋转。可写为 E(Rx+t)=E(x)，F(Rx+t)=RF(x)，具体乘法方向由行/列向量约定决定。</p><p>本章代码仅用种类嵌入和距离做完整图消息，再求和输出能量。对坐标求负梯度得到力，检查刚体变换、原子重排及总力。随机权重也能满足这些对称性，因此“对称性正确”与“物理预测准确”必须分开。</p><p>能量模型的一个设计是按原子输出局部能量，再求和为总能量。邻域方向经球谐函数写成随旋转有规律变化的特征，张量积可组合邻居信息并构造更高阶的相关项。MACE 将高阶等变消息组织到网络中，最终得到旋转不变的能量。由总能量对坐标求负梯度，可以让预测的力与势能梯度保持一致。对比本章距离标量图，两者都对原子贡献求和并用导数得到力，邻域表示的阶数和形式不同 <a class="cite" href="#ref-2">[S4.7-6]</a>。</p>
-<p>SchNet 把这种距离消息做成连续滤波：先用径向基把原子间距离展开，再让网络据此产生滤波权重，乘到邻居特征上，最后对邻居聚合。读出时将每个原子的能量贡献相加，就得到一个与排列及整体转动无关的标量。它的几何输入来自距离，若两种局部构型只在角度关系上不同，就要依靠多条边间接恢复这些信息。后面的等变势会把方向和更高阶邻居关系放进中间表示 <a class="cite" href="#ref-8">[S4.7-8]</a>。</p>
+<p>结构研究里，坐标可以在问题的两端。算原子势时，模型拿到坐标，给出这个构型的能量。力告诉我们在这个位置再挪一点，能量会怎么变。结构预测则从已有的对象与关系出发，估计坐标。先辨清这一点，才能理解为什么前一条路线从坐标出发求导，后一条路线把坐标当作输出。</p>
+<p>这也是理解 AI for Science（AI4S，人工智能用于科学研究）的一个起点。刚才的二次势可以当作平衡距离附近的弹簧近似，换一种原子环境，平衡距离和刚度都可能改变。研究者可以为许多无机晶体构型做密度泛函理论（DFT）计算，得到同一近似理论下的能量与力；再用这些结果训练一个求值更快的势函数。这样，物理计算给出了学习所需的参照，模型则需要从每个原子的邻域推断环境怎样改变能量。</p>
+<h2>4.7.2　从图消息传递到几何与等变模型</h2>
+<p>想象把同一份结构文件的原子行重新排序。只要坐标和种类随原子一起换行，物理问题就没变。图消息传递给每个原子用同一套规则，收集邻居信息，最后对原子贡献求和。代码里的 <code>DistanceEnergy</code> 把原子种类嵌入与边长拼在一起作为消息输入，用全连接图演示两条几何约束。任意更换原子顺序时，总能量仍然相同。将所有坐标平移、旋转后，能量相同，力则跟着坐标旋转。</p>
+<p>SchNet 把距离变成连续滤波器。一个邻居离中心原子远一点，径向基的值随距离连续变化，邻居特征的权重也随之调整。各邻居先独立生成消息，再在中心聚合，最后按原子求和得到能量。把这一层画成从邻居到中心的多条箭头。若每条箭头只报自己的长度，模型还能得到这个环境的夹角吗？ <a class="cite" href="#ref-8">[S4.7-8]</a></p>
+<p>把中心原子放在原点，取两个同类邻居。第一个方向固定为 \((1,0,0)\)，第二个方向可以是 \((0,1,0)\)，也可以是 \((-1,0,0)\)。中心收到的两个键长都是 1。如果该层只对两条边分别按键长生成消息再相加，两种环境给中心的结果就一样。把两条边的单位向量配对做内积，第一种得到 0，第二种得到 −1，分别对应 90° 和 180°。若图中另有一条边把两个邻居连在一起，该边长度也能间接给出夹角；两种环境的邻居间距分别是 \(\sqrt{2}\) 和 2。这里暴露的是中心单层独立边消息的限制。</p>
+<p>MACE 用球谐函数表达邻居方向，把不同通道通过张量积组合，让一层就可以同时表达多个邻居之间的几何关系。两向量的内积给出了直观例子。共同旋转时两个方向都会变，夹角仍然一样。网络里可以保留按旋转规则变化的中间特征，最后读出不变的标量能量。更高阶的组合还可以联合表示三个或更多邻居的关系。书中的 <code>check_bond_geometry</code> 核对前述两个角度，对应的神经网络仍是距离标量图 <a class="cite" href="#ref-2">[S4.7-6]</a>。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/ai4s_molecules.py" data-snippet="1"><figcaption>片段 1 · 把几何约束写入结构</figcaption><p>距离、共享消息和求和提供能量不变性。</p><pre><code class="language-python">def forward(self, positions, species):
     # 距离不随整体平移/旋转变化；相同规则用于每个原子。
     h = self.atom(species)
@@ -15,21 +20,52 @@
     neighbors = ~torch.eye(count, dtype=torch.bool, device=positions.device)
     state = h + (message * neighbors[None, :, :, None]).sum(2)
     return self.readout(state).sum(1).squeeze(-1)
-</code></pre><p class="snippet-source">摘自 domains/ai4s_molecules.py · DistanceEnergy.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.7.3　机器学习势：能量与导数共同约束</h2><p>等变消息传递与 MACE 等模型为原子相互作用组织更多几何结构；训练目标可能同时包含能量、力和应力。能量误差小不保证导数误差小，静态误差低也不保证长时间动力学稳定。周期材料还需处理边界、晶胞与邻域，不能直接使用本章的非周期欧氏距离图 <a class="cite" href="#ref-4">[S4.7-3]</a>。</p><p>距离标量模型也不是完整的几何网络。方向信息、角相关、多体项、局部截断和物种覆盖会改变表达。本例不包含这些工程，不执行分子动力学，也不声称得到真实势能面。</p><p>多体系的通用势还要回答一个问题：同一构型的能量，按哪套参考理论定义？UMA 的等变网络用线性专家混合共享模型，其中任务标识参与路由，告诉模型要拟合哪组 DFT 参考标签。比如无机晶体可以使用 UMA 的 <code>omat</code> 任务；2026 年 10 月发布的 r²SCAN 微调权重则对应另一套能量与力标注，作者文档明确写出该变体不做自旋极化。对照时应先锁定相同计算协议，保存初始构型上的误差和松弛后结构的误差，再观察模型在未见化学组成上的变化。否则，同一微调在不同参考标签上的误差差异很难归因给网络本身 <a class="cite" href="#ref-9">[S4.7-9]</a> <a class="cite" href="#ref-10">[S4.7-10]</a>。</p>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/ai4s_molecules.py" data-snippet="2"><figcaption>片段 2 · 能量导数提供力</figcaption><p>没有独立伪造一个与能量无关的力头。</p><pre><code class="language-python">def energy_and_force(model, x, species):
-    # 不原地改变调用者的坐标；力是能量对坐标的负梯度。
-    positions = x.detach().clone().requires_grad_(True)
-    energy = model(positions, species)
-    force = -torch.autograd.grad(energy.sum(), positions)[0]
-    return energy.detach(), force
-</code></pre><p class="snippet-source">摘自 domains/ai4s_molecules.py · energy_and_force；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.7.4　蛋白质路线：序列、关系与结构生成</h2><p>蛋白任务从序列统计、进化信息和接触预测，发展到 AlphaFold 2 的联合表示、关系更新与坐标推断 <a class="cite" href="#ref-5">[S4.7-1]</a> <a class="cite" href="#ref-1">[S4.7-4]</a>。AlphaFold 3 进一步扩展生物分子相互作用建模，并使用扩散式结构生成 <a class="cite" href="#ref-6">[S4.7-2]</a> <a class="cite" href="#ref-3">[S4.7-5]</a>。二者不能只按“都叫 AlphaFold”忽略对象、目标与结构变化。</p><p>另一条路线在大规模序列上预训练表示，再用于下游功能、结构或设计。序列似然、几何准确与实验有效性是不同证据。例如序列模型可以补全被遮住的氨基酸，但要回答结合构象，还需给出原子坐标并核对几何。两个任务需要各自的监督和评测。</p><table><thead><tr><th>模型</th><th>主干维护的信息</th><th>怎样得到结构坐标</th></tr></thead><tbody>
-<tr><td>AlphaFold 2</td><td>Evoformer 交替更新多序列比对表示和残基对表示</td><td>结构模块使用几何约束更新残基框架并得到原子坐标</td></tr>
-<tr><td>AlphaFold 3</td><td>Pairformer 更新逐 token 表示和 token 对表示，并接收上游特征</td><td>扩散模块在主干条件下生成原子坐标，可覆盖多类生物分子复合物</td></tr>
+</code></pre><p class="snippet-source">摘自 domains/ai4s_molecules.py · DistanceEnergy.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/ai4s_molecules.py" data-snippet="2"><figcaption>片段 2 · 从两条键读出夹角</figcaption><p>两条键共享中心原子。取单位方向的内积，可以区分等长的直角和对向邻居。</p><pre><code class="language-python">def bond_cosine(first_bond, second_bond):
+    # 两个向量都从中心原子指向邻居，且各自长度非零。
+    return (first_bond @ second_bond) / (first_bond.norm() * second_bond.norm())
+</code></pre><p class="snippet-source">摘自 domains/ai4s_molecules.py · bond_cosine；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.7.3　机器学习势：能量与导数共同约束</h2>
+<h3>晶胞边界只是坐标的接缝</h3>
+<p>在一个边长为 4 的立方晶胞内，放两个教学用原子 A 和 B。只看横坐标，A 在 0.25，B 在 3.50。从 A 向右走到同一晶胞的 B，要走 3.25。周期边界则说每隔 4 还会有一个同样的晶胞，因此 B 在左边也有一个像，坐标是 \(3.50-4=-0.50\)。从 A 向左只走 0.75 就能碰到它。取截断半径 1.5 时，A 与 B 之间有一条跨边界的近邻边。</p>
+<figure class="lesson-diagram"><img src="../figures/crystal-periodic-neighbor.svg" alt="A 距 B 的左侧周期像 0.75，距同一晶胞中的 B 为 3.25" loading="lazy"><figcaption>沿晶胞的 x 轴看，平移一个晶胞长度得到 B 的左侧周期像。两条距离共用同一把标尺。</figcaption></figure>
+<p>代码用 \(\Delta x-L\,\operatorname{round}(\Delta x/L)\) 将从 A 指向 B 的原始位移 \(\Delta x\) 折回最近像。在正交晶胞中，这可以在三个轴上分别计算。这里把截断半径限制在最短边长的一半以内，于是不同周期像不会同时落进截断球。程序对每个不同原子对只计一次。更通用的实现把晶胞平移量作为边的数据。同一个原子的非零晶胞平移像也可以是一位周期邻居。斜晶胞也要根据实际晶胞向量找邻居。MACE 的邻接实现返回原子索引、整数周期平移和对应的笛卡尔位移 <a class="cite" href="#ref-4">[S4.7-3]</a>。</p>
+<h3>把原子挪一步，看看能量向哪边变</h3>
+<p>给这一对原子一个教学用的势能 \(E(r)=(r-0.5)^2\)。平衡距离是 0.5。现在跨边距离是 0.75，能量是 \((0.75-0.5)^2=0.0625\)。把 A 向右挪一点，A 离左边的 B 像更远，能量升高。于是 A 的力向左，横向分量是 \(-2(0.75-0.5)=-0.5\)。同一条边对 B 给出 \(+0.5\)，两股力之和为零。若单独换用 B 的另一个周期像 \(3.50+4\)，先改的是坐标代表，折回后的边、能量和力都相同。</p>
+<p>如果在截断半径处硬把一条能量非零的边删掉，原子只移动很小一步就可能遇到能量跳跃。代码让势能从距离 1.0 到 1.5 乘一个逐步降到零的因子，因子在两个端点的斜率都为零。这样在截断处，能量和位置导数都能接到零。手算的距离 0.75 还在势能完整保留的区域。程序同时用自动求导和中心差分验证 A 的力，前者沿程序求导，后者把 A 向两边各挪一小步，比较两次重新算出的能量。</p>
+<p>真实机器学习势同样可以先出能量再由梯度给出力，训练时分别约束这两项。设模型甲比参考能量整体高一个常数，它给出的力仍一样。模型乙在某个参考构型刚好给对能量，但附近能量曲线更陡，给出的力就偏大。能量标签和力标签提供不同线索。要预测应力，还要追问让整个晶胞略微变形时总能量怎样变。测试集的静态能量与力误差，和沿预测力连续推进后的稳定性，要分别看 <a class="cite" href="#ref-2">[S4.7-6]</a>。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/ai4s_molecules.py" data-snippet="3"><figcaption>片段 3 · 找回跨晶胞的近邻</figcaption><p>在正交晶胞里沿各轴减去整数倍边长，保持同一对原子的最近位移。</p><pre><code class="language-python">def minimum_image_displacement(displacement, cell_lengths):
+    # 正交晶胞：每轴减去最接近的整数倍边长，得到最近周期像。
+    return displacement - cell_lengths * torch.round(displacement / cell_lengths)
+</code></pre><p class="snippet-source">摘自 domains/ai4s_molecules.py · minimum_image_displacement；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/ai4s_molecules.py" data-snippet="4"><figcaption>片段 4 · 从最近像的距离算到力</figcaption><p>此时距离为 0.75，在势能的平滑过渡带以内。对两个位置分别求导能核对一对相反的力。</p><pre><code class="language-python">positions = torch.tensor(
+    [[0.25, 0.0, 0.0], [3.50, 0.0, 0.0]], dtype=torch.float64, requires_grad=True
+)
+cell_lengths = positions.new_full((3,), 4.0)
+displacement = minimum_image_displacement(positions[1] - positions[0], cell_lengths)
+torch.testing.assert_close(displacement, positions.new_tensor([-0.75, 0.0, 0.0]))
+
+energy = periodic_pair_energy(positions, cell_lengths)
+force = -torch.autograd.grad(energy, positions)[0]
+torch.testing.assert_close(energy, positions.new_tensor(0.0625))
+torch.testing.assert_close(
+    force, positions.new_tensor([[-0.5, 0.0, 0.0], [0.5, 0.0, 0.0]])
+)
+</code></pre><p class="snippet-source">摘自 domains/ai4s_molecules.py · check_periodic_pair；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.7.4　结构预测：从成对关系到坐标</h2>
+<p>先看一张三点的几何草图。若只知道 AB 和 BC 都长 1，C 可以沿着以 B 为中心的圆移动。再告诉我们 AC 长 \(\sqrt{2}\)，两条边就只能成直角。第三条边给前两条边的摆法增加了约束。结构预测也要让许多这样的局部关系彼此相容。模型以多通道特征记录对象对的关系，再用经过第三个对象的关系修正这些特征。</p>
+<p>AlphaFold 2 把多序列比对信息和残基成对表示交给 Evoformer 联合更新。到结构模块时，一个残基除了内部特征，还带着自己在空间中的位置和朝向。结构模块利用成对信息和局部坐标框架做不变点注意力，再迭代更新这些框架，最后得到原子坐标。读这条路径时，可以先问关系怎么传到局部框架，再问局部框架怎样给出三维位置 <a class="cite" href="#ref-5">[S4.7-1]</a> <a class="cite" href="#ref-1">[S4.7-4]</a>。</p>
+<p>AlphaFold 3 的 Pairformer 处理逐 token 表示和 token 成对表示。到了坐标阶段，扩散头接收这两路表示作为条件，还接收当前的带噪原子坐标与噪声等级。它根据这些信息预测去噪坐标，采样器沿着噪声等级逐步更新坐标。这仍然是在把对象之间的关系落实到几何，只是坐标生成从更新残基框架换成了逐步去噪，输出也可覆盖多类生物分子复合物 <a class="cite" href="#ref-6">[S4.7-2]</a> <a class="cite" href="#ref-3">[S4.7-5]</a> <a class="cite" href="#ref-7">[S4.7-7]</a>。</p>
+<table><thead><tr><th>任务</th><th>给模型什么</th><th>要核对的输出</th></tr></thead><tbody>
+<tr><td>原子势</td><td>原子种类、坐标，周期材料还包括晶胞</td><td>该构型的能量与力，以及改变构型时能量怎样变化</td></tr>
+<tr><td>结构预测</td><td>序列或其他对象信息及所用的关系条件</td><td>预测结构的局部几何和整体空间安排</td></tr>
 </tbody></table>
-<p>读这两种结构时，可沿着“每个表示对应什么对象、哪一层更新对象间关系、先估计残基参考系还是直接预测原子坐标”逐层对照。结构准确性随对象和数据条件变化，应使用各任务相应的独立评测。</p>
-<p>上面的双原子问题给了坐标，问的是“这个构型有什么性质”。结构预测倒过来：输入序列和其他可用信息，问“坐标应该落在哪里”。旧例里的求导会在既有坐标上得出力，扩散头则从带噪坐标反复更新出结构。AlphaFold 3 的官方坐标扩散模块接收主干的单体和成对条件，并用噪声等级控制去噪。对照读表时，可以沿着成对表示一路追到坐标更新，而不是只记两个架构名 <a class="cite" href="#ref-7">[S4.7-7]</a>。</p>
-<h2>4.7.5　AI4S 的测试切分决定结论大小</h2><p>随机拆分可能让相近分子骨架、同源序列或相近构象跨越训练与测试。应按任务考虑 scaffold、时间、同源簇、化学空间或结构分布外切分。检查标签计算方法、实验噪声与重复数据；相同指标若来自不同标签协议也不可直接比较。</p><p>评估要覆盖误差、置信度、几何合法性、稳定性以及必要的实验验证。生成分子可合成、蛋白有功能、材料满足约束，不能仅由生成模型分数证明。领域模型的演进改变了可表达结构，并不取消独立科学检验。</p><h2>4.7.6　用机制实验建立最低限度的可信度</h2><p>运行本章源码，先核对能量不变性与力等变性，再讨论监督拟合和真实科学性能。它没有外部科学数据和预训练权重。下一章换到连续场，模型学习的对象将从原子集合变成函数或网格上的状态。</p>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/ai4s_molecules.py" data-snippet="3"><figcaption>片段 3 · 刚体变换的能量与力</figcaption><p>坐标旋转/平移后，能量相同，力按同一旋转变换。</p><pre><code class="language-python">model = DistanceEnergy().double().eval()
+<p>同一结构整体转过 90 度后，几何仍然相同。因此拿预测坐标对照实验结构，可先比较内部距离，再在统一参考系下比较整体形状。局部区域对得好仍可能伴随整体相对位置偏差，应分别核对。返回的置信度也可以按区间分组，检查高置信度结构在独立数据上是否确实更准确。</p>
+<h2>4.7.5　AI4S 的测试切分决定结论大小</h2>
+<p>设有两份同一化合物的结构文件，一份是平衡晶体，一份是沿计算轨迹轻微扰动后的晶体。若按文件随机分组，前一份可能在训练集，后一份可能在测试集。这样的误差回答的是「见过类似晶体，还能否处理小扰动」。若想估计未见材料上的误差，就把同一计算轨迹放在同一组，并按问题保留未见的组成或结构原型。应分别报这些组的能量、力和松弛后结构误差，把同组成内插与跨组成迁移分开。</p>
+<p>跨数据集时还要检查答案本身。UMA 通过线性专家混合共享等变网络，其中任务标识参与路由，指定要拟合的 DFT 参考标签。<code>omat</code> 与 2026 年 10 月发布的 r²SCAN 微调权重对应不同参考协议，官方文档说明后一个变体不做自旋极化。若想比较模型能否迁移到另一类无机晶体，先给两个模型同一批测试构型与同一套参照，或者分别报告各自对所拟合参考协议的误差。否则把两列数字并排，读不出差异出在网络还是参考理论 <a class="cite" href="#ref-9">[S4.7-9]</a> <a class="cite" href="#ref-10">[S4.7-10]</a>。</p>
+<p>用于筛选晶体时，还要看误差会不会改变决策。一个候选的能量略偏，就可能从参考稳定性边界的一侧移到另一侧。Matbench Discovery 用 DFT 参考能量构造凸包，即各组成下由稳定相及其混合物形成的最低能量边界，再评估预测能量能否找出稳定候选。因此，整批材料的平均能量误差和稳定候选的精确率、召回率都值得看。若模型后续还会用来做结构松弛或动力学，应把这些任务另设评测 <a class="cite" href="#ref-11">[S4.7-11]</a>。</p>
+<p>可以用两种元素算一次这个边界。设纯 A 的形成能为 0，等原子比的 AB 为 −0.40 eV/原子。若这两种参照相之间的连线就是当前凸包，那么 B 占四分之一时，等原子数混合两相，参照能量为 −0.20 eV/原子。一个新晶体的真实形成能若为 −0.19，就比该混合物高 0.01。模型若预测为 −0.21，误差只有 0.02 eV/原子，却足以把它选作可能降低参照凸包的候选。要核实这一判断，还得用同一套参考计算重评它和竞争相。</p>
+<h2>4.7.6　用机制实验建立最低限度的可信度</h2><p>运行章末源码。第一组断言对距离图做平移、旋转和重排，核对能量、力的变换规则。第二组断言比较等长的 90° 与 180° 两组键。最后一组回到周期晶胞，核对最近像位移、手算能量和力，再改换 B 的周期像并用有限差分检查力。前两组使用随机模型或固定几何，最后一组使用给定的解析能量。这些检查验证代码能否满足预期的几何条件。测量预测准确度时，需要另用同一参考协议的数据。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/ai4s_molecules.py" data-snippet="5"><figcaption>片段 5 · 刚体变换的能量与力</figcaption><p>坐标旋转/平移后，能量相同，力按同一旋转变换。</p><pre><code class="language-python">model = DistanceEnergy().double().eval()
 x = torch.randn(2, 4, 3, dtype=torch.float64)
 species = torch.tensor([[0, 1, 2, 1], [2, 0, 1, 3]])
 energy, force = energy_and_force(model, x, species)
@@ -41,7 +77,7 @@ new_energy, new_force = energy_and_force(model, moved, species)
 torch.testing.assert_close(energy, new_energy)
 torch.testing.assert_close(new_force, force @ rotation.T)
 </code></pre><p class="snippet-source">摘自 domains/ai4s_molecules.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/ai4s_molecules.py" data-snippet="4"><figcaption>片段 4 · 原子重排与总力</figcaption><p>同时重排坐标与种类，能量不变，力对应重排。</p><pre><code class="language-python">order = torch.tensor([2, 0, 3, 1])
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/ai4s_molecules.py" data-snippet="6"><figcaption>片段 6 · 原子重排与总力</figcaption><p>同时重排坐标与种类，能量不变，力对应重排。</p><pre><code class="language-python">order = torch.tensor([2, 0, 3, 1])
 permuted_energy, permuted_force = energy_and_force(
     model, x[:, order], species[:, order]
 )
@@ -50,7 +86,7 @@ torch.testing.assert_close(permuted_force, force[:, order])
 torch.testing.assert_close(
     force.sum(1), torch.zeros(2, 3, dtype=x.dtype), atol=1e-10, rtol=1e-8
 )
-</code></pre><p class="snippet-source">摘自 domains/ai4s_molecules.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/domains/ai4s_molecules.py">下载 domains/ai4s_molecules.py</a></p><pre><code class="language-bash">python examples/part_b/domains/ai4s_molecules.py</code></pre><details class="code-example" open><summary>domains/ai4s_molecules.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;距离图的能量不变性与力等变性；不训练真实分子势。&quot;&quot;&quot;
+</code></pre><p class="snippet-source">摘自 domains/ai4s_molecules.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/domains/ai4s_molecules.py">下载 domains/ai4s_molecules.py</a></p><pre><code class="language-bash">python examples/part_b/domains/ai4s_molecules.py</code></pre><details class="code-example" open><summary>domains/ai4s_molecules.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;检查原子距离图、两条键的夹角与周期晶胞中的能量和力。&quot;&quot;&quot;
 
 import torch
 from torch import nn
@@ -87,6 +123,74 @@ def energy_and_force(model, x, species):
     return energy.detach(), force
 
 
+def bond_cosine(first_bond, second_bond):
+    # 两个向量都从中心原子指向邻居，且各自长度非零。
+    return (first_bond @ second_bond) / (first_bond.norm() * second_bond.norm())
+
+
+def minimum_image_displacement(displacement, cell_lengths):
+    # 正交晶胞：每轴减去最接近的整数倍边长，得到最近周期像。
+    return displacement - cell_lengths * torch.round(displacement / cell_lengths)
+
+
+def periodic_pair_energy(positions, cell_lengths, cutoff=1.5):
+    &quot;&quot;&quot;正交晶胞中每个不同原子对只取最近周期像，只计一次。&quot;&quot;&quot;
+    if not 0 &lt; cutoff &lt; cell_lengths.min().item() / 2:
+        raise ValueError(&quot;截断半径必须小于最短晶胞边长的一半，且大于零&quot;)
+    first, second = torch.triu_indices(
+        positions.size(0), positions.size(0), offset=1, device=positions.device
+    )
+    displacement = minimum_image_displacement(
+        positions[second] - positions[first], cell_lengths
+    )
+    distance = displacement.norm(dim=-1)
+    # 在 2/3 截断半径内保留原势，在外侧过渡带将能量与力连续降至零。
+    taper_position = (3 * distance / cutoff - 2).clamp(0, 1)
+    taper = 1 - taper_position.square() * (3 - 2 * taper_position)
+    return ((distance - 0.5).square() * taper).sum()
+
+
+def check_bond_geometry():
+    bond_x = torch.tensor([1.0, 0.0, 0.0], dtype=torch.float64)
+    bond_y = torch.tensor([0.0, 1.0, 0.0], dtype=bond_x.dtype)
+    torch.testing.assert_close(bond_y.norm(), (-bond_x).norm())
+    # 两个环境的键长相同，余弦分别对应 90° 和 180°。
+    torch.testing.assert_close(bond_cosine(bond_x, bond_y), bond_x.new_tensor(0.0))
+    torch.testing.assert_close(bond_cosine(bond_x, -bond_x), bond_x.new_tensor(-1.0))
+
+
+def check_periodic_pair():
+    positions = torch.tensor(
+        [[0.25, 0.0, 0.0], [3.50, 0.0, 0.0]], dtype=torch.float64, requires_grad=True
+    )
+    cell_lengths = positions.new_full((3,), 4.0)
+    displacement = minimum_image_displacement(positions[1] - positions[0], cell_lengths)
+    torch.testing.assert_close(displacement, positions.new_tensor([-0.75, 0.0, 0.0]))
+
+    energy = periodic_pair_energy(positions, cell_lengths)
+    force = -torch.autograd.grad(energy, positions)[0]
+    torch.testing.assert_close(energy, positions.new_tensor(0.0625))
+    torch.testing.assert_close(
+        force, positions.new_tensor([[-0.5, 0.0, 0.0], [0.5, 0.0, 0.0]])
+    )
+
+    # 只换 B 的周期像，能量与对应原子上的力保持相同。
+    shifted = positions.detach().clone()
+    shifted[1, 0] += cell_lengths[0]
+    shifted.requires_grad_(True)
+    shifted_energy = periodic_pair_energy(shifted, cell_lengths)
+    shifted_force = -torch.autograd.grad(shifted_energy, shifted)[0]
+    torch.testing.assert_close(shifted_energy, energy)
+    torch.testing.assert_close(shifted_force, force)
+
+    # 分别把 A 向左右挪一小步，用中心差分独立核对 x 分量的符号。
+    step = torch.zeros_like(positions)
+    step[0, 0] = 1e-5
+    energy_right = periodic_pair_energy(positions.detach() + step, cell_lengths)
+    energy_left = periodic_pair_energy(positions.detach() - step, cell_lengths)
+    torch.testing.assert_close(-(energy_right - energy_left) / (2 * step[0, 0]), force[0, 0])
+
+
 def main():
     torch.manual_seed(7)
     model = DistanceEnergy().double().eval()
@@ -112,6 +216,9 @@ def main():
     print(
         &quot;ai4s_molecules PASS: energy rigid-motion/permutation invariance; force equivariance; zero total force (not physical accuracy)&quot;
     )
+    check_bond_geometry()
+    check_periodic_pair()
+    print(&quot;角度与周期晶胞检查通过。最近像距离 0.75，能量 0.0625，A 的 x 方向力 −0.5。&quot;)
 
 
 if __name__ == &quot;__main__&quot;:
@@ -126,9 +233,10 @@ if __name__ == &quot;__main__&quot;:
   <li id="ref-2"><span class="ref-year">2022</span> Ilyes Batatia, David P. Kovács, Gregor N. C. Simm, Christoph Ortner, Gábor Csányi. <cite>MACE: Higher Order Equivariant Message Passing Neural Networks for Fast and Accurate Force Fields</cite>. NeurIPS 2022. <a href="https://arxiv.org/abs/2206.07697">arXiv:2206.07697</a>. <span class="ref-ids">S4.7-6</span></li>
   <li id="ref-3"><span class="ref-year">2024</span> Josh Abramson, Jonas Adler, Jack Dunger 等. <cite>Accurate structure prediction of biomolecular interactions with AlphaFold 3</cite>. Nature 630. <a href="https://doi.org/10.1038/s41586-024-07487-w">doi:10.1038/s41586-024-07487-w</a>. <span class="ref-ids">S4.7-5</span></li>
   <li id="ref-9"><span class="ref-year">2025</span> FAIR Chemistry 团队. <cite>UMA: A Family of Universal Models for Atoms</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2506.23971">arXiv:2506.23971</a>，<a href="https://facebookresearch.github.io/fairchem/uma">官方任务与路由说明</a>. <span class="ref-ids">S4.7-9</span></li>
+  <li id="ref-11"><span class="ref-year">2025</span> Janosh Riebesell, Rhys E. A. Goodall, Philipp Benner 等. <cite>A framework to evaluate machine learning crystal stability predictions</cite>. Nature Machine Intelligence 7, 836–847. <a href="https://doi.org/10.1038/s42256-025-01055-1">DOI:10.1038/s42256-025-01055-1</a>，<a href="https://github.com/janosh/matbench-discovery">作者代码和评测说明</a>. <span class="ref-ids">S4.7-11</span></li>
   <li id="ref-10"><span class="ref-year">2026</span> FAIR Chemistry 团队. <cite>UMA-S-1.2.1 fine-tunes: D4rev and r²SCAN</cite>. 官方发布记录与模型文档. <a href="https://github.com/facebookresearch/fairchem#october-2026">2026 年 10 月发布记录</a>，<a href="https://facebookresearch.github.io/fairchem/uma#uma-s-1p2p1-fine-tunes">模型与适用范围</a>. <span class="ref-ids">S4.7-10</span></li>
-  <li id="ref-4"><span class="ref-year">—</span> ACEsuit. <cite>MACE</cite>. 官方实现（机器学习势）. <a href="https://github.com/ACEsuit/mace">GitHub</a>. <span class="ref-ids">S4.7-3</span></li>
-  <li id="ref-5"><span class="ref-year">—</span> Google DeepMind. <cite>AlphaFold 2</cite>. 官方实现（Evoformer 与结构模块）. <a href="https://github.com/google-deepmind/alphafold">GitHub</a>. <span class="ref-ids">S4.7-1</span></li>
+  <li id="ref-4"><span class="ref-year">—</span> ACEsuit. <cite>MACE</cite>. 官方实现（机器学习势）. <a href="https://github.com/ACEsuit/mace">GitHub</a>，<a href="https://github.com/ACEsuit/mace/blob/main/mace/data/neighborhood.py">周期邻接实现</a>. <span class="ref-ids">S4.7-3</span></li>
+  <li id="ref-5"><span class="ref-year">—</span> Google DeepMind. <cite>AlphaFold 2</cite>. 官方实现（Evoformer 与结构模块）. <a href="https://github.com/google-deepmind/alphafold">GitHub</a>，<a href="https://github.com/google-deepmind/alphafold/blob/main/alphafold/model/folding.py">结构模块</a>. <span class="ref-ids">S4.7-1</span></li>
   <li id="ref-6"><span class="ref-year">—</span> Google DeepMind. <cite>AlphaFold 3</cite>. 官方实现（主干与坐标生成）. <a href="https://github.com/google-deepmind/alphafold3">GitHub</a>. <span class="ref-ids">S4.7-2</span></li>
   <li id="ref-7"><span class="ref-year">—</span> Google DeepMind. <cite>AlphaFold 3: diffusion_head.py</cite>. 官方实现（坐标去噪与条件输入）. <a href="https://github.com/google-deepmind/alphafold3/blob/main/src/alphafold3/model/network/diffusion_head.py">GitHub</a>. <span class="ref-ids">S4.7-7</span></li>
 </ol>

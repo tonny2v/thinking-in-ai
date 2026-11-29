@@ -1,59 +1,103 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>4.9　具身智能：从控制到动作生成与 VLA · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 4 篇 · 领域模型的演进</p><h1>4.9　具身智能：从控制到动作生成与 VLA</h1><p class="lead">机器人收到的指令是“把杯子移到桌角”。它刚移动一次，杯子就被人往旁边挪了一点。接下来的命令要依据新的观察。这个变化把机器人和离线预测区别开来，也让我们看清动作块究竟在哪一步产生作用。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch63.svg" alt="4.9　具身智能：从控制到动作生成与 VLA的计算示意"><figcaption>状态 + 目标 → 动作块 a1…aH；只执行前 K 步，环境产生新观察；新观察 / 新目标 → 重新规划；监督误差、闭环成功与控制成本分别验证</figcaption></figure><!-- lesson-generated:end --><h2>4.9.1　一个例子：执行一步后，观察变了</h2>
-<p>把桌面简化成一张坐标纸。手在 (0,0)，目标在 (4,0)，计划未来四步各向右走 (1,0)。执行一步后，手实测在 (1,0)，这时目标改到 (1,4)。继续旧动作会越走越偏。重算四步，现在每步应向上走 (0,1)。本章的二维脚本正是在这样的简化系统里追踪动作块与重新规划。</p>
-<p>现在把实测位置藏掉，只给一段记录中的动作标签。模型也许能把标签拟合得很像，却没练过偏离演示之后怎样回到正确路径。动作 MSE 可以检查离线拟合。重新观察、动作执行、延迟和干扰共同决定闭环能不能结束在目标附近。</p>
-<p>控制器根据当前状态与目标选择动作，环境更新后再观测。经典控制与规划显式利用动力学、误差和约束；监督行为克隆从演示拟合状态到动作，部署时却会进入自己造成的新状态。训练数据与实际访问分布的差异，是行动领域的核心问题之一。</p><p>模型动作可能是关节量、末端位姿、速度或其他控制接口。坐标系、单位、频率和执行延迟必须一致，不能只比较输出向量维数。</p><p>一个修补办法是让学习到的策略实际走一段，再问专家“在它这次走到的位置，你会怎么做”。DAgger 的做法就是把这样的新状态及专家动作汇入已有数据，继续训练。它会花掉额外的专家标注预算，却让训练看到当前策略自己造成的偏差。回到坐标纸上，如果策略走到了 (1,1) 而演示全在横轴上，教它从 (1,1) 返回才会提供欠缺的监督。动作块和专家补采可以同时使用，一个决定每次输出几步，另一个决定从哪些状态收数据 <a class="cite" href="#ref-1">[S4.9-11]</a>。</p>
-<h2>4.9.2　动作块：从逐步预测到滚动执行</h2><p>ACT 等路线把未来一段动作作为输出，以组织时间一致性并分摊推断成本。一次预测 H 步，不代表要盲目执行 H 步。常见做法只执行前 K 步，再读新观察重规划；H、K 和反馈频率共同决定响应性与成本。</p><p>本章用二维积分系统把位移均分为四步，训练一个小网络拟合动作块。另一段解析规划器演示目标改变后重新规划；代码没有把神经网络误差转换成真实闭环成功率，也没有操作硬件或运行真实机器人仿真。</p>
-<p>原始 ACT 通过条件 VAE 训练：编码器在训练时读取演示动作块及状态，得到表征演示变化的潜变量。解码侧结合观测和潜变量预测整个动作块。原论文的时间集成可把多次预测中指向同一个实际时刻的动作加权合并 <a class="cite" href="#ref-11">[S4.9-1]</a> <a class="cite" href="#ref-3">[S4.9-4]</a>。执行前 K 步再规划是动作块策略的一种接口，本章的解析重规划示例采用这个接口。</p>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/embodied.py" data-snippet="1"><figcaption>片段 1 · 可手算的动作块</figcaption><p>目标和状态都是二维；解析规则只用于教学。</p><pre><code class="language-python">def teacher_chunk(state, goal, horizon=4):
-    # 简单积分动力学下，均分位移得到一段动作；只作可核对的教学目标。
-    return ((goal - state) / horizon)[:, None].expand(-1, horizon, -1)
-</code></pre><p class="snippet-source">摘自 domains/embodied.py · teacher_chunk；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/embodied.py" data-snippet="2"><figcaption>片段 2 · 构造监督动作块与保留集</figcaption><p>状态、目标和标签共用明确的二维积分协议。</p><pre><code class="language-python">state, goal = torch.randn(320, 2), torch.randn(320, 2)
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>4.9　具身智能：从控制到动作生成与 VLA · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 4 篇 · 领域模型的演进</p><h1>4.9　具身智能：从控制到动作生成与 VLA</h1><p class="lead">现在手已经托着杯子，任务是把它放到桌角。刚走一步，接杯子的托盘换了位置。继续走旧路线、先看一眼再行动、或者过一会儿才更新目标，结束时会差多少？我们用同一张二维桌面追踪动作时钟、示范偏移与绕障，再看真实模型分别解决了哪些问题。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch63.svg" alt="4.9　具身智能：从控制到动作生成与 VLA的计算示意"><figcaption>状态 + 目标 → 动作块 a1…aH；只执行前 K 步，环境产生新观察；新观察 / 新目标 → 重新规划；监督误差、闭环成功与控制成本分别验证</figcaption></figure><!-- lesson-generated:end -->
+<h2>4.9.1　一个例子：执行一步后，观察变了</h2>
+<p>把桌面画成坐标纸。令 \(s_t=(x_t,y_t)\) 表示执行第 \(t\) 步之前杯子的位置，\(g_t\) 是托盘的位置，动作 \(a_t=(\Delta x_t,\Delta y_t)\) 是这一个控制周期的位移命令。仿真规定 \(s_{t+1}=s_t+a_t\)，读位置也没有噪声。实际系统可能给出相机图像、关节状态或腕部位姿，也可能有同一帧里看不出来的滑动。读论文时，把物理状态 \(s_t\)、策略拿到的观测 \(o_t\) 和控制器实际收到的动作接口分别写出来，再核对坐标系、单位和时间戳。</p>
+<p>先考虑没有障碍的一段运输。\(t=0\) 时杯子在 \((0,0)\)，托盘在 \((4,0)\)。解析规划器每步最多走 1 个单位，输出 \(H=4\) 步，所以第一步向右走到 \((1,0)\)。\(t=1\) 准备发下一条命令时，托盘已经移到 \((1,4)\)。这时如果读取新目标，后续就可以直接向上。仿真经过 5 个周期结束，杯子与托盘距离不超过 0.1 为成功。杯子从一开始就在手上，实验的成功条件只涉及平面位置。</p>
+<p>写出两个时钟就能预测结果。控制每个 tick 发一次动作，策略只在每 \(K\) 个 tick 读一次观测和重算动作块。\(H\) 是模型一次想多远，\(K\) 是同一块实际执行几步。这里假设观测和规划立刻完成，所以 \(K=1\) 时第 1 个 tick 就能换方向。\(K=2\) 时，杯子要先沿旧动作到 \((2,0)\)，距新目标 \(\sqrt{17}\)，只剩 3 步，终点误差是 \(\sqrt{17}-3\)。\(K=4\) 时只剩 1 步去追一个还在 5 个单位之外的目标。</p>
+<table><thead><tr><th>预测长度 H</th><th>执行长度 K</th><th>按新目标发动作的延迟（tick）</th><th>终点误差</th><th>成功</th></tr></thead><tbody>
+<tr><td>4</td><td>1</td><td>0</td><td>0.0000</td><td>是</td></tr>
+<tr><td>4</td><td>2</td><td>1</td><td>1.1231</td><td>否</td></tr>
+<tr><td>4</td><td>4</td><td>3</td><td>4.0000</td><td>否</td></tr>
+</tbody></table>
+<p>代码同时保留 \(s_t\) 的轨迹和规划发生的 tick。改用新目标之前发出的命令，始终能追溯到旧计划。三个试验使用同一规划器，反应差异来自观测与执行的调度。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/embodied.py" data-snippet="1"><figcaption>片段 1 · 读取新观测，还是执行已缓冲的动作</figcaption><p>在规划时刻更新动作块，每个控制周期只从当前块取出一个位移。</p><pre><code class="language-python">for tick in range(TASK_TICKS):
+    if tick % execute_steps == 0:
+        # 只有重新规划时才读取当前目标，其他时刻从旧动作块取指令。
+        observed_goal = moved_goal if tick &gt;= GOAL_MOVED_AT else initial_goal
+        chunk = speed_limited_chunk(state, observed_goal)
+        plans.append(tick)
+    state = state + chunk[tick % execute_steps]
+    trace.append(state)
+</code></pre><p class="snippet-source">摘自 domains/embodied.py · rollout_replanning.loop；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.9.2　怎样从示范学到一个动作块</h2>
+<p>接着把“给定起点和目标，输出四步动作”写成监督学习。这里另取一组无遮拦的示范，专家把剩余位移 \((g-s)\) 均分为 4 步，标签形状为 \([B,4,2]\)。这组示范不设每步的速度上限。小 MLP 将起点与目标合并为 \([B,4]\) 的输入，一次预测 8 个数，再恢复到动作块的形状。前 256 条用于训练，后 64 条只算误差。按章末脚本的固定种子，保留集 MSE 从 0.2725 降到 0.0005。上面的 \(K\) 对照使用限速解析规划器，监督 MLP 则用于理解动作块如何从示范中学出来。要看懂这个损失，可以把一条标签展开。若起点在原点，目标在 (4,0)，专家示范的四行都是 (1,0)。训练先比较同一时刻、同一坐标上的预测与专家位移，再对动作块里的八个误差平方取平均。</p>
+<p>部署时即使第一步只走了 0.8，保留集也没有为这个新状态专门打过分。下一节把误差缩到一条轴上，直接检验策略偏离示范之后还能否回来。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/embodied.py" data-snippet="2"><figcaption>片段 2 · 把监督标签排成四个二维位移</figcaption><p>动作头读入起点与目标，把八个输出恢复到与专家标签相同的张量形状。</p><pre><code class="language-python"># 训练数据与保留集分别取不同的合成起点和目标。
+state, goal = torch.randn(320, 2), torch.randn(320, 2)
 target = teacher_chunk(state, goal)
 policy = nn.Sequential(nn.Linear(4, 32), nn.Tanh(), nn.Linear(32, 8))
 optimizer = torch.optim.Adam(policy.parameters(), lr=0.02)
 
 def prediction(s, g):
     return policy(torch.cat([s, g], -1)).reshape(-1, 4, 2)
-
-policy.eval()
-with torch.no_grad():
-    before = (
-        (prediction(state[256:], goal[256:]) - target[256:])
-        .square()
-        .mean()
-        .item()
-    )
-policy.train()
-</code></pre><p class="snippet-source">摘自 domains/embodied.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/embodied.py" data-snippet="3"><figcaption>片段 3 · 只用训练部分拟合动作头</figcaption><p>训练降低的是合成动作误差，不是真实机器人任务指标。</p><pre><code class="language-python">for _ in range(100):
+</code></pre><p class="snippet-source">摘自 domains/embodied.py · learn_action_chunks；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/embodied.py" data-snippet="3"><figcaption>片段 3 · 用示范训练动作头</figcaption><p>每次更新仅使用训练集，保留集上的 MSE 在训练前后单独计算。</p><pre><code class="language-python">for _ in range(100):
     loss = (
         (prediction(state[:256], goal[:256]) - target[:256]).square().mean()
     )
     optimizer.zero_grad(set_to_none=True)
     loss.backward()
     optimizer.step()
-</code></pre><p class="snippet-source">摘自 domains/embodied.py · main.loop；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.9.3　Diffusion Policy：学习条件动作分布</h2><p>同一状态可能有多条合理轨迹，平均回归可能生成谁都不像的动作。扩散策略在观察条件下建模动作序列分布，通过多步去噪采样 <a class="cite" href="#ref-7">[S4.9-2]</a> <a class="cite" href="#ref-2">[S4.9-5]</a>；流匹配策略可以学习相应连续路径的速度。它们复用 Part B 的生成原理，但输出语义、执行约束和闭环时序不同于图像。</p><p>条件数据、采样步数和控制频率共同决定是否能及时行动。更多推理步骤可能改善某些输出，却错过控制时限；不能只报离线重建损失。</p><h2>4.9.4　VLA：把语言与视觉接到动作接口</h2><p>视觉语言动作模型将图像、语言任务说明、状态与动作连接起来。openpi 中 π0 使用流式动作生成路线 <a class="cite" href="#ref-4">[S4.9-6]</a>，π0-FAST 使用动作 token 的自回归接口，π0.5 则扩展其使用范围 <a class="cite" href="#ref-8">[S4.9-3]</a> <a class="cite" href="#ref-6">[S4.9-8]</a>。它们说明相近的观察条件可以接上不同的动作生成方式，不应仅按参数规模排序。</p><p>文本预训练可能帮助理解任务，却不能自动解决物体接触、动力学或执行误差。动作编码、时间尺度、机器人本体差异与训练演示覆盖需要单独分析。</p><table><thead><tr><th>例子</th><th>动作如何表示</th><th>一次推断如何生成</th></tr></thead><tbody>
-<tr><td>ACT</td><td>连续动作块</td><td>一次解码输出多个未来动作</td></tr>
-<tr><td>Diffusion Policy</td><td>带噪连续动作块</td><td>以观察为条件反复去噪</td></tr>
-<tr><td>π₀</td><td>连续动作块</td><td>视觉语言上下文供动作专家使用，积分生成动作</td></tr>
-<tr><td>π₀-FAST</td><td>压缩后离散化的动作 token</td><td>自回归预测 token，再解码到连续动作</td></tr>
+</code></pre><p class="snippet-source">摘自 domains/embodied.py · learn_action_chunks.loop；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.9.3　演示都在横轴上，偏离后靠什么纠正</h2>
+<p>现在让托盘留在横轴，杯子沿 \(x\) 轴向前移动。单独学习横向纠偏：误差 \(e_t=y_t\)，模型输出 \(u_t=-\gamma e_t\)，环境更新 \(e_{t+1}=e_t+u_t\)。专家用 \(\gamma=0.5\)，每一步消掉一半偏差。偏离时这个反馈很有用，但示范都从 \(e_0=0\) 开始，接下来每个位置的横向误差和专家动作也全是 0。对行为克隆（BC）的平方损失来说，任意 \(\gamma\) 都能拟合全部记录；代码中的最小范数解取 \(\gamma=0\)。因此干净示范上的零误差可以和部署中持续走偏同时发生。</p>
+<p>专家的反馈系数可以从控制目标推出来。假设只向前看一步，行动后偏离中心要付 \((e_t+u_t)^2\) 的代价，动得太多也要付 \(u_t^2\)。两项相加，对 \(u_t\) 求导并令其为零，得到 \(u_t=-e_t/2\)。如果当前偏差为 0.6，专家就下达 −0.3，下一步再观测余下的 0.3。这里已知动力学和代价，所以能直接求动作。行为克隆面对的是相反的问题：它只看到专家留下的状态与动作，要从这些记录推回反馈规律。</p>
+<p>DAgger 把学习到的策略到访的状态拿来重新标注，再将这些专家标签与原示范合并。原算法可以按轮次混合专家和学习策略执行，逐渐减少专家接管。本例从初版 BC 出发，只做一轮，用它在四个有偏差的起点走出轨迹，然后问解析专家“如果你在这一点，横向会怎么走”。标签取 \(-0.5e_t\)，与策略当时实际执行的 \(0\) 是两条不同的数据。合并并重新拟合后，非零误差上的标签让 \(\gamma=0.5\) 可以被识别。这里学习目标仍是专家动作，没有使用任务奖励。<a class="cite" href="#ref-1">[S4.9-11]</a></p>
+<p>最后用未参与训练的初始误差 \((-0.60,-0.25,0.25,0.60)\) 测四步。以 \(|e_4|\le 0.05\) 判定恢复，BC 是 0/4，聚合一轮后是 4/4。平均末步绝对误差由 0.4250 降到 0.0266，两者在干净示范上的 MSE 都是 0。可以手算第二列的原因：初版保持 \(e_4=e_0\)，新策略得到 \(e_4=e_0/16\)。跑代码时也可以改动专家标签，看更好地覆盖状态是否仍然得到正确的纠偏动作。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/embodied.py" data-snippet="4"><figcaption>片段 4 · 用策略实际到访的位置补示范</figcaption><p>先拟合横轴上的干净示范，再把偏离状态和专家在该处的纠偏动作加入训练。</p><pre><code class="language-python"># 横轴上没有横向误差，专家演示的横向动作始终为零。
+demo_errors = torch.zeros(32)
+demo_actions = -0.5 * demo_errors
+bc_gain = fit_lateral_gain(demo_errors, demo_actions)
+
+# 让初版策略访问有偏差的状态，请专家为每个访问点给出动作。
+train_offsets = torch.tensor([-0.8, -0.4, 0.4, 0.8])
+visited, _ = lateral_rollout(train_offsets, bc_gain)
+aggregate_errors = torch.cat([demo_errors, visited])
+aggregate_actions = torch.cat([demo_actions, -0.5 * visited])
+dagger_gain = fit_lateral_gain(aggregate_errors, aggregate_actions)
+</code></pre><p class="snippet-source">摘自 domains/embodied.py · compare_behavior_cloning；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.9.4　两条都能走的路线，为什么取平均就会碰撞</h2>
+<p>再把托盘放回 \((4,0)\)，在 \((2,0)\) 放一个半径 0.75 的圆障碍。上方示范经过 \((1,1),(2,1),(3,1)\) 到达目标，下方示范的 \(y\) 坐标反号。两种示范给出的观测相同，各出现一半。在这个绕障实验里，路径由给定位移累加，每一步走对应的直线段。代码算圆心到每段直线的最短距离来判碰撞。</p>
+<figure class="lesson-diagram"><img src="../figures/embodied-two-routes.svg" alt="上、下两条示范路线绕开圆障碍，逐步取平均的路线穿过圆心" loading="lazy"><figcaption>两条示范各到达一次目标。逐步平均会把轨迹拉到中央，经过障碍。</figcaption></figure>
+<p>让一个确定性回归头在两条示范上最小化逐坐标 MSE，最优输出为 \(m=(a^{\rm upper}+a^{\rm lower})/2\)。因为位置是动作的累加，把动作块平均也就把轨迹平均，结果正好穿过障碍。每条示范只有两个横向动作分量与均值相差 1，在 8 个标量上取平均，MSE 是 \(2/8=0.25\)。如果从两条路线中等概率挑一条，再拿一条独立示范打分，半数配对全对，半数有两个分量相差 2，期望 MSE 是 \(0.5\)。但每条抽到的路线都可走，枚举成功为 2/2，均值路线为 0/1。这个算式检查的是动作拟合指标和执行结果何时分开。</p>
+<p><strong>ACT。</strong>训练时，CVAE 的编码器读当前关节状态和演示动作块，得到后验 \(q_\phi(z\mid q_t,A_t)\)。解码器结合相机图像、关节状态和 \(z\)，用一组查询向量并行预测未来连续动作。原实现的损失是对有效动作位置计算的 L1 重建误差，加上让后验靠近标准正态先验的加权 KL 项。推断不再有演示，作者实现取先验均值 \(z=0\)。如果启用时间集成，每步重新推断，把此前几块里指向当前时刻的动作按权重合成一条。时间集成能平滑相近的预测；若连续几次预测在障碍两边切换，合成后的动作还需要检查能否保持同一路线。本例的绕障 MSE 专门检验平方误差的条件均值，ACT 使用的 L1 和潜变量训练需要按其自身的设定理解。<a class="cite" href="#ref-11">[S4.9-1]</a> <a class="cite" href="#ref-3">[S4.9-4]</a></p>
+<p><strong>Diffusion Policy。</strong>同一个观测可以条件化一整个动作分布。以作者图像策略的噪声预测配置为例，将示范动作块 \(A_0\) 加噪形成 \(A_\tau=\sqrt{\bar\alpha_\tau}A_0+\sqrt{1-\bar\alpha_\tau}\epsilon\)，把图像等观测特征、带噪动作块和扩散步 \(\tau\) 喂给模型，监督量是真正加进去的 \(\epsilon\)。推断从高斯噪声出发，经过反向更新得到同一条连续动作序列，再结合观测与动作时钟执行其中一段，收新观测后重采样。用同一个条件多抽几次，模型有机会分别产生上下路线；实际是否能绕开障碍还要逐条测。扩散步用于生成一个动作块，控制 tick 用于执行块里的动作，两根时间轴各有自己的间隔。<a class="cite" href="#ref-7">[S4.9-2]</a> <a class="cite" href="#ref-2">[S4.9-5]</a> <a class="cite" href="#ref-16">[S4.9-16]</a></p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/embodied.py" data-snippet="5"><figcaption>片段 5 · 同一组路线的两种评法</figcaption><p>先对动作分量计算平方误差，再逐段检查是否避开圆障碍并到达托盘。</p><pre><code class="language-python"># 同一观测有两种等概率示范，上下路线都可绕开圆障碍。
+upper = torch.tensor([[1.0, 1.0], [1.0, 0.0], [1.0, 0.0], [1.0, -1.0]])
+lower = upper * torch.tensor([1.0, -1.0])
+routes = torch.stack([upper, lower])
+mean_route = routes.mean(dim=0)
+
+# 对预测路线和示范路线做独立的全枚举，算精确期望，无需随机采样。
+mean_mse = (mean_route - routes).square().mean()
+sampled_mse = (routes[:, None] - routes[None, :]).square().mean()
+mean_valid = route_is_valid(mean_route)
+valid_modes = sum(route_is_valid(route) for route in routes)
+</code></pre><p class="snippet-source">摘自 domains/embodied.py · compare_action_modes；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.9.5　VLA：把语言与视觉接到动作接口</h2>
+<p>如果桌上有两只杯子，语言“把蓝杯移到托盘上”应改变视觉信息的使用方式。RT-1 先用语言条件影响视觉特征，再由 TokenLearner 压缩成少量视觉 token，最后用 Transformer 预测离散化动作分量。这条线把任务语言接进控制接口。π₀ 仍用视觉、语言和本体信息处理动作条件，但将动作输出换成连续块。<a class="cite" href="#ref-12">[S4.9-12]</a> <a class="cite" href="#ref-4">[S4.9-6]</a></p>
+<p>沿 openpi 的 π₀ 实现走一遍。图像和指令构成前缀，关节等本体状态作为状态 token，带噪动作块和生成时间编码进入动作专家；专家为动作块的每个位置输出一个向量。训练对示范 \(A\) 和高斯噪声 \(E\) 构造 \(X_\tau=(1-\tau)A+\tau E\)，把 \(E-A\) 作为速度监督。推断从 \(\tau=1\) 的噪声块出发，用负步长把 \(X_\tau\) 积分到 \(\tau=0\)。比如示范动作是 \((1,0)\)，噪声是 \((0,1)\)，在 \(\tau=1/2\) 时模型看到 \((0.5,0.5)\)，正确速度是 \((-1,1)\)，乘负步长后方向才朝向示范。这里的积分发生在一整个动作块的生成过程中。<a class="cite" href="#ref-9">[S4.9-9]</a></p>
+<table><thead><tr><th>策略</th><th>打分或监督的量</th><th>生成一个动作块</th></tr></thead><tbody>
+<tr><td>ACT</td><td>动作重建与潜变量 KL</td><td>给定图像、关节状态和潜变量，整块解码</td></tr>
+<tr><td>Diffusion Policy（噪声预测）</td><td>加到动作块上的噪声</td><td>观察条件下反复去噪</td></tr>
+<tr><td>π₀</td><td>在噪声与示范之间的速度</td><td>视觉语言条件与动作专家，积分出连续块</td></tr>
+<tr><td>π₀-FAST</td><td>示范动作编码后的下一个 token</td><td>自回归生成 token，经动作 tokenizer 还原</td></tr>
 </tbody></table>
-<p>FAST 先沿时间轴对动作块做离散余弦变换，再量化和编码系数。比较连续和离散接口时，可以记录动作重建误差、生成时间、控制频率和闭环成功率。这样的对照也能解释为什么同样的视觉语言输入可以配不同的动作头 <a class="cite" href="#ref-5">[S4.9-7]</a>。</p>
-<p>去读 openpi 的 π₀ 实现，可以沿着一段动作的形状追进去。图像与指令提供前缀条件，带噪动作块进入动作专家对应的后缀。动作头为后缀位置给出向量，推断循环把时间和动作状态一起推进 <a class="cite" href="#ref-9">[S4.9-9]</a>。换成 FAST，动作块先通过 tokenizer 变成序列，模型逐 token 生成，再还原连续指令 <a class="cite" href="#ref-10">[S4.9-10]</a>。前面那张坐标纸上看起来都是“四步动作”，两种动作头学习的目标量已经变了。</p>
-<p>试着把同一句“把杯子移到桌角”接给 RT-1。它先用语言条件影响图像特征，再用 TokenLearner 把图像压缩成少量视觉 token，最后由 Transformer 预测离散化的动作分量。这里语言在视觉编码阶段就改变了保留的信息。到了 π0，任务条件仍要进入模型，末端则变成条件化的连续动作序列，分别改变了动作表示与生成方法。<a class="cite" href="#ref-12">[S4.9-12]</a></p>
-<p>换一台臂长和关节数都不同的机器人，同一个动作张量的坐标含义可能已经变了。ICLR 2026 的 X-VLA 在共享 Transformer 中加入可学习的软提示来区分机器人或数据域，用流匹配生成动作。读它的实现时，还要查询每个数据域的动作表示和归一化配置。软提示能告诉共享模型当前是哪一类机器人，执行端仍需知道张量的每一列对应哪个物理量。<a class="cite" href="#ref-13">[S4.9-13]</a></p>
-<h2>4.9.5　数据切分与闭环评价</h2><p>按轨迹而不是相邻帧随机拆分，再考虑新物体、新任务、新环境和新本体。离线动作 MSE 与任务成功、恢复能力、时延和动作约束分别报告。奖励学习需要明确环境与反馈，见 Part E；不要把所有动作训练都叫强化学习。</p><p>本章保留二维 toy 的保留集 MSE 与重规划检查，只验证接口和数据流程。真实行动能力需要匹配任务的闭环实验，不能由一条合成动作序列证明。</p>
-<p>如果旧动作块还剩两步，新的一块在 GPU 上算到一半，控制线程眼下只能从旧块取动作。LeRobot 的 Real-Time Chunking 实现将推断与执行放进异步流程，按推断延迟确定与旧块重叠的前缀，并通过重叠引导保持前后两段的连续性。在这个例子里，应一起记录动作块生成耗时、更新间隔和旧计划剩余长度，才能解释杯子移位后控制器多久作出反应。<a class="cite" href="#ref-14">[S4.9-14]</a></p>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/embodied.py" data-snippet="4"><figcaption>片段 4 · 只执行一步，再按新目标重规划</figcaption><p>此处闭环逻辑使用解析规划器，与前面的学习误差分开验证。</p><pre><code class="language-python">observed = start + old_plan[:, 0]
-new_goal = -torch.ones(1, 2)
-new_plan = teacher_chunk(observed, new_goal)
-assert not torch.equal(new_plan, old_plan)
-torch.testing.assert_close(observed + new_plan.sum(1), new_goal)
-</code></pre><p class="snippet-source">摘自 domains/embodied.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.9.6　从领域演进回到结构选择</h2><p>控制、规划、模仿、生成和 VLA 可以组合，不是必须逐代淘汰。比较模型时，先问它得到了什么观察、输出什么动作、何时再次观测，再讨论骨干、生成器和参数。接下来的 Llama、Qwen 与 RankMixer 案例继续解剖具体模块，但每种模块仍需放回这样的领域协议。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/domains/embodied.py">下载 domains/embodied.py</a></p><pre><code class="language-bash">python examples/part_b/domains/embodied.py</code></pre><details class="code-example" open><summary>domains/embodied.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;二维积分系统的动作块学习与滚动重规划；无机械臂或真实仿真。&quot;&quot;&quot;
+<p>π₀-FAST 先沿时间轴做离散余弦变换，再对系数做量化与 token 编码；动作重建误差可直接在动作空间检查。π₀.₅ 在视觉语言与动作联合建模的基础上扩展了环境泛化的训练设定。同一句指令能对应很不同的输出头，读真实结果时还要检查任务、训练覆盖和观察是否一致。<a class="cite" href="#ref-8">[S4.9-3]</a> <a class="cite" href="#ref-5">[S4.9-7]</a> <a class="cite" href="#ref-6">[S4.9-8]</a> <a class="cite" href="#ref-10">[S4.9-10]</a></p>
+<p>现在如果换一台臂长和关节数都不同的机器人，同一列数字的含义可能已经变了。ICLR 2026 的 X-VLA 通过可学习的本体软提示区分机器人或数据域，仍用流匹配生成动作。阅读其接口时，可以分两次核对：软提示告诉共享模型现在使用哪一类输入，数据域的动作表示和归一化则决定如何解释输出张量。<a class="cite" href="#ref-13">[S4.9-13]</a></p>
+<h2>4.9.6　当任务需要先移开一本书</h2>
+<p>一直托着杯子时，可以直接讨论下一块动作。若有一本书挡住了手伸向杯子的路径，指令仍是“把杯子移到托盘”，系统先得决定从哪一项技能开始。SayCan 将候选技能的两项分数相乘：语言模型估计当前指令和历史下下一项技能是否合适，技能的价值函数给动作在当前状态下的可执行性打分。每轮选得分最高的技能，执行技能，再以新的观测和已完成的步骤重算。<a class="cite" href="#ref-15">[S4.9-15]</a></p>
+<p>假设在这张桌上，“拿杯子”的语言分是 0.8，但书挡住抓取，其可行分是 0.1，乘积为 0.08。“移开书”的语言分是 0.3，可行分是 0.9，乘积为 0.27，于是先移书。书移开后再观察。如果拿杯子的可行分升到 0.9，且语言分保持 0.8，它此时得到 0.72。拿到杯子后，再从可用技能里选把杯子送到托盘，并检查任务是否完成。这些是假设分数，用来展示同一句命令为什么会随状态更新改变决策。如果技能库里无从移开书，或者可行性模型根本没发现阻挡，这个评分规则也无法补出缺失的技能或观测。</p>
+<p>模块化的输出是“本轮执行哪项技能”，技能内部可以自己用小动作块和反馈循环。前面 π₀ 的动作专家直接给出连续控制片段。对照两种接口时，把语言任务能否分解、每项技能执行是否成功、执行中何时重看观测分别测量，才能定位失败发生在哪一层。</p>
+<h2>4.9.7　用什么结果判定闭环有效</h2>
+<p>回到移动托盘的实验，三个数字各自回答一个问题：离线动作误差衡量与示范有多接近，成功条件检查抵达和绕障，反应 tick 统计多久开始按新观测发动作。完整评测还应标出任务时限、碰撞后的记分规则、初始扰动强度和重试条件。训练验证按整条轨迹拆，控制变化轴时可以借鉴 LIBERO 将空间关系、物体和目标分为不同迁移套件的做法。把干净起点和新布局混在一个成功率里，会丢掉闭环恢复和任务泛化的区别。<a class="cite" href="#ref-17">[S4.9-17]</a></p>
+<p>真实服务中，若目标在观察后移开，推断那几步仍可能在使用旧观测。LeRobot 的 Real-Time Chunking 将新动作块的推断与旧块的执行放进异步流程，重叠处用引导或已训练的前缀条件维持连续性。新块拿到的观测时间、收到新块的时间、真正发出第一条新命令的时间要分开记录。这样才能判断“动作慢了三步”来自观测和推断，还是来自动作队列。章末程序只给出可手算的二维轨迹和已知偏差下的结果。<a class="cite" href="#ref-14">[S4.9-14]</a></p>
+<p>回到最初的桌面任务，视觉语言骨干要理解“杯子”和“托盘”，策略还要把这个条件变为有时限的动作。接下来的<a href="ch56.html"> Llama 架构案例</a>从另一端出发，拆开语言骨干的一层，再看它怎样读取历史、预测下一个 token。</p>
+<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/domains/embodied.py">下载 domains/embodied.py</a></p><pre><code class="language-bash">python examples/part_b/domains/embodied.py</code></pre><details class="code-example" open><summary>domains/embodied.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;二维桌面取放仿真：动作时钟、示范聚合与绕障动作分布。&quot;&quot;&quot;
 
 import torch
 from torch import nn
+
+
+HORIZON = 4
+GOAL_MOVED_AT = 1
+TASK_TICKS = 5
+GOAL_RADIUS = 0.1
 
 
 def teacher_chunk(state, goal, horizon=4):
@@ -61,8 +105,9 @@ def teacher_chunk(state, goal, horizon=4):
     return ((goal - state) / horizon)[:, None].expand(-1, horizon, -1)
 
 
-def main():
+def learn_action_chunks():
     torch.manual_seed(7)
+    # 训练数据与保留集分别取不同的合成起点和目标。
     state, goal = torch.randn(320, 2), torch.randn(320, 2)
     target = teacher_chunk(state, goal)
     policy = nn.Sequential(nn.Linear(4, 32), nn.Tanh(), nn.Linear(32, 8))
@@ -71,6 +116,7 @@ def main():
     def prediction(s, g):
         return policy(torch.cat([s, g], -1)).reshape(-1, 4, 2)
 
+    # 仅用保留集测量，评估时不更新权重。
     policy.eval()
     with torch.no_grad():
         before = (
@@ -79,6 +125,7 @@ def main():
             .mean()
             .item()
         )
+    # 训练段只根据专家的位移块做监督回归。
     policy.train()
     for _ in range(100):
         loss = (
@@ -96,17 +143,141 @@ def main():
             .item()
         )
     assert after &lt; before
-    # 只执行第一步，再读取改变后的目标重规划；不是盲目执行整段旧计划。
-    start, original_goal = torch.zeros(1, 2), torch.ones(1, 2)
-    old_plan = teacher_chunk(start, original_goal)
-    observed = start + old_plan[:, 0]
-    new_goal = -torch.ones(1, 2)
-    new_plan = teacher_chunk(observed, new_goal)
-    assert not torch.equal(new_plan, old_plan)
-    torch.testing.assert_close(observed + new_plan.sum(1), new_goal)
-    print(
-        f&quot;embodied PASS: held-out toy action-chunk MSE {before:.4f}-&gt;{after:.4f}; execute-first/replan (not robot success rate)&quot;
+    print(f&quot;chunk MLP: held-out action MSE {before:.4f}-&gt;{after:.4f}&quot;)
+
+
+def speed_limited_chunk(state, goal):
+    # 每个控制周期最多移动 1 个单位，抵达后余下指令为零。
+    offset = goal - state
+    distance = torch.linalg.vector_norm(offset)
+    direction = offset / distance.clamp_min(1e-9)
+    tick_distances = torch.arange(
+        HORIZON + 1, dtype=state.dtype, device=state.device
     )
+    waypoints = torch.minimum(tick_distances, distance)[:, None] * direction
+    return torch.diff(waypoints, dim=0)
+
+
+def rollout_replanning(execute_steps):
+    if not 1 &lt;= execute_steps &lt;= HORIZON:
+        raise ValueError(&quot;动作块至少执行一步，且不能超过预测长度&quot;)
+    state = torch.zeros(2)
+    initial_goal = torch.tensor([4.0, 0.0])
+    moved_goal = torch.tensor([1.0, 4.0])
+    trace = [state]
+    plans = []
+
+    for tick in range(TASK_TICKS):
+        if tick % execute_steps == 0:
+            # 只有重新规划时才读取当前目标，其他时刻从旧动作块取指令。
+            observed_goal = moved_goal if tick &gt;= GOAL_MOVED_AT else initial_goal
+            chunk = speed_limited_chunk(state, observed_goal)
+            plans.append(tick)
+        state = state + chunk[tick % execute_steps]
+        trace.append(state)
+
+    # trace[t] 为执行第 t 步之前的位置，最后一项为本次任务结束位置。
+    first_reply = next(tick for tick in plans if tick &gt;= GOAL_MOVED_AT)
+    return torch.stack(trace), first_reply - GOAL_MOVED_AT
+
+
+def lateral_rollout(initial_error, gain):
+    # 横向误差 e 是当前 y 坐标；沿 x 轴的移动由仿真固定。
+    error = initial_error
+    visited = []
+    for _ in range(HORIZON):
+        visited.append(error)
+        action = -gain * error
+        error = error + action
+    return torch.cat(visited), error
+
+
+def fit_lateral_gain(errors, expert_actions):
+    # 解标量最小二乘 u = -g·e。秩为零时返回最小范数解 g = 0。
+    return (torch.linalg.pinv(-errors[:, None]) @ expert_actions).squeeze()
+
+
+def compare_behavior_cloning():
+    # 横轴上没有横向误差，专家演示的横向动作始终为零。
+    demo_errors = torch.zeros(32)
+    demo_actions = -0.5 * demo_errors
+    bc_gain = fit_lateral_gain(demo_errors, demo_actions)
+
+    # 让初版策略访问有偏差的状态，请专家为每个访问点给出动作。
+    train_offsets = torch.tensor([-0.8, -0.4, 0.4, 0.8])
+    visited, _ = lateral_rollout(train_offsets, bc_gain)
+    aggregate_errors = torch.cat([demo_errors, visited])
+    aggregate_actions = torch.cat([demo_actions, -0.5 * visited])
+    dagger_gain = fit_lateral_gain(aggregate_errors, aggregate_actions)
+
+    # 用不同的初始偏差评估两种策略，训练未使用这些轨迹。
+    test_offsets = torch.tensor([-0.60, -0.25, 0.25, 0.60])
+    for label, gain, expected_recovered in [
+        (&quot;BC&quot;, bc_gain, 0),
+        (&quot;DAgger (one round)&quot;, dagger_gain, 4),
+    ]:
+        offline_mse = (-gain * demo_errors - demo_actions).square().mean()
+        _, remaining = lateral_rollout(test_offsets, gain)
+        recovered = int((remaining.abs() &lt;= 0.05).sum())
+        assert recovered == expected_recovered
+        print(
+            f&quot;{label}: gain={gain:.2f}, demo MSE={offline_mse:.2f}, &quot;
+            f&quot;mean final |e|={remaining.abs().mean():.4f}, &quot;
+            f&quot;recovered={recovered}/{test_offsets.numel()}&quot;
+        )
+
+
+def route_is_valid(actions):
+    # 动作是位移增量；累加得到各段的起点和终点。
+    positions = torch.cat([actions.new_zeros(1, 2), actions.cumsum(0)])
+    center = actions.new_tensor([2.0, 0.0])
+    segment = positions[1:] - positions[:-1]
+    from_start = center - positions[:-1]
+    fraction = (from_start * segment).sum(-1) / segment.square().sum(-1).clamp_min(1e-9)
+    closest = positions[:-1] + fraction.clamp(0, 1)[:, None] * segment
+    # 逐段找距圆心最近的点，避免只看端点而漏掉穿越障碍的直线。
+    clear = (torch.linalg.vector_norm(closest - center, dim=-1) &gt; 0.75).all()
+    reached = torch.linalg.vector_norm(positions[-1] - actions.new_tensor([4.0, 0.0]))
+    return bool(clear and reached &lt;= GOAL_RADIUS)
+
+
+def compare_action_modes():
+    # 同一观测有两种等概率示范，上下路线都可绕开圆障碍。
+    upper = torch.tensor([[1.0, 1.0], [1.0, 0.0], [1.0, 0.0], [1.0, -1.0]])
+    lower = upper * torch.tensor([1.0, -1.0])
+    routes = torch.stack([upper, lower])
+    mean_route = routes.mean(dim=0)
+
+    # 对预测路线和示范路线做独立的全枚举，算精确期望，无需随机采样。
+    mean_mse = (mean_route - routes).square().mean()
+    sampled_mse = (routes[:, None] - routes[None, :]).square().mean()
+    mean_valid = route_is_valid(mean_route)
+    valid_modes = sum(route_is_valid(route) for route in routes)
+
+    torch.testing.assert_close(mean_mse, torch.tensor(0.25))
+    torch.testing.assert_close(sampled_mse, torch.tensor(0.5))
+    assert not mean_valid and valid_modes == 2
+    print(f&quot;mean: action MSE={mean_mse:.2f}, valid={int(mean_valid)}/1&quot;)
+    print(f&quot;two-mode: action MSE={sampled_mse:.2f}, valid={valid_modes}/2&quot;)
+
+
+def main():
+    # 用相同的仿真时长和成功半径比较改用新观察所需的时间。
+    for execute_steps in [1, 2, 4]:
+        trace, delay = rollout_replanning(execute_steps)
+        final_error = torch.linalg.vector_norm(trace[-1] - torch.tensor([1.0, 4.0]))
+        success = bool(final_error &lt;= GOAL_RADIUS)
+        assert delay == execute_steps - 1
+        assert success == (execute_steps == 1)
+        print(
+            f&quot;H={HORIZON}, K={execute_steps}: reaction={delay} ticks, &quot;
+            f&quot;final error={final_error:.4f}, success={int(success)}&quot;
+        )
+
+    learn_action_chunks()
+    compare_behavior_cloning()
+    compare_action_modes()
+    print(&quot;embodied PASS&quot;)
 
 
 if __name__ == &quot;__main__&quot;:
@@ -118,8 +289,10 @@ if __name__ == &quot;__main__&quot;:
 <ol>
 <li id="ref-1"><span class="ref-year">2011</span> Stéphane Ross, Geoffrey J. Gordon, Drew Bagnell. <cite>A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning</cite>. AISTATS 2011 (PMLR 15). <a href="https://proceedings.mlr.press/v15/ross11a.html">PMLR</a>. <span class="ref-ids">S4.9-11</span></li>
 <li id="ref-12"><span class="ref-year">2022</span> Anthony Brohan 等. <cite>RT-1: Robotics Transformer for Real-World Control at Scale</cite>. 2022 年预印本. <a href="https://arxiv.org/abs/2212.06817">arXiv:2212.06817</a>. <span class="ref-ids">S4.9-12</span></li>
+<li id="ref-15"><span class="ref-year">2022</span> Michael Ahn 等. <cite>Do As I Can, Not As I Say: Grounding Language in Robotic Affordances</cite>. 2022 年预印本. <a href="https://arxiv.org/abs/2204.01691">arXiv:2204.01691</a> · <a href="https://github.com/google-research/google-research/tree/master/saycan">作者项目</a>. <span class="ref-ids">S4.9-15</span></li>
 <li id="ref-2"><span class="ref-year">2023</span> Cheng Chi, Zhenjia Xu, Siyuan Feng 等. <cite>Diffusion Policy: Visuomotor Policy Learning via Action Diffusion</cite>. Robotics: Science and Systems 2023. <a href="https://arxiv.org/abs/2303.04137">arXiv:2303.04137</a>. <span class="ref-ids">S4.9-5</span></li>
 <li id="ref-3"><span class="ref-year">2023</span> Tony Z. Zhao, Vikash Kumar, Sergey Levine, Chelsea Finn. <cite>Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware</cite>. Robotics: Science and Systems 2023. <a href="https://arxiv.org/abs/2304.13705">arXiv:2304.13705</a>. <span class="ref-ids">S4.9-4</span></li>
+<li id="ref-17"><span class="ref-year">2023</span> Bo Liu 等. <cite>LIBERO: Benchmarking Knowledge Transfer for Lifelong Robot Learning</cite>. <a href="https://arxiv.org/abs/2306.03310">arXiv:2306.03310</a> · <a href="https://github.com/Lifelong-Robot-Learning/LIBERO">基准说明及作者实现</a>. <span class="ref-ids">S4.9-17</span></li>
 <li id="ref-4"><span class="ref-year">2024</span> Kevin Black, Noah Brown, Danny Driess 等. <cite>π₀: A Vision-Language-Action Flow Model for General Robot Control</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2410.24164">arXiv:2410.24164</a>. <span class="ref-ids">S4.9-6</span></li>
 <li id="ref-5"><span class="ref-year">2025</span> Karl Pertsch 等. <cite>FAST: Efficient Action Tokenization for Vision-Language-Action Models</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2501.09747">arXiv:2501.09747</a>. <span class="ref-ids">S4.9-7</span></li>
 <li id="ref-6"><span class="ref-year">2025</span> Physical Intelligence 等. <cite>π₀.₅: a Vision-Language-Action Model with Open-World Generalization</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2504.16054">arXiv:2504.16054</a>. <span class="ref-ids">S4.9-8</span></li>
@@ -130,5 +303,5 @@ if __name__ == &quot;__main__&quot;:
 <li id="ref-10"><span class="ref-year">—</span> Physical Intelligence. <cite>π₀-FAST: pi0_fast.py</cite>. 官方实现（自回归动作 token）. <a href="https://github.com/Physical-Intelligence/openpi/blob/main/src/openpi/models/pi0_fast.py">GitHub</a>. <span class="ref-ids">S4.9-10</span></li>
 <li id="ref-11"><span class="ref-year">—</span> Tony Z. Zhao 等. <cite>Action Chunking with Transformers (ACT)</cite>. 官方实现. <a href="https://github.com/tonyzhaozh/act">GitHub</a>. <span class="ref-ids">S4.9-1</span></li>
 <li id="ref-14"><span class="ref-year">—</span> Hugging Face LeRobot. <cite>Real-Time Chunking (RTC)</cite>. 官方实现文档. <a href="https://github.com/huggingface/lerobot/blob/main/docs/source/rtc.mdx">RTC 文档</a>. <span class="ref-ids">S4.9-14</span></li>
-</ol>
-</section><nav class="chapter-nav"><a class="nav-prev" href="ch62.html">上一页：4.8 AI4S</a><a class="nav-toc" href="../index.html#part-d">第 4 篇目录</a><a class="nav-next" href="ch56.html">下一页：4.10 Llama 架构解剖</a></nav></main></body></html>
+<li id="ref-16"><span class="ref-year">—</span> Cheng Chi 等. <cite>Diffusion Policy: Image Policy and Push-T Runner</cite>. 官方实现. <a href="https://github.com/real-stanford/diffusion_policy/blob/main/diffusion_policy/policy/diffusion_unet_hybrid_image_policy.py">图像条件与去噪</a> · <a href="https://github.com/real-stanford/diffusion_policy/blob/main/diffusion_policy/env_runner/pusht_image_runner.py">执行循环</a>. <span class="ref-ids">S4.9-16</span></li>
+</ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch62.html">上一页：4.8 AI4S</a><a class="nav-toc" href="../index.html#part-d">第 4 篇目录</a><a class="nav-next" href="ch56.html">下一页：4.10 Llama 架构解剖</a></nav></main></body></html>

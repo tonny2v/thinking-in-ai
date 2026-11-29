@@ -56,6 +56,7 @@
 
 - **2017 · SchNet。** 查论文元数据，读 SchNetPack 的距离展开、连续滤波器和邻居聚合，再与既有 MACE 部分的方向和高阶信息对照。新增研究内容聚焦原子尺度能量、力和无机材料。[论文索引](https://arxiv.org/abs/1706.08566) · [已读 SchNetPack 实现](https://github.com/atomistic-machine-learning/schnetpack/blob/master/src/schnetpack/representation/schnet.py)
 - **2025–2026 · UMA 与 r²SCAN 微调。** 查 UMA 预印本元数据，读官方关于线性专家路由、任务 ID、DFT 标注条件的说明；核对 2026 年 10 月无机材料权重说明及其自旋限制。任何跨模型准确率比较都需先固定参考标注协议。仅据官方文档解释新权重覆盖范围。[论文索引](https://arxiv.org/abs/2506.23971) · [已读 UMA 文档](https://facebookresearch.github.io/fairchem/uma) · [已读 2026 年 10 月发布记录](https://github.com/facebookresearch/fairchem#october-2026)
+- 查阅 MACE 的周期邻居构造和 Matbench Discovery 对 DFT 参考凸包的说明。晶胞最近像、有限差分与二元相图中的数值均为书中手算例。[MACE 邻域实现](https://github.com/ACEsuit/mace/blob/main/mace/data/neighborhood.py) · [Matbench Discovery 论文](https://doi.org/10.1038/s42256-025-01055-1)
 
 ### 4.8　AI4S：从数值求解到神经算子与天气模型
 
@@ -63,13 +64,15 @@
 
 - **2021 · DeepONet。** 查原文元数据，读作者的 `deeponet_pde.py` 和 DeepXDE 实现，核对输入函数在传感点的采样与目标查询坐标的独立接口。正文把这一表示同现有 FNO 在固定空间域上的网格变换比较。[论文](https://doi.org/10.1038/s42256-021-00302-5) · [已读作者实现](https://github.com/lululxvi/deeponet)
 - **2025–2026 · Aurora 与 WeatherNext Cyclones。** 读 Aurora 的模型卡，核对预训练与天气、空气污染、海浪等任务适配的区分。读 WeatherNext 的论文元数据、气旋专用模型及实时 HRES/归档输入用法。正文建议按气旋海盆、起点、预报时长和集合大小做滚动概率评价。未运行气象模型，未转述其业务预报数字。[Aurora 论文](https://doi.org/10.1038/s41586-025-09005-y) · [已读 Aurora 模型卡](https://github.com/microsoft/aurora) · [WeatherNext Cyclones 论文](https://doi.org/10.1038/s41586-026-10953-2) · [已读 WeatherNext 官方实现与输入指引](https://github.com/google-deepmind/weathernext)
+- 按作者实现核对 GraphCast 从经纬网格编码、在多尺度网格传递消息、解码下一帧的路径，以及 GenCast 按成员历史和新噪声推进十二小时的过程。正文的热方程滚动与两天降水的 Brier 评分由教学脚本独立核算。[GraphCast 实现](https://github.com/google-deepmind/weathernext/blob/f2f2c5117d2f864e2d5e7c2f9f220db5e1049dd3/weathernext/weathernext1_graph/graphcast.py) · [GenCast 实现](https://github.com/google-deepmind/weathernext/blob/f2f2c5117d2f864e2d5e7c2f9f220db5e1049dd3/weathernext/weathernext1_gen/gencast.py)
 
 ### 4.9　具身智能：从控制到动作生成与 VLA
 
 [正文](../chapters/ch63.html)
 
 - 2026-11-29 查阅 [RT-1 作者实现](https://github.com/google-research/robotics_transformer) 的模型说明。图像经语言条件化和 TokenLearner 压缩后进入 Transformer，输出离散动作量。与既有的 ACT、Diffusion Policy 和 π₀ 放在同一动作接口演进中，区分视觉条件化和动作表示。[RT-1 论文（2022）](https://arxiv.org/abs/2212.06817)
-- 查阅 [X-VLA（ICLR 2026）官方项目](https://github.com/2toinf/X-VLA)、LeRobot 的动作空间说明和模型实现。可学习的本体软提示有助于共享骨干，动作空间和归一化仍需与实际数据域配套。查阅 [LeRobot RTC 文档](https://github.com/huggingface/lerobot/blob/main/docs/source/rtc.mdx) 中的异步动作块、重叠引导和前缀条件。章节应用这些机制解释控制时延，只在原二维例程的范围内描述验证。
+- 查阅 [X-VLA（ICLR 2026）官方项目](https://github.com/2toinf/X-VLA)、LeRobot 的动作空间说明和模型实现。可学习的本体软提示有助于共享骨干，动作空间和归一化仍需与实际数据域配套。查阅 [LeRobot RTC 文档](https://github.com/huggingface/lerobot/blob/main/docs/source/rtc.mdx) 中的异步动作块、重叠引导和前缀条件。章节应用这些机制解释控制时延。桌面实验按同一任务时长比较不同动作执行步数。
+- 对照 DAgger 的采集和重标注步骤、ACT 训练与执行的差别，以及 π₀ 官方实现的加噪路径与速度方向。桌面动作时钟、两条绕障轨迹和 SayCan 技能分数均是教材的数值例子。LIBERO 提供了按空间、物体与任务目标检验迁移的基准定义。[DAgger 论文](https://proceedings.mlr.press/v15/ross11a.html) · [ACT 作者实现](https://github.com/tonyzhaozh/act) · [π₀ 模型实现](https://github.com/Physical-Intelligence/openpi/blob/main/src/openpi/models/pi0.py) · [SayCan 项目](https://say-can.github.io/) · [LIBERO 基准](https://github.com/Lifelong-Robot-Learning/LIBERO)
 
 ### 4.10　Llama 架构解剖：从配置到计算路径
 

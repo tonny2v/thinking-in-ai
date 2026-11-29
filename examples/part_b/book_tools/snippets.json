@@ -1317,11 +1317,27 @@
         "explanation": "距离、共享消息和求和提供能量不变性。"
       },
       {
+        "section": 2,
+        "source": "domains/ai4s_molecules.py",
+        "node": "bond_cosine",
+        "caption": "从两条键读出夹角",
+        "explanation": "两条键共享中心原子。取单位方向的内积，可以区分等长的直角和对向邻居。"
+      },
+      {
         "section": 3,
         "source": "domains/ai4s_molecules.py",
-        "node": "energy_and_force",
-        "caption": "能量导数提供力",
-        "explanation": "没有独立伪造一个与能量无关的力头。"
+        "node": "minimum_image_displacement",
+        "caption": "找回跨晶胞的近邻",
+        "explanation": "在正交晶胞里沿各轴减去整数倍边长，保持同一对原子的最近位移。"
+      },
+      {
+        "section": 3,
+        "source": "domains/ai4s_molecules.py",
+        "node": "check_periodic_pair",
+        "caption": "从最近像的距离算到力",
+        "explanation": "此时距离为 0.75，在势能的平滑过渡带以内。对两个位置分别求导能核对一对相反的力。",
+        "start": "positions =",
+        "stop": "shifted ="
       },
       {
         "section": 6,
@@ -1364,25 +1380,27 @@
       {
         "section": 3,
         "source": "domains/scientific_fields.py",
-        "node": "SpectralMultiplier.forward",
-        "caption": "可学习的频域乘子",
-        "explanation": "这只是神经算子相关部件，不是完整 FNO。"
+        "node": "fit_spectral_step",
+        "caption": "只从前后两帧拟合一步的谱乘子",
+        "explanation": "在每个保留的频率上对所有训练样本求和，配对数据决定对应的复数系数。",
+        "start": "inputs =",
+        "stop": "layer ="
       },
       {
         "section": 5,
         "source": "domains/scientific_fields.py",
-        "node": "main.loop",
-        "caption": "两个网格上的解析对照",
-        "explanation": "固定物理区间和频率，分别与热方程解析解比较。"
+        "node": "check_learned_rollout",
+        "caption": "同一组乘子在新网格上跑五步",
+        "explanation": "先换网格并测试训练频带内的新初值，再单独加入第 5 个频率，和解析解比较。",
+        "start": "with torch.no_grad():",
+        "stop": "return rmse"
       },
       {
         "section": 5,
         "source": "domains/scientific_fields.py",
-        "node": "main",
-        "start": "parameter =",
-        "stop": "print(",
-        "caption": "物理参数与谱权重都可以求导",
-        "explanation": "梯度存在不等于已经完成神经算子训练。"
+        "node": "score_rain_event",
+        "caption": "给同一集合算两种分数",
+        "explanation": "先取成员平均给降水量评分，再数超过阈值的成员，用观测到的事件计算 Brier 分数。"
       }
     ]
   },
@@ -1398,36 +1416,45 @@
     ],
     "snippets": [
       {
-        "section": 2,
+        "section": 1,
         "source": "domains/embodied.py",
-        "node": "teacher_chunk",
-        "caption": "可手算的动作块",
-        "explanation": "目标和状态都是二维；解析规则只用于教学。"
+        "node": "rollout_replanning.loop",
+        "caption": "读取新观测，还是执行已缓冲的动作",
+        "explanation": "在规划时刻更新动作块，每个控制周期只从当前块取出一个位移。"
       },
       {
         "section": 2,
         "source": "domains/embodied.py",
-        "node": "main",
-        "caption": "构造监督动作块与保留集",
-        "explanation": "状态、目标和标签共用明确的二维积分协议。",
+        "node": "learn_action_chunks",
+        "caption": "把监督标签排成四个二维位移",
+        "explanation": "动作头读入起点与目标，把八个输出恢复到与专家标签相同的张量形状。",
         "start": "state, goal =",
-        "stop": "for _"
+        "stop": "policy.eval()"
       },
       {
         "section": 2,
         "source": "domains/embodied.py",
-        "node": "main.loop",
-        "caption": "只用训练部分拟合动作头",
-        "explanation": "训练降低的是合成动作误差，不是真实机器人任务指标。"
+        "node": "learn_action_chunks.loop",
+        "caption": "用示范训练动作头",
+        "explanation": "每次更新仅使用训练集，保留集上的 MSE 在训练前后单独计算。"
       },
       {
-        "section": 5,
+        "section": 3,
         "source": "domains/embodied.py",
-        "node": "main",
-        "caption": "只执行一步，再按新目标重规划",
-        "explanation": "此处闭环逻辑使用解析规划器，与前面的学习误差分开验证。",
-        "start": "observed =",
-        "stop": "print("
+        "node": "compare_behavior_cloning",
+        "caption": "用策略实际到访的位置补示范",
+        "explanation": "先拟合横轴上的干净示范，再把偏离状态和专家在该处的纠偏动作加入训练。",
+        "start": "demo_errors =",
+        "stop": "test_offsets ="
+      },
+      {
+        "section": 4,
+        "source": "domains/embodied.py",
+        "node": "compare_action_modes",
+        "caption": "同一组路线的两种评法",
+        "explanation": "先对动作分量计算平方误差，再逐段检查是否避开圆障碍并到达托盘。",
+        "start": "upper =",
+        "stop": "torch.testing.assert_close"
       }
     ]
   },

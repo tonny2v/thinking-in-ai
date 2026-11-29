@@ -1,8 +1,10 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>4.8　AI4S：从数值求解到神经算子与天气模型 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 4 篇 · 领域模型的演进</p><h1>4.8　AI4S：从数值求解到神经算子与天气模型</h1><p class="lead">把一根合成环上的温度分布交给模型，问一段时间后每一点有多热。我们关心的是整条曲线怎样变化。先用一个可以手算的温度波，看看哪一步仍在解方程，哪一步才由模型学。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch62.svg" alt="4.8　AI4S：从数值求解到神经算子与天气模型的计算示意"><figcaption>初值函数与物理区间；rFFT → 按物理频率施加作用；irFFT → 不同网格上的场；解析解、滚动稳定与概率校准分开测</figcaption></figure><!-- lesson-generated:end --><h2>4.8.1　一个例子：粗波纹和细波纹谁先消失</h2>
 <p>把环的周长记成 2π。初始温度由两种波纹相加：\(\sin x + \sin(3x)\)。前一项绕一圈起伏一次，后一项起伏三次。随着热量从热处流向相邻的冷处，起伏会变小。两项起初振幅都是 1，过一段时间还会一样大吗？</p>
-<p>取扩散系数 0.2、时间 1。粗波纹留下 \(e^{-0.2}\approx0.82\)，细波纹留下 \(e^{-1.8}\approx0.17\)。三倍频率的衰减指数变成九倍，因为方程中有二阶空间导数。图上的三个模式画出了这一点。只要仍用同一根环，换一组更密的采样点，物理频率的意思也没有变。</p>
-<p>有限差分、有限元、谱方法等将方程和边界转成可计算问题。学习型代理可以加速反复求解，也可以学习难以精确描述的部分，但必须说明替代了哪一环。单次误差、长时间滚动、极端事件和计算成本是不同目标。</p><p>本章以周期热方程为可核对对象，不把一个 toy PDE 等同于真实天气。明确区间、边界、扩散系数、时间与采样网格，才知道预测误差在测什么。</p><h2>4.8.2　从点回归到函数之间的映射</h2><p>普通网络可把位置和时间映射到解；PINN 路线将方程残差、边界和观测放进优化。残差作为损失提供约束，不自动保证全域精度或求解稳定 <a class="cite" href="#ref-1">[S4.8-4]</a>。</p><p>神经算子则学习从初值、参数场等函数到解函数的映射，适合一类问题的反复推断。FNO 在频域组织可学习作用，再与其他层组合。这个接口与训练一个固定向量回归器不同，但仍受离散化、数据和训练分布限制 <a class="cite" href="#ref-2">[S4.8-1]</a><a class="cite" href="#ref-6">[S4.8-2]</a>。</p><p>DeepONet 给出了学习算子的另一种起点。Branch 网络读入一组传感点上的初始值，生成一组系数；trunk 网络读取想查询的坐标，生成该点的一组基函数值；把两者的向量做内积，就得到这个坐标处的预测。给定同一张初始温度图，换一个查询位置只需重算 trunk。FNO 的常见实现则把整片场放到网格上，通过频域变换让一个位置的更新用到远处信息。一个实操对照是拿同一个初始场，先估计训练网格上的温度，再查训练网格之间的点。分别记录 DeepONet 的输入传感点设定和 FNO 的重采样方法，才能知道差异发生在算子表示还是观测接口 <a class="cite" href="#ref-8">[S4.8-8]</a>。</p>
-<h2>4.8.3　频域乘子怎样对应物理变化</h2><span class="math-block">\[\partial_t u=\kappa\partial_{xx}u,\qquad\hat u(k,t)=e^{-\kappa k^2t}\hat u(k,0).\]</span><p>对周期热方程，频率 k 在时间 t 衰减为 exp(−κk²t)。rFFT 进入频域，乘相应系数，再 irFFT 回到网格。高频衰减更快，就是平滑的具体数学含义；频率必须以同一物理区间解释，不能直接把不同网格的数组编号当成相同尺度。</p><p>脚本在 32、64 两种网格上与解析解对照，并检查扩散系数和可学习谱乘子的梯度。谱乘子仅是 FNO 相关机制的最小部件，没有多通道非线性堆叠与真实数据训练。跨网格能运行也不等于已证明普遍分辨率泛化。</p>
+<p>取扩散系数 0.2、时间 1。粗波纹留下 \(e^{-0.2}\approx0.82\)，细波纹留下 \(e^{-1.8}\approx0.17\)。三倍频率的衰减指数变成九倍，因为方程中有二阶空间导数。4.8.3 的衰减曲线画出了三个频率随时间变化的振幅。只要仍用同一根环，换一组更密的采样点，物理频率的意思也没有变。</p>
+<p>有限差分、有限元、谱方法等将方程和边界转成可计算问题。学习型代理可以加速反复求解，也可以学习难以精确描述的部分，但必须说明替代了哪一环。单次误差、长时间滚动、极端事件和计算成本是不同目标。</p><p>先约定温度在环的接缝处连续，扩散系数处处相同，环上没有外部热源。初始场给定后，未来温度由方程唯一决定。这给了我们一位可靠的出题者。让它从不同初始场出发各走一步，把始端和末端的网格温度交给模型，再用它检查模型连续走五步的答案。</p><h2>4.8.2　从点回归到函数之间的映射</h2><p>普通网络可把位置和时间映射到解；PINN 路线将方程残差、边界和观测放进优化。残差作为损失提供约束，不自动保证全域精度或求解稳定 <a class="cite" href="#ref-1">[S4.8-4]</a>。</p><p>神经算子则学习从初值、参数场等函数到解函数的映射，适合一类问题的反复推断。FNO 在频域组织可学习作用，再与其他层组合。这个接口与训练一个固定向量回归器不同，但仍受离散化、数据和训练分布限制 <a class="cite" href="#ref-2">[S4.8-1]</a><a class="cite" href="#ref-6">[S4.8-2]</a>。</p><p>DeepONet 给出了学习算子的另一种起点。Branch 网络读入一组传感点上的初始值，生成一组系数；trunk 网络读取想查询的坐标，生成该点的一组基函数值；把两者的向量做内积，就得到这个坐标处的预测。给定同一张初始温度图，换一个查询位置只需重算 trunk。FNO 的常见实现则把整片场放到网格上，通过频域变换让一个位置的更新用到远处信息。一个实操对照是拿同一个初始场，先估计训练网格上的温度，再查训练网格之间的点。分别记录 DeepONet 的输入传感点设定和 FNO 的重采样方法，才能知道差异发生在算子表示还是观测接口 <a class="cite" href="#ref-8">[S4.8-8]</a>。</p>
+<h2>4.8.3　频域乘子怎样对应物理变化</h2><span class="math-block">\[\partial_t u=\kappa\partial_{xx}u,\qquad\hat u(k,t)=e^{-\kappa k^2t}\hat u(k,0).\]</span><p>对周期热方程，频率 k 在时间 t 衰减为 exp(−κk²t)。rFFT 进入频域，乘相应系数，再 irFFT 回到网格。高频衰减更快，就是平滑的具体数学含义；频率必须以同一物理区间解释，不能直接把不同网格的数组编号当成相同尺度。</p><p>一旦已知扩散系数，就能在各个频率直接乘上答案。现在把系数藏起来，读入两对各含 32 个温度值的场，配对时间固定为 0.4。试着为每个频率找一个乘子，使整个训练集的下一帧尽量接近观测。设第 \(i\) 个初值在频率 \(k\) 的复振幅为 \(a_{ik}\)，下一帧的复振幅为 \(b_{ik}\)。最小化 \(\sum_i |w_k a_{ik}-b_{ik}|^2\) 得到</p>
+<span class="math-block">\[w_k=\frac{\sum_i\overline{a_{ik}}\,b_{ik}}{\sum_i |a_{ik}|^2}.\]</span>
+<p>横线表示复共轭。对于热方程，若某个频率原来振幅为 2，走一步之后变为 1.6，单独这组数据给出的乘子就是 0.8。若所有训练初值都缺少这个频率，分母为零，训练数据就没有提供该乘子的证据。脚本让频率 0 到 3 各出现在至少一个初值里，用解析解生成标签，再仅用这些输入和标签拟合四个乘子。</p>
 <p>从解析热方程到 FNO 的关键变化是乘子从已知变为可学习。热方程示例中每个频率乘实数衰减系数。FNO 的一层可在保留的频率上用可学习复矩阵混合通道，变回物理网格后再加逐点线性分支和非线性。单层谱操作提供跨位置交互，多层组合处理更丰富的算子。下图以单通道热方程的三个频率对照频谱变化，帮助理解学习乘子所替换的计算 <a class="cite" href="#ref-7">[S4.8-7]</a>。</p>
 <figure class="lesson-diagram"><img src="../figures/review-heat-modes.png" alt="三个频率的振幅随时间衰减，频率越高衰减越快" loading="lazy"><figcaption>周期热方程的解析乘子，κ=0.2。三条曲线是同一个物理区间的三个 Fourier 模式。</figcaption></figure>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/scientific_fields.py" data-snippet="1"><figcaption>片段 1 · 同一物理频率对应不同网格</figcaption><p>使用一致 FFT 归一化，不能把数组索引当物理尺度。</p><pre><code class="language-python">def heat_operator(field, diffusivity, time):
@@ -17,34 +19,44 @@
     multiplier = torch.exp(-diffusivity * frequency.square() * time)
     return torch.fft.irfft(spectrum * multiplier, n=size, norm=&quot;forward&quot;)
 </code></pre><p class="snippet-source">摘自 domains/scientific_fields.py · heat_operator；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/scientific_fields.py" data-snippet="2"><figcaption>片段 2 · 可学习的频域乘子</figcaption><p>这只是神经算子相关部件，不是完整 FNO。</p><pre><code class="language-python">def forward(self, field):
-    spectrum = torch.fft.rfft(field, norm=&quot;forward&quot;)
-    output = torch.zeros_like(spectrum)
-    modes = min(spectrum.size(-1), self.weights.numel())
-    output[..., :modes] = spectrum[..., :modes] * self.weights[:modes]
-    return torch.fft.irfft(output, n=field.size(-1), norm=&quot;forward&quot;)
-</code></pre><p class="snippet-source">摘自 domains/scientific_fields.py · SpectralMultiplier.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.8.4　从网格代理到全球天气与概率预测</h2><p>GraphCast 把经纬网格上的两帧历史编码到多尺度球面网格，通过图消息传递，再解码回经纬网格预测下一帧 <a class="cite" href="#ref-3">[S4.8-5]</a>。GenCast 则根据历史场生成下一步条件分布的样本，重复采样与滚动形成多条集合轨迹。每条轨迹后续都以自己生成的场为条件，因此不同成员的差异会随时间发展 <a class="cite" href="#ref-4">[S4.8-6]</a>。</p><p>公开仓库还包含后续 WeatherNext 系列，不同版本应分别看资料。这里沿 GraphCast/GenCast 的发表路线举例，不将最新仓库中所有系统合成一张固定架构图 <a class="cite" href="#ref-5">[S4.8-3]</a>。</p><p>把这个问题搬到天气上。刚才给定了一个确定的初始函数和一个确定方程，未来曲线只有一条。实际预报要面对观测误差及无法完全描述的状态。设想两条轨迹分别让一场雨带从城市东边和西边经过，直接取均值可能在两侧各留一条弱雨带。集合预报保留多条可能场，用户可以据此问“哪一片区域下大雨的机会有多大”。因此评价也要从单条曲线有多接近，扩展到整个预测分布。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/scientific_fields.py" data-snippet="2"><figcaption>片段 2 · 只从前后两帧拟合一步的谱乘子</figcaption><p>在每个保留的频率上对所有训练样本求和，配对数据决定对应的复数系数。</p><pre><code class="language-python">inputs = torch.fft.rfft(initial_fields, norm=&quot;forward&quot;)[..., :modes]
+targets = torch.fft.rfft(next_fields, norm=&quot;forward&quot;)[..., :modes]
+# 对训练样本求和。某个模式在所有输入中都缺席，就无法从数据确定其系数。
+power = inputs.abs().square().sum(dim=0)
+if torch.any(power &lt; 1e-12):
+    raise ValueError(&quot;每个待拟合频率都需在训练初值中出现&quot;)
+fitted = (inputs.conj() * targets).sum(dim=0) / power
+</code></pre><p class="snippet-source">摘自 domains/scientific_fields.py · fit_spectral_step；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.8.4　从网格代理到全球天气与概率预测</h2><p>把环延展到地球表面，每个经纬格点要记录多个高度层上的温度、湿度、风等量。以原版 GraphCast 为例，将相隔 6 小时的两帧状态一起编码，通过已知的经纬位置和网格连接，把邻近格点的信息送到球面三角网格的节点。在多尺度网格上，短边交换邻域信息，较长的边让相隔较远的位置在更少的消息传递步内互通。最后，每个经纬格点接收所在三角形顶点的信息，恢复到可以和下一次观测逐格比较的预报。这个学习到的一步更新跨越 6 小时 <a class="cite" href="#ref-3">[S4.8-5]</a>。</p>
+<p>例如从今天 00 时出发，GraphCast 用昨天 18 时和今天 00 时的天气场预报 06 时，再把 00 时的状态和自己预报的 06 时状态一起送回模型，得到 12 时的预报。每滚动一次，前一次误差都可能影响下一次输入。业务预报当时已知的时间、太阳位置等外部量可以按有效时刻更新，未来的实况场只能留给事后评分。</p><p>GenCast 的一步横跨 12 小时。给定昨天 12 时和今天 00 时的天气，它从噪声场开始采样，去噪器每次都读取历史条件、当前带噪场和噪声等级。它把输入映射到球面网格，用稀疏注意力交换空间信息，再映回经纬网格。内层多次去噪合起来生成同一个有效时刻的场。到外层滚动第二步时，成员 A 用自己的 12 时样本和 00 时历史作条件，重新采样出自己的 24 时场。成员 B 从相同起点独立采样，也沿自己的历史往前走。一个成员由此给出一条空间和时间相互关联的轨迹 <a class="cite" href="#ref-4">[S4.8-6]</a> <a class="cite" href="#ref-5">[S4.8-3]</a>。</p>
+<figure class="lesson-diagram"><img src="../figures/weather-forecast-paths.svg" alt="GraphCast 在经纬网格与多尺度网格之间传递状态，GenCast 从相同历史采样多条天气轨迹" loading="lazy"><figcaption>GraphCast 画出一步预报的空间计算路径。GenCast 画出两步预报中，各集合成员怎样延续自己的历史。</figcaption></figure><p>设想两条轨迹分别让一条窄雨带从城市东边或西边经过。把各成员同一时刻的降雨量逐格取均值，两边都可能出现弱降雨。若关心的是“站点累计降雨是否超过 15 毫米”，应在每个成员的场上先判断是否超阈，再数有多少成员命中。先取均值再判断，会把原来两条可能路径的差异抹掉。</p>
 <p>地球系统基础模型把共享范围推到了不同预测任务。Aurora 在大气数据上预训练，再为中期天气、空气污染、海浪等任务使用不同的适配权重。任务改变时，要核对预测变量、分辨率和可用输入，才能区分复用的主干与重新适配的部分 <a class="cite" href="#ref-9">[S4.8-9]</a>。</p>
 <p>2026 年发表的 WeatherNext Cyclones 展示了面向热带气旋的另一种延伸：在概率天气预报上加专门的气旋跟踪，将风、气压等场的样本变为一组可能路径。此时只看逐格平均误差不够，因为一条路径来自多个时刻的联合变化。对照时锁定气旋海盆、初始化时间、预报时长及集合成员数，分别看位置误差和集合展布。作者为归档输入与实时输入提供不同设置，回溯实验使用的再分析场也应和业务预报的可用输入分开记录 <a class="cite" href="#ref-10">[S4.8-10]</a>。</p>
-<h2>4.8.5　物理分布外与滚动误差</h2><p>按时间切分，禁止未来实际观测进入输入；分别检查空间尺度、边界条件、参数范围与极端情况。预测一步准确，不保证迭代一百步稳定。跨分辨率评估还需检查高频、混叠和插值，并使用一致的物理单位。</p><p>天气集合除了均值误差，还要检查概率校准、覆盖、极端事件与空间相关；PDE 代理需比较解误差、守恒相关量和求解成本。将网络推断成本与整个数据生成、预处理和滚动流程分开报告。</p>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/scientific_fields.py" data-snippet="3"><figcaption>片段 3 · 两个网格上的解析对照</figcaption><p>固定物理区间和频率，分别与热方程解析解比较。</p><pre><code class="language-python">for size in (32, 64):
-    grid = torch.arange(size, dtype=torch.float64) * 2 * math.pi / size
-    field = torch.sin(3 * grid) + 0.25 * torch.cos(5 * grid)
-    expected = math.exp(-0.2 * 9 * 0.4) * torch.sin(
-        3 * grid
-    ) + 0.25 * math.exp(-0.2 * 25 * 0.4) * torch.cos(5 * grid)
-    actual = heat_operator(field, torch.tensor(0.2, dtype=field.dtype), 0.4)
-    torch.testing.assert_close(actual, expected, atol=1e-7, rtol=1e-7)
-</code></pre><p class="snippet-source">摘自 domains/scientific_fields.py · main.loop；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/scientific_fields.py" data-snippet="4"><figcaption>片段 4 · 物理参数与谱权重都可以求导</figcaption><p>梯度存在不等于已经完成神经算子训练。</p><pre><code class="language-python">parameter = nn.Parameter(torch.tensor(0.15, dtype=torch.float64))
-loss = (heat_operator(field, parameter, 0.4) - expected).square().mean()
-loss.backward()
-assert parameter.grad.abs() &gt; 0
-layer = SpectralMultiplier()
-(layer(field) - expected).square().mean().backward()
-assert layer.weights.grad.abs().sum() &gt; 0
-assert layer(torch.zeros(32, dtype=torch.float64)).shape == (32,)
-</code></pre><p class="snippet-source">摘自 domains/scientific_fields.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.8.6　把物理先验当作可检验设计</h2><p>硬约束、软损失、结构先验和数据驱动残差各有适用条件。可以帮助学习，也可能在错方程、未知边界或标签偏差下限制效果。领域演进应记录哪些先验改变、哪些误差被消除、哪些仍需要真实观测或高保真数值结果检验。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/domains/scientific_fields.py">下载 domains/scientific_fields.py</a></p><pre><code class="language-bash">python examples/part_b/domains/scientific_fields.py</code></pre><details class="code-example" open><summary>domains/scientific_fields.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;周期热方程的谱解与可学习频域映射；不是完整 FNO 或天气模型。&quot;&quot;&quot;
+<h2>4.8.5　物理分布外与滚动误差</h2><p>先回到环上，把拟合的一步算子交给一个新初始场。测试将采样点增至 64 个，换掉低频波的相位和振幅，再滚动五次。解析解可以直接走到 \(t=5\times0.4=2\)。在这个线性、无噪声且只含已学频率的例子中，两条路径逐点吻合到数值精度。这一对照固定了物理区间、扩散系数、时间步和频带，单独改变了初值与采样密度。</p>
+<p>随后只改一个条件，在同一张 64 点网格上送入 \(\sin(5x)\)。同样走一步，解析乘子为 \(e^{-0.2\times25\times0.4}=e^{-2}\)，而模型只保留频率 0 到 3，读出的第 5 个模式为零。整圈上的均方根误差便是 \(e^{-2}/\sqrt{2}\approx0.0957\)。这次失败即使用更密的网格也会发生。要查其原因，须分别核对网格能分辨的频率、训练数据覆盖的频率和模型保留的频率。</p><p>天气也需要固定比较条件。假设同一站点有两次 12 小时累计降雨观测，分别为 0 和 20 毫米。预报 A 两次都给两个等权成员 0、20 毫米，预报 B 两次都给 10、10 毫米。两套预报的集合均值都是 10 毫米，均值的平均绝对误差也都是 10 毫米。现在把问题换成“这 12 小时雨量是否超过 15 毫米”。</p>
+<table><thead><tr><th>预报</th><th>成员给出的超阈概率</th><th>对未超阈一次的平方误差</th><th>对超阈一次的平方误差</th><th>两次平均</th></tr></thead><tbody><tr><td>A（0、20 毫米）</td><td>1/2</td><td>0.25</td><td>0.25</td><td>0.25</td></tr><tr><td>B（10、10 毫米）</td><td>0</td><td>0</td><td>1</td><td>0.50</td></tr></tbody></table>
+<p>末列是二元事件的 Brier 分数，即预测概率与 0/1 实况之差的平方，再对预报个例取平均。分数越小，这个事件的概率预测越接近观测。这里两次实况各占一半，若换成两个晴天，两个模型的排序也会改变。检验校准需要在许多独立预报个例上按概率分组，看预报 50% 的事件实际有多少发生。概率评分的期望推导见 <a href="ch64.html">6.1 学习目标</a> <a class="cite" href="#ref-11">[S4.8-11]</a>。</p>
+<p>实际比较 GraphCast 与 GenCast，可用相同起报时间和观测资料，统一到 12、24 等小时的有效时刻。对降水还要对齐累计时段，例如把两个连续的 6 小时累计量相加后，再和相应的 12 小时累计量比较。逐格统计全球误差时按面积加权，避免高纬度密集的经线得到过大权重。对集合预报另记成员数和超阈事件的评分。若关心气旋路径，应先沿每条成员轨迹追踪气旋，再统计路径偏差与展布。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/scientific_fields.py" data-snippet="3"><figcaption>片段 3 · 同一组乘子在新网格上跑五步</figcaption><p>先换网格并测试训练频带内的新初值，再单独加入第 5 个频率，和解析解比较。</p><pre><code class="language-python">with torch.no_grad():
+    prediction = test.clone()
+    for _ in range(5):
+        prediction = layer(prediction)
+    expected = heat_operator(test, diffusivity=0.2, time=2.0)
+    torch.testing.assert_close(prediction, expected, atol=1e-10, rtol=1e-10)
+    # 加入训练频带之外的第 5 个模式。截断层会舍去它，解析解仍有剩余振幅。
+    high = (5 * test_grid).sin()
+    exact = heat_operator(high, diffusivity=0.2, time=0.4)
+    prediction = layer(high)
+    rmse = (prediction - exact).square().mean().sqrt()
+    assert math.isclose(rmse.item(), math.exp(-2) / math.sqrt(2), abs_tol=1e-10)
+</code></pre><p class="snippet-source">摘自 domains/scientific_fields.py · check_learned_rollout；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/scientific_fields.py" data-snippet="4"><figcaption>片段 4 · 给同一集合算两种分数</figcaption><p>先取成员平均给降水量评分，再数超过阈值的成员，用观测到的事件计算 Brier 分数。</p><pre><code class="language-python">def score_rain_event(members, observed, threshold):
+    &quot;&quot;&quot;每行是一次预报，每列是一个等权成员。分别给均值和事件概率评分。&quot;&quot;&quot;
+    mean_error = (members.mean(dim=1) - observed).abs().mean()
+    probability = (members &gt; threshold).to(members.dtype).mean(dim=1)
+    occurred = (observed &gt; threshold).to(members.dtype)
+    brier = (probability - occurred).square().mean()
+    return mean_error, brier
+</code></pre><p class="snippet-source">摘自 domains/scientific_fields.py · score_rain_event；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.8.6　把物理先验当作可检验设计</h2><p>在环上，解析解让我们分清了误差来自哪一次截断。在天气预报中，独立时段上的实况让我们检验滚动后的误差，以及集合给出的概率。下一章里，机器人执行完动作，连下一次将观察到的状态也受这个动作影响。要评价预测是否有用，还要把输出放回环境中执行一次。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/domains/scientific_fields.py">下载 domains/scientific_fields.py</a></p><pre><code class="language-bash">python examples/part_b/domains/scientific_fields.py</code></pre><details class="code-example" open><summary>domains/scientific_fields.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;用周期热方程检验谱算子，再比较两组降水预报的均值与超阈概率。&quot;&quot;&quot;
 
 import math
 import torch
@@ -79,6 +91,58 @@ class SpectralMultiplier(nn.Module):
         return torch.fft.irfft(output, n=field.size(-1), norm=&quot;forward&quot;)
 
 
+def fit_spectral_step(initial_fields, next_fields, modes):
+    &quot;&quot;&quot;用成对的初始场和下一时刻场，为每个保留的频率拟合复乘子。&quot;&quot;&quot;
+    inputs = torch.fft.rfft(initial_fields, norm=&quot;forward&quot;)[..., :modes]
+    targets = torch.fft.rfft(next_fields, norm=&quot;forward&quot;)[..., :modes]
+    # 对训练样本求和。某个模式在所有输入中都缺席，就无法从数据确定其系数。
+    power = inputs.abs().square().sum(dim=0)
+    if torch.any(power &lt; 1e-12):
+        raise ValueError(&quot;每个待拟合频率都需在训练初值中出现&quot;)
+    fitted = (inputs.conj() * targets).sum(dim=0) / power
+    layer = SpectralMultiplier(modes)
+    with torch.no_grad():
+        layer.weights.copy_(fitted)
+    return layer
+
+
+def check_learned_rollout():
+    &quot;&quot;&quot;在 32 点已知频带上拟合一步，再换初值和网格检验滚动误差。&quot;&quot;&quot;
+    train_grid = torch.arange(32, dtype=torch.float64) * (2 * math.pi / 32)
+    train = torch.stack([
+        1 + train_grid.sin() + (2 * train_grid).cos(),
+        (train_grid + 0.3).sin() - (3 * train_grid).sin(),
+    ])
+    # 解析解只用来制作配对标签，拟合函数接触不到扩散系数。
+    next_fields = heat_operator(train, diffusivity=0.2, time=0.4)
+    layer = fit_spectral_step(train, next_fields, modes=4)
+
+    test_grid = torch.arange(64, dtype=torch.float64) * (2 * math.pi / 64)
+    test = 0.3 + (test_grid - 0.7).cos() + 0.6 * (3 * test_grid).cos()
+    with torch.no_grad():
+        prediction = test.clone()
+        for _ in range(5):
+            prediction = layer(prediction)
+        expected = heat_operator(test, diffusivity=0.2, time=2.0)
+        torch.testing.assert_close(prediction, expected, atol=1e-10, rtol=1e-10)
+        # 加入训练频带之外的第 5 个模式。截断层会舍去它，解析解仍有剩余振幅。
+        high = (5 * test_grid).sin()
+        exact = heat_operator(high, diffusivity=0.2, time=0.4)
+        prediction = layer(high)
+        rmse = (prediction - exact).square().mean().sqrt()
+        assert math.isclose(rmse.item(), math.exp(-2) / math.sqrt(2), abs_tol=1e-10)
+    return rmse.item()
+
+
+def score_rain_event(members, observed, threshold):
+    &quot;&quot;&quot;每行是一次预报，每列是一个等权成员。分别给均值和事件概率评分。&quot;&quot;&quot;
+    mean_error = (members.mean(dim=1) - observed).abs().mean()
+    probability = (members &gt; threshold).to(members.dtype).mean(dim=1)
+    occurred = (observed &gt; threshold).to(members.dtype)
+    brier = (probability - occurred).square().mean()
+    return mean_error, brier
+
+
 def main():
     torch.manual_seed(7)
     for size in (32, 64):
@@ -97,8 +161,20 @@ def main():
     (layer(field) - expected).square().mean().backward()
     assert layer.weights.grad.abs().sum() &gt; 0
     assert layer(torch.zeros(32, dtype=torch.float64)).shape == (32,)
+    unseen_rmse = check_learned_rollout()
+
+    # 两天观测在同一个站点，预报的累计时段和观测一致，成员数都为 2。
+    observed = torch.tensor([0.0, 20.0])
+    wide = torch.tensor([[0.0, 20.0], [0.0, 20.0]])
+    narrow = torch.full_like(wide, 10.0)
+    wide_mae, wide_brier = score_rain_event(wide, observed, threshold=15)
+    narrow_mae, narrow_brier = score_rain_event(narrow, observed, threshold=15)
+    assert wide_mae.item() == narrow_mae.item() == 10
+    assert (wide_brier.item(), narrow_brier.item()) == (0.25, 0.5)
     print(
-        &quot;scientific_fields PASS: spectral solution on two grids; physical-parameter and learned-multiplier gradients (not full neural-operator validation)&quot;
+        f&quot;scientific_fields PASS: five learned steps on a new grid; &quot;
+        f&quot;unseen-mode RMSE={unseen_rmse:.4f}; mean MAE=10 mm; &quot;
+        f&quot;Brier scores={wide_brier:.2f}, {narrow_brier:.2f}&quot;
     )
 
 
@@ -109,6 +185,7 @@ if __name__ == &quot;__main__&quot;:
 <p class="ref-note">论文按发表年份排列，未标年的软件和文档列于其后。条目末尾是正文引用编号。</p>
 <p class="ref-note">资料核对日期：2026-11-29。代码是小型教学机制实验，未运行真实科学基础模型、天气系统或机器人硬件。</p>
 <ol>
+  <li id="ref-11"><span class="ref-year">2007</span> Tilmann Gneiting, Adrian E. Raftery. <cite>Strictly Proper Scoring Rules, Prediction, and Estimation</cite>. Journal of the American Statistical Association 102(477), 359–378. <a href="https://doi.org/10.1198/016214506000001437">DOI</a>. <span class="ref-ids">S4.8-11</span></li>
   <li id="ref-1"><span class="ref-year">2017</span> Maziar Raissi, Paris Perdikaris, George E. Karniadakis. <cite>Physics Informed Deep Learning (Part I): Data-driven Solutions of Nonlinear Partial Differential Equations</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/1711.10561">arXiv:1711.10561</a>. <span class="ref-ids">S4.8-4</span></li>
   <li id="ref-2"><span class="ref-year">2021</span> Zongyi Li, Nikola Kovachki, Kamyar Azizzadenesheli 等. <cite>Fourier Neural Operator for Parametric Partial Differential Equations</cite>. ICLR 2021. <a href="https://arxiv.org/abs/2010.08895">arXiv:2010.08895</a>. <span class="ref-ids">S4.8-1</span></li>
   <li id="ref-8"><span class="ref-year">2021</span> Lu Lu, Pengzhan Jin, Guofei Pang, Zhongqiang Zhang, George E. Karniadakis. <cite>Learning nonlinear operators via DeepONet based on the universal approximation theorem of operators</cite>. Nature Machine Intelligence 3, 218–229. <a href="https://doi.org/10.1038/s42256-021-00302-5">DOI:10.1038/s42256-021-00302-5</a>，<a href="https://github.com/lululxvi/deeponet">作者实现</a>. <span class="ref-ids">S4.8-8</span></li>
@@ -116,7 +193,7 @@ if __name__ == &quot;__main__&quot;:
   <li id="ref-4"><span class="ref-year">2025</span> Ilan Price, Alvaro Sanchez-Gonzalez, Ferran Alet 等. <cite>Probabilistic weather forecasting with machine learning</cite>. Nature 637, 84–90（在线发表于 2024 年）. <a href="https://doi.org/10.1038/s41586-024-08252-9">doi:10.1038/s41586-024-08252-9</a>. <span class="ref-ids">S4.8-6</span></li>
   <li id="ref-9"><span class="ref-year">2025</span> Cristian Bodnar 等. <cite>A foundation model for the Earth system</cite>. Nature 641, 1180–1187. <a href="https://doi.org/10.1038/s41586-025-09005-y">DOI:10.1038/s41586-025-09005-y</a>，<a href="https://github.com/microsoft/aurora">作者模型卡</a>. <span class="ref-ids">S4.8-9</span></li>
   <li id="ref-10"><span class="ref-year">2026</span> Ferran Alet, Tom R. Andersson, Ilan Price 等. <cite>Operational Tropical Cyclone Forecasting with AI</cite>. Nature. <a href="https://doi.org/10.1038/s41586-026-10953-2">DOI:10.1038/s41586-026-10953-2</a>，<a href="https://github.com/google-deepmind/weathernext">官方实现与输入说明</a>. <span class="ref-ids">S4.8-10</span></li>
-  <li id="ref-5"><span class="ref-year">—</span> Google DeepMind. <cite>GraphCast and GenCast</cite>. 官方仓库（确定性与集合预报）. <a href="https://github.com/google-deepmind/graphcast">GitHub</a>. <span class="ref-ids">S4.8-3</span></li>
+  <li id="ref-5"><span class="ref-year">—</span> Google DeepMind. <cite>GraphCast and GenCast</cite>. 官方实现. <a href="https://github.com/google-deepmind/graphcast">仓库</a>，<a href="https://github.com/google-deepmind/weathernext/blob/f2f2c5117d2f864e2d5e7c2f9f220db5e1049dd3/weathernext/weathernext1_graph/graphcast.py">GraphCast 网格消息传递</a>，<a href="https://github.com/google-deepmind/weathernext/blob/f2f2c5117d2f864e2d5e7c2f9f220db5e1049dd3/weathernext/weathernext1_gen/gencast.py">GenCast 采样器</a>，<a href="https://github.com/google-deepmind/weathernext/blob/f2f2c5117d2f864e2d5e7c2f9f220db5e1049dd3/weathernext/weathernext1_gen/denoiser.py">GenCast 去噪器</a>. <span class="ref-ids">S4.8-3</span></li>
   <li id="ref-6"><span class="ref-year">—</span> NeuralOperator 开发团队. <cite>NeuralOperator</cite>. 官方仓库（神经算子实现）. <a href="https://github.com/neuraloperator/neuraloperator">GitHub</a>. <span class="ref-ids">S4.8-2</span></li>
   <li id="ref-7"><span class="ref-year">—</span> NeuralOperator 开发团队. <cite>FNOBlock: fno_block.py</cite>. 官方实现（谱卷积与逐点路径）. <a href="https://github.com/neuraloperator/neuraloperator/blob/main/neuralop/layers/fno_block.py">GitHub</a>. <span class="ref-ids">S4.8-7</span></li>
 </ol>
