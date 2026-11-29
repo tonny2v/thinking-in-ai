@@ -17,6 +17,7 @@
     denominator = ((probability + target) * valid).sum(-1)
     return 1 - (2 * intersection + epsilon) / (denominator + epsilon)
 </code></pre><p class="snippet-source">摘自 examples/part_f/structured.py · soft_dice；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>6.4.3　能量与力：监督可以作用在导数上</h2><p>连接 <a href="ch61.html">AI4S 分子模型</a>：能量模型 Eθ(R) 可以通过 Fθ=−∇<sub>R</sub>Eθ 得到力。训练时组合能量误差和力误差：</p>\[\mathcal L=\lambda_E\|E_\theta-E^*\|^2+\lambda_F\|{-\nabla_R E_\theta}-F^*\|^2.\]<p>力项还要对 θ 求导，因此计算力时需要 create_graph=True。能量与力的单位不同，原子数归约也会改变尺度。共享能量导数能施加结构一致性，但数据误差、模型近似和动力学稳定仍需另外验证 <a class="cite" href="#ref-3">[S6.4-1]</a>。</p>
+<p>取 \(E_a(x)=ax^2\)，力就是 \(-2ax\)。程序在 \(x=1,2\) 上以 \(a=2\) 生成能量和力的标签，再从 \(a=1\) 起算。此时能量均方误差对 \(a\) 的导数是 −17，力均方误差的导数是 −20。程序先单独对力损失求导，再将它按 0.1 的权重加入总损失，核对总梯度为 \( -17 + 0.1 \times (-20) = -19 \)。这一拆分能检验能量函数的导数是否把力监督传回参数。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/structured.py" data-snippet="3"><figcaption>片段 3 · 从力误差反传到能量参数</figcaption><p>create_graph 保留力对参数的求导链。</p><pre><code class="language-python"># 力目标继续对能量参数求导，所以计算力时必须保留求导图。
 coefficient = torch.tensor(1.0, requires_grad=True)
 coordinate = torch.tensor([1.0, 2.0], requires_grad=True)
@@ -24,8 +25,11 @@ energy = coefficient * coordinate.square()
 force = -torch.autograd.grad(energy.sum(), coordinate, create_graph=True)[0]
 energy_loss = F.mse_loss(energy, 2 * coordinate.detach().square())
 force_loss = F.mse_loss(force, -4 * coordinate.detach())
+# 单独核对力损失对系数的梯度，再检查合并时的权重。
+force_gradient = torch.autograd.grad(force_loss, coefficient, retain_graph=True)[0]
+torch.testing.assert_close(force_gradient, torch.tensor(-20.0))
 (energy_loss + 0.1 * force_loss).backward()
-assert coefficient.grad.abs() &gt; 0
+torch.testing.assert_close(coefficient.grad, torch.tensor(-19.0))
 </code></pre><p class="snippet-source">摘自 examples/part_f/structured.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>6.4.4　PDE 残差与边界：把知识写成项</h2><p><a href="ch62.html">连续场模型</a>还可加入方程残差、初值与边界误差。采样哪些空间时间点、怎样归一化各导数、边界是否严格满足，都属于目标设计。低采样残差不等于整个连续域处处满足方程 <a class="cite" href="#ref-2">[S6.4-3]</a>。</p><p>把约束变成有限权重惩罚属于软约束。若必须严格满足，可考虑输出参数化、投影或受约束求解；只把权重调大并不能给出严格保证。本章程序只核对一维二次能量的求导链，没有执行 PDE 求解或真实力场训练。</p><p>对随时间变化的场，还可以改变<strong>约束比较哪些预测</strong>。PITA 从同一条观测轨迹不同时间位置提取局部动力学，让它们在自监督训练中保持一致。直觉上，一步预测误差量的是下一帧有多远，多个时间位置的动力学一致性还会追问这个误差会怎样带到后面。论文从轨迹估计约束需要的动力学，所用信号与已知 PDE 的残差罚项不同。对它的检验包括长程滚动误差及域外轨迹，需要与一步误差分别比较，才能看见累积误差的变化 <a class="cite" href="#ref-5">[S6.4-5]</a>。</p>
 <p>即使时空约束已经知道，也要检查网络训练时能不能同时向各项约束靠近。ResPINNs 用逐层残差修正预测，并分析修正方向与总损失梯度、各物理约束梯度之间的关系。拿一项内部残差和一项边界误差来说，总损失减小也可能伴随边界误差增大。这个例子把选哪些罚项和梯度能否沿网络深度传递连起来。检验这类结果时，应分别报告内部残差、初边界误差和独立网格上的解误差 <a class="cite" href="#ref-6">[S6.4-6]</a>。</p>
 <section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_f/structured.py">下载 examples/part_f/structured.py</a></p><pre><code class="language-bash">python examples/part_f/structured.py</code></pre><details class="code-example" open><summary>examples/part_f/structured.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;掩码像素目标、soft Dice 和能量/力的复合损失。&quot;&quot;&quot;
@@ -69,8 +73,11 @@ def main():
     force = -torch.autograd.grad(energy.sum(), coordinate, create_graph=True)[0]
     energy_loss = F.mse_loss(energy, 2 * coordinate.detach().square())
     force_loss = F.mse_loss(force, -4 * coordinate.detach())
+    # 单独核对力损失对系数的梯度，再检查合并时的权重。
+    force_gradient = torch.autograd.grad(force_loss, coefficient, retain_graph=True)[0]
+    torch.testing.assert_close(force_gradient, torch.tensor(-20.0))
     (energy_loss + 0.1 * force_loss).backward()
-    assert coefficient.grad.abs() &gt; 0
+    torch.testing.assert_close(coefficient.grad, torch.tensor(-19.0))
     print(
         &quot;structured PASS: masked gradients; empty Dice convention; energy/force composite gradients&quot;
     )

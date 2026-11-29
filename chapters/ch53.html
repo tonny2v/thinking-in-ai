@@ -7,8 +7,8 @@
 <script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script>
 </head><body><main>
 <p class="part-label">第 4 篇 · 领域模型的演进 · 领域演进与架构对照</p>
-<h1>4.4　自然语言：从词袋、RNN 与 Transformer 到大模型</h1><p class="lead">前面的架构实验已经建立张量、训练和核心模块的共同语言。本章沿领域历史复盘，重点比较经典选择怎样发展为现代模型。先让文字进入一个可训练的分类器，再比较词袋对顺序的忽略与 RNN 对历史的递推。完成小型 next-token 训练后，进入 Transformer、预训练语言模型及 MoE、状态空间和扩散等扩展；最后再看检索、微调和应用接口。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch53.svg" alt="4.4　自然语言：从词袋、RNN 与 Transformer 到大模型的计算示意"><figcaption>确定输入与任务约束；沿代码追踪状态与交互；区分参数、上下文和运行状态；核对输出、梯度与评测条件</figcaption></figure><!-- lesson-generated:end -->
-<aside class="deep"><span class="deep-label">本篇路线</span><p><a href="#classic-route">先完成经典模型与训练实验</a>，再进入<a href="#foundation-route">基础模型的架构扩展</a>。两段都明确数据与评测约定；跨实验比较前须统一任务与预算。基础模型内容全部保留。</p></aside>
+<h1>4.4　自然语言：从词袋、RNN 与 Transformer 到大模型</h1><p class="lead">打乱一句话的词序，词频仍然相同，下一词的预测却可能完全改变。从词袋分类器走到逐词更新的 GRU，再到保留历史键值的 Transformer，可以直接观察模型在哪一步开始利用顺序，以及生成下一词要付出多少计算。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch53.svg" alt="4.4　自然语言：从词袋、RNN 与 Transformer 到大模型的计算示意"><figcaption>交换「猫」与「鸟」的位置，词袋的计数相同，按词序读取的 GRU 可以得到不同的状态。</figcaption></figure><!-- lesson-generated:end -->
+<aside class="deep"><span class="deep-label">本章路线</span><p><a href="#classic-route">词袋与 GRU</a> → <a href="#foundation-route">语言模型中的历史与缓存</a></p></aside>
 <h2 id="classic-route">4.4.1　词袋与嵌入平均：先建立文本分类闭环</h2>
 <p>最简单的文本基线是分词、计数或 TF-IDF，再接逻辑回归。词序不参与计算，但关键词分布常能构成强基线。嵌入平均把每个 token 查表后求均值，再接分类头；它能学习表示，仍然不区分相同词集合的不同排列 <a class="cite" href="#ref-7">[S4.4-8]</a>。</p>
 <p>脚本的 <code>BagClassifier</code> 使用嵌入平均，并验证反转同一 token 序列不会改变输出。例子没有 padding；真实变长文本必须用掩码排除补齐位置，不能把 padding 嵌入也算进均值。分词器与词表只能在允许的数据上建立。</p>
@@ -17,7 +17,7 @@
     return self.head(self.embedding(ids).mean(1))
 </code></pre><p class="snippet-source">摘自 classic_language.py · BagClassifier.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.4.2　RNN / GRU：顺序进入了计算路径</h2>
 <p>RNN 用前一状态与当前词更新新状态；LSTM 与 GRU 用门控改善信息保持和优化路径，但固定维状态仍会压缩历史。分类任务可以使用末状态或带掩码汇总；生成任务则在每个位置接词表头，预测下一个 token。双向编码器适合读取完整文本的任务，不能直接用双向未来状态训练因果生成而声称没有泄漏。</p>
-<p>本例先在按 token 计数构造的合成分类任务上训练嵌入平均分类器，再用 <code>nn.GRU</code> 实现小型语言模型，验证顺序敏感性和未来隔离，再训练重复的 <code>abcabd</code> 合成过程。测试来自该过程更晚的位置，只证明训练与位置错位正确，不是自然语言泛化。真实语言模型还要按文档拆分，避免重复段落跨越训练和测试。</p>
+<p>本例先在按 token 计数构造的合成分类任务上训练嵌入平均分类器，再用 <code>nn.GRU</code> 实现小型语言模型，验证顺序敏感性和未来隔离，再训练重复的 <code>abcabd</code> 合成过程。在开头的 a、b、c、a 中，前三个输入 a、b、c 分别对应标签 b、c、a。代码先逐项核对这两组值，再比较同一循环较晚位置的训练前后损失。前一项检查标签是否向后移一位，后一项衡量模型对这个循环规律的拟合程度。真实语言模型还要按文档拆分，避免重复段落跨越训练和测试。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="classic_language.py" data-snippet="2"><figcaption>片段 2 · 每个时间步预测下一个 token</figcaption><p>保留完整时间轴，为每个位置预测下一个 token。</p><pre><code class="language-python">def forward(self, ids):
     &quot;&quot;&quot;保留每个时间步状态，输出 [批次, 时间, 词表] logits。&quot;&quot;&quot;
     state, _ = self.rnn(self.embedding(ids))
@@ -27,9 +27,9 @@
 <p>从随机小模型到预训练模型，又改变了学习范围与迁移方式。先跑下面的 GRU 训练，再运行原有 Qwen3 随机小配置的缓存与标签实验，最后加载真实预训练权重。这个顺序把“架构是否正确”“训练是否有效”“预训练带来什么”分成了可检验的问题。</p>
 <p>BERT 和 GPT-2 共享 Transformer 的大体结构，但预训练的题目不同。原版 BERT 把句子中选中的位置部分替换为掩码，让编码器借助两侧可见词恢复原词，同时还学习句对关系。例如「我到银行 [MASK] 了钱」的预测可以使用右侧的「钱」。GPT-2 的下一 token 训练在该位置只允许访问左侧前缀，因此多次调用同一个预测头就能续写。若任务是已知整段文本的分类，可以用 BERT 的汇聚表示接分类头。这个起点让人看清，架构中的可见范围首先由任务和监督决定 <a class="cite" href="#ref-10">[S4.4-10]</a>。</p>
 <h2>4.4.4　运行经典路线，并把应用放回模型接口之上</h2>
-<p>执行 <code>python examples/part_b/classic_language.py</code>。它检查词袋与 GRU 的区别，输出合成分类准确率及语言过程训练前后的测试负对数似然。后文继续保留稠密、MoE、状态空间、稀疏注意力和扩散的架构扩展。</p>
+<p>执行 <code>python examples/part_b/classic_language.py</code>。它检查词袋与 GRU 的区别，输出合成分类准确率及语言过程训练前后的测试负对数似然。接下来用同一个下一词预测任务比较缓存、稀疏专家与历史状态，再看扩散怎样改变生成顺序。</p>
 <p>应用实践在此基础上分三步：先用正式 tokenizer 和聊天模板调用预训练模型，做结构化输出并验证格式；再做 RAG，独立测量检索命中与带证据回答，区分找不到资料和模型读错资料；有稳定数据与评价后再比较冻结主干、LoRA 和全量微调。RAG 增加外部输入，LoRA 改变参数适配，不是替代经典文本表示与序列建模的另一套分类。</p><p>完整源码：<a href="../examples/part_b/classic_language.py">classic_language.py</a>。</p>
-<h2 id="foundation-route">4.4.5　先把一层 decoder 拆开</h2><figure><img src="../figures/partb-ch32-architecture.svg" alt="第 4.4 章扩展机制实验的数据流"><figcaption>后半篇的现代机制实验；经典路线及其代码见前半篇。此图只展示简化接口，不代表完整基础模型。</figcaption></figure>
+<h2 id="foundation-route">4.4.5　先把一层 decoder 拆开</h2><figure><img src="../figures/partb-ch32-architecture.svg" alt="第 4.4 章扩展机制实验的数据流"><figcaption>逐词计算时，每一层复用历史的键和值，由当前状态产生下一词的分数。</figcaption></figure>
 <p>token ID 经嵌入进入残差流。典型预归一化 decoder 块依次包含归一化、因果注意力、残差相加，再经过归一化、门控 FFN 与第二次残差相加。最后的归一化和词表投影给出 logits。分词、特殊 token 与聊天模板属于输入协议；训练同样的主干而换掉这些协议，也可能得到完全不同的行为。</p>
 <p>以 Qwen3 稠密架构为具体案例，重点查看 RoPE、分组查询注意力（GQA）、Q/K 归一化及门控 FFN。GQA 中查询头数可多于 KV 头数：多个查询头共享一组 K/V 状态，主要降低 KV 缓存占用。FFN 常写成 \(W_d[\operatorname{SiLU}(W_gx)\odot W_ux]\)，它不是普通的单路两层 MLP。</p>
 <h2>4.4.6　KV 缓存保存的是历史状态，不是参数</h2>
@@ -81,7 +81,7 @@ torch.testing.assert_close(
 <h2>4.4.11　真实权重与架构对照</h2>
 <p><code>pretrained.py qwen</code> 使用 <code>Qwen/Qwen3-0.6B</code>，按官方模板明确关闭思考模式，贪心生成并仅解码新增 token。这个检查点是可控制成本的入门案例，不被称为最新或最强模型。所有真实权重实验在本版均未执行 <a class="cite" href="#ref-8">[S4.4-1]</a>。</p>
 <p><strong>对照实验：</strong>在小模型上改变 KV 头数、层数与 FFN 宽度，先比较参数量和缓存形状；有训练预算时用同一数据和 token 预算重新训练后比较能力。不能只随机修改预训练配置再硬加载权重。对已训练模型比较时，记录预训练、后训练、量化和提示差异，避免把它们归给架构。</p>
-<p>应用层的 RAG、工具调用与 Agent 应在理解模型接口后展开：RAG 添加外部上下文，工具调用增加执行回路，本身不等于换了一种骨干模型。本篇把重点放在能解释这些上层系统计算成本与局限的结构。</p>
+<p>沿语言模型这条线读下去，可以先用 <a href="ch75.html">4.13 的 GPT-2</a> 追一遍从前缀到下一词的计算，再看 <a href="ch56.html">4.10 的 Llama</a> 怎样让查询头共享键值、<a href="ch57.html">4.11 的 Qwen</a> 怎样组合不同的历史更新方式，最后到 <a href="ch76.html">4.14 的 DeepSeek</a> 对照压缩缓存与专家路由。</p>
 <section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/classic_language.py">下载 classic_language.py</a></p><pre><code class="language-bash">python examples/part_b/classic_language.py</code></pre><details class="code-example" open><summary>classic_language.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;比较词袋与 GRU，并完成合成分类和下一 token 训练。&quot;&quot;&quot;
 
 import torch
@@ -150,10 +150,14 @@ def main():
     windows = stream.unfold(0, 13, 1)
     train, target = windows[:500, :-1], windows[:500, 1:]
     test, truth = windows[700:, :-1], windows[700:, 1:]
+    # 开头是 a b c a。前三个输入 a b c 的三个预测目标应当是 b c a。
+    torch.testing.assert_close(train[0, :3], torch.tensor([1, 2, 3]))
+    torch.testing.assert_close(target[0, :3], torch.tensor([2, 3, 1]))
+    torch.testing.assert_close(truth[0], stream[701:713])
     opt = torch.optim.Adam(gru.parameters(), lr=0.02)
 
     def loss(x, y):
-        &quot;&quot;&quot;把下一位置作为标签；只在此处移位并汇总损失。&quot;&quot;&quot;
+        &quot;&quot;&quot;标签已经在窗口切片时移位，按对应位置计算交叉熵。&quot;&quot;&quot;
         return nn.functional.cross_entropy(gru(x).flatten(0, 1), y.flatten())
 
     initial = loss(test, truth).item()

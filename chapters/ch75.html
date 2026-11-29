@@ -52,7 +52,7 @@ torch.testing.assert_close(
 <tr><td>缓存要保存多少</td><td>各头保存明确的历史 K/V</td><td>GQA 为什么能共享？MLA 缓存压缩状态怎么计算？</td></tr>
 <tr><td>哪部分参数被使用</td><td>每个 token 都经过同一套稠密 MLP</td><td>MoE 何时选专家，服务端如何部署？</td></tr>
 </tbody></table>
-<p>继续读 <a href="ch56.html">4.10 Llama</a>、<a href="ch57.html">4.11 Qwen</a> 和 <a href="ch76.html">4.14 DeepSeek</a> 时，可以拿上面同一个序列对照。预测下一 token、训练错位与逐步生成这些协议仍有用。比较真实模型能力还需要固定分词、提示和生成预算，本章的小模型只检查这些计算路径。</p>
+<p>若刚从 4.4 进入语言专题，接着读 <a href="ch56.html">4.10 Llama</a> 和 <a href="ch57.html">4.11 Qwen</a>，沿用同一前缀追踪 K/V 头与专家。如果按章号读到这里，已经见过 GQA，可以直接用下表去读下一章的 <a href="ch76.html">4.14 DeepSeek</a>，比较每个历史位置要留下多少数据。预测下一 token、训练错位与逐步生成这些协议仍有用。比较真实模型能力还需要固定分词、提示和生成预算，本章的小模型只检查这些计算路径。</p>
 <p>沿用“看前文猜下一格”的接口，到 2025 年的 gpt-oss，官方 PyTorch 实现已经交替使用局部滑动窗口与全上下文注意力，并让多个查询头共享 K/V。把唯一线索“伞”向左移到窗口以外，局部层在这一步就没有通往该位置的直接边，仍可通过全注意力层汇集线索。理解长上下文时，既看层内的 mask，也看信息能否经过前后的层传递。<a class="cite" href="#ref-5">[S4.13-5]</a></p>
 <p>2026 年的 FiX 提出另一种改变历史作用的办法。它保留因果可见范围，在聚合值向量时按通道乘上累积遗忘门，因此同一个较早位置的部分特征可以比其他特征衰减得更快。若仍问“模型怎么想到伞”，就可以分别追问该位置是否在掩码内，以及该位置的值向量有哪些分量穿过了门控。论文在其后接 RMSNorm 的设定下推导等价计算，也专门讨论归一化常数与数值稳定性。<a class="cite" href="#ref-6">[S4.13-6]</a></p>
 <section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/gpt2.py">下载 architectures/gpt2.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/gpt2.py</code></pre><details class="code-example" open><summary>architectures/gpt2.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;用真实 Transformers GPT-2 小配置核对因果语言模型接口。&quot;&quot;&quot;

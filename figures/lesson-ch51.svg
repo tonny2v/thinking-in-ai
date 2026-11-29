@@ -1,19 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" role="img" aria-labelledby="t d">
-<title id="t">4.2　时间序列：从朴素预测、GRU 与 TCN 到基础模型</title><desc id="d">确定输入与任务约束；沿代码追踪状态与交互；区分参数、上下文和运行状态；核对输出、梯度与评测条件</desc>
+<title id="t">4.2　时间序列：从朴素预测、GRU 与 TCN 到基础模型</title><desc id="d">站在今天预测明天，用今日销量加上预测增量还原销量水平，待明日揭晓再评分。</desc>
 <rect width="760" height="460" fill="#fff"/>
 <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#777"/></marker></defs>
 <g font-family="sans-serif" fill="#222">
 <text x="380" y="30" font-size="20" fill="#222" text-anchor="middle">4.2　时间序列：从朴素预测、GRU 与 TCN 到基础模型</text>
-<rect x="65" y="65" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
-<text x="380.0" y="100.0" font-size="18" fill="#222" text-anchor="middle">确定输入与任务约束</text>
-<path d="M380 125L380 146" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
-<rect x="65" y="150" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
-<text x="380.0" y="185.0" font-size="18" fill="#222" text-anchor="middle">沿代码追踪状态与交互</text>
-<path d="M380 210L380 231" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
-<rect x="65" y="235" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
-<text x="380.0" y="270.0" font-size="18" fill="#222" text-anchor="middle">区分参数、上下文和运行状态</text>
-<path d="M380 295L380 316" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
-<rect x="65" y="320" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
-<text x="380.0" y="355.0" font-size="18" fill="#222" text-anchor="middle">核对输出、梯度与评测条件</text>
+<text x="130" y="126" font-size="18" fill="#222" text-anchor="middle">昨天</text>
+<rect x="50" y="147" width="160" height="64" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="130.0" y="185.0" font-size="18" fill="#222" text-anchor="middle">观测 10</text>
+<path d="M214 179L296 179" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<text x="380" y="126" font-size="18" fill="#222" text-anchor="middle">今天</text>
+<rect x="300" y="147" width="160" height="64" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="380.0" y="185.0" font-size="18" fill="#222" text-anchor="middle">观测 13</text>
+<path d="M464 179L546 179" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<text x="630" y="126" font-size="18" fill="#222" text-anchor="middle">明天</text>
+<rect x="550" y="147" width="160" height="64" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="630.0" y="185.0" font-size="18" fill="#222" text-anchor="middle">预测 15</text>
+<text x="255" y="160" font-size="17" fill="#222" text-anchor="middle">+3</text>
+<text x="505" y="160" font-size="17" fill="#222" text-anchor="middle">+2</text>
+<text x="380" y="253" font-size="17" fill="#0072B2" text-anchor="middle">预测起点</text>
+<text x="380" y="312" font-size="18" fill="#222" text-anchor="middle">明日预测 = 今日实测 13 + 预计增量 2</text>
+<text x="380" y="360" font-size="17" fill="#222" text-anchor="middle">在今天已排定的促销日历，可以作为预测输入</text>
+<text x="380" y="398" font-size="17" fill="#222" text-anchor="middle">等明天的实际销量揭晓，再计算这一步的误差</text>
 <text x="380" y="438" font-size="14" fill="#666" text-anchor="middle">机制示意；数值与形状请结合本节代码检查</text>
 </g></svg>

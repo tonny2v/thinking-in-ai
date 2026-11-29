@@ -7,8 +7,8 @@
 <script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script>
 </head><body><main>
 <p class="part-label">第 4 篇 · 领域模型的演进 · 领域演进与架构对照</p>
-<h1>4.2　时间序列：从朴素预测、GRU 与 TCN 到基础模型</h1><p class="lead">前面的架构实验已经建立张量、训练和核心模块的共同语言。本章沿领域历史复盘，重点比较经典选择怎样发展为现代模型。先用最后值和季节性预测确定起点，再比较线性自回归、GRU、因果 TCN 与 Transformer，最后引入 TimesFM 和 Chronos。贯穿全篇的问题是模型怎样利用历史、未来值怎样预测，以及改进是否在严格时间切分后仍然成立。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch51.svg" alt="4.2　时间序列：从朴素预测、GRU 与 TCN 到基础模型的计算示意"><figcaption>确定输入与任务约束；沿代码追踪状态与交互；区分参数、上下文和运行状态；核对输出、梯度与评测条件</figcaption></figure><!-- lesson-generated:end -->
-<aside class="deep"><span class="deep-label">本篇路线</span><p><a href="#classic-route">先完成经典模型与训练实验</a>，再进入<a href="#foundation-route">基础模型的架构扩展</a>。两段都明确数据与评测约定；跨实验比较前须统一任务与预算。基础模型内容全部保留。</p></aside>
+<h1>4.2　时间序列：从朴素预测、GRU 与 TCN 到基础模型</h1><p class="lead">预测下周销量，最省事的办法是把上周的销量按天抄一遍。线性自回归、GRU 和因果卷积各自利用哪些历史，才有机会胜过这个季节性基线？到了 TimesFM 和 Chronos，同一个问题还要考虑模型预训练时见过哪些序列，以及发出预测时能取得哪些协变量。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch51.svg" alt="4.2　时间序列：从朴素预测、GRU 与 TCN 到基础模型的计算示意"><figcaption>站在今天预测明天，用今日销量加上预测增量还原销量水平，待明日揭晓再评分。</figcaption></figure><!-- lesson-generated:end -->
+<aside class="deep"><span class="deep-label">本章路线</span><p><a href="#classic-route">季节性基线与时间切分</a> → <a href="#foundation-route">连续分块与概率预测</a></p></aside>
 <h2 id="classic-route">4.2.1　把预测任务和朴素基线放在模型前面</h2>
 <p>先确定采样频率、历史长度、预测跨度和可用协变量。最后值预测把最近一次观测重复到未来；季节性朴素预测从上一个周期复制相应位置。它们没有神经网络参数，却能快速暴露任务是否主要由持续性或季节性主导。强基线比一个没有可比目标的复杂模型更有解释力。</p>
 <p>本例历史窗口为 24，预测未来 3 步，已知合成周期为 12。训练目标全部早于时间点 500，测试上下文从 600 之后开始；这是一条序列上的时间外推，不是跨行业零样本任务。季节长度来自生成规则，真实项目则须从领域知识或训练验证数据确定，不能用测试未来反推。</p>
@@ -16,7 +16,7 @@
 <p>线性自回归把固定窗口展平，直接用过去数值的线性组合预测未来。本例为多个预测距离分别拟合输出列，并带截距，使用最小二乘求解。统计 AR 模型通常还会约定平稳性、滞后阶数和噪声模型；加入差分、移动平均项与季节结构得到 ARIMA/SARIMA 路线，需要在训练区间内检验和选择。</p>
 <p>GRU 则沿时间更新隐藏状态：重置门控制历史怎样参与候选计算，更新门在旧状态与候选状态之间选择。末状态经线性头一次输出多个未来值。这避免显式保存全部历史 token，却形成状态容量与时间路径的约束。代码使用 <code>nn.GRU</code>，输入形状为批次×时间×1；不要把时间轴放成特征轴后声称实现了递推 <a class="cite" href="#ref-5">[S4.2-4]</a>。</p>
 <p>多步预测有两种常见方式：直接输出整个未来窗口，或一步预测后把结果反馈继续预测。前者需要跨度相关输出，后者会累积反馈误差。本例使用直接多步输出，以便与自回归基线共享目标。</p>
-<p>如果观察到整条序列在缓慢漂移，先问漂移能否用差分或局部趋势解释。ARIMA 的 \(p,d,q\) 分别控制自回归阶数、差分阶数和过去创新项的阶数。例如先用今天减昨天，再用过去几次变化和预测误差来推断下一次变化，最后加回昨天的水平。ETS 则把水平、趋势和季节性写成状态，来一条新观测就更新这些状态。两种方法都能在有限观测下给出可诊断的预测：误差里仍按周重复出现规律，就应该检查季节性结构。这比单凭参数量推断深度模型有优势更有信息 <a class="cite" href="#ref-6">[S4.2-6]</a>。</p>
+<p>如果观察到整条序列在缓慢漂移，先问漂移能否用差分或局部趋势解释。ARIMA 的 \(p,d,q\) 分别控制自回归阶数、差分阶数和过去创新项的阶数。例如先用今天减昨天，再用过去几次变化和预测误差来推断明天相对今天的变化，再加到今天的水平上。比如昨天卖了 10 件、今天卖了 13 件，若模型预测下一天再增加 2 件，明天的预测就是 15 件。ETS 则把水平、趋势和季节性写成状态，来一条新观测就更新这些状态。两种方法都能在有限观测下给出可诊断的预测：误差里仍按周重复出现规律，就应该检查季节性结构。这比单凭参数量推断深度模型有优势更有信息 <a class="cite" href="#ref-6">[S4.2-6]</a>。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="classic_timeseries.py" data-snippet="1"><figcaption>片段 1 · 递推保存历史</figcaption><p>末状态一次输出整个预测跨度。</p><pre><code class="language-python">def forward(self, x):
     &quot;&quot;&quot;把时间维逐步压进隐藏状态，再一次输出多个未来值。&quot;&quot;&quot;
     _, state = self.rnn(x.unsqueeze(-1))
@@ -33,8 +33,8 @@
     return h.transpose(1, 2)
 </code></pre><p class="snippet-source">摘自 classic_timeseries.py · CausalTCN.states；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.2.4　运行时间切分下的结构对照</h2>
 <p>执行 <code>python examples/part_b/classic_timeseries.py</code>，输出最后值、季节性、自回归、GRU 与 TCN 的测试 MAE。脚本还在 TCN 的早期状态上检查未来扰动隔离。较复杂模型不要求胜过简单基线；在有强周期的合成任务中，自回归和季节性预测可能已经很好。</p>
-<p>接下来保留 TimesFM／Chronos 的预训练路线，区别是让同一参数集合在许多序列上先学习，再适应当前历史。比较时应把每序列训练、跨序列监督训练、预训练零样本和微调分别报告。</p><p>完整源码：<a href="../examples/part_b/classic_timeseries.py">classic_timeseries.py</a>。</p>
-<h2 id="foundation-route">4.2.5　从历史窗口预测哪段未来</h2><figure><img src="../figures/partb-ch30-architecture.svg" alt="第 4.2 章扩展机制实验的数据流"><figcaption>后半篇的现代机制实验；经典路线及其代码见前半篇。此图只展示简化接口，不代表完整基础模型。</figcaption></figure>
+<p>TimesFM 和 Chronos 先在许多序列上学习一组共享参数，再用当前序列的历史预测未来。比较时应把每序列训练、跨序列监督训练、预训练零样本和微调分别报告。</p><p>完整源码：<a href="../examples/part_b/classic_timeseries.py">classic_timeseries.py</a>。</p>
+<h2 id="foundation-route">4.2.5　从历史窗口预测哪段未来</h2><figure><img src="../figures/partb-ch30-architecture.svg" alt="第 4.2 章扩展机制实验的数据流"><figcaption>把 32 个历史值分为 8 个 patch，由最后一个状态预测未来 4 步。</figcaption></figure>
 <p>给定过去 \(L\) 个时刻，预测未来 \(H\) 个时刻。若有 \(C\) 个变量，原始输入可以写成 \(B\times C\times L\)。把长度 \(P\) 的连续片段投影成 token，时间 token 数约为 \(L/P\)。分块减少交互长度，却改变局部细节与缺失值的编码方式。输出 patch 可以与输入 patch 大小不同，不能看到“patch”就假定两者相同。</p>
 <p>过去可用协变量如历史温度，未来已知协变量如日历；未来实际需求或实际天气若预测时不可得，就不能混入输入。多变量预测还要区分：每个变量独立处理、把所有变量拼入同一 token、以及显式沿变量轴混合。它们有不同的迁移性与计算开销。</p>
 <h2>4.2.6　TimesFM：连续 patch 与跨序列预训练</h2>
@@ -48,7 +48,7 @@
 <tr><td>原始 Chronos</td><td>缩放与离散量化</td><td>离散分布与 token 交叉熵</td><td>量化误差、采样成本、概率校准</td></tr>
 <tr><td>多变量与协变量基础模型</td><td>目标变量、过去观测、未来已知量及其身份</td><td>条件化多步预测</td><td>跨变量交互、缺失、未知未来的隔离</td></tr>
 </tbody></table>
-<p>Chronos-2 的组注意力把相关序列放入同一个组，让同一时刻对应的 patch 表示跨序列交流。一组可以包括多个预测目标，也可以包括目标和协变量。比如预测门店未来一周的销量，能把已经排定的促销日历作为已知协变量；未来一周的实际客流只能在回测时用于评分，历史客流才能进入当时的输入。TimesFM 3.0 的接口也区分仅有历史值和未来已知的协变量。两种模型都能看相关序列，但比较跨序列建模时要给它们相同的信息范围 <a class="cite" href="#ref-7">[S4.2-7]</a> <a class="cite" href="#ref-4">[S4.2-1]</a>。</p>
+<p>Chronos-2 的组注意力把相关序列放入同一个组，让同一时刻对应的 patch 表示跨序列交流。一组可以包括多个预测目标，也可以包括目标和协变量。比如预测门店未来一周的销量，能把已经排定的促销日历作为已知协变量；预测当天可用的还有此前实际观测到的客流。一周后，用真实销量给销量预测评分。那时也可以按实际客流的高低分组，看误差是否集中在客流高峰。TimesFM 3.0 的接口也区分仅有历史值和未来已知的协变量。两种模型都能看相关序列，但比较跨序列建模时要给它们相同的信息范围 <a class="cite" href="#ref-7">[S4.2-7]</a> <a class="cite" href="#ref-4">[S4.2-1]</a>。</p>
 <h2>4.2.8　做一个能预测的最小 patch 模型</h2>
 <p>脚本把 32 个历史值分成 8 个长度为 4 的 patch，经两层带因果掩码的 Transformer，用最后状态预测未来 4 步。PyTorch 的 <code>TransformerEncoder</code> 在这里传入上三角掩码，构成只有因果自注意力的堆叠；类名不决定信息可达性。它没有交叉注意力，也不是 TimesFM 检查点。</p>
 <p>归一化仅使用历史窗口。训练和测试从不同随机数生成器采样正弦任务，比较预测 MAE 与“重复最后值”基线。这验证在这个任务族上参数训练能改善预测，不证明跨领域零样本能力。频率、振幅和函数族仍非常简单。</p>

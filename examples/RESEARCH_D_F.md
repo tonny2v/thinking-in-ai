@@ -117,7 +117,7 @@
 
 [正文](../chapters/ch78.html)
 
-- 2026-11-29 查阅 [GRU4Rec（ICLR 2016）作者实现](https://github.com/hidasib/GRU4Rec) 和 [HSTU（ICML 2024）作者项目的基线配置](https://github.com/facebookresearch/generative-recommenders)。古典 GRU 循环状态与因果注意力共享下一物品预测接口。后续 HSTU 对比还受训练负例数量影响。
+- 2026-11-29 查阅 [GRU4Rec（ICLR 2016）作者实现](https://github.com/hidasib/GRU4Rec) 和 [HSTU（ICML 2024）作者项目的基线配置](https://github.com/facebookresearch/generative-recommenders)。GRU 的循环状态与因果注意力都可以用来预测下一物品。HSTU 作者公布的 SASRec 基线将原版的二元交叉熵换成 sampled softmax。比较表中的编码器时还需对齐训练负例与评测候选。[作者对实验表的说明](https://github.com/facebookresearch/generative-recommenders/blob/8a4dd29eb587306f270ab9a26debbeaff35537ae/README.md#L79)
 - 通读 [Negative Sampling From the Ground Up（ICML 2026）](https://proceedings.mlr.press/v306/wang26db.html) 中部分正例不可见时的采样重加权，以及 [HG-Rec（ICML 2026）](https://proceedings.mlr.press/v306/zhang26ht.html) 的分层码本、编码器–解码器和束搜索。前者是图推荐的采样目标分析，后者直接改变候选的表示与生成；两者各自对应本章不同的操作。另核对 [MLPerf v6.1 DLRMv3 时序规则](https://github.com/mlcommons/inference_policies/blob/master/inference_rules.adoc) 的顺序访问与状态处理约定，未混用规则中面向不同场景的候选数量。
 
 ## 第 5 篇　学习与改进机制

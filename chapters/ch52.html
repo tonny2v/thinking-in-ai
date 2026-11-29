@@ -7,8 +7,8 @@
 <script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script>
 </head><body><main>
 <p class="part-label">第 4 篇 · 领域模型的演进 · 领域演进与架构对照</p>
-<h1>4.3　图像与视频：从 CNN、ResNet 与 ViT 到基础模型</h1><p class="lead">前面的架构实验已经建立张量、训练和核心模块的共同语言。本章沿领域历史复盘，重点比较经典选择怎样发展为现代模型。从小型卷积分类器开始，观察局部感受野和参数共享；加入残差连接理解深度；再用 ViT 改变单元与交互方式。在此基础上，DINO、CLIP、SAM 和生成模型扩展预训练目标与任务接口。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch52.svg" alt="4.3　图像与视频：从 CNN、ResNet 与 ViT 到基础模型的计算示意"><figcaption>确定输入与任务约束；沿代码追踪状态与交互；区分参数、上下文和运行状态；核对输出、梯度与评测条件</figcaption></figure><!-- lesson-generated:end -->
-<aside class="deep"><span class="deep-label">本篇路线</span><p><a href="#classic-route">先完成经典模型与训练实验</a>，再进入<a href="#foundation-route">基础模型的架构扩展</a>。两段都明确数据与评测约定；跨实验比较前须统一任务与预算。基础模型内容全部保留。</p></aside>
+<h1>4.3　图像与视频：从 CNN、ResNet 与 ViT 到基础模型</h1><p class="lead">要分清一张小图上的横条纹与竖条纹，局部卷积就能派上用场。要按一个点击位置勾出物体轮廓，模型还得保留每片区域的位置。沿着分类、表征学习和提示分割这几种任务，可以看到同一张图怎样变成不同的预测对象。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch52.svg" alt="4.3　图像与视频：从 CNN、ResNet 与 ViT 到基础模型的计算示意"><figcaption>将 4 × 4 像素图切为四个 2 × 2 区块，每个区块映成一个带位置信息的向量。</figcaption></figure><!-- lesson-generated:end -->
+<aside class="deep"><span class="deep-label">本章路线</span><p><a href="#classic-route">卷积与残差分类器</a> → <a href="#foundation-route">视觉表征、提示与生成</a></p></aside>
 <h2 id="classic-route">4.3.1　CNN：从像素到局部模式</h2>
 <p>图像张量按批次×通道×高×宽排列。卷积在每个空间位置复用相同核，同时组合邻域和输入通道；非线性与下采样把局部模式逐步组织成更大范围的特征。平移等变来自共享结构，但边界、步长与采样会改变严格性质；数据增强也不是架构本身的证明。</p>
 <p>先做分类闭环：接收像素，经卷积提取特征，全局平均后接线性分类头，用交叉熵训练。本例区分有噪声的横条纹与竖条纹，训练与测试图像独立生成。它验证模型能学局部方向，不代表自然图像识别能力。</p>
@@ -20,12 +20,12 @@
     return torch.relu(x + self.branch(x))
 </code></pre><p class="snippet-source">摘自 classic_vision.py · ResidualBlock.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.3.3　迁移学习与 ViT：先分清结构，再分清权重来源</h2>
 <p>冻结主干、只训练分类头是迁移学习的一种方式；解冻末端 stage、再小学习率全量微调，是另外两档预算。<code>requires_grad_(False)</code> 决定哪些参数求梯度，<code>eval()</code> 决定 dropout/归一化行为，两者不能互相替代。本例只在已经训练的条纹主干上演示冻结，不声称使用了 ImageNet 预训练。</p>
-<p>ViT 将图块当作单元，经位置编码与全局注意力处理。与 CNN 相比，位置共享、局部性与数据增强的归纳偏置不同；全局可达不等于少数据时必然占优。下面原有的 ViT patch 等价实验仍保留，作为从卷积接口走向 Transformer 的桥梁，随后再进入 DINO 等基础模型 <a class="cite" href="#ref-2">[S4.3-7]</a>。</p>
+<p>ViT 将图块当作单元，经位置编码与全局注意力处理。与 CNN 相比，位置共享、局部性与数据增强的归纳偏置不同；全局可达不等于少数据时必然占优。下面的实验用同一组权重比较步幅卷积与逐个 patch 的线性投影。这两种写法给出相同的图块向量，接下来的差异取决于模型怎样让图块交互、怎样预训练 <a class="cite" href="#ref-2">[S4.3-7]</a>。</p>
 <p>分类只要给整张图一个标签，实例分割却要分别画出图里两辆车的轮廓。Mask R-CNN 在主干上先提出候选区域，通过 RoIAlign 在连续坐标上对齐并采样区域特征，再并行预测类别、框和掩码。以作者的 ResNet-FPN 配置为例，同一组多尺度特征先服务候选框，再服务这几个输出头。把候选框中的局部像素对齐放进架构里，来自任务本身的要求；给分类主干增加深度并不会带来这一接口 <a class="cite" href="#ref-8">[S4.3-8]</a>。</p>
 <h2>4.3.4　运行卷积与残差实验</h2>
 <p>执行 <code>python examples/part_b/classic_vision.py</code>，训练 CNN 与小型残差分类器，报告保留图像的准确率，检查捷径和冻结参数。真实项目再替换为独立来源、主体去重的数据，并比较随机初始化、监督预训练和自监督预训练。</p>
 <p>继续学习检测、分割和视频时，需要增加保留空间位置的预测头、密集标签与时间交互；分类头不能直接替代这些任务。SAM 的提示接口和流式记忆，正是在经典密集预测任务上增加新的可迁移能力。</p><p>完整源码：<a href="../examples/part_b/classic_vision.py">classic_vision.py</a>。</p>
-<h2 id="foundation-route">4.3.5　patch 是接口，预训练决定接口里有什么</h2><figure><img src="../figures/partb-ch31-architecture.svg" alt="第 4.3 章扩展机制实验的数据流"><figcaption>后半篇的现代机制实验；经典路线及其代码见前半篇。此图只展示简化接口，不代表完整基础模型。</figcaption></figure>
+<h2 id="foundation-route">4.3.5　patch 是接口，预训练决定接口里有什么</h2><figure><img src="../figures/partb-ch31-architecture.svg" alt="第 4.3 章扩展机制实验的数据流"><figcaption>坐标提示查询冻结 ViT 的 16 个图块表示，输出低分辨率掩码。</figcaption></figure>
 <p>一张 \(B\times3\times H\times W\) 图像按边长 \(P\) 切分，得到 \(N=HW/P^2\) 个 patch。把每个 patch 展平再线性投影，与核大小和步长都为 \(P\) 的卷积等价。加入位置后，ViT 在 patch 间混合；分类 token、全局平均或逐 patch 的密集预测则服务不同目标。</p>
 <p>用随机初始化的 ViT 跑通前向，只证明接口存在。要获得可迁移语义，还需预训练数据、目标、增强和优化。比较架构前，应控制是否使用预训练及其数据规模。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="vision.py" data-snippet="2"><figcaption>片段 2 · 卷积切块等于线性 patch 投影</figcaption><p>相同权重下比较两种实现，而不是两个随机网络。</p><pre><code class="language-python">patch = nn.Conv2d(3, 32, kernel_size=8, stride=8)

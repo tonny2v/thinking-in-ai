@@ -1,19 +1,53 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" role="img" aria-labelledby="t d">
-<title id="t">4.3　图像与视频：从 CNN、ResNet 与 ViT 到基础模型</title><desc id="d">确定输入与任务约束；沿代码追踪状态与交互；区分参数、上下文和运行状态；核对输出、梯度与评测条件</desc>
+<title id="t">4.3　图像与视频：从 CNN、ResNet 与 ViT 到基础模型</title><desc id="d">将 4 × 4 像素图切为四个 2 × 2 区块，每个区块映成一个带位置信息的向量。</desc>
 <rect width="760" height="460" fill="#fff"/>
 <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#777"/></marker></defs>
 <g font-family="sans-serif" fill="#222">
 <text x="380" y="30" font-size="20" fill="#222" text-anchor="middle">4.3　图像与视频：从 CNN、ResNet 与 ViT 到基础模型</text>
-<rect x="65" y="65" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
-<text x="380.0" y="100.0" font-size="18" fill="#222" text-anchor="middle">确定输入与任务约束</text>
-<path d="M380 125L380 146" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
-<rect x="65" y="150" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
-<text x="380.0" y="185.0" font-size="18" fill="#222" text-anchor="middle">沿代码追踪状态与交互</text>
-<path d="M380 210L380 231" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
-<rect x="65" y="235" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
-<text x="380.0" y="270.0" font-size="18" fill="#222" text-anchor="middle">区分参数、上下文和运行状态</text>
-<path d="M380 295L380 316" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
-<rect x="65" y="320" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
-<text x="380.0" y="355.0" font-size="18" fill="#222" text-anchor="middle">核对输出、梯度与评测条件</text>
+<text x="158" y="91" font-size="18" fill="#222" text-anchor="middle">4 × 4 像素，数字标记区块</text>
+<rect x="59" y="115" width="46" height="46" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="82.0" y="144.0" font-size="18" fill="#222" text-anchor="middle">1</text>
+<rect x="108" y="115" width="46" height="46" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="131.0" y="144.0" font-size="18" fill="#222" text-anchor="middle">1</text>
+<rect x="157" y="115" width="46" height="46" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="180.0" y="144.0" font-size="18" fill="#222" text-anchor="middle">2</text>
+<rect x="206" y="115" width="46" height="46" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="229.0" y="144.0" font-size="18" fill="#222" text-anchor="middle">2</text>
+<rect x="59" y="164" width="46" height="46" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="82.0" y="193.0" font-size="18" fill="#222" text-anchor="middle">1</text>
+<rect x="108" y="164" width="46" height="46" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="131.0" y="193.0" font-size="18" fill="#222" text-anchor="middle">1</text>
+<rect x="157" y="164" width="46" height="46" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="180.0" y="193.0" font-size="18" fill="#222" text-anchor="middle">2</text>
+<rect x="206" y="164" width="46" height="46" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="229.0" y="193.0" font-size="18" fill="#222" text-anchor="middle">2</text>
+<rect x="59" y="213" width="46" height="46" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="82.0" y="242.0" font-size="18" fill="#222" text-anchor="middle">3</text>
+<rect x="108" y="213" width="46" height="46" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="131.0" y="242.0" font-size="18" fill="#222" text-anchor="middle">3</text>
+<rect x="157" y="213" width="46" height="46" rx="7" fill="#f6f7f9" stroke="#8250df" stroke-width="2"/>
+<text x="180.0" y="242.0" font-size="18" fill="#222" text-anchor="middle">4</text>
+<rect x="206" y="213" width="46" height="46" rx="7" fill="#f6f7f9" stroke="#8250df" stroke-width="2"/>
+<text x="229.0" y="242.0" font-size="18" fill="#222" text-anchor="middle">4</text>
+<rect x="59" y="262" width="46" height="46" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="82.0" y="291.0" font-size="18" fill="#222" text-anchor="middle">3</text>
+<rect x="108" y="262" width="46" height="46" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="131.0" y="291.0" font-size="18" fill="#222" text-anchor="middle">3</text>
+<rect x="157" y="262" width="46" height="46" rx="7" fill="#f6f7f9" stroke="#8250df" stroke-width="2"/>
+<text x="180.0" y="291.0" font-size="18" fill="#222" text-anchor="middle">4</text>
+<rect x="206" y="262" width="46" height="46" rx="7" fill="#f6f7f9" stroke="#8250df" stroke-width="2"/>
+<text x="229.0" y="291.0" font-size="18" fill="#222" text-anchor="middle">4</text>
+<path d="M267 212L350 212" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<text x="532" y="149" font-size="18" fill="#222" text-anchor="middle">每个 2 × 2 区块投影为一个向量</text>
+<rect x="363" y="185" width="79" height="55" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="402.5" y="218.5" font-size="18" fill="#222" text-anchor="middle">z1</text>
+<rect x="454" y="185" width="79" height="55" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="493.5" y="218.5" font-size="18" fill="#222" text-anchor="middle">z2</text>
+<rect x="545" y="185" width="79" height="55" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="584.5" y="218.5" font-size="18" fill="#222" text-anchor="middle">z3</text>
+<rect x="636" y="185" width="79" height="55" rx="7" fill="#f6f7f9" stroke="#8250df" stroke-width="2"/>
+<text x="675.5" y="218.5" font-size="18" fill="#222" text-anchor="middle">z4</text>
+<text x="538" y="278" font-size="17" fill="#222" text-anchor="middle">加上位置表示，送入 Transformer</text>
+<text x="380" y="360" font-size="17" fill="#222" text-anchor="middle">分类头汇总整图表征，密集预测头保留各位置的输出</text>
 <text x="380" y="438" font-size="14" fill="#666" text-anchor="middle">机制示意；数值与形状请结合本节代码检查</text>
 </g></svg>

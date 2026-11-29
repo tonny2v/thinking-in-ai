@@ -1,19 +1,31 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" role="img" aria-labelledby="t d">
-<title id="t">4.11　Qwen 架构解剖：稠密、MoE 与混合历史</title><desc id="d">Qwen3 稠密：每 token 使用同一 FFN；Qwen3 MoE：router → top-k → 专家汇集；每头 Q/K norm 与 GQA 保持独立分析；Next：部分历史层换为状态更新路线</desc>
+<title id="t">4.11　Qwen 架构解剖：稠密、MoE 与混合历史</title><desc id="d">按版本比较两项设计，注意力或递归状态怎样读取历史，前馈层怎样选择参数。</desc>
 <rect width="760" height="460" fill="#fff"/>
 <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#777"/></marker></defs>
 <g font-family="sans-serif" fill="#222">
 <text x="380" y="30" font-size="20" fill="#222" text-anchor="middle">4.11　Qwen 架构解剖：稠密、MoE 与混合历史</text>
-<rect x="65" y="65" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
-<text x="380.0" y="100.0" font-size="18" fill="#222" text-anchor="middle">Qwen3 稠密：每 token 使用同一 FFN</text>
-<path d="M380 125L380 146" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
-<rect x="65" y="150" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
-<text x="380.0" y="185.0" font-size="18" fill="#222" text-anchor="middle">Qwen3 MoE：router → top-k → 专家汇集</text>
-<path d="M380 210L380 231" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
-<rect x="65" y="235" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
-<text x="380.0" y="270.0" font-size="18" fill="#222" text-anchor="middle">每头 Q/K norm 与 GQA 保持独立分析</text>
-<path d="M380 295L380 316" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
-<rect x="65" y="320" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
-<text x="380.0" y="355.0" font-size="18" fill="#222" text-anchor="middle">Next：部分历史层换为状态更新路线</text>
+<text x="121.0" y="95" font-size="18" fill="#222" text-anchor="middle">版本</text>
+<text x="360.0" y="95" font-size="18" fill="#222" text-anchor="middle">如何读取历史</text>
+<text x="619.0" y="95" font-size="18" fill="#222" text-anchor="middle">FFN 怎样选参数</text>
+<rect x="30" y="118" width="182" height="57" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="121.0" y="152.5" font-size="18" fill="#222" text-anchor="middle">Qwen3 稠密</text>
+<rect x="222" y="118" width="276" height="57" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="360.0" y="152.5" font-size="18" fill="#222" text-anchor="middle">GQA 注意力</text>
+<rect x="508" y="118" width="222" height="57" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="619.0" y="152.5" font-size="18" fill="#222" text-anchor="middle">共用一个 FFN</text>
+<rect x="30" y="191" width="182" height="57" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="121.0" y="225.5" font-size="18" fill="#222" text-anchor="middle">Qwen3 MoE</text>
+<rect x="222" y="191" width="276" height="57" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="360.0" y="225.5" font-size="18" fill="#222" text-anchor="middle">GQA 注意力</text>
+<rect x="508" y="191" width="222" height="57" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="619.0" y="225.5" font-size="18" fill="#222" text-anchor="middle">路由选 top-k 专家</text>
+<rect x="30" y="264" width="182" height="57" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="121.0" y="298.5" font-size="18" fill="#222" text-anchor="middle">Qwen3-Next</text>
+<rect x="222" y="264" width="276" height="57" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="360.0" y="298.5" font-size="18" fill="#222" text-anchor="middle">完整注意力与状态更新分层</text>
+<rect x="508" y="264" width="222" height="57" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="619.0" y="298.5" font-size="18" fill="#222" text-anchor="middle">共享专家与路由专家</text>
+<text x="380" y="359" font-size="18" fill="#222" text-anchor="middle">逐行读一个版本，逐列比较历史与参数的用法</text>
+<text x="380" y="398" font-size="17" fill="#222" text-anchor="middle">Qwen3 的每头 Q/K 归一化作用于注意力打分之前</text>
 <text x="380" y="438" font-size="14" fill="#666" text-anchor="middle">机制示意；数值与形状请结合本节代码检查</text>
 </g></svg>

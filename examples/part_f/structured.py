@@ -39,8 +39,11 @@ def main():
     force = -torch.autograd.grad(energy.sum(), coordinate, create_graph=True)[0]
     energy_loss = F.mse_loss(energy, 2 * coordinate.detach().square())
     force_loss = F.mse_loss(force, -4 * coordinate.detach())
+    # 单独核对力损失对系数的梯度，再检查合并时的权重。
+    force_gradient = torch.autograd.grad(force_loss, coefficient, retain_graph=True)[0]
+    torch.testing.assert_close(force_gradient, torch.tensor(-20.0))
     (energy_loss + 0.1 * force_loss).backward()
-    assert coefficient.grad.abs() > 0
+    torch.testing.assert_close(coefficient.grad, torch.tensor(-19.0))
     print(
         "structured PASS: masked gradients; empty Dice convention; energy/force composite gradients"
     )

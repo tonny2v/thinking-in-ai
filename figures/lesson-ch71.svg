@@ -1,19 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" role="img" aria-labelledby="t d">
-<title id="t">6.8　潜变量与对抗：ELBO、KL 和 GAN 目标</title><desc id="d">潜变量边缘化难以直接计算；重建似然 + 后验到先验 KL；对抗生成器可使用不同代理目标；分别评价覆盖、质量与条件遵循</desc>
+<title id="t">6.8　潜变量与对抗：ELBO、KL 和 GAN 目标</title><desc id="d">VAE 用重建和先验约束学习潜表示，GAN 用判别器的反馈训练生成器。两条路线各有自己的训练目标。</desc>
 <rect width="760" height="460" fill="#fff"/>
 <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#777"/></marker></defs>
 <g font-family="sans-serif" fill="#222">
 <text x="380" y="30" font-size="20" fill="#222" text-anchor="middle">6.8　潜变量与对抗：ELBO、KL 和 GAN 目标</text>
-<rect x="65" y="65" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
-<text x="380.0" y="100.0" font-size="18" fill="#222" text-anchor="middle">潜变量边缘化难以直接计算</text>
-<path d="M380 125L380 146" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
-<rect x="65" y="150" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
-<text x="380.0" y="185.0" font-size="18" fill="#222" text-anchor="middle">重建似然 + 后验到先验 KL</text>
-<path d="M380 210L380 231" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
-<rect x="65" y="235" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
-<text x="380.0" y="270.0" font-size="18" fill="#222" text-anchor="middle">对抗生成器可使用不同代理目标</text>
-<path d="M380 295L380 316" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
-<rect x="65" y="320" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
-<text x="380.0" y="355.0" font-size="18" fill="#222" text-anchor="middle">分别评价覆盖、质量与条件遵循</text>
+<text x="192" y="82" font-size="20" fill="#0072B2" text-anchor="middle">变分自编码器（VAE）</text>
+<text x="568" y="82" font-size="20" fill="#009E73" text-anchor="middle">生成对抗网络（GAN）</text>
+<rect x="24" y="106" width="336" height="54" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="192.0" y="139.0" font-size="18" fill="#222" text-anchor="middle">编码 x 得到近似后验 q(z|x)</text>
+<path d="M192 163L192 178" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<rect x="24" y="183" width="336" height="54" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="192.0" y="216.0" font-size="18" fill="#222" text-anchor="middle">从后验采样 z，再重建 x</text>
+<path d="M192 240L192 255" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<rect x="24" y="260" width="336" height="54" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="192.0" y="293.0" font-size="18" fill="#222" text-anchor="middle">重建损失与后验到先验的 KL</text>
+<rect x="400" y="106" width="336" height="54" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="568.0" y="139.0" font-size="18" fill="#222" text-anchor="middle">从先验取 z，生成样本 G(z)</text>
+<path d="M568 163L568 178" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<rect x="400" y="183" width="336" height="54" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="568.0" y="216.0" font-size="18" fill="#222" text-anchor="middle">判别器读取真实和生成样本</text>
+<path d="M568 240L568 255" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<rect x="400" y="260" width="336" height="54" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="568.0" y="293.0" font-size="18" fill="#222" text-anchor="middle">判别器与生成器各自更新</text>
+<text x="380" y="361" font-size="17" fill="#222" text-anchor="middle">在同一数据与采样预算下，比较生成质量和覆盖范围</text>
 <text x="380" y="438" font-size="14" fill="#666" text-anchor="middle">机制示意；数值与形状请结合本节代码检查</text>
 </g></svg>

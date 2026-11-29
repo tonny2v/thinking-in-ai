@@ -1,19 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" role="img" aria-labelledby="t d">
-<title id="t">4.6　多模态：从特征融合到对齐与统一生成</title><desc id="d">确定输入与任务约束；沿代码追踪状态与交互；区分参数、上下文和运行状态；核对输出、梯度与评测条件</desc>
+<title id="t">4.6　多模态：从特征融合到对齐与统一生成</title><desc id="d">CLIP 分别编码图片与描述，用归一化后的相似度在候选中寻找匹配项。</desc>
 <rect width="760" height="460" fill="#fff"/>
 <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#777"/></marker></defs>
 <g font-family="sans-serif" fill="#222">
 <text x="380" y="30" font-size="20" fill="#222" text-anchor="middle">4.6　多模态：从特征融合到对齐与统一生成</text>
-<rect x="65" y="65" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
-<text x="380.0" y="100.0" font-size="18" fill="#222" text-anchor="middle">确定输入与任务约束</text>
-<path d="M380 125L380 146" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
-<rect x="65" y="150" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
-<text x="380.0" y="185.0" font-size="18" fill="#222" text-anchor="middle">沿代码追踪状态与交互</text>
-<path d="M380 210L380 231" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
-<rect x="65" y="235" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
-<text x="380.0" y="270.0" font-size="18" fill="#222" text-anchor="middle">区分参数、上下文和运行状态</text>
-<path d="M380 295L380 316" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
-<rect x="65" y="320" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
-<text x="380.0" y="355.0" font-size="18" fill="#222" text-anchor="middle">核对输出、梯度与评测条件</text>
+<text x="380" y="78" font-size="18" fill="#222" text-anchor="middle">图文检索怎样找出一对匹配的输入</text>
+<rect x="65" y="108" width="250" height="58" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="190.0" y="143.0" font-size="18" fill="#222" text-anchor="middle">一张雨伞的图片</text>
+<rect x="445" y="108" width="250" height="58" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="570.0" y="143.0" font-size="18" fill="#222" text-anchor="middle">一句有关雨伞的描述</text>
+<path d="M190 170L190 204" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<path d="M570 170L570 204" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<rect x="65" y="212" width="250" height="60" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="190.0" y="248.0" font-size="18" fill="#222" text-anchor="middle">图像编码器 → 向量 u</text>
+<rect x="445" y="212" width="250" height="60" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="570.0" y="248.0" font-size="18" fill="#222" text-anchor="middle">文字编码器 → 向量 v</text>
+<path d="M203 276L309 323" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<path d="M557 276L451 323" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<rect x="190" y="331" width="380" height="56" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="380.0" y="365.0" font-size="18" fill="#222" text-anchor="middle">比较归一化向量的内积</text>
+<text x="380" y="415" font-size="17" fill="#222" text-anchor="middle">训练时让匹配描述在同批候选中得到更高分</text>
 <text x="380" y="438" font-size="14" fill="#666" text-anchor="middle">机制示意；数值与形状请结合本节代码检查</text>
 </g></svg>

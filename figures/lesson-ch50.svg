@@ -1,19 +1,39 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" role="img" aria-labelledby="t d">
-<title id="t">4.1　表格学习：从线性模型、树与 MLP 到 TabPFN</title><desc id="d">确定输入与任务约束；沿代码追踪状态与交互；区分参数、上下文和运行状态；核对输出、梯度与评测条件</desc>
+<title id="t">4.1　表格学习：从线性模型、树与 MLP 到 TabPFN</title><desc id="d">带标签的上下文行提供已知样例，查询行只提供字段，模型据此估计查询的类别概率。</desc>
 <rect width="760" height="460" fill="#fff"/>
 <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#777"/></marker></defs>
 <g font-family="sans-serif" fill="#222">
 <text x="380" y="30" font-size="20" fill="#222" text-anchor="middle">4.1　表格学习：从线性模型、树与 MLP 到 TabPFN</text>
-<rect x="65" y="65" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
-<text x="380.0" y="100.0" font-size="18" fill="#222" text-anchor="middle">确定输入与任务约束</text>
-<path d="M380 125L380 146" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
-<rect x="65" y="150" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
-<text x="380.0" y="185.0" font-size="18" fill="#222" text-anchor="middle">沿代码追踪状态与交互</text>
-<path d="M380 210L380 231" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
-<rect x="65" y="235" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
-<text x="380.0" y="270.0" font-size="18" fill="#222" text-anchor="middle">区分参数、上下文和运行状态</text>
-<path d="M380 295L380 316" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
-<rect x="65" y="320" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
-<text x="380.0" y="355.0" font-size="18" fill="#222" text-anchor="middle">核对输出、梯度与评测条件</text>
+<text x="380" y="76" font-size="18" fill="#222" text-anchor="middle">同一任务给出两行带标签记录，再询问第三行</text>
+<text x="125" y="124" font-size="18" fill="#222" text-anchor="middle">行</text>
+<text x="295" y="124" font-size="18" fill="#222" text-anchor="middle">字段 A</text>
+<text x="465" y="124" font-size="18" fill="#222" text-anchor="middle">字段 B</text>
+<text x="635" y="124" font-size="18" fill="#222" text-anchor="middle">标签</text>
+<rect x="55" y="145" width="140" height="48" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="125.0" y="175.0" font-size="18" fill="#222" text-anchor="middle">上下文 1</text>
+<rect x="225" y="145" width="140" height="48" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="295.0" y="175.0" font-size="18" fill="#222" text-anchor="middle">2</text>
+<rect x="395" y="145" width="140" height="48" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="465.0" y="175.0" font-size="18" fill="#222" text-anchor="middle">7</text>
+<rect x="565" y="145" width="140" height="48" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="635.0" y="175.0" font-size="18" fill="#222" text-anchor="middle">0</text>
+<rect x="55" y="203" width="140" height="48" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="125.0" y="233.0" font-size="18" fill="#222" text-anchor="middle">上下文 2</text>
+<rect x="225" y="203" width="140" height="48" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="295.0" y="233.0" font-size="18" fill="#222" text-anchor="middle">8</text>
+<rect x="395" y="203" width="140" height="48" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="465.0" y="233.0" font-size="18" fill="#222" text-anchor="middle">1</text>
+<rect x="565" y="203" width="140" height="48" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="635.0" y="233.0" font-size="18" fill="#222" text-anchor="middle">1</text>
+<rect x="55" y="261" width="140" height="48" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="125.0" y="291.0" font-size="18" fill="#222" text-anchor="middle">查询</text>
+<rect x="225" y="261" width="140" height="48" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="295.0" y="291.0" font-size="18" fill="#222" text-anchor="middle">6</text>
+<rect x="395" y="261" width="140" height="48" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="465.0" y="291.0" font-size="18" fill="#222" text-anchor="middle">4</text>
+<rect x="565" y="261" width="140" height="48" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="635.0" y="291.0" font-size="18" fill="#222" text-anchor="middle">待预测</text>
+<text x="380" y="362" font-size="18" fill="#222" text-anchor="middle">一行内组合字段，跨行读取带标签的例子</text>
+<text x="380" y="400" font-size="17" fill="#222" text-anchor="middle">查询行给出特征，模型输出各类概率</text>
 <text x="380" y="438" font-size="14" fill="#666" text-anchor="middle">机制示意；数值与形状请结合本节代码检查</text>
 </g></svg>

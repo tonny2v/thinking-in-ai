@@ -2,8 +2,8 @@
 <h2>6.6.1　一个例子：三张图，三条说明</h2>
 <p>对第一张图，三句说明的相似度是 1、0、−1，第一句是标注的配对。先令温度为 1。取指数再归一化，第一句得到的概率约为 0.665，损失约为 0.408。现在把温度降到 0.5，三个分数变成 2、0、−2，第一句概率约为 0.867。同一组表示被问了难度不同的分类问题。</p>
 <p>再换个候选，让第二句也描述了同一景物。若标注仍只认对角线，第二句得高分就会和第一句争概率。训练此时学的是数据定义的配对。图里的非对角线写着“候选”，究竟该往远处推，得看它们真实对应的语义。</p>
-<p>给定查询 i、正例 i 和一组候选 j，InfoNCE 的常见形式是 <a class="cite" href="#ref-1">[S6.6-1]</a>：</p>\[\ell_i=-\log\frac{\exp(s_{ii}/\tau)}{\sum_j\exp(s_{ij}/\tau)}.\]<p>这就是候选维度的交叉熵。查询与候选由编码器输出后，常先 L2 归一化再计算内积；这样主要比较方向。候选数量与组成直接改变任务难度和分母，不只是一个显存参数。</p>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/contrastive.py" data-snippet="1"><figcaption>片段 1 · 相似度矩阵上的交叉熵</figcaption><p>归一化、温度、目标位置缺一不可。</p><pre><code class="language-python">left = torch.randn(4, 6, requires_grad=True)
+<p>给定查询 i、正例 i 和一组候选 j，InfoNCE 的常见形式是 <a class="cite" href="#ref-1">[S6.6-1]</a>：</p>\[\ell_i=-\log\frac{\exp(s_{ii}/\tau)}{\sum_j\exp(s_{ij}/\tau)}.\]<p>这就是候选维度的交叉熵。打分函数可以直接取查询与候选向量的内积，此时向量的长度和方向都影响分数。本例沿用 CLIP 的做法，先把两个向量都归一化到单位长度，再用内积比较方向。候选数量与组成直接改变任务难度和分母，不只是一个显存参数。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/contrastive.py" data-snippet="1"><figcaption>片段 1 · 相似度矩阵上的交叉熵</figcaption><p>本例将向量按 L2 范数归一化，点积除以温度，同一索引的图文互为正例。</p><pre><code class="language-python">left = torch.randn(4, 6, requires_grad=True)
 right = torch.randn(4, 6, requires_grad=True)
 similarity = F.normalize(left, dim=-1) @ F.normalize(right, dim=-1).T
 temperature = 0.2

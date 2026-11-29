@@ -7,8 +7,8 @@
 <script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script>
 </head><body><main>
 <p class="part-label">第 4 篇 · 领域模型的演进 · 领域演进与架构对照</p>
-<h1>4.6　多模态：从特征融合到对齐与统一生成</h1><p class="lead">前面的架构实验已经建立张量、训练和核心模块的共同语言。本章沿领域历史复盘，重点比较经典选择怎样发展为现代模型。先理解早期融合、后期融合与门控如何组合两路信号，再进入 CLIP 对齐、视觉语言交互和统一生成。经典融合仍是实际系统的重要基线；基础模型在其上增加可迁移表示与新的任务接口。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch55.svg" alt="4.6　多模态：从特征融合到对齐与统一生成的计算示意"><figcaption>确定输入与任务约束；沿代码追踪状态与交互；区分参数、上下文和运行状态；核对输出、梯度与评测条件</figcaption></figure><!-- lesson-generated:end -->
-<aside class="deep"><span class="deep-label">本篇路线</span><p><a href="#classic-route">先完成经典模型与训练实验</a>，再进入<a href="#foundation-route">基础模型的架构扩展</a>。两段都明确数据与评测约定；跨实验比较前须统一任务与预算。基础模型内容全部保留。</p></aside>
+<h1>4.6　多模态：从特征融合到对齐与统一生成</h1><p class="lead">一张图上同时有杯子和书。找出与整张图匹配的一句话，和回答“杯子在书的哪一边”，都要用到图像与文字，但需要保留的信息不同。从两路特征的简单融合出发，再看 CLIP、视觉语言模型和统一生成模型让两种输入在哪里相遇。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch55.svg" alt="4.6　多模态：从特征融合到对齐与统一生成的计算示意"><figcaption>CLIP 分别编码图片与描述，用归一化后的相似度在候选中寻找匹配项。</figcaption></figure><!-- lesson-generated:end -->
+<aside class="deep"><span class="deep-label">本章路线</span><p><a href="#classic-route">早期、后期与门控融合</a> → <a href="#foundation-route">图文对齐与条件生成</a></p></aside>
 <h2 id="classic-route">4.6.1　早期与后期融合：交互放在哪里</h2>
 <p>早期融合先拼接各路特征，再用共享网络输出。它允许模型在预测前学习跨模态关系，但要求解决尺度、缺失和对齐。后期融合先各自产生分数，再加权合并；它便于复用独立模型，最终函数却可能限制跨路组合。早与晚的含义应明确到模型层级：特征级“早融合”不一定意味着从原始像素开始共享编码 <a class="cite" href="#ref-1">[S4.6-6]</a>。</p>
 <p>本例两路各有两个数，标签取决于两路首坐标乘积的符号。拼接后的非线性 MLP 能表达该关系；两个线性分类器的均值仍是线性边界，无法表达完整的异或型结构。这个反例针对指定的后期线性模型，不是证明所有后期融合都无效。</p>
@@ -24,8 +24,8 @@
 <p>交叉注意力把一路作为查询，另一路作为键和值，建立更细粒度的条件交互。这仍可以是小规模监督模型，并不要求先拥有基础模型。后文 Flamingo、LLaVA 的架构，正是在可迁移编码器与语言模型基础上组织这些交互。</p>
 <h2>4.6.3　运行融合对照，再进入预训练对齐</h2>
 <p>执行 <code>python examples/part_b/classic_multimodal.py</code>，在同一数据划分上训练早期、后期线性和门控融合，报告保留样本准确率。再把一路换成噪声，或只在测试时破坏配对，观察模型依赖了哪路信息；这些额外对照需要重新记录结果，不能从当前一次实验直接推断。</p>
-<p>随后保留 CLIP、条件融合和 BAGEL 等统一生成内容。它们分别扩展预训练对齐、跨 token 条件化与任务统一；不能把前面的监督融合基线从章节中删除。</p><p>完整源码：<a href="../examples/part_b/classic_multimodal.py">classic_multimodal.py</a>。</p>
-<h2 id="foundation-route">4.6.4　双塔对齐：先独立表示，再匹配</h2><figure><img src="../figures/partb-ch34-architecture.svg" alt="第 4.6 章扩展机制实验的数据流"><figcaption>后半篇的现代机制实验；经典路线及其代码见前半篇。此图只展示简化接口，不代表完整基础模型。</figcaption></figure>
+<p>把刚才两路信号换成图像与文字，还要选监督信号。图文对可以训练两个编码器找出彼此匹配的样本，带问题的图像则可以训练模型根据文字选取相关区域。</p><p>完整源码：<a href="../examples/part_b/classic_multimodal.py">classic_multimodal.py</a>。</p>
+<h2 id="foundation-route">4.6.4　双塔对齐：先独立表示，再匹配</h2><figure><img src="../figures/partb-ch34-architecture.svg" alt="第 4.6 章扩展机制实验的数据流"><figcaption>双塔分别编码图文，再用内积匹配。序列融合实验让两路 token 在注意力层交互。</figcaption></figure>
 <p>CLIP 分别编码图像和文本，经投影与归一化得到同维向量。一个批次里计算所有图文对的相似度，以正确配对为标签做双向交叉熵。训练目标让两种模态可比较，但单张图的表示在前向时不依赖当前提供的文字，因此没有词—区域级的条件化交互 <a class="cite" href="#ref-6">[S4.6-1]</a>。</p>
 <span class="math-block">\[S_{ij}=\exp(a)\,\frac{v_i^{\mathsf T}t_j}{\lVert v_i\rVert\lVert t_j\rVert},\qquad L=\tfrac12\bigl[\operatorname{CE}(S,I)+\operatorname{CE}(S^{\mathsf T},I)\bigr]\]</span>
 <p>批次内其他配对承担负例角色，却可能有未标出的真匹配；数据去重、批次构造和温度参数会改变监督。零样本分类还依赖候选描述与模板，不能把模板选择用掉的验证预算忽略。</p>
@@ -63,9 +63,9 @@
 <h2>4.6.9　真实模型与组合任务</h2>
 <p>预训练入口提供 CLIP 的本地图像—候选文字比较示例。它不输出开放式图像描述；回答图像问题需换用视觉语言生成模型及其专用处理器。BAGEL 等统一模型按官方环境运行，记录模型 revision、图像预处理、随机种子与图像采样参数。本版不声称验证了这些真实权重任务。</p>
 <p><strong>综合实验：</strong>准备同一组图像，先做检索，再做带空间关系的问答，最后做局部编辑。分别记录正确率或人工核验规则，测量图像重编码与缓存复用的成本。增加模态不一定提高表现：不相关图像可能造成干扰，模态不平衡可能损害文字任务，统一损失也可能掩盖某一路退化。</p>
-<h2>4.6.10　Part D 的收束：把模型变成可检查的设计</h2>
+<h2>4.6.10　从图文配对走向科学数据</h2>
 <p>表格把上下文样本带进前向，时间序列处理数值尺度与未来窗口，视觉区分全局表征与密集输出，语言在显式缓存与压缩状态间取舍，推荐把目录和行为编进预测接口，多模态决定何处共享、何处分化。回看这些方案，获得进展的原因各有不同。比较新模型时，回到本章的具体任务和评价协议，看看它解决了哪一步，以及是否引入了新的瓶颈。</p>
-<p>读完以后，最有价值的成果不是收藏六个模型名称，而是一组你能亲自验证的问题：张量的每条轴代表谁，哪些边允许信息流动，训练目标奖励什么，预训练贡献了什么，实验还有哪些解释没有排除。下一次换模型时，把代码与这些问题一起换。</p>
+<p>换到原子坐标，还要把一个要求写进模型。如果把整个构型平移或旋转，原子之间的相对距离保持不变，预测的标量能量也应保持不变。力带有方向，构型旋转时它应当随之旋转。<a href="ch61.html">下一章用一个双原子例子检验这两条规律</a>。</p>
 <section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/classic_multimodal.py">下载 classic_multimodal.py</a></p><pre><code class="language-bash">python examples/part_b/classic_multimodal.py</code></pre><details class="code-example" open><summary>classic_multimodal.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;在互补信号上比较早期、后期与门控融合。&quot;&quot;&quot;
 
 import torch

@@ -21,8 +21,14 @@ class ContextTable(nn.Module):
         # 预处理只拟合上下文，不读取查询特征或答案。
         # 只用带标签上下文拟合尺度；查询不参与统计。
         """上下文带标签、查询不带标签；只读取上下文行，输出查询 logits。"""
+        if context_x.size(1) == 0:
+            raise ValueError("至少需要一行带标签的上下文")
         mean = context_x.mean(1, keepdim=True)
-        scale = context_x.std(1, keepdim=True).clamp_min(1e-4)
+        # 单行无法估计样本标准差。以该行为中心，差值按原始特征单位计量。
+        if context_x.size(1) == 1:
+            scale = torch.ones_like(mean)
+        else:
+            scale = context_x.std(1, keepdim=True).clamp_min(1e-4)
         x = (torch.cat([context_x, query_x], 1) - mean) / scale
         b, rows, fields = x.shape
         # 先混合一行内部的字段，再形成每行表示。
@@ -60,6 +66,9 @@ def main():
     x, q = torch.randn(2, 12, 4), torch.randn(2, 3, 4)
     y = (x[..., 0] > 0).long()
     p = model(x, y, q)
+    # 从一条已标注记录开始，也应为每个查询给出有限的分类分数。
+    single = model(x[:, :1], y[:, :1], q)
+    assert single.shape == p.shape and torch.isfinite(single).all()
     perm = torch.randperm(12)
     torch.testing.assert_close(
         p, model(x[:, perm], y[:, perm], q), atol=1e-6, rtol=1e-5
@@ -72,7 +81,7 @@ def main():
     nn.functional.cross_entropy(
         p.flatten(0, 1), (q[..., 0] > 0).long().flatten()
     ).backward()
-    assert model.label.weight.grad.abs().sum() > 0
+    assert model.label.weight.grad[:2].abs().sum() > 0
     print(
         f"tabular PASS: context permutation; query isolation; label sensitivity={difference:.4f}"
     )

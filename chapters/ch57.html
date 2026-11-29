@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>4.11　Qwen 架构解剖：稠密、MoE 与混合历史 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 4 篇 · 领域模型的演进 · 具体模型架构解剖</p><h1>4.11　Qwen 架构解剖：稠密、MoE 与混合历史</h1><p class="lead">本章将概念、数学关系、图示和可运行代码放在一起，通过可核对的中间结果理解结构。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch57.svg" alt="4.11　Qwen 架构解剖：稠密、MoE 与混合历史的计算示意"><figcaption>Qwen3 稠密：每 token 使用同一 FFN；Qwen3 MoE：router → top-k → 专家汇集；每头 Q/K norm 与 GQA 保持独立分析；Next：部分历史层换为状态更新路线</figcaption></figure><!-- lesson-generated:end --><p>状态与核的可运行推导见 <a href="ch59.html">2.23：SSM 与 Mamba</a>、<a href="ch60.html">2.24：Linear Attention 与 Delta 更新</a>；生成骨干全流程见 <a href="ch48.html">2.21：Diffusion Transformer</a>。</p><h2>4.11.1　家族内部也需要对照表</h2><p>本章聚焦 Qwen3 稠密与 Qwen3 MoE，再讨论 Qwen3-Next 的混合路线。家族中的模型不是只改变尺寸：Q/K 归一化、专家使用、历史算法和训练目标都要逐项核对。固定 Transformers 版本与模型配置，不将新版本 API 的行为回填到旧检查点 <a class="cite" href="#ref-2">[S4.11-1]</a>。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/qwen.py" data-snippet="1"><figcaption>片段 1 · 稠密与 MoE 的配置差别</figcaption><p>共享的尺寸便于检查接口，不代表同等训练预算。</p><pre><code class="language-python">common = dict(
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>4.11　Qwen 架构解剖：稠密、MoE 与混合历史 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 4 篇 · 领域模型的演进 · 具体模型架构解剖</p><h1>4.11　Qwen 架构解剖：稠密、MoE 与混合历史</h1><p class="lead">本章将概念、数学关系、图示和可运行代码放在一起，通过可核对的中间结果理解结构。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch57.svg" alt="4.11　Qwen 架构解剖：稠密、MoE 与混合历史的计算示意"><figcaption>按版本比较两项设计，注意力或递归状态怎样读取历史，前馈层怎样选择参数。</figcaption></figure><!-- lesson-generated:end --><p>状态与核的可运行推导见 <a href="ch59.html">2.23：SSM 与 Mamba</a>、<a href="ch60.html">2.24：Linear Attention 与 Delta 更新</a>；生成骨干全流程见 <a href="ch48.html">2.21：Diffusion Transformer</a>。</p><h2>4.11.1　家族内部也需要对照表</h2><p>本章聚焦 Qwen3 稠密与 Qwen3 MoE，再讨论 Qwen3-Next 的混合路线。家族中的模型不是只改变尺寸：Q/K 归一化、专家使用、历史算法和训练目标都要逐项核对。固定 Transformers 版本与模型配置，不将新版本 API 的行为回填到旧检查点 <a class="cite" href="#ref-2">[S4.11-1]</a>。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/qwen.py" data-snippet="1"><figcaption>片段 1 · 稠密与 MoE 的配置差别</figcaption><p>共享的尺寸便于检查接口，不代表同等训练预算。</p><pre><code class="language-python">common = dict(
     vocab_size=32,
     hidden_size=32,
     num_hidden_layers=2,
@@ -18,10 +18,15 @@ sparse = Qwen3MoeForCausalLM(
         output_router_logits=True
     )
 ).eval()
-</code></pre><p class="snippet-source">摘自 architectures/qwen.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.11.2　Q/K norm 的轴不是整个序列</h2><p>每个头的 Q/K 向量沿 head_dim 归一化，再参与注意力。代码生成 [B,T,H,d] 查询，调用真实模块检查尺寸。张量可能采用不同存储次序，但归一化应落在同一语义轴。RMSNorm 与注意力 softmax 处于不同阶段，不能混为一种“归一化”。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/qwen.py" data-snippet="2"><figcaption>片段 2 · 每头 Q 归一化</figcaption><p>保持 [B,T,H,d]，沿最后的 d 做归一化。</p><pre><code class="language-python"># Q/K 归一化的轴是每个头的维度，不是序列或整个隐藏维。
-query = torch.randn(2, 4, 4, 8)
-normalized = dense.model.layers[0].self_attn.q_norm(query)
-assert normalized.shape == query.shape
+</code></pre><p class="snippet-source">摘自 architectures/qwen.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.11.2　Q/K norm 的轴不是整个序列</h2><p>固定一个位置、一个头，看它的八个坐标。Qwen3 用这八个坐标的均方加上 ε，取倒平方根后缩放整个向量，再乘各坐标的可学习权重。示例为四个查询头和两个键头分别手算这一步，逐元素与模型里的 Q、K 归一化模块对照。后面的注意力 softmax 才沿可见的键位置分配权重。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/qwen.py" data-snippet="2"><figcaption>片段 2 · 逐头核对 Q 和 K 的 RMSNorm</figcaption><p>取每个位置、每个头的八个坐标手算带权 RMSNorm，再比较每个输出值。</p><pre><code class="language-python"># 同一批数据中，Q 有四个头，K 有两个头，每个头都有八个坐标。
+query = torch.randn(2, 3, 4, 8)
+key = torch.randn(2, 3, 2, 8)
+attention = dense.model.layers[0].self_attn
+for vectors, norm in ((query, attention.q_norm), (key, attention.k_norm)):
+    # 在每个位置、每个头内部求均方，再乘该模块的可学习权重。
+    mean_square = vectors.square().mean(dim=-1, keepdim=True)
+    expected = vectors * torch.rsqrt(mean_square + dense.config.rms_norm_eps)
+    torch.testing.assert_close(norm(vectors), expected * norm.weight)
 </code></pre><p class="snippet-source">摘自 architectures/qwen.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.11.3　MoE：路由 logits、top-k 与专家内容</h2><p>真实 Qwen3 MoE 小配置为每层输出路由 logits。例子有 4 个 token、4 个专家，每个 token 选择 2 个专家，检查输出轴并反传。总参数、激活参数和通信成本应分别报告。随机路由不是专家分工，负载平衡和共享专家也不能用一张 top-k 图概括 <a class="cite" href="#ref-1">[S4.11-3]</a>。</p>
 <p>用 Switch Transformer 的 top-1 路由作参照，同一个 token 在每个稀疏层只送给一个专家。换成 top-k，同一个 token 会送给多位专家，再把输出按路由权重加回同一位置。计算量随激活专家数量变化，通信还要看同一批 token 是否挤向少数设备。读路由图时数的是激活路径，估算权重显存时则要数全部专家。<a class="cite" href="#ref-4">[S4.11-4]</a></p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/qwen.py" data-snippet="3"><figcaption>片段 3 · 路由输出的两个轴</figcaption><p>四个 token 各有四个专家分数，再各选两个。</p><pre><code class="language-python">ids = torch.tensor([[1, 4, 5, 2]])
@@ -75,10 +80,15 @@ def main():
             output_router_logits=True
         )
     ).eval()
-    # Q/K 归一化的轴是每个头的维度，不是序列或整个隐藏维。
-    query = torch.randn(2, 4, 4, 8)
-    normalized = dense.model.layers[0].self_attn.q_norm(query)
-    assert normalized.shape == query.shape
+    # 同一批数据中，Q 有四个头，K 有两个头，每个头都有八个坐标。
+    query = torch.randn(2, 3, 4, 8)
+    key = torch.randn(2, 3, 2, 8)
+    attention = dense.model.layers[0].self_attn
+    for vectors, norm in ((query, attention.q_norm), (key, attention.k_norm)):
+        # 在每个位置、每个头内部求均方，再乘该模块的可学习权重。
+        mean_square = vectors.square().mean(dim=-1, keepdim=True)
+        expected = vectors * torch.rsqrt(mean_square + dense.config.rms_norm_eps)
+        torch.testing.assert_close(norm(vectors), expected * norm.weight)
     ids = torch.tensor([[1, 4, 5, 2]])
     result = sparse(ids, labels=ids, use_cache=False)
     result.loss.backward()
@@ -87,7 +97,7 @@ def main():
     selected = result.router_logits[0].topk(2, -1).indices
     assert selected.shape == (4, 2)
     print(
-        &quot;qwen PASS: real dense/MoE configs, per-head Q norm, router axes/top-k, causal gradients&quot;
+        &quot;qwen PASS: real dense/MoE configs, per-head Q/K RMSNorm, router axes/top-k, causal gradients&quot;
     )
 
 

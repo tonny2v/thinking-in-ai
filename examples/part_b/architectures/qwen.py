@@ -31,10 +31,15 @@ def main():
             output_router_logits=True
         )
     ).eval()
-    # Q/K 归一化的轴是每个头的维度，不是序列或整个隐藏维。
-    query = torch.randn(2, 4, 4, 8)
-    normalized = dense.model.layers[0].self_attn.q_norm(query)
-    assert normalized.shape == query.shape
+    # 同一批数据中，Q 有四个头，K 有两个头，每个头都有八个坐标。
+    query = torch.randn(2, 3, 4, 8)
+    key = torch.randn(2, 3, 2, 8)
+    attention = dense.model.layers[0].self_attn
+    for vectors, norm in ((query, attention.q_norm), (key, attention.k_norm)):
+        # 在每个位置、每个头内部求均方，再乘该模块的可学习权重。
+        mean_square = vectors.square().mean(dim=-1, keepdim=True)
+        expected = vectors * torch.rsqrt(mean_square + dense.config.rms_norm_eps)
+        torch.testing.assert_close(norm(vectors), expected * norm.weight)
     ids = torch.tensor([[1, 4, 5, 2]])
     result = sparse(ids, labels=ids, use_cache=False)
     result.loss.backward()
@@ -43,7 +48,7 @@ def main():
     selected = result.router_logits[0].topk(2, -1).indices
     assert selected.shape == (4, 2)
     print(
-        "qwen PASS: real dense/MoE configs, per-head Q norm, router axes/top-k, causal gradients"
+        "qwen PASS: real dense/MoE configs, per-head Q/K RMSNorm, router axes/top-k, causal gradients"
     )
 
 

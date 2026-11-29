@@ -7,8 +7,8 @@
 <script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script>
 </head><body><main>
 <p class="part-label">第 4 篇 · 领域模型的演进 · 领域演进与架构对照</p>
-<h1>4.1　表格学习：从线性模型、树与 MLP 到 TabPFN</h1><p class="lead">前面的架构实验已经建立张量、训练和核心模块的共同语言。本章沿领域历史复盘，重点比较经典选择怎样发展为现代模型。同一张表先用线性模型建立基线，再用树和 MLP 学习字段交互，最后进入字段注意力与 TabPFN。每一步都追问：哪些关系原来的模型表达不了，新结构增加了什么，训练与推理付出了什么代价。基础模型是这条实践路线的扩展。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch50.svg" alt="4.1　表格学习：从线性模型、树与 MLP 到 TabPFN的计算示意"><figcaption>确定输入与任务约束；沿代码追踪状态与交互；区分参数、上下文和运行状态；核对输出、梯度与评测条件</figcaption></figure><!-- lesson-generated:end -->
-<aside class="deep"><span class="deep-label">本篇路线</span><p><a href="#classic-route">先完成经典模型与训练实验</a>，再进入<a href="#foundation-route">基础模型的架构扩展</a>。两段都明确数据与评测约定；跨实验比较前须统一任务与预算。基础模型内容全部保留。</p></aside>
+<h1>4.1　表格学习：从线性模型、树与 MLP 到 TabPFN</h1><p class="lead">给定一张客户表，要预测新客户会不会购买。逻辑回归为每个字段分配固定权重，树和 MLP 可以让一个字段的作用随另一个字段变化。换到 TabPFN，还要追问一个问题：新客户的字段值完全相同，只换一批有标签的历史客户，预测会怎样改变？</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch50.svg" alt="4.1　表格学习：从线性模型、树与 MLP 到 TabPFN的计算示意"><figcaption>带标签的上下文行提供已知样例，查询行只提供字段，模型据此估计查询的类别概率。</figcaption></figure><!-- lesson-generated:end -->
+<aside class="deep"><span class="deep-label">本章路线</span><p><a href="#classic-route">线性、树与字段交互</a> → <a href="#foundation-route">带标签上下文的表格预测</a></p></aside>
 <h2 id="classic-route">4.1.1　先做逻辑回归：一条线索的贡献能否随另一条改变</h2>
 <p>先把任务定义成一行对应一个标签，训练折只负责拟合，验证折选择模型，测试折最后评估。数值缩放、缺失值插补与类别词表只从训练折学习。高基数类别不能简单把 ID 当连续实数；可先 one-hot，或在后续神经网络中使用字段嵌入。</p>
 <p>逻辑回归用 \(z=w^{\mathsf T}x+b\) 产生 logit，再用 sigmoid 或二类 softmax 训练。对于原始特征，它只能拟合线性边界。若标签取决于两个字段的乘积符号，单一字段的固定贡献不足以表达交互；显式加入乘积特征可以改变这个限制，所以比较时必须记录特征工程。</p>
@@ -34,13 +34,17 @@ train, test = (train - mean) / scale, (test - mean) / scale
     return self.head(self.layers(tokens)[:, 0])
 </code></pre><p class="snippet-source">摘自 classic_tabular.py · FieldAttention.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.1.4　运行经典路线，再进入预训练上下文预测</h2>
 <p>执行 <code>python examples/part_b/classic_tabular.py</code>。它输出线性模型、MLP、梯度提升树的测试准确率，并验证字段注意力的梯度。训练固定，没有使用测试集挑选超参数；真实数据应再加入独立验证折和多次拆分。</p>
-<p>前面这些模型通过当前训练集更新参数。下面保留原有 TabPFN 内容，讨论另一种适应方式：预训练后把当前训练行及其标签放进上下文。这里的“训练行之间交互”是元任务内部的计算，不能与普通批次里彼此独立的样本混为一谈。</p><p>完整源码：<a href="../examples/part_b/classic_tabular.py">classic_tabular.py</a>。</p>
-<h2 id="foundation-route">4.1.5　哪些训练行能帮助预测新样本</h2><figure><img src="../figures/partb-ch29-architecture.svg" alt="第 4.1 章扩展机制实验的数据流"><figcaption>后半篇的现代机制实验；经典路线及其代码见前半篇。此图只展示简化接口，不代表完整基础模型。</figcaption></figure>
+<p>前面这些模型通过当前训练集更新参数。TabPFN 在预训练后把当前训练行及其标签放进上下文，用一次前向计算适应这张表。这里的“训练行之间交互”是元任务内部的计算，不能与普通批次里彼此独立的样本混为一谈。</p><p>完整源码：<a href="../examples/part_b/classic_tabular.py">classic_tabular.py</a>。</p>
+<h2 id="foundation-route">4.1.5　哪些训练行能帮助预测新样本</h2><figure><img src="../figures/partb-ch29-architecture.svg" alt="第 4.1 章扩展机制实验的数据流"><figcaption>每行先汇集字段。查询再读取带标签的上下文行，得到自己的类别分数。</figcaption></figure>
 <p>设当前任务有 \(N\) 条上下文、\(Q\) 条查询和 \(F\) 个字段。普通样本独立模型的隐藏状态常是 \(B\times F\times D\)，其中批次里的样本彼此不交互。上下文表格模型还需表达任务维度：\(B\times(N+Q)\times F\times D\)。这里 \(B\) 是不同任务，不能把来自不同任务的标签放进同一个上下文。</p>
 <p>数值字段可以经标量投影进入隐藏空间，类别字段可用嵌入，缺失状态应显式编码。给字段编号可以区分语义，但也会引入字段顺序依赖。变长字段、类别与数值混合、缺失值和高基数 ID，是实际表格模型的设计要求，不能由一个 <code>Linear(F,D)</code> 自动解决。</p>
 <p>设想查询行代表一位刚来的客户，只有特征，没有标签。先比较这行各字段之间的关系，例如收入与负债怎样一起区分风险。再看有标签的历史客户中，谁的情况最接近，以及相似行的标签能提供什么证据。给两个任务各一组历史行，即使查询特征相同，预测也可能改变。代码中的字段注意力和样本注意力分别处理这两个问题，且查询标签从未作为输入。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="tabular.py" data-snippet="3"><figcaption>片段 3 · 先混合行内字段</figcaption><p>mean 仅来自上下文，cells 的字段轴先做注意力。</p><pre><code class="language-python">mean = context_x.mean(1, keepdim=True)
-scale = context_x.std(1, keepdim=True).clamp_min(1e-4)
+# 单行无法估计样本标准差。以该行为中心，差值按原始特征单位计量。
+if context_x.size(1) == 1:
+    scale = torch.ones_like(mean)
+else:
+    scale = context_x.std(1, keepdim=True).clamp_min(1e-4)
 x = (torch.cat([context_x, query_x], 1) - mean) / scale
 b, rows, fields = x.shape
 # 先混合一行内部的字段，再形成每行表示。
@@ -60,7 +64,7 @@ row = cells.mean(1).reshape(b, rows, -1)
 <p>同样做表格上下文学习，TabICLv2 展示了另一种划分注意力范围的办法。它先在列内利用上下文估计单元格表示，再在一行内做字段交互，最后才拿整行表示去做跨行的上下文学习。给定同一组有标签的上下文，官方实现可以缓存其中的中间状态，后续查询批次复用。此时接口上的 <code>fit</code> 仍要建表示和缓存，耗时会随上下文改变，但这一步无需为新表更新模型参数 <a class="cite" href="#ref-7">[S4.1-7]</a>。</p>
 <p>如果每天上午导入一次已标注数据，整天陆续预测新提交的申请，第一次构建上下文的耗时和随后查询一条记录的耗时会参与不同的业务决策。对照 TabPFN 3.5、TabICLv2 与梯度提升树时，可以同时报告冷启动、复用后的查询耗时、峰值内存和精度。若查询期间不断加入新标签，再单列重建上下文或重训所需的时间 <a class="cite" href="#ref-8">[S4.1-8]</a>。</p>
 <h2>4.1.8　最危险的错误：把查询答案放进上下文</h2>
-<p>我们的最小模型为已标注行加入类别嵌入，为查询加入“未知”嵌入。特征标准化只用上下文统计量。行注意力允许读取上下文列，禁止读取查询列：上下文状态因此不会被查询污染，不同查询也不会彼此改变结果。这是一种明确的、可独立批处理的教学设定，不声称所有真实版本都使用相同掩码。</p>
+<p>我们的最小模型为已标注行加入类别嵌入，为查询加入“未知”嵌入。示例至少需要一行已标注记录。两行及以上时，用上下文估计每列的均值和样本标准差。只有一行时，先减去这行的值，再用单位尺度保留原始差值。因此在单行实验里，查询特征的计量单位也会影响输入的大小。行注意力允许读取上下文列，禁止读取查询列：上下文状态因此不会被查询污染，不同查询也不会彼此改变结果。这是一种明确的、可独立批处理的教学设定，不声称所有真实版本都使用相同掩码。</p>
 <p>脚本包含三个反证实验。其一，同时重排上下文特征与标签，预测应保持不变；其二，修改其他查询，第一条查询不应变化；其三，翻转上下文标签，预测应变化。这些测试分别检查集合对称性、查询隔离和标签条件化。随机网络通过它们，仍不代表已经学会可靠分类。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="tabular.py" data-snippet="4"><figcaption>片段 4 · 查询不能读取其他查询</figcaption><p>True 在 MHA 中表示屏蔽，query 列全部禁止。</p><pre><code class="language-python"># 所有行只能读取上下文列，不能读取查询列。
 # MHA 的布尔 True 表示屏蔽，所有查询列均被屏蔽。
@@ -173,8 +177,14 @@ class ContextTable(nn.Module):
         # 预处理只拟合上下文，不读取查询特征或答案。
         # 只用带标签上下文拟合尺度；查询不参与统计。
         &quot;&quot;&quot;上下文带标签、查询不带标签；只读取上下文行，输出查询 logits。&quot;&quot;&quot;
+        if context_x.size(1) == 0:
+            raise ValueError(&quot;至少需要一行带标签的上下文&quot;)
         mean = context_x.mean(1, keepdim=True)
-        scale = context_x.std(1, keepdim=True).clamp_min(1e-4)
+        # 单行无法估计样本标准差。以该行为中心，差值按原始特征单位计量。
+        if context_x.size(1) == 1:
+            scale = torch.ones_like(mean)
+        else:
+            scale = context_x.std(1, keepdim=True).clamp_min(1e-4)
         x = (torch.cat([context_x, query_x], 1) - mean) / scale
         b, rows, fields = x.shape
         # 先混合一行内部的字段，再形成每行表示。
@@ -212,6 +222,9 @@ def main():
     x, q = torch.randn(2, 12, 4), torch.randn(2, 3, 4)
     y = (x[..., 0] &gt; 0).long()
     p = model(x, y, q)
+    # 从一条已标注记录开始，也应为每个查询给出有限的分类分数。
+    single = model(x[:, :1], y[:, :1], q)
+    assert single.shape == p.shape and torch.isfinite(single).all()
     perm = torch.randperm(12)
     torch.testing.assert_close(
         p, model(x[:, perm], y[:, perm], q), atol=1e-6, rtol=1e-5
@@ -224,7 +237,7 @@ def main():
     nn.functional.cross_entropy(
         p.flatten(0, 1), (q[..., 0] &gt; 0).long().flatten()
     ).backward()
-    assert model.label.weight.grad.abs().sum() &gt; 0
+    assert model.label.weight.grad[:2].abs().sum() &gt; 0
     print(
         f&quot;tabular PASS: context permutation; query isolation; label sensitivity={difference:.4f}&quot;
     )

@@ -22,7 +22,7 @@
 <p>给定一个前缀表示 \(h_t\)，对物品 \(i\) 的分数是 \(h_t^\top e_i\)。原作者的采样器用真实下一物品当正例，从目录里抽一个负例，并排除该用户训练历史里的物品。模型复用物品嵌入表，给这两个 ID 分别算分，再取两项二元对数损失。写成数值稳定的形式：</p>
 \[\ell_t=\operatorname{softplus}(-s_{t,+})+\operatorname{softplus}(s_{t,-}).\]
 <p>当正例分数是 2、负例分数是 −1，损失约 0.127+0.313=0.440。把负例也打到 2，第二项会明显变大。这里的梯度把两项分数各自推向不同方向。它与对 \(s_+-s_-\) 做一次 BPR logistic 损失也有区别，后者只看差值。对比可见 <a href="ch68.html">6.5 排序目标</a>。实际负采样与训练窗口会改变模型看到的竞争者 <a class="cite" href="#ref-1">[S4.16-1]</a><a class="cite" href="#ref-3">[S4.16-2]</a><a class="cite" href="#ref-4">[S4.16-3]</a>。</p>
-<p>没有点过某本书，可能只是用户从未见过它。ICML 2026 的 Wang 等人在用户–物品二部图中把正例部分可观测与无偏观测分开分析，并从目标风险推导抽样后的重加权。这项研究针对图上的自监督推荐，给本例的启发是记录负样本从哪些物品抽出，以及是否有曝光信息。同一个评分器换了抽样规则，会收到不同的学习信号。<a class="cite" href="#ref-9">[S4.16-9]</a></p>
+<p>没有点过某本书，可能只是用户从未见过它。Wang 等人研究只观察到一部分用户–物品正边时，怎样估计图上自监督推荐的目标风险。即使只看得到部分正边，也要区分观测机制。若已观测正边能代表全部正边，可按无偏观测建模。若热门物品更容易曝光，观测到的正边分布就可能偏向它们，校正需要额外的观测假设。回到本章，要记下日志怎样收集，再另记训练时从哪些物品抽取负例。这两步都会改变评分器收到的信号 <a class="cite" href="#ref-9">[S4.16-9]</a>。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/sasrec.py" data-snippet="2"><figcaption>片段 2 · 训练同时对齐正例与负例</figcaption><p>有效目标位置参与归约，并检查嵌入梯度。</p><pre><code class="language-python">sequence = torch.tensor([[1, 2, 3, 4, 5], [6, 7, 0, 0, 0]])
 history, positive = sequence[:, :-1], sequence[:, 1:]
 # 这里固定负样本以便复算。原实现会按用户历史随机排除已见物品。
@@ -51,9 +51,10 @@ einsum_scores = model.item_scores(last[:, None, :], candidates[None, :])
 <tr><td>BERT4Rec 掩码预测</td><td>填空时允许用缺口两侧已知历史</td><td>训练重建被掩盖物品，预测下一项时在末尾放掩码</td></tr>
 </tbody></table>
 <p>在两阶段系统里，SASRec 可提供历史状态与候选分数，DLRM 一类模型可用库存、价格和曝光上下文重排候选。BERT4Rec 则用另一种序列训练协议，不能给末尾预测提供未来实际发生的行为。若想比较「历史有没有用」，先固定任务与候选，再做去掉顺序、缩短历史与改变采样的对照 <a class="cite" href="#ref-2">[S4.16-5]</a>。</p>
-<p>HSTU 把更长的行为序列也交给序列转导模型处理。其官方仓库注明表中的 HSTU 和 SASRec 使用同一套实验配置，而引自另一工作的部分基线使用完整负例集。用 HSTU 和 SASRec 比较时，可以先锁定相同的训练负样本和评测候选，再替换序列编码器。否则排序差距也可能来自模型在训练时看到的候选范围。<a class="cite" href="#ref-7">[S4.16-7]</a></p>
+<p>HSTU 官方对照表里名为 SASRec 的那一行，保留了因果序列编码器，训练时却把 4.16.3 中正、负样本各算一项的二元损失换成了 sampled softmax。在这个目标下，正例和抽到的负例进入同一个归一化分母。表中 HSTU 与该版 SASRec 使用相同实验配置，部分引自其他工作的基线则使用完整负例集。要用这张表讨论编码器带来的差异，须同时核对训练目标、训练负样本与评测候选 <a class="cite" href="#ref-7">[S4.16-7]</a>。</p>
 <p>SASRec 可把最后一格的表示与一批物品向量求内积。2026 年的 HG-Rec 将一个物品通过分层码本映射成多个离散索引，再用编码器–解码器逐个生成索引，通过束搜索拼回候选。这样比较两种做法时，需要检查生成出的索引序列实际能映射到哪些物品，以及不同物品映射成相同序列时怎么处理。单看下一格预测的训练损失，会漏掉码本和解码规则对候选覆盖的影响。<a class="cite" href="#ref-10">[S4.16-10]</a></p>
 <p>服务端还要保留请求到达的时序。2026 年 MLPerf 的 DLRMv3 协议要求按时间重放用户的重复访问。把请求打散会改变相邻访问间隔和历史增长方式，使以访问序列为输入的实验回答不同的问题。复现实验要写下同一用户的多次请求怎样到达，并按所用协议处理跨请求状态。<a class="cite" href="#ref-8">[S4.16-8]</a></p>
+<p>把本篇的两条路线放在一起看，同一段前缀可以接词表预测头，也可以接物品打分头。架构规定预测时能读取哪些历史。等下一次点击发生，就可以追问系统得到了什么反馈。这些反馈积累起来，怎样用来更新嵌入、调整策略，或判断一次实验改动是否值得保留？<a href="learning-feedback.html">5.1 学习与改进</a>从这个问题展开。</p>
 <section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/sasrec.py">下载 architectures/sasrec.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/sasrec.py</code></pre><details class="code-example" open><summary>architectures/sasrec.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;SASRec 风格序列推荐：因果编码、逐位置监督和候选打分。&quot;&quot;&quot;
 
 import torch

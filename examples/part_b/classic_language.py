@@ -66,10 +66,14 @@ def main():
     windows = stream.unfold(0, 13, 1)
     train, target = windows[:500, :-1], windows[:500, 1:]
     test, truth = windows[700:, :-1], windows[700:, 1:]
+    # 开头是 a b c a。前三个输入 a b c 的三个预测目标应当是 b c a。
+    torch.testing.assert_close(train[0, :3], torch.tensor([1, 2, 3]))
+    torch.testing.assert_close(target[0, :3], torch.tensor([2, 3, 1]))
+    torch.testing.assert_close(truth[0], stream[701:713])
     opt = torch.optim.Adam(gru.parameters(), lr=0.02)
 
     def loss(x, y):
-        """把下一位置作为标签；只在此处移位并汇总损失。"""
+        """标签已经在窗口切片时移位，按对应位置计算交叉熵。"""
         return nn.functional.cross_entropy(gru(x).flatten(0, 1), y.flatten())
 
     initial = loss(test, truth).item()
