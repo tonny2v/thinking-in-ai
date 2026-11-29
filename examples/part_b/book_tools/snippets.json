@@ -785,7 +785,8 @@
   },
   "48": {
     "sources": [
-      "architectures/dit.py"
+      "architectures/dit.py",
+      "architectures/diffusion_transformer.py"
     ],
     "snippets": [
       {
@@ -812,13 +813,41 @@
         "source": "architectures/dit.py",
         "start": "time =",
         "stop": "print("
+      },
+      {
+        "section": 5,
+        "source": "architectures/diffusion_transformer.py",
+        "node": "NoiseDiT.forward",
+        "caption": "完整骨干的输入输出",
+        "explanation": "输出恢复为同形 latent，而不是文本词表。"
+      },
+      {
+        "section": 6,
+        "source": "architectures/diffusion_transformer.py",
+        "node": "noising",
+        "caption": "把噪声时间接到训练数据",
+        "explanation": "这条时间是噪声强度，不是视频帧的时间。"
+      },
+      {
+        "section": 6,
+        "source": "architectures/diffusion_transformer.py",
+        "node": "main.loop",
+        "caption": "对实际加入的 epsilon 监督",
+        "explanation": "模型学习的是噪声目标，不直接把随机输出叫作图像。"
+      },
+      {
+        "section": 7,
+        "source": "architectures/diffusion_transformer.py",
+        "node": "main.with_last",
+        "caption": "逐步反向采样链",
+        "explanation": "先记录独立验证，再从噪声逐步向数据方向更新；最后不加随机噪声。"
       }
     ],
     "flow": [
-      "latent → patch token + 位置",
-      "时间/类别 → shift、scale、gate",
-      "调制 Norm → Attention / FFN → gated residual",
-      "输出 patch → unpatchify → latent 预测"
+      "带噪 latent → patch token + 位置",
+      "时间条件调制 Transformer，预测噪声",
+      "训练：独立噪声目标 → MSE → 更新",
+      "采样：重复网络前向与反向时间更新"
     ]
   },
   "49": {
@@ -1205,6 +1234,89 @@
       "每槽位切 N 头 → 交换 token/头轴",
       "无参数重排 + 原槽位残差",
       "每个槽位独立 FFN → 排序读出"
+    ]
+  },
+  "59": {
+    "sources": [
+      "architectures/ssm.py"
+    ],
+    "flow": [
+      "历史压入有限状态 h，而非保留全部 token",
+      "固定系数：递推与因果卷积是两种算法",
+      "输入选择 Δ、写入与读取，得到动态状态更新",
+      "区分数学等价、存储成本和硬件实现"
+    ],
+    "snippets": [
+      {
+        "section": 2,
+        "source": "architectures/ssm.py",
+        "node": "main",
+        "caption": "从连续系数构造离散更新",
+        "explanation": "这里只使用对角、非零 A，写入公式与零阶保持对应。",
+        "start": "a =",
+        "stop": "sequence ="
+      },
+      {
+        "section": 3,
+        "source": "architectures/ssm.py",
+        "node": "recurrent",
+        "caption": "固定系数的状态递推",
+        "explanation": "每条输入写入 N 维状态，再由 C 读出。"
+      },
+      {
+        "section": 3,
+        "source": "architectures/ssm.py",
+        "node": "main",
+        "caption": "用同一组参数复算卷积",
+        "explanation": "核按时间差展开，比较的是同一函数的两种算法。",
+        "start": "sequence =",
+        "stop": "full, _ ="
+      },
+      {
+        "section": 4,
+        "source": "architectures/ssm.py",
+        "node": "selective",
+        "caption": "随输入选择衰减",
+        "explanation": "这是简化状态选择，不是完整 Mamba 块。"
+      }
+    ]
+  },
+  "60": {
+    "sources": [
+      "architectures/linear_attention.py"
+    ],
+    "flow": [
+      "选择相似度核 φ(q)ᵀφ(k)，不是直接删 softmax",
+      "状态 S 累积键值外积，z 累积键向量",
+      "当前查询读取 S，并用 z 归一化",
+      "门控与 Delta 改变记忆写入，不等于同一种算法"
+    ],
+    "snippets": [
+      {
+        "section": 2,
+        "source": "architectures/linear_attention.py",
+        "node": "main",
+        "caption": "定义核而非直接删除 softmax",
+        "explanation": "显式矩阵仅作小规模参考，正值映射改变了相似度。",
+        "start": "raw_q, raw_k, v =",
+        "stop": "state_output, _ ="
+      },
+      {
+        "section": 3,
+        "source": "architectures/linear_attention.py",
+        "node": "recurrent",
+        "caption": "两种状态保存历史",
+        "explanation": "S 是键值外积和，z 是归一化状态；不保留每条历史。"
+      },
+      {
+        "section": 4,
+        "source": "architectures/linear_attention.py",
+        "node": "main",
+        "caption": "用当前读取误差校正写入",
+        "explanation": "单位 key、beta=1 下，此次写入在该 key 上读出目标值。",
+        "start": "key =",
+        "stop": "print("
+      }
     ]
   }
 }

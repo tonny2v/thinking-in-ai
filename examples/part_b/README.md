@@ -2,7 +2,7 @@
 
 全书现在按五篇组织：A 历史与科普导读；B 从直觉、图解和数学到代码；C 统一结构分析；D 现代模型架构；E 学习与改进机制。B 不要求先掌握 C 的分析术语。
 
-页面使用各篇内的 B1–B21、C1–C24、D1–D10、E1–E8 编号；HTML 稳定文件路径保留原数字，文件名不等于显示章号。
+页面使用各篇内的 B1–B23、C1–C24、D1–D10、E1–E8 编号；HTML 稳定文件路径保留原数字，文件名不等于显示章号。
 
 ## 先装统一的 CPU 教学环境
 
@@ -22,13 +22,13 @@ requirements.txt 固定直接依赖，不是完整的传递依赖锁文件。GPU
 ```bash
 # Part B 前八部分：17 个基本操作、训练与经典架构实验
 python examples/part_b/foundations/run_all.py
-# 生成架构与 Part D 专题：8 个实验
+# 生成架构与 Part D 专题：11 个实验
 python examples/part_b/architectures/run_all.py
 # Part D 领域篇配套：6 个经典、6 个现代机制实验
 python examples/part_b/run_all.py
 ```
 
-合计 37 个 CPU 实验，均已执行通过。训练和检查对象不同：不要把无梯度错误、loss 能下降、真值表拟合、保留集成绩和真实预训练能力混为一谈。结果与未执行项见 [VALIDATION.md](VALIDATION.md)。
+合计 40 个 CPU 实验，均已执行通过。训练和检查对象不同：不要把无梯度错误、loss 能下降、真值表拟合、保留集成绩和真实预训练能力混为一谈。结果与未执行项见 [VALIDATION.md](VALIDATION.md)。
 
 | 课程 | 内容 | 文件目录 |
 |---|---|---|
@@ -40,7 +40,8 @@ python examples/part_b/run_all.py
 | B12–B13 GAN | 交替更新、模式覆盖、梯度惩罚 | foundations/gan.py、gan_diagnostics.py |
 | B14–B15 Attention | 显式权重、多头、交叉注意力 | foundations/attention.py、multihead.py |
 | B16–B17 Transformer | decoder、MLM、条件生成 | foundations/transformer.py、transformer_tasks.py |
-| B18–B21 生成基础 | U-Net、DDPM、Flow Matching、DiT | architectures/unet.py、diffusion.py、flow_matching.py、dit.py |
+| B18–B21 生成基础 | U-Net、DDPM、Flow Matching、Diffusion Transformer（DiT）及采样链 | architectures/unet.py、diffusion.py、flow_matching.py、dit.py、diffusion_transformer.py |
+| B22–B23 高效序列 | SSM/Mamba、核线性注意力、Delta 更新 | architectures/ssm.py、linear_attention.py |
 | D1 循环深度 | 共享参数、计算轮数、梯度汇集 | architectures/loop_transformer.py |
 | D2–D7 领域分析 | 表格、时序、视觉、语言、推荐、多模态 | classic_*.py 与同领域的非 classic 脚本 |
 | D8–D10 具体架构 | Llama、Qwen、RankMixer | architectures/llama.py、qwen.py、rankmixer.py |
@@ -51,7 +52,7 @@ GAN 的更新路径检查不保证训练分布收敛；VAE 部分检查重参数
 
 ## 正文短片段与章末完整代码
 
-正文 96 段 Python 片段均从真实源码按 AST 抽取，带中文注释和上下文说明；31 个代码章节各有机制图，章末提供 37 份完整程序及下载链接。短片段展示当前概念，不保证脱离完整程序初始化即可单独执行。
+正文 107 段 Python 片段均从真实源码按 AST 抽取，带中文注释和上下文说明；33 个代码章节各有机制图，章末提供 40 份完整程序及下载链接。短片段展示当前概念，不保证脱离完整程序初始化即可单独执行。
 
 ```bash
 # 修改源码后重新同步片段、完整程序与图示
@@ -144,3 +145,7 @@ DINO、CLIP、Qwen 接受 `--revision FULL_MODEL_COMMIT_SHA`，默认 `main` 方
 ## Part E 学习与改进
 
 Part E 将原 C25–C27 保留并迁为 E2–E4，新增反馈总览 E1、自动研究 E5、GEPA 反思演化 E6、嵌套优化 E7 与反馈检验 E8。共八章、五张新增图；可微参数训练与系统级搜索明确区分。没有运行真实 autoresearch/GEPA 优化，也没有为其报告效果数字。来源固定提交与范围见 [../part_e/SOURCES.md](../part_e/SOURCES.md)。
+
+## SSM / Linear Attention / Diffusion Transformer 的验证边界
+
+SSM 比较固定系数递推与卷积，并检查简化选择性状态，不是完整 Mamba。线性注意力比较正核矩阵与递推/分块状态，另验证 delta 校正；不声称等价于 softmax attention。Diffusion Transformer 训练 4 通道、8×8 的高斯合成 latent 噪声预测并运行完整反向链；不是图像生成质量评测。单独下载 diffusion_transformer.py 时需保留同目录 dit.py。

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" role="img" aria-labelledby="t d">
+<title id="t">第 B23 章　Linear Attention：核、递推记忆与 Delta 更新</title><desc id="d">选择相似度核 φ(q)ᵀφ(k)，不是直接删 softmax；状态 S 累积键值外积，z 累积键向量；当前查询读取 S，并用 z 归一化；门控与 Delta 改变记忆写入，不等于同一种算法</desc>
+<rect width="760" height="460" fill="#fff"/>
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#777"/></marker></defs>
+<g font-family="sans-serif" fill="#222">
+<text x="380" y="30" font-size="20" fill="#222" text-anchor="middle">第 B23 章　Linear Attention：核、递推记忆与 Delta 更新</text>
+<rect x="30" y="115" width="155" height="55" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="107.5" y="148.5" font-size="18" fill="#222" text-anchor="middle">key k</text>
+<rect x="30" y="225" width="155" height="55" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="107.5" y="258.5" font-size="18" fill="#222" text-anchor="middle">value v</text>
+<rect x="270" y="140" width="220" height="110" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="380.0" y="201.0" font-size="18" fill="#222" text-anchor="middle">S ← S + k vᵀ</text>
+<path d="M190 142L265 175" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<path d="M190 252L265 215" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<rect x="290" y="55" width="180" height="48" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="380.0" y="85.0" font-size="18" fill="#222" text-anchor="middle">query q</text>
+<path d="M380 105L380 135" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<rect x="555" y="160" width="175" height="70" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="642.5" y="201.0" font-size="18" fill="#222" text-anchor="middle">qᵀ S / qᵀ z</text>
+<path d="M495 195L550 195" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<text x="380" y="330" font-size="17" fill="#222" text-anchor="middle">保存外积和，不保存每一条历史；z 保存归一化状态</text>
+<text x="380" y="375" font-size="16" fill="#222" text-anchor="middle">门控 / Delta 是其他写入规则，不能无条件沿用同一公式</text>
+<text x="380" y="438" font-size="14" fill="#666" text-anchor="middle">机制示意；数值与形状请结合本节代码检查</text>
+</g></svg>

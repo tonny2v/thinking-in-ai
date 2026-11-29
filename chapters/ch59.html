@@ -1,0 +1,103 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 B22 章　SSM 与 Mamba：从动态系统到选择性状态 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　第十部分　高效序列：SSM 与 Linear Attention</p><h1>第 B22 章　SSM 与 Mamba：从动态系统到选择性状态</h1><p class="lead">从可核对的状态更新出发，区分模型表达、计算算法、历史容量与现代生成中的组合方式。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch59.svg" alt="第 B22 章　SSM 与 Mamba：从动态系统到选择性状态的计算示意"><figcaption>历史压入有限状态 h，而非保留全部 token；固定系数：递推与因果卷积是两种算法；输入选择 Δ、写入与读取，得到动态状态更新；区分数学等价、存储成本和硬件实现</figcaption></figure><!-- lesson-generated:end --><h2>B22.1　状态空间先解决什么问题</h2><p>普通注意力可以按内容直接读取显式历史，但历史越长，缓存与读取开销越大。状态空间模型将过去压进一个状态 h。它继承动态系统的视角：输入驱动状态变化，状态再生成输出。SSM 是一类序列计算模型，不是与 diffusion 或自回归互斥的生成目标。</p><span class="math-block">\[\dot h(t)=Ah(t)+Bx(t),\qquad y(t)=Ch(t)+Dx(t).\]</span><p>A 决定状态随时间的变化，B 控制写入，C 控制读出，D 是可选直接通路。状态维数、结构与输入输出通道要分开记账；说“固定状态”是相对序列长度，不是说它不占内存。</p><h2>B22.2　离散化把连续关系变成逐步计算</h2><p>连续系统需要变成离散 token 上的更新。零阶保持的一种形式是：</p><span class="math-block">\[h_t=\bar A h_{t-1}+\bar Bx_t,\quad\bar A=e^{\Delta A},\quad\bar B=\left(\int_0^\Delta e^{\tau A}\,d\tau\right)B.\]</span><p>对角且非零 A 时，每个坐标可以用 expm1(ΔA)/A 稳定计算写入项。本例 A 为负，衰减在 0 与 1 之间；这不证明任意输入写入、门控和训练下的全系统都稳定。示例省略直接通路和多通道投影。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/ssm.py" data-snippet="1"><figcaption>片段 1 · 从连续系数构造离散更新</figcaption><p>这里只使用对角、非零 A，写入公式与零阶保持对应。</p><pre><code class="language-python">a = -torch.tensor([0.2, 0.5, 1.0], dtype=x.dtype)
+step = torch.tensor(0.3, dtype=x.dtype)
+decay = (step * a).exp()
+# 零阶保持下的离散写入系数；这里只用对角且非零的 A。
+write = torch.expm1(step * a) / a
+read = nn.Parameter(torch.tensor([0.5, -0.2, 0.8], dtype=x.dtype))
+</code></pre><p class="snippet-source">摘自 architectures/ssm.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B22.3　固定系数时，递推与卷积可以等价</h2><p>从零状态展开递推，得到 yₜ=Σₛ≤ₜ C Āᵗ⁻ˢ B̄ xₛ。核只依赖时间差，因此是因果卷积。脚本用同一组系数逐步递推，再用展开的卷积核复算，核对结果与读取参数梯度。这里比较的是两种算法，不是两个不同模型。</p><p>直接递推、FFT 卷积与分块算法有不同的并行和存储行为。仅看到数学等价，不能推出同一吞吐，也不能用一个小型 Python 循环代表优化内核的速度。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/ssm.py" data-snippet="2"><figcaption>片段 2 · 固定系数的状态递推</figcaption><p>每条输入写入 N 维状态，再由 C 读出。</p><pre><code class="language-python">def recurrent(x, decay, write, read):
+    &quot;&quot;&quot;标量输入经过 N 维状态；decay/write/read 固定时是线性时不变系统。&quot;&quot;&quot;
+    state = torch.zeros(x.size(0), decay.numel(), dtype=x.dtype)
+    outputs = []
+    for token in x.unbind(1):
+        state = decay * state + token[:, None] * write
+        outputs.append((state * read).sum(-1))
+    return torch.stack(outputs, 1)
+</code></pre><p class="snippet-source">摘自 architectures/ssm.py · recurrent；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/ssm.py" data-snippet="3"><figcaption>片段 3 · 用同一组参数复算卷积</figcaption><p>核按时间差展开，比较的是同一函数的两种算法。</p><pre><code class="language-python">sequence = recurrent(x, decay, write, read)
+kernel = (
+    (decay[:, None] ** torch.arange(12)) * write[:, None] * read[:, None]
+).sum(0)
+convolution = F.conv1d(x[:, None], kernel.flip(0)[None, None], padding=11)[
+    :, 0, :12
+]
+torch.testing.assert_close(sequence, convolution)
+sequence.square().mean().backward()
+assert read.grad.abs().sum() &gt; 0
+</code></pre><p class="snippet-source">摘自 architectures/ssm.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B22.4　Mamba：让状态更新随输入选择</h2><p>原始 Mamba 让部分离散步长、写入和读取依赖当前内容，结合局部卷积、门控与硬件感知扫描。A 可以仍是学习到的全局结构，而有效离散衰减经 Δₜ 随输入变化；不能简单说每一步任意生成了整张 A。</p><p>内容相关后，通常不再能使用一份固定卷积核表示整段计算。代码中的 selective 只演示输入选择衰减与写入，不是完整 Mamba。它验证整段与分块携带状态相同，以及修改未来不改变过去。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/ssm.py" data-snippet="4"><figcaption>片段 4 · 随输入选择衰减</figcaption><p>这是简化状态选择，不是完整 Mamba 块。</p><pre><code class="language-python">def selective(x, initial=None):
+    &quot;&quot;&quot;只保留选择性机制，不是完整 Mamba：步长和写入随当前输入变化。&quot;&quot;&quot;
+    state = torch.zeros_like(x[:, 0]) if initial is None else initial
+    outputs = []
+    for token in x.unbind(1):
+        delta = F.softplus(token)
+        # A=-1；离散衰减 exp(delta*A) 在 (0,1)，有效时间尺度由输入决定。
+        decay = torch.exp(-delta)
+        state = decay * state + (1 - decay) * token
+        outputs.append(state)
+    return torch.stack(outputs, 1), state
+</code></pre><p class="snippet-source">摘自 architectures/ssm.py · selective；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B22.5　Mamba-2 与 SSD：结构化双重视角</h2><p>Mamba-2 的 Structured State Space Duality 研究特定结构的状态空间计算与结构化注意力形式，以及高效分块算法。它不是“所有 SSM 都等于任意 softmax attention”的结论。结构限制、状态布局和实现算法需要分别核对。</p><p>原始 Mamba、Mamba-2 及后续家族版本也不是同一个模块改名。真实使用应固定配置和检查点；本章不安装专用 CUDA 包、不宣称复现其训练或吞吐，只提供可以手算的状态计算。</p><h2>B22.6　压缩历史带来的能力边界</h2><p>固定容量把多段历史合并进同一状态，精确回忆、重复键覆盖和位置检索可能出现不同代价。训练时还要保存激活，不能把推理状态固定大小解释成训练内存与长度无关。</p><p>用延迟复制、重复 key、长距离检索和多变量预测分别测试；再考虑与注意力层混合。第 D9 章 Qwen 的混合路线与 Part C 的历史算法分析提供了进一步对照。若改用于图像生成，要说明扫描方向、双向结构和空间顺序，不能无条件套用因果语言协议。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/ssm.py">下载 architectures/ssm.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/ssm.py</code></pre><details class="code-example" open><summary>architectures/ssm.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;固定 SSM 的递推/卷积等价，以及简化输入选择性状态更新。&quot;&quot;&quot;
+
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+
+def recurrent(x, decay, write, read):
+    &quot;&quot;&quot;标量输入经过 N 维状态；decay/write/read 固定时是线性时不变系统。&quot;&quot;&quot;
+    state = torch.zeros(x.size(0), decay.numel(), dtype=x.dtype)
+    outputs = []
+    for token in x.unbind(1):
+        state = decay * state + token[:, None] * write
+        outputs.append((state * read).sum(-1))
+    return torch.stack(outputs, 1)
+
+
+def selective(x, initial=None):
+    &quot;&quot;&quot;只保留选择性机制，不是完整 Mamba：步长和写入随当前输入变化。&quot;&quot;&quot;
+    state = torch.zeros_like(x[:, 0]) if initial is None else initial
+    outputs = []
+    for token in x.unbind(1):
+        delta = F.softplus(token)
+        # A=-1；离散衰减 exp(delta*A) 在 (0,1)，有效时间尺度由输入决定。
+        decay = torch.exp(-delta)
+        state = decay * state + (1 - decay) * token
+        outputs.append(state)
+    return torch.stack(outputs, 1), state
+
+
+def main():
+    torch.manual_seed(7)
+    x = torch.randn(2, 12, dtype=torch.float64)
+    a = -torch.tensor([0.2, 0.5, 1.0], dtype=x.dtype)
+    step = torch.tensor(0.3, dtype=x.dtype)
+    decay = (step * a).exp()
+    # 零阶保持下的离散写入系数；这里只用对角且非零的 A。
+    write = torch.expm1(step * a) / a
+    read = nn.Parameter(torch.tensor([0.5, -0.2, 0.8], dtype=x.dtype))
+    sequence = recurrent(x, decay, write, read)
+    kernel = (
+        (decay[:, None] ** torch.arange(12)) * write[:, None] * read[:, None]
+    ).sum(0)
+    convolution = F.conv1d(x[:, None], kernel.flip(0)[None, None], padding=11)[
+        :, 0, :12
+    ]
+    torch.testing.assert_close(sequence, convolution)
+    sequence.square().mean().backward()
+    assert read.grad.abs().sum() &gt; 0
+
+    # 分段携带状态应与整段处理一致，且未来扰动不能改变过去输出。
+    full, _ = selective(x)
+    first, state = selective(x[:, :5])
+    second, _ = selective(x[:, 5:], state)
+    torch.testing.assert_close(full, torch.cat([first, second], 1))
+    changed = x.clone()
+    changed[:, 6:] += 100
+    torch.testing.assert_close(full[:, :6], selective(changed)[0][:, :6])
+    print(
+        &quot;ssm PASS: recurrent=convolution; read gradients; selective state carry; causality&quot;
+    )
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references"><h2>一手资料与验证范围</h2><p>资料核对日期：2026-11-29。本章代码是 CPU 参考实验，没有下载或运行真实基础模型检查点。</p><ol><li><a href="https://arxiv.org/abs/2312.00752">Mamba：选择性 SSM</a></li><li><a href="https://arxiv.org/abs/2405.21060">Mamba-2：SSD</a></li><li><a href="https://github.com/state-spaces/mamba">Mamba 官方实现与版本</a></li><li><a href="https://github.com/state-spaces/mamba/blob/main/mamba_ssm/modules/ssd_minimal.py">最小 SSD 算法</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch48.html">上一章：第 B21 章 Diffusion Transformer</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch60.html">下一章：第 B23 章 Linear Attention</a></nav></main></body></html>

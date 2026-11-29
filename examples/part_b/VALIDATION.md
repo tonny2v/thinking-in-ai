@@ -1,3 +1,33 @@
+# SSM / Linear Attention / Diffusion Transformer 更新（2026-11-29）
+
+- 新增 B22 SSM/Mamba、B23 Linear Attention/Delta；Part B 第十部分单列序列计算方法，并讨论其与生成目标的组合。
+- B21 明确命名 Diffusion Transformer（DiT），保留原 adaLN 实验，新增完整合成噪声训练与反向采样程序。
+- 专题运行入口包含 11 项实验，已执行通过。随后修正完整 DiT 的末态噪声日程与时间覆盖，并单独复测该程序通过；下方该行使用最终输出。基础 17 项和领域 12 项源码未改，本次没有重复训练。
+- SSM：固定系数递推与卷积等价、读取梯度、简化选择性状态携带和未来隔离。
+- Linear attention：正核矩阵/递推等价、Q/K/V 梯度、分块状态与单位键的 Delta 校正。
+- DiT：独立合成 epsilon MSE 0.9669→0.2039，完整反向链数值有限；不是图像质量或生成收敛证据。
+- 72 HTML pages; 2118 local links/anchors; 250 unique local resources; 107 source-derived snippets; 40 complete programs; five-part reading chain.
+- 197 highlighted blocks preserve source; 1339 KaTeX formulas.
+- 250 个页面直接引用的本地资源全部返回非空 HTTP 200；SVG 解析、生成幂等和 Python 编译通过。
+- `git diff --check`：通过。没有运行真实 Mamba、FLA 高效内核或预训练 DiT 检查点，没有新增真实任务性能声明。
+
+```text
+unet PASS: skip concatenation, restored resolution, gradients in both paths
+diffusion PASS: closed-form noising, oracle reconstruction, epsilon loss, reverse-step dimensions
+flow_matching PASS: path endpoints, conditional velocity gradient, reverse-time oracle integration
+dit PASS: latent patches, position/time conditioning, zero-gated identity, unpatchify, modulation gradients
+diffusion_transformer PASS: synthetic epsilon MSE 0.9669->0.2039; complete reverse chain finite (not image quality)
+ssm PASS: recurrent=convolution; read gradients; selective state carry; causality
+linear_attention PASS: matrix=recurrent; Q/K/V gradients; chunk state; delta correction
+loop_transformer PASS: tied/untied forward, summed shared gradients, parameter-count distinction
+llama PASS: real tiny Llama, RMSNorm, SwiGLU, internally shifted causal loss
+qwen PASS: real dense/MoE configs, per-head Q norm, router axes/top-k, causal gradients
+rankmixer PASS: parameter-free head routing, preserved values, fixed-slot FFN gradients
+All eleven architecture experiments passed; no pretrained checkpoints.
+```
+
+---
+
 # Part E 整理与验证（2026-11-29）
 
 - 学习独立成 Part E，八章 E1–E8；原梯度、知识与强化学习分别为 E2–E4，稳定文件名保留。

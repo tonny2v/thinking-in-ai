@@ -1,4 +1,4 @@
-"""执行生成、循环深度和具体架构案例的八项 CPU 检查。"""
+"""执行序列、生成、循环深度和具体架构的十一项 CPU 检查。"""
 
 import os
 from pathlib import Path
@@ -18,6 +18,9 @@ for name in [
     "diffusion",
     "flow_matching",
     "dit",
+    "diffusion_transformer",
+    "ssm",
+    "linear_attention",
     "loop_transformer",
     "llama",
     "qwen",
@@ -26,4 +29,4 @@ for name in [
     subprocess.run(
         [sys.executable, str(root / (name + ".py"))], env=env, check=True
     )
-print("All eight architecture experiments passed; no pretrained checkpoints.")
+print("All eleven architecture experiments passed; no pretrained checkpoints.")

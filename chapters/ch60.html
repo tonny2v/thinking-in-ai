@@ -1,0 +1,92 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 B23 章　Linear Attention：核、递推记忆与 Delta 更新 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　第十部分　高效序列：SSM 与 Linear Attention</p><h1>第 B23 章　Linear Attention：核、递推记忆与 Delta 更新</h1><p class="lead">从可核对的状态更新出发，区分模型表达、计算算法、历史容量与现代生成中的组合方式。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch60.svg" alt="第 B23 章　Linear Attention：核、递推记忆与 Delta 更新的计算示意"><figcaption>选择相似度核 φ(q)ᵀφ(k)，不是直接删 softmax；状态 S 累积键值外积，z 累积键向量；当前查询读取 S，并用 z 归一化；门控与 Delta 改变记忆写入，不等于同一种算法</figcaption></figure><!-- lesson-generated:end --><h2>B23.1　为什么要重新组织注意力</h2><p>标准 softmax attention 的分数和归一化依赖每一对位置。linear attention 通常改变相似度核或更新结构，以便沿序列长度做线性规模的计算。它不是普通 linear layer，也不是在保持原结果的前提下直接删掉 softmax。</p><p>FlashAttention 通过融合和内存访问优化计算标准注意力，避免显式保存大矩阵；dense 形式的算术量仍有二次项。线性注意力则通常改变算子本身。区分“相同结果的高效实现”和“不同归纳偏置的模型”。</p><h2>B23.2　用正值特征映射改写归一化核</h2><span class="math-block">\[y_t=\frac{\sum_{s\le t}\phi(q_t)^\top\phi(k_s)v_s}{\sum_{s\le t}\phi(q_t)^\top\phi(k_s)}.\]</span><p>本例使用 φ(x)=ELU(x)+1，便于保证分母为正。它定义一种核，不等于精确还原指数 softmax 核；其他特征映射可能近似某个核，也可能直接作为模型选择。数值稳定项、特征缩放和分母含义必须对应训练设置。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/linear_attention.py" data-snippet="1"><figcaption>片段 1 · 定义核而非直接删除 softmax</figcaption><p>显式矩阵仅作小规模参考，正值映射改变了相似度。</p><pre><code class="language-python">raw_q, raw_k, v = [
+    torch.randn(2, 8, 4, dtype=torch.float64, requires_grad=True)
+    for _ in range(3)
+]
+q, k = F.elu(raw_q) + 1, F.elu(raw_k) + 1
+score = (q @ k.transpose(-1, -2)).tril()
+matrix_output = (score / score.sum(-1, keepdim=True)) @ v
+</code></pre><p class="snippet-source">摘自 architectures/linear_attention.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B23.3　把历史保存成两个状态</h2><span class="math-block">\[S_t=S_{t-1}+\phi(k_t)v_t^\top,\quad z_t=z_{t-1}+\phi(k_t),\quad y_t=\frac{\phi(q_t)^\top S_t}{\phi(q_t)^\top z_t}.\]</span><p>每头的 S 为 dₖ×dᵥ，z 为 dₖ；在这些维度固定时，推理状态不随历史长度增长。计算不是“没有历史”，而是把历史汇集成另一种表示。脚本的显式矩阵仅用作参考，再与逐步状态和分块状态核对。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/linear_attention.py" data-snippet="2"><figcaption>片段 2 · 两种状态保存历史</figcaption><p>S 是键值外积和，z 是归一化状态；不保留每条历史。</p><pre><code class="language-python">def recurrent(q, k, v, state=None):
+    &quot;&quot;&quot;q/k 已经过正值特征映射；状态为键值外积和与键向量和。&quot;&quot;&quot;
+    batch, _, dk = q.shape
+    dv = v.size(-1)
+    if state is None:
+        memory = torch.zeros(batch, dk, dv, dtype=q.dtype)
+        normalizer = torch.zeros(batch, dk, dtype=q.dtype)
+    else:
+        memory, normalizer = state
+    outputs = []
+    for query, key, value in zip(q.unbind(1), k.unbind(1), v.unbind(1)):
+        memory = memory + key[:, :, None] * value[:, None, :]
+        normalizer = normalizer + key
+        numerator = torch.einsum(&quot;bd,bdv-&gt;bv&quot;, query, memory)
+        denominator = (
+            (query * normalizer).sum(-1, keepdim=True).clamp_min(1e-12)
+        )
+        outputs.append(numerator / denominator)
+    return torch.stack(outputs, 1), (memory, normalizer)
+</code></pre><p class="snippet-source">摘自 architectures/linear_attention.py · recurrent；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B23.4　Delta 规则：从累加到误差校正</h2><p>累加式记忆每次加一个键值外积；遗忘门可调整旧记忆权重。Delta 更新进一步用当前 key 的读取误差决定写入：</p><span class="math-block">\[S'_t=\alpha_t S_{t-1},\quad e_t=v_t-k_t^\top S'_t,\quad S_t=S'_t+\beta_t k_t e_t^\top.\]</span><p>当 α=1、β=1、key 为单位向量时，新状态在该 key 上恰好读出目标 value，脚本核对这个性质。写一个 key 也可能影响其他相关 key，不能据此声称无限无损记忆。DeltaNet、Gated DeltaNet 与本章的正核累加不是同一个更新公式，也不能无条件沿用相同分母。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/linear_attention.py" data-snippet="3"><figcaption>片段 3 · 用当前读取误差校正写入</figcaption><p>单位 key、beta=1 下，此次写入在该 key 上读出目标值。</p><pre><code class="language-python"># Delta 更新不是简单累加：单位 key 下，beta=1 可校正该 key 的读取误差。
+key = F.normalize(torch.randn(4, dtype=torch.float64), dim=0)
+target = torch.randn(3, dtype=torch.float64)
+memory = torch.randn(4, 3, dtype=torch.float64)
+error = target - key @ memory
+updated = memory + key[:, None] * error[None]
+torch.testing.assert_close(key @ updated, target)
+</code></pre><p class="snippet-source">摘自 architectures/linear_attention.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B23.5　怎样比较容量、成本与算法</h2><table><tr><th>设计</th><th>显式历史</th><th>需要分别测的因素</th></tr><tr><td>标准注意力</td><td>每个历史位置的 K/V</td><td>长度、KV 头、实现与检索质量</td></tr><tr><td>核累加</td><td>键值矩阵和归一化状态</td><td>状态维数、核、数值与干扰</td></tr><tr><td>门控 / Delta</td><td>可衰减、可校正的记忆</td><td>门控、覆盖、并行算法与稳定性</td></tr></table><p>减少序列长度的复杂度可能增加状态维度乘积和实现开销。小长度不一定更快；训练并行、逐步 decode 和分块 prefill 也可能有不同优势。实际内核与 Python 参考循环不能直接作公平速度排名。</p><h2>B23.6　与现代生成模型怎样组合</h2><p>自回归解码可沿 token 递推；噪声图像内部的生成骨干通常使用双向交互，需要另外定义非因果汇集、扫描或局部/全局组合。把因果线性注意力直接替换进双向 DiT，会改变访问关系，不能声称无损等价。</p><p>混合注意力与状态层可以同时保留压缩与显式检索路径。阅读 Qwen3-Next 等架构时，逐层登记更新规则、状态形状、门控与实际实现；不要用“都是线性的”代替模块分析。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/linear_attention.py">下载 architectures/linear_attention.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/linear_attention.py</code></pre><details class="code-example" open><summary>architectures/linear_attention.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;核线性注意力的矩阵/递推等价，以及 delta 写入的最小例子。&quot;&quot;&quot;
+
+import torch
+from torch.nn import functional as F
+
+
+def recurrent(q, k, v, state=None):
+    &quot;&quot;&quot;q/k 已经过正值特征映射；状态为键值外积和与键向量和。&quot;&quot;&quot;
+    batch, _, dk = q.shape
+    dv = v.size(-1)
+    if state is None:
+        memory = torch.zeros(batch, dk, dv, dtype=q.dtype)
+        normalizer = torch.zeros(batch, dk, dtype=q.dtype)
+    else:
+        memory, normalizer = state
+    outputs = []
+    for query, key, value in zip(q.unbind(1), k.unbind(1), v.unbind(1)):
+        memory = memory + key[:, :, None] * value[:, None, :]
+        normalizer = normalizer + key
+        numerator = torch.einsum(&quot;bd,bdv-&gt;bv&quot;, query, memory)
+        denominator = (
+            (query * normalizer).sum(-1, keepdim=True).clamp_min(1e-12)
+        )
+        outputs.append(numerator / denominator)
+    return torch.stack(outputs, 1), (memory, normalizer)
+
+
+def main():
+    torch.manual_seed(7)
+    raw_q, raw_k, v = [
+        torch.randn(2, 8, 4, dtype=torch.float64, requires_grad=True)
+        for _ in range(3)
+    ]
+    q, k = F.elu(raw_q) + 1, F.elu(raw_k) + 1
+    score = (q @ k.transpose(-1, -2)).tril()
+    matrix_output = (score / score.sum(-1, keepdim=True)) @ v
+    state_output, _ = recurrent(q, k, v)
+    torch.testing.assert_close(matrix_output, state_output)
+    state_output.square().mean().backward()
+    assert all(t.grad.abs().sum() &gt; 0 for t in [raw_q, raw_k, v])
+    first, state = recurrent(q[:, :3], k[:, :3], v[:, :3])
+    second, _ = recurrent(q[:, 3:], k[:, 3:], v[:, 3:], state)
+    torch.testing.assert_close(state_output, torch.cat([first, second], 1))
+
+    # Delta 更新不是简单累加：单位 key 下，beta=1 可校正该 key 的读取误差。
+    key = F.normalize(torch.randn(4, dtype=torch.float64), dim=0)
+    target = torch.randn(3, dtype=torch.float64)
+    memory = torch.randn(4, 3, dtype=torch.float64)
+    error = target - key @ memory
+    updated = memory + key[:, None] * error[None]
+    torch.testing.assert_close(key @ updated, target)
+    print(
+        &quot;linear_attention PASS: matrix=recurrent; Q/K/V gradients; chunk state; delta correction&quot;
+    )
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references"><h2>一手资料与验证范围</h2><p>资料核对日期：2026-11-29。本章代码是 CPU 参考实验，没有下载或运行真实基础模型检查点。</p><ol><li><a href="https://arxiv.org/abs/2006.16236">Transformers are RNNs：核线性注意力</a></li><li><a href="https://arxiv.org/abs/2412.06464">Gated Delta Networks</a></li><li><a href="https://github.com/fla-org/flash-linear-attention">Flash Linear Attention：实现与变体</a></li><li><a href="https://arxiv.org/abs/2205.14135">FlashAttention：相同注意力的 IO 算法</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch59.html">上一章：第 B22 章 SSM</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="intro.html">进入 Part C：统一框架</a></nav></main></body></html>

@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 B21 章 DiT：把生成条件写入 Transformer · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　第九部分　现代生成：U-Net、Diffusion、Flow Matching、DiT</p><h1>第 B21 章　DiT：把生成条件写入 Transformer</h1><p class="lead">本章将概念、数学关系、图示和可运行代码放在一起，通过可核对的中间结果理解结构。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch48.svg" alt="第 B21 章　DiT：把生成条件写入 Transformer的计算示意"><figcaption>latent → patch token + 位置；时间/类别 → shift、scale、gate；调制 Norm → Attention / FFN → gated residual；输出 patch → unpatchify → latent 预测</figcaption></figure><!-- lesson-generated:end --><h2>B21.1　latent 先切 patch，再恢复网格</h2><p>输入是带噪 latent，不必是 RGB。示例 [B,4,8,8] 以 2×2 patch 变成 16 个 token，每个 16 维；输出为每个 patch 预测 4×2×2 个数，再按原空间顺序 unpatchify。切块与还原必须一致，单纯 reshape 能得到同形状，却可能把通道和空间拼错。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/dit.py" data-snippet="1"><figcaption>片段 1 · latent 网格转成 token</figcaption><p>空间 4×4 个 patch，共 16 条 token。</p><pre><code class="language-python">latent = torch.randn(2, 4, 8, 8)
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 B21 章 Diffusion Transformer（DiT）：从条件骨干到生成循环 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　第九部分　现代生成：U-Net、Diffusion、Flow Matching、Diffusion Transformer（DiT）</p><h1>第 B21 章　Diffusion Transformer（DiT）：从条件骨干到生成循环</h1><p class="lead">本章将概念、数学关系、图示和可运行代码放在一起，通过可核对的中间结果理解结构。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch48.svg" alt="第 B21 章　Diffusion Transformer（DiT）：从条件骨干到生成循环的计算示意"><figcaption>带噪 latent → patch token + 位置；时间条件调制 Transformer，预测噪声；训练：独立噪声目标 → MSE → 更新；采样：重复网络前向与反向时间更新</figcaption></figure><!-- lesson-generated:end --><h2>B21.1　latent 先切 patch，再恢复网格</h2><p>输入是带噪 latent，不必是 RGB。示例 [B,4,8,8] 以 2×2 patch 变成 16 个 token，每个 16 维；输出为每个 patch 预测 4×2×2 个数，再按原空间顺序 unpatchify。切块与还原必须一致，单纯 reshape 能得到同形状，却可能把通道和空间拼错。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/dit.py" data-snippet="1"><figcaption>片段 1 · latent 网格转成 token</figcaption><p>空间 4×4 个 patch，共 16 条 token。</p><pre><code class="language-python">latent = torch.randn(2, 4, 8, 8)
 patch = nn.Conv2d(4, 16, 2, stride=2)
 tokens = patch(latent).flatten(2).transpose(1, 2)
 position = nn.Parameter(torch.randn(1, 16, 16) * 0.02)
@@ -25,7 +25,56 @@ restored = (
 )
 restored.square().mean().backward()
 assert block.modulation.weight.grad.abs().sum() &gt; 0
-</code></pre><p class="snippet-source">摘自 architectures/dit.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B21.4　DiT 是骨干，生成目标另选</h2><p>同一 latent Transformer 可预测噪声、速度或其他目标，但时间标度、损失与采样公式必须一起适配。真实 DiT 还有条件编码、训练配方和自编码器；小脚本没有完整训练，不生成有意义图像。领域篇会再将 U-Net 与 DiT 放回算力、分辨率和数据预算中比较。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/dit.py">下载 architectures/dit.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/dit.py</code></pre><details class="code-example" open><summary>architectures/dit.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;带 adaLN-Zero 的最小 latent Transformer；非预训练 DiT。&quot;&quot;&quot;
+</code></pre><p class="snippet-source">摘自 architectures/dit.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B21.4　DiT 是骨干，生成目标另选</h2><p>同一 latent Transformer 可预测噪声、速度或其他目标，但时间标度、损失与采样公式必须一起适配。真实 DiT 还有条件编码、训练配方和自编码器；小脚本没有完整训练，不生成有意义图像。领域篇会再将 U-Net 与 DiT 放回算力、分辨率和数据预算中比较。</p>
+<h2>B21.5　把骨干接到真实的噪声预测目标</h2>
+<p>扩散 Transformer 是噪声或速度预测器的一种骨干。完整接口包括图像/latent 编码、带噪样本、噪声时间、条件、位置、输出头和反向采样器。DiT 与 DDPM、Flow Matching 不是互斥名字：可以改变训练目标而保留骨干，也可以改变骨干而保留路径。</p>
+<p>本章新增 NoiseDiT 直接复用前面的 AdaptiveBlock。4 通道、8×8 合成 latent 切成 16 个 token，时间嵌入参与 adaLN，输出头为每个 patch 预测噪声，再恢复原网格。单独下载运行时，需要把本章的 dit.py 与 diffusion_transformer.py 放在同一目录。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/diffusion_transformer.py" data-snippet="4"><figcaption>片段 4 · 完整骨干的输入输出</figcaption><p>输出恢复为同形 latent，而不是文本词表。</p><pre><code class="language-python">def forward(self, noisy, time):
+    tokens = self.patch(noisy).flatten(2).transpose(1, 2) + self.position
+    predicted = self.output(self.block(tokens, self.time(time[:, None])))
+    return (
+        predicted.reshape(-1, 4, 4, 4, 2, 2)
+        .permute(0, 3, 1, 4, 2, 5)
+        .reshape(-1, 4, 8, 8)
+    )
+</code></pre><p class="snippet-source">摘自 architectures/diffusion_transformer.py · NoiseDiT.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B21.6　训练目标、时间与网络输出必须一致</h2>
+<span class="math-block">\[x_t=\sqrt{\bar\alpha_t}x_0+\sqrt{1-\bar\alpha_t}\epsilon,\quad L=\mathbb E\lVert\epsilon_\theta(x_t,t)-\epsilon\rVert^2.\]</span>
+<p>脚本在低方差高斯合成 latent 上训练，验证使用独立固定噪声，并报告噪声 MSE。它没有图像自编码器和语义数据，不能用来展示真实图像质量。教学日程使末端 ᾱ 小于 0.01，才近似满足从标准噪声启动的条件；短日程若仍保留大量原信号，直接从标准高斯开始就会发生端点分布不匹配。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/diffusion_transformer.py" data-snippet="5"><figcaption>片段 5 · 把噪声时间接到训练数据</figcaption><p>这条时间是噪声强度，不是视频帧的时间。</p><pre><code class="language-python">def noising(clean, noise, t, cumulative):
+    &quot;&quot;&quot;t 是离散噪声时间，不是图像或视频的时间轴。&quot;&quot;&quot;
+    a = cumulative[t, None, None, None]
+    return a.sqrt() * clean + (1 - a).sqrt() * noise
+</code></pre><p class="snippet-source">摘自 architectures/diffusion_transformer.py · noising；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/diffusion_transformer.py" data-snippet="6"><figcaption>片段 6 · 对实际加入的 epsilon 监督</figcaption><p>模型学习的是噪声目标，不直接把随机输出叫作图像。</p><pre><code class="language-python">for _ in range(120):
+    x0 = 0.1 * torch.randn(8, 4, 8, 8)
+    epsilon = torch.randn_like(x0)
+    # 覆盖采样会用到的所有离散时间，包括最后一步对应的 0。
+    t = torch.randint(0, steps, (8,))
+    loss = F.mse_loss(
+        model(noising(x0, epsilon, t, cumulative), t.float() / (steps - 1)),
+        epsilon,
+    )
+    optimizer.zero_grad(set_to_none=True)
+    loss.backward()
+    optimizer.step()
+</code></pre><p class="snippet-source">摘自 architectures/diffusion_transformer.py · main.loop；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B21.7　采样不是再调用一次训练损失</h2>
+<p>反向循环从最大噪声时间走向最小时间。每步用当前状态和 t 预测 ε，再按对应 DDPM 均值、方差更新；最后一步不加随机噪声。Flow Matching 则要配套预测速度与积分方向，不能把同一个头随意代入另一条采样公式。代码验证链完整、数值有限及合成验证损失下降，没有宣称分布已收敛。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/diffusion_transformer.py" data-snippet="7"><figcaption>片段 7 · 逐步反向采样链</figcaption><p>先记录独立验证，再从噪声逐步向数据方向更新；最后不加随机噪声。</p><pre><code class="language-python">with torch.no_grad():
+    after = F.mse_loss(
+        model(validation, times.float() / (steps - 1)), noise
+    ).item()
+    generated = torch.randn(2, 4, 8, 8)
+    for t in reversed(range(steps)):
+        predicted = model(generated, torch.full((2,), t / (steps - 1)))
+        generated = (
+            generated - beta[t] * predicted / (1 - cumulative[t]).sqrt()
+        ) / alpha[t].sqrt()
+        if t:
+            generated += variance[t].sqrt() * torch.randn_like(generated)
+</code></pre><p class="snippet-source">摘自 architectures/diffusion_transformer.py · main.with_last；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B21.8　从 DiT 到文本条件与其他序列骨干</h2>
+<p>原始类别条件 DiT、带文本交叉注意力的 Transformer、图文联合序列和 MMDiT 类设计有不同的条件交互。时间调制不等于文本对齐，统一注意力也不要求各模态所有投影权重都相同。具体系统必须按版本逐层读代码，不能把一个小型 adaLN 示例套成全部现代生成架构。</p>
+<p>图像 patch 数 N 随分辨率和 patch 尺寸变化，密集注意力通常带来 N² 配对成本；减少 token、稀疏、线性注意力或 SSM 可以改变成本与访问关系。接下来的 B22、B23 单独推导这些序列方法，再讨论因果语言与双向图像生成如何组合。</p>
+<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/dit.py">下载 architectures/dit.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/dit.py</code></pre><details class="code-example" open><summary>architectures/dit.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;带 adaLN-Zero 的最小 latent Transformer；非预训练 DiT。&quot;&quot;&quot;
 
 import torch
 from torch import nn
@@ -81,4 +130,93 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/2212.09748">DiT 原论文</a></li><li><a href="https://github.com/facebookresearch/DiT">DiT 官方代码</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch47.html">上一章：第 B20 章</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="intro.html">进入 Part C：统一分析框架</a></nav></main></body></html>
+</code></pre></details><p><a href="../examples/part_b/architectures/diffusion_transformer.py">下载 architectures/diffusion_transformer.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/diffusion_transformer.py</code></pre><details class="code-example" open><summary>architectures/diffusion_transformer.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;微型 DiT 噪声训练与 DDPM 采样链；不是图像生成质量评测。&quot;&quot;&quot;
+
+import torch
+from torch import nn
+from torch.nn import functional as F
+from dit import AdaptiveBlock
+
+
+class NoiseDiT(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.patch = nn.Conv2d(4, 16, 2, stride=2)
+        self.position = nn.Parameter(torch.randn(1, 16, 16) * 0.02)
+        self.time = nn.Sequential(
+            nn.Linear(1, 16), nn.SiLU(), nn.Linear(16, 16)
+        )
+        self.block = AdaptiveBlock()
+        self.output = nn.Linear(16, 16)
+
+    def forward(self, noisy, time):
+        tokens = self.patch(noisy).flatten(2).transpose(1, 2) + self.position
+        predicted = self.output(self.block(tokens, self.time(time[:, None])))
+        return (
+            predicted.reshape(-1, 4, 4, 4, 2, 2)
+            .permute(0, 3, 1, 4, 2, 5)
+            .reshape(-1, 4, 8, 8)
+        )
+
+
+def noising(clean, noise, t, cumulative):
+    &quot;&quot;&quot;t 是离散噪声时间，不是图像或视频的时间轴。&quot;&quot;&quot;
+    a = cumulative[t, None, None, None]
+    return a.sqrt() * clean + (1 - a).sqrt() * noise
+
+
+def main():
+    torch.manual_seed(7)
+    steps = 32
+    # 短教学日程也要让末态接近标准噪声，不能仍含大量原始信号。
+    beta = torch.linspace(0.005, 0.3, steps)
+    alpha = 1 - beta
+    cumulative = alpha.cumprod(0)
+    assert cumulative[-1] &lt; 0.01
+    previous = torch.cat([torch.ones(1), cumulative[:-1]])
+    variance = beta * (1 - previous) / (1 - cumulative)
+    model = NoiseDiT()
+    optimizer = torch.optim.Adam(model.parameters(), lr=0.003)
+    # 合成 latent 是低方差高斯；验证使用固定、独立的噪声样本。
+    clean = 0.1 * torch.randn(8, 4, 8, 8)
+    noise = torch.randn_like(clean)
+    times = torch.arange(8) + 4
+    validation = noising(clean, noise, times, cumulative)
+    with torch.no_grad():
+        before = F.mse_loss(
+            model(validation, times.float() / (steps - 1)), noise
+        ).item()
+    for _ in range(120):
+        x0 = 0.1 * torch.randn(8, 4, 8, 8)
+        epsilon = torch.randn_like(x0)
+        # 覆盖采样会用到的所有离散时间，包括最后一步对应的 0。
+        t = torch.randint(0, steps, (8,))
+        loss = F.mse_loss(
+            model(noising(x0, epsilon, t, cumulative), t.float() / (steps - 1)),
+            epsilon,
+        )
+        optimizer.zero_grad(set_to_none=True)
+        loss.backward()
+        optimizer.step()
+    model.eval()
+    with torch.no_grad():
+        after = F.mse_loss(
+            model(validation, times.float() / (steps - 1)), noise
+        ).item()
+        generated = torch.randn(2, 4, 8, 8)
+        for t in reversed(range(steps)):
+            predicted = model(generated, torch.full((2,), t / (steps - 1)))
+            generated = (
+                generated - beta[t] * predicted / (1 - cumulative[t]).sqrt()
+            ) / alpha[t].sqrt()
+            if t:
+                generated += variance[t].sqrt() * torch.randn_like(generated)
+    assert after &lt; before and torch.isfinite(generated).all()
+    print(
+        f&quot;diffusion_transformer PASS: synthetic epsilon MSE {before:.4f}-&gt;{after:.4f}; complete reverse chain finite (not image quality)&quot;
+    )
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/2212.09748">DiT 原论文</a></li><li><a href="https://github.com/facebookresearch/DiT">DiT 官方代码</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch47.html">上一章：第 B20 章</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch59.html">下一章：第 B22 章 SSM 与 Mamba</a></nav></main></body></html>

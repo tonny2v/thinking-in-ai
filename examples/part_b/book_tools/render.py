@@ -20,6 +20,8 @@ def extract(spec):
     for name in spec["node"].split("."):
         if name == "loop":
             node = next(x for x in node.body if isinstance(x, ast.For))
+        elif name == "with_last":
+            node = [x for x in node.body if isinstance(x, ast.With)][-1]
         elif name == "with":
             node = next(x for x in node.body if isinstance(x, ast.With))
         else:
@@ -32,7 +34,9 @@ def extract(spec):
                 line = lines[body[i].lineno - 1].strip()
                 if line.startswith(prefix):
                     return i
-            raise ValueError(f"{spec['source']} {spec['node']}: missing {prefix}")
+            raise ValueError(
+                f"{spec['source']} {spec['node']}: missing {prefix}"
+            )
 
         first = find(spec["start"]) if "start" in spec else 0
         last = find(spec["stop"], first + 1) if "stop" in spec else len(body)
@@ -126,14 +130,25 @@ def diagram(n, title, flow):
         text(380, 345, "同一个核移动到四个有效窗口；每个窗口做一次点积", 18)
     elif n in (35, 36, 49):
         for i in range(4):
-            box(35 + i * 180, 135, 145, 70, "Fθ" if n == 49 else f"h{i}", "#B37A00")
+            box(
+                35 + i * 180,
+                135,
+                145,
+                70,
+                "Fθ" if n == 49 else f"h{i}",
+                "#B37A00",
+            )
             if i < 3:
                 arrow(182 + i * 180, 170, 210 + i * 180, 170)
             text(108 + i * 180, 250, "同一参数 θ", 16)
         text(
             380,
             335,
-            "循环深度：同一位置再加工" if n == 49 else "时间展开：读入下一个事件",
+            (
+                "循环深度：同一位置再加工"
+                if n == 49
+                else "时间展开：读入下一个事件"
+            ),
             19,
         )
         text(380, 375, "共享参数收集每次使用位置的梯度；共享不等于免费计算", 16)
@@ -179,6 +194,29 @@ def diagram(n, title, flow):
         arrow(420, 120, 535, 185)
         arrow(420, 280, 535, 225)
         text(380, 370, "ε 独立采样；参数通过确定变换参与反向传播", 18)
+    elif n == 59:
+        for i, label in enumerate(["h(t−1)", "h(t)", "h(t+1)"]):
+            box(45 + 245 * i, 185, 180, 70, label, "#B37A00")
+            box(65 + 245 * i, 80, 140, 48, "输入 x", "#0072B2")
+            arrow(135 + 245 * i, 130, 135 + 245 * i, 180)
+            if i < 2:
+                arrow(230 + 245 * i, 220, 285 + 245 * i, 220)
+        text(380, 320, "固定系数：展开为同一因果卷积核", 18)
+        text(380, 365, "选择性更新：当前内容改变衰减、写入或读取", 18)
+    elif n == 60:
+        box(30, 115, 155, 55, "key k", "#0072B2")
+        box(30, 225, 155, 55, "value v", "#0072B2")
+        box(270, 140, 220, 110, "S ← S + k vᵀ", "#B37A00")
+        arrow(190, 142, 265, 175)
+        arrow(190, 252, 265, 215)
+        box(290, 55, 180, 48, "query q", "#0072B2")
+        arrow(380, 105, 380, 135)
+        box(555, 160, 175, 70, "qᵀ S / qᵀ z", "#009E73")
+        arrow(495, 195, 550, 195)
+        text(380, 330, "保存外积和，不保存每一条历史；z 保存归一化状态", 17)
+        text(
+            380, 375, "门控 / Delta 是其他写入规则，不能无条件沿用同一公式", 16
+        )
     else:
         for i, label in enumerate(flow[:4]):
             box(
@@ -213,9 +251,14 @@ def render():
             flags=re.S,
         )
         s = re.sub(
-            r'<details class="code-example"[^>]*>.*?</details>', "", s, flags=re.S
+            r'<details class="code-example"[^>]*>.*?</details>',
+            "",
+            s,
+            flags=re.S,
         )
-        s = re.sub(r'<section class="complete-code".*?</section>', "", s, flags=re.S)
+        s = re.sub(
+            r'<section class="complete-code".*?</section>', "", s, flags=re.S
+        )
         title = re.search(r"<h1>(.*?)</h1>", s)[1]
         flow = entry.get(
             "flow",
@@ -262,7 +305,9 @@ def render():
                 + '；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->'
             )
             grouped.setdefault(spec["section"], []).append(figure)
-        headings = list(re.finditer(r"<h2(?: [^>]*)?>(?:[A-Z]?\d+)\.(\d+)[\s　]", s))
+        headings = list(
+            re.finditer(r"<h2(?: [^>]*)?>(?:[A-Z]?\d+)\.(\d+)[\s　]", s)
+        )
         inserts = []
         for section, figures in grouped.items():
             heading = next((h for h in headings if int(h[1]) == section), None)
@@ -271,7 +316,11 @@ def render():
             following = re.search(
                 r'<h2|<section class="references"', s[heading.end() :]
             )
-            pos = heading.end() + following.start() if following else s.index("</main>")
+            pos = (
+                heading.end() + following.start()
+                if following
+                else s.index("</main>")
+            )
             inserts.append((pos, "\n".join(figures)))
         for pos, text in sorted(inserts, reverse=True):
             s = s[:pos] + text + s[pos:]

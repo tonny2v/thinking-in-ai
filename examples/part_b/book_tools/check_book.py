@@ -87,10 +87,20 @@ def main():
             link = urlsplit(value)
             if link.scheme or link.netloc:
                 continue
-            target = (path.parent / unquote(link.path)).resolve() if link.path else path
-            assert target.is_relative_to(ROOT) and target.is_file(), (path, value)
+            target = (
+                (path.parent / unquote(link.path)).resolve()
+                if link.path
+                else path
+            )
+            assert target.is_relative_to(ROOT) and target.is_file(), (
+                path,
+                value,
+            )
             if link.fragment and target in pages:
-                assert unquote(link.fragment) in pages[target].ids, (path, value)
+                assert unquote(link.fragment) in pages[target].ids, (
+                    path,
+                    value,
+                )
             urls.add(str(target.relative_to(ROOT)))
             links += 1
     manifest = json.loads(Path(__file__).with_name("snippets.json").read_text())
@@ -99,17 +109,22 @@ def main():
     for key, entry in manifest.items():
         n = int(key)
         text = (ROOT / "chapters" / f"ch{n}.html").read_text()
-        figures = re.findall(r'<figure class="code-snippet".*?</figure>', text, re.S)
+        figures = re.findall(
+            r'<figure class="code-snippet".*?</figure>', text, re.S
+        )
         assert len(figures) == len(entry["snippets"]), key
         for figure in figures:
             snippet_number = int(re.search(r'data-snippet="(\d+)"', figure)[1])
             selection = entry["snippets"][snippet_number - 1]
             value = unescape(
-                re.search(r'<code class="language-python">(.*?)</code>', figure, re.S)[
-                    1
-                ]
+                re.search(
+                    r'<code class="language-python">(.*?)</code>', figure, re.S
+                )[1]
             )
-            assert value == renderer.extract(selection), (key, selection["caption"])
+            assert value == renderer.extract(selection), (
+                key,
+                selection["caption"],
+            )
             count += 1
         complete = re.search(
             r'<section class="complete-code".*?</section>', text, re.S
@@ -123,28 +138,42 @@ def main():
         full += len(codes)
         assert all(
             x in text
-            for x in ["prism-core.min.js", "prism-python.min.js", "prism-bash.min.js"]
+            for x in [
+                "prism-core.min.js",
+                "prism-python.min.js",
+                "prism-bash.min.js",
+            ]
         ), key
-        if n <= 48:
+        if n <= 48 or n in (59, 60):
             assert "横向混合" not in text and "纵向混合" not in text, key
     for path in ROOT.glob("figures/*.svg"):
         ElementTree.parse(path)
     chain = (
         ["a-history.html", "b-intro.html"]
         + [f"ch{n}.html" for n in range(28, 49)]
+        + ["ch59.html", "ch60.html"]
         + ["intro.html", "ch00.html"]
         + [f"ch{n:02}.html" for n in range(1, 10)]
         + [f"ch{n}.html" for n in range(10, 25)]
         + ["epilogue.html", "d-intro.html"]
         + [f"ch{n}.html" for n in range(49, 59)]
-        + ["learning-feedback.html", "ch25.html", "ch26.html", "ch27.html",
-           "learning-autoresearch.html", "learning-gepa.html",
-           "learning-nested.html", "learning-validation.html"]
+        + [
+            "learning-feedback.html",
+            "ch25.html",
+            "ch26.html",
+            "ch27.html",
+            "learning-autoresearch.html",
+            "learning-gepa.html",
+            "learning-nested.html",
+            "learning-validation.html",
+        ]
     )
     for a, b in zip(chain, chain[1:]):
         assert pages[ROOT / "chapters" / a].nav.get("nav-next") == b, (a, b)
         assert pages[ROOT / "chapters" / b].nav.get("nav-prev") == a, (a, b)
-    assert {"part-a", "part-b", "part-c", "part-d", "part-e"} <= pages[ROOT / "index.html"].ids
+    assert {"part-a", "part-b", "part-c", "part-d", "part-e"} <= pages[
+        ROOT / "index.html"
+    ].ids
     Path("/tmp/book-code-blocks.json").write_text(json.dumps(blocks))
     Path("/tmp/book-local-resources.json").write_text(json.dumps(sorted(urls)))
     summary = f"{len(pages)} HTML pages; {links} local links/anchors; {len(urls)} unique local resources; {count} source-derived snippets; {full} complete programs; five-part reading chain."
