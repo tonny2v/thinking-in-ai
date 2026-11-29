@@ -2,7 +2,7 @@
 
 全书现在按六篇组织：A 历史与科普导读；B 从直觉、图解和数学到代码；C 统一结构分析；D 领域模型的演进；E 学习与改进机制；F 学习目标与损失函数。B 不要求先掌握 C 的分析术语。
 
-页面使用各篇内的 B1–B24、C1–C24、D1–D12、E1–E8、F1–F11 编号；HTML 稳定文件路径保留原数字，文件名不等于显示章号。
+页面用“篇.章.节”显示编号。例如 2.1 是 Part B 第一章，2.1.1 是其中第一节。HTML 文件路径沿用原数字。
 
 ## 先装统一的 CPU 教学环境
 
@@ -36,21 +36,21 @@ python examples/part_f/run_all.py
 
 | 课程 | 内容 | 文件目录 |
 |---|---|---|
-| B1–B3 PyTorch | 张量值、轴、布局、广播、索引、收缩与求导 | foundations/tensors.py、layout.py、autograd.py |
-| B4–B5 MLP | XOR、训练状态、微批次和裁剪 | foundations/mlp.py、training.py |
-| B6–B7 卷积 | 窗口、共享、残差、迁移 | foundations/convolution.py、cnn_resnet.py |
-| B8–B9 RNN | 时间展开、GRU、变长和有效标签 | foundations/recurrent.py、sequences.py |
-| B10–B11 AE/VAE | 瓶颈、重建、采样与 KL | foundations/autoencoder.py、vae.py |
-| B12–B13 GAN | 交替更新、模式覆盖、梯度惩罚 | foundations/gan.py、gan_diagnostics.py |
-| B14–B15 Attention | 显式权重、多头、交叉注意力 | foundations/attention.py、multihead.py |
-| B16–B17 Transformer | decoder、MLM、条件生成 | foundations/transformer.py、transformer_tasks.py |
-| B18–B22 生成与循环 | U-Net、DDPM、Flow Matching、Diffusion Transformer（DiT）及采样链、Loop Transformer | architectures/unet.py、diffusion.py、flow_matching.py、dit.py、diffusion_transformer.py、loop_transformer.py |
-| B23–B24 高效序列 | SSM/Mamba、核线性注意力、Delta 更新 | architectures/ssm.py、linear_attention.py |
-| D1–D6 领域演进 | 表格、时序、视觉、语言、推荐、多模态 | classic_*.py 与同领域的非 classic 脚本 |
-| D7–D8 AI4S | 分子/结构、连续场与天气 | domains/ai4s_molecules.py、scientific_fields.py |
-| D9 具身智能 | 监督动作块与滚动重规划 | domains/embodied.py |
-| F1–F11 目标与损失 | 概率、预测、排序、对比、生成、偏好与复合目标 | [Part F 运行说明](../part_f/README.md) |
-| D10–D12 深入案例 | Llama、Qwen、RankMixer | architectures/llama.py、qwen.py、rankmixer.py |
+| 2.1–2.3 PyTorch | 张量值、轴、布局、广播、索引、收缩与求导 | foundations/tensors.py、layout.py、autograd.py |
+| 2.4–2.5 MLP | XOR、训练状态、微批次和裁剪 | foundations/mlp.py、training.py |
+| 2.6–2.7 卷积 | 窗口、共享、残差、迁移 | foundations/convolution.py、cnn_resnet.py |
+| 2.8–2.9 RNN | 时间展开、GRU、变长和有效标签 | foundations/recurrent.py、sequences.py |
+| 2.10–2.11 AE/VAE | 瓶颈、重建、采样与 KL | foundations/autoencoder.py、vae.py |
+| 2.12–2.13 GAN | 交替更新、模式覆盖、梯度惩罚 | foundations/gan.py、gan_diagnostics.py |
+| 2.14–2.15 Attention | 显式权重、多头、交叉注意力 | foundations/attention.py、multihead.py |
+| 2.16–2.17 Transformer | decoder、MLM、条件生成 | foundations/transformer.py、transformer_tasks.py |
+| 2.18–2.22 生成与循环 | U-Net、DDPM、Flow Matching、Diffusion Transformer（DiT）及采样链、Loop Transformer | architectures/unet.py、diffusion.py、flow_matching.py、dit.py、diffusion_transformer.py、loop_transformer.py |
+| 2.23–2.24 高效序列 | SSM/Mamba、核线性注意力、Delta 更新 | architectures/ssm.py、linear_attention.py |
+| 4.1–4.6 领域演进 | 表格、时序、视觉、语言、推荐、多模态 | classic_*.py 与同领域的非 classic 脚本 |
+| 4.7–4.8 AI4S | 分子/结构、连续场与天气 | domains/ai4s_molecules.py、scientific_fields.py |
+| 4.9 具身智能 | 监督动作块与滚动重规划 | domains/embodied.py |
+| 6.1–6.11 目标与损失 | 概率、预测、排序、对比、生成、偏好与复合目标 | [Part F 运行说明](../part_f/README.md) |
+| 4.10–4.12 深入案例 | Llama、Qwen、RankMixer | architectures/llama.py、qwen.py、rankmixer.py |
 
 ContextTable 不是 TabPFN；GatedHistory 不是完整 HSTU；简化提示头不是 SAM；TinyFlowTransformer 不是预训练 DiT；类型 FFN 不是完整 BAGEL。Llama/Qwen 调用真实库实现的小配置，但权重随机。RankMixer 是固定槽位机制示例，不复现工业 AUC。
 
@@ -150,7 +150,7 @@ DINO、CLIP、Qwen 接受 `--revision FULL_MODEL_COMMIT_SHA`，默认 `main` 方
 
 ## Part E 学习与改进
 
-Part E 将原 C25–C27 保留并迁为 E2–E4，新增反馈总览 E1、自动研究 E5、GEPA 反思演化 E6、嵌套优化 E7 与反馈检验 E8。共八章、五张新增图；可微参数训练与系统级搜索明确区分。没有运行真实 autoresearch/GEPA 优化，也没有为其报告效果数字。来源固定提交与范围见 [../part_e/SOURCES.md](../part_e/SOURCES.md)。
+Part E 保留原来的梯度、知识与强化学习三章（5.2–5.4），新增反馈总览 5.1、自动研究 5.5、GEPA 反思演化 5.6、嵌套优化 5.7 与反馈检验 5.8。共八章、五张新增图；可微参数训练与系统级搜索明确区分。没有运行真实 autoresearch/GEPA 优化，也没有为其报告效果数字。来源固定提交与范围见 [../part_e/SOURCES.md](../part_e/SOURCES.md)。
 
 ## SSM / Linear Attention / Diffusion Transformer 的验证边界
 

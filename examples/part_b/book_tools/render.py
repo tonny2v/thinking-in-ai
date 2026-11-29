@@ -496,7 +496,7 @@ def render():
             )
             grouped.setdefault(spec["section"], []).append(figure)
         headings = list(
-            re.finditer(r"<h2(?: [^>]*)?>(?:[A-Z]?\d+)\.(\d+)[\s　]", s)
+            re.finditer(r"<h2(?: [^>]*)?>\d+\.\d+\.(\d+)\s", s)
         )
         inserts = []
         for section, figures in grouped.items():

@@ -1,6 +1,6 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 B3 章　自动求导与训练：计算怎样变成学习 · Thinking in Artificial Intelligence</title>
-<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　第一部分　PyTorch：张量与训练基础</p><h1>第 B3 章　自动求导与训练：计算怎样变成学习</h1><p class="lead">张量程序先算出一个结果，自动求导再回答：若某个输入或参数改一点，结果会怎样变？这一章从手算一条导数开始，把计算图、梯度累积与训练步骤接起来。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch30.svg" alt="第 B3 章　自动求导与训练：计算怎样变成学习的计算示意"><figcaption>预测 Xw+b 与均方损失；手算梯度与 autograd 对照；清梯度 → backward → step；停止梯度和反向方向另作检查</figcaption></figure><!-- lesson-generated:end -->
-<h2>B3.1　梯度测量局部变化，不是参数的新值</h2>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.3　自动求导与训练：计算怎样变成学习 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　第一部分　PyTorch：张量与训练基础</p><h1>2.3　自动求导与训练：计算怎样变成学习</h1><p class="lead">张量程序先算出一个结果，自动求导再回答：若某个输入或参数改一点，结果会怎样变？这一章从手算一条导数开始，把计算图、梯度累积与训练步骤接起来。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch30.svg" alt="2.3　自动求导与训练：计算怎样变成学习的计算示意"><figcaption>预测 Xw+b 与均方损失；手算梯度与 autograd 对照；清梯度 → backward → step；停止梯度和反向方向另作检查</figcaption></figure><!-- lesson-generated:end -->
+<h2>2.3.1　梯度测量局部变化，不是参数的新值</h2>
 <p>设 \(\hat y=Xw+b\)，损失是 \(L=\frac1B\sum_i(\hat y_i-y_i)^2\)。权重梯度为 \(\nabla_w L=\frac2B X^{\mathsf T}(\hat y-y)\)。每条输入给权重提供证据，每条误差决定证据应向哪边推。学习率决定沿负梯度走多远，导数本身不规定步长。</p>
 <p>先对这个公式手算，再比较 <code>loss.backward()</code> 后的 <code>w.grad</code>。自动求导记录前向中可微操作的关系，按链式法则反向计算；它没有理解标签正确与否，也不会自动修正损失定义。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/autograd.py" data-snippet="1"><figcaption>片段 1 · 手算与自动求导对照</figcaption><p>X 为两条样本、每条两个特征；w 是列向量。</p><pre><code class="language-python">x = torch.tensor([[1.0, 2.0], [3.0, -1.0]])
@@ -13,10 +13,10 @@ loss = (prediction - y).square().mean()
 manual = 2 * x.T @ (prediction - y) / x.size(0)
 loss.backward()
 torch.testing.assert_close(w.grad, manual)
-</code></pre><p class="snippet-source">摘自 foundations/autograd.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B3.2　求和、广播与矩阵乘法的反向直觉</h2>
+</code></pre><p class="snippet-source">摘自 foundations/autograd.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>2.3.2　求和、广播与矩阵乘法的反向直觉</h2>
 <p>前向把许多贡献求和，反向将上游要求送回各条支路。一个偏置广播到多个样本，反向时对应梯度从这些位置加起来。矩阵乘法 \(Y=XW\) 的反向是 \(\nabla_X L=GW^{\mathsf T}\)、\(\nabla_W L=X^{\mathsf T}G\)。转置来自导数的索引关系，不是求逆。</p>
 <p>非标量输出调用 backward 时需要说明怎样组合输出方向。脚本对 [z,z²] 传入 [3,4]，在 z=2 时得到 19。这是向量—雅可比乘积，不是自动构建完整雅可比矩阵。普通训练先把批次损失归约成一个标量，因此通常不显式提供这个向量。</p>
-<h2>B3.3　五步训练循环</h2>
+<h2>2.3.3　五步训练循环</h2>
 <ol><li>前向：用当前参数计算预测。</li><li>损失：把任务要求写成可优化的标量。</li><li>清梯度：<code>optimizer.zero_grad(set_to_none=True)</code>。</li><li>反向：<code>loss.backward()</code>。</li><li>更新：<code>optimizer.step()</code>。</li></ol>
 <p>梯度默认累积，不会每次 backward 自动清空。脚本对两个新建的前向图分别反传，验证梯度变成两倍；直接重用已经释放的图不是同一回事。梯度累积可用于模拟大批次，但需正确缩放损失和安排更新。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/autograd.py" data-snippet="2"><figcaption>片段 2 · 一步参数更新</figcaption><p>清梯度、反向和更新各占一行，便于检查执行顺序。</p><pre><code class="language-python"># 清梯度、反传、更新是三个独立步骤。
@@ -27,7 +27,7 @@ initial = loss.item()
 optimizer.step()
 final = (x @ w + b - y).square().mean().item()
 assert final &lt; initial
-</code></pre><p class="snippet-source">摘自 foundations/autograd.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B3.4　detach、冻结与 eval</h2>
+</code></pre><p class="snippet-source">摘自 foundations/autograd.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>2.3.4　detach、冻结与 eval</h2>
 <p><code>detach()</code> 切断某条求导路径，通常仍共享数据存储；<code>clone()</code> 复制数据，却不必切断求导。冻结参数不阻止对该模块输入求梯度，GAN 会用到这一点。<code>eval()</code> 调整 dropout 和部分归一化行为，<code>no_grad()/inference_mode()</code> 控制是否记录求导，职责不同。</p>
 <p>脚本让 3z 的一条路径 detach 后再乘 z，z=2 的导数为 6，而不是把完整 3z² 求导得到的 12。先画清哪条边被切断，再使用 detach；不要把“不报错”当作梯度正确。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/autograd.py" data-snippet="3"><figcaption>片段 3 · 有意切断一条路径</figcaption><p>先把 3z 的分支 detach，再观察剩下的导数。</p><pre><code class="language-python"># detach 只切断指定路径，不会让所有分支都停止求导。
@@ -35,7 +35,7 @@ z = torch.tensor(2.0, requires_grad=True)
 stopped = (z * 3).detach()
 (stopped * z).backward()
 assert z.grad.item() == 6  # 一条路径已停止求导，不能按完整 3*z*z 求导
-</code></pre><p class="snippet-source">摘自 foundations/autograd.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B3.5　把训练和评估分开</h2>
+</code></pre><p class="snippet-source">摘自 foundations/autograd.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>2.3.5　把训练和评估分开</h2>
 <p>本例只验证一次下降和导数，不构成泛化评测。实际训练需要独立验证集、数据加载、设备移动、保存 model state 与优化器状态，并记录随机种子。测试时用 eval 与无梯度上下文；测试指标不能反过来反复选模型。下一章将把完整循环放到一个非线性任务上。</p>
 <h2>运行与检查</h2><p>在仓库根目录、配置好的 Python 环境中执行：</p><pre><code class="language-bash">python examples/part_b/foundations/autograd.py</code></pre><p>下载完整源码：<a href="../examples/part_b/foundations/autograd.py">autograd.py</a>。先预测形状与输出，再运行代码；下面是同一份源文件。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/foundations/autograd.py">下载 foundations/autograd.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/autograd.py</code></pre><details class="code-example" open><summary>foundations/autograd.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;手算导数，再检查自动求导、梯度累积、停止梯度与参数更新。&quot;&quot;&quot;
 
@@ -84,4 +84,4 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html">Autograd 官方教程</a></li><li><a href="https://docs.pytorch.org/tutorials/beginner/basics/optimization_tutorial.html">优化循环</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch29.html">上一章：第 B2 章　布局与轴：从 stride 到广播的反向累加</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch31.html">下一章：第 B4 章　MLP：从线性边界到分段非线性</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html">Autograd 官方教程</a></li><li><a href="https://docs.pytorch.org/tutorials/beginner/basics/optimization_tutorial.html">优化循环</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch29.html">上一章：2.2 布局与轴：从 stride 到广播的反向累加</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch31.html">下一章：2.4 MLP：从线性边界到分段非线性</a></nav></main></body></html>

@@ -27,6 +27,7 @@ class Page(HTMLParser):
         self.capture = None
         self.text = ""
         self.nav = {}
+        self.headings = []
 
     def handle_starttag(self, tag, attrs):
         data = dict(attrs)
@@ -58,6 +59,8 @@ class Page(HTMLParser):
             self.text = ""
         if tag == "a" and data.get("class") in ("nav-prev", "nav-next"):
             self.nav[data["class"]] = data["href"]
+        if tag in ("h1", "h2"):
+            self.headings.append([tag, ""])
 
     def handle_endtag(self, tag):
         assert self.stack and self.stack.pop() == tag, ("invalid nesting", tag)
@@ -68,6 +71,32 @@ class Page(HTMLParser):
     def handle_data(self, text):
         if self.capture:
             self.text += text
+        if self.headings and self.headings[-1][0] in self.stack:
+            self.headings[-1][1] += text
+
+
+def check_numbering(pages, groups):
+    """章号按篇内阅读顺序排列，节号沿用章节自己的顺序。"""
+    index = (ROOT / "index.html").read_text()
+    guides = {"b-intro.html", "intro.html", "epilogue.html", "d-intro.html"}
+    count = 0
+    for part, group in enumerate(groups, 1):
+        chapters = [name for name in group if name not in guides]
+        for chapter, name in enumerate(chapters, 1):
+            path = ROOT / "chapters" / name
+            prefix = f"{part}.{chapter}"
+            headings = pages[path].headings
+            assert headings[0][1].startswith(prefix + "　"), name
+            sections = [
+                heading.split(maxsplit=1)[0]
+                for tag, heading in headings
+                if tag == "h2" and re.match(r"^\d", heading)
+            ]
+            expected = [f"{prefix}.{n}" for n in range(1, len(sections) + 1)]
+            assert sections and sections == expected, (name, sections)
+            assert f'href="chapters/{name}">{prefix}　' in index, name
+            count += 1
+    return count
 
 
 def main():
@@ -149,18 +178,20 @@ def main():
             assert "横向混合" not in text and "纵向混合" not in text, key
     for path in ROOT.glob("figures/*.svg"):
         ElementTree.parse(path)
-    chain = (
-        ["a-history.html", "b-intro.html"]
+    groups = (
+        ["a-history.html"],
+        ["b-intro.html"]
         + [f"ch{n}.html" for n in range(28, 49)]
-        + ["ch49.html", "ch59.html", "ch60.html"]
-        + ["intro.html", "ch00.html"]
+        + ["ch49.html", "ch59.html", "ch60.html"],
+        ["intro.html", "ch00.html"]
         + [f"ch{n:02}.html" for n in range(1, 10)]
         + [f"ch{n}.html" for n in range(10, 25)]
-        + ["epilogue.html", "d-intro.html"]
+        + ["epilogue.html"],
+        ["d-intro.html"]
         + [f"ch{n}.html" for n in range(50, 56)]
         + ["ch61.html", "ch62.html", "ch63.html"]
-        + ["ch56.html", "ch57.html", "ch58.html"]
-        + [
+        + ["ch56.html", "ch57.html", "ch58.html"],
+        [
             "learning-feedback.html",
             "ch25.html",
             "ch26.html",
@@ -169,9 +200,11 @@ def main():
             "learning-gepa.html",
             "learning-nested.html",
             "learning-validation.html",
-        ]
+        ],
+        [f"ch{n}.html" for n in range(64, 75)],
     )
-    chain += [f"ch{n}.html" for n in range(64, 75)]
+    numbered = check_numbering(pages, groups)
+    chain = [name for group in groups for name in group]
     for a, b in zip(chain, chain[1:]):
         assert pages[ROOT / "chapters" / a].nav.get("nav-next") == b, (a, b)
         assert pages[ROOT / "chapters" / b].nav.get("nav-prev") == a, (a, b)
@@ -185,7 +218,7 @@ def main():
     } <= pages[ROOT / "index.html"].ids
     Path("/tmp/book-code-blocks.json").write_text(json.dumps(blocks))
     Path("/tmp/book-local-resources.json").write_text(json.dumps(sorted(urls)))
-    summary = f"{len(pages)} HTML pages; {links} local links/anchors; {len(urls)} unique local resources; {count} source-derived snippets; {full} complete programs; six-part reading chain."
+    summary = f"{len(pages)} HTML pages; {links} local links/anchors; {len(urls)} unique local resources; {count} source-derived snippets; {full} complete programs; {numbered} numbered chapters in a six-part reading chain."
     print("PASS:", summary)
     Path("/tmp/book-final-validation.txt").write_text(summary)
 

@@ -1,22 +1,27 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 E6 章 反思与演化：GEPA 怎样利用执行反馈 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script></head><body><main><p class="part-label">Part E　学习与改进机制</p><h1>第 E6 章　反思与演化：GEPA 怎样利用执行反馈</h1><p class="lead">一个分数告诉我们候选表现如何，却往往不能说明改哪里。GEPA 把执行轨迹、错误和评价信息交给语言模型，让它提出有针对性的修改，再用实际评测筛选。反思负责产生假设，评估负责检验假设。</p><figure><img src="../figures/learning-gepa.svg" alt="反思与演化：GEPA 怎样利用执行反馈的过程示意"><figcaption>反馈、更新机制与更新对象分开登记；图示用于理解计算与选择关系，不代表已经复现相关系统。</figcaption></figure>
-<h2>E6.1　优化对象可以不是权重</h2>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>5.6　反思与演化：GEPA 怎样利用执行反馈 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script></head><body><main><p class="part-label">Part E　学习与改进机制</p><h1>5.6　反思与演化：GEPA 怎样利用执行反馈</h1><p class="lead">程序的两个版本在验证集上都是 80 分。只看分数，你不知道它们错的是不是同一道题。若一个漏读单位，另一个分不清日期，下一次改写就有不同的起点。GEPA 让这样的失败过程也进入候选更新。</p><figure><img src="../figures/learning-gepa.svg" alt="反思与演化：GEPA 怎样利用执行反馈的过程示意"><figcaption>反馈、更新机制与更新对象分开登记；图示用于理解计算与选择关系，不代表已经复现相关系统。</figcaption></figure>
+<h2>5.6.1　一个例子：分数一样，失败过程不同</h2>
+<blockquote class="example">任务是从发票读出金额。输入“合计 1200 分”，目标输出“12.00 元”。候选 A 抄成了 1200 元。</blockquote>
+<p>只拿到 0 分，我们知道这题错了。给反思者看输入、提取过程和目标，就可以提出“遇到分作为金额单位时，先核对币种再换算”的候选修改。这个候选接下来还要处理原本就是元的账单和小数金额。若它对所有数字都除以 100，原案例虽变对，整套系统可能变差。</p>
+<p>图里把“提出修改”与“重新执行评估”画成两步。原始论文的反思侧重借助轨迹生成更有针对性的方案，能否保留仍取决于评估。到了候选池那一步，还可以问变体在哪些例子表现好。</p>
+
 <p>原始 GEPA 论文讨论语言模型系统中的反思式提示演化；当前公开框架扩展到可文本化的程序、配置等对象。要区分论文设定、当前软件接口和本书的概念示意，不把一个名字视为永远不变的实现。</p>
 <p>候选 z 可以是一条提示，也可以是有多个组件的系统描述。任务执行器运行候选，评估器返回结果分数，以及可操作的过程信息。更新候选文本不要求对文本编辑操作求导；执行系统内部仍可能包含神经网络和其他训练过程。</p>
-<h2>E6.2　从错误案例到有针对性的变体</h2>
+<h2>5.6.2　从错误案例到有针对性的变体</h2>
 <ol><li>选择一个候选及一组用于反思的实例。</li><li>执行并收集输入、输出、调用轨迹、异常或评价说明。</li><li>反思模型提出失败原因与候选修改。</li><li>对修改后的系统重新执行、计分，并决定是否加入候选集合。</li></ol>
 <p>错误解释只是提议依据，不是对机制的证明。模型可能把偶然相关当原因，也可能提出看似合理却让其他实例退化的修改。要检查它针对了哪些证据，实际改变了什么，并保留未用于提议的评价来检验。</p>
-<h2>E6.3　为什么不只保留平均分最高的一份</h2>
+<h2>5.6.3　为什么不只保留平均分最高的一份</h2>
 <p>候选可能在不同实例或任务子集上有不同长处。用本书的教学汇总，A 在两组验证案例得分 [1.0,0.4]，B 为 [0.7,0.8]，C 为 [0.6,0.3]，均假定越大越好。A、B 各有优势，C 则被二者支配。只按均值会选 B，但 Pareto 思路允许保留 A 的独特能力。</p>
 <span class="math-block">\[u\succ v\iff\bigl(\forall i,\;s_i(u)\ge s_i(v)\bigr)\land\bigl(\exists j,\;s_j(u)>s_j(v)\bigr).\]</span>
 <p>这里两维是为说明支配关系而汇总的案例分数，不是声称 GEPA 固定优化“准确率—速度”二目标，也不意味着它无条件保留所有不被支配的点。具体实现还涉及候选采样、评估预算和保留策略，应以版本为准。</p>
 <figure class="lesson-diagram"><img src="../figures/review-pareto.png" alt="A、B 在不同验证组各有优势，C 在两组中都落后于 A 和 B" loading="lazy"><figcaption>右上方向代表分数变高。A 和 B 的坐标交叉，无法用支配关系决定谁整体更好。C 在两维都更低。</figcaption></figure>
 <p>对应原论文时，还要看选择使用的粒度。论文利用按验证实例维护的候选成绩来发现各自表现好的候选，并从其中选择反思起点。上图把验证集压缩成两组，只演示支配关系。实际候选集合还会受到验证实例、采样过程与预算的影响。</p>
-<h2>E6.4　演化的变化算子也有来源</h2>
+<p>发票例子里，擅长币种和擅长日期的候选可能在不同实例上获胜。保留第二种候选，下一轮反思就还可以从它的日期处理方法出发。图只画了两组成绩，原方法按实例考察谁表现好。反思利用执行细节找到修改方向，候选选择利用多个实例的分数保留不同起点，两类信息分别在图的不同位置起作用。</p>
+<h2>5.6.4　演化的变化算子也有来源</h2>
 <p>传统演化可以随机扰动或重组表示；反思式搜索让语言模型读取上下文后生成定向变体。候选池提供选择与多样性，反思模型提供基于既有能力的提议。两者共同工作，不宜把 GEPA 只写成传统遗传算法，也不能把它说成“无需模型知识的自动发现”。</p>
 <p>文字参数能表达更大的改动，但会引入执行失败、协议变化与比较困难。候选继承、组合和轨迹利用的具体形式都是实现选择，而非只要用了 LLM 就自动得到的能力。</p>
-<h2>E6.5　与强化学习的关系不是二选一</h2>
+<h2>5.6.5　与强化学习的关系不是二选一</h2>
 <p>奖励、轨迹和反馈文本也可以被强化学习系统利用；强化学习不必永远把所有信息丢成一个数。这里的区分是：GEPA 通过反思、文本变体与候选选择更新系统，而策略梯度用采样结果构造参数梯度。相同任务上两者也可组合。</p>
 <p>原论文的实验比较适用于它的任务、模型、预算与实现。不同方法的评估次数、LLM 调用 token、训练耗时和最终效果需一起记录，不能把某个比例泛化成所有任务上的优势。</p>
-<h2>E6.6　多样性不等于泛化</h2>
+<h2>5.6.6　多样性不等于泛化</h2>
 <p>保留多个验证集赢家，仍然可能让整个候选池适应同一套评价。反思时反复读取失败案例，尤其容易写出针对这些案例的补丁。应区分反思用实例、候选选择用实例和最终保留测试，并记录候选池在独立任务上是否仍有互补性。Pareto 选择不会自动消除验证过拟合。</p>
-<section class="references"><h2>资料与范围</h2><p class="ref-note">资料核对日期：2026-11-29。autoresearch 与 GEPA 的具体行为引用固定提交；概念归类和教学例子由本书给出。未执行完整自动研究或 GEPA 优化实验，不转述未经复现的性能。</p><ol><li><a href="https://arxiv.org/abs/2507.19457">GEPA：Reflective Prompt Evolution Can Outperform Reinforcement Learning</a></li><li><a href="https://github.com/gepa-ai/gepa/blob/ce5b0d6e3d6af6c6dbec6de2c54536bbb961d309/README.md">GEPA README：固定提交</a></li><li><a href="https://github.com/gepa-ai/gepa/blob/ce5b0d6e3d6af6c6dbec6de2c54536bbb961d309/docs/docs/index.md">GEPA 当前概念与反馈接口：固定提交</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="learning-autoresearch.html">上一章：第 E5 章 自动研究</a><a class="nav-toc" href="../index.html#part-e">Part E 目录</a><a class="nav-next" href="learning-nested.html">下一章：第 E7 章 嵌套优化</a></nav></main></body></html>
+<section class="references"><h2>资料与范围</h2><p class="ref-note">资料核对日期：2026-11-29。autoresearch 与 GEPA 的具体行为引用固定提交；概念归类和教学例子由本书给出。未执行完整自动研究或 GEPA 优化实验，不转述未经复现的性能。</p><ol><li><a href="https://arxiv.org/abs/2507.19457">GEPA：Reflective Prompt Evolution Can Outperform Reinforcement Learning</a></li><li><a href="https://github.com/gepa-ai/gepa/blob/ce5b0d6e3d6af6c6dbec6de2c54536bbb961d309/README.md">GEPA README：固定提交</a></li><li><a href="https://github.com/gepa-ai/gepa/blob/ce5b0d6e3d6af6c6dbec6de2c54536bbb961d309/docs/docs/index.md">GEPA 当前概念与反馈接口：固定提交</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="learning-autoresearch.html">上一章：5.5 自动研究</a><a class="nav-toc" href="../index.html#part-e">Part E 目录</a><a class="nav-next" href="learning-nested.html">下一章：5.7 嵌套优化</a></nav></main></body></html>

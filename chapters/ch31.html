@@ -1,13 +1,13 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 B4 章　MLP：从线性边界到分段非线性 · Thinking in Artificial Intelligence</title>
-<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　第二部分　MLP：表达与训练</p><h1>第 B4 章　MLP：从线性边界到分段非线性</h1><p class="lead">一个线性打分器只能固定地累加证据。MLP 在中间增加非线性，使后续计算取决于当前输入激活了哪些通路。我们从四个点开始，训练出一个完整可运行的异或分类器。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch31.svg" alt="第 B4 章　MLP：从线性边界到分段非线性的计算示意"><figcaption>XOR 四个点：线性边界不足；Linear → ReLU → 隐藏表示；隐藏表示 → logit → 稳定损失；训练真值表；不声称独立泛化</figcaption></figure><!-- lesson-generated:end -->
-<h2>B4.1　先看线性模型为什么失败</h2>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.4　MLP：从线性边界到分段非线性 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　第二部分　MLP：表达与训练</p><h1>2.4　MLP：从线性边界到分段非线性</h1><p class="lead">一个线性打分器只能固定地累加证据。MLP 在中间增加非线性，使后续计算取决于当前输入激活了哪些通路。我们从四个点开始，训练出一个完整可运行的异或分类器。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch31.svg" alt="2.4　MLP：从线性边界到分段非线性的计算示意"><figcaption>XOR 四个点：线性边界不足；Linear → ReLU → 隐藏表示；隐藏表示 → logit → 稳定损失；训练真值表；不声称独立泛化</figcaption></figure><!-- lesson-generated:end -->
+<h2>2.4.1　先看线性模型为什么失败</h2>
 <p>二维输入 [0,0] 和 [1,1] 为负例，[0,1] 和 [1,0] 为正例。四点交错，单条直线无法分开。把输出接 sigmoid 不会改变阈值 0.5 对应的线性边界；问题不在于概率函数“太简单”，而在于前面的表示不够。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/mlp.py" data-snippet="1"><figcaption>片段 1 · 定义 XOR 数据</figcaption><p>这四个点是训练真值表，不是独立泛化评测。</p><pre><code class="language-python"># 四个输入覆盖 XOR 真值表；这不是独立测试集。
 x = torch.tensor([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]])
 y = torch.tensor([0.0, 1.0, 1.0, 0.0])
 model = XORModel()
 opt = torch.optim.Adam(model.parameters(), lr=0.03)
-</code></pre><p class="snippet-source">摘自 foundations/mlp.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B4.2　一层隐藏状态重新组织空间</h2>
+</code></pre><p class="snippet-source">摘自 foundations/mlp.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>2.4.2　一层隐藏状态重新组织空间</h2>
 <span class="math-block">\[h=\operatorname{ReLU}(XW_1^{\mathsf T}+b_1),\qquad z=hW_2^{\mathsf T}+b_2\]</span>
 <p>每个隐藏单元先问一个线性问题，再把负结果截为零。不同输入会激活不同区域，第二层把这些局部响应组合成新边界。这里用行样本约定，而 <code>nn.Linear(in,out)</code> 存储的 weight 形状是 out×in，所以公式里有转置。</p>
 <p>去掉 ReLU，两次仿射仍可合成一次：\(W=W_2W_1\)，\(b=W_2b_1+b_2\)。脚本数值验证这件事，避免把层数本身误认为非线性能力。隐藏维数增加可扩大表达，但不自动带来更好的泛化。</p>
@@ -21,9 +21,9 @@ opt = torch.optim.Adam(model.parameters(), lr=0.03)
     def forward(self, x):
         &quot;&quot;&quot;输入 x 为 [批次, 2]；隐藏层重组特征，输出每条样本的二分类 logit。&quot;&quot;&quot;
         return self.output(torch.relu(self.hidden(x))).squeeze(-1)
-</code></pre><p class="snippet-source">摘自 foundations/mlp.py · XORModel；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B4.3　logits 与损失要配套</h2>
+</code></pre><p class="snippet-source">摘自 foundations/mlp.py · XORModel；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>2.4.3　logits 与损失要配套</h2>
 <p>模型输出一个原始 logit，用 <code>binary_cross_entropy_with_logits</code> 训练；该损失内部处理 sigmoid 相关的数值稳定计算，不要先 sigmoid 再传进去。预测时才用 sigmoid 得到 0–1 数值，再按阈值分类。多类互斥任务通常使用多个 logits 与 cross entropy，不能不分任务地统一套一个损失。</p>
-<h2>B4.4　运行一个最小学习闭环</h2>
+<h2>2.4.4　运行一个最小学习闭环</h2>
 <p>脚本显式定义 Linear、ReLU 与输出层，使用 Adam 训练 400 步，然后在 eval 和无梯度上下文中打印四个点的预测。这里只检验真值表被学会：四个输入都已在训练中出现，不能称为独立测试集泛化。</p>
 <p>练习：删去非线性；把隐藏宽度从 8 改为 1；记录不同初始化的结果。比较时固定训练预算并保留失败次数。再到领域部分的表格实验，对有独立保留集的任务比较线性、树与 MLP。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/mlp.py" data-snippet="3"><figcaption>片段 3 · 训练循环分成明确步骤</figcaption><p>损失读 logits；逐行检查清梯度、反向和更新。</p><pre><code class="language-python"># 训练时直接给损失 logits，避免重复 sigmoid。
@@ -34,7 +34,7 @@ for _ in range(400):
     opt.zero_grad(set_to_none=True)
     loss.backward()
     opt.step()
-</code></pre><p class="snippet-source">摘自 foundations/mlp.py · main.loop；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B4.5　初始化、正则化与优化各在做什么</h2>
+</code></pre><p class="snippet-source">摘自 foundations/mlp.py · main.loop；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>2.4.5　初始化、正则化与优化各在做什么</h2>
 <p>初始化影响激活与梯度的初始尺度；学习率影响每步移动；权重衰减、dropout 和早停控制不同的训练偏好。它们不等于改变输入信息。小样本训练准确率高也可能只是记忆。学习曲线至少同时画训练与验证指标，检查是欠拟合、过拟合还是优化失败，再决定加宽或加深。</p>
 <h2>运行与检查</h2><p>在仓库根目录、配置好的 Python 环境中执行：</p><pre><code class="language-bash">python examples/part_b/foundations/mlp.py</code></pre><p>下载完整源码：<a href="../examples/part_b/foundations/mlp.py">mlp.py</a>。先预测形状与输出，再运行代码；下面是同一份源文件。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/foundations/mlp.py">下载 foundations/mlp.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/mlp.py</code></pre><details class="code-example" open><summary>foundations/mlp.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;用两层感知机学习 XOR；同时验证没有非线性时仿射层可合并。&quot;&quot;&quot;
 
@@ -91,4 +91,4 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://docs.pytorch.org/tutorials/beginner/basics/buildmodel_tutorial.html">PyTorch：构建神经网络</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch30.html">上一章：第 B3 章　自动求导与训练：计算怎样变成学习</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch32.html">下一章：第 B5 章　训练的细节：梯度累积、正则化与验证</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://docs.pytorch.org/tutorials/beginner/basics/buildmodel_tutorial.html">PyTorch：构建神经网络</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch30.html">上一章：2.3 自动求导与训练：计算怎样变成学习</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch32.html">下一章：2.5 训练的细节：梯度累积、正则化与验证</a></nav></main></body></html>

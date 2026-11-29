@@ -16,17 +16,17 @@ python examples/part_f/classification.py
 
 | 章节 | 程序 | 核对内容 |
 | --- | --- | --- |
-| F1 | objectives.py | NLL=CE、归约尺度、成本阈值 |
-| F2 | classification.py | 稳定 BCE、平滑 CE/KL、focal、正类权重 |
-| F3 | regression.py | Huber 梯度、分位数、高斯 NLL |
-| F4 | structured.py | 有效掩码、空类 Dice 约定、能量/力梯度 |
-| F5 | ranking.py | BPR、hinge、平移不变性、候选分母 |
-| F6 | contrastive.py | InfoNCE、双向 CLIP 式损失、温度与熵 |
-| F7 | sequence.py | 目标移位、有效 token、PPL/bpb 单位 |
-| F8 | latent_adversarial.py | 高斯 KL、重参数化、ELBO 项、GAN 梯度 |
-| F9 | diffusion_flow.py | 噪声/x₀/速度误差换算与时间权重 |
-| F10 | policy_preference.py | 优势符号、PPO 代理裁剪、DPO 分差 |
-| F11 | multiobjective.py | 梯度冲突、权重与驻点 |
+| 6.1 | objectives.py | NLL=CE、归约尺度、成本阈值 |
+| 6.2 | classification.py | 稳定 BCE、平滑 CE/KL、focal、正类权重 |
+| 6.3 | regression.py | Huber 梯度、分位数、高斯 NLL |
+| 6.4 | structured.py | 有效掩码、空类 Dice 约定、能量/力梯度 |
+| 6.5 | ranking.py | BPR、hinge、平移不变性、候选分母 |
+| 6.6 | contrastive.py | InfoNCE、双向 CLIP 式损失、温度与熵 |
+| 6.7 | sequence.py | 目标移位、有效 token、PPL/bpb 单位 |
+| 6.8 | latent_adversarial.py | 高斯 KL、重参数化、ELBO 项、GAN 梯度 |
+| 6.9 | diffusion_flow.py | 噪声/x₀/速度误差换算与时间权重 |
+| 6.10 | policy_preference.py | 优势符号、PPO 代理裁剪、DPO 分差 |
+| 6.11 | multiobjective.py | 梯度冲突、权重与驻点 |
 
 所有程序含中文注释。正文的短片段和章末完整代码由本目录源码生成，避免复制后失配：
 

@@ -1,6 +1,6 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 B10 章　Autoencoder：压缩、重建与可采样的表示 · Thinking in Artificial Intelligence</title>
-<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　第五部分　自编码器与潜空间</p><h1>第 B10 章　Autoencoder：压缩、重建与可采样的表示</h1><p class="lead">把输入压进一个较小向量，再还原输入，迫使表示保留重建所需的结构。但能重建不等于能随意从潜空间采样。我们用一个低维数据流形训练自编码器，再解释 VAE 为什么增加概率约束。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch37.svg" alt="第 B10 章　Autoencoder：压缩、重建与可采样的表示的计算示意"><figcaption>输入三维观测 x；编码器压缩到一维 z；decoder 重建三维输入；独立样本重建；不等于任意无损压缩</figcaption></figure><!-- lesson-generated:end -->
-<h2>B10.1　瓶颈迫使网络选择保留什么</h2>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.10　Autoencoder：压缩、重建与可采样的表示 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　第五部分　自编码器与潜空间</p><h1>2.10　Autoencoder：压缩、重建与可采样的表示</h1><p class="lead">把输入压进一个较小向量，再还原输入，迫使表示保留重建所需的结构。但能重建不等于能随意从潜空间采样。我们用一个低维数据流形训练自编码器，再解释 VAE 为什么增加概率约束。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch37.svg" alt="2.10　Autoencoder：压缩、重建与可采样的表示的计算示意"><figcaption>输入三维观测 x；编码器压缩到一维 z；decoder 重建三维输入；独立样本重建；不等于任意无损压缩</figcaption></figure><!-- lesson-generated:end -->
+<h2>2.10.1　瓶颈迫使网络选择保留什么</h2>
 <p>编码器 \(z=f(x)\)，解码器 \(\hat x=g(z)\)，目标是重建误差。没有容量、噪声或其他约束时，模型可能只是复制输入。瓶颈维数小，也不自动保证语义：保留哪些区别由损失、数据与结构决定。</p>
 <p>本例从一个标量 z 生成 [z,2z,-z] 加小噪声，因此三维观测大体沿一条线变化。训练 3→1→3 线性自编码器，在独立样本上测 MSE。它展示受约束数据可被压缩，不说明任意三维输入都能无损压成一维。线性自编码器与 PCA 在特定平方损失和最优解条件下相关，潜坐标并不唯一。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/autoencoder.py" data-snippet="1"><figcaption>片段 1 · 瓶颈限制表示尺寸</figcaption><p>3→1→3 只适合这里的受约束数据，不保留任意三维差别。</p><pre><code class="language-python">class Autoencoder(nn.Module):
@@ -27,9 +27,9 @@ for _ in range(250):
 with torch.no_grad():
     error = nn.functional.mse_loss(model(x[256:]), x[256:]).item()
 assert error &lt; 0.01
-</code></pre><p class="snippet-source">摘自 foundations/autoencoder.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B10.2　去噪与稀疏改变学习压力</h2>
+</code></pre><p class="snippet-source">摘自 foundations/autoencoder.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>2.10.2　去噪与稀疏改变学习压力</h2>
 <p>去噪自编码器读入受损输入、重建干净目标，要求利用结构而非原样复制。稀疏约束限制激活方式；卷积自编码器利用空间局部性。异常检测用重建误差时，要验证模型是否也能重建异常，阈值只能在允许的验证数据上决定。</p>
-<h2>B10.3　VAE：让潜变量成为一个分布</h2>
+<h2>2.10.3　VAE：让潜变量成为一个分布</h2>
 <p>编码器输出对角高斯的均值与 log 方差，以 \(z=\mu+\exp(\frac12\log\sigma^2)\odot\epsilon\)、\(\epsilon\sim\mathcal N(0,I)\) 重参数化。噪声先采样，参数通过确定的变换参与计算，因此梯度能传回均值和方差分支。</p>
 <span class="math-block">\[\operatorname{KL}(q(z\mid x)\Vert\mathcal N(0,I))=\frac12\sum_j(\mu_j^2+\exp(\log\sigma_j^2)-1-\log\sigma_j^2)\]</span>
 <p>训练将重建项与 KL 相加：前者保留输入细节，后者把潜分布约束到可采样先验附近。重建项对应似然假设，MSE 不适用于所有数据。代码用 MSE 加 0.01 KL 仅演示梯度，是带权教学目标，不声称等同于标准单位权 ELBO；VAE 分支没有完整训练。</p>
@@ -40,7 +40,7 @@ assert error &lt; 0.01
     z = mu + torch.exp(0.5 * logvar) * torch.randn_like(mu)
     kl = 0.5 * (mu.square() + logvar.exp() - 1 - logvar).sum(-1).mean()
     return self.decoder(z), kl
-</code></pre><p class="snippet-source">摘自 foundations/autoencoder.py · VAE.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B10.4　重建质量与生成质量分开测</h2>
+</code></pre><p class="snippet-source">摘自 foundations/autoencoder.py · VAE.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>2.10.4　重建质量与生成质量分开测</h2>
 <p>普通自编码器在训练点之间的空白区域可能没有意义，直接采样标准高斯没有依据。VAE 也会有重建与先验匹配取舍、后验塌缩等问题。先看重建，再看采样、覆盖和插值；不能只展示最好的几个样例。</p>
 <p>这套接口会在现代视觉生成中再次出现：图像自编码器先建立 latent，扩散或流匹配模型再学习 latent 分布。把压缩模型和生成模型分开，才能判断哪一环限制清晰度与细节。</p>
 <h2>运行与检查</h2><p>在仓库根目录、配置好的 Python 环境中执行：</p><pre><code class="language-bash">python examples/part_b/foundations/autoencoder.py</code></pre><p>下载完整源码：<a href="../examples/part_b/foundations/autoencoder.py">autoencoder.py</a>。先预测形状与输出，再运行代码；下面是同一份源文件。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/foundations/autoencoder.py">下载 foundations/autoencoder.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/autoencoder.py</code></pre><details class="code-example" open><summary>foundations/autoencoder.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;训练低维瓶颈重建，并检查 VAE 的重参数化与 KL 梯度。&quot;&quot;&quot;
@@ -106,4 +106,4 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/1312.6114">VAE：Auto-Encoding Variational Bayes</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch36.html">上一章：第 B9 章　序列训练：变长、padding 与条件生成</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch38.html">下一章：第 B11 章　VAE 的潜变量：概率、重建与生成</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/1312.6114">VAE：Auto-Encoding Variational Bayes</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch36.html">上一章：2.9 序列训练：变长、padding 与条件生成</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch38.html">下一章：2.11 VAE 的潜变量：概率、重建与生成</a></nav></main></body></html>

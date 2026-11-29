@@ -1,23 +1,27 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 E7 章 嵌套的学习系统：外层选择，内层训练 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script></head><body><main><p class="part-label">Part E　学习与改进机制</p><h1>第 E7 章　嵌套的学习系统：外层选择，内层训练</h1><p class="lead">当一个系统一边修改训练程序，一边训练模型时，“谁在学习”已经没有单一答案。把每一层的对象、目标和预算画出来，才能分清进步发生在哪里，以及它能迁移到哪里。</p><figure><img src="../figures/learning-nested.svg" alt="嵌套的学习系统：外层选择，内层训练的过程示意"><figcaption>反馈、更新机制与更新对象分开登记；图示用于理解计算与选择关系，不代表已经复现相关系统。</figcaption></figure>
-<h2>E7.1　把两种对象写成两个符号</h2>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>5.7　嵌套的学习系统：外层选择，内层训练 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script></head><body><main><p class="part-label">Part E　学习与改进机制</p><h1>5.7　嵌套的学习系统：外层选择，内层训练</h1><p class="lead">你手里有两个宽度不同的网络，各训练十分钟，小的成绩更好。各训练一天，大的反超。两次比较都可以成立，回答的是不同的问题。要把结论说完整，就把改变权重的步骤和比较训练方案的步骤分开记。</p><figure><img src="../figures/learning-nested.svg" alt="嵌套的学习系统：外层选择，内层训练的过程示意"><figcaption>反馈、更新机制与更新对象分开登记；图示用于理解计算与选择关系，不代表已经复现相关系统。</figcaption></figure>
+<h2>5.7.1　一个例子：训练多久，决定谁领先</h2>
+<p>设 A 版和 B 版十分钟后的验证误差为 0.27、0.31，一天之后是 0.23、0.21。这是虚构的成绩，用来标明选择依赖预算。十分钟的外层搜索选到 A，是因为它在这段时间里更快达到较好解。要预报一天后的选择，需要观察更长的训练过程。</p>
+<p>在每次训练里，权重依据损失更新。比较两个版本时，观察对象变成了整次训练后的模型。外层看的是训练程序产生的结果，可修改网络宽度、初始化和优化器，也可以把预算写成一条固定约束。下面用两个符号把这两个对象分开。</p>
+
 <p>用 a 表示架构、提示或程序选择，用 θ 表示某次训练得到的参数。内层按 a 在训练数据上更新 θ，外层根据验证表现选择 a。理论上可写成双层目标：</p>
 <span class="math-block">\[\theta^*(a)=\arg\min_\theta L_{train}(\theta,a),\qquad a^*=\arg\min_a L_{val}(\theta^*(a),a).\]</span>
 <p>实际系统通常只有有限训练 θT(a)，并非求到了全局最优。不同配置在有限预算下的学习速度与最终容量可能排序不同。固定时间搜索、固定 token 搜索与收敛后比较，是三个不同的问题。</p>
-<h2>E7.2　用四列登记每一层</h2>
+<h2>5.7.2　用四列登记每一层</h2>
 <table><thead><tr><th>层</th><th>更新对象</th><th>反馈</th><th>更新方式</th></tr></thead><tbody>
 <tr><td>训练内层</td><td>网络权重 θ</td><td>标签、重建、自监督或奖励目标</td><td>梯度优化等</td></tr>
 <tr><td>实验外层</td><td>程序、配置 a</td><td>验证指标与成本</td><td>提议、执行、接受或候选选择</td></tr>
 <tr><td>系统设计层</td><td>评价协议、搜索范围与预算</td><td>使用目标和独立验证</td><td>人为设计或另一个受约束过程</td></tr>
 </tbody></table>
 <p>同一次“训练提升”可能同时受三层影响。若外层也修改了评价器，分数变好不能直接解释成模型变好；若允许代理改搜索目标，必须说明谁在独立检验这个目标。</p>
-<h2>E7.3　外层不一定能沿内层反传</h2>
+<h2>5.7.3　外层不一定能沿内层反传</h2>
 <p>纯可微双层优化可研究超梯度，但完整训练、采样、代码修改、编译、失败和离散选择未必可微。外层实验搜索能绕开这些路径，代价是需要真正运行候选才能获得评价。黑箱选择不是梯度计算的近义词，也不因此比梯度更聪明。</p>
 <p>反过来，外层由 LLM 提议并不意味着提议模型的权重正在更新。历史日志进入上下文、候选池持久化和代理参数学习，应分别记录。</p>
 <p>还有一类介于独立重训与纯梯度之间的做法。Population Based Training 同时训练多个成员，周期性用表现更好的成员替换较弱成员的权重和超参数，再扰动超参数继续训练。这里外层选择发生在训练中途，被选中的内层状态可以继承。与从头训练每个候选相比，它也改变了试验的初始条件，评估时应计入整个种群的算力。</p>
-<h2>E7.4　预算也是模型选择的一部分</h2>
+<h2>5.7.4　预算也是模型选择的一部分</h2>
 <p>总成本包含内层训练、提议模型、反思调用、失败实验、候选评估和最终复测。比较两个系统时，不能只统计赢家那次训练。较强提议模型可能省实验次数却增加 token 成本；缓存可能省时间却占内存；并行化可能缩短日历时间但不减少总算力。</p>
 <p>可把成本作为约束，也可以与质量共同形成选择目标。加权分数需要明确权重，Pareto 集合需要明确最终决策规则；没有一种汇总方式天然适合所有使用者。</p>
-<h2>E7.5　把框架变成可审查的系统图</h2>
+<p>把最初的两个网络放回预算表。外层若允许试五十个宽度，还要把这五十次训练算进成本。最终交付的 A 版可能只训练了十分钟，找到它却花了几十倍时间。若把外层的发现交给另一个数据集，还得说清迁移了什么：是已经训练好的权重，还是一个值得从头训练的宽度和训练配方。</p>
+<h2>5.7.5　把框架变成可审查的系统图</h2>
 <p>Part C 标记一次前向中的读入、处理和读出；本章再给每个修改加上作用对象与时间尺度。结构框架回答“换了哪里”，反馈机制回答“为什么保留这次替换”。真正的改进结论还需要独立评测，不能由结构位置或反馈名称直接推出。</p>
 <section class="references"><h2>资料与范围</h2><p class="ref-note">资料核对日期：2026-11-29。autoresearch 与 GEPA 的具体行为引用固定提交；概念归类和教学例子由本书给出。未执行完整自动研究或 GEPA 优化实验，不转述未经复现的性能。</p><ol><li><a href="https://arxiv.org/abs/1806.09055">双层优化的例子：DARTS</a></li><li><a href="https://github.com/karpathy/autoresearch/blob/228791fb499afffb54b46200aca536f79142f117/README.md">autoresearch 外层实验基线</a></li><li><a href="https://github.com/gepa-ai/gepa/blob/ce5b0d6e3d6af6c6dbec6de2c54536bbb961d309/README.md">GEPA 的反思与选择</a></li><li><a href="https://arxiv.org/abs/1711.09846">Jaderberg 等，Population Based Training of Neural Networks</a>。训练过程中选择成员、继承权重并扰动超参数</li>
-</ol></section><nav class="chapter-nav"><a class="nav-prev" href="learning-gepa.html">上一章：第 E6 章 反思与演化</a><a class="nav-toc" href="../index.html#part-e">Part E 目录</a><a class="nav-next" href="learning-validation.html">下一章：第 E8 章 反馈失效与检验</a></nav></main></body></html>
+</ol></section><nav class="chapter-nav"><a class="nav-prev" href="learning-gepa.html">上一章：5.6 反思与演化</a><a class="nav-toc" href="../index.html#part-e">Part E 目录</a><a class="nav-next" href="learning-validation.html">下一章：5.8 反馈失效与检验</a></nav></main></body></html>

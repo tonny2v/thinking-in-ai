@@ -1,6 +1,6 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 B12 章　GAN：用一个网络教另一个网络生成 · Thinking in Artificial Intelligence</title>
-<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　第六部分　GAN 与生成诊断</p><h1>第 B12 章　GAN：用一个网络教另一个网络生成</h1><p class="lead">没有逐样本的正确输出时，怎样判断生成样本是否像真实数据？GAN 引入一个判别器，把学习目标变成两个网络之间的交替优化。重点不只是损失公式，更是每一步梯度应该流到哪里。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch39.svg" alt="第 B12 章　GAN：用一个网络教另一个网络生成的计算示意"><figcaption>噪声 z → G → fake；D 步使用 fake.detach()；G 步穿过冻结参数的 D；分开检查梯度与生成分布</figcaption></figure><!-- lesson-generated:end -->
-<h2>B12.1　两个网络，两种职责</h2>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.12　GAN：用一个网络教另一个网络生成 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　第六部分　GAN 与生成诊断</p><h1>2.12　GAN：用一个网络教另一个网络生成</h1><p class="lead">没有逐样本的正确输出时，怎样判断生成样本是否像真实数据？GAN 引入一个判别器，把学习目标变成两个网络之间的交替优化。重点不只是损失公式，更是每一步梯度应该流到哪里。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch39.svg" alt="2.12　GAN：用一个网络教另一个网络生成的计算示意"><figcaption>噪声 z → G → fake；D 步使用 fake.detach()；G 步穿过冻结参数的 D；分开检查梯度与生成分布</figcaption></figure><!-- lesson-generated:end -->
+<h2>2.12.1　两个网络，两种职责</h2>
 <p>生成器 G 把噪声映射为样本，判别器 D 输出真假 logit。D 看真实样本和生成样本，学习分辨；G 希望生成样本被判为真实。样本没有一一对应的目标图像，不能直接用某张随机真图的 MSE 训练生成器。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/gan.py" data-snippet="1"><figcaption>片段 1 · 先定义两种职责</figcaption><p>G 输出样本，D 输出 logit，损失内部处理 sigmoid。</p><pre><code class="language-python"># 生成器输出样本；判别器输出原始 logit，不再接 sigmoid。
 generator = nn.Sequential(nn.Linear(2, 16), nn.ReLU(), nn.Linear(16, 1))
@@ -10,7 +10,7 @@ discriminator = nn.Sequential(
 go = torch.optim.Adam(generator.parameters(), lr=0.003)
 do = torch.optim.Adam(discriminator.parameters(), lr=0.003)
 criterion = nn.BCEWithLogitsLoss()
-</code></pre><p class="snippet-source">摘自 foundations/gan.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B12.2　非饱和损失与更新路径</h2>
+</code></pre><p class="snippet-source">摘自 foundations/gan.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>2.12.2　非饱和损失与更新路径</h2>
 <span class="math-block">\[L_D=\operatorname{BCELogits}(D(x),1)+\operatorname{BCELogits}(D(G(z).\mathrm{detach}()),0),\quad L_G=\operatorname{BCELogits}(D(G(z)),1)\]</span>
 <p>更新 D 时 fake detach，防止这一步修改 G。更新 G 时冻结 D 的参数，但仍允许梯度穿过 D 的计算回到 fake；对 D 前向套 no_grad 会把这条必要路径也切掉。代码用 BCEWithLogitsLoss，不在 D 末端重复加 sigmoid。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/gan.py" data-snippet="2"><figcaption>片段 2 · 更新 D：停止 fake 分支的梯度</figcaption><p>D 读取 fake，但这一步不应该更新 G。</p><pre><code class="language-python">discriminator.requires_grad_(True)
@@ -35,12 +35,12 @@ gloss.backward()
 assert generator[0].weight.grad.abs().sum() &gt; 0
 assert all(p.grad is None for p in discriminator.parameters())
 go.step()
-</code></pre><p class="snippet-source">摘自 foundations/gan.py · main.loop；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B12.3　先做一维生成，检查训练机制</h2>
+</code></pre><p class="snippet-source">摘自 foundations/gan.py · main.loop；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>2.12.3　先做一维生成，检查训练机制</h2>
 <p>真实数据来自均值 2、标准差 0.5 的一维高斯。脚本交替更新 120 轮，检查 D 步没有 G 梯度、G 步不累计 D 参数梯度，并输出生成均值和标准差。这些断言验证训练路径，不证明分布已收敛；短训练甚至可能得到很差的统计量。</p>
-<h2>B12.4　为什么损失下降不保证生成好</h2>
+<h2>2.12.4　为什么损失下降不保证生成好</h2>
 <p>两个目标同时变化，单个损失曲线不等于固定监督任务里的进步。G 可能只生成少数样本骗过当前 D，形成模式塌缩；D 太强或太弱也会影响 G 的信号。真实分布多样时，应检查覆盖、质量和稳定性，而不是只看判别准确率。</p>
 <p>DCGAN 用卷积组织图像生成与判别，WGAN 改变分布距离与 critic 目标，梯度惩罚约束另一种训练几何；这些方法有各自条件，不能只改一个激活或损失名就称为复现。现代扩散与流匹配提供了其他生成路线，但 GAN 的梯度路径、对抗目标与生成分布问题仍值得独立理解。</p>
-<h2>B12.5　练习：把可视化当作诊断</h2>
+<h2>2.12.5　练习：把可视化当作诊断</h2>
 <p>把真实分布改成两个分离高斯，画生成直方图随训练变化；同时记录每种模式的覆盖和比例。固定种子后改变 G/D 更新比与学习率，不预设更长训练必然更好。一维问题上先看清失败，再上图像模型更容易定位原因。</p>
 <h2>运行与检查</h2><p>在仓库根目录、配置好的 Python 环境中执行：</p><pre><code class="language-bash">python examples/part_b/foundations/gan.py</code></pre><p>下载完整源码：<a href="../examples/part_b/foundations/gan.py">gan.py</a>。先预测形状与输出，再运行代码；下面是同一份源文件。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/foundations/gan.py">下载 foundations/gan.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/gan.py</code></pre><details class="code-example" open><summary>foundations/gan.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;一维 GAN 的两条更新路径；只检查计算机制，不保证生成分布收敛。&quot;&quot;&quot;
 
@@ -91,4 +91,4 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/1406.2661">GAN 原论文</a></li><li><a href="https://docs.pytorch.org/tutorials/beginner/dcgan_faces_tutorial.html">PyTorch DCGAN 教程</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch38.html">上一章：第 B11 章　VAE 的潜变量：概率、重建与生成</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch40.html">下一章：第 B13 章　生成训练的诊断：模式塌缩与 critic</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/1406.2661">GAN 原论文</a></li><li><a href="https://docs.pytorch.org/tutorials/beginner/dcgan_faces_tutorial.html">PyTorch DCGAN 教程</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch38.html">上一章：2.11 VAE 的潜变量：概率、重建与生成</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch40.html">下一章：2.13 生成训练的诊断：模式塌缩与 critic</a></nav></main></body></html>

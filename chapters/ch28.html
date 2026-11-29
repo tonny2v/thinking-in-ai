@@ -1,6 +1,6 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 B1 章　张量：数字怎样排列、移动与组合 · Thinking in Artificial Intelligence</title>
-<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　第一部分　PyTorch：张量与训练基础</p><h1>第 B1 章　张量：数字怎样排列、移动与组合</h1><p class="lead">先不搭神经网络。我们只拿一张两行三列的数表，观察每一个操作到底改变了值、形状、轴的含义，还是底层存储。把这些区别讲清楚，后面的层就不再是一串不透明的 API。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch28.svg" alt="第 B1 章　张量：数字怎样排列、移动与组合的计算示意"><figcaption>两行三列数表：每条轴先命名；reshape 重分组；transpose 换轴；广播、求和、矩阵乘法；用数值检查存储与索引</figcaption></figure><!-- lesson-generated:end -->
-<h2>B1.1　shape 是对象之间的约定</h2>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.1　张量：数字怎样排列、移动与组合 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　第一部分　PyTorch：张量与训练基础</p><h1>2.1　张量：数字怎样排列、移动与组合</h1><p class="lead">先不搭神经网络。我们只拿一张两行三列的数表，观察每一个操作到底改变了值、形状、轴的含义，还是底层存储。把这些区别讲清楚，后面的层就不再是一串不透明的 API。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch28.svg" alt="2.1　张量：数字怎样排列、移动与组合的计算示意"><figcaption>两行三列数表：每条轴先命名；reshape 重分组；transpose 换轴；广播、求和、矩阵乘法；用数值检查存储与索引</figcaption></figure><!-- lesson-generated:end -->
+<h2>2.1.1　shape 是对象之间的约定</h2>
 <p>张量可以先理解为带轴的数表。一个 \(2\times3\) 张量可以是两条样本、各三个特征，也可以是一个对象的二维网格。相同 shape 不等于相同语义。代码里先写出每条轴是谁，再决定沿哪条轴运算。批次 \(B\)、时间 \(T\)、通道 \(C\) 是约定，不是 PyTorch 自动理解的含义。</p>
 <p>使用 <code>torch.arange(6, dtype=torch.float32).reshape(2,3)</code> 得到下面的数表。浮点数用于多数神经网络计算，整数索引用 <code>torch.long</code>，布尔张量常作掩码。<code>to(device)</code> 移动设备；参与同一运算的输入和参数通常必须在相同设备，索引与特定算子要求以 API 为准。</p>
 <table><thead><tr><th>操作</th><th>结果</th><th>直观发生了什么</th></tr></thead><tbody>
@@ -18,7 +18,7 @@ assert not x.T.is_contiguous()
 torch.testing.assert_close(
     x.T.contiguous().view(-1), torch.tensor([0.0, 3.0, 1.0, 4.0, 2.0, 5.0])
 )
-</code></pre><p class="snippet-source">摘自 foundations/tensors.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B1.2　形状、步长与存储不是同一件事</h2>
+</code></pre><p class="snippet-source">摘自 foundations/tensors.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>2.1.2　形状、步长与存储不是同一件事</h2>
 <p><code>transpose/permute</code> 通常只改索引到存储的解释，不重排底层数据。转置后常不连续；<code>view</code> 要求步长兼容，<code>reshape</code> 则在必要时复制。<code>contiguous()</code> 为当前轴顺序建立连续布局。不要把所有 reshape 都当成零成本，也不要用 reshape 代替轴交换。</p>
 <p>基本切片通常共享存储，改切片可能改原张量；高级索引通常产生新张量。需要独立数值副本时用 <code>clone()</code>。<code>unsqueeze</code> 加长度为 1 的轴；<code>squeeze(dim)</code> 删除指定单例轴。无参数 squeeze 可能在批次为 1 时误删批次轴。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/tensors.py" data-snippet="2"><figcaption>片段 2 · 视图与副本</figcaption><p>view 共享原表存储；copy 的改动不会反写 x。</p><pre><code class="language-python"># 基本切片是视图；要独立改值时先复制。
@@ -28,7 +28,7 @@ assert view.untyped_storage().data_ptr() == x.untyped_storage().data_ptr()
 copy = view.clone()
 copy.add_(100)
 assert x[0, 0] == 0
-</code></pre><p class="snippet-source">摘自 foundations/tensors.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B1.3　广播：同一份规则作用在多个位置</h2>
+</code></pre><p class="snippet-source">摘自 foundations/tensors.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>2.1.3　广播：同一份规则作用在多个位置</h2>
 <p>给每行加 [10,20,30]，结果是 [[10,21,32],[13,24,35]]。广播从末尾对齐轴，长度相同或某一方为 1 时兼容。它不是“自动理解我想给每个样本加什么”；例如两个长度为 \(B\) 的向量与 \(B\times1\) 混算，可能意外产生 \(B\times B\)。</p>
 <p><code>expand</code> 可用步长 0 共享同一数据，<code>repeat</code> 则实际复制。不要向扩展出的重叠位置原地写入。沿特征求均值后保留 <code>keepdim=True</code>，再减回原表，形状就明确表达“每一行减自己的均值”。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/tensors.py" data-snippet="3"><figcaption>片段 3 · 广播与沿轴归约</figcaption><p>偏置沿行复用；keepdim 保留可广播的轴。</p><pre><code class="language-python"># 把同一组列偏置广播到每一行，不是复制规则。
@@ -44,7 +44,7 @@ assert (
 print(&quot;sum over columns =&quot;, x.sum(dim=1).tolist())
 centered = x - x.mean(dim=1, keepdim=True)
 torch.testing.assert_close(centered.sum(1), torch.zeros(2))
-</code></pre><p class="snippet-source">摘自 foundations/tensors.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B1.4　乘法的两种含义</h2>
+</code></pre><p class="snippet-source">摘自 foundations/tensors.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>2.1.4　乘法的两种含义</h2>
 <p><code>x * x</code> 逐位置相乘，不交换信息。矩阵乘法则沿公共轴求和：\(Y_{bo}=\sum_f X_{bf}W_{fo}\)。输入字段贡献被合成到输出坐标，公共轴在结果里消失。<code>einsum('bf,fo-&gt;bo', x,w)</code> 把保留与求和的轴直接写出来。批量矩阵乘法只在最后两轴收缩，前面的批次轴按规则广播。</p>
 <p>例子里 \(W=[[1,0],[0,1],[1,1]]\)，输出是 [[2,3],[8,9]]。不要背乘法符号，直接追踪“谁和谁相乘、沿谁求和”。这正是线性层、卷积和注意力后面共同的动作。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/tensors.py" data-snippet="4"><figcaption>片段 4 · 同一矩阵乘法的两种写法</figcaption><p>@ 和 einsum 沿同一个特征轴求和，结果应相同。</p><pre><code class="language-python"># 沿公共的特征轴求和，三个输入坐标组合成两个输出坐标。
@@ -55,7 +55,7 @@ print(&quot;matrix product =&quot;, product.tolist())
 assert torch.equal(x * x, x.square())  # 逐元素相乘，不是矩阵乘法
 assert torch.stack([x, x]).shape == (2, 2, 3)
 assert torch.cat([x, x], dim=0).shape == (4, 3)
-</code></pre><p class="snippet-source">摘自 foundations/tensors.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B1.5　选择、拼接与汇集</h2>
+</code></pre><p class="snippet-source">摘自 foundations/tensors.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>2.1.5　选择、拼接与汇集</h2>
 <p><code>cat</code> 沿已有轴连接，<code>stack</code> 新建一条轴。布尔索引筛出满足条件的值，可能失去原来的网格结构；<code>gather</code> 按索引表读取，索引重复就会重复读取；<code>scatter_add</code> 按目标索引累加，重复目标需要合并而不能简单覆盖。嵌入查表与注意力选取都可以用这些基本操作理解。</p>
 <p>运行下面的脚本，先手算输出再看打印。它检查数值、存储、广播、降维、矩阵乘法及索引，不需要训练。练习：把批次设为 1，检查哪些不带 dim 的 squeeze 或求均值会改变语义；在每次操作后写出 shape 和轴含义。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/tensors.py" data-snippet="5"><figcaption>片段 5 · 重复索引与累加</figcaption><p>gather 重复读取；scatter_add 把重复目标的贡献合并。</p><pre><code class="language-python"># gather 是按表读取；scatter_add 在重复目标位置累加。
@@ -128,4 +128,4 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://docs.pytorch.org/tutorials/beginner/basics/tensorqs_tutorial.html">PyTorch：Tensor 基础</a></li><li><a href="https://docs.pytorch.org/docs/stable/tensor_view.html">Tensor Views 与布局</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="b-intro.html">上一章：Part B 导读</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch29.html">下一章：第 B2 章　布局与轴：从 stride 到广播的反向累加</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://docs.pytorch.org/tutorials/beginner/basics/tensorqs_tutorial.html">PyTorch：Tensor 基础</a></li><li><a href="https://docs.pytorch.org/docs/stable/tensor_view.html">Tensor Views 与布局</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="b-intro.html">上一章：Part B 导读</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch29.html">下一章：2.2 布局与轴：从 stride 到广播的反向累加</a></nav></main></body></html>

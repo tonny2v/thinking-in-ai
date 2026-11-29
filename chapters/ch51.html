@@ -1,18 +1,18 @@
 <!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>第 D2 章 时间序列：从朴素预测、GRU 与 TCN 到基础模型 · Thinking in Artificial Intelligence</title>
+<title>4.2　时间序列：从朴素预测、GRU 与 TCN 到基础模型 · Thinking in Artificial Intelligence</title>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css">
 <script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script>
 <script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script>
 </head><body><main>
 <p class="part-label">Part D　领域模型的演进 · 领域演进与架构对照</p>
-<h1>第 D2 章　时间序列：从朴素预测、GRU 与 TCN 到基础模型</h1><p class="lead">前面的架构实验已经建立张量、训练和核心模块的共同语言。本章沿领域历史复盘，重点比较经典选择怎样发展为现代模型。先用最后值和季节性预测确定起点，再比较线性自回归、GRU、因果 TCN 与 Transformer，最后引入 TimesFM 和 Chronos。贯穿全篇的问题是历史怎样被保存、未来怎样被读出，以及改进是否在严格时间切分后仍然成立。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch51.svg" alt="第 D2 章　时间序列：从朴素预测、GRU 与 TCN 到基础模型的计算示意"><figcaption>确定输入与任务约束；沿代码追踪状态与交互；区分参数、上下文和运行状态；核对输出、梯度与评测条件</figcaption></figure><!-- lesson-generated:end -->
+<h1>4.2　时间序列：从朴素预测、GRU 与 TCN 到基础模型</h1><p class="lead">前面的架构实验已经建立张量、训练和核心模块的共同语言。本章沿领域历史复盘，重点比较经典选择怎样发展为现代模型。先用最后值和季节性预测确定起点，再比较线性自回归、GRU、因果 TCN 与 Transformer，最后引入 TimesFM 和 Chronos。贯穿全篇的问题是历史怎样被保存、未来怎样被读出，以及改进是否在严格时间切分后仍然成立。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch51.svg" alt="4.2　时间序列：从朴素预测、GRU 与 TCN 到基础模型的计算示意"><figcaption>确定输入与任务约束；沿代码追踪状态与交互；区分参数、上下文和运行状态；核对输出、梯度与评测条件</figcaption></figure><!-- lesson-generated:end -->
 <aside class="deep"><span class="deep-label">本篇路线</span><p><a href="#classic-route">先完成经典模型与训练实验</a>，再进入<a href="#foundation-route">基础模型的架构扩展</a>。两段都明确数据与评测约定；跨实验比较前须统一任务与预算。基础模型内容全部保留。</p></aside>
-<h2 id="classic-route">D2.1　把预测任务和朴素基线放在模型前面</h2>
+<h2 id="classic-route">4.2.1　把预测任务和朴素基线放在模型前面</h2>
 <p>先确定采样频率、历史长度、预测跨度和可用协变量。最后值预测把最近一次观测重复到未来；季节性朴素预测从上一个周期复制相应位置。它们没有神经网络参数，却能快速暴露任务是否主要由持续性或季节性主导。强基线比一个没有可比目标的复杂模型更有解释力。</p>
 <p>本例历史窗口为 24，预测未来 3 步，已知合成周期为 12。训练目标全部早于时间点 500，测试上下文从 600 之后开始；这是一条序列上的时间外推，不是跨行业零样本任务。季节长度来自生成规则，真实项目则须从领域知识或训练验证数据确定，不能用测试未来反推。</p>
-<h2>D2.2　自回归与 GRU：历史是窗口，还是状态</h2>
+<h2>4.2.2　自回归与 GRU：历史是窗口，还是状态</h2>
 <p>线性自回归把固定窗口展平，直接用过去数值的线性组合预测未来。本例为多个预测距离分别拟合输出列，并带截距，使用最小二乘求解。统计 AR 模型通常还会约定平稳性、滞后阶数和噪声模型；加入差分、移动平均项与季节结构得到 ARIMA/SARIMA 路线，需要在训练区间内检验和选择。</p>
 <p>GRU 则沿时间更新隐藏状态：重置门控制历史怎样参与候选计算，更新门在旧状态与候选状态之间选择。末状态经线性头一次输出多个未来值。这避免显式保存全部历史 token，却形成状态容量与时间路径的约束。代码使用 <code>nn.GRU</code>，输入形状为批次×时间×1；不要把时间轴放成特征轴后声称实现了递推。</p>
 <p>多步预测有两种常见方式：直接输出整个未来窗口，或一步预测后把结果反馈继续预测。前者需要跨度相关输出，后者会累积反馈误差。本例使用直接多步输出，以便与自回归基线共享目标。</p>
@@ -20,7 +20,7 @@
     &quot;&quot;&quot;把时间维逐步压进隐藏状态，再一次输出多个未来值。&quot;&quot;&quot;
     _, state = self.rnn(x.unsqueeze(-1))
     return self.head(state[-1])
-</code></pre><p class="snippet-source">摘自 classic_timeseries.py · GRUForecast.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>D2.3　TCN 与 Transformer：局部并行和全局访问</h2>
+</code></pre><p class="snippet-source">摘自 classic_timeseries.py · GRUForecast.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.2.3　TCN 与 Transformer：局部并行和全局访问</h2>
 <p>TCN 用一维因果卷积处理时间。核宽 \(k\)、膨胀率 \(d\) 的层只在左侧补 \((k-1)d\) 个位置，避免未来进入过去。膨胀卷积让较深网络扩大感受野；“并行计算整段序列”与“允许访问未来”是两回事。本例的两层卷积膨胀率为 1、2，最终感受野只有 7 步，不应假装利用了全部 24 步。</p>
 <p>经典 Transformer 将每个时刻投影为 token，加位置，再做因果注意力；全局历史可在一层被访问，代价是注意力开销和显式历史存储。把多个时刻合成一个 patch 可以缩短序列，但这是下一步设计选择，不是必须先有基础模型才能使用。后文的 patch 示例正好接在这条路线之后。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="classic_timeseries.py" data-snippet="2"><figcaption>片段 2 · 局部卷积的因果边界</figcaption><p>左侧补齐，而不是两侧都补。</p><pre><code class="language-python">def states(self, x):
@@ -30,16 +30,16 @@
         left = (conv.kernel_size[0] - 1) * conv.dilation[0]
         h = torch.relu(conv(nn.functional.pad(h, (left, 0))))
     return h.transpose(1, 2)
-</code></pre><p class="snippet-source">摘自 classic_timeseries.py · CausalTCN.states；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>D2.4　运行时间切分下的结构对照</h2>
+</code></pre><p class="snippet-source">摘自 classic_timeseries.py · CausalTCN.states；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.2.4　运行时间切分下的结构对照</h2>
 <p>执行 <code>python examples/part_b/classic_timeseries.py</code>，输出最后值、季节性、自回归、GRU 与 TCN 的测试 MAE。脚本还在 TCN 的早期状态上检查未来扰动隔离。较复杂模型不要求胜过简单基线；在有强周期的合成任务中，自回归和季节性预测可能已经很好。</p>
 <p>接下来保留 TimesFM／Chronos 的预训练路线，区别是让同一参数集合在许多序列上先学习，再适应当前历史。比较时应把每序列训练、跨序列监督训练、预训练零样本和微调分别报告。</p><p>完整源码：<a href="../examples/part_b/classic_timeseries.py">classic_timeseries.py</a>。</p>
-<h2 id="foundation-route">D2.5　预测窗口决定读入与读出</h2><figure><img src="../figures/partb-ch30-architecture.svg" alt="第 D2 章扩展机制实验的数据流"><figcaption>后半篇的现代机制实验；经典路线及其代码见前半篇。此图只展示简化接口，不代表完整基础模型。</figcaption></figure>
+<h2 id="foundation-route">4.2.5　预测窗口决定读入与读出</h2><figure><img src="../figures/partb-ch30-architecture.svg" alt="第 4.2 章扩展机制实验的数据流"><figcaption>后半篇的现代机制实验；经典路线及其代码见前半篇。此图只展示简化接口，不代表完整基础模型。</figcaption></figure>
 <p>给定过去 \(L\) 个时刻，预测未来 \(H\) 个时刻。若有 \(C\) 个变量，原始输入可以写成 \(B\times C\times L\)。把长度 \(P\) 的连续片段投影成 token，时间 token 数约为 \(L/P\)。分块减少交互长度，却改变局部细节与缺失值的编码方式。输出 patch 可以与输入 patch 大小不同，不能看到“patch”就假定两者相同。</p>
 <p>过去可用协变量如历史温度，未来已知协变量如日历；未来实际需求或实际天气若预测时不可得，就不能混入输入。多变量预测还要区分：每个变量独立处理、把所有变量拼入同一 token、以及显式沿变量轴混合。它们有不同的迁移性与计算开销。</p>
-<h2>D2.6　TimesFM：连续 patch 与跨序列预训练</h2>
+<h2>4.2.6　TimesFM：连续 patch 与跨序列预训练</h2>
 <p>原始 TimesFM 采用 decoder-only 路线：数值片段被编码为连续 token，经因果堆叠处理，再由预测头输出未来片段。预训练让一个参数集合接触大量时间序列，而不是每条序列训练一个专属模型。上下文长度、输入输出 patch、位置处理、归一化与训练采样共同构成架构，不能简化成“把 GPT 的词换成数字”。</p>
 <p>版本必须分开看：官方仓库保留原始 1.x/2.0、2.5 和 3.0 的不同实现。2.5 提供更长上下文及分位数相关预测；截至核对日，3.0 的官方入口强调原生多变量及过去、未来协变量。旧版的单变量接口与后处理协变量方案，不能当作 3.0 的完整架构说明。新版本的具体交互机制需对照其技术资料，而非从早期论文推定。</p>
-<h2>D2.7　Chronos：离散化只是家族的一条路线</h2>
+<h2>4.2.7　Chronos：离散化只是家族的一条路线</h2>
 <p>原始 Chronos 对数值缩放、量化，用离散 token 交叉熵训练序列模型。它把连续预测变成词表预测，采样多条未来轨迹可以估计不确定性；代价是量化与尺度处理可能丢掉细节。</p>
 <p>Chronos-Bolt 改走连续 patch 编码与直接多步分位数输出，不再照搬原始的逐数值离散 token 路线。Chronos-2 进一步支持多变量及协变量条件预测。比较 TimesFM 与 Chronos 时，必须明确比较的是哪个版本、输出的是轨迹样本还是分位数，以及预测跨度怎样影响耗时。</p>
 <table><thead><tr><th>路线</th><th>读入</th><th>读出与典型损失</th><th>需要观察的代价</th></tr></thead><tbody>
@@ -47,7 +47,7 @@
 <tr><td>原始 Chronos</td><td>缩放与离散量化</td><td>离散分布与 token 交叉熵</td><td>量化误差、采样成本、概率校准</td></tr>
 <tr><td>多变量与协变量基础模型</td><td>目标变量、过去观测、未来已知量及其身份</td><td>条件化多步预测</td><td>跨变量交互、缺失、未知未来的隔离</td></tr>
 </tbody></table>
-<h2>D2.8　做一个能预测的最小 patch 模型</h2>
+<h2>4.2.8　做一个能预测的最小 patch 模型</h2>
 <p>脚本把 32 个历史值分成 8 个长度为 4 的 patch，经两层带因果掩码的 Transformer，用最后状态预测未来 4 步。PyTorch 的 <code>TransformerEncoder</code> 在这里传入上三角掩码，构成只有因果自注意力的堆叠；类名不决定信息可达性。它没有交叉注意力，也不是 TimesFM 检查点。</p>
 <p>归一化仅使用历史窗口。训练和测试从不同随机数生成器采样正弦任务，比较预测 MAE 与“重复最后值”基线。这验证在这个任务族上参数训练能改善预测，不证明跨领域零样本能力。频率、振幅和函数族仍非常简单。</p>
 <p>本例只对最后一个 patch 的未来监督，因此窗口内的归一化是合法的。如果改成每个历史位置都计算下一 patch 的训练损失，就不能继续无条件使用整个窗口的均值：较早位置会看到后面的统计量。掩码正确，不代表预处理也没有泄漏。</p>
@@ -66,10 +66,10 @@
     mask = torch.ones(n, n, dtype=torch.bool, device=x.device).triu(1)
     h = self.decoder(h, mask=mask)
     return self.head(h[:, -1]) * scale + mean
-</code></pre><p class="snippet-source">摘自 timeseries.py · PatchForecaster.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>D2.9　概率预测不能只画一条线</h2>
+</code></pre><p class="snippet-source">摘自 timeseries.py · PatchForecaster.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.2.9　概率预测不能只画一条线</h2>
 <p>分位数 \(q_\tau\) 可以用 pinball loss 训练，误差为 \(e=y-q_\tau\) 时，\(\ell_\tau(e)=\max(\tau e,(\tau-1)e)\)。除 MAE 外，要报告分位数损失、区间覆盖率及宽度。高覆盖率也可能只是区间极宽，不能单独证明有用。独立分位数头还可能交叉，需要检查排序一致性。</p>
 <p>真实模型入口提供 TimesFM 3.0 官方调用方式和 Chronos-2 的 DataFrame 接口。它们需要各自安装环境与权重。本版没有运行这两项真实权重实验；离线脚本的结果不能替代它们。</p>
-<h2>D2.10　滚动评测与架构实验</h2>
+<h2>4.2.10　滚动评测与架构实验</h2>
 <p>选多个预测起点，每次只使用起点之前的数据，记录不同跨度的误差；用相同起点比较季节性朴素预测、专用模型和基础模型。训练集拟合的尺度与统计量不能读取测试未来。零样本、少样本微调和从头训练应分组报告。</p>
 <p><strong>对照实验：</strong>改变 patch 大小与上下文长度；增加缺失与尺度突变；分别加入过去协变量和真正已知的未来日历；比较逐变量与联合预测。在每次实验中记录误差、时间、内存，并画出按预测距离分解的结果。总平均值可能掩盖长跨度失效。</p>
 <section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/classic_timeseries.py">下载 classic_timeseries.py</a></p><pre><code class="language-bash">python examples/part_b/classic_timeseries.py</code></pre><details class="code-example" open><summary>classic_timeseries.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;按时间划分窗口，比较朴素、自回归、GRU 和因果卷积。&quot;&quot;&quot;
@@ -250,4 +250,4 @@ def main():
 if __name__ == &quot;__main__&quot;:
     main()
 </code></pre></details></section><section class="references"><h2>资料与版本来源</h2><p class="ref-note">官方仓库与论文；资料核对日期：2026-11-28。代码依赖与权重实验状态见Part D 导读。</p><ol><li><a href="https://github.com/google-research/timesfm">TimesFM：版本、安装、3.0 接口与权重许可</a></li><li><a href="https://arxiv.org/abs/2310.10688">原始 TimesFM 架构论文</a></li><li><a href="https://github.com/amazon-science/chronos-forecasting">Chronos 家族：原始模型、Bolt 与 Chronos-2</a></li><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.GRU.html">PyTorch：GRU</a></li><li><a href="https://arxiv.org/abs/1803.01271">TCN：因果与膨胀卷积</a></li></ol></section>
-<nav class="chapter-nav"><a class="nav-prev" href="ch50.html">上一章：第 D1 章　表格学习：从线性模型、树与 MLP 到 TabPFN</a><a class="nav-toc" href="../index.html#part-d">Part D 目录</a><a class="nav-next" href="ch52.html">下一章：第 D3 章　图像与视频：从 CNN、ResNet 与 ViT 到基础模型</a></nav></main></body></html>
+<nav class="chapter-nav"><a class="nav-prev" href="ch50.html">上一章：4.1 表格学习：从线性模型、树与 MLP 到 TabPFN</a><a class="nav-toc" href="../index.html#part-d">Part D 目录</a><a class="nav-next" href="ch52.html">下一章：4.3 图像与视频：从 CNN、ResNet 与 ViT 到基础模型</a></nav></main></body></html>
