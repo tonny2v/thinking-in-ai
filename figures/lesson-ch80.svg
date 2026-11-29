@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" role="img" aria-labelledby="t d">
-<title id="t">7.2　怎样的测试才算没见过</title><desc id="d">八天日志先定模型更新时间；按请求、用户或日期切分；对未见用户回退到商品统计；分别核对日期和两类用户误差</desc>
+<title id="t">7.2　怎样构造一场真正的测试</title><desc id="d">确定模型冻结时点；冻结前只用已经核定的标签；新站点的记录进入测试；按预测日检查特征是否可用</desc>
 <rect width="760" height="460" fill="#fff"/>
 <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#777"/></marker></defs>
 <g font-family="sans-serif" fill="#222">
-<text x="380" y="30" font-size="20" fill="#222" text-anchor="middle">7.2　怎样的测试才算没见过</text>
-<text x="380" y="75" font-size="19" fill="#222" text-anchor="middle">每格是一位用户在一天的一条曝光</text>
+<text x="380" y="30" font-size="20" fill="#222" text-anchor="middle">7.2　怎样构造一场真正的测试</text>
+<text x="380" y="75" font-size="19" fill="#222" text-anchor="middle">每格是一个站点在一天的一条记录</text>
 <text x="135" y="123" font-size="20" fill="#222" text-anchor="middle">随机按行</text>
 <text x="100" y="174" font-size="14" fill="#222" text-anchor="middle">日 1</text>
 <text x="139" y="174" font-size="14" fill="#222" text-anchor="middle">日 2</text>
 <text x="178" y="174" font-size="14" fill="#222" text-anchor="middle">日 3</text>
 <text x="217" y="174" font-size="14" fill="#222" text-anchor="middle">日 4</text>
-<text x="54" y="208" font-size="14" fill="#222" text-anchor="middle">用户 1</text>
+<text x="54" y="208" font-size="14" fill="#222" text-anchor="middle">站 1</text>
 <rect x="83" y="184" width="34" height="38" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
 <text x="100.0" y="209.0" font-size="18" fill="#222" text-anchor="middle">训</text>
 <rect x="122" y="184" width="34" height="38" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
@@ -19,7 +19,7 @@
 <text x="178.0" y="209.0" font-size="18" fill="#222" text-anchor="middle">训</text>
 <rect x="200" y="184" width="34" height="38" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
 <text x="217.0" y="209.0" font-size="18" fill="#222" text-anchor="middle">测</text>
-<text x="54" y="262" font-size="14" fill="#222" text-anchor="middle">用户 2</text>
+<text x="54" y="262" font-size="14" fill="#222" text-anchor="middle">站 2</text>
 <rect x="83" y="238" width="34" height="38" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
 <text x="100.0" y="263.0" font-size="18" fill="#222" text-anchor="middle">测</text>
 <rect x="122" y="238" width="34" height="38" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
@@ -28,14 +28,14 @@
 <text x="178.0" y="263.0" font-size="18" fill="#222" text-anchor="middle">训</text>
 <rect x="200" y="238" width="34" height="38" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
 <text x="217.0" y="263.0" font-size="18" fill="#222" text-anchor="middle">测</text>
-<text x="135" y="328" font-size="16" fill="#222" text-anchor="middle">同一用户跨集合</text>
+<text x="135" y="328" font-size="16" fill="#222" text-anchor="middle">同一站点跨集合</text>
 <text x="135" y="356" font-size="16" fill="#222" text-anchor="middle">训练可能用到测试日之后</text>
-<text x="380" y="123" font-size="20" fill="#222" text-anchor="middle">按用户</text>
+<text x="380" y="123" font-size="20" fill="#222" text-anchor="middle">按站点</text>
 <text x="345" y="174" font-size="14" fill="#222" text-anchor="middle">日 1</text>
 <text x="384" y="174" font-size="14" fill="#222" text-anchor="middle">日 2</text>
 <text x="423" y="174" font-size="14" fill="#222" text-anchor="middle">日 3</text>
 <text x="462" y="174" font-size="14" fill="#222" text-anchor="middle">日 4</text>
-<text x="299" y="208" font-size="14" fill="#222" text-anchor="middle">用户 1</text>
+<text x="299" y="208" font-size="14" fill="#222" text-anchor="middle">站 1</text>
 <rect x="328" y="184" width="34" height="38" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
 <text x="345.0" y="209.0" font-size="18" fill="#222" text-anchor="middle">训</text>
 <rect x="367" y="184" width="34" height="38" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
@@ -44,7 +44,7 @@
 <text x="423.0" y="209.0" font-size="18" fill="#222" text-anchor="middle">训</text>
 <rect x="445" y="184" width="34" height="38" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
 <text x="462.0" y="209.0" font-size="18" fill="#222" text-anchor="middle">训</text>
-<text x="299" y="262" font-size="14" fill="#222" text-anchor="middle">用户 2</text>
+<text x="299" y="262" font-size="14" fill="#222" text-anchor="middle">站 2</text>
 <rect x="328" y="238" width="34" height="38" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
 <text x="345.0" y="263.0" font-size="18" fill="#222" text-anchor="middle">测</text>
 <rect x="367" y="238" width="34" height="38" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
@@ -53,14 +53,14 @@
 <text x="423.0" y="263.0" font-size="18" fill="#222" text-anchor="middle">测</text>
 <rect x="445" y="238" width="34" height="38" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
 <text x="462.0" y="263.0" font-size="18" fill="#222" text-anchor="middle">测</text>
-<text x="380" y="328" font-size="16" fill="#222" text-anchor="middle">测试用户未见过</text>
+<text x="380" y="328" font-size="16" fill="#222" text-anchor="middle">测试站点未见过</text>
 <text x="380" y="356" font-size="16" fill="#222" text-anchor="middle">两集合的日期可以重合</text>
 <text x="625" y="123" font-size="20" fill="#222" text-anchor="middle">按时间</text>
 <text x="590" y="174" font-size="14" fill="#222" text-anchor="middle">日 1</text>
 <text x="629" y="174" font-size="14" fill="#222" text-anchor="middle">日 2</text>
 <text x="668" y="174" font-size="14" fill="#222" text-anchor="middle">日 3</text>
 <text x="707" y="174" font-size="14" fill="#222" text-anchor="middle">日 4</text>
-<text x="544" y="208" font-size="14" fill="#222" text-anchor="middle">用户 1</text>
+<text x="544" y="208" font-size="14" fill="#222" text-anchor="middle">站 1</text>
 <rect x="573" y="184" width="34" height="38" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
 <text x="590.0" y="209.0" font-size="18" fill="#222" text-anchor="middle">训</text>
 <rect x="612" y="184" width="34" height="38" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
@@ -69,7 +69,7 @@
 <text x="668.0" y="209.0" font-size="18" fill="#222" text-anchor="middle">测</text>
 <rect x="690" y="184" width="34" height="38" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
 <text x="707.0" y="209.0" font-size="18" fill="#222" text-anchor="middle">测</text>
-<text x="544" y="262" font-size="14" fill="#222" text-anchor="middle">用户 2</text>
+<text x="544" y="262" font-size="14" fill="#222" text-anchor="middle">站 2</text>
 <rect x="573" y="238" width="34" height="38" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
 <text x="590.0" y="263.0" font-size="18" fill="#222" text-anchor="middle">训</text>
 <rect x="612" y="238" width="34" height="38" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
@@ -79,7 +79,7 @@
 <rect x="690" y="238" width="34" height="38" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
 <text x="707.0" y="263.0" font-size="18" fill="#222" text-anchor="middle">测</text>
 <text x="625" y="328" font-size="16" fill="#222" text-anchor="middle">用过去测试未来</text>
-<text x="625" y="356" font-size="16" fill="#222" text-anchor="middle">同一用户可能跨集合</text>
+<text x="625" y="356" font-size="16" fill="#222" text-anchor="middle">同一站点可能跨集合</text>
 <rect x="204" y="390" width="148" height="38" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
 <text x="278.0" y="415.0" font-size="18" fill="#222" text-anchor="middle">训 · 训练</text>
 <rect x="408" y="390" width="148" height="38" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>

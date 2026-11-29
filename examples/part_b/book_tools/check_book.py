@@ -248,7 +248,7 @@ def main():
             "learning-validation.html",
         ],
         [f"ch{n}.html" for n in range(64, 75)],
-        [f"ch{n}.html" for n in range(79, 85)],
+        [f"ch{n}.html" for n in (85, 80, 81, 82, 79, 86, 83, 84)],
     )
     numbered = check_numbering(pages, groups)
     cited = check_citations(groups[3:])

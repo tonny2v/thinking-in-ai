@@ -1,142 +1,77 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>7.3　平均分会掩盖什么 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 7 篇 · 泛化与评测</p>
-<h1>7.3　平均分会掩盖什么</h1>
-<p class="lead">给同一批商品曝光预测点击，A 的平均误差是 0.219，B 是 0.250。现在负责新用户入口的同事想采用 A。这两个数能回答她的问题吗？先把每条预测放回它所属的用户，再看看这个入口会让谁更频繁地出现在平均数里。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch81.svg" alt="7.3　平均分会掩盖什么的计算示意"><figcaption>冻结 A 和 B 的点击概率；同一批曝光逐条计算 Brier 损失；保留组内均值与样本量；把新客占比从 50% 调至 90%</figcaption></figure><!-- lesson-generated:end -->
-<h2>7.3.1　先让两套预测回答同一道题</h2>
-<p>沿用八天的合成曝光日志，固定第 5 至 8 天作评测。16 位用户每天各得到一次展示，因此共有 64 条记录。用户在进入这份日志前是否已有历史，决定其标签是「老用户」还是「新用户」。一位新用户即使在日志里出现第四次，仍属于入样时的那一组。</p>
-<p>每条记录都已确定展示了热门还是小众商品。A 见到小众商品报 0.75 的点击概率，见到热门商品报 0.40。B 对每条曝光都报 0.50。这是两条事先写好的预测规则，两者读到的商品与事后用来评分的点击完全相同。日志中的 <code>p_niche</code> 表示系统选择展示小众商品的概率。这里要评价的量则是商品已展示后发生点击的概率。</p>
-<p>设点击标签 \(y\) 为 0 或 1，用 Brier 损失 \((p-y)^2\) 给概率预测打分，越低越好。同一件小众商品若被点击，A 得 \(0.25^2=0.0625\)，B 得 \(0.5^2=0.25\)；若没有点击，A 的误差升到 \(0.75^2=0.5625\)，B 仍为 0.25。把这笔账逐条相加，就能找到总分的差异来自哪里。这个打分规则在期望下鼓励预测者报出真实概率，其推导见 <a href="ch64.html">6.1 学习目标</a> <a class="cite" href="#ref-1">[S7.3-1]</a>。</p>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/subgroups.py" data-snippet="1"><figcaption>片段 1 · 给同一条已曝光记录报出两个概率</figcaption><p>A 按商品类型打分，B 固定给 0.5。两套预测都在读取点击标签之前确定。</p><pre><code class="language-python">def predict(model: str, exposure: Exposure) -&gt; float:
-    &quot;&quot;&quot;两套规则都只读取曝光时已知的信息。A 按商品类型打分，B 始终给一半。&quot;&quot;&quot;
-    if model == &quot;A&quot;:
-        return {&quot;niche&quot;: 0.75, &quot;popular&quot;: 0.40}[exposure.item]
-    if model == &quot;B&quot;:
-        return 0.50
-    raise ValueError(f&quot;未知方案 {model}&quot;)
-</code></pre><p class="snippet-source">摘自 examples/part_g/subgroups.py · predict；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>7.3.2　把 64 条预测放回两组用户</h2>
-<p>先按入样前的状态拆成两组，再看组内两类商品分别出现了多少次、收到多少点击。下表的斜线表示「点击数 / 曝光数」。末两列用同一行的全部曝光计算，每张点击和未点击的标签都占一个位置。</p>
-<table><thead><tr><th>人群</th><th>用户数</th><th>小众商品</th><th>热门商品</th><th>A 的平均损失</th><th>B 的平均损失</th></tr></thead><tbody>
-<tr><td>老用户</td><td>8</td><td>16 / 17</td><td>6 / 15</td><td>0.161328</td><td>0.250000</td></tr>
-<tr><td>新用户</td><td>8</td><td>3 / 8</td><td>10 / 24</td><td>0.276250</td><td>0.250000</td></tr>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>7.3　从单个分数到错误的分布 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 7 篇 · 泛化与评测</p><h1>7.3　从单个分数到错误的分布</h1>
+<p class="lead">四次预测里，A 错了 0、0、0、8 度，B 每次都错 2 度。平均绝对误差一样。预报要用来触发告警时，这两套误差还一样吗？</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch81.svg" alt="7.3　从单个分数到错误的分布的计算示意"><figcaption>四次误差算出相同 MAE；用 RMSE 看出大偏差；固定排名，移动告警阈值；从混淆结果算实际代价</figcaption></figure><!-- lesson-generated:end -->
+<h2>7.3.1　让指标对应错误的代价</h2>
+<table><caption>同一组读数的分歧</caption><thead><tr><th scope="col">统计量</th><th scope="col">A</th><th scope="col">B</th><th scope="col">读法</th></tr></thead><tbody>
+<tr><td>MAE</td><td>2</td><td>2</td><td>每次平均偏离多少度</td></tr>
+<tr><td>RMSE</td><td>4</td><td>2</td><td>把较大的偏差放大后比较</td></tr>
+<tr><td>最大绝对误差</td><td>8</td><td>2</td><td>这四次里最坏偏离多少</td></tr>
 </tbody></table>
-<p>算一遍老用户这行。17 次小众曝光中有 16 次点击，A 在这部分的损失和是 \(16\times0.0625+1\times0.5625=1.5625\)。15 次热门曝光中有 6 次点击，报 0.40 的损失和是 \(6\times0.6^2+9\times0.4^2=3.60\)。两项相加再除以 32，得到 0.161328。新用户只有 3 次点击小众商品，另 5 次小众曝光都要为 A 的高置信预测付出 0.5625 的损失。对这组曝光，B 的平均误差更小。</p>
-<p>设第 \(g\) 组有 \(n_g\) 条曝光，\(R_g\) 为该组上的平均损失，整个日志共有 \(N\) 条记录。逐行平均可重新写作</p>
-<span class="math-block">\[\widehat R_{\rm log}=\frac{1}{N}\sum_{i=1}^{N}\ell_i=\sum_g\frac{n_g}{N}R_g.\]</span>
-<p>原日志两组各占一半。A 在老用户上相对 B 少付约 0.08867，在新用户上多付 0.02625，两笔相抵，原日志中的每次曝光平均少付约 0.03121。这里的权重来自曝光次数。这份合成日志里人人恰好出现四次，按用户等权恰好也给同样答案。如果少数人每天刷新几百次，这两种平均就可能不同。</p>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/subgroups.py" data-snippet="2"><figcaption>片段 2 · 把逐条曝光的损失放回各自人群</figcaption><p>同一位用户连续出现的四天都落在入样时的组中。</p><pre><code class="language-python">def cohort_risks(model, rows):
-    &quot;&quot;&quot;先按入样前是否已有历史分组，再在每组内对曝光等权。&quot;&quot;&quot;
-    losses = defaultdict(list)
-    for row in rows:
-        losses[row.cohort].append(brier_loss(model, row))
-    return {cohort: mean(values) for cohort, values in losses.items()}
-</code></pre><p class="snippet-source">摘自 examples/part_g/subgroups.py · cohort_risks；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>7.3.3　把新用户的曝光占比调到九成</h2>
-<p>假设一个入口预期有九成曝光来自入样前没有历史的用户。先假定每组内部的商品构成、用户响应与预测规则沿用原日志，再把新用户曝光的占比从 0.5 改为 \(q\)。给同一组预测重新分配权重，有</p>
-<span class="math-block">\[R_A(q)=(1-q)\times 0.161328125+q\times0.27625,\qquad R_B(q)=0.25.\]</span>
-<table><thead><tr><th>曝光构成</th><th>新用户占比</th><th>A</th><th>B</th><th>误差较低</th></tr></thead><tbody>
-<tr><td>第 5 至 8 天日志</td><td>50%</td><td>0.218789</td><td>0.250000</td><td>A</td></tr>
-<tr><td>假设的新客入口</td><td>90%</td><td>0.264758</td><td>0.250000</td><td>B</td></tr>
+<p>实测最大值高度依赖样本量。若关心未来的大偏差，可以预先定义超过 5 度的比例，报告样本数并补看若干固定分位。预报误差、二元告警的误报和漏报、排序前几项的质量，分母和单位各异。先写实际怎样用模型输出，才知道该盯哪种量。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/metrics.py" data-snippet="1"><figcaption>片段 1 · 在一组误差上算三个统计量</figcaption><p>每一个指标以同样的四条误差为输入。</p><pre><code class="language-python">def regression_metrics(errors: list[int]) -&gt; tuple[float, float, int]:
+    # MAE 对绝对差取平均，RMSE 先平方再开根，放大少数大偏差。
+    return mean(abs(e) for e in errors), mean(e * e for e in errors) ** 0.5, max(map(abs, errors))
+</code></pre><p class="snippet-source">摘自 examples/part_g/metrics.py · regression_metrics；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>7.3.2　同样的排序，换一个阈值会怎样</h2>
+<p>四个样本的风险分数为 0.9、0.6、0.4、0.1，真实标签为 1、0、1、0。阈值设在 0.50，得到一次误报和一次漏报。阈值降到 0.35，仍有一次误报，漏报变为零。若漏报代价为 5、误报为 1，总代价从 6 降到 1。两套决策沿用同一排名，排序指标看不出这个变化。上线阈值应在开发集选择，固定后再用留出数据报告结果。</p>
+<p>分类任务里，准确率可能被多数类主导。就像告警每百次只有一次真故障，全报正常也有 99% 准确率。用混淆矩阵报告每种错误数，再按任务看查准率、查全率及操作阈值。若要读概率本身，可以报 Brier 分数 \(\frac1N\sum_i(p_i-y_i)^2\)，同时画可靠性图。一个报 0.8 的档位若在足够多相似试次中真发生约八成，这一档才符合频率解释 <a class="cite" href="#ref-1">[S7.3-1]</a> <a class="cite" href="#ref-2">[S7.3-2]</a>。</p>
+<table><caption>先看模型输出怎样被使用，再选主要指标</caption><thead><tr><th scope="col">输出</th><th scope="col">一个可检验的主要问题</th><th scope="col">还要一起写下什么</th></tr></thead><tbody>
+<tr><td>连续数值</td><td>一小时后的温度通常偏差多少，用 MAE 表示。</td><td>预报步长、单位和大偏差占比。</td></tr>
+<tr><td>分类或告警</td><td>在固定误报预算下，能找回多少故障。</td><td>操作阈值、类别比例和混淆计数。</td></tr>
+<tr><td>文档排序</td><td>预先标注的相关文档有多少出现在前五条，用 Recall@5 表示。</td><td>候选范围、相关性标注和无相关文档的查询怎样处理。</td></tr>
+<tr><td>像素掩码</td><td>预测的区域和标注区域重合多少，用交并比表示。</td><td>空掩码的约定，以及按图像、类别还是像素汇总。</td></tr>
 </tbody></table>
-<p>让两条直线相交，可以算出临界占比约为 77.2%。翻转来自组内得失一正一负，加权后才有交点。如果 A 在每一组的误差都低于 B，给两套模型使用同一组非负权重，任何混合比例都会保留 A 的优势。这个交点由当前 64 次曝光估计，换一批日志也会移动。</p>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/subgroups.py" data-snippet="3"><figcaption>片段 3 · 只改变人群的占比</figcaption><p>每个有正权重的组都要有实测误差，才能算出这一目标构成的分数。</p><pre><code class="language-python">def reweighted_risk(risks, new_share):
-    &quot;&quot;&quot;固定组内误差，只改变目标分布中新用户曝光所占的比例。&quot;&quot;&quot;
-    if not 0 &lt;= new_share &lt;= 1:
-        raise ValueError(&quot;目标占比须在 0 与 1 之间&quot;)
-    total = 0.0
-    for cohort, weight in ((&quot;new&quot;, new_share), (&quot;returning&quot;, 1 - new_share)):
-        if weight &gt; 0:
-            if cohort not in risks:
-                raise ValueError(f&quot;目标包含 {cohort}，日志里缺少这组的误差&quot;)
-            total += weight * risks[cohort]
-    return total
-</code></pre><p class="snippet-source">摘自 examples/part_g/subgroups.py · reweighted_risk；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>7.3.4　什么时候可以搬用这两个组内误差</h2>
-<p>要把 90% 当作实际入口的占比，可以在预测前记录那里有哪些用户、各产生多少曝光。还要确认那个入口的新用户会看到怎样的商品。旧日志里，新用户 32 次曝光中有 24 次是热门商品。若新入口几乎只展示小众商品，沿用 0.27625 这个组平均损失就隐含了不合适的商品构成。可以在有数据时继续细分「用户组 × 商品类型」，用目标入口的比例重新组合。每个目标占比大于零的格子都需要对应的观察，还需有理由相信格子内的响应规律可以搬用。缺少观察的格子应报告为缺少证据。</p>
-<p>分组方式要和准备作的决定对应。WILDS 让数据集随样本提供环境元数据，例如相机陷阱照片的拍摄地点，用来检验预先定义的分布变化。Sagawa 等研究了预先指定组别的最差组表现。回到这份日志，若新老用户的可靠性都重要，可以并列报告每组误差和其中最大的一项。A 的最大组误差是 0.27625，B 是 0.25。报告时带上每组的 8 位用户和各类商品的曝光数，读者就能看见这个最大值依赖多少人 <a class="cite" href="#ref-2">[S7.3-2]</a> <a class="cite" href="#ref-3">[S7.3-3]</a>。</p>
-<h2>7.3.5　平均损失和分组校准各看哪里</h2>
-<p>在同一张测试表里，把方案 A 给小众商品的所有 0.75 放到一起。两个组共有 25 次小众曝光，19 次点击，实际频率是 76%，和 0.75 挨得很近。分开看，有历史组是 \(16/17\approx94\%\)，无历史组是 \(3/8=37.5\%\)。同一个 0.75，在一组低估，在另一组高估。合并后两种误差恰好冲淡。这也解释了为什么 Brier 变好以后还值得画可靠性图。</p>
-<p>对一个概率区间，可靠性图横轴画模型在该区间的平均预测，纵轴画同一批样本的实际点击频率。记模型给出的概率为 \(\hat p\)，分组为 \(G\)，理想的组内校准写作 \(\mathbb E[Y\mid \hat p=p,G=g]=p\)。实测时要保留每个点的曝光和用户数。八条曝光足够做一次手算。要判断偏差能否在新窗口重现，还需要独立数据。Guo 等的温度缩放在保留数据上拟合单一温度，解释时要分清概率校准和排序。若给二分类 logit 除以同一个正温度，概率顺序不变。同样一档 0.75 的预报会一起移动，无法同时向上修到 94% 又向下修到 37.5%。如果准备按组校准，要在校准数据上拟合，再回到新的测试窗口报告各组结果 <a class="cite" href="#ref-4">[S7.3-4]</a>。</p>
-<p>新老用户这个分组由业务定义。模型也会制造自己的分组。比如软路由的 MoE 可能通过两种不同的专家权重组合得到同一个置信度。Wong 等在 ICML 2026 发现，当输入带来的路由构成发生变化，即使专家各自在其对应分布上校准，软混合后的总概率也可能失准。评测时，如果系统能记录路由统计，可以同时按业务人群和路由分层检查，再看汇总结果。跨窗口时，需报告各层样本量 <a class="cite" href="#ref-5">[S7.3-5]</a>。</p>
-<h2>7.3.6　最后保留每个用户的两份分数</h2>
-<p>给新入口的回答现在有了具体的适用条件。在这四天原有的曝光构成下，A 的样本平均误差较低。在九成新用户且组内条件可搬用的设定下，B 的加权误差较低。两套规则都只给已经展示的商品打分。若实际上线会借助预测改变展示给用户的商品，还要评价新的展示决策所带来的结果。</p>
-<p>要衡量这个差距有多确定，先保留每行 A 和 B 的损失，再用同一个用户编号把四天的配对差聚起来。十六个人身上观测到六十四条曝光，相邻四天的点击可能共享同一个人的倾向。<a href="ch82.html">下一章沿用这两套冻结预测和同一评测窗口，检查按用户重采样时差异有多稳定</a>。</p>
-<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p>单独下载本章程序时，请把 <a href="../examples/part_g/exposure_log.py">exposure_log.py</a> 放在程序所在目录。</p><p><a href="../examples/part_g/subgroups.py">下载 examples/part_g/subgroups.py</a></p><pre><code class="language-bash">python examples/part_g/subgroups.py</code></pre><details class="code-example" open><summary>examples/part_g/subgroups.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;用同一批已曝光商品，比较两套冻结的点击概率与不同人群占比下的 Brier 误差。&quot;&quot;&quot;
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/metrics.py" data-snippet="2"><figcaption>片段 2 · 阈值改变哪些决策</figcaption><p>用相同的分数和标签核对误报、漏报各自造成的代价。</p><pre><code class="language-python">def alarm_cost(scores: list[float], labels: list[int], threshold: float, *, miss_cost: int) -&gt; int:
+    # 每次误报记 1 次代价，漏报按任务给出的代价计数。
+    cost = 0
+    for score, label in zip(scores, labels, strict=True):
+        alarm = score &gt;= threshold
+        if label and not alarm:
+            cost += miss_cost
+        elif alarm and not label:
+            cost += 1
+    return cost
+</code></pre><p class="snippet-source">摘自 examples/part_g/metrics.py · alarm_cost；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>7.3.3　把总体结果拆回人群、设备和使用环境</h2>
+<p>假设同报 0.8 的两组各有 10 次，甲组发生 10 次，乙组发生 6 次。合并以后 16/20 恰好等于 0.8。拆开看，甲组被低估，乙组被高估。若将乙组占比升到九成，整体发生率便变成 \(0.1×1.0+0.9×0.6=0.64\)。组内样本很小时，先如实报告分母和不确定性。分组可以按站点、设备或难度预先确定。汇总用权重 \(w_g\) 乘组内损失 \(R_g\)，而最差组报 \(\max_g R_g\)，它们回答不同的问题 <a class="cite" href="#ref-3">[S7.3-3]</a>。</p>
+<p>实际分布会在组内继续变。只调整各组占比，要假定组内误差可以搬到目标场景。模型本身也会产生新的分组，例如不同专家路由导致同一档总置信度对应不同输入。Wong 等在软路由的混合专家模型里分析了这种情况下的校准失效 <a class="cite" href="#ref-4">[S7.3-4]</a>。若系统能提供相关记录，可以和任务人群一同检查。下一章把同一条测试记录上的两份误差配对，再问差异有多稳定。</p>
+<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_g/metrics.py">下载 examples/part_g/metrics.py</a></p><pre><code class="language-bash">python examples/part_g/metrics.py</code></pre><details class="code-example" open><summary>examples/part_g/metrics.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;用同四条预测比较平均损失、尾部误差与阈值下的实际代价。&quot;&quot;&quot;
 
-from collections import defaultdict
-from math import isclose
 from statistics import mean
 
-if __package__:
-    from .exposure_log import Exposure, load_log
-else:
-    from exposure_log import Exposure, load_log
+
+def regression_metrics(errors: list[int]) -&gt; tuple[float, float, int]:
+    # MAE 对绝对差取平均，RMSE 先平方再开根，放大少数大偏差。
+    return mean(abs(e) for e in errors), mean(e * e for e in errors) ** 0.5, max(map(abs, errors))
 
 
-def predict(model: str, exposure: Exposure) -&gt; float:
-    &quot;&quot;&quot;两套规则都只读取曝光时已知的信息。A 按商品类型打分，B 始终给一半。&quot;&quot;&quot;
-    if model == &quot;A&quot;:
-        return {&quot;niche&quot;: 0.75, &quot;popular&quot;: 0.40}[exposure.item]
-    if model == &quot;B&quot;:
-        return 0.50
-    raise ValueError(f&quot;未知方案 {model}&quot;)
+def alarm_cost(scores: list[float], labels: list[int], threshold: float, *, miss_cost: int) -&gt; int:
+    # 每次误报记 1 次代价，漏报按任务给出的代价计数。
+    cost = 0
+    for score, label in zip(scores, labels, strict=True):
+        alarm = score &gt;= threshold
+        if label and not alarm:
+            cost += miss_cost
+        elif alarm and not label:
+            cost += 1
+    return cost
 
 
-def brier_loss(model: str, exposure: Exposure) -&gt; float:
-    &quot;&quot;&quot;每条已经展示的记录都能为两个预测打分，使用相同的实际点击标签。&quot;&quot;&quot;
-    return (predict(model, exposure) - exposure.clicked) ** 2
-
-
-def cohort_risks(model, rows):
-    &quot;&quot;&quot;先按入样前是否已有历史分组，再在每组内对曝光等权。&quot;&quot;&quot;
-    losses = defaultdict(list)
-    for row in rows:
-        losses[row.cohort].append(brier_loss(model, row))
-    return {cohort: mean(values) for cohort, values in losses.items()}
-
-
-def reweighted_risk(risks, new_share):
-    &quot;&quot;&quot;固定组内误差，只改变目标分布中新用户曝光所占的比例。&quot;&quot;&quot;
-    if not 0 &lt;= new_share &lt;= 1:
-        raise ValueError(&quot;目标占比须在 0 与 1 之间&quot;)
-    total = 0.0
-    for cohort, weight in ((&quot;new&quot;, new_share), (&quot;returning&quot;, 1 - new_share)):
-        if weight &gt; 0:
-            if cohort not in risks:
-                raise ValueError(f&quot;目标包含 {cohort}，日志里缺少这组的误差&quot;)
-            total += weight * risks[cohort]
-    return total
-
-
-def main():
-    # 第 5 至 8 天是固定评测窗口，两个预测始终对同一行打分。
-    rows = [row for row in load_log() if 5 &lt;= row.day &lt;= 8]
-    observed_share = mean(row.cohort == &quot;new&quot; for row in rows)
-    assert len(rows) == 64 and observed_share == 0.50
-    risk_a = cohort_risks(&quot;A&quot;, rows)
-    risk_b = cohort_risks(&quot;B&quot;, rows)
-
-    # 在原始混合下，分组再加权应该精确还原逐行平均。
-    original_a = reweighted_risk(risk_a, observed_share)
-    original_b = reweighted_risk(risk_b, observed_share)
-    assert isclose(original_a, mean(brier_loss(&quot;A&quot;, row) for row in rows))
-    assert isclose(original_b, mean(brier_loss(&quot;B&quot;, row) for row in rows))
-
-    # 第二种构成是假设的新客场景。组内误差、商品、标签和模型都沿用上面的数。
-    target_a = reweighted_risk(risk_a, 0.90)
-    target_b = reweighted_risk(risk_b, 0.90)
-    assert original_a &lt; original_b and target_a &gt; target_b
-    for cohort in (&quot;returning&quot;, &quot;new&quot;):
-        print(f&quot;{cohort}: A={risk_a[cohort]:.6f}, B={risk_b[cohort]:.6f}&quot;)
-    print(f&quot;日志新客占比 {observed_share:.0%}: A={original_a:.6f}, B={original_b:.6f}&quot;)
-    print(f&quot;目标新客占比 90%: A={target_a:.6f}, B={target_b:.6f}&quot;)
+def main() -&gt; None:
+    a = regression_metrics([0, 0, 0, 8])
+    b = regression_metrics([2, 2, 2, 2])
+    assert a == (2, 4, 8) and b == (2, 2, 2)
+    scores = [0.9, 0.6, 0.4, 0.1]
+    labels = [1, 0, 1, 0]
+    costs = [alarm_cost(scores, labels, t, miss_cost=5) for t in (0.5, 0.35)]
+    assert costs == [6, 1]
+    print(f&quot;MAE、RMSE、最大绝对误差，A={a}，B={b}&quot;)
+    print(f&quot;阈值 0.50 和 0.35 的代价：{costs}&quot;)
 
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>参考文献</h2>
-<p class="ref-note">论文按发表年份排列。条目末尾是正文引用编号。</p>
-<ol>
-  <li id="ref-1"><span class="ref-year">2007</span> Tilmann Gneiting, Adrian E. Raftery. <cite>Strictly Proper Scoring Rules, Prediction, and Estimation</cite>. Journal of the American Statistical Association 102(477), 359–378. <a href="https://doi.org/10.1198/016214506000001437">DOI</a>. <span class="ref-ids">S7.3-1</span></li>
-  <li id="ref-4"><span class="ref-year">2017</span> Chuan Guo, Geoff Pleiss, Yu Sun, Kilian Q. Weinberger. <cite>On Calibration of Modern Neural Networks</cite>. ICML 2017，PMLR 70。<a href="https://proceedings.mlr.press/v70/guo17a.html">原文</a>，<a href="https://github.com/gpleiss/temperature_scaling">作者实现</a>。 <span class="ref-ids">S7.3-4</span></li>
-  <li id="ref-2"><span class="ref-year">2020</span> Shiori Sagawa, Pang Wei Koh, Tatsunori B. Hashimoto, Percy Liang. <cite>Distributionally Robust Neural Networks for Group Shifts: On the Importance of Regularization for Worst-Case Generalization</cite>. ICLR 2020. <a href="https://arxiv.org/abs/1911.08731">论文</a>，<a href="https://github.com/kohpangwei/group_DRO">作者实现</a>. <span class="ref-ids">S7.3-2</span></li>
-  <li id="ref-3"><span class="ref-year">2021</span> Pang Wei Koh, Shiori Sagawa, Henrik Marklund 等. <cite>WILDS: A Benchmark of in-the-Wild Distribution Shifts</cite>. ICML 2021 (PMLR 139). <a href="https://proceedings.mlr.press/v139/koh21a.html">PMLR</a>，<a href="https://github.com/p-lambda/wilds">作者实现</a>. <span class="ref-ids">S7.3-3</span></li>
-  <li id="ref-5"><span class="ref-year">2026</span> Gina Wong, Drew Prinster, Suchi Saria, Rama Chellappa, Anqi Liu. <cite>Toward Calibrated Mixture-of-Experts Under Distribution Shift</cite>. ICML 2026，PMLR 306。<a href="https://proceedings.mlr.press/v306/wong26a.html">原文</a>。 <span class="ref-ids">S7.3-5</span></li>
+</code></pre></details></section><section class="references"><h2>参考文献</h2><ol>
+<li id="ref-1"><span class="ref-year">2007</span> Tilmann Gneiting, Adrian E. Raftery. <cite>Strictly Proper Scoring Rules, Prediction, and Estimation</cite>. Journal of the American Statistical Association 102(477), 359–378. <a href="https://doi.org/10.1198/016214506000001437">DOI</a>. <span class="ref-ids">S7.3-1</span></li>
+<li id="ref-2"><span class="ref-year">2017</span> Chuan Guo, Geoff Pleiss, Yu Sun, Kilian Q. Weinberger. <cite>On Calibration of Modern Neural Networks</cite>. ICML 2017，PMLR 70。<a href="https://proceedings.mlr.press/v70/guo17a.html">原文</a>，<a href="https://github.com/gpleiss/temperature_scaling">作者实现</a>。 <span class="ref-ids">S7.3-2</span></li>
+<li id="ref-3"><span class="ref-year">2020</span> Shiori Sagawa, Pang Wei Koh, Tatsunori B. Hashimoto, Percy Liang. <cite>Distributionally Robust Neural Networks for Group Shifts: On the Importance of Regularization for Worst-Case Generalization</cite>. ICLR 2020. <a href="https://arxiv.org/abs/1911.08731">论文</a>，<a href="https://github.com/kohpangwei/group_DRO">作者实现</a>. <span class="ref-ids">S7.3-3</span></li>
+<li id="ref-4"><span class="ref-year">2026</span> Gina Wong, Drew Prinster, Suchi Saria, Rama Chellappa, Anqi Liu. <cite>Toward Calibrated Mixture-of-Experts Under Distribution Shift</cite>. ICML 2026，PMLR 306。<a href="https://proceedings.mlr.press/v306/wong26a.html">原文</a>。 <span class="ref-ids">S7.3-4</span></li>
 </ol></section>
-<nav class="chapter-nav"><a class="nav-prev" href="ch80.html">上一页：7.2 怎样的测试才算没见过</a><a class="nav-toc" href="../index.html#part-g">第 7 篇目录</a><a class="nav-next" href="ch82.html">下一页：7.4 两个模型差一点，值得相信吗</a></nav></main></body></html>
+<nav class="chapter-nav"><a class="nav-prev" href="ch80.html">上一页：7.2 怎样构造一场真正的测试</a><a class="nav-toc" href="../index.html#part-g">第 7 篇目录</a><a class="nav-next" href="ch82.html">下一页：7.4 两个模型差一点，值得相信吗</a></nav></main></body></html>

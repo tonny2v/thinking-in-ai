@@ -1,198 +1,84 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>7.2　怎样的测试才算没见过 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 7 篇 · 泛化与评测</p><h1>7.2　怎样的测试才算没见过</h1><p class="lead">第 2 天，一位用户再次打开首页。模型说已有五次展示历史可参考，可其中四次要到第 3 天以后才会发生。即使这条测试行从没进入训练，评测也已经借了未来。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch80.svg" alt="7.2　怎样的测试才算没见过的计算示意"><figcaption>八天日志先定模型更新时间；按请求、用户或日期切分；对未见用户回退到商品统计；分别核对日期和两类用户误差</figcaption></figure><!-- lesson-generated:end -->
-<h2>7.2.1　哪一版模型见过哪些用户</h2>
-<p>沿用上一章的<a href="../examples/part_g/exposure_log.py">八天曝光日志</a>。前四天，每天有用户 0–11 各一次展示，共 48 行。后四天，用户 12–15 加入，每天有 16 次展示，共 64 行。若目标是在第 4 天结束时训练好一版模型，再为第 5–8 天的实际曝光估计点击概率，读取全部前四天的已知结果是合理的。后四天的标签只负责计分。</p>
-<p>这时能分出两种“新”。日志字段 <code>new</code> 说的是入样之前有没有历史，是采集时记录的分组。对这版模型来说，用户 8–11 虽然带 <code>new</code> 字段，却在前四天已经留下了可读取的行。用户 12–15 才是这次测试里首次遇到的用户。冷启动需要根据具体训练窗口定义，不能直接从固定的人群属性数出来。</p>
-<h2>7.2.2　固定预测规则，再把时间放回去</h2>
-<p>给所有切分用同一个规则。若当前用户在训练集中出现过，取该用户的点击数 \(c\) 和曝光数 \(n\)，用 \((c+1)/(n+2)\) 估计点击概率。若没见过这个用户，就使用本次训练集中该商品的点击数和曝光数代入同一公式。分子加 1、分母加 2，可看成给这条统计各添一次点击与未点击。有一两次真实曝光时，估计会离 0 或 1 远一些。样本累积后，这两次的影响会变小。</p>
-<p>用随机行的切分手算一条结果。对第 2 天的用户 4，训练集里留下同一用户第 1、3、6、7、8 天的结果，依次是 \(1,0,1,1,0\)。把五条都读进去，得 \((3+1)/(5+2)=4/7\approx0.5714\)。真正站在第 2 天开始时，只有第 1 天的点击已发生。有一次展示且点击一次，结果是 \((1+1)/(1+2)=2/3\approx0.6667\)。测试标签为 1。这里泄漏后的概率反而离标签更远。时间泄漏由信息在预测时是否可用决定。泄漏使这个分数变好还是变坏，要看预测和标签的关系。</p>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/splits.py" data-snippet="1"><figcaption>片段 1 · 用训练记录算点击概率</figcaption><p>见过用户便查用户统计，首次见到用户则用训练集里的商品统计，两者使用同一平滑规则。</p><pre><code class="language-python">def predict(train: list[Exposure], test: list[Exposure]) -&gt; list[float]:
-    # 只从本次训练集汇总。用户未见过时，回退到训练集的商品点击率。
-    user_shown = Counter(row.user for row in train)
-    user_clicked = Counter(row.user for row in train if row.clicked)
-    item_shown = Counter(row.item for row in train)
-    item_clicked = Counter(row.item for row in train if row.clicked)
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>7.2　怎样构造一场真正的测试 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 7 篇 · 泛化与评测</p><h1>7.2　怎样构造一场真正的测试</h1>
+<p class="lead">一个识别器在已知仪器上答得很准。换一台同型号仪器，或者到了下个季度，它还会答得一样好吗？先弄清“没见过”的对象，再把测试数据切出来。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch80.svg" alt="7.2　怎样构造一场真正的测试的计算示意"><figcaption>确定模型冻结时点；冻结前只用已经核定的标签；新站点的记录进入测试；按预测日检查特征是否可用</figcaption></figure><!-- lesson-generated:end -->
+<h2>7.2.1　分开的是行、对象还是时间</h2>
+<table><caption>同一批数据能支持几种不同的问题</caption><thead><tr><th scope="col">想知道的事</th><th scope="col">留出对象</th><th scope="col">例子</th></tr></thead><tbody>
+<tr><td>同一来源再抽一个独立样本，答得怎样</td><td>样本随机留出，先核对独立性</td><td>独立采集的图像</td></tr>
+<tr><td>换人、换设备或换医院，答得怎样</td><td>整组留出</td><td>同一病人的多张片放在同一侧</td></tr>
+<tr><td>部署后遇到接下来的数据，答得怎样</td><td>按时间留出未来</td><td>先用冬季数据拟合，再预测春季</td></tr>
+<tr><td>部署后接入一批新设备，答得怎样</td><td>同时按组和时间留出</td><td>用已接入设备的过去记录测试未来进场的设备</td></tr>
+</tbody></table>
+<p>随机切分只有在样本间的依赖和使用情境允许时才合适。同一物体连拍十次，分成九张训练、一张测试，测起来更像确认模型认不认得这个物体。WILDS 的跨医院、地点等划分把评测域与实际变化对齐 <a class="cite" href="#ref-3">[S7.2-3]</a>。若任务只要求在既有设备上补读数，也可以明确评价同一设备上的插补能力并报告该范围。</p>
+<h2>7.2.2　在出分时点重建可用信息</h2>
+<p>切点定在第 2 天结束。甲站第 1 天的结果当天之后才核定，到第 2 天可用于拟合。甲站第 2 天那行的标签到第 4 天才结算，先留出。测试只看从未接入过的乙站在第 2 天后的记录。乙站第 3 天的特征已经可读，能打分。第 4 天那行要等到第 5 天才知道特征，因此按当前任务协议只能记为当时无法出分。报告里要把这种覆盖缺口写出来，不能只对成功出分的那批记录报一个漂亮的数字。</p>
+<p>拟合前记录标签可用时间，预测时记录特征可用时间，收齐测试标签后再计算指标。比如补缺失值所用的全局均值和预处理缩放参数，都属于模型的一部分，必须从当时能看到的训练数据求出。按时间推进多个切点可以检验模型对不同预测期和季节的稳定性。Bergmeir 等也讨论了普通交叉验证可以适用于特定自回归模型的条件，因此方法应跟着要模拟的部署过程走 <a class="cite" href="#ref-2">[S7.2-2]</a>。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/split_design.py" data-snippet="1"><figcaption>片段 1 · 按两个时间条件筛选记录</figcaption><p>训练使用切点时已见过的标签。测试须在出分时读到特征。</p><pre><code class="language-python">def split_at(rows: list[Reading], cutoff: int, held_out: str):
+    # 在切点冻结模型。已采集但尚未结算的标签也不能用于训练。
+    train = [
+        row for row in rows
+        if row.station != held_out
+        and row.day &lt;= cutoff
+        and row.label_ready &lt;= cutoff
+        and row.feature_ready &lt;= row.day
+    ]
+    # 除时间外再约束新站点。预测当天只使用当时能读到的特征。
+    test = [
+        row for row in rows
+        if row.station == held_out and row.day &gt; cutoff and row.feature_ready &lt;= row.day
+    ]
+    return train, test
+</code></pre><p class="snippet-source">摘自 examples/part_g/split_design.py · split_at；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>7.2.3　先锁住测试，再检查训练接触和环境变化</h2>
+<p>分布偏移是部署时遇到的人、机构或环境变了。泄漏是评测使用了本应留出的信息。二者可以同时发生，也可各自检验。预训练模型即使直接拿来推理，权重也可能接触过测试材料。GIFT-Eval 将测试数据是否泄漏与能否标注为零样本分开。用过较早的训练划分并不会自动构成对测试窗口的泄漏 <a class="cite" href="#ref-4">[S7.2-4]</a>。</p>
+<p>Koçyiğit 等以机器翻译做受控比较，把源句、译文或完整测试对分批加入预训练，观察到完整成对接触会明显抬高该实验中的 BLEU <a class="cite" href="#ref-5">[S7.2-5]</a>。实际检查应记录模型版本、切点和训练数据出处，对改写和近重复也做复核。若开发过程中反复看同一个测试榜，再留一批未反馈的样本，给最后一次验收。</p>
+<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_g/split_design.py">下载 examples/part_g/split_design.py</a></p><pre><code class="language-bash">python examples/part_g/split_design.py</code></pre><details class="code-example" open><summary>examples/part_g/split_design.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;按站点和时间切分，同步核对标签结算与特征可用时间。&quot;&quot;&quot;
 
-    predictions = []
-    for row in test:
-        if row.user in user_shown:
-            shown, clicked = user_shown[row.user], user_clicked[row.user]
-        else:
-            shown, clicked = item_shown[row.item], item_clicked[row.item]
-        # 分子加 1，分母加 2，少量样本时把估计拉向一半。
-        predictions.append((clicked + 1) / (shown + 2))
-    return predictions
-</code></pre><p class="snippet-source">摘自 examples/part_g/splits.py · predict；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>7.2.3　切三次，每次隔开的东西不同</h2>
-<p>第一种把行打散，用固定随机种子抽 48 行作训练。第二种只从前四天已出现的用户中，按编号隔一个取一个，把这六个人八天的行全作为训练，其余用户全留在测试。第三种用第 1–4 天训练，第 5–8 天测试。三种方法的行数刻意一样，训练人与测试人的关系并不一样。表中的“同用户未来”统计测试用户有比本测试日更晚的训练行，“日期重叠”统计测试日不晚于最后一个训练日。日志没有日内时间戳，部署口径只允许使用严格更早的日期。</p>
-<table>
-<caption>同一日志的三种切分，各为 48 训练行与 64 测试行</caption>
-<thead><tr><th>切法</th><th>各集用户数（训练 / 测试）</th><th>见过 / 未见过用户的测试行</th><th>同用户未来</th><th>日期重叠</th></tr></thead>
-<tbody>
-<tr><td>随机行</td><td>14 / 16</td><td>56 / 8</td><td>43</td><td>64</td></tr>
-<tr><td>用户不交</td><td>6 / 10</td><td>0 / 64</td><td>0</td><td>64</td></tr>
-<tr><td>按时间</td><td>12 / 16</td><td>48 / 16</td><td>0</td><td>0</td></tr>
-</tbody>
-</table>
-<p>随机行回答从同一段记录中补另一行的效果。用户不交回答能否把已有的一段记录用于另一群用户。两边没有重合的用户，但训练集的商品统计仍可以读到测试日以后的其他用户数据。时间切分回答在某个时点把模型定住后，未来一段时间会怎样。它允许老用户在切点两侧出现，因为第 4 天结束时已有的记录是未来预测可以合法使用的。WILDS 把评测域设成实际要跨越的医院、使用者或时间段。跨医院评测中，病例所在医院留在切分的一侧，用另一批医院检查跨域效果，这和跨用户使用的思路相通 <a class="cite" href="#ref-3">[S7.2-3]</a>。</p>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/splits.py" data-snippet="2"><figcaption>片段 2 · 用行、用户或日期定分界</figcaption><p>三个训练集都是 48 行，分别改变允许重合的用户和日期。</p><pre><code class="language-python">def make_splits(rows: tuple[Exposure, ...]):
-    keep_by_time = [row.day &lt;= TRAIN_LAST_DAY for row in rows]
-    early_users = sorted({row.user for row in rows if row.day &lt;= TRAIN_LAST_DAY})
-    # 从前四天已出现的人中按编号隔一个取一个，使三个训练集的行数相同。
-    train_users = set(early_users[::2])
-    train_indices = set(Random(7).sample(range(len(rows)), sum(keep_by_time)))
-    masks = {
-        &quot;随机行&quot;: [index in train_indices for index in range(len(rows))],
-        &quot;用户不交&quot;: [row.user in train_users for row in rows],
-        &quot;按时间&quot;: keep_by_time,
-    }
-    for label, mask in masks.items():
-        train = [row for row, keep in zip(rows, mask) if keep]
-        test = [row for row, keep in zip(rows, mask) if not keep]
-        yield label, train, test
-</code></pre><p class="snippet-source">摘自 examples/part_g/splits.py · make_splits；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>7.2.4　相同的指标为何排出了不同顺序</h2>
-<p>测试时逐行计算点击概率的平方损失 \((\hat p-y)^2\)，再对曝光取平均。这是这里使用的单列二分类 Brier 分数，值越低越好。比如观测为 1 时，给出 0.8 的损失是 0.04，给出 0.2 的损失是 0.64。若真实点击率为 \(p\)，固定预测 \(q\) 的期望平方损失可写成 \(p(1-p)+(q-p)^2\)，最小值在 \(q=p\) <a class="cite" href="#ref-1">[S7.2-1]</a>。</p>
-<table>
-<caption>同一规则在不同测试行上的 Brier 分数</caption>
-<thead><tr><th>切法</th><th>全部测试行</th><th>见过该用户</th><th>未见过该用户</th></tr></thead>
-<tbody>
-<tr><td>随机行</td><td>0.2571</td><td>0.2458</td><td>0.3361</td></tr>
-<tr><td>用户不交</td><td>0.2391</td><td>无样本</td><td>0.2391</td></tr>
-<tr><td>按时间</td><td>0.2649</td><td>0.2500</td><td>0.3097</td></tr>
-</tbody>
-</table>
-<p>最低的 0.2391 来自用户不交，但这 64 行由 10 个全新测试用户贡献，标签和实际展示也跟另外两组不同。它不证明商品回退更适合下一周的曝光。时间切分内还有一层权重。见过的用户贡献 48 行，没见过的用户贡献 16 行，所以总分约为 \((48\cdot0.2500+16\cdot0.3097)/64=0.2649\)。如果关心每个用户体验一样重要，可以先在每位用户内求平均再跨人求均值。两者会给高频用户不同的权重。</p>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/splits.py" data-snippet="3"><figcaption>片段 3 · 分别记录冷启动和未来历史</figcaption><p>每行先计算平方概率误差，按测试用户在训练里是否出现分开统计。</p><pre><code class="language-python"># 一天内没有更细的时间戳。部署口径要求训练数据日期严格早于测试行。
-last_by_user = {row.user: row.day for row in sorted(train, key=lambda row: row.day)}
-last_train_day = max(last_by_user.values())
-warm, cold = [], []
-future_same_user = 0
-for row, probability in zip(test, prediction):
-    loss = (probability - row.clicked) ** 2
-    if row.user in last_by_user:
-        warm.append(loss)
-        future_same_user += last_by_user[row.user] &gt; row.day
-    else:
-        cold.append(loss)
-early_test_count = sum(row.day &lt;= last_train_day for row in test)
-</code></pre><p class="snippet-source">摘自 examples/part_g/splits.py · report；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>7.2.5　在部署时点复现一遍</h2>
-<p>切分前先明确模型会在什么时点训练、什么时候更新，以及更新时哪些标签已经到账。若是每周训练一次，就像本章一样固定模型，用未来一段检验。如果系统每天更新，可以把切点向前推进。先用到当天为止已有的历史给明天打分，等明天的点击真正可用再更新下一版。Hyndman 维护的 <code>tsCV</code> 将这一过程实现为滚动预测起点，每次只把前缀交给预测函数，保留各时间距离的误差。Bergmeir 等同时给出了普通交叉验证在特定自回归设定下成立的条件，提醒读者先核对评测目标与数据结构 <a class="cite" href="#ref-2">[S7.2-2]</a>。</p>
-<h2>7.2.6　未来切分之后，再查模型见过什么</h2>
-<p>在第 4 天结束时为第 5 天打分，除了决定哪些训练行可以用，还要决定哪些特征在打分当时已经可用。比如“用户这周一共点了几次”如果用第 1 至 7 天的完整周统计，就会把未来压进一列看似普通的数字里。实际复查一条记录时，分别记录特征能读到、模型出分和标签最终核定的时刻。训练快照只收已到齐的标签。对测试请求，则按每条请求当时可见的信息重建特征。可提前公布的促销日历和事后才结算的销量，使用条件就不同。</p>
-<p>换成预训练模型，还要查模型在这次任务之前接触过什么。时序基准 GIFT-Eval 的维护者在 2025 年把排行榜里的测试集泄漏字段和 zero-shot 标签分开。按它的规则，使用较早的训练划分，可以没有测试泄漏。获得 zero-shot 标签还要求未使用该基准的训练划分。前者针对测试窗口，后者针对预训练和适配过程。这也解释了为什么只检查脚本里有没有调用训练，无法判定一个已有权重有没有见过基准中的数据 <a class="cite" href="#ref-4">[S7.2-4]</a>。</p>
-<p>换成长周期的预测，可以留出多个按时间推进的窗口，报告当时使用的模型版本和训练截止日，再逐个解释为什么某一段更难。如果目标同时是未来的新用户，时间和用户就要一起切。在本例，第 4 天结束后用固定模型，只对第 5–8 天的四位未见用户单独计分，得到 16 条曝光、Brier 0.3097。分数的使用范围随筛选条件一起变了。</p>
-<p>怎样知道训练接触确实影响了测试分数？Koçyiğit 等从清理过的预训练划分开始，再有控制地把机器翻译测试材料加入预训练。他们比较了只放入源句、只放入译文、两边一起放入的情况。把源句和目标译文都放入时，BLEU 上涨明显。单侧接触的影响较小、随条件而变。查重时可以分别报告完整问答重合和仅题面重合。论文结果来自这套翻译实验，对于推荐日志或其他生成基准，仍要各自核查 <a class="cite" href="#ref-5">[S7.2-5]</a>。</p>
-<p>后面两章沿用第 5–8 天的留出曝光，检查人群占比怎样改变平均分，以及观察到的分差有多大不确定性。若准备换一条曝光策略，先回到上一章，检查旧日志覆盖了哪些选择。</p>
-<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p>单独下载本章程序时，请把 <a href="../examples/part_g/exposure_log.py">exposure_log.py</a> 放在程序所在目录。</p><p><a href="../examples/part_g/splits.py">下载 examples/part_g/splits.py</a></p><pre><code class="language-bash">python examples/part_g/splits.py</code></pre><details class="code-example" open><summary>examples/part_g/splits.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;在同一曝光日志中比较行、用户、时间切分及它们的历史可用性。&quot;&quot;&quot;
-
-from collections import Counter
-from random import Random
-
-from exposure_log import Exposure, load_log
-
-TRAIN_LAST_DAY = 4
+from dataclasses import dataclass
 
 
-def make_splits(rows: tuple[Exposure, ...]):
-    keep_by_time = [row.day &lt;= TRAIN_LAST_DAY for row in rows]
-    early_users = sorted({row.user for row in rows if row.day &lt;= TRAIN_LAST_DAY})
-    # 从前四天已出现的人中按编号隔一个取一个，使三个训练集的行数相同。
-    train_users = set(early_users[::2])
-    train_indices = set(Random(7).sample(range(len(rows)), sum(keep_by_time)))
-    masks = {
-        &quot;随机行&quot;: [index in train_indices for index in range(len(rows))],
-        &quot;用户不交&quot;: [row.user in train_users for row in rows],
-        &quot;按时间&quot;: keep_by_time,
-    }
-    for label, mask in masks.items():
-        train = [row for row, keep in zip(rows, mask) if keep]
-        test = [row for row, keep in zip(rows, mask) if not keep]
-        yield label, train, test
+@dataclass(frozen=True)
+class Reading:
+    station: str
+    day: int
+    feature_ready: int
+    label_ready: int
 
 
-def predict(train: list[Exposure], test: list[Exposure]) -&gt; list[float]:
-    # 只从本次训练集汇总。用户未见过时，回退到训练集的商品点击率。
-    user_shown = Counter(row.user for row in train)
-    user_clicked = Counter(row.user for row in train if row.clicked)
-    item_shown = Counter(row.item for row in train)
-    item_clicked = Counter(row.item for row in train if row.clicked)
-
-    predictions = []
-    for row in test:
-        if row.user in user_shown:
-            shown, clicked = user_shown[row.user], user_clicked[row.user]
-        else:
-            shown, clicked = item_shown[row.item], item_clicked[row.item]
-        # 分子加 1，分母加 2，少量样本时把估计拉向一半。
-        predictions.append((clicked + 1) / (shown + 2))
-    return predictions
-
-
-def mean_loss(losses: list[float]) -&gt; str:
-    # 没有该子群的得分时，明确输出「无样本」。
-    return f&quot;{sum(losses) / len(losses):.4f}&quot; if losses else &quot;无样本&quot;
-
-
-def report(label: str, train: list[Exposure], test: list[Exposure]) -&gt; None:
-    prediction = predict(train, test)
-    # 一天内没有更细的时间戳。部署口径要求训练数据日期严格早于测试行。
-    last_by_user = {row.user: row.day for row in sorted(train, key=lambda row: row.day)}
-    last_train_day = max(last_by_user.values())
-    warm, cold = [], []
-    future_same_user = 0
-    for row, probability in zip(test, prediction):
-        loss = (probability - row.clicked) ** 2
-        if row.user in last_by_user:
-            warm.append(loss)
-            future_same_user += last_by_user[row.user] &gt; row.day
-        else:
-            cold.append(loss)
-    early_test_count = sum(row.day &lt;= last_train_day for row in test)
-    print(f&quot;{label}: 行 {len(train)}/{len(test)}，人数 {len(last_by_user)}/{len({r.user for r in test})}&quot;)
-    print(f&quot;  测试行见过/未见过用户: {len(warm)}/{len(cold)}&quot;)
-    print(f&quot;  同一用户未来训练行可见的测试行: {future_same_user}&quot;)
-    print(f&quot;  日期不晚于最后训练日的测试行: {early_test_count}&quot;)
-    print(f&quot;  Brier 全部/见过/未见过: {mean_loss(warm + cold)}/{mean_loss(warm)}/{mean_loss(cold)}&quot;)
-
-
-def trace_prediction(train: list[Exposure], test: list[Exposure]) -&gt; None:
-    # 挑出一位在测试日之前、之后都留有训练行的用户，展示前视从何而来。
-    for row in test:
-        history = [old for old in train if old.user == row.user]
-        prior = [old for old in history if old.day &lt; row.day]
-        if prior and any(old.day &gt; row.day for old in history):
-            print(f&quot;随机行例: 第 {row.day} 天，用户 {row.user}，标签 {row.clicked}&quot;)
-            print(&quot;  训练中该用户 (日期, 点击):&quot;, [(old.day, old.clicked) for old in history])
-            print(f&quot;  静态随机行预测: {predict(train, [row])[0]:.4f}&quot;)
-            # 仅为说明预测输入，临时只保留观察当日以前的全局训练行。
-            past_train = [old for old in train if old.day &lt; row.day]
-            print(f&quot;  仅用更早历史的预测: {predict(past_train, [row])[0]:.4f}&quot;)
-            break
+def split_at(rows: list[Reading], cutoff: int, held_out: str):
+    # 在切点冻结模型。已采集但尚未结算的标签也不能用于训练。
+    train = [
+        row for row in rows
+        if row.station != held_out
+        and row.day &lt;= cutoff
+        and row.label_ready &lt;= cutoff
+        and row.feature_ready &lt;= row.day
+    ]
+    # 除时间外再约束新站点。预测当天只使用当时能读到的特征。
+    test = [
+        row for row in rows
+        if row.station == held_out and row.day &gt; cutoff and row.feature_ready &lt;= row.day
+    ]
+    return train, test
 
 
 def main() -&gt; None:
-    rows = load_log()
-    for label, train, test in make_splits(rows):
-        assert len(train) == 48 and len(test) == 64
-        assert set(train).isdisjoint(test)
-        if label == &quot;用户不交&quot;:
-            assert {row.user for row in train}.isdisjoint(row.user for row in test)
-        if label == &quot;按时间&quot;:
-            assert max(row.day for row in train) &lt; min(row.day for row in test)
-        report(label, train, test)
-        if label == &quot;随机行&quot;:
-            trace_prediction(train, test)
+    rows = [
+        Reading(&quot;甲&quot;, 1, 1, 2),
+        Reading(&quot;甲&quot;, 2, 2, 4),
+        Reading(&quot;乙&quot;, 2, 2, 3),
+        Reading(&quot;乙&quot;, 3, 3, 4),
+        Reading(&quot;乙&quot;, 4, 5, 5),
+    ]
+    train, test = split_at(rows, cutoff=2, held_out=&quot;乙&quot;)
+    assert train == [rows[0]] and test == [rows[3]]
+    print(&quot;训练行&quot;, [(row.station, row.day) for row in train])
+    print(&quot;测试行&quot;, [(row.station, row.day) for row in test])
 
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references">
-<h2>参考文献</h2>
-<p class="ref-note">论文按发表年份排列，条目末尾是正文引用编号。</p>
-<p class="ref-note">正文中的数值来自共享合成日志与对应脚本。详细字段见<a href="../examples/part_g/exposure_log.py">共用日志源码</a>。</p>
-<ol>
-<li id="ref-1"><span class="ref-year">1950</span> Glenn W. Brier. <cite>Verification of Forecasts Expressed in Terms of Probability</cite>. Monthly Weather Review 78(1), 1–3. <a href="https://doi.org/10.1175/1520-0493(1950)078%3C0001:VOFEIP%3E2.0.CO;2">论文</a>. <span class="ref-ids">S7.2-1</span></li>
-  <li id="ref-2"><span class="ref-year">2018</span> Christoph Bergmeir, Rob J. Hyndman, Bonsoo Koo. <cite>A note on the validity of cross-validation for evaluating autoregressive time series prediction</cite>. Computational Statistics &amp; Data Analysis 120, 70–83. <a href="https://doi.org/10.1016/j.csda.2017.11.003">论文</a>，<a href="https://github.com/robjhyndman/forecast/blob/master/R/tscv.R">作者滚动评测实现</a>. <span class="ref-ids">S7.2-2</span></li>
-  <li id="ref-3"><span class="ref-year">2021</span> Pang Wei Koh, Shiori Sagawa, Henrik Marklund 等. <cite>WILDS: A Benchmark of in-the-Wild Distribution Shifts</cite>. ICML 2021，PMLR 139, 5637–5664. <a href="https://proceedings.mlr.press/v139/koh21a.html">论文</a>. <span class="ref-ids">S7.2-3</span></li>
-  <li id="ref-4"><span class="ref-year">2024</span> Taha Aksu, Gerald Woo, Juncheng Liu 等. <cite>GIFT-Eval: A Benchmark for General Time Series Forecasting Model Evaluation</cite>. 2024 技术报告，另见作者仓库 2025-08-05 与 2025-08-25 更新。<a href="https://arxiv.org/abs/2410.10393">原文</a>，<a href="https://github.com/SalesforceAIResearch/gift-eval#update-log">作者评测协议与更新记录</a>。 <span class="ref-ids">S7.2-4</span></li>
-  <li id="ref-5"><span class="ref-year">2025</span> Muhammed Yusuf Koçyiğit, Eleftheria Briakou, Daniel Deutsch 等. <cite>Overestimation in LLM Evaluation: A Controlled Large-Scale Study on Data Contamination’s Impact on Machine Translation</cite>. ICML 2025，PMLR 267。<a href="https://proceedings.mlr.press/v267/kocyigit25a.html">原文</a>。 <span class="ref-ids">S7.2-5</span></li>
-</ol>
-</section><nav class="chapter-nav"><a class="nav-prev" href="ch79.html">上一页：7.1 数据是怎样留下来的</a><a class="nav-toc" href="../index.html#part-g">第 7 篇目录</a><a class="nav-next" href="ch81.html">下一页：7.3 平均分会掩盖什么</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>参考文献</h2><ol>
+<li id="ref-2"><span class="ref-year">2018</span> Christoph Bergmeir, Rob J. Hyndman, Bonsoo Koo. <cite>A note on the validity of cross-validation for evaluating autoregressive time series prediction</cite>. Computational Statistics &amp; Data Analysis 120, 70–83. <a href="https://doi.org/10.1016/j.csda.2017.11.003">论文</a>，<a href="https://github.com/robjhyndman/forecast/blob/master/R/tscv.R">作者滚动评测实现</a>. <span class="ref-ids">S7.2-2</span></li>
+<li id="ref-3"><span class="ref-year">2021</span> Pang Wei Koh, Shiori Sagawa, Henrik Marklund 等. <cite>WILDS: A Benchmark of in-the-Wild Distribution Shifts</cite>. ICML 2021，PMLR 139, 5637–5664. <a href="https://proceedings.mlr.press/v139/koh21a.html">论文</a>. <span class="ref-ids">S7.2-3</span></li>
+<li id="ref-4"><span class="ref-year">2024</span> Taha Aksu, Gerald Woo, Juncheng Liu 等. <cite>GIFT-Eval: A Benchmark for General Time Series Forecasting Model Evaluation</cite>. 2024 技术报告，另见作者仓库 2025-08-05 与 2025-08-25 更新。<a href="https://arxiv.org/abs/2410.10393">原文</a>，<a href="https://github.com/SalesforceAIResearch/gift-eval#update-log">作者评测协议与更新记录</a>。 <span class="ref-ids">S7.2-4</span></li>
+<li id="ref-5"><span class="ref-year">2025</span> Muhammed Yusuf Koçyiğit, Eleftheria Briakou, Daniel Deutsch 等. <cite>Overestimation in LLM Evaluation: A Controlled Large-Scale Study on Data Contamination’s Impact on Machine Translation</cite>. ICML 2025，PMLR 267。<a href="https://proceedings.mlr.press/v267/kocyigit25a.html">原文</a>。 <span class="ref-ids">S7.2-5</span></li>
+</ol></section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch85.html">上一页：7.1 一次评测要回答什么</a><a class="nav-toc" href="../index.html#part-g">第 7 篇目录</a><a class="nav-next" href="ch81.html">下一页：7.3 从单个分数到错误的分布</a></nav></main></body></html>

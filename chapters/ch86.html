@@ -1,0 +1,302 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>7.6　推荐评测：从切分到比较方案 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 7 篇 · 泛化与评测</p><h1>7.6　推荐评测：从切分到比较方案</h1>
+<p class="lead">旧日志的支持范围明确以后，我们先把问题限定为预测已展示商品会不会被点。沿用前章八天的 112 条曝光，从一般性评测的四个问题出发，检查哪种切分、哪种平均方式会改变选择。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch86.svg" alt="7.6　推荐评测：从切分到比较方案的计算示意"><figcaption>同一份曝光日志按行、用户和时间切分；两套预测在第 5–8 天使用相同标签；固定目标人群权重再次合并误差；保留配对，按整位用户估计差异波动</figcaption></figure><!-- lesson-generated:end -->
+<h2>7.6.1　还原当时能用的历史</h2>
+<p>按 <a href="ch80.html">7.2</a> 设计三种切分。每次用 48 条训练、64 条测试。预测规则一样，用户已在训练出现时用该用户的平滑点击率，没有历史就回退到商品点击率。随机行中，给用户 4 的第 2 天曝光打分时，用到了第 3、6、7、8 天才出现的点击历史。依照当日可用规则，仅用更早的历史，预测从 0.5714 变成 0.6667。</p>
+<table><caption>同一算法在三种测试对象上的 Brier 分数</caption><thead><tr><th scope="col">切分</th><th scope="col">测试中有训练历史的曝光</th><th scope="col">全部 Brier</th></tr></thead><tbody>
+<tr><td>随机分行</td><td>56 / 64</td><td>0.2571</td></tr>
+<tr><td>按用户留出</td><td>0 / 64</td><td>0.2391</td></tr>
+<tr><td>第 1–4 天训练，第 5–8 天测试</td><td>48 / 64</td><td>0.2649</td></tr>
+</tbody></table>
+<p>用户切分在这个日志里分数最低，但三种测试的对象不同。最后一种才对应第 4 天冻结模型、马上预报未来的任务。分别看未来已有训练历史和没历史的两类曝光，损失是 0.2500 和 0.3097。入样时“有历史”的分组标签与模型训练切点实际看过谁，是两个不同变量。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/splits.py" data-snippet="1"><figcaption>片段 1 · 用行、用户或日期定分界</figcaption><p>三个训练集都是 48 行，分别改变允许重合的用户和日期。</p><pre><code class="language-python">def make_splits(rows: tuple[Exposure, ...]):
+    keep_by_time = [row.day &lt;= TRAIN_LAST_DAY for row in rows]
+    early_users = sorted({row.user for row in rows if row.day &lt;= TRAIN_LAST_DAY})
+    # 从前四天已出现的人中按编号隔一个取一个，使三个训练集的行数相同。
+    train_users = set(early_users[::2])
+    train_indices = set(Random(7).sample(range(len(rows)), sum(keep_by_time)))
+    masks = {
+        &quot;随机行&quot;: [index in train_indices for index in range(len(rows))],
+        &quot;用户不交&quot;: [row.user in train_users for row in rows],
+        &quot;按时间&quot;: keep_by_time,
+    }
+    for label, mask in masks.items():
+        train = [row for row, keep in zip(rows, mask) if keep]
+        test = [row for row, keep in zip(rows, mask) if not keep]
+        yield label, train, test
+</code></pre><p class="snippet-source">摘自 examples/part_g/splits.py · make_splits；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>7.6.2　固定测试窗口，只改变目标人群</h2>
+<p>沿 <a href="ch81.html">7.3</a> 的思路，在第 5–8 天测试两套事先写好的预测。A 对小众商品报 0.75，对热门商品报 0.40。B 总报 0.50。有历史的 8 位用户中，A 的 Brier 是 0.161328，低于 B 的 0.25。无历史的 8 位用户中，A 的 0.27625 高于 B 的 0.25。历史曝光两组各占一半，A 的均值为 0.218789。如果目标中无历史用户贡献九成曝光，并且组内误差可搬用，则 A 的均值变成 \(0.1×0.161328+0.9×0.27625=0.264758\)，B 仍为 0.25。</p>
+<p>A 给小众商品的同一档 0.75，在 25 条小众曝光中看到 19 次点击，总体频率 76%。按入样前有无历史分开，是 16/17 和 3/8。汇总的频率掩盖了方向相反的组内偏差。如果换入口也换商品供给或用户偏好，只改组权重不足以推断准确的未来误差。应另收新入口的数据，或在有覆盖的前提下细化分组。</p>
+<p>若服务要求两个组都达到最低标准，还可对照最差组。A 的最大组损失是 0.27625，B 是 0.25。这个排序用不到预估人群占比，但只覆盖预先列出的两组。Group DRO 的研究把最差组表现作为单独的泛化目标 <a class="cite" href="#ref-2">[S7.6-2]</a>。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/subgroups.py" data-snippet="2"><figcaption>片段 2 · 只改变人群的占比</figcaption><p>每个有正权重的组都要有实测误差，才能算出这一目标构成的分数。</p><pre><code class="language-python">def reweighted_risk(risks, new_share):
+    &quot;&quot;&quot;固定组内误差，只改变目标分布中新用户曝光所占的比例。&quot;&quot;&quot;
+    if not 0 &lt;= new_share &lt;= 1:
+        raise ValueError(&quot;目标占比须在 0 与 1 之间&quot;)
+    total = 0.0
+    for cohort, weight in ((&quot;new&quot;, new_share), (&quot;returning&quot;, 1 - new_share)):
+        if weight &gt; 0:
+            if cohort not in risks:
+                raise ValueError(f&quot;目标包含 {cohort}，日志里缺少这组的误差&quot;)
+            total += weight * risks[cohort]
+    return total
+</code></pre><p class="snippet-source">摘自 examples/part_g/subgroups.py · reweighted_risk；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>7.6.3　在目标构成下重抽用户</h2>
+<p>按照 <a href="ch82.html">7.4</a>，每人四条记录先算两个方案各自的损失差，再对同一个人的四条记录平均。混合抽 16 位用户，A−B 的估计为 −0.03121，近似 95% 区间为 [−0.07176, +0.01547]。分别在两组的 8 人中重抽，然后固定 10% 和 90% 的权重，差变成 +0.01476，区间为 [−0.04149, +0.07262]。两个区间都跨零。把比例调成九成以后，结论的适用范围还依赖组内分布和权重本身的可信度。</p>
+<p>如果最终想改的是展示规则，“对已展示商品预测点击准”只是离线证据。召回指标还要明确候选集合和曝光协议，可接着读 <a href="ch54.html">4.5 推荐系统</a>。新策略对实际用户留存的影响，需要用 <a href="ch84.html">7.8</a> 的独立试验来估计。两套评分方案可一并保存误差、候选协议和测试日期，便于后来复核。样本构造也可以参照跨域基准的留出方式 <a class="cite" href="#ref-1">[S7.6-1]</a>。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/paired.py" data-snippet="3"><figcaption>片段 3 · 整位用户一起重采样</figcaption><p>每轮在各组内重抽整位用户，再按事先约定的人群占比合并。</p><pre><code class="language-python">def paired_interval(groups, *, repeats=10000, seed=82):
+    &quot;&quot;&quot;每组内重抽整位用户，再按给定的人群权重合并。&quot;&quot;&quot;
+    random = Random(seed)
+    means = []
+    for _ in range(repeats):
+        # 若两组权重是固定的，每轮保持权重，只让各组抽到的人变化。
+        combined = 0.0
+        for differences, weight in groups:
+            sampled = random.choices(differences, k=len(differences))
+            combined += weight * fmean(sampled)
+        means.append(combined)
+    percentiles = quantiles(means, n=200, method=&quot;inclusive&quot;)
+    return percentiles[4], percentiles[194]  # 第 2.5 和 97.5 百分位
+</code></pre><p class="snippet-source">摘自 examples/part_g/paired.py · paired_interval；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p>单独下载本章程序时，请把 <a href="../examples/part_g/exposure_log.py">exposure_log.py</a> 放在程序所在目录。</p><p><a href="../examples/part_g/splits.py">下载 examples/part_g/splits.py</a></p><pre><code class="language-bash">python examples/part_g/splits.py</code></pre><details class="code-example" open><summary>examples/part_g/splits.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;在同一曝光日志中比较行、用户、时间切分及它们的历史可用性。&quot;&quot;&quot;
+
+from collections import Counter
+from random import Random
+
+from exposure_log import Exposure, load_log
+
+TRAIN_LAST_DAY = 4
+
+
+def make_splits(rows: tuple[Exposure, ...]):
+    keep_by_time = [row.day &lt;= TRAIN_LAST_DAY for row in rows]
+    early_users = sorted({row.user for row in rows if row.day &lt;= TRAIN_LAST_DAY})
+    # 从前四天已出现的人中按编号隔一个取一个，使三个训练集的行数相同。
+    train_users = set(early_users[::2])
+    train_indices = set(Random(7).sample(range(len(rows)), sum(keep_by_time)))
+    masks = {
+        &quot;随机行&quot;: [index in train_indices for index in range(len(rows))],
+        &quot;用户不交&quot;: [row.user in train_users for row in rows],
+        &quot;按时间&quot;: keep_by_time,
+    }
+    for label, mask in masks.items():
+        train = [row for row, keep in zip(rows, mask) if keep]
+        test = [row for row, keep in zip(rows, mask) if not keep]
+        yield label, train, test
+
+
+def predict(train: list[Exposure], test: list[Exposure]) -&gt; list[float]:
+    # 只从本次训练集汇总。用户未见过时，回退到训练集的商品点击率。
+    user_shown = Counter(row.user for row in train)
+    user_clicked = Counter(row.user for row in train if row.clicked)
+    item_shown = Counter(row.item for row in train)
+    item_clicked = Counter(row.item for row in train if row.clicked)
+
+    predictions = []
+    for row in test:
+        if row.user in user_shown:
+            shown, clicked = user_shown[row.user], user_clicked[row.user]
+        else:
+            shown, clicked = item_shown[row.item], item_clicked[row.item]
+        # 分子加 1，分母加 2，少量样本时把估计拉向一半。
+        predictions.append((clicked + 1) / (shown + 2))
+    return predictions
+
+
+def mean_loss(losses: list[float]) -&gt; str:
+    # 没有该子群的得分时，明确输出「无样本」。
+    return f&quot;{sum(losses) / len(losses):.4f}&quot; if losses else &quot;无样本&quot;
+
+
+def report(label: str, train: list[Exposure], test: list[Exposure]) -&gt; None:
+    prediction = predict(train, test)
+    # 一天内没有更细的时间戳。部署口径要求训练数据日期严格早于测试行。
+    last_by_user = {row.user: row.day for row in sorted(train, key=lambda row: row.day)}
+    last_train_day = max(last_by_user.values())
+    warm, cold = [], []
+    future_same_user = 0
+    for row, probability in zip(test, prediction):
+        loss = (probability - row.clicked) ** 2
+        if row.user in last_by_user:
+            warm.append(loss)
+            future_same_user += last_by_user[row.user] &gt; row.day
+        else:
+            cold.append(loss)
+    early_test_count = sum(row.day &lt;= last_train_day for row in test)
+    print(f&quot;{label}: 行 {len(train)}/{len(test)}，人数 {len(last_by_user)}/{len({r.user for r in test})}&quot;)
+    print(f&quot;  测试行见过/未见过用户: {len(warm)}/{len(cold)}&quot;)
+    print(f&quot;  同一用户未来训练行可见的测试行: {future_same_user}&quot;)
+    print(f&quot;  日期不晚于最后训练日的测试行: {early_test_count}&quot;)
+    print(f&quot;  Brier 全部/见过/未见过: {mean_loss(warm + cold)}/{mean_loss(warm)}/{mean_loss(cold)}&quot;)
+
+
+def trace_prediction(train: list[Exposure], test: list[Exposure]) -&gt; None:
+    # 挑出一位在测试日之前、之后都留有训练行的用户，展示前视从何而来。
+    for row in test:
+        history = [old for old in train if old.user == row.user]
+        prior = [old for old in history if old.day &lt; row.day]
+        if prior and any(old.day &gt; row.day for old in history):
+            print(f&quot;随机行例: 第 {row.day} 天，用户 {row.user}，标签 {row.clicked}&quot;)
+            print(&quot;  训练中该用户 (日期, 点击):&quot;, [(old.day, old.clicked) for old in history])
+            print(f&quot;  静态随机行预测: {predict(train, [row])[0]:.4f}&quot;)
+            # 仅为说明预测输入，临时只保留观察当日以前的全局训练行。
+            past_train = [old for old in train if old.day &lt; row.day]
+            print(f&quot;  仅用更早历史的预测: {predict(past_train, [row])[0]:.4f}&quot;)
+            break
+
+
+def main() -&gt; None:
+    rows = load_log()
+    for label, train, test in make_splits(rows):
+        assert len(train) == 48 and len(test) == 64
+        assert set(train).isdisjoint(test)
+        if label == &quot;用户不交&quot;:
+            assert {row.user for row in train}.isdisjoint(row.user for row in test)
+        if label == &quot;按时间&quot;:
+            assert max(row.day for row in train) &lt; min(row.day for row in test)
+        report(label, train, test)
+        if label == &quot;随机行&quot;:
+            trace_prediction(train, test)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details><p><a href="../examples/part_g/subgroups.py">下载 examples/part_g/subgroups.py</a></p><pre><code class="language-bash">python examples/part_g/subgroups.py</code></pre><details class="code-example" open><summary>examples/part_g/subgroups.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;用同一批已曝光商品，比较两套冻结的点击概率与不同人群占比下的 Brier 误差。&quot;&quot;&quot;
+
+from collections import defaultdict
+from math import isclose
+from statistics import mean
+
+if __package__:
+    from .exposure_log import Exposure, load_log
+else:
+    from exposure_log import Exposure, load_log
+
+
+def predict(model: str, exposure: Exposure) -&gt; float:
+    &quot;&quot;&quot;两套规则都只读取曝光时已知的信息。A 按商品类型打分，B 始终给一半。&quot;&quot;&quot;
+    if model == &quot;A&quot;:
+        return {&quot;niche&quot;: 0.75, &quot;popular&quot;: 0.40}[exposure.item]
+    if model == &quot;B&quot;:
+        return 0.50
+    raise ValueError(f&quot;未知方案 {model}&quot;)
+
+
+def brier_loss(model: str, exposure: Exposure) -&gt; float:
+    &quot;&quot;&quot;每条已经展示的记录都能为两个预测打分，使用相同的实际点击标签。&quot;&quot;&quot;
+    return (predict(model, exposure) - exposure.clicked) ** 2
+
+
+def cohort_risks(model, rows):
+    &quot;&quot;&quot;先按入样前是否已有历史分组，再在每组内对曝光等权。&quot;&quot;&quot;
+    losses = defaultdict(list)
+    for row in rows:
+        losses[row.cohort].append(brier_loss(model, row))
+    return {cohort: mean(values) for cohort, values in losses.items()}
+
+
+def reweighted_risk(risks, new_share):
+    &quot;&quot;&quot;固定组内误差，只改变目标分布中新用户曝光所占的比例。&quot;&quot;&quot;
+    if not 0 &lt;= new_share &lt;= 1:
+        raise ValueError(&quot;目标占比须在 0 与 1 之间&quot;)
+    total = 0.0
+    for cohort, weight in ((&quot;new&quot;, new_share), (&quot;returning&quot;, 1 - new_share)):
+        if weight &gt; 0:
+            if cohort not in risks:
+                raise ValueError(f&quot;目标包含 {cohort}，日志里缺少这组的误差&quot;)
+            total += weight * risks[cohort]
+    return total
+
+
+def main():
+    # 第 5 至 8 天是固定评测窗口，两个预测始终对同一行打分。
+    rows = [row for row in load_log() if 5 &lt;= row.day &lt;= 8]
+    observed_share = mean(row.cohort == &quot;new&quot; for row in rows)
+    assert len(rows) == 64 and observed_share == 0.50
+    risk_a = cohort_risks(&quot;A&quot;, rows)
+    risk_b = cohort_risks(&quot;B&quot;, rows)
+
+    # 在原始混合下，分组再加权应该精确还原逐行平均。
+    original_a = reweighted_risk(risk_a, observed_share)
+    original_b = reweighted_risk(risk_b, observed_share)
+    assert isclose(original_a, mean(brier_loss(&quot;A&quot;, row) for row in rows))
+    assert isclose(original_b, mean(brier_loss(&quot;B&quot;, row) for row in rows))
+
+    # 第二种构成是假设的新客场景。组内误差、商品、标签和模型都沿用上面的数。
+    target_a = reweighted_risk(risk_a, 0.90)
+    target_b = reweighted_risk(risk_b, 0.90)
+    assert original_a &lt; original_b and target_a &gt; target_b
+    for cohort in (&quot;returning&quot;, &quot;new&quot;):
+        print(f&quot;{cohort}: A={risk_a[cohort]:.6f}, B={risk_b[cohort]:.6f}&quot;)
+    print(f&quot;日志新客占比 {observed_share:.0%}: A={original_a:.6f}, B={original_b:.6f}&quot;)
+    print(f&quot;目标新客占比 90%: A={target_a:.6f}, B={target_b:.6f}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details><p><a href="../examples/part_g/paired.py">下载 examples/part_g/paired.py</a></p><pre><code class="language-bash">python examples/part_g/paired.py</code></pre><details class="code-example" open><summary>examples/part_g/paired.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;在同一批曝光上配对比较两个点击预测方案，以用户为重采样单位。&quot;&quot;&quot;
+
+from collections import defaultdict
+from random import Random
+from statistics import fmean, quantiles
+
+if __package__:
+    from .exposure_log import load_log
+    from .subgroups import brier_loss
+else:
+    from exposure_log import load_log
+    from subgroups import brier_loss
+
+
+def user_differences(exposures):
+    &quot;&quot;&quot;正数表示 B 的 Brier 损失比 A 低。每人最终只产生一个差值。&quot;&quot;&quot;
+    by_user = defaultdict(list)
+    for row in exposures:
+        # 两份预测共用这次曝光的商品和点击标签。
+        difference = brier_loss(&quot;A&quot;, row) - brier_loss(&quot;B&quot;, row)
+        by_user[row.user].append(difference)
+    return [fmean(differences) for differences in by_user.values()]
+
+
+def paired_interval(groups, *, repeats=10000, seed=82):
+    &quot;&quot;&quot;每组内重抽整位用户，再按给定的人群权重合并。&quot;&quot;&quot;
+    random = Random(seed)
+    means = []
+    for _ in range(repeats):
+        # 若两组权重是固定的，每轮保持权重，只让各组抽到的人变化。
+        combined = 0.0
+        for differences, weight in groups:
+            sampled = random.choices(differences, k=len(differences))
+            combined += weight * fmean(sampled)
+        means.append(combined)
+    percentiles = quantiles(means, n=200, method=&quot;inclusive&quot;)
+    return percentiles[4], percentiles[194]  # 第 2.5 和 97.5 百分位
+
+
+def main():
+    # 与前章复用相同的测试日期、预测函数和损失，方案固定后才读取标签。
+    rows = [row for row in load_log() if row.day &gt;= 5]
+    differences = user_differences(rows)
+    lower, upper = paired_interval([(differences, 1.0)])
+    print(f&quot;测试用户 {len(differences)}，曝光 {len(rows)}&quot;)
+    print(f&quot;用户等权的平均差 A−B = {fmean(differences):+.5f}&quot;)
+    print(f&quot;用户配对 bootstrap 95% 百分位区间 = [{lower:+.5f}, {upper:+.5f}]&quot;)
+    # 与第 7.3 章的假设一致，所有人记录数相同，用户比例和曝光比例一一对应。
+    fixed_mix = [
+        (user_differences(row for row in rows if row.cohort == cohort), weight)
+        for cohort, weight in ((&quot;returning&quot;, 0.10), (&quot;new&quot;, 0.90))
+    ]
+    target_difference = sum(weight * fmean(group) for group, weight in fixed_mix)
+    target_lower, target_upper = paired_interval(fixed_mix)
+    assert abs(target_difference - 0.0147578125) &lt; 1e-12
+    print(f&quot;固定九成新用户: A−B = {target_difference:+.5f}, 区间 [{target_lower:+.5f}, {target_upper:+.5f}]&quot;)
+    # 消除十进制概率转换为浮点数带来的末位误差。
+    signs = [round(d, 12) for d in differences]
+    print(&quot;B 损失较低 / 相同 / 较高的用户数 =&quot;,
+          sum(d &gt; 0 for d in signs), &quot;/&quot;, signs.count(0), &quot;/&quot;,
+          sum(d &lt; 0 for d in signs))
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references"><h2>参考文献</h2><ol>
+<li id="ref-2"><span class="ref-year">2020</span> Shiori Sagawa, Pang Wei Koh, Tatsunori B. Hashimoto, Percy Liang. <cite>Distributionally Robust Neural Networks for Group Shifts: On the Importance of Regularization for Worst-Case Generalization</cite>. ICLR 2020. <a href="https://arxiv.org/abs/1911.08731">论文</a>，<a href="https://github.com/kohpangwei/group_DRO">作者实现</a>. <span class="ref-ids">S7.6-2</span></li>
+<li id="ref-1"><span class="ref-year">2021</span> Pang Wei Koh, Shiori Sagawa, Henrik Marklund 等. <cite>WILDS: A Benchmark of in-the-Wild Distribution Shifts</cite>. ICML 2021，PMLR 139, 5637–5664. <a href="https://proceedings.mlr.press/v139/koh21a.html">论文</a>. <span class="ref-ids">S7.6-1</span></li>
+</ol></section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch79.html">上一页：7.5 推荐评测：旧日志能告诉我们什么</a><a class="nav-toc" href="../index.html#part-g">第 7 篇目录</a><a class="nav-next" href="ch83.html">下一页：7.7 没有唯一答案，生成模型怎么评</a></nav></main></body></html>

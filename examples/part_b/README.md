@@ -30,11 +30,11 @@ python examples/part_b/run_all.py
 python examples/part_b/domains/run_all.py
 # Part F：11 个损失公式与梯度实验
 python examples/part_f/run_all.py
-# Part G：6 个泛化与评测实验，使用 Python 标准库
+# Part G：10 个泛化与评测示例，使用 Python 标准库
 python examples/part_g/run_all.py
 ```
 
-B、D、F 的 58 个 CPU 实验已执行通过。G 篇的 6 个实验和共用日志见 [Part G 运行说明](../part_g/README.md)。训练和检查对象不同：不要把无梯度错误、loss 能下降、真值表拟合、保留集成绩和真实预训练能力混为一谈。结果与未执行项见 [VALIDATION.md](VALIDATION.md)。
+B、D、F 的 58 个 CPU 实验已执行通过。G 篇的 10 个示例和共用日志见 [Part G 运行说明](../part_g/README.md)。训练和检查对象不同：不要把无梯度错误、loss 能下降、真值表拟合、保留集成绩和真实预训练能力混为一谈。结果与未执行项见 [VALIDATION.md](VALIDATION.md)。
 
 | 课程 | 内容 | 文件目录 |
 |---|---|---|

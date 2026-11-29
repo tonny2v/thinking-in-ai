@@ -2069,118 +2069,76 @@
   },
   "80": {
     "sources": [
-      "@/examples/part_g/splits.py"
+      "@/examples/part_g/split_design.py"
+    ],
+    "flow": [
+      "确定模型冻结时点",
+      "冻结前只用已经核定的标签",
+      "新站点的记录进入测试",
+      "按预测日检查特征是否可用"
     ],
     "snippets": [
       {
         "section": 2,
-        "node": "predict",
-        "caption": "用训练记录算点击概率",
-        "explanation": "见过用户便查用户统计，首次见到用户则用训练集里的商品统计，两者使用同一平滑规则。",
-        "source": "@/examples/part_g/splits.py"
-      },
-      {
-        "section": 3,
-        "node": "make_splits",
-        "caption": "用行、用户或日期定分界",
-        "explanation": "三个训练集都是 48 行，分别改变允许重合的用户和日期。",
-        "source": "@/examples/part_g/splits.py"
-      },
-      {
-        "section": 4,
-        "node": "report",
-        "start": "last_by_user =",
-        "stop": "print(f\"{label}",
-        "caption": "分别记录冷启动和未来历史",
-        "explanation": "每行先计算平方概率误差，按测试用户在训练里是否出现分开统计。",
-        "source": "@/examples/part_g/splits.py"
+        "node": "split_at",
+        "caption": "按两个时间条件筛选记录",
+        "explanation": "训练使用切点时已见过的标签。测试须在出分时读到特征。",
+        "source": "@/examples/part_g/split_design.py"
       }
-    ],
-    "flow": [
-      "八天日志先定模型更新时间",
-      "按请求、用户或日期切分",
-      "对未见用户回退到商品统计",
-      "分别核对日期和两类用户误差"
-    ],
-    "dependencies": [
-      "@/examples/part_g/exposure_log.py"
     ]
   },
   "81": {
     "sources": [
-      "@/examples/part_g/subgroups.py"
+      "@/examples/part_g/metrics.py"
+    ],
+    "flow": [
+      "四次误差算出相同 MAE",
+      "用 RMSE 看出大偏差",
+      "固定排名，移动告警阈值",
+      "从混淆结果算实际代价"
     ],
     "snippets": [
       {
         "section": 1,
-        "node": "predict",
-        "caption": "给同一条已曝光记录报出两个概率",
-        "explanation": "A 按商品类型打分，B 固定给 0.5。两套预测都在读取点击标签之前确定。",
-        "source": "@/examples/part_g/subgroups.py"
+        "node": "regression_metrics",
+        "caption": "在一组误差上算三个统计量",
+        "explanation": "每一个指标以同样的四条误差为输入。",
+        "source": "@/examples/part_g/metrics.py"
       },
       {
         "section": 2,
-        "node": "cohort_risks",
-        "caption": "把逐条曝光的损失放回各自人群",
-        "explanation": "同一位用户连续出现的四天都落在入样时的组中。",
-        "source": "@/examples/part_g/subgroups.py"
-      },
-      {
-        "section": 3,
-        "node": "reweighted_risk",
-        "caption": "只改变人群的占比",
-        "explanation": "每个有正权重的组都要有实测误差，才能算出这一目标构成的分数。",
-        "source": "@/examples/part_g/subgroups.py"
+        "node": "alarm_cost",
+        "caption": "阈值改变哪些决策",
+        "explanation": "用相同的分数和标签核对误报、漏报各自造成的代价。",
+        "source": "@/examples/part_g/metrics.py"
       }
-    ],
-    "flow": [
-      "冻结 A 和 B 的点击概率",
-      "同一批曝光逐条计算 Brier 损失",
-      "保留组内均值与样本量",
-      "把新客占比从 50% 调至 90%"
-    ],
-    "dependencies": [
-      "@/examples/part_g/exposure_log.py"
     ]
   },
   "82": {
     "sources": [
-      "@/examples/part_g/paired.py"
+      "@/examples/part_g/uncertainty.py"
+    ],
+    "flow": [
+      "同一站点上的误差先相减",
+      "保留每个站点的配对差",
+      "按整个站点有放回重抽",
+      "检查重复样本的差值分布"
     ],
     "snippets": [
       {
+        "section": 1,
+        "node": "paired_station_gaps",
+        "caption": "按站点配对",
+        "explanation": "先确认两份误差对应相同站点，再逐个相减。",
+        "source": "@/examples/part_g/uncertainty.py"
+      },
+      {
         "section": 2,
-        "node": "user_differences",
-        "caption": "同一条记录上的两次评分",
-        "explanation": "每次曝光先相减，再把同一用户的差值取平均。",
-        "source": "@/examples/part_g/paired.py"
-      },
-      {
-        "section": 3,
-        "node": "paired_interval",
-        "caption": "整位用户一起重采样",
-        "explanation": "每轮在各组内重抽整位用户，再按事先约定的人群占比合并。",
-        "source": "@/examples/part_g/paired.py"
-      },
-      {
-        "section": 5,
-        "node": "main",
-        "start": "fixed_mix =",
-        "stop": "signs =",
-        "caption": "保留九成新用户的目标占比",
-        "explanation": "重抽改变每一组里抽到的人。两组在最终差值里的权重固定。",
-        "source": "@/examples/part_g/paired.py"
+        "node": "bootstrap_means",
+        "caption": "枚举 27 个重抽结果",
+        "explanation": "三张卡有放回抽三次，所有有序结果用于核对手算。",
+        "source": "@/examples/part_g/uncertainty.py"
       }
-    ],
-    "flow": [
-      "同一曝光同时给 A、B 评分",
-      "把同一人的损失差取平均",
-      "有放回抽取整位用户",
-      "报告差值与不确定性"
-    ],
-    "dependencies": [
-      "@/examples/part_g/exposure_log.py",
-      "@/examples/part_g/subgroups.py"
     ]
   },
   "83": {
@@ -2259,6 +2217,65 @@
     ],
     "dependencies": [
       "@/examples/part_g/exposure_log.py"
+    ]
+  },
+  "85": {
+    "sources": [
+      "@/examples/part_g/protocol.py"
+    ],
+    "flow": [
+      "两套预测使用相同实测值",
+      "分别按读数和站点等权",
+      "核对误差分母和评测单位",
+      "把评测设计写成协议"
+    ],
+    "snippets": [
+      {
+        "section": 1,
+        "node": "measure",
+        "caption": "同一份误差按两种单位平均",
+        "explanation": "先选每次读数等权，或先在站内平均再让各站等权。",
+        "source": "@/examples/part_g/protocol.py"
+      }
+    ]
+  },
+  "86": {
+    "sources": [
+      "@/examples/part_g/splits.py",
+      "@/examples/part_g/subgroups.py",
+      "@/examples/part_g/paired.py"
+    ],
+    "dependencies": [
+      "@/examples/part_g/exposure_log.py"
+    ],
+    "flow": [
+      "同一份曝光日志按行、用户和时间切分",
+      "两套预测在第 5–8 天使用相同标签",
+      "固定目标人群权重再次合并误差",
+      "保留配对，按整位用户估计差异波动"
+    ],
+    "snippets": [
+      {
+        "section": 1,
+        "node": "make_splits",
+        "caption": "用行、用户或日期定分界",
+        "explanation": "三个训练集都是 48 行，分别改变允许重合的用户和日期。",
+        "source": "@/examples/part_g/splits.py"
+      },
+      {
+        "section": 2,
+        "node": "reweighted_risk",
+        "caption": "只改变人群的占比",
+        "explanation": "每个有正权重的组都要有实测误差，才能算出这一目标构成的分数。",
+        "source": "@/examples/part_g/subgroups.py"
+      },
+      {
+        "section": 3,
+        "node": "paired_interval",
+        "caption": "整位用户一起重采样",
+        "explanation": "每轮在各组内重抽整位用户，再按事先约定的人群占比合并。",
+        "source": "@/examples/part_g/paired.py"
+      }
     ]
   }
 }

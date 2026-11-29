@@ -593,11 +593,11 @@ def diagram(n, title, flow):
         text(380, 376, "未展示商品没有本次点击标签", 20)
         text(380, 420, "估计新策略时，每条请求都有预测，匹配的曝光还可提供残差。", 15, "#666")
     elif n == 80:
-        text(380, 75, "每格是一位用户在一天的一条曝光", 19)
+        text(380, 75, "每格是一个站点在一天的一条记录", 19)
         splits = [
-            ("随机按行", ("训测训测", "测训训测"), ("同一用户跨集合", "训练可能用到测试日之后")),
-            ("按用户", ("训训训训", "测测测测"), ("测试用户未见过", "两集合的日期可以重合")),
-            ("按时间", ("训训测测", "训训测测"), ("用过去测试未来", "同一用户可能跨集合")),
+            ("随机按行", ("训测训测", "测训训测"), ("同一站点跨集合", "训练可能用到测试日之后")),
+            ("按站点", ("训训训训", "测测测测"), ("测试站点未见过", "两集合的日期可以重合")),
+            ("按时间", ("训训测测", "训训测测"), ("用过去测试未来", "同一站点可能跨集合")),
         ]
         for panel, (label, rows, notes) in enumerate(splits):
             x = 22 + panel * 245
@@ -606,7 +606,7 @@ def diagram(n, title, flow):
                 text(x + 78 + (day - 1) * 39, 174, f"日 {day}", 14)
             for row, assignments in enumerate(rows):
                 y = 184 + row * 54
-                text(x + 32, y + 24, f"用户 {row + 1}", 14)
+                text(x + 32, y + 24, f"站 {row + 1}", 14)
                 for col, assignment in enumerate(assignments):
                     box(
                         x + 61 + col * 39, y, 34, 38, assignment,
@@ -616,7 +616,7 @@ def diagram(n, title, flow):
                 text(x + 113, 328 + row * 28, note, 16)
         box(204, 390, 148, 38, "训 · 训练", "#0072B2")
         box(408, 390, 148, 38, "测 · 测试", "#B37A00")
-    elif n == 81:
+    elif n == 86:
         text(380, 76, "固定组内 Brier 误差，只改变各人群的曝光权重", 19)
         old_risk, new_risk = 0.161328125, 0.27625
         text(211, 124, f"老客的 A 误差 {old_risk:.3f}", 18, "#0072B2")
@@ -642,27 +642,40 @@ def diagram(n, title, flow):
             text(646, y + 45, "B  0.250", 19)
         text(380, 390, "总体误差 = Σ（人群曝光占比 × 组内误差）", 19)
         text(380, 425, "B 两组误差均为 0.250。误差越低越好，展示至三位小数。", 15, "#666")
+    elif n == 81:
+        text(380, 77, "相同的平均绝对误差，可以来自不同的错误分布", 19)
+        for row, (model, values, color) in enumerate([
+            ("A", [0, 0, 0, 8], "#0072B2"),
+            ("B", [2, 2, 2, 2], "#009E73"),
+        ]):
+            y = 125 + row * 102
+            text(81, y + 36, "方案 " + model, 17)
+            for column, value in enumerate(values):
+                box(141 + 97 * column, y, 78, 59, str(value), color if value else "#999")
+            text(636, y + 36, "MAE = 2", 18)
+        text(380, 349, "A 的 RMSE 为 4，B 的 RMSE 为 2", 22)
+        text(380, 403, "如果超过 5 度就必须复查，先看大误差出现了几次。", 17)
     elif n == 82:
-        text(380, 75, "同一条曝光用两套方案打分，再按用户保留四个成对差值", 18)
-        text(380, 113, "每格 = A 的 Brier 损失 − B 的 Brier 损失", 18)
-        text(95, 161, "评测用户", 16)
-        for day in range(5, 9):
-            text(224 + (day - 5) * 90, 161, f"第 {day} 天", 16)
-        text(647, 161, "用户平均差", 16)
-        users = [
-            (0, (0.11, -0.09, -0.1875, -0.09)),
-            (4, (-0.1875, -0.1875, -0.1875, -0.09)),
-            (9, (-0.09, 0.11, 0.3125, 0.3125)),
-        ]
-        for i, (user, differences) in enumerate(users):
-            y = 176 + i * 54
-            text(95, y + 26, f"用户 {user}", 17)
-            for day, diff in enumerate(differences):
-                box(184 + day * 90, y, 80, 39, f"{diff:+.4f}")
-            average = sum(differences) / len(differences)
-            text(647, y + 26, f"{average:+.5f}", 19)
-        box(155, 359, 450, 51, "重抽用户 0 时，整行四个差值一起重抽", "#009E73")
-        text(380, 429, "若目标人群构成固定，先在同组内重抽，再按目标占比合并。", 15, "#666")
+        text(380, 75, "一张卡对应一座站，保留两套方案面对同一站的误差", 18)
+        stations = [("甲", 4, 5), ("乙", 4, 5), ("丙", 10, 8)]
+        for col, (station, a_error, b_error) in enumerate(stations):
+            x = 42 + 232 * col
+            text(x + 106, 130, f"{station}站", 18)
+            box(x, 145, 212, 58, f"{a_error} − {b_error} = {a_error - b_error:+d}")
+        arrow(380, 231, 380, 281)
+        box(91, 294, 578, 57, "一轮重抽：甲、丙、丙 → (−1 + 2 + 2) ÷ 3 = 1", "#009E73")
+        text(380, 406, "全部 27 种有序抽法中，有 12 种的平均差为 0。", 17)
+    elif n == 85:
+        text(380, 76, "同样四条误差，谁算一票？", 21)
+        for x, station, a_error, b_error in [
+            (48, "甲站 · 3 条", "A：1、1、1", "B：2、2、2"),
+            (415, "乙站 · 1 条", "A：6", "B：3"),
+        ]:
+            text(x + 148, 129, station, 18)
+            box(x, 145, 296, 57, a_error)
+            box(x, 212, 296, 57, b_error, "#009E73")
+        text(380, 330, "按读数等权，A 和 B 都是 2.25", 20)
+        text(380, 381, "按站点等权，A 是 3.5，B 是 2.5", 20)
     elif n == 83:
         text(380, 75, "同一题互换答案位置，把两次投票还原为答案身份", 19)
         text(232, 130, "第一轮｜左 A，右 B", 17)
@@ -702,7 +715,7 @@ def diagram(n, title, flow):
             )
             if i < 3:
                 arrow(380, 125 + i * 85, 380, 146 + i * 85)
-    if n not in range(79, 85):
+    if n not in range(79, 87):
         text(380, 438, "机制示意；数值与形状请结合本节代码检查", 14, "#666")
     svg.append("</g></svg>")
     path = ROOT / "figures" / f"lesson-ch{n}.svg"
