@@ -2329,6 +2329,13 @@
         "caption": "把请求与观察放到同一个调用编号下",
         "explanation": "空结果和不可用状态分别记录。",
         "source": "@/examples/part_h/tool_observation.py"
+      },
+      {
+        "section": 3,
+        "node": "keep_call",
+        "caption": "比较有返回值和两种对照",
+        "explanation": "给入同一后文在三种前缀下的加权损失，只保留改善超过门槛的候选。",
+        "source": "@/examples/part_h/tool_observation.py"
       }
     ]
   },
@@ -2344,10 +2351,17 @@
     ],
     "snippets": [
       {
-        "section": 1,
+        "section": 2,
         "node": "trajectory_loss",
         "caption": "按轨迹来源汇总策略损失",
         "explanation": "示例只核对位置掩码，直接使用给定的教学损失。",
+        "source": "@/examples/part_h/trajectory_mask.py"
+      },
+      {
+        "section": 3,
+        "node": "updated_call_probability",
+        "caption": "核对一次更新的方向",
+        "explanation": "在有无证据的两种上下文里，对调用与直接回答作同样的期望奖励比较。",
         "source": "@/examples/part_h/trajectory_mask.py"
       }
     ]
