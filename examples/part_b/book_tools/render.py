@@ -579,6 +579,117 @@ def diagram(n, title, flow):
             "推断时取位置 1 的状态，对候选 [5, 8, 9] 打分",
             "#0072B2",
         )
+    elif n == 79:
+        text(380, 72, "第 1 天，用户 1 有一次展示机会", 19)
+        box(246, 97, 268, 49, "旧策略只选中一件商品")
+        arrow(337, 153, 219, 190)
+        svg.append(
+            '<path d="M423 153L541 190" stroke="#888" stroke-width="2" stroke-dasharray="5 5"/>'
+        )
+        box(78, 198, 270, 59, "热门商品（实际展示）", "#0072B2")
+        box(412, 198, 270, 59, "小众商品（未展示）", "#999")
+        text(213, 300, "观察到点击 1", 21, "#0072B2")
+        text(547, 300, "这次会不会点？未知", 21)
+        text(380, 376, "未展示商品没有本次点击标签", 20)
+        text(380, 420, "示例取自合成曝光日志", 15, "#666")
+    elif n == 80:
+        text(380, 75, "每格是一位用户在一天的一条曝光", 19)
+        splits = [
+            ("随机按行", ("训测训测", "测训训测"), ("同一用户跨集合", "训练可能用到测试日之后")),
+            ("按用户", ("训训训训", "测测测测"), ("测试用户未见过", "两集合的日期可以重合")),
+            ("按时间", ("训训测测", "训训测测"), ("用过去测试未来", "同一用户可能跨集合")),
+        ]
+        for panel, (label, rows, notes) in enumerate(splits):
+            x = 22 + panel * 245
+            text(x + 113, 123, label, 20)
+            for day in range(1, 5):
+                text(x + 78 + (day - 1) * 39, 174, f"日 {day}", 14)
+            for row, assignments in enumerate(rows):
+                y = 184 + row * 54
+                text(x + 32, y + 24, f"用户 {row + 1}", 14)
+                for col, assignment in enumerate(assignments):
+                    box(
+                        x + 61 + col * 39, y, 34, 38, assignment,
+                        "#0072B2" if assignment == "训" else "#B37A00",
+                    )
+            for row, note in enumerate(notes):
+                text(x + 113, 328 + row * 28, note, 16)
+        box(204, 390, 148, 38, "训 · 训练", "#0072B2")
+        box(408, 390, 148, 38, "测 · 测试", "#B37A00")
+    elif n == 81:
+        text(380, 76, "固定组内 Brier 误差，只改变各人群的曝光权重", 19)
+        old_risk, new_risk = 0.161328125, 0.27625
+        text(211, 124, f"老客的 A 误差 {old_risk:.3f}", 18, "#0072B2")
+        text(549, 124, f"新客的 A 误差 {new_risk:.3f}", 18, "#7555A5")
+        text(348, 176, "曝光占比（老客在左，新客在右）", 16)
+        text(646, 176, "总 Brier 误差", 16)
+        for row, old_share in enumerate([50, 10]):
+            y = 196 + row * 88
+            text(70, y + 31, ["日志", "目标"][row], 17)
+            x = 134
+            for share, fill, stroke in [
+                (old_share, "#E7F3FC", "#0072B2"),
+                (100 - old_share, "#F1E9FA", "#8250DF"),
+            ]:
+                width = 4.2 * share
+                svg.append(
+                    f'<rect x="{x}" y="{y}" width="{width}" height="50" fill="{fill}" stroke="{stroke}"/>'
+                )
+                text(x + width / 2, y + 31, f"{share}%", 16)
+                x += width
+            error = (old_risk * old_share + new_risk * (100 - old_share)) / 100
+            text(646, y + 19, f"A  {error:.3f}", 19)
+            text(646, y + 45, "B  0.250", 19)
+        text(380, 390, "总体误差 = Σ（人群曝光占比 × 组内误差）", 19)
+        text(380, 425, "B 两组误差均为 0.250。误差越低越好，展示至三位小数。", 15, "#666")
+    elif n == 82:
+        text(380, 75, "同一条曝光用两套方案打分，再按用户保留四个成对差值", 18)
+        text(380, 113, "每格 = A 的 Brier 损失 − B 的 Brier 损失", 18)
+        text(95, 161, "评测用户", 16)
+        for day in range(5, 9):
+            text(224 + (day - 5) * 90, 161, f"第 {day} 天", 16)
+        text(647, 161, "用户平均差", 16)
+        users = [
+            (0, (0.11, -0.09, -0.1875, -0.09)),
+            (4, (-0.1875, -0.1875, -0.1875, -0.09)),
+            (9, (-0.09, 0.11, 0.3125, 0.3125)),
+        ]
+        for i, (user, differences) in enumerate(users):
+            y = 176 + i * 54
+            text(95, y + 26, f"用户 {user}", 17)
+            for day, diff in enumerate(differences):
+                box(184 + day * 90, y, 80, 39, f"{diff:+.4f}")
+            average = sum(differences) / len(differences)
+            text(647, y + 26, f"{average:+.5f}", 19)
+        box(155, 359, 450, 51, "重抽用户 0 时，整行四个差值一起重抽", "#009E73")
+        text(380, 437, "图中展示 16 位用户中的三位。差值为正表示 B 的误差更低。", 15, "#666")
+    elif n == 83:
+        text(380, 75, "同一题互换答案位置，把两次投票还原为答案身份", 19)
+        text(232, 130, "第一轮｜左 A，右 B", 17)
+        text(431, 130, "第二轮｜左 B，右 A", 17)
+        text(643, 130, "按题归并", 17)
+        for y, question, second, color, result in [
+            (156, 1, "投右 → A", "#0072B2", "A 一致胜"),
+            (245, 4, "投左 → B", "#B37A00", "不一致"),
+        ]:
+            text(77, y + 34, f"题 {question}", 18)
+            box(150, y, 164, 54, "投左 → A", "#0072B2")
+            box(349, y, 164, 54, second, color)
+            arrow(521, y + 27, 559, y + 27)
+            box(568, y, 150, 54, result, "#009E73" if question == 1 else "#999")
+        text(380, 359, "第一题换了位置仍选 A；第四题两次都选左边", 18)
+        text(380, 408, "两次都投左可能受位置影响，需用更多题估计这种偏好", 16, "#666")
+    elif n == 84:
+        box(222, 75, 316, 52, "16 人入组，随机等分")
+        for x, label, returns in [(195, "旧策略", 7), (565, "新策略", 5)]:
+            arrow(380, 134, x, 170)
+            box(x - 117, 179, 234, 50, f"{label} · 分配 8 人")
+            arrow(x - 88, 259, x + 88, 259)
+            text(x - 77, 286, "入组", 16)
+            text(x + 65, 286, "第 7 天", 16)
+            text(x, 329, f"{returns}/8 回访 = {returns / 8:.1%}", 21)
+        text(380, 378, "新组 − 旧组 = −25 个百分点", 21)
+        text(380, 425, "两组都观测完整的第 7 天，分母包含每组全部 8 人", 16, "#666")
     else:
         for i, label in enumerate(flow[:4]):
             box(
@@ -591,7 +702,8 @@ def diagram(n, title, flow):
             )
             if i < 3:
                 arrow(380, 125 + i * 85, 380, 146 + i * 85)
-    text(380, 438, "机制示意；数值与形状请结合本节代码检查", 14, "#666")
+    if n not in range(79, 85):
+        text(380, 438, "机制示意；数值与形状请结合本节代码检查", 14, "#666")
     svg.append("</g></svg>")
     path = ROOT / "figures" / f"lesson-ch{n}.svg"
     path.write_text("\n".join(svg))
@@ -685,6 +797,12 @@ def render():
         for pos, text in sorted(inserts, reverse=True):
             s = s[:pos] + text + s[pos:]
         full = '<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p>'
+        if entry.get("dependencies"):
+            links = []
+            for dependency in entry["dependencies"]:
+                path = source_path(dependency).relative_to(ROOT)
+                links.append(f'<a href="../{path.as_posix()}">{escape(path.name)}</a>')
+            full += "<p>单独下载本章程序时，请把 " + " 和 ".join(links) + " 放在程序所在目录。</p>"
         for source in entry["sources"]:
             text = source_path(source).read_text()
             relative = source_path(source).relative_to(ROOT).as_posix()

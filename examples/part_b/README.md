@@ -1,6 +1,6 @@
-# 配套代码：Part B 基础实现、Part D 领域演进与 Part F 学习目标
+# 配套代码：Part B 基础实现、Part D 领域演进、Part F 学习目标与 Part G 泛化评测
 
-全书现在按六篇组织：A 历史与科普导读；B 从直觉、图解和数学到代码；C 统一结构分析；D 领域模型的演进；E 学习与改进机制；F 学习目标与损失函数。B 不要求先掌握 C 的分析术语。
+全书现在按七篇组织：A 历史与科普导读；B 从直觉、图解和数学到代码；C 统一结构分析；D 领域模型的演进；E 学习与改进机制；F 学习目标与损失函数；G 泛化与评测。B 不要求先掌握 C 的分析术语。
 
 页面用“篇.章.节”显示编号。例如 2.1 是 Part B 第一章，2.1.1 是其中第一节。HTML 文件路径沿用原数字。
 
@@ -30,9 +30,11 @@ python examples/part_b/run_all.py
 python examples/part_b/domains/run_all.py
 # Part F：11 个损失公式与梯度实验
 python examples/part_f/run_all.py
+# Part G：6 个泛化与评测实验，使用 Python 标准库
+python examples/part_g/run_all.py
 ```
 
-合计 58 个 CPU 实验，均已执行通过。训练和检查对象不同：不要把无梯度错误、loss 能下降、真值表拟合、保留集成绩和真实预训练能力混为一谈。结果与未执行项见 [VALIDATION.md](VALIDATION.md)。
+B、D、F 的 58 个 CPU 实验已执行通过。G 篇的 6 个实验和共用日志见 [Part G 运行说明](../part_g/README.md)。训练和检查对象不同：不要把无梯度错误、loss 能下降、真值表拟合、保留集成绩和真实预训练能力混为一谈。结果与未执行项见 [VALIDATION.md](VALIDATION.md)。
 
 | 课程 | 内容 | 文件目录 |
 |---|---|---|

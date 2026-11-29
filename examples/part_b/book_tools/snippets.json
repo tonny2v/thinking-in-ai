@@ -2022,5 +2022,227 @@
       "真实目标与采样负例分别给二元损失",
       "推断取最后有效状态，对候选物品做点积"
     ]
+  },
+  "79": {
+    "sources": [
+      "@/examples/part_g/exposure.py"
+    ],
+    "snippets": [
+      {
+        "section": 2,
+        "node": "exposure_counts",
+        "caption": "每种商品有自己的曝光分母",
+        "explanation": "按入样前历史和实际展示的商品计数，展示后未点击只增加分母。",
+        "source": "@/examples/part_g/exposure.py"
+      },
+      {
+        "section": 4,
+        "node": "support_audit",
+        "caption": "检查新策略所需的展示机会",
+        "explanation": "每条请求都保留两个候选的策略概率，即使实际只展示其中一个。",
+        "source": "@/examples/part_g/exposure.py"
+      },
+      {
+        "section": 4,
+        "node": "always_niche_estimate",
+        "caption": "用已知展示概率还原点击贡献",
+        "explanation": "每次可观察的小众点击除以自己的曝光概率，最终除以全体请求数。",
+        "source": "@/examples/part_g/exposure.py"
+      }
+    ],
+    "flow": [
+      "两个候选，每次只展示一个",
+      "仅展示结果进入日志",
+      "分组数曝光与点击",
+      "核对新策略的概率覆盖"
+    ],
+    "dependencies": [
+      "@/examples/part_g/exposure_log.py"
+    ]
+  },
+  "80": {
+    "sources": [
+      "@/examples/part_g/splits.py"
+    ],
+    "snippets": [
+      {
+        "section": 2,
+        "node": "predict",
+        "caption": "用训练记录算点击概率",
+        "explanation": "见过用户便查用户统计，首次见到用户则用训练集里的商品统计，两者使用同一平滑规则。",
+        "source": "@/examples/part_g/splits.py"
+      },
+      {
+        "section": 3,
+        "node": "make_splits",
+        "caption": "用行、用户或日期定分界",
+        "explanation": "三个训练集都是 48 行，分别改变允许重合的用户和日期。",
+        "source": "@/examples/part_g/splits.py"
+      },
+      {
+        "section": 4,
+        "node": "report",
+        "start": "last_by_user =",
+        "stop": "print(f\"{label}",
+        "caption": "分别记录冷启动和未来历史",
+        "explanation": "每行先计算平方概率误差，按测试用户在训练里是否出现分开统计。",
+        "source": "@/examples/part_g/splits.py"
+      }
+    ],
+    "flow": [
+      "八天日志先定模型更新时间",
+      "按请求、用户或日期切分",
+      "对未见用户回退到商品统计",
+      "分别核对日期和两类用户误差"
+    ],
+    "dependencies": [
+      "@/examples/part_g/exposure_log.py"
+    ]
+  },
+  "81": {
+    "sources": [
+      "@/examples/part_g/subgroups.py"
+    ],
+    "snippets": [
+      {
+        "section": 1,
+        "node": "predict",
+        "caption": "给同一条已曝光记录报出两个概率",
+        "explanation": "A 按商品类型打分，B 固定给 0.5。两套预测都在读取点击标签之前确定。",
+        "source": "@/examples/part_g/subgroups.py"
+      },
+      {
+        "section": 2,
+        "node": "cohort_risks",
+        "caption": "把逐条曝光的损失放回各自人群",
+        "explanation": "同一位用户连续出现的四天都落在入样时的组中。",
+        "source": "@/examples/part_g/subgroups.py"
+      },
+      {
+        "section": 3,
+        "node": "reweighted_risk",
+        "caption": "只改变人群的占比",
+        "explanation": "每个有正权重的组都要有实测误差，才能算出这一目标构成的分数。",
+        "source": "@/examples/part_g/subgroups.py"
+      }
+    ],
+    "flow": [
+      "冻结 A 和 B 的点击概率",
+      "同一批曝光逐条计算 Brier 损失",
+      "保留组内均值与样本量",
+      "把新客占比从 50% 调至 90%"
+    ],
+    "dependencies": [
+      "@/examples/part_g/exposure_log.py"
+    ]
+  },
+  "82": {
+    "sources": [
+      "@/examples/part_g/paired.py"
+    ],
+    "snippets": [
+      {
+        "section": 2,
+        "node": "user_differences",
+        "caption": "同一条记录上的两次评分",
+        "explanation": "每次曝光先相减，再把同一用户的差值取平均。",
+        "source": "@/examples/part_g/paired.py"
+      },
+      {
+        "section": 3,
+        "node": "paired_interval",
+        "caption": "整位用户一起重采样",
+        "explanation": "每轮有放回抽取与原样本相同人数，再计算平均差。",
+        "source": "@/examples/part_g/paired.py"
+      }
+    ],
+    "flow": [
+      "同一曝光同时给 A、B 评分",
+      "把同一人的损失差取平均",
+      "有放回抽取整位用户",
+      "报告差值与不确定性"
+    ],
+    "dependencies": [
+      "@/examples/part_g/exposure_log.py",
+      "@/examples/part_g/subgroups.py"
+    ]
+  },
+  "83": {
+    "sources": [
+      "@/examples/part_g/generation.py"
+    ],
+    "snippets": [
+      {
+        "section": 2,
+        "node": "consolidate",
+        "caption": "先把版面位置换回模型身份",
+        "explanation": "两轮的左栏属于不同模型，解开盲名后再逐题合并。",
+        "source": "@/examples/part_g/generation.py"
+      },
+      {
+        "section": 3,
+        "node": "main",
+        "start": "votes =",
+        "stop": "cases =",
+        "caption": "用四题八票分别计算一致率与偏好得分",
+        "explanation": "两轮一致的平局给双方各半分，分歧题保留独立计数。",
+        "source": "@/examples/part_g/generation.py"
+      },
+      {
+        "section": 5,
+        "node": "main",
+        "start": "cases =",
+        "caption": "按候选汇总同一道题的全部测试",
+        "explanation": "先在每行检查所有用例，再按候选统计整题通过数。",
+        "source": "@/examples/part_g/generation.py"
+      }
+    ],
+    "flow": [
+      "同一题保留 A、B 两个回答",
+      "隐藏身份并互换左右位置",
+      "还原身份，逐题合并两张票",
+      "报告一致题占比和胜、负、平、分歧数"
+    ]
+  },
+  "84": {
+    "sources": [
+      "@/examples/part_g/experiment.py"
+    ],
+    "snippets": [
+      {
+        "section": 2,
+        "node": "main",
+        "caption": "按用户分配策略",
+        "explanation": "名单来自历史日志，试验开始时重新随机分组。",
+        "source": "@/examples/part_g/experiment.py",
+        "start": "cohorts =",
+        "stop": "new_returns ="
+      },
+      {
+        "section": 3,
+        "node": "main",
+        "caption": "按最初分配计算留存率差",
+        "explanation": "每个用户只进入一个分母。",
+        "source": "@/examples/part_g/experiment.py",
+        "start": "new_returns =",
+        "stop": "extreme, assignments ="
+      },
+      {
+        "section": 4,
+        "node": "exact_randomization_test",
+        "caption": "重排用户分组，数出极端差异",
+        "explanation": "固定所有人的回访结果，枚举等人数分流允许的每种分配。",
+        "source": "@/examples/part_g/experiment.py"
+      }
+    ],
+    "flow": [
+      "16 人入组并固定分流",
+      "另采每人的第七天回访",
+      "按初始分组比较留存率",
+      "枚举分流检验随机误差"
+    ],
+    "dependencies": [
+      "@/examples/part_g/exposure_log.py"
+    ]
   }
 }

@@ -1,4 +1,4 @@
-"""验证六篇目录、双向导航、片段同源、完整代码和本地资源。"""
+"""验证全书目录、双向导航、片段同源、完整代码和本地资源。"""
 
 from pathlib import Path
 from html import unescape
@@ -110,7 +110,7 @@ def check_numbering(pages, groups):
 
 
 def check_citations(groups):
-    """核对 Part D–F 每条正文引用与章末编号的对应关系。"""
+    """核对 Part D–G 每条正文引用与章末编号的对应关系。"""
     count = 0
     for group in groups:
         for name in group:
@@ -248,6 +248,7 @@ def main():
             "learning-validation.html",
         ],
         [f"ch{n}.html" for n in range(64, 75)],
+        [f"ch{n}.html" for n in range(79, 85)],
     )
     numbered = check_numbering(pages, groups)
     cited = check_citations(groups[3:])
@@ -262,10 +263,11 @@ def main():
         "part-d",
         "part-e",
         "part-f",
+        "part-g",
     } <= pages[ROOT / "index.html"].ids
     Path("/tmp/book-code-blocks.json").write_text(json.dumps(blocks))
     Path("/tmp/book-local-resources.json").write_text(json.dumps(sorted(urls)))
-    summary = f"{len(pages)} HTML pages; {links} local links/anchors; {len(urls)} unique local resources; {count} source-derived snippets; {full} complete programs; {numbered} numbered chapters; {cited} linked bibliography entries in Part D–F."
+    summary = f"{len(pages)} HTML pages; {links} local links/anchors; {len(urls)} unique local resources; {count} source-derived snippets; {full} complete programs; {numbered} numbered chapters; {cited} linked bibliography entries in Part D–G."
     print("PASS:", summary)
     Path("/tmp/book-final-validation.txt").write_text(summary)
 

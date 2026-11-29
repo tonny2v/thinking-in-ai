@@ -1,0 +1,112 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>7.4　两个模型差一点，值得相信吗 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 7 篇 · 泛化与评测</p><h1>7.4　两个模型差一点，值得相信吗</h1><p class="lead">沿用上一章的两套点击预测。方案 A 的平均 Brier 损失比 B 低了约 0.031。同事问，“换一批用户，还能差这么多吗？”要回答这句话，得先看这 0.031 是谁贡献的。同一个人四天里留下四条记录，抽走他一个人，四条记录就会一起消失。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch82.svg" alt="7.4　两个模型差一点，值得相信吗的计算示意"><figcaption>同一曝光同时给 A、B 评分；把同一人的损失差取平均；有放回抽取整位用户；报告差值与不确定性</figcaption></figure><!-- lesson-generated:end -->
+<h2>7.4.1　先给谁一票</h2>
+<p>先做一道比日志还小的题。甲出现三次，每次都点了。A 每次预测 0.6，B 预测 0.8。用预测概率与标签之差的平方计分，A 的损失是 0.16，B 是 0.04。每次相减，A−B 都是 +0.12。乙只出现一次，没有点击。A 和 B 分别预测 0.4、0.6，这一次 A−B 是 0.16−0.36=−0.20。</p>
+<table><thead><tr><th>谁被等权计入</th><th>手算 A−B</th><th>平均损失更低的方案</th></tr></thead><tbody>
+<tr><td>每次曝光</td><td>(3 × 0.12 − 0.20) / 4 = +0.04</td><td>B</td></tr>
+<tr><td>每位用户</td><td>(0.12 − 0.20) / 2 = −0.04</td><td>A</td></tr>
+</tbody></table>
+<p>如果关心随机一条曝光的预测质量，甲本来就应占三份。如果关心一位典型用户在自己这几次使用中得到了怎样的预测，就先把甲的三次合成一份。这两种问题可以得到相反的答案。下文选择后者，目标人群限于测试窗口内至少有一条曝光的活跃用户。</p>
+<h2>7.4.2　让 A 和 B 回答同一道题</h2>
+<p>回到共享日志，测试窗口仍是第 5–8 天。A 根据当前展示的物品预测点击概率，B 对每次展示都报 0.5。两份预测规则预先固定，预测时都能看到这次展示了什么。等点击标签揭晓，再用同一行的物品和标签给两个方案计分。只要 A 与 B 遇到同一条难预测的曝光，它就同时进入两边的账。</p>
+<p>记 \(I_u\) 为用户 \(u\) 在这四天的曝光，\(U\) 为有记录的用户数。每条曝光先算两份 Brier 损失的差，再依次算用户内平均和用户间平均。</p>
+\[
+ d_u=\frac{1}{|I_u|}\sum_{i\in I_u}\left[(p_{Ai}-y_i)^2-(p_{Bi}-y_i)^2\right],\qquad
+ \widehat\Delta=\frac{1}{U}\sum_{u=1}^U d_u .
+\]
+<p>负号表示 A 的损失较低。这个差值仍在原记录策略实际展示过的物品上计分。两份预测共同使用一个点击标签，所以它衡量的是预测误差。要推断改用另一个展示策略会让哪些人点击，还需要处理另一种观测问题。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/paired.py" data-snippet="1"><figcaption>片段 1 · 同一条记录上的两次评分</figcaption><p>每次曝光先相减，再把同一用户的差值取平均。</p><pre><code class="language-python">def user_differences(exposures):
+    &quot;&quot;&quot;正数表示 B 的 Brier 损失比 A 低。每人最终只产生一个差值。&quot;&quot;&quot;
+    by_user = defaultdict(list)
+    for row in exposures:
+        # 两份预测共用这次曝光的商品和点击标签。
+        difference = brier_loss(&quot;A&quot;, row) - brier_loss(&quot;B&quot;, row)
+        by_user[row.user].append(difference)
+    return [fmean(differences) for differences in by_user.values()]
+</code></pre><p class="snippet-source">摘自 examples/part_g/paired.py · user_differences；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>7.4.3　重抽整位用户</h2>
+<p>桌上摆 16 张卡，每张卡写着一位用户的平均差 \(d_u\)。有放回地抽 16 张，可能抽到同一人两次，也可能漏掉某人。算这一摞卡的平均差，放回全部卡，再抽下一摞。重复多次得到的分布，描述的是观察到的用户组成发生波动时，这种平均差会怎样变化。这是 bootstrap 用经验分布近似重复抽样的思路 <a class="cite" href="#ref-1">[S7.4-1]</a>。</p>
+<p>为什么一张卡同时装着 A 和 B？假设两种方案给每个人的预测完全相同。按人配对时，所有卡片上的差值都为零，任何一次重抽也得零。若给 A、B 各抽一批用户，两边碰到的难题数量会偶然不同，完全相同的预测也能冒出一个差距。Koehn 在比较两个翻译系统时让两者共用每轮重抽的句子，保留的是同一种配对关系。本例把同一用户的整段记录作为抽样单位，以容纳一天和另一天之间的相关性 <a class="cite" href="#ref-2">[S7.4-2]</a>。</p>
+<p>实现先把每位用户的记录压成一个差值。这一步对用户等权的均值成立，每次抽到某人时，保留其完整记录再重算会得到同一个数。如果改报跨用户合并后的 AUC，就要带回被抽中的记录，按新样本重新计算 AUC。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/paired.py" data-snippet="2"><figcaption>片段 2 · 整位用户一起重采样</figcaption><p>每轮有放回抽取与原样本相同人数，再计算平均差。</p><pre><code class="language-python">def paired_interval(differences, *, repeats=10000, seed=82):
+    &quot;&quot;&quot;用用户级差值的有放回重采样构造百分位区间。&quot;&quot;&quot;
+    random = Random(seed)
+    means = []
+    for _ in range(repeats):
+        # 抽到某人两次，他的配对差在这次平均里就占两份。
+        sampled = random.choices(differences, k=len(differences))
+        means.append(fmean(sampled))
+    percentiles = quantiles(means, n=200, method=&quot;inclusive&quot;)
+    return percentiles[4], percentiles[194]  # 第 2.5 和 97.5 百分位
+</code></pre><p class="snippet-source">摘自 examples/part_g/paired.py · paired_interval；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>7.4.4　把区间读回日志</h2>
+<p>下表来自章末脚本的一次运行。对这 16 位用户按人有放回抽取 10,000 轮，随机种子为 82，将平均差的第 2.5 和第 97.5 百分位作为近似 95% 区间。</p>
+<table><thead><tr><th>本次测量</th><th>共享日志上的结果</th></tr></thead><tbody>
+<tr><td>测试规模</td><td>16 位用户，64 条曝光</td></tr>
+<tr><td>用户等权的平均 Brier 差 A−B</td><td>−0.03121</td></tr>
+<tr><td>配对 bootstrap 百分位区间</td><td>[−0.07176, +0.01547]</td></tr>
+<tr><td>按人比较平均损失</td><td>A 较低 12 人，B 较低 4 人，持平 0 人</td></tr>
+</tbody></table>
+<p>本例每人恰有四条记录，因此按记录平均与按用户平均的点估计相同。12 人倾向 A，另外 4 人的差值仍会按实际大小拉动总均值。区间同时容纳 A 较好和 B 较好的方向，靠这批用户还难判断哪个方案在目标人群中平均占优。要声称“两者差得足够小”，还需先确定业务上可忽略的差值范围，再看整个区间是否落在其中。</p>
+<p>这个区间把各用户视作可以独立重抽的单位，允许同一人多次记录相关。每一轮对所有活跃用户等概率抽样，所以新老用户比例也可能改变。若部署人群已经规定了新老用户的占比，可在两组内各自抽用户，再用预定占比合并结果。只有 16 人时，百分位区间本身也较粗。增加重抽轮数能稳定数值，却无法补足真实用户或未来日期。所有人同时遇到的节假日冲击、重新训练模型时的随机性，都需要相应的日期或训练重复来衡量。</p>
+<p>本例沿用预先固定的规则。若先看上一章的分组结果，再据此调整 A，测试用户已经参与了模型选择。在同一批人上重抽，只能量出这些数据上差值的波动。要评价改动后的方案，需将其冻结，再读取一批未参与修改的用户或新的预留窗口。</p>
+<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p>单独下载本章程序时，请把 <a href="../examples/part_g/exposure_log.py">exposure_log.py</a> 和 <a href="../examples/part_g/subgroups.py">subgroups.py</a> 放在程序所在目录。</p><p><a href="../examples/part_g/paired.py">下载 examples/part_g/paired.py</a></p><pre><code class="language-bash">python examples/part_g/paired.py</code></pre><details class="code-example" open><summary>examples/part_g/paired.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;在同一批曝光上配对比较两个点击预测方案，以用户为重采样单位。&quot;&quot;&quot;
+
+from collections import defaultdict
+from random import Random
+from statistics import fmean, quantiles
+
+if __package__:
+    from .exposure_log import load_log
+    from .subgroups import brier_loss
+else:
+    from exposure_log import load_log
+    from subgroups import brier_loss
+
+
+def user_differences(exposures):
+    &quot;&quot;&quot;正数表示 B 的 Brier 损失比 A 低。每人最终只产生一个差值。&quot;&quot;&quot;
+    by_user = defaultdict(list)
+    for row in exposures:
+        # 两份预测共用这次曝光的商品和点击标签。
+        difference = brier_loss(&quot;A&quot;, row) - brier_loss(&quot;B&quot;, row)
+        by_user[row.user].append(difference)
+    return [fmean(differences) for differences in by_user.values()]
+
+
+def paired_interval(differences, *, repeats=10000, seed=82):
+    &quot;&quot;&quot;用用户级差值的有放回重采样构造百分位区间。&quot;&quot;&quot;
+    random = Random(seed)
+    means = []
+    for _ in range(repeats):
+        # 抽到某人两次，他的配对差在这次平均里就占两份。
+        sampled = random.choices(differences, k=len(differences))
+        means.append(fmean(sampled))
+    percentiles = quantiles(means, n=200, method=&quot;inclusive&quot;)
+    return percentiles[4], percentiles[194]  # 第 2.5 和 97.5 百分位
+
+
+def main():
+    # 与前章复用相同的测试日期、预测函数和损失，方案固定后才读取标签。
+    rows = [row for row in load_log() if row.day &gt;= 5]
+    differences = user_differences(rows)
+    lower, upper = paired_interval(differences)
+    print(f&quot;测试用户 {len(differences)}，曝光 {len(rows)}&quot;)
+    print(f&quot;用户等权的平均差 A−B = {fmean(differences):+.5f}&quot;)
+    print(f&quot;用户配对 bootstrap 95% 百分位区间 = [{lower:+.5f}, {upper:+.5f}]&quot;)
+    # 消除十进制概率转换为浮点数带来的末位误差。
+    signs = [round(d, 12) for d in differences]
+    print(&quot;B 损失较低 / 相同 / 较高的用户数 =&quot;,
+          sum(d &gt; 0 for d in signs), &quot;/&quot;, signs.count(0), &quot;/&quot;,
+          sum(d &lt; 0 for d in signs))
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references">
+<h2>参考文献</h2>
+<p class="ref-note">程序同时使用<a href="../examples/part_g/exposure_log.py">共享曝光日志</a>与<a href="../examples/part_g/subgroups.py">上一章的固定预测方案</a>。将这两个文件与章末程序置于同一目录即可运行。</p>
+<ol>
+  <li id="ref-1"><span class="ref-year">1979</span> Bradley Efron. <cite>Bootstrap Methods: Another Look at the Jackknife</cite>. The Annals of Statistics, 7(1), 1–26. <a href="https://doi.org/10.1214/aos/1176344552">原文</a>. <span class="ref-ids">S7.4-1</span></li>
+  <li id="ref-2"><span class="ref-year">2004</span> Philipp Koehn. <cite>Statistical Significance Tests for Machine Translation Evaluation</cite>. EMNLP 2004, 388–395. <a href="https://aclanthology.org/W04-3250/">ACL Anthology</a>. <span class="ref-ids">S7.4-2</span></li>
+</ol>
+</section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch81.html">上一页：7.3 分组评测</a><a class="nav-toc" href="../index.html#part-g">第 7 篇目录</a><a class="nav-next" href="ch83.html">下一页：7.5 生成模型怎么评</a></nav>
+</main></body></html>

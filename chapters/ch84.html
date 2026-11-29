@@ -1,0 +1,118 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>7.6　从预测到干预：上线真的改善了结果吗 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 7 篇 · 泛化与评测</p><h1>7.6　从预测到干预：上线真的改善了结果吗</h1><p class="lead">假设团队根据离线点击评测，提出了一个新的推荐策略。把策略交给用户，七天以后，会有更多人回来吗？前面八天的日志里，每一行写着谁看到了哪件商品、有没有点击。现在要把随机分配策略的时刻记为零点，等一周后再观察回访。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch84.svg" alt="7.6　从预测到干预：上线真的改善了结果吗的计算示意"><figcaption>16 人入组并固定分流；另采每人的第七天回访；按初始分组比较留存率；枚举分流检验随机误差</figcaption></figure><!-- lesson-generated:end -->
+<h2>7.6.1　同一份点击日志能对应两种留存结果</h2>
+<p>先做个思想实验。保留前面所有曝光和点击，想象两种后续情形。在第一种情形里，新策略推荐的小众商品让用户找到了喜欢的店铺，一周后回来复购。在第二种情形里，同样的标题吸引了当时的点击，商品却令用户失望，一周后回访更少。两种情形在现有日志里逐行相同。即使把八天的点击全都预测正确，我们仍无法借它们判断哪种后续情形发生了。</p>
+<p><a href="ch79.html">7.1 的曝光日志</a>记录了旧策略为每类用户展示两种商品的概率。假设新策略总选小众商品。对于老用户，旧策略有一半机会选中它；对于新用户，只有四分之一。若只保留展示小众商品的记录，在原本新老各半的请求中，保留下来的老用户请求预计会占三分之二。此时可把留下的老用户点击乘 2、新用户点击乘 4，再除以全部请求数。给定上下文后展示是随机的，且旧策略以已知的正概率覆盖新策略所选商品时，这样可以估计同一批请求换策略后的即时点击率。若策略连续改变用户后来的访问和候选集合，还得考虑上下文本身随策略发生的变化。经典的新闻推荐离线评估说明了随机曝光日志怎样用于评价即时响应 <a class="cite" href="#ref-3">[S7.6-3]</a>。</p>
+<h2>7.6.2　从一行曝光改成一名入组用户</h2>
+<p>新试验从旧日志取出 16 位用户及其入组前的新老用户分组。第 9 天开始时，把其中 8 人随机分入新策略组，另 8 人进入旧策略组，每个人从分流起一直使用所分配的策略，直到回访观察窗口结束。若逐次请求分流，同一用户可能先看到旧策略，又看到新策略，之后的回访就难归到其中一组。在线随机试验需要把分流单位同指标的观察单位一起设计 <a class="cite" href="#ref-2">[S7.6-2]</a>。</p>
+<p>设 \(Y_i(1)\) 表示用户 \(i\) 分到新策略后是否在第七天回访，\(Y_i(0)\) 表示分到旧策略时的结果。试验关心的是这 16 人的平均差 \(\frac{1}{16}\sum_i [Y_i(1)-Y_i(0)]\)。每人只经历一种分配。假定策略版本明确，且一人的分配不会改变其他人的回访，完全随机分配使两组均值之差在重复分配的意义下成为这个平均效应的无偏估计。这个保证来自分配机制，一次分配仍可能恰好把更活跃的人聚到一组 <a class="cite" href="#ref-1">[S7.6-1]</a>。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/experiment.py" data-snippet="1"><figcaption>片段 1 · 按用户分配策略</figcaption><p>名单来自历史日志，试验开始时重新随机分组。</p><pre><code class="language-python"># 历史数据只用于确定入组名单和入组前的用户分层，回访来自新试验。
+cohorts = {row.user: row.cohort for row in load_log()}
+users = sorted(cohorts)
+assert len(users) == 16
+assignment_rng = Random(2026)
+new_policy_users = set(assignment_rng.sample(users, len(users) // 2))
+old_policy_users = set(users) - new_policy_users
+outcomes = simulate_day7(cohorts)
+</code></pre><p class="snippet-source">摘自 examples/part_g/experiment.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>7.6.3　七日留存的分子与分母</h2>
+<p>先给时钟定个零点。所有人同时入组，第七天留存指从分配后满 7 天起到满 8 天前至少回来一次，即第 16 个日历日内的回访。同一人打开十次也只计一人。等这段窗口对两组所有人都结束，再用新采的回访记录计数。本例假定回访记录完整，因此窗口内没有事件记为 0。若某个客户端整日丢失埋点，就要单独标记结果缺失，把它记为「没有回访」会混淆两件事。</p>
+<p>下面是程序一次固定种子模拟的结果。回访使用独立于分组的随机数生成，老用户和新用户的回访概率分别设为 0.65 和 0.40，在这个模拟世界中分配策略不改变任何人的回访结果。代码只复用了前文的用户名单和入组前的分群，七日回访是本次试验新增的结果。运行章末程序还需要同目录的<a href="../examples/part_g/exposure_log.py">曝光日志模块</a>。</p>
+<table><caption>固定一次分配后，每位入组用户贡献一个七日结果</caption><thead><tr><th scope="col">分配策略</th><th scope="col">入组用户数</th><th scope="col">第七天回访人数</th><th scope="col">七日留存率</th></tr></thead><tbody><tr><th scope="row">新策略</th><td>8</td><td>5</td><td>62.5%</td></tr><tr><th scope="row">旧策略</th><td>8</td><td>7</td><td>87.5%</td></tr></tbody></table>
+<p>新组减旧组，\(5/8-7/8=-0.25\)，观测到的差值是 −25 个百分点。两个分母都包含最初分配的全部用户。有人整个星期都没有打开推荐页，也按原分配组计入，这叫意向治疗分析（intention-to-treat，ITT）。如果只留下点击过的人，分母就由策略实施后的行为决定了。假如一个新标题特别吸引本来就常回来的老用户，仅比较点击者的留存，原先的随机分配已无法保证这个子集里的两组可比。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/experiment.py" data-snippet="2"><figcaption>片段 2 · 按最初分配计算留存率差</figcaption><p>每个用户只进入一个分母。</p><pre><code class="language-python"># ITT 按最初分配计数，分母包含全部入组用户。
+new_returns = sum(outcomes[user] for user in new_policy_users)
+old_returns = sum(outcomes[user] for user in old_policy_users)
+difference = new_returns / len(new_policy_users) - old_returns / len(old_policy_users)
+assert (new_returns, old_returns, difference) == (5, 7, -0.25)
+</code></pre><p class="snippet-source">摘自 examples/part_g/experiment.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>7.6.4　差了两个人，证据有多强</h2>
+<p>16 人中有 12 人回访。如果对每一位用户来说，换一个分配都不会改变他的回访结果，就可以把这 16 个结果固定住，把新组名单重新抽一遍。原设计是 16 人中等概率选 8 人进新组，允许的分配共有 \(\binom{16}{8}=12870\) 种。逐一重新计算两组留存率差，数一数有多少次绝对差至少达到眼前的 25 个百分点。这就是针对「每个人的策略效应都为零」这一原假设的双侧随机化检验 <a class="cite" href="#ref-4">[S7.6-4]</a>。</p>
+<p>还可以手算核对程序。记 \(k\) 为新组的回访人数，旧组就有 \(12-k\) 人回访。两组只在 \(k=6\) 时打平，其余可能取值都至少相差两人。恰好打平的分配有 \(\binom{12}{6}\binom{4}{2}=5544\) 种。因此在原假设下，出现当前或更极端差异的概率是 \((12870-5544)/12870\approx0.569\)。观测到的差值给出了效应的方向和量级估计，随机化检验则说明这个落差也常见于随机分组。用这一次试验判定策略降低留存，证据还不够。</p>
+<p>真实上线时还要事先约定关心多大的变化、需要多少用户、在哪一天结束观察。即使在大样本下得到精确的总效应，这个量仍只描述入组人群和指定时间窗口。若两组用户还会共享库存或互相邀请，就得重新考虑一人的分流会影响谁，以及应按用户、店铺还是地区随机化。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/experiment.py" data-snippet="3"><figcaption>片段 3 · 重排用户分组，数出极端差异</figcaption><p>固定所有人的回访结果，枚举等人数分流允许的每种分配。</p><pre><code class="language-python">def exact_randomization_test(outcomes, new_policy_users):
+    &quot;&quot;&quot;在每个人都不受策略影响的原假设下，枚举原设计允许的等人数分配。&quot;&quot;&quot;
+    group_size = len(new_policy_users)
+    assert len(outcomes) == 2 * group_size
+    total_returns = sum(outcomes.values())
+    observed_new = sum(outcomes[user] for user in new_policy_users)
+    observed_gap = abs(2 * observed_new - total_returns)
+    extreme = 0
+    assignments = 0
+    for candidate_group in combinations(outcomes, group_size):
+        new_returns = sum(outcomes[user] for user in candidate_group)
+        # 人数相等时，留存率差的分子就是两组回访人数之差。
+        if abs(2 * new_returns - total_returns) &gt;= observed_gap:
+            extreme += 1
+        assignments += 1
+    return extreme, assignments
+</code></pre><p class="snippet-source">摘自 examples/part_g/experiment.py · exact_randomization_test；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>7.6.5　一本书里的三个问题落在同一张实验表上</h2>
+<p>回看这一篇。时间切分决定能模拟哪一次未来预测，成对比较与分群帮助我们解释分数差异，展示机制决定历史日志支持哪些候选。同样，给生成模型打分时也得说明模型答了哪一组问题、谁在评分。现在换成策略上线，观察单位又从一次模型输出变为一个人的整段经历。</p>
+<p>从全书的模型和训练目标走到这里，可以把一项改动写成三个接续的问题。模型交出了什么输出？训练时，什么观察会推动这个输出改变？当输出真的改变了一个人的选择，我们又留下什么证据来衡量后果？在推荐例子里，排序分数、被展示商品的点击、随机分流后的回访，分别给这三个问题提供了一部分答案。</p>
+<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p>单独下载本章程序时，请把 <a href="../examples/part_g/exposure_log.py">exposure_log.py</a> 放在程序所在目录。</p><p><a href="../examples/part_g/experiment.py">下载 examples/part_g/experiment.py</a></p><pre><code class="language-bash">python examples/part_g/experiment.py</code></pre><details class="code-example" open><summary>examples/part_g/experiment.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;对历史日志中的同一批用户另做一次合成的随机试验，估计按分配的七日留存差。&quot;&quot;&quot;
+
+from itertools import combinations
+from random import Random
+
+from exposure_log import load_log
+
+
+def simulate_day7(cohorts):
+    &quot;&quot;&quot;模拟完整观察到的第七天回访。这个零效应场景里两种策略共享回访机制。&quot;&quot;&quot;
+    outcome_rng = Random(73)
+    outcomes = {}
+    for user in sorted(cohorts):
+        probability = 0.65 if cohorts[user] == &quot;returning&quot; else 0.40
+        outcomes[user] = int(outcome_rng.random() &lt; probability)
+    return outcomes
+
+
+def exact_randomization_test(outcomes, new_policy_users):
+    &quot;&quot;&quot;在每个人都不受策略影响的原假设下，枚举原设计允许的等人数分配。&quot;&quot;&quot;
+    group_size = len(new_policy_users)
+    assert len(outcomes) == 2 * group_size
+    total_returns = sum(outcomes.values())
+    observed_new = sum(outcomes[user] for user in new_policy_users)
+    observed_gap = abs(2 * observed_new - total_returns)
+    extreme = 0
+    assignments = 0
+    for candidate_group in combinations(outcomes, group_size):
+        new_returns = sum(outcomes[user] for user in candidate_group)
+        # 人数相等时，留存率差的分子就是两组回访人数之差。
+        if abs(2 * new_returns - total_returns) &gt;= observed_gap:
+            extreme += 1
+        assignments += 1
+    return extreme, assignments
+
+
+def main():
+    # 历史数据只用于确定入组名单和入组前的用户分层，回访来自新试验。
+    cohorts = {row.user: row.cohort for row in load_log()}
+    users = sorted(cohorts)
+    assert len(users) == 16
+    assignment_rng = Random(2026)
+    new_policy_users = set(assignment_rng.sample(users, len(users) // 2))
+    old_policy_users = set(users) - new_policy_users
+    outcomes = simulate_day7(cohorts)
+
+    # ITT 按最初分配计数，分母包含全部入组用户。
+    new_returns = sum(outcomes[user] for user in new_policy_users)
+    old_returns = sum(outcomes[user] for user in old_policy_users)
+    difference = new_returns / len(new_policy_users) - old_returns / len(old_policy_users)
+    assert (new_returns, old_returns, difference) == (5, 7, -0.25)
+
+    extreme, assignments = exact_randomization_test(outcomes, new_policy_users)
+    assert (extreme, assignments) == (7326, 12870)
+    print(f&quot;D7 新策略 {new_returns}/8，旧策略 {old_returns}/8，差值 {difference*100:+.0f} 个百分点&quot;)
+    print(f&quot;随机化检验双侧 p = {extreme}/{assignments} = {extreme/assignments:.3f}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references">
+<h2>参考文献</h2>
+<p class="ref-note">论文按发表年份排列。条目末尾是正文引用编号。</p>
+<ol>
+  <li id="ref-1"><span class="ref-year">1974</span> Donald B. Rubin. <cite>Estimating Causal Effects of Treatments in Randomized and Nonrandomized Studies</cite>. Journal of Educational Psychology. <a href="https://doi.org/10.1037/h0037350">DOI</a>. <span class="ref-ids">S7.6-1</span></li>
+  <li id="ref-2"><span class="ref-year">2009</span> Ron Kohavi, Roger Longbotham, Dan Sommerfield, Randal M. Henne. <cite>Controlled Experiments on the Web: Survey and Practical Guide</cite>. Data Mining and Knowledge Discovery. <a href="https://doi.org/10.1007/s10618-008-0114-1">DOI</a>. <span class="ref-ids">S7.6-2</span></li>
+  <li id="ref-3"><span class="ref-year">2011</span> Lihong Li, Wei Chu, John Langford, Xuanhui Wang. <cite>Unbiased Offline Evaluation of Contextual-bandit-based News Article Recommendation Algorithms</cite>. WSDM. <a href="https://doi.org/10.1145/1935826.1935878">DOI</a>. <span class="ref-ids">S7.6-3</span></li>
+  <li id="ref-4"><span class="ref-year">2017</span> Susan Athey, Guido W. Imbens. <cite>The Econometrics of Randomized Experiments</cite>. Handbook of Economic Field Experiments. <a href="https://arxiv.org/abs/1607.00698">作者预印本</a>. <span class="ref-ids">S7.6-4</span></li>
+</ol>
+</section><nav class="chapter-nav"><a class="nav-prev" href="ch83.html">上一页：7.5 生成模型的评测</a><a class="nav-toc" href="../index.html#part-g">第 7 篇目录</a><span class="nav-next"></span></nav></main></body></html>
