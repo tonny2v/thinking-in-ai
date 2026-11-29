@@ -17,7 +17,8 @@
 <p>纯可微双层优化可研究超梯度，但完整训练、采样、代码修改、编译、失败和离散选择未必可微。外层实验搜索能绕开这些路径，代价是需要真正运行候选才能获得评价。黑箱选择不是梯度计算的近义词，也不因此比梯度更聪明 <a class="cite" href="#ref-2">[S5.7-1]</a>。</p>
 <p>反过来，外层由 LLM 提议并不意味着提议模型的权重正在更新。历史日志进入上下文、候选池持久化和代理参数学习，应分别记录。</p>
 <p>还有一类介于独立重训与纯梯度之间的做法。Population Based Training 同时训练多个成员，周期性用表现更好的成员替换较弱成员的权重和超参数，再扰动超参数继续训练。这里外层选择发生在训练中途，被选中的内层状态可以继承。与从头训练每个候选相比，它也改变了试验的初始条件，评估时应计入整个种群的算力 <a class="cite" href="#ref-1">[S5.7-4]</a>。</p>
-<p>外层程序搜索和内层连续优化也能同时出现。AlphaEvolve 项目公开的一个数学案例先找候选程序，再对候选中的连续参数做梯度优化，另用有理数运算核验最终结果。若写回本章的记号，候选程序是 \(a\)，连续参数是 \(\theta\)。外层取得值得优化的形式，内层把它调到较好的数值位置，最后的核验关心所得结果是否符合数学条件。三步各自回答一个问题 <a class="cite" href="#ref-7">[S5.7-7]</a>。</p>
+
+<p>当外层用语言模型提出候选程序，完整系统可参见 <a href="ch87.html#improving">8.1 的 AlphaEvolve 案例</a>。</p>
 <h2>5.7.4　预算也是模型选择的一部分</h2>
 <p>总成本包含内层训练、提议模型、反思调用、失败实验、候选评估和最终复测。比较两个系统时，不能只统计赢家那次训练。较强提议模型可能省实验次数却增加 token 成本；缓存可能省时间却占内存；并行化可能缩短日历时间但不减少总算力 <a class="cite" href="#ref-3">[S5.7-2]</a><a class="cite" href="#ref-4">[S5.7-3]</a>。</p>
 <p>可把成本作为约束，也可以与质量共同形成选择目标。加权分数需要明确权重，Pareto 集合需要明确最终决策规则；没有一种汇总方式天然适合所有使用者。</p>
@@ -35,7 +36,6 @@
   <li id="ref-5"><span class="ref-year">2018</span> Lisha Li, Kevin Jamieson, Giulia DeSalvo 等. <cite>Hyperband: A Novel Bandit-Based Approach to Hyperparameter Optimization</cite>. Journal of Machine Learning Research 18(185), 1–52. <a href="https://jmlr.org/papers/v18/16-558.html">JMLR</a>. <span class="ref-ids">S5.7-5</span></li>
   <li id="ref-2"><span class="ref-year">2019</span> Hanxiao Liu, Karen Simonyan, Yiming Yang. <cite>DARTS: Differentiable Architecture Search</cite>. ICLR 2019. <a href="https://arxiv.org/abs/1806.09055">arXiv:1806.09055</a>. <span class="ref-ids">S5.7-1</span></li>
   <li id="ref-6"><span class="ref-year">2020</span> Lisha Li, Kevin Jamieson, Afshin Rostamizadeh 等. <cite>A System for Massively Parallel Hyperparameter Tuning</cite>. MLSys 2020. <a href="https://arxiv.org/abs/1810.05934">arXiv:1810.05934</a>. <span class="ref-ids">S5.7-6</span></li>
-  <li id="ref-7"><span class="ref-year">2025</span> Alexander Novikov, Ngân Vũ, Marvin Eisenberger 等. <cite>AlphaEvolve: A coding agent for scientific and algorithmic discovery</cite>. Google DeepMind 技术报告及官方案例. <a href="https://github.com/google-deepmind/alphaevolve">GitHub</a>. <span class="ref-ids">S5.7-7</span></li>
   <li id="ref-8"><span class="ref-year">2026</span> Tianze Jiang, Blake Bordelon, Cengiz Pehlevan, Boris Hanin. <cite>Hyperparameter Transfer with Mixture-of-Experts Layers</cite>. ICML 2026（PMLR 306, 52015–52042）. <a href="https://proceedings.mlr.press/v306/jiang26a.html">PMLR</a>. <span class="ref-ids">S5.7-8</span></li>
   <li id="ref-3"><span class="ref-year">—</span> Andrej Karpathy. <cite>autoresearch: README.md</cite>. 官方仓库（固定提交 228791f，单次训练预算）. <a href="https://github.com/karpathy/autoresearch/blob/228791fb499afffb54b46200aca536f79142f117/README.md">GitHub</a>. <span class="ref-ids">S5.7-2</span></li>
   <li id="ref-4"><span class="ref-year">—</span> GEPA 开发团队. <cite>GEPA: README.md</cite>. 官方仓库（固定提交 ce5b0d6，反思与候选评价）. <a href="https://github.com/gepa-ai/gepa/blob/ce5b0d6e3d6af6c6dbec6de2c54536bbb961d309/README.md">GitHub</a>. <span class="ref-ids">S5.7-3</span></li>

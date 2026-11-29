@@ -1,40 +1,37 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>5.5　实验驱动的自动研究：autoresearch 与接受规则 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script></head><body><main><p class="part-label">第 5 篇 · 学习与改进机制</p><h1>5.5　实验驱动的自动研究：autoresearch 与接受规则</h1><p class="lead">一个实验的验证损失比上一版低一点。可以说程序改好了吗？先把那一次实验拆成内外两圈，再把两个版本连同时间和数据放在同一张桌上，才能看出这条成绩支持什么。</p><figure><img src="../figures/learning-autoresearch.svg" alt="实验驱动的自动研究：autoresearch 与接受规则的过程示意"><figcaption>反馈、更新机制与更新对象分开登记；图示用于理解计算与选择关系，不代表已经复现相关系统。</figcaption></figure>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>5.5　实验搜索与候选接受规则 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script></head><body><main><p class="part-label">第 5 篇 · 学习与改进机制</p><h1>5.5　实验搜索与候选接受规则</h1><p class="lead">一个实验的验证损失比上一版低一点。可以说程序改好了吗？先把那一次实验拆成内外两圈，再把两个版本连同时间和数据放在同一张桌上，才能看出这条成绩支持什么。</p><figure><img src="../figures/learning-autoresearch.svg" alt="实验搜索与候选接受规则的过程示意"><figcaption>反馈、更新机制与更新对象分开登记；图示用于理解计算与选择关系，不代表已经复现相关系统。</figcaption></figure>
 <h2>5.5.1　一个例子：把批大小从 32 改成 64</h2>
-<p>想象当前最好版本用批大小 32。代理提出把 32 改成 64，然后重新训练。内层每一步在动权重，一段固定时间后停下来。外层看见一条新记录，连同原版的记录，决定是否保留这一个程序改动。下一次实验若又换宽度，变的是另一行配置。</p>
-<p>只看最终数字很容易漏掉中间那个条件：两个版本得在同一协议下跑。若 64 版多训练了一倍时间，或者验证内容改了，表中那一点差距就混入了别的变化。公开基线用一个短时间预算和固定验证指标，把比较限定在可重复的条件下。</p>
+<p>想象当前最好版本用批大小 32。先把 32 改成 64，然后重新训练。内层每一步在动权重，一段固定时间后停下来。外层看见一条新记录，连同原版的记录，决定是否保留这一个程序改动。下一次实验若又换宽度，变的是另一行配置。</p>
+<p>只看最终数字很容易漏掉中间那个条件：两个版本得在同一协议下跑。若 64 版多训练了一倍时间，或者验证内容改了，表中那一点差距就混入了别的变化。固定预算、数据和评估协议，可以让这个差值有明确的解释。</p>
 
-<p>设训练配置与程序版本为 a，当前任务的数据为 D。一次实验按 a 初始化并训练参数 θ，再输出验证指标与资源记录。外层代理看这些记录，决定下次修改 a。a 可以改变网络宽度、优化器和批次等选择；θ 则在一次训练中被梯度更新。两个循环处理不同对象。</p>
-<p>我们这里讨论 karpathy/autoresearch 的公开基线，不把所有被称为 autoresearch 的系统都当成相同算法。它的意义首先在于把“想法—实施—评估—保留”变成一个可持续执行的过程。</p>
-<h2>5.5.2　公开基线的实验合同</h2>
-<p>本版核对的仓库将代理可编辑对象集中在 train.py；prepare.py 中的数据准备、评估和固定约定保持不变；program.md 描述外层研究流程。训练时间预算是 5 分钟，不包括启动和编译，主要指标 val_bpb 是验证集 bits per byte，越低越好。这里的分钟数与文件边界是该版本的实现选择，不是自动研究的一般定义 <a class="cite" href="#ref-1">[S5.5-1]</a>。</p>
+<p>设训练配置与程序版本为 a，当前任务的数据为 D。一次实验按 a 初始化并训练参数 θ，再输出验证指标与资源记录。外层根据这些记录，决定下次修改 a。a 可以改变网络宽度、优化器和批次等选择；θ 则在一次训练中被梯度更新。两个循环处理不同对象。</p>
+
+<h2>5.5.2　约定可比较的实验条件</h2>
+<p>先规定哪些文件能改、验证数据从哪里来、时间预算是否包含启动和编译。再约定指标方向，例如验证集每字节比特数越小越好。执行这些步骤的 Agent 实例见 <a href="ch87.html#improving">8.1 的自动研究案例</a>。</p>
+
 <p>固定时间使同一环境下不同配置更容易比较，但它同时偏好能在这段时间内取得好结果的实现。较大模型可能训练 token 更少，硬件、内核与编译成本也会影响解释。不能把一台机器上的结果不加条件地与另一台比较，或者据短预算推出长训练最优。</p>
 <h2>5.5.3　贪心保留解决什么，又限制什么</h2>
-<p>基线流程强调建立当前最好版本，提出修改，训练、评估并记录；指标改善时保留，否则回到此前版本继续。这个接受规则有爬山式搜索的特征，但候选提议本身可以很复杂。实现还讨论复杂度与简洁性：分数相近时，更简单的改动也可能值得保留，因此不宜把整套方法简化为严格的单一数值 if 判断 <a class="cite" href="#ref-2">[S5.5-2]</a>。</p>
+<p>基线流程强调建立当前最好版本，提出修改，训练、评估并记录；指标改善时保留，否则回到此前版本继续。这个接受规则有爬山式搜索的特征，但候选提议本身可以很复杂。实现还讨论复杂度与简洁性：分数相近时，更简单的改动也可能值得保留，因此不宜把整套方法简化为严格的单一数值 if 判断。</p>
 <span class="math-block">\[a_{t+1}=\begin{cases}a'_t,&\text{候选通过约定的接受条件},\\a_t,&\text{否则。}\end{cases}\]</span>
 <p>若先变差再组合才会变好的两步修改都被拒绝，单一 incumbent 可能跨不过这个低谷。多起点、保留探索分支、随机接受或候选池可以改变这一点，但也改变了算法和计算预算，不能免费算入同一个基线。</p>
-<p>一个可手算的低谷：当前配置验证 bpb 为 1.00，只改宽度得 1.02，只改批大小得 1.01，两项同时变化得 0.98。若每轮只试一个坐标且严格接受改进，前两个中间版本都会被拒绝。代理若直接提出组合仍能到达 0.98。这个例子把<strong>提议范围</strong>与<strong>接受规则</strong>分开，分数仅用于说明搜索过程。</p>
+<p>一个可手算的低谷：当前配置验证 bpb 为 1.00，只改宽度得 1.02，只改批大小得 1.01，两项同时变化得 0.98。若每轮只试一个坐标且严格接受改进，前两个中间版本都会被拒绝。若候选直接提出组合仍能到达 0.98。这个例子把<strong>提议范围</strong>与<strong>接受规则</strong>分开，分数仅用于说明搜索过程。</p>
 <figure class="lesson-diagram"><img src="../figures/review-greedy.png" alt="基线 1.00，单项均变差，两项同时改动时为 0.98" loading="lazy"><figcaption>虚构的 val_bpb 搜索空间，越低越好。直达组合的提议范围比每轮只改一个坐标更宽。</figcaption></figure>
-<p>先看一条容易复算的基线。把学习率和上下文窗口各取两个值做网格，四次训练只见过两种学习率。改成每次独立抽取学习率与窗口宽度，四次训练有机会见到四种学习率。如果这批实验主要受学习率支配，后者能更充分地利用有限预算。这是 Bergstra 和 Bengio 研究随机超参数搜索时给出的经典出发点。自动研究也在试候选，但候选可能是程序改动，比较时需要事先写清允许调整哪些内容 <a class="cite" href="#ref-3">[S5.5-3]</a>。</p>
-<p>接受赢家后继续改，和保留几条待查路线，是两种实验组织方式。The AI Scientist-v2 的公开报告用树来记录实验分支，后续可以围绕不同的父实验继续探索。比如窗口变宽暂时没有收益，但另一个分支表明窗口与学习率一起改才有效，先前的小分差便可能改变下一轮的提议。相应地，树上的分数必须连同父版本和同一套评估条件一起读。作者研究的是给定问题上的实验探索案例，分支较多只表示安排了更多搜索路线 <a class="cite" href="#ref-4">[S5.5-4]</a>。</p>
+<p>先看一条容易复算的基线。把学习率和上下文窗口各取两个值做网格，四次训练只见过两种学习率。改成每次独立抽取学习率与窗口宽度，四次训练有机会见到四种学习率。如果这批实验主要受学习率支配，后者能更充分地利用有限预算。这是 Bergstra 和 Bengio 研究随机超参数搜索时给出的经典出发点。搜索候选也可以是程序改动，比较时先写清允许调整哪些内容 <a class="cite" href="#ref-3">[S5.5-3]</a>。</p>
+
 <h2>5.5.4　改进不是一句总结，而是一份实验记录</h2>
 <p>至少记录基线版本、候选差异、随机种子、数据与评估版本、训练和总耗时、成功或失败状态。报告应区分 keep、discard 与 crash；失败是信息，但不应被包装为最优分数。若评价协议改变，前后分数不能直接接成一条进步曲线。</p>
 <p>当差异接近测量噪声时，需要复测与相同种子的成对比较。外层看到一次低分，可能只是训练初始化或样本扰动。日志中既保留胜者，也保留失败与成本，才有机会识别真实规律。</p>
 <p>回到批大小的例子，记录可以长这样：32 版处理了 100 万 token，得到 1.00 bpb。64 版在相同训练时间处理了 115 万 token，得到 0.99 bpb。这里的数字是为了说明读表方式。固定时间的结果里，速度和优化效果一同起作用。若更关心每读一个 token 能学得多快，可以另做一次固定 token 比较。把两次比较并排保存，下一位读日志的人就知道从哪一项证据开始复查。</p>
 <h2>5.5.5　外层“学到了什么”</h2>
-<p>一次接受通常持久改变程序或配置，代理自己的语言模型权重未必变化。候选历史、日志和上下文会影响后续提议，但那是另一种状态更新。应分别问：被训练模型学到了什么，研究代理保存了什么，以及哪个选择使系统对独立任务更好。</p>
-<p>因此可以称其为系统级改进或自动实验搜索，但不能看到多轮进步就声称代理已经通过强化学习更新了策略。要作这种声明，还需要明确的学习目标、策略更新过程和证据。</p>
-<p>实验日志也会影响自动提议。ICML 2026 的 DeltaEvolve 为候选额外保存一份父版本到当前版本的改动摘要，以及改动背后的假设。比如“改用按长度分桶，预期缩短填充”会和实际运行记录关联，备查的完整代码还在。后续提议可以先读简要变化，再追细节。比较时要区分两种证据：日志记录了分数怎样变，但“分桶减少了填充”仍是需要单独测量的解释。该论文的验证使用了数学和算法任务，说明了历史怎样提供上下文 <a class="cite" href="#ref-5">[S5.5-5]</a>（§4–5）。</p>
+<p>一次接受通常持久改变程序或配置，每次训练得到的参数和每次搜索保存的程序版本分别记录。若要声称这套修改方法也能迁移到独立任务，应把最终的程序版本和产生它的搜索过程一并交代。</p>
+<p>若搜索还会训练选择候选的模型，记录它优化的目标、更新次数和训练数据来源。</p>
+
 <h2>5.5.6　验证集是搜索反馈，不是最终裁判</h2>
 <p>反复根据验证集挑选程序，等于让搜索过程持续适应该集合。即使每次内层训练只读训练集，外层仍可能过拟合验证集。保留未进入提议与接受过程的测试集，并在预先约定时评估；跨任务推广则需要新的任务集合。5.8 会把这条原则与奖励投机放在一起讨论。</p>
 <section class="references">
 <h2>参考文献</h2>
 <p class="ref-note">论文按发表年份排列，未标年的软件和文档列于其后。条目末尾是正文引用编号。</p>
-<p class="ref-note">资料核对日期：2026-11-29。autoresearch 与 GEPA 的具体行为引用固定提交；概念归类和教学例子由本书给出。未执行完整自动研究或 GEPA 优化实验，不转述未经复现的性能。</p>
+
 <ol>
   <li id="ref-3"><span class="ref-year">2012</span> James Bergstra, Yoshua Bengio. <cite>Random Search for Hyper-Parameter Optimization</cite>. Journal of Machine Learning Research 13, 281–305. <a href="https://jmlr.org/papers/v13/bergstra12a.html">JMLR</a>. <span class="ref-ids">S5.5-3</span></li>
-  <li id="ref-4"><span class="ref-year">2025</span> Yutaro Yamada, Robert Tjarko Lange, Cong Lu 等. <cite>The AI Scientist-v2: Workshop-Level Automated Scientific Discovery via Agentic Tree Search</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2504.08066">arXiv:2504.08066</a>. <span class="ref-ids">S5.5-4</span></li>
-  <li id="ref-5"><span class="ref-year">2026</span> Jiachen Jiang, Tianyu Ding, Zhihui Zhu. <cite>DeltaEvolve: Accelerating Scientific Discovery through Momentum-Driven Evolution</cite>. ICML 2026（PMLR 306, 52188–52212）. <a href="https://proceedings.mlr.press/v306/jiang26g.html">PMLR</a>. <span class="ref-ids">S5.5-5</span></li>
-  <li id="ref-1"><span class="ref-year">—</span> Andrej Karpathy. <cite>autoresearch: README.md</cite>. 官方仓库（固定提交 228791f，训练与验证协议）. <a href="https://github.com/karpathy/autoresearch/blob/228791fb499afffb54b46200aca536f79142f117/README.md">GitHub</a>. <span class="ref-ids">S5.5-1</span></li>
-  <li id="ref-2"><span class="ref-year">—</span> Andrej Karpathy. <cite>autoresearch: program.md</cite>. 官方实验指令（固定提交 228791f，保留与回退）. <a href="https://github.com/karpathy/autoresearch/blob/228791fb499afffb54b46200aca536f79142f117/program.md">GitHub</a>. <span class="ref-ids">S5.5-2</span></li>
 </ol>
 </section><nav class="chapter-nav"><a class="nav-prev" href="ch27.html">上一页：5.4 从大脑到行动</a><a class="nav-toc" href="../index.html#part-e">第 5 篇目录</a><a class="nav-next" href="learning-gepa.html">下一页：5.6 反思与演化</a></nav></main></body></html>

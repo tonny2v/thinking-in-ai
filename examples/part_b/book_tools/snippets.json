@@ -2277,5 +2277,39 @@
         "source": "@/examples/part_g/paired.py"
       }
     ]
+  },
+  "87": {
+    "sources": [
+      "@/examples/part_h/monthly_audit.py"
+    ],
+    "flow": [
+      "从两行汇总识别 1,000 元差额",
+      "调用工具读取交易明细并核对重复",
+      "仍有差额时读取退款表",
+      "保留证据编号，按预算和结果决定何时停"
+    ],
+    "snippets": [
+      {
+        "section": 2,
+        "node": "read_table",
+        "caption": "读取明确的工具和结构化结果",
+        "explanation": "工具未返回表和表为空分别记录。",
+        "source": "@/examples/part_h/monthly_audit.py"
+      },
+      {
+        "section": 3,
+        "node": "run_audit",
+        "caption": "让观测决定是否继续",
+        "explanation": "读取交易明细后先重新核对；只有证据不足且预算足够才读取退款。",
+        "source": "@/examples/part_h/monthly_audit.py"
+      },
+      {
+        "section": 6,
+        "node": "reconcile",
+        "caption": "把动作结果还原成可复核的差额",
+        "explanation": "明细、退款和证据编号分别核对，再决定能否交付。",
+        "source": "@/examples/part_h/monthly_audit.py"
+      }
+    ]
   }
 }

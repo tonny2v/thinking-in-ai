@@ -110,7 +110,7 @@ def check_numbering(pages, groups):
 
 
 def check_citations(groups):
-    """核对 Part D–G 每条正文引用与章末编号的对应关系。"""
+    """核对 Part D–H 每条正文引用与章末编号的对应关系。"""
     count = 0
     for group in groups:
         for name in group:
@@ -249,6 +249,7 @@ def main():
         ],
         [f"ch{n}.html" for n in range(64, 75)],
         [f"ch{n}.html" for n in (85, 80, 81, 82, 79, 86, 83, 84)],
+        ["ch87.html"],
     )
     numbered = check_numbering(pages, groups)
     cited = check_citations(groups[3:])
@@ -264,10 +265,11 @@ def main():
         "part-e",
         "part-f",
         "part-g",
+        "part-h",
     } <= pages[ROOT / "index.html"].ids
     Path("/tmp/book-code-blocks.json").write_text(json.dumps(blocks))
     Path("/tmp/book-local-resources.json").write_text(json.dumps(sorted(urls)))
-    summary = f"{len(pages)} HTML pages; {links} local links/anchors; {len(urls)} unique local resources; {count} source-derived snippets; {full} complete programs; {numbered} numbered chapters; {cited} linked bibliography entries in Part D–G."
+    summary = f"{len(pages)} HTML pages; {links} local links/anchors; {len(urls)} unique local resources; {count} source-derived snippets; {full} complete programs; {numbered} numbered chapters; {cited} linked bibliography entries in Part D–H."
     print("PASS:", summary)
     Path("/tmp/book-final-validation.txt").write_text(summary)
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>5.4　从大脑到行动：强化学习与 Agent · Thinking in Artificial Intelligence</title>
+<title>5.4　从大脑到行动：强化学习 · Thinking in Artificial Intelligence</title>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../styles.css">
 <script defer src="../vendor/katex/katex.min.js"></script>
@@ -14,7 +14,7 @@
 <main>
 
 <p class="part-label">第 5 篇 · 学习与改进机制</p>
-<h1>5.4　从大脑到行动：强化学习与 Agent</h1>
+<h1>5.4　从大脑到行动：强化学习</h1>
 
 <p class="lead">垃圾邮件分类器可以对照标签学习。换成一个真正会拦截或放行的系统，反馈要等动作执行以后才到手。一封放进收件箱的广告可能被举报，一封误拦的账单可能过几天才被发现。这一章从一次拦截算起，看看奖励怎样变成更新策略的信号。</p>
 
@@ -75,7 +75,7 @@
 
 <p>先看分数：AIME 2024 上的平均通过率在训练中从 15.6% 升到了 77.9% <a class="cite" href="#ref-5">[S27-10]</a>。更引人注目的却是模型行为的变化。论文报告，随着训练进行，模型回答的平均长度持续增长，它学会了用更多的“思考时间”来解题。训练中还出现了一个“顿悟时刻”，表现为反思时“wait”（等等）一词的使用突然增多 <a class="cite" href="#ref-5">[S27-10]</a>。没有人示范它要多想、要回头检查；除要求推理置于指定标签内的格式奖励外，质量奖励只看最终答案。</p>
 
-<p>一条回答写到一半，后续 token 可以利用前面刚写下的推理。更长的回答因此给了模型多几步计算的机会，也增加了推断成本。R1-Zero 的训练观察显示，在它的奖励与任务设置中，采样策略倾向于生成更长的推理。换到多轮交互任务，稀疏奖励下也有人观察到推理越训越短，见 5.4.5 节末的「深入一层」。</p>
+<p>一条回答写到一半，后续 token 可以利用前面刚写下的推理。更长的回答因此给了模型多几步计算的机会，也增加了推断成本。R1-Zero 的训练观察显示，在它的奖励与任务设置中，采样策略倾向于生成更长的推理。多轮交互任务的训练与信用分配见<a href="ch87.html#training">8.1 的 Agent 训练案例</a>。</p>
 
 <p>R1-Zero 的分数涨了这么多，是不是说明强化学习教会了模型新的推理？2025 年的一项研究换了一把尺子来量。同一道题让模型做很多次，比如 256 次，只要有一次做对就算“会做”，记作 pass@256；只做一次就对的概率，记作 pass@1。Yue 等人发现，用可核验奖励做过强化学习的模型，在 k 小的时候（比如 pass@1）明显好于它的基础模型；可 k 一大，基础模型反而解出更多题。随着训练推进，pass@1 上升，pass@256 却在下降 <a class="cite" href="#ref-6">[S27-19]</a>（摘要、图 1、§4.4）。他们还发现，强化学习后的模型写出的推理路径，本来就在基础模型很可能写出的范围里 <a class="cite" href="#ref-6">[S27-19]</a>（摘要、§4.1）。蒸馏的情形不同：把 DeepSeek-R1 蒸馏进 Qwen2.5-Math-7B 得到的模型，在各个 k 上都明显高于这个基础模型 <a class="cite" href="#ref-6">[S27-19]</a>（§4.2）。</p>
 
@@ -88,34 +88,7 @@
   <p>如果基础模型单次答对的概率很小，即使重复采样，整批回答也可能都错。两项研究都观察到 pass@1 提升，但在各自测到的较大采样预算下，能解出的题目怎样变化并不相同。它们用的模型起点、训练配方和任务集合也不同。要检验增益是否来自训练更久，可以固定其余条件，在同一批题和相同解码设置上比较不同训练步数的 pass@k 曲线。</p>
 </aside>
 
-<h2>5.4.5　从回答到行动：Agent</h2>
-
-<p>到目前为止，模型的“动作”只是生成文字，环境只在最后打一个分。<strong>Agent</strong>（智能体）又往前走了一步。它的某些动作会真的作用于外部世界，比如查询搜索引擎、运行代码、点击网页，而外部世界的回应会作为新的输入回到模型里。</p>
-
-<p>Yao 等人的 ReAct 把这个过程描述得很清楚。在每一步，Agent 从环境收到一个观察，再按照策略、根据到目前为止的全部上下文（所有过去的观察和动作）选择一个动作 <a class="cite" href="#ref-3">[S27-13]</a>。ReAct 的关键想法，是把动作空间扩充为“外部动作 + 语言”。语言形式的动作就是“思考”。它不影响外部环境，也就得不到观察反馈，但它会更新上下文，帮助后面的推理和行动 <a class="cite" href="#ref-3">[S27-13]</a>。在问答任务上，外部动作是对维基百科的三种操作：搜索某个词条、在页面中查找某个字符串、给出最终答案 <a class="cite" href="#ref-3">[S27-15]</a>。有一点要说明：ReAct 主要是用少量示例去提示一个冻结的大模型，训练方面只做了初步的微调实验。作者在引言末尾提出，与强化学习等范式结合可能会进一步释放它的潜力 <a class="cite" href="#ref-3">[S27-14]</a>。</p>
-
-<p>Jin 等人的 Search-R1 就是沿这个方向走的一个例子。他们用强化学习训练模型在推理过程中自己决定何时搜索、搜什么。他们指出，搜索操作本身不可微，无法用端到端的梯度下降直接优化 <a class="cite" href="#ref-10">[S27-16]</a>。强化学习恰好绕开了这个问题。它不需要梯度穿过环境，只需要环境给出一个分数。Search-R1 的奖励只看最终答案是否与标准答案完全匹配 <a class="cite" href="#ref-10">[S27-18]</a>。</p>
-
-<p>Search-R1 的训练轨迹同时含有模型生成的 token 和搜索引擎返回的文本。两种文本都能帮助模型决定下一步行动，但只有前者是策略实际采样的动作。作者屏蔽了检索文本对应的策略损失，只对模型生成的位置计入这一项 <a class="cite" href="#ref-10">[S27-17]</a>。例如，奖励较高时可以提高一次搜索查询的概率。返回的页面文字由搜索引擎提供，不应按策略生成的回答来训练。</p>
-
-<figure>
-  <img src="../figures/ch27-agent-loop.svg" alt="一条 Agent 轨迹横向排开：问题（蓝）、模型生成的思考与搜索（绿）、环境返回的检索结果（蓝）、模型生成的思考与答案（绿），最后是奖励。模型生成的查询作为动作送给搜索引擎，结果作为新单元接回上下文。奖励产生的误差信号只在绿色单元上计入损失">
-  <figcaption>图 5.4-2　Agent 的一条轨迹。蓝色是用户问题和环境返回的观察，绿色是模型生成的 token。环境观察可影响后续动作。奖励在最后给出，Search-R1 的策略损失只在绿色位置计算。</figcaption>
-</figure>
-
-<p>图 5.4-2 里，模型先提出查询，环境把结果追加到轨迹，模型再据此继续生成。给轨迹计分时，总分可能同时受到搜索词、检索质量与最终回答的影响。训练中要决定怎样把结果分配给模型自己选择的动作，这就是多步任务的信用分配问题。</p>
-
-<aside class="deep">
-  <span class="deep-label">深入一层</span>
-  <h3>只看结果的奖励，也可能让推理变短</h3>
-  <p>RAGEN 在推箱子（Sokoban）、冰湖（FrozenLake）这类要多轮交互、只在最后给奖励的环境里训练 Agent，主实验用的是 0.5B 的 Qwen2.5-Instruct <a class="cite" href="#ref-8">[S27-23]</a>（§3）。他们看到的趋势和 R1-Zero 相反：&lt;think&gt; 段落的长度在训练中一路缩短，在 Sokoban 上从第 0 步的 307.1 个 token 降到第 200 步的 89.5 个 <a class="cite" href="#ref-8">[S27-23]</a>（§4.4，表 4）。在这类多轮环境里，去掉思考段落的版本表现相当，有时更好 <a class="cite" href="#ref-8">[S27-23]</a>（§4.4）。作者推测，稀疏、延迟的奖励区分不了“推理得对”和“试错碰对”，有些语无伦次的推理照样拿到高分 <a class="cite" href="#ref-8">[S27-23]</a>（§4.4）。训练还会掉进他们称为“回声陷阱”（Echo Trap）的模式：回答收敛成固定的模板，奖励的变化幅度塌缩，熵下降，梯度出现尖峰 <a class="cite" href="#ref-8">[S27-23]</a>（§1、§4.1）。</p>
-  <p>这不是对 R1-Zero 的反驳。在单轮的老虎机任务里，带推理的版本仍然泛化得更好 <a class="cite" href="#ref-8">[S27-23]</a>（§4.4，表 3）；模型规模也差了几个数量级；原因是作者的推测；这是单一工作，没有查到正式发表。</p>
-  <p>这也说明了信用分配为什么难。稀疏奖励可能同时给正确推理和碰巧成功的短轨迹高分。要判断多写的推理有没有帮助，应比较同样的任务、预算和评估设置下，它是否改善了后续选择与最终结果。</p>
-</aside>
-
-<p>2026 年的 Kimi K2.5 报告把动作扩到了多位工作者之间的分工。以整理两份互不依赖的档案为例，主代理可以同时分派两项工作。报告中的训练更新负责分工的主代理，子代理使用冻结的模型，其结果作为环境返回的观察。奖励除了检查任务结果，还会在训练过程中逐步撤掉鼓励分派和完成的辅助项。这样，策略可以在任务足够简单时直接做，在适合拆分时并行做 <a class="cite" href="#ref-13">[S27-25]</a>（§3）。</p>
-<p>若两份档案分别用 3 步和 8 步整理，并行阶段的关键路径贡献 8 步，两个子代理一共却做了 11 步，二者都还没计主代理的开销。K2.5 的报告用类似的关键步骤计量并行进度。要理解收益，得同时比较完成质量、关键路径和总用量。后一步如果必须等待第一份档案，任务自然会进入后续阶段 <a class="cite" href="#ref-13">[S27-25]</a>（§3）。</p>
-<h2>5.4.6　奖励从哪来，就会学成什么</h2>
+<h2>5.4.5　奖励从哪来，就会学成什么</h2>
 
 <p><strong>奖励定义了要鼓励的结果。</strong>强化学习还要把采样轨迹的回报转成优势估计或价值目标，再通过策略代理等方法更新。探索覆盖、估计误差和优化规则都会影响策略最后学到的行为。各层之间如何连接，见 <a href="ch73.html">6.10 的奖励与偏好目标</a>。</p>
 
@@ -123,9 +96,9 @@
 
 <p>第 5.3 章讨论了训练怎样在参数中留下关联。类似地，奖励会改变策略对候选行为的偏好，优化算法本身也可能带来系统性的偏置。在某些模型上，即使奖励完全随机，PPO 式的裁剪也会把模型推向它原本就爱说的东西 <a class="cite" href="#ref-11">[S27-21]</a>（摘要、§4）。该论文在所测的 Qwen2.5-Math 上报告了明显的成绩变化，并在本章末「深入一层」所列的对照中讨论其边界。预训练时，目标是“复述人类写下的文字”；强化学习时，目标是“得到环境给的高分”。模型的能力边界和行为偏好，都由这两种目标塑造。</p>
 
-<h2>5.4.7　怎样检查一条学习轨迹</h2>
+<h2>5.4.6　怎样检查一条学习轨迹</h2>
 <p>先从记录里挑出策略真正采样的动作，与环境提供的观察分开。再查奖励在哪里发放、是不是延迟，以及优化器用了什么优势估计。最后回看一次策略更新：哪些动作的概率上升了，哪些下降了，独立评测中的行为是否随之改善。</p>
-<p>放回那封邮件，选择是放行或拦截，用户的回应是观察，之后拿到的奖惩是训练信号。到了能搜索的 Agent，流程重复多次，一次成功可能由几步共同造成。此时尤其需要保留动作、环境返回和评测记录，才能解释模型到底学到了什么。策略代理和偏好损失的公式可接着读 <a href="ch73.html">6.10 奖励与偏好</a>。</p>
+<p>放回那封邮件，选择是放行或拦截，用户的回应是观察，之后拿到的奖惩是训练信号。策略代理和偏好损失的公式可接着读 <a href="ch73.html">6.10 奖励与偏好</a>。当一次任务的奖励由多次工具调用共同决定，可看 <a href="ch87.html#training">8.1 的多步轨迹</a>。</p>
 
 <aside class="deep">
   <span class="deep-label">深入一层</span>
@@ -166,22 +139,18 @@
   <li id="ref-12"><span class="ref-year">1992</span> Christopher J. C. H. Watkins, Peter Dayan. <cite>Q-learning</cite>. Machine Learning 8, 279–292. <a href="https://doi.org/10.1007/BF00992698">doi:10.1007/BF00992698</a>. <span class="ref-ids">S27-24</span></li>
   <li id="ref-1"><span class="ref-year">2017</span> John Schulman, Filip Wolski, Prafulla Dhariwal 等. <cite>Proximal Policy Optimization Algorithms</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/1707.06347">arXiv:1707.06347</a>. <span class="ref-ids">S27-1、S27-2</span></li>
   <li id="ref-2"><span class="ref-year">2022</span> Long Ouyang, Jeff Wu, Xu Jiang 等. <cite>Training language models to follow instructions with human feedback</cite>. NeurIPS 2022. <a href="https://arxiv.org/abs/2203.02155">arXiv:2203.02155</a>. <span class="ref-ids">S27-3、S27-4、S27-5、S27-6</span></li>
-  <li id="ref-3"><span class="ref-year">2023</span> Shunyu Yao, Jeffrey Zhao, Dian Yu 等. <cite>ReAct: Synergizing Reasoning and Acting in Language Models</cite>. ICLR 2023. <a href="https://arxiv.org/abs/2210.03629">arXiv:2210.03629</a>. <span class="ref-ids">S27-13、S27-14、S27-15</span></li>
   <li id="ref-4"><span class="ref-year">2024</span> Zhihong Shao, Peiyi Wang, Qihao Zhu 等. <cite>DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2402.03300">arXiv:2402.03300</a>. <span class="ref-ids">S27-12</span></li>
   <li id="ref-5"><span class="ref-year">2025</span> DeepSeek-AI. <cite>DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning</cite>. arXiv 预印本（正式版刊于 Nature 645，2025，题名不同；本书引用 arXiv 版）. <a href="https://arxiv.org/abs/2501.12948">arXiv:2501.12948</a>. <span class="ref-ids">S27-7、S27-8、S27-9、S27-10、S27-11</span></li>
   <li id="ref-6"><span class="ref-year">2025</span> Yang Yue, Zhiqi Chen, Rui Lu 等. <cite>Does Reinforcement Learning Really Incentivize Reasoning Capacity in LLMs Beyond the Base Model?</cite>. NeurIPS 2025（Oral）. <a href="https://arxiv.org/abs/2504.13837">arXiv:2504.13837</a>. <span class="ref-ids">S27-19</span></li>
   <li id="ref-7"><span class="ref-year">2025</span> Mingjie Liu, Shizhe Diao, Ximing Lu 等. <cite>ProRL: Prolonged Reinforcement Learning Expands Reasoning Boundaries in Large Language Models</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2505.24864">arXiv:2505.24864</a>. <span class="ref-ids">S27-20</span></li>
-  <li id="ref-8"><span class="ref-year">2025</span> Zihan Wang, Kangrui Wang, Qineng Wang 等. <cite>RAGEN: Understanding Self-Evolution in LLM Agents via Multi-Turn Reinforcement Learning</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2504.20073">arXiv:2504.20073</a>. <span class="ref-ids">S27-23</span></li>
   <li id="ref-9"><span class="ref-year">2025</span> Idan Shenfeld, Jyothish Pari, Pulkit Agrawal. <cite>RL&#x27;s Razor: Why Online Reinforcement Learning Forgets Less</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2509.04259">arXiv:2509.04259</a>. <span class="ref-ids">S27-22</span></li>
-  <li id="ref-10"><span class="ref-year">2025</span> Bowen Jin, Hansi Zeng, Zhenrui Yue 等. <cite>Search-R1: Training LLMs to Reason and Leverage Search Engines with Reinforcement Learning</cite>. COLM 2025. <a href="https://arxiv.org/abs/2503.09516">arXiv:2503.09516</a>. <span class="ref-ids">S27-16、S27-17、S27-18</span></li>
   <li id="ref-11"><span class="ref-year">2025</span> Rulin Shao, Shuyue Stella Li, Rui Xin 等. <cite>Spurious Rewards: Rethinking Training Signals in RLVR</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2506.10947">arXiv:2506.10947</a>. <span class="ref-ids">S27-21</span></li>
-  <li id="ref-13"><span class="ref-year">2026</span> Kimi Team. <cite>Kimi K2.5: Visual Agentic Intelligence</cite>. Moonshot AI 技术报告. <a href="https://github.com/MoonshotAI/Kimi-K2.5/blob/master/tech_report.pdf">官方报告</a>. <span class="ref-ids">S27-25</span></li>
 </ol>
 </section>
 <!-- /参考文献 -->
 
 
 
-<nav class="chapter-nav"><a class="nav-prev" href="ch26.html">上一页：5.3 知识如何写进参数</a><a class="nav-toc" href="../index.html#part-e">第 5 篇目录</a><a class="nav-next" href="learning-autoresearch.html">下一页：5.5 实验驱动的自动研究</a></nav></main>
+<nav class="chapter-nav"><a class="nav-prev" href="ch26.html">上一页：5.3 知识如何写进参数</a><a class="nav-toc" href="../index.html#part-e">第 5 篇目录</a><a class="nav-next" href="learning-autoresearch.html">下一页：5.5 实验搜索与候选接受规则</a></nav></main>
 </body>
 </html>

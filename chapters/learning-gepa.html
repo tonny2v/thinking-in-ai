@@ -21,22 +21,22 @@
 <h2>5.6.4　演化的变化算子也有来源</h2>
 <p>传统演化可以随机扰动或重组表示；反思式搜索让语言模型读取上下文后生成定向变体。候选池提供选择与多样性，反思模型提供基于既有能力的提议。两者共同工作，不宜把 GEPA 只写成传统遗传算法，也不能把它说成“无需模型知识的自动发现”。</p>
 <p>文字参数能表达更大的改动，但会引入执行失败、协议变化与比较困难。候选继承、组合和轨迹利用的具体形式都是实现选择，而非只要用了 LLM 就自动得到的能力。</p>
-<p>2026 年公开的 <code>optimize_anything</code> 接口把评价器可交给反思者的信息写得更明确。以发票为例，评价器可交回分数和一份附带信息，例如“提取阶段读到了 1200，但没有保留金额单位”。分数用于比较候选，附带信息供下一次改写参考。公开接口也允许在有多条实例的任务中分别评估候选。反思者从哪条信息得到线索，取决于评价器实际交付了什么 <a class="cite" href="#ref-6">[S5.6-6]</a>。</p>
+<p>通用评价器可以同时返回用于选择的分数和用于提出候选的过程信息。前者决定哪些候选值得留下，后者说明下次改动该从哪条失败记录开始。</p>
 <h2>5.6.5　与强化学习的关系不是二选一</h2>
 <p>奖励、轨迹和反馈文本也可以被强化学习系统利用；强化学习不必永远把所有信息丢成一个数。这里的区分是：GEPA 通过反思、文本变体与候选选择更新系统，而策略梯度用采样结果构造参数梯度。相同任务上两者也可组合。</p>
 <p>原论文的实验比较适用于它的任务、模型、预算与实现。不同方法的评估次数、LLM 调用 token、训练耗时和最终效果需一起记录，不能把某个比例泛化成所有任务上的优势。</p>
+<p>把这种更新用于 Agent 时，执行轨迹怎样转成下一次运行的修订，见 <a href="ch87.html#improving">8.1 的月报案例</a>。</p>
 <h2>5.6.6　多样性不等于泛化</h2>
 <p>保留多个验证集赢家，仍然可能让整个候选池适应同一套评价。反思时反复读取失败案例，尤其容易写出针对这些案例的补丁。应区分反思用实例、候选选择用实例和最终保留测试，并记录候选池在独立任务上是否仍有互补性。Pareto 选择不会自动消除验证过拟合。</p>
 <section class="references">
 <h2>参考文献</h2>
 <p class="ref-note">论文按发表年份排列，未标年的软件和文档列于其后。条目末尾是正文引用编号。</p>
-<p class="ref-note">资料核对日期：2026-11-29。原始 GEPA 机制对照论文与固定提交文档。<code>optimize_anything</code> 接口使用 2026 年 2 月的公开发布说明。发票案例用于说明候选的评估和选择。</p>
+<p class="ref-note">资料核对日期：2026-11-29。原始 GEPA 机制对照论文与固定提交文档。发票案例用于说明候选的评估和选择。</p>
 <ol>
   <li id="ref-4"><span class="ref-year">2002</span> Kalyanmoy Deb, Amrit Pratap, Sameer Agarwal, T. Meyarivan. <cite>A Fast and Elitist Multiobjective Genetic Algorithm: NSGA-II</cite>. IEEE Transactions on Evolutionary Computation 6(2), 182–197. <a href="https://doi.org/10.1109/4235.996017">doi:10.1109/4235.996017</a>. <span class="ref-ids">S5.6-4</span></li>
   <li id="ref-5"><span class="ref-year">2023</span> Yongchao Zhou, Andrei Ioan Muresanu, Ziwen Han 等. <cite>Large Language Models Are Human-Level Prompt Engineers</cite>. ICLR 2023. <a href="https://arxiv.org/abs/2211.01910">arXiv:2211.01910</a>. <span class="ref-ids">S5.6-5</span></li>
   <li id="ref-1"><span class="ref-year">2025</span> Lakshya A. Agrawal, Shangyin Tan, Dilara Soylu 等. <cite>GEPA: Reflective Prompt Evolution Can Outperform Reinforcement Learning</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2507.19457">arXiv:2507.19457</a>. <span class="ref-ids">S5.6-1</span></li>
-  <li id="ref-6"><span class="ref-year">2026</span> GEPA 开发团队. <cite>optimize_anything: A Universal API for Optimizing any Text Parameter</cite>. 官方发布说明（2026 年 2 月 18 日）. <a href="https://gepa-ai.github.io/gepa/blog/introducing-optimize-anything/">GEPA 官方文档</a>. <span class="ref-ids">S5.6-6</span></li>
-  <li id="ref-2"><span class="ref-year">—</span> GEPA 开发团队. <cite>GEPA: README.md</cite>. 官方仓库（固定提交 ce5b0d6，适用对象与版本）. <a href="https://github.com/gepa-ai/gepa/blob/ce5b0d6e3d6af6c6dbec6de2c54536bbb961d309/README.md">GitHub</a>. <span class="ref-ids">S5.6-2</span></li>
+    <li id="ref-2"><span class="ref-year">—</span> GEPA 开发团队. <cite>GEPA: README.md</cite>. 官方仓库（固定提交 ce5b0d6，适用对象与版本）. <a href="https://github.com/gepa-ai/gepa/blob/ce5b0d6e3d6af6c6dbec6de2c54536bbb961d309/README.md">GitHub</a>. <span class="ref-ids">S5.6-2</span></li>
   <li id="ref-3"><span class="ref-year">—</span> GEPA 开发团队. <cite>GEPA: Overview</cite>. 官方文档（固定提交 ce5b0d6，执行轨迹与反馈接口）. <a href="https://github.com/gepa-ai/gepa/blob/ce5b0d6e3d6af6c6dbec6de2c54536bbb961d309/docs/docs/index.md">GitHub</a>. <span class="ref-ids">S5.6-3</span></li>
 </ol>
-</section><nav class="chapter-nav"><a class="nav-prev" href="learning-autoresearch.html">上一页：5.5 实验驱动的自动研究</a><a class="nav-toc" href="../index.html#part-e">第 5 篇目录</a><a class="nav-next" href="learning-nested.html">下一页：5.7 嵌套的学习系统</a></nav></main></body></html>
+</section><nav class="chapter-nav"><a class="nav-prev" href="learning-autoresearch.html">上一页：5.5 实验搜索</a><a class="nav-toc" href="../index.html#part-e">第 5 篇目录</a><a class="nav-next" href="learning-nested.html">下一页：5.7 嵌套的学习系统</a></nav></main></body></html>
