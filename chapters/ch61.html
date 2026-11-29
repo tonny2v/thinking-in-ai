@@ -24,7 +24,7 @@
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/ai4s_molecules.py" data-snippet="2"><figcaption>片段 2 · 从两条键读出夹角</figcaption><p>两条键共享中心原子。取单位方向的内积，可以区分等长的直角和对向邻居。</p><pre><code class="language-python">def bond_cosine(first_bond, second_bond):
     # 两个向量都从中心原子指向邻居，且各自长度非零。
     return (first_bond @ second_bond) / (first_bond.norm() * second_bond.norm())
-</code></pre><p class="snippet-source">摘自 domains/ai4s_molecules.py · bond_cosine；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.7.3　机器学习势：能量与导数共同约束</h2>
+</code></pre><p class="snippet-source">摘自 domains/ai4s_molecules.py · bond_cosine；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="energy-and-forces">4.7.3　机器学习势：能量与导数共同约束</h2>
 <h3>晶胞边界只是坐标的接缝</h3>
 <p>在一个边长为 4 的立方晶胞内，放两个教学用原子 A 和 B。只看横坐标，A 在 0.25，B 在 3.50。从 A 向右走到同一晶胞的 B，要走 3.25。周期边界则说每隔 4 还会有一个同样的晶胞，因此 B 在左边也有一个像，坐标是 \(3.50-4=-0.50\)。从 A 向左只走 0.75 就能碰到它。取截断半径 1.5 时，A 与 B 之间有一条跨边界的近邻边。</p>
 <figure class="lesson-diagram"><img src="../figures/crystal-periodic-neighbor.svg" alt="A 距 B 的左侧周期像 0.75，距同一晶胞中的 B 为 3.25" loading="lazy"><figcaption>沿晶胞的 x 轴看，平移一个晶胞长度得到 B 的左侧周期像。两条距离共用同一把标尺。</figcaption></figure>
@@ -50,7 +50,7 @@ torch.testing.assert_close(energy, positions.new_tensor(0.0625))
 torch.testing.assert_close(
     force, positions.new_tensor([[-0.5, 0.0, 0.0], [0.5, 0.0, 0.0]])
 )
-</code></pre><p class="snippet-source">摘自 domains/ai4s_molecules.py · check_periodic_pair；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.7.4　结构预测：从成对关系到坐标</h2>
+</code></pre><p class="snippet-source">摘自 domains/ai4s_molecules.py · check_periodic_pair；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="structure-coordinates">4.7.4　结构预测：从成对关系到坐标</h2>
 <p>先看一张三点的几何草图。若只知道 AB 和 BC 都长 1，C 可以沿着以 B 为中心的圆移动。再告诉我们 AC 长 \(\sqrt{2}\)，两条边就只能成直角。第三条边给前两条边的摆法增加了约束。结构预测也要让许多这样的局部关系彼此相容。模型以多通道特征记录对象对的关系，再用经过第三个对象的关系修正这些特征。</p>
 <p>AlphaFold 2 把多序列比对信息和残基成对表示交给 Evoformer 联合更新。到结构模块时，一个残基除了内部特征，还带着自己在空间中的位置和朝向。结构模块利用成对信息和局部坐标框架做不变点注意力，再迭代更新这些框架，最后得到原子坐标。读这条路径时，可以先问关系怎么传到局部框架，再问局部框架怎样给出三维位置 <a class="cite" href="#ref-5">[S4.7-1]</a> <a class="cite" href="#ref-1">[S4.7-4]</a>。</p>
 <p>AlphaFold 3 的 Pairformer 处理逐 token 表示和 token 成对表示。到了坐标阶段，扩散头接收这两路表示作为条件，还接收当前的带噪原子坐标与噪声等级。它根据这些信息预测去噪坐标，采样器沿着噪声等级逐步更新坐标。这仍然是在把对象之间的关系落实到几何，只是坐标生成从更新残基框架换成了逐步去噪，输出也可覆盖多类生物分子复合物 <a class="cite" href="#ref-6">[S4.7-2]</a> <a class="cite" href="#ref-3">[S4.7-5]</a> <a class="cite" href="#ref-7">[S4.7-7]</a>。</p>

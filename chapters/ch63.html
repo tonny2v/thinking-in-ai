@@ -17,7 +17,7 @@
         plans.append(tick)
     state = state + chunk[tick % execute_steps]
     trace.append(state)
-</code></pre><p class="snippet-source">摘自 domains/embodied.py · rollout_replanning.loop；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.9.2　怎样从示范学到一个动作块</h2>
+</code></pre><p class="snippet-source">摘自 domains/embodied.py · rollout_replanning.loop；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="action-chunks">4.9.2　怎样从示范学到一个动作块</h2>
 <p>接着把“给定起点和目标，输出四步动作”写成监督学习。这里另取一组无遮拦的示范，专家把剩余位移 \((g-s)\) 均分为 4 步，标签形状为 \([B,4,2]\)。这组示范不设每步的速度上限。小 MLP 将起点与目标合并为 \([B,4]\) 的输入，一次预测 8 个数，再恢复到动作块的形状。前 256 条用于训练，后 64 条只算误差。按章末脚本的固定种子，保留集 MSE 从 0.2725 降到 0.0005。上面的 \(K\) 对照使用限速解析规划器，监督 MLP 则用于理解动作块如何从示范中学出来。要看懂这个损失，可以把一条标签展开。若起点在原点，目标在 (4,0)，专家示范的四行都是 (1,0)。训练先比较同一时刻、同一坐标上的预测与专家位移，再对动作块里的八个误差平方取平均。</p>
 <p>部署时即使第一步只走了 0.8，保留集也没有为这个新状态专门打过分。下一节把误差缩到一条轴上，直接检验策略偏离示范之后还能否回来。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="domains/embodied.py" data-snippet="2"><figcaption>片段 2 · 把监督标签排成四个二维位移</figcaption><p>动作头读入起点与目标，把八个输出恢复到与专家标签相同的张量形状。</p><pre><code class="language-python"># 训练数据与保留集分别取不同的合成起点和目标。
@@ -52,7 +52,7 @@ visited, _ = lateral_rollout(train_offsets, bc_gain)
 aggregate_errors = torch.cat([demo_errors, visited])
 aggregate_actions = torch.cat([demo_actions, -0.5 * visited])
 dagger_gain = fit_lateral_gain(aggregate_errors, aggregate_actions)
-</code></pre><p class="snippet-source">摘自 domains/embodied.py · compare_behavior_cloning；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.9.4　两条都能走的路线，为什么取平均就会碰撞</h2>
+</code></pre><p class="snippet-source">摘自 domains/embodied.py · compare_behavior_cloning；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="multimodal-actions">4.9.4　两条都能走的路线，为什么取平均就会碰撞</h2>
 <p>再把托盘放回 \((4,0)\)，在 \((2,0)\) 放一个半径 0.75 的圆障碍。上方示范经过 \((1,1),(2,1),(3,1)\) 到达目标，下方示范的 \(y\) 坐标反号。两种示范给出的观测相同，各出现一半。在这个绕障实验里，路径由给定位移累加，每一步走对应的直线段。代码算圆心到每段直线的最短距离来判碰撞。</p>
 <figure class="lesson-diagram"><img src="../figures/embodied-two-routes.svg" alt="上、下两条示范路线绕开圆障碍，逐步取平均的路线穿过圆心" loading="lazy"><figcaption>两条示范各到达一次目标。逐步平均会把轨迹拉到中央，经过障碍。</figcaption></figure>
 <p>让一个确定性回归头在两条示范上最小化逐坐标 MSE，最优输出为 \(m=(a^{\rm upper}+a^{\rm lower})/2\)。因为位置是动作的累加，把动作块平均也就把轨迹平均，结果正好穿过障碍。每条示范只有两个横向动作分量与均值相差 1，在 8 个标量上取平均，MSE 是 \(2/8=0.25\)。如果从两条路线中等概率挑一条，再拿一条独立示范打分，半数配对全对，半数有两个分量相差 2，期望 MSE 是 \(0.5\)。但每条抽到的路线都可走，枚举成功为 2/2，均值路线为 0/1。这个算式检查的是动作拟合指标和执行结果何时分开。</p>
@@ -84,7 +84,7 @@ valid_modes = sum(route_is_valid(route) for route in routes)
 <p>一直托着杯子时，可以直接讨论下一块动作。若有一本书挡住了手伸向杯子的路径，指令仍是“把杯子移到托盘”，系统先得决定从哪一项技能开始。SayCan 将候选技能的两项分数相乘：语言模型估计当前指令和历史下下一项技能是否合适，技能的价值函数给动作在当前状态下的可执行性打分。每轮选得分最高的技能，执行技能，再以新的观测和已完成的步骤重算。<a class="cite" href="#ref-15">[S4.9-15]</a></p>
 <p>假设在这张桌上，“拿杯子”的语言分是 0.8，但书挡住抓取，其可行分是 0.1，乘积为 0.08。“移开书”的语言分是 0.3，可行分是 0.9，乘积为 0.27，于是先移书。书移开后再观察。如果拿杯子的可行分升到 0.9，且语言分保持 0.8，它此时得到 0.72。拿到杯子后，再从可用技能里选把杯子送到托盘，并检查任务是否完成。这些是假设分数，用来展示同一句命令为什么会随状态更新改变决策。如果技能库里无从移开书，或者可行性模型根本没发现阻挡，这个评分规则也无法补出缺失的技能或观测。</p>
 <p>模块化的输出是“本轮执行哪项技能”，技能内部可以自己用小动作块和反馈循环。前面 π₀ 的动作专家直接给出连续控制片段。对照两种接口时，把语言任务能否分解、每项技能执行是否成功、执行中何时重看观测分别测量，才能定位失败发生在哪一层。</p>
-<h2>4.9.7　用什么结果判定闭环有效</h2>
+<h2 id="closed-loop-evaluation">4.9.7　用什么结果判定闭环有效</h2>
 <p>回到移动托盘的实验，三个数字各自回答一个问题：离线动作误差衡量与示范有多接近，成功条件检查抵达和绕障，反应 tick 统计多久开始按新观测发动作。完整评测还应标出任务时限、碰撞后的记分规则、初始扰动强度和重试条件。训练验证按整条轨迹拆，控制变化轴时可以借鉴 LIBERO 将空间关系、物体和目标分为不同迁移套件的做法。把干净起点和新布局混在一个成功率里，会丢掉闭环恢复和任务泛化的区别。<a class="cite" href="#ref-17">[S4.9-17]</a></p>
 <p>真实服务中，若目标在观察后移开，推断那几步仍可能在使用旧观测。LeRobot 的 Real-Time Chunking 将新动作块的推断与旧块的执行放进异步流程，重叠处用引导或已训练的前缀条件维持连续性。新块拿到的观测时间、收到新块的时间、真正发出第一条新命令的时间要分开记录。这样才能判断“动作慢了三步”来自观测和推断，还是来自动作队列。章末程序只给出可手算的二维轨迹和已知偏差下的结果。<a class="cite" href="#ref-14">[S4.9-14]</a></p>
 <p>回到最初的桌面任务，视觉语言骨干要理解“杯子”和“托盘”，策略还要把这个条件变为有时限的动作。接下来的<a href="ch56.html"> Llama 架构案例</a>从另一端出发，拆开语言骨干的一层，再看它怎样读取历史、预测下一个 token。</p>
