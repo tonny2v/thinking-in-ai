@@ -14,6 +14,13 @@ class Exposure:
     p_niche: float
 
 
+def click_probability(cohort: str, item: str) -> float:
+    # 教学模拟器的生成参数，供评测结束后与样本频率核对。
+    if item == "niche":
+        return 0.75 if cohort == "returning" else 0.25
+    return 0.40 if cohort == "returning" else 0.65
+
+
 def load_log() -> tuple[Exposure, ...]:
     # 固定两条独立随机流，分别用于展示决策和展示后的点击。
     policy_rng = Random(17)
@@ -28,10 +35,7 @@ def load_log() -> tuple[Exposure, ...]:
             item = "niche" if policy_rng.random() < p_niche else "popular"
 
             # 两类用户对同一商品的响应不同。只生成本次实际展示的点击。
-            if item == "niche":
-                p_click = 0.75 if returning else 0.25
-            else:
-                p_click = 0.40 if returning else 0.65
+            p_click = click_probability(cohort, item)
             clicked = int(click_rng.random() < p_click)
             rows.append(Exposure(day, user, cohort, item, clicked, p_niche))
     return tuple(rows)

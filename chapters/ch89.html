@@ -10,7 +10,8 @@
 <p>循环中一直沿用下一 token 解码。学习时变了的是训练数据怎样取得、评价一段输出的信号来自哪里，以及哪些输出位置进入策略损失。下一节沿 Search-R1 看清最后这一点。</p>
 <p>例如，调用由三小段模型输出组成，完整动作的对数概率就是这三段在各自前缀上的 token 对数概率之和。工具返回之后，前缀变了，后续回答的对数概率也随之改变。记录每段的来源，就知道哪些位置来自策略，哪些来自环境。</p>
 <h2 id="training">10.3.2　先认出哪些 token 是模型的动作</h2>
-<p>在 <a href="ch88.html#react">10.2 的多轮检索</a>里，模型可以根据返回结果决定何时再查。Jin 等人的 Search-R1 把这种选择纳入训练。他们用强化学习训练模型在推理过程中自己决定何时搜索、搜什么。他们指出，搜索操作本身不可微，无法用端到端的梯度下降直接优化 <a class="cite" href="#ref-1">[S10.3-1]</a>。强化学习恰好绕开了这个问题。它不需要梯度穿过环境，只需要环境给出一个分数。Search-R1 的奖励只看最终答案是否与标准答案完全匹配 <a class="cite" href="#ref-1">[S10.3-1]</a>。</p>
+<p>在 <a href="ch88.html#react">10.2 的多轮检索</a>里，模型可以根据返回结果决定何时再查。Jin 等人的 Search-R1 用每条轨迹的最终答案给搜索策略打分。搜索引擎返回的文本进入下一轮上下文，策略更新所需的梯度来自模型自己生成的动作 <a class="cite" href="#ref-1">[S10.3-1]</a>。</p>
+<p>怎样判断答案答对了？作者的默认评分器先从 <code>&lt;answer&gt;</code> 标签取出最后的答案，再把预测与各个可接受的标准答案转成小写，去掉标点、英文冠词并归一化空白。只要与其中一个归一化后的答案完全相同，就得到 1 分。例如唯一标准答案为 <code>Paris</code> 时，<code>PARIS!</code> 可以得分，<code>Paris, France</code> 则会因多出一个词得 0 分。复现实验需要同时固定答案抽取和匹配规则 <a class="cite" href="#ref-1">[S10.3-1]</a>。</p>
 <p>Search-R1 的训练轨迹同时含有模型生成的 token 和搜索引擎返回的文本。两种文本都能帮助模型决定下一步行动，但只有前者是策略实际采样的动作。作者屏蔽了检索文本对应的策略损失，只对模型生成的位置计入这一项 <a class="cite" href="#ref-1">[S10.3-1]</a>。例如，奖励较高时可以提高一次搜索查询的概率。返回的页面文字由搜索引擎提供，不应按策略生成的回答来训练。</p>
 <figure>
   <img src="../figures/ch27-agent-loop.svg" alt="一条 Agent 轨迹横向排开：问题（蓝）、模型生成的思考与搜索（绿）、环境返回的检索结果（蓝）、模型生成的思考与答案（绿），最后是奖励。模型生成的查询作为动作送给搜索引擎，结果作为新单元接回上下文。奖励产生的误差信号只在绿色单元上计入损失">
@@ -24,10 +25,10 @@
 </code></pre><p class="snippet-source">摘自 examples/part_h/trajectory_mask.py · trajectory_loss；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="credit-assignment">10.3.3　多步任务的奖励归给谁</h2>
 <aside class="deep">
   <span class="deep-label">深入一层</span>
-  <h3>只看结果的奖励，也可能让推理变短</h3>
-  <p>RAGEN 在推箱子（Sokoban）、冰湖（FrozenLake）这类要多轮交互、只在最后给奖励的环境里训练 Agent，主实验用的是 0.5B 的 Qwen2.5-Instruct <a class="cite" href="#ref-2">[S10.3-2]</a>（§3）。他们看到的趋势和 R1-Zero 相反：&lt;think&gt; 段落的长度在训练中一路缩短，在 Sokoban 上从第 0 步的 307.1 个 token 降到第 200 步的 89.5 个 <a class="cite" href="#ref-2">[S10.3-2]</a>（§4.4，表 4）。在这类多轮环境里，去掉思考段落的版本表现相当，有时更好 <a class="cite" href="#ref-2">[S10.3-2]</a>（§4.4）。作者推测，稀疏、延迟的奖励区分不了“推理得对”和“试错碰对”，有些语无伦次的推理照样拿到高分 <a class="cite" href="#ref-2">[S10.3-2]</a>（§4.4）。训练还会掉进他们称为“回声陷阱”（Echo Trap）的模式：回答收敛成固定的模板，奖励的变化幅度塌缩，熵下降，梯度出现尖峰 <a class="cite" href="#ref-2">[S10.3-2]</a>（§1、§4.1）。</p>
-  <p>这些结果和 <a href="ch27.html">5.4 的 R1-Zero</a> 来自不同训练设定。在单轮的老虎机任务里，带推理的版本仍然泛化得更好 <a class="cite" href="#ref-2">[S10.3-2]</a>（§4.4，表 3）；模型规模也相差很大。这里使用作者的预印本结果，原因仍是作者的推测。</p>
-  <p>这也说明了信用分配为什么难。稀疏奖励可能同时给正确推理和碰巧成功的短轨迹高分。要判断多写的推理有没有帮助，应比较同样的任务、预算和评估设置下，它是否改善了后续选择与最终结果。</p>
+  <h3>整条轨迹得到一个分数时，哪些步骤学到了什么？</h3>
+  <p>RAGEN 在推箱子（Sokoban）和冰湖（FrozenLake）等多轮环境里训练 Agent，主实验使用 Qwen2.5-0.5B-Instruct。以作者同期公开的推箱子实现为例，环境在每一步都返回奖励。移动有步数代价，箱子被推上目标格或离开目标格也会改变得分。默认配置把各轮得分加总，写到训练轨迹的最后一个位置。于是，即使两个行动序列取得了同样的总分，它们中间移动箱子的方式也可能不同 <a class="cite" href="#ref-2">[S10.3-2]</a>。</p>
+  <p>论文记录了训练中思考段落变短的现象。在 Sokoban 上，<code>&lt;think&gt;</code> 段落从第 0 步的 307.1 个 token 缩短到第 200 步的 89.5 个。在部分多轮设定中，去掉思考段落的版本表现相当或更好。作者推测，用整条轨迹计分时，推理正确和碰巧走对路都可能拿到高分。判断某个推理步骤是否有帮助，还要比较在相同任务与行动预算下，它是否改善了下一步选择和最终结果 <a class="cite" href="#ref-2">[S10.3-2]</a>（§4.4，表 3–4）。</p>
+  <p>作者还报告过“回声陷阱”（Echo Trap），训练中出现回复模板化、奖励变化幅度变小、熵下降和梯度尖峰。单轮老虎机任务上，保留推理的版本仍可泛化得更好。把这些结果与 <a href="ch27.html">5.4 的 R1-Zero</a> 对读时，要留意模型规模、任务和反馈方式的差异 <a class="cite" href="#ref-2">[S10.3-2]</a>（§4.1、§4.4）。</p>
 </aside><p>先把多轮任务缩成一个可手算的选择。令调用概率为 \(p=\sigma(z)\)，不调用则直接回答。两种动作的回报分别为 \(r_c\) 和 \(r_a\)。期望回报是 \(pr_c+(1-p)r_a\)，对 logit \(z\) 求导得到 \(p(1-p)(r_c-r_a)\)。</p>
 <table><caption>同样从 50% 开始，工具价值随当前证据改变</caption><thead><tr><th scope="col">上下文</th><th scope="col">调用后的回报</th><th scope="col">直接回答的回报</th><th scope="col">以步长 1 更新后的调用概率</th></tr></thead><tbody>
 <tr><td>还没有退款明细，查到才可答对</td><td>0.9</td><td>0</td><td>0.556</td></tr>
@@ -87,8 +88,8 @@ def main() -&gt; None:
 if __name__ == &quot;__main__&quot;:
     main()
 </code></pre></details></section><section class="references"><h2>参考文献</h2><ol>
-<li id="ref-1"><span class="ref-year">2025</span> Bowen Jin, Hansi Zeng, Zhenrui Yue 等. <cite>Search-R1: Training LLMs to Reason and Leverage Search Engines with Reinforcement Learning</cite>. COLM 2025. <a href="https://arxiv.org/abs/2503.09516">arXiv:2503.09516</a>. <span class="ref-ids">S10.3-1</span></li>
-<li id="ref-2"><span class="ref-year">2025</span> Zihan Wang, Kangrui Wang, Qineng Wang 等. <cite>RAGEN: Understanding Self-Evolution in LLM Agents via Multi-Turn Reinforcement Learning</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2504.20073">arXiv:2504.20073</a>. <span class="ref-ids">S10.3-2</span></li>
+<li id="ref-1"><span class="ref-year">2025</span> Bowen Jin, Hansi Zeng, Zhenrui Yue 等. <cite>Search-R1: Training LLMs to Reason and Leverage Search Engines with Reinforcement Learning</cite>. COLM 2025. <a href="https://arxiv.org/abs/2503.09516">arXiv:2503.09516</a> · <a href="https://github.com/PeterGriffinJin/Search-R1/blob/598e61bd1d36895726d28a8d06b3a15bed19f5d3/verl/trainer/main_ppo.py#L20-L27">默认评分器</a> · <a href="https://github.com/PeterGriffinJin/Search-R1/blob/598e61bd1d36895726d28a8d06b3a15bed19f5d3/verl/utils/reward_score/qa_em.py">答案抽取与匹配实现</a>. <span class="ref-ids">S10.3-1</span></li>
+<li id="ref-2"><span class="ref-year">2025</span> Zihan Wang, Kangrui Wang, Qineng Wang 等. <cite>RAGEN: Understanding Self-Evolution in LLM Agents via Multi-Turn Reinforcement Learning</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2504.20073">arXiv:2504.20073</a> · <a href="https://github.com/RAGEN-AI/RAGEN/blob/f92df5d67266af273d9c5ea4d25eb96d235b41ff/ragen/env/sokoban/env.py#L44-L51">推箱子环境</a> · <a href="https://github.com/mpSchrader/gym-sokoban/blob/8e06e44e8bf3bb8bc73eeb1e7f0354508ce3fc89/gym_sokoban/envs/sokoban_env.py#L158-L184">每步奖励</a> · <a href="https://github.com/RAGEN-AI/RAGEN/blob/f92df5d67266af273d9c5ea4d25eb96d235b41ff/config/base.yaml#L113">默认配置</a> · <a href="https://github.com/RAGEN-AI/RAGEN/blob/f92df5d67266af273d9c5ea4d25eb96d235b41ff/ragen/llm_agent/ctx_manager.py#L35-L45">轨迹分数的写入位置</a>. <span class="ref-ids">S10.3-2</span></li>
 <li id="ref-5"><span class="ref-year">2025</span> Yutaro Yamada, Robert Tjarko Lange, Cong Lu 等. <cite>The AI Scientist-v2: Workshop-Level Automated Scientific Discovery via Agentic Tree Search</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2504.08066">arXiv:2504.08066</a>. <span class="ref-ids">S10.3-5</span></li>
 <li id="ref-7"><span class="ref-year">2025</span> Alexander Novikov, Ngân Vũ, Marvin Eisenberger 等. <cite>AlphaEvolve: A coding agent for scientific and algorithmic discovery</cite>. Google DeepMind 技术报告及官方案例. <a href="https://github.com/google-deepmind/alphaevolve">GitHub</a>. <span class="ref-ids">S10.3-7</span></li>
 <li id="ref-8"><span class="ref-year">2025</span> Lakshya A. Agrawal, Shangyin Tan, Dilara Soylu 等. <cite>GEPA: Reflective Prompt Evolution Can Outperform Reinforcement Learning</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2507.19457">arXiv:2507.19457</a>. <span class="ref-ids">S10.3-8</span></li>

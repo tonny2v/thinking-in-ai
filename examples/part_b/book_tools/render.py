@@ -617,7 +617,7 @@ def diagram(n, title, flow):
         box(204, 390, 148, 38, "训 · 训练", "#0072B2")
         box(408, 390, 148, 38, "测 · 测试", "#B37A00")
     elif n == 86:
-        text(380, 76, "固定组内 Brier 误差，只改变各人群的曝光权重", 19)
+        text(380, 76, "固定第 5–8 天测得的组内 Brier 误差，改变曝光权重", 19)
         old_risk, new_risk = 0.161328125, 0.27625
         text(211, 124, f"老客的 A 误差 {old_risk:.3f}", 18, "#0072B2")
         text(549, 124, f"新客的 A 误差 {new_risk:.3f}", 18, "#7555A5")
@@ -676,6 +676,7 @@ def diagram(n, title, flow):
             box(x, 212, 296, 57, b_error, "#009E73")
         text(380, 330, "按读数等权，A 和 B 都是 2.25", 20)
         text(380, 381, "按站点等权，A 是 3.5，B 是 2.5", 20)
+        text(380, 428, "若每站 MAE 都须 ≤ 4 度，A 在乙站超标，B 两站均达标", 16)
     elif n == 83:
         text(380, 75, "同一题互换答案位置，把两次投票还原为答案身份", 19)
         text(232, 130, "第一轮｜左 A，右 B", 17)
@@ -715,6 +716,7 @@ def diagram(n, title, flow):
         box(420, 277, 280, 57, "还有预算就读退款表", "#B37A00")
         arrow(560, 340, 560, 365)
         box(377, 367, 366, 46, "对上则提交证据，缺表则报告", "#999")
+        text(380, 446, "四份月报的结论相同。固定查两表共 8 次，按观察停下共 5 次。", 16)
     elif n == 92:
         text(380, 78, "先处理四个提示位置，再逐步生成三个位置", 20)
         text(102, 128, "要选出的 token", 17)
@@ -731,6 +733,18 @@ def diagram(n, title, flow):
             box(501, y, 226, 40, cached)
             text(614, y + 60, detail, 15)
         text(380, 410, "新位置输入总数为 15 和 6，最后一次选出的 token 还未前向。", 17)
+    elif n == 95:
+        box(175, 75, 410, 54, "收集一个累积窗口，数出有效标签")
+        arrow(290, 136, 178, 188)
+        arrow(470, 136, 551, 188)
+        box(48, 196, 262, 53, "0 个有效标签", "#B37A00")
+        box(387, 196, 333, 53, "两个微批分别有 1、2 个有效标签")
+        arrow(179, 254, 179, 309)
+        arrow(554, 254, 554, 283)
+        box(48, 316, 262, 52, "跳过本次优化器更新", "#B37A00")
+        box(387, 291, 333, 52, "分别求损失和，都除以 3 再反向")
+        arrow(554, 348, 554, 377)
+        box(387, 384, 333, 52, "累积结束，执行一次 AdamW 更新", "#009E73")
     elif n == 97:
         box(252, 68, 256, 50, "相同的输入　[1, 2]")
         arrow(310, 125, 211, 160)
@@ -772,7 +786,8 @@ def diagram(n, title, flow):
         arrow(268, 184, 268, 219)
         text(268, 316, "第一个完整块命中", 18, "#007A59")
         text(531, 316, "第二个块未命中", 18)
-        text(380, 395, "请求 B 复用 4 个 token 对应的 KV", 20)
+        text(380, 367, "请求 B 匹配 4 个位置，本次跳过 4 个", 19)
+        text(380, 412, "重发 A 匹配 8 个位置，计算末位 logits 时须重算末块，只跳过 4 个", 16)
     elif n == 100:
         text(380, 83, "同一对请求按最长公共前缀分岔", 20)
         box(200, 118, 360, 55, "共同前缀　1　2　3　4　5", "#009E73")
@@ -794,7 +809,7 @@ def diagram(n, title, flow):
             )
             if i < 3:
                 arrow(380, 125 + i * 85, 380, 146 + i * 85)
-    if n not in range(79, 87) and n not in (90, 92, 97, 98, 99, 100):
+    if n not in range(79, 87) and n not in (90, 92, 95, 97, 98, 99, 100):
         text(380, 438, "机制示意；数值与形状请结合本节代码检查", 14, "#666")
     svg.append("</g></svg>")
     path = ROOT / "figures" / f"lesson-ch{n}.svg"
@@ -898,13 +913,14 @@ def render():
         for source in entry["sources"]:
             text = source_path(source).read_text()
             relative = source_path(source).relative_to(ROOT).as_posix()
+            command = entry.get("commands", {}).get(source, "python " + relative)
             full += (
                 '<p><a href="../'
                 + relative
                 + '">下载 '
                 + source_label(source)
-                + '</a></p><pre><code class="language-bash">python '
-                + relative
+                + '</a></p><pre><code class="language-bash">'
+                + escape(command)
                 + '</code></pre><details class="code-example" open><summary>'
                 + escape(source_label(source))
                 + ' · 完整代码</summary><pre><code class="language-python">'

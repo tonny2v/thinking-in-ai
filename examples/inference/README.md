@@ -6,7 +6,7 @@
 | [9.2 缓存](../../chapters/ch92.html) | [kv_cache.py](kv_cache.py) | 用 GPT-2 比较逐步重算和复用 K/V 的 logits、输出编号及输入长度 |
 | [9.3 调度](../../chapters/ch93.html) | [scheduling.py](scheduling.py) | 固定批次与逐步补位各用几轮，什么时候能完成每条请求 |
 | [9.4 测试时计算](../../chapters/ch94.html) | 正文手算 | 用同一任务对比多数投票和带验证器的候选选择 |
-| [9.5 vLLM](../../chapters/ch99.html) | [block_cache.py](block_cache.py) | 用父块做键，只命中完整的连续前缀块 |
+| [9.5 vLLM](../../chapters/ch99.html) | [block_cache.py](block_cache.py) | 用父块做键，分别核对已匹配位置与本次可跳过前向的位置 |
 | [9.6 SGLang](../../chapters/ch100.html) | [radix_prefix.py](radix_prefix.py) | 找最长公共前缀、拆边与页对齐 |
 
 在仓库根目录运行。前两个程序使用 PyTorch 2.9.1 CPU 和 Transformers 4.57.3，模型在本地随机初始化。调度与前缀查询脚本只用标准库。

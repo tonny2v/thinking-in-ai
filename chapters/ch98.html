@@ -1,6 +1,6 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>8.4　DeepSpeed ZeRO：训练状态放在哪里 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 8 篇 · 模型训练</p><h1>8.4　DeepSpeed ZeRO：训练状态放在哪里</h1><p class="lead">知道每张卡要算什么以后，再给它的显存做一张账。模型权重只是第一项。梯度、优化器状态和跑一层时临时出现的张量，都可能占得更多。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch98.svg" alt="8.4　DeepSpeed ZeRO：训练状态放在哪里的计算示意"><figcaption>列出低精度权重和梯度；单独计入主权重与 Adam 矩；按 ZeRO 阶段决定哪些项均分；得到每卡常驻状态的字节数</figcaption></figure><!-- lesson-generated:end -->
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>8.4　DeepSpeed ZeRO：训练状态放在哪里 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script><script defer src="../vendor/prism/prism-json.min.js"></script></head><body><main><p class="part-label">第 8 篇 · 模型训练</p><h1>8.4　DeepSpeed ZeRO：训练状态放在哪里</h1><p class="lead">知道每张卡要算什么以后，再给它的显存做一张账。模型权重只是第一项。梯度、优化器状态和跑一层时临时出现的张量，都可能占得更多。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch98.svg" alt="8.4　DeepSpeed ZeRO：训练状态放在哪里的计算示意"><figcaption>列出低精度权重和梯度；单独计入主权重与 Adam 矩；按 ZeRO 阶段决定哪些项均分；得到每卡常驻状态的字节数</figcaption></figure><!-- lesson-generated:end -->
 <h2 id="zero-ledger">8.4.1　先算清每个状态占多少</h2>
-<p>假设训练为每参数保存 2 字节低精度权重、2 字节低精度梯度、4 字节 FP32 主权重、两个各 4 字节的 Adam 矩。合计 16 字节。采用这种存储假设，在 4 个数据并行 rank 上，ZeRO 逐步把不必长期复制的三类状态分开，划分见原论文和官方文档 <a class="cite" href="#ref-1">[S8.4-1]</a> <a class="cite" href="#ref-2">[S8.4-2]</a>。</p>
+<p>假设训练为每参数保存 2 字节低精度权重、2 字节低精度梯度、4 字节 FP32 主权重、两个各 4 字节的 Adam 矩。合计 16 字节。采用这种存储假设，在 4 个数据并行 rank 上，ZeRO 逐步把不必长期复制的三类状态分开，划分见原论文和官方文档 <a class="cite" href="#ref-1">[S8.4-1]</a> <a class="cite" href="#ref-3">[S8.4-3]</a>。</p>
 <table><caption>4 卡理想均分时，每卡每个原模型参数对应的常驻状态</caption><thead><tr><th scope="col">方式</th><th scope="col">权重 B</th><th scope="col">梯度 B</th><th scope="col">优化器状态 B</th><th scope="col">合计 B</th></tr></thead><tbody>
 <tr><td>普通数据并行</td><td>2</td><td>2</td><td>12</td><td>16</td></tr>
 <tr><td>ZeRO-1</td><td>2</td><td>2</td><td>3</td><td>7</td></tr>
@@ -18,11 +18,27 @@
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/zero_budget.py" data-snippet="2"><figcaption>片段 2 · 核对四种常驻状态合计</figcaption><p>用 Fraction 保留半字节这样的平均占用。</p><pre><code class="language-python">states = [state_bytes_per_parameter(4, stage) for stage in range(4)]
 assert [sum(row) for row in states] == [16, 7, Fraction(11, 2), 4]
 </code></pre><p class="snippet-source">摘自 examples/training/zero_budget.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="zero-offload">8.4.2　分片和 offload 各自把数据移去哪</h2>
-<p>分片让各设备只常驻一部分状态。Offload 又改变了存储设备，可以把某些状态移到 CPU 或让 ZeRO-3 分阶段从 NVMe 等层级取回。显存压力可能下降，搬运、CPU 优化器更新与同步会成为新成本。若显存峰值主要是激活，可以减少单 microbatch 或重算激活，再用累积维持有效批量。先找峰值由什么产生，再选参数分片或 offload <a class="cite" href="#ref-2">[S8.4-2]</a>。</p>
+<p>分片让各设备只常驻一部分状态。Offload 又改变了存储设备，可以把某些状态移到 CPU 或让 ZeRO-3 分阶段从 NVMe 等层级取回。显存压力可能下降，搬运、CPU 优化器更新与同步会成为新成本。若显存峰值主要是激活，可以减少单 microbatch 或重算激活，再用累积维持有效批量。先找峰值由什么产生，再选参数分片或 offload <a class="cite" href="#ref-3">[S8.4-3]</a>。</p>
 <h2 id="training-to-inference">8.4.3　从训练检查点走到推理权重</h2>
-<p>用 DeepSpeed 训练时，应通过训练引擎处理反向和更新，按配置理解累积与同步边界。检查点可能拆成多份。恢复训练，需要优化器和数据进度。给推理框架加载时，通常要按相应格式导出完整参数或兼容的分片。ZeRO-3 文档单独说明了分片检查点的权重聚合与导出。近期发布说明中的 Universal Checkpointing 支持项也有并行配置条件，迁移前应以实用版本的说明和一次短恢复为准 <a class="cite" href="#ref-2">[S8.4-2]</a> <a class="cite" href="#ref-3">[S8.4-3]</a>。</p>
+<p>用 DeepSpeed 训练时，应通过训练引擎处理反向和更新，按配置理解累积与同步边界。检查点可能拆成多份。恢复训练，需要优化器和数据进度。给推理框架加载时，通常要按相应格式导出完整参数或兼容的分片。ZeRO-3 文档单独说明了分片检查点的权重聚合与导出。近期发布说明中的 Universal Checkpointing 支持项也有并行配置条件，迁移前应以实际使用版本的说明和一次短恢复为准 <a class="cite" href="#ref-3">[S8.4-3]</a> <a class="cite" href="#ref-2">[S8.4-2]</a>。</p>
+<p>用一个标量权重走完这两条路径。给 DeepSpeed 0.20.2 的 JSON 指定每卡一个样本、累积一步、启用 BF16 和 AdamW，并在 <code>zero_optimization</code> 中设置下面两个字段。阶段 3 决定平时参数分片驻留。保存时的聚合开关让 <code>save_16bit_model</code> 能把这些分片拼成完整低精度权重。<a href="../examples/training/zero3.json">完整配置</a></p>
+<pre><code class="language-json">{
+  &quot;zero_optimization&quot;: {
+    &quot;stage&quot;: 3,
+    &quot;stage3_gather_16bit_weights_on_model_save&quot;: true
+  }
+}
+</code></pre>
+<p>每个 rank 都调用 <code>engine.backward(loss)</code> 和 <code>engine.step()</code>，然后用同一个标签保存训练分片。接着所有 rank 都调用 <code>save_16bit_model</code> 参加聚合，只有写结果的进程需要检查落盘文件。若只让 rank 0 调用聚合，其他 rank 缺席，通信会一直等待。第一份产物保留训练状态，第二份只含完整权重。示例在 CPU 上重新读取导出的文件，核对权重名称、形状与 BF16 类型 <a class="cite" href="#ref-4">[S8.4-4]</a>。</p>
+<pre><code class="language-python">engine.save_checkpoint(str(args.output / &quot;checkpoints&quot;), tag=&quot;step1&quot;,
+                       client_state={&quot;microbatches_per_rank&quot;: 1})
+engine.save_16bit_model(str(args.output / &quot;inference&quot;))
+</code></pre>
+<p>在装有 DeepSpeed 0.20.2 的双卡 CUDA 环境运行下列命令，GPU 需支持 BF16。末尾目录用于存放本次训练分片和导出权重。接口与 JSON 已按该版本源码核对，双卡聚合与导出待硬件实跑。<a href="../examples/training/deepspeed_zero3.py">完整训练与导出程序</a></p>
+<pre><code class="language-bash">torchrun --standalone --nproc-per-node=2 examples/training/deepspeed_zero3.py ./zero3-run
+</code></pre>
 <p>到这里，可以把同一个模型分别放到两张桌上。一张桌在更新参数，记录梯度和优化器。下一篇的另一张桌已经拿到冻结的权重，关注一条请求怎样产生 token，以及需要保存哪些可复用的中间状态。</p>
-<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/training/zero_budget.py">下载 examples/training/zero_budget.py</a></p><pre><code class="language-bash">python examples/training/zero_budget.py</code></pre><details class="code-example" open><summary>examples/training/zero_budget.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;在一套明确的混合精度 Adam 假设下，计算 4 卡的模型状态账本。&quot;&quot;&quot;
+<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p>单独下载本章程序时，请把 <a href="../examples/training/zero3.json">zero3.json</a> 放在程序所在目录。</p><p><a href="../examples/training/zero_budget.py">下载 examples/training/zero_budget.py</a></p><pre><code class="language-bash">python examples/training/zero_budget.py</code></pre><details class="code-example" open><summary>examples/training/zero_budget.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;在一套明确的混合精度 Adam 假设下，计算 4 卡的模型状态账本。&quot;&quot;&quot;
 
 from fractions import Fraction
 
@@ -44,10 +60,54 @@ def main() -&gt; None:
 
 if __name__ == &quot;__main__&quot;:
     main()
+</code></pre></details><p><a href="../examples/training/deepspeed_zero3.py">下载 examples/training/deepspeed_zero3.py</a></p><pre><code class="language-bash">torchrun --standalone --nproc-per-node=2 examples/training/deepspeed_zero3.py ./zero3-run</code></pre><details class="code-example" open><summary>examples/training/deepspeed_zero3.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;用 DeepSpeed 0.20.2 训练一个标量权重，写分片检查点并导出 BF16 权重。&quot;&quot;&quot;
+
+import argparse
+from pathlib import Path
+
+import deepspeed
+import torch
+import torch.distributed as dist
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(&quot;output&quot;, type=Path, help=&quot;存放本次实验文件的共享目录&quot;)
+    args = parser.parse_args()
+    model = torch.nn.Linear(1, 1, bias=False)
+    # torchrun 提供 rank 环境变量，initialize 建组并按配置封装模型与优化器。
+    engine, _, _, _ = deepspeed.initialize(
+        model=model, model_parameters=model.parameters(),
+        config=str(Path(__file__).with_name(&quot;zero3.json&quot;)),
+    )
+    try:
+        x = torch.tensor([[float(dist.get_rank() + 1)]], dtype=torch.bfloat16, device=engine.device)
+        prediction = engine(x)
+        loss = (prediction.float() - 2 * x.float()).square().mean()
+        engine.backward(loss)
+        engine.step()
+
+        # 所有 rank 用同一标签保存各自的分片，也共同参加导出时的参数聚合。
+        engine.save_checkpoint(str(args.output / &quot;checkpoints&quot;), tag=&quot;step1&quot;,
+                               client_state={&quot;microbatches_per_rank&quot;: 1})
+        engine.save_16bit_model(str(args.output / &quot;inference&quot;))
+        dist.barrier()
+        if dist.get_rank() == 0:
+            state = torch.load(args.output / &quot;inference&quot; / &quot;pytorch_model.bin&quot;,
+                               map_location=&quot;cpu&quot;, weights_only=True)
+            assert state[&quot;weight&quot;].shape == (1, 1) and state[&quot;weight&quot;].dtype == torch.bfloat16
+            print(&quot;完整 BF16 权重&quot;, state[&quot;weight&quot;].item())
+    finally:
+        dist.destroy_process_group()
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
 </code></pre></details></section><section class="references"><h2>参考文献</h2><ol>
 <li id="ref-1"><span class="ref-year">2020</span> Samyam Rajbhandari, Jeff Rasley, Olatunji Ruwase, Yuxiong He. <cite>ZeRO: Memory Optimizations Toward Training Trillion Parameter Models</cite>. SC 2020。<a href="https://arxiv.org/abs/1910.02054">论文</a>。 <span class="ref-ids">S8.4-1</span></li>
-<li id="ref-3"><span class="ref-year">2026</span> DeepSpeed. <cite>DeepSpeed v0.20.2</cite>. 发布记录包含特定 ZeRO-3 并行组合的检查点支持。<a href="https://github.com/microsoft/DeepSpeed/releases/tag/v0.20.2">发布说明</a>。 <span class="ref-ids">S8.4-3</span></li>
-<li id="ref-2"><span class="ref-year">—</span> DeepSpeed. <cite>ZeRO tutorial</cite>. 官方三阶段、offload 与导出说明。<a href="https://github.com/microsoft/DeepSpeed/blob/master/docs/_tutorials/zero.md">官方教程</a>。 <span class="ref-ids">S8.4-2</span></li>
+<li id="ref-2"><span class="ref-year">2026</span> DeepSpeed. <cite>DeepSpeed v0.20.2</cite>. 发布记录包含特定 ZeRO-3 并行组合的检查点支持。<a href="https://github.com/microsoft/DeepSpeed/releases/tag/v0.20.2">发布说明</a>。 <span class="ref-ids">S8.4-2</span></li>
+<li id="ref-3"><span class="ref-year">—</span> DeepSpeed. <cite>ZeRO tutorial</cite>. 官方三阶段、offload 与导出说明。<a href="https://github.com/deepspeedai/DeepSpeed/blob/v0.20.2/docs/_tutorials/zero.md">官方教程</a>。 <span class="ref-ids">S8.4-3</span></li>
+<li id="ref-4"><span class="ref-year">—</span> DeepSpeed. <cite>DeepSpeedEngine.save_checkpoint and save_16bit_model</cite>. 0.20.2 的分片检查点与权重聚合接口。<a href="https://github.com/deepspeedai/DeepSpeed/blob/v0.20.2/deepspeed/runtime/engine.py">引擎实现</a> · <a href="https://github.com/deepspeedai/DeepSpeed/blob/v0.20.2/deepspeed/runtime/zero/config.py">ZeRO 配置字段</a>。 <span class="ref-ids">S8.4-4</span></li>
 </ol></section>
 <nav class="chapter-nav"><a class="nav-prev" href="ch97.html">上一页：8.3 Megatron 的张量与流水线并行</a><a class="nav-toc" href="../index.html#part-training">第 8 篇目录</a><a class="nav-next" href="ch91.html">下一页：9.1 从一次前向到逐 token 生成</a></nav>
 </main></body></html>

@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>9.5　vLLM：PagedAttention、逐步调度与前缀复用 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 9 篇 · 模型推理</p><h1>9.5　vLLM：PagedAttention、逐步调度与前缀复用</h1><p class="lead">同一个模型收到两条请求，前半段是同一份说明，后半段不同。怎样让两个解码序列各自增长，同时共享可复用的历史？vLLM 把这件事分在内存管理、调度和前缀查找三处做。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch99.svg" alt="9.5　vLLM：PagedAttention、逐步调度与前缀复用的计算示意"><figcaption>A 的 8 个 token 切成两个完整块；B 的前 5 个 token 和 A 一样；只命中第一个完整块，共 4 个位置；不同父前缀下，相同后缀不能命中</figcaption></figure><!-- lesson-generated:end -->
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>9.5　vLLM：PagedAttention、逐步调度与前缀复用 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 9 篇 · 模型推理</p><h1>9.5　vLLM：PagedAttention、逐步调度与前缀复用</h1><p class="lead">同一个模型收到两条请求，前半段是同一份说明，后半段不同。怎样让两个解码序列各自增长，同时共享可复用的历史？vLLM 把这件事分在内存管理、调度和前缀查找三处做。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch99.svg" alt="9.5　vLLM：PagedAttention、逐步调度与前缀复用的计算示意"><figcaption>A 的 8 个 token 切成两个完整块；B 的前 5 个 token 和 A 一样；只命中第一个完整块，共 4 个位置；重发 A 时匹配 8 个位置，为计算末位仍要重算末块</figcaption></figure><!-- lesson-generated:end -->
 <h2 id="vllm-paged-attention">9.5.1　KV 要增长，物理内存怎样给</h2>
 <p>每个请求需要的 token 数往往事先不知道。如果为每条请求都预留一段最大长度的连续显存，短请求也会占用没用到的空间。PagedAttention 按固定大小在逻辑上分块，块表记录每个逻辑块在哪块物理内存。新的 token 填满了当前块再申请下一块。注意力内核通过映射访问 KV，所以同一请求的不同块可以落在不连续的物理位置。最后一块仍可能只用了一部分。原论文还展示了某些解码策略下怎样共享已有块，分支继续写时各自获得所需的空间 <a class="cite" href="#ref-2">[S9.5-2]</a>。</p>
 <h2 id="vllm-continuous-batch">9.5.2　批次按步变，进度按 token 算</h2>
@@ -6,7 +6,7 @@
 <p>这和减少一次前向内核成本是两件事。以投机解码为例，草稿分布给 \(q(A)=0.9,q(B)=0.1\)，目标分布给 \(p(A)=0.6,p(B)=0.4\)。抽到草稿 A 以 \(0.6/0.9\) 接受，B 总接受。接受的概率质量分别是 0.6、0.1，拒绝的 0.3 由 \(p-q\) 的正部补到 B，合成后才还原目标分布。原算法用短草稿和一次目标校验来争取减少逐 token 等待。这个例子的接受率 70% 本身不能换算为吞吐 <a class="cite" href="#ref-3">[S9.5-3]</a>。vLLM 的发布材料也会单独列出新的投机解码接口，实际可用方式依赖版本和模型 <a class="cite" href="#ref-4">[S9.5-4]</a>。</p>
 <h2 id="vllm-prefix-cache">9.5.3　两条请求相同到哪里，块就能复用到哪里</h2>
 <p>设教学块大小为 4。先完成 A 的前缀 \((1,2,3,4,5,6,7,8)\)，它有两个完整块。B 的提示是 \((1,2,3,4,5,9)\)。前五个 token 相同，但可命中的完整块只有第一个，所以本例复用四个位置，B 的 \(5,9\) 还要计算。再看 C，前四项完全不同、后四项却和 A 一样。这四个相同 token 出现在不同的前缀里，过去的注意力结果可能不同，不能按这个后缀命中。</p>
-<p>vLLM v1 自动前缀缓存（APC）的块键包含父块哈希、当前块的 token 和额外信息，例如所用的适配器。运行中的请求引用相应块。请求释放后，未被占用的块可以留待命中，也可以在资源不足时被回收。命中后主要省掉重复的提示前向，新的回答仍要解码。即便整段提示与缓存相同，当前 V1 实现仍将命中上界设为提示长度减一，以便进行产生下一 token logits 的前向。完整块的对齐还可能让末块被重算。章末程序演示的是比较键，服务的哈希、引用与回收由框架实现 <a class="cite" href="#ref-5">[S9.5-5]</a> <a class="cite" href="#ref-6">[S9.5-6]</a>。</p>
+<p>vLLM v1 自动前缀缓存（APC）的块键包含父块哈希、当前块的 token 和额外信息，例如所用的适配器。运行中的请求引用相应块。请求释放后，未被占用的块可以留待命中，也可以在资源不足时被回收。命中后主要省掉重复的提示前向，新的回答仍要解码。把 A 原样再发一次，缓存里有两个键都匹配，共 8 个位置。v0.34.0 的 V1 实现要计算提示末位的 logits 才能采样，因此新请求最多查询前 7 个位置的 KV。按本例的 4 个位置一块向下对齐，实际可跳过 4 个位置，后 4 个仍进前向。程序分别计算缓存里匹配的长度和本次可跳过的长度 <a class="cite" href="#ref-5">[S9.5-5]</a> <a class="cite" href="#ref-6">[S9.5-6]</a>。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/inference/block_cache.py" data-snippet="1"><figcaption>片段 1 · 让父前缀参与每个块键</figcaption><p>按块追加 token，当前位置之后不完整的尾块不进入缓存键。</p><pre><code class="language-python">def full_block_keys(tokens: Tokens, block_size: int) -&gt; list[Key]:
     # 嵌套前缀序列仅用作教学键。vLLM 对父块哈希、当前块和附加信息计算哈希。
     keys = []
@@ -24,7 +24,11 @@
             break
         matched += block_size
     return matched
-</code></pre><p class="snippet-source">摘自 examples/inference/block_cache.py · matched_block_tokens；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/inference/block_cache.py">下载 examples/inference/block_cache.py</a></p><pre><code class="language-bash">python examples/inference/block_cache.py</code></pre><details class="code-example" open><summary>examples/inference/block_cache.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;用固定大小的完整块演示父前缀怎样参与缓存键。&quot;&quot;&quot;
+</code></pre><p class="snippet-source">摘自 examples/inference/block_cache.py · matched_block_tokens；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/inference/block_cache.py" data-snippet="3"><figcaption>片段 3 · 为末位 logits 保留一次前向</figcaption><p>先留出提示末位，再在可跳过的位置中查找完整块。</p><pre><code class="language-python">def skippable_prefill_tokens(tokens: Tokens, block_size: int, cached: set[Key]) -&gt; int:
+    # vLLM V1 要计算提示末位的 logits，只能在此前的位置里查找完整块。
+    return matched_block_tokens(tokens[:-1], block_size, cached)
+</code></pre><p class="snippet-source">摘自 examples/inference/block_cache.py · skippable_prefill_tokens；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/inference/block_cache.py">下载 examples/inference/block_cache.py</a></p><pre><code class="language-bash">python examples/inference/block_cache.py</code></pre><details class="code-example" open><summary>examples/inference/block_cache.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;用固定大小的完整块演示父前缀怎样参与缓存键。&quot;&quot;&quot;
 
 from typing import TypeAlias
 
@@ -52,15 +56,23 @@ def matched_block_tokens(tokens: Tokens, block_size: int, cached: set[Key]) -&gt
     return matched
 
 
+def skippable_prefill_tokens(tokens: Tokens, block_size: int, cached: set[Key]) -&gt; int:
+    # vLLM V1 要计算提示末位的 logits，只能在此前的位置里查找完整块。
+    return matched_block_tokens(tokens[:-1], block_size, cached)
+
+
 def main() -&gt; None:
     a = (1, 2, 3, 4, 5, 6, 7, 8)
     b = (1, 2, 3, 4, 5, 9)
     c = (9, 9, 9, 9, 5, 6, 7, 8)
     cached = set(full_block_keys(a, 4))
-    assert matched_block_tokens(b, 4, cached) == 4
-    assert matched_block_tokens(c, 4, cached) == 0
+    # 依次对照部分前缀相同、仅后缀相同，以及同一提示再次到达。
+    for name, prompt, expected in [(&quot;B&quot;, b, (4, 4)), (&quot;C&quot;, c, (0, 0)), (&quot;A 再次到达&quot;, a, (8, 4))]:
+        matched = matched_block_tokens(prompt, 4, cached)
+        skipped = skippable_prefill_tokens(prompt, 4, cached)
+        assert (matched, skipped) == expected
+        print(f&quot;{name} 匹配 {matched} 个位置，本次可跳过 {skipped} 个位置的前向。&quot;)
     assert full_block_keys(a, 4)[1] != full_block_keys(c, 4)[1]
-    print(&quot;B 共享前 5 个 token，教学块大小为 4，可复用 4 个。C 只有后缀相同，不能复用前缀缓存。&quot;)
 
 
 if __name__ == &quot;__main__&quot;:

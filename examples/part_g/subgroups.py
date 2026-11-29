@@ -5,9 +5,9 @@ from math import isclose
 from statistics import mean
 
 if __package__:
-    from .exposure_log import Exposure, load_log
+    from .exposure_log import Exposure, click_probability, load_log
 else:
-    from exposure_log import Exposure, load_log
+    from exposure_log import Exposure, click_probability, load_log
 
 
 def predict(model: str, exposure: Exposure) -> float:
@@ -65,6 +65,12 @@ def main():
     assert original_a < original_b and target_a > target_b
     for cohort in ("returning", "new"):
         print(f"{cohort}: A={risk_a[cohort]:.6f}, B={risk_b[cohort]:.6f}")
+        # 固定商品和用户组，分别读出生成概率、冻结预测和这一批样本的频率。
+        niche = [row for row in rows if row.cohort == cohort and row.item == "niche"]
+        clicks = sum(row.clicked for row in niche)
+        truth = click_probability(cohort, "niche")
+        prediction = predict("A", niche[0])
+        print(f"  小众商品真值 {truth:.2f}，A 预测 {prediction:.2f}，样本点击 {clicks}/{len(niche)}")
     print(f"日志新客占比 {observed_share:.0%}: A={original_a:.6f}, B={original_b:.6f}")
     print(f"目标新客占比 90%: A={target_a:.6f}, B={target_b:.6f}")
 

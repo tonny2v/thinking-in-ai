@@ -1,15 +1,15 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>7.1　一次评测要回答什么 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 7 篇 · 泛化与评测</p><h1>7.1　一次评测要回答什么</h1>
-<p class="lead">两套温度预测在四条记录上的平均误差刚好相同。维护人员问，换到另一批测站，哪套模型更可靠？先算两遍，看看“哪个更好”取决于我们准备回答什么问题。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch85.svg" alt="7.1　一次评测要回答什么的计算示意"><figcaption>两套预测使用相同实测值；分别按读数和站点等权；核对误差分母和评测单位；把评测设计写成协议</figcaption></figure><!-- lesson-generated:end -->
+<p class="lead">两套温度预测在四条记录上的平均误差刚好相同。维护人员问，换到另一批测站，哪套模型更可靠？先算两遍，看看“哪个更好”取决于我们准备回答什么问题。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch85.svg" alt="7.1　一次评测要回答什么的计算示意"><figcaption>两套预测使用相同实测值；分别按读数和站点等权；核对误差分母和评测单位；核对逐站服务门槛</figcaption></figure><!-- lesson-generated:end -->
 <h2 id="section-7-1-1">7.1.1　先确定要支持什么决定</h2>
 <p>甲站留下三条读数，A 的绝对误差都是 1 度，B 都是 2 度。乙站只有一条读数，A 误差 6 度，B 误差 3 度。若每条读数一票，A 得 \((1+1+1+6)/4=2.25\)，B 得 \((2+2+2+3)/4=2.25\)。若每个站点一票，先求站内平均，A 得 \((1+6)/2=3.5\)，B 得 \((2+3)/2=2.5\)。同一份预测，两个平均数都算对了。</p>
-<p>如果值班员每核查一条读数就付一份成本，逐读数等权贴近这个决定。如果每个站点都要达到同样的服务标准，站点平均更贴近问题。还要问“新站点”意味着什么。若想把模型用到完全没见过的地点，四条既有站点记录只能演示计算，实际还要收集新站点上的预测和结果。目标人群、预测时间、输出单位和测试数据由这个决定倒推出来。</p>
+<p>如果值班员每核查一条读数就付一份成本，逐读数等权贴近这个决定。如果从这两个站点中等概率抽一个，想知道该站的平均误差，站点等权就对应这个抽法。若维护合同要求每个站点的 MAE 都至多 4 度，就得逐站验收。A 的站点平均为 3.5 度，甲站 1 度达标，乙站 6 度超标，只通过 1/2。B 的甲、乙两站分别为 2 度、3 度，通过 2/2。要判断全体站点是否达标，也可以直接看最差站点的 MAE。还要问“新站点”意味着什么。若想把模型用到完全没见过的地点，四条既有站点记录只能演示计算，实际还要收集新站点上的预测和结果。目标人群、预测时间、输出单位和测试数据由这个决定倒推出来。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/protocol.py" data-snippet="1"><figcaption>片段 1 · 同一份误差按两种单位平均</figcaption><p>先选每次读数等权，或先在站内平均再让各站等权。</p><pre><code class="language-python">def measure(model: str) -&gt; tuple[Fraction, Fraction]:
     # 按读数等权时，一条误差占一份。
     station_errors = [station[model] for station in ERRORS.values()]
     per_reading = mean(Fraction(error) for station in station_errors for error in station)
 
     # 按站点等权时，先在站内归约。Fraction 保留手算的分数。
-    per_station = mean(mean(Fraction(error) for error in station) for station in station_errors)
+    per_station = mean(station_maes(model).values())
     return per_reading, per_station
 </code></pre><p class="snippet-source">摘自 examples/part_g/protocol.py · measure；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-7-1-2">7.1.2　让基线和新方法回答同一个问题</h2>
 <p>测试天气模型时，可以用“预报值沿用上一小时”作朴素基线。两边要给同一站点、同一时刻、同一预报步长出分，而且只能看当时可读的资料。如果 A 用过去一小时，B 额外拿到未来才发布的观测，结果就同时混入了数据差异。对于随机生成的系统，还要规定每题可以尝试几次，运行资源和时限是多少。HELM 把评测场景和多种指标显式列出，并尽量在共同场景和设置下作比较 <a class="cite" href="#ref-1">[S7.1-1]</a>。</p>
@@ -35,13 +35,20 @@ ERRORS = {
 }
 
 
+def station_maes(model: str) -&gt; dict[str, Fraction]:
+    return {
+        name: mean(Fraction(error) for error in station[model])
+        for name, station in ERRORS.items()
+    }
+
+
 def measure(model: str) -&gt; tuple[Fraction, Fraction]:
     # 按读数等权时，一条误差占一份。
     station_errors = [station[model] for station in ERRORS.values()]
     per_reading = mean(Fraction(error) for station in station_errors for error in station)
 
     # 按站点等权时，先在站内归约。Fraction 保留手算的分数。
-    per_station = mean(mean(Fraction(error) for error in station) for station in station_errors)
+    per_station = mean(station_maes(model).values())
     return per_reading, per_station
 
 
@@ -52,6 +59,13 @@ def main() -&gt; None:
     assert (a_station, b_station) == (Fraction(7, 2), Fraction(5, 2))
     print(f&quot;逐读数 MAE，A={a_reading}，B={b_reading}&quot;)
     print(f&quot;逐站点 MAE，A={a_station}，B={b_station}&quot;)
+
+    # 服务约定是每站 MAE 至多 4 度。先逐站验收，再数达标站点。
+    for model in (&quot;A&quot;, &quot;B&quot;):
+        errors = station_maes(model)
+        failed = [name for name, mae in errors.items() if mae &gt; 4]
+        assert failed == ([&quot;站点乙&quot;] if model == &quot;A&quot; else [])
+        print(f&quot;{model} 达标 {len(errors) - len(failed)}/{len(errors)}，最差站点 MAE {max(errors.values())} 度&quot;)
 
 
 if __name__ == &quot;__main__&quot;:

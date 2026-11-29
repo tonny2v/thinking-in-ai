@@ -10,8 +10,8 @@ python examples/part_g/run_all.py
 
 | 章节 | 程序 | 可以核对什么 |
 | --- | --- | --- |
-| 7.1 | [protocol.py](protocol.py) | 同样四条误差，逐读数与逐站点平均可以得出不同结论 |
-| 7.2 | [split_design.py](split_design.py) | 训练只收按时结算的标签，测试只用出分时可读的特征 |
+| 7.1 | [protocol.py](protocol.py) | 逐读数与逐站点的 MAE，以及每站至多 4 度时的达标数 |
+| 7.2 | [split_design.py](split_design.py) | 两次应预测，一次按时出分。复算 50% 覆盖率和已出分行的 MAE |
 | 7.3 | [metrics.py](metrics.py) | 用同一组预测比较 MAE、RMSE、大误差和告警代价 |
 | 7.4 | [uncertainty.py](uncertainty.py) | 在同三个测站比较两套模型，用 27 种有序重抽复算平均差 |
 
@@ -26,6 +26,6 @@ python examples/part_g/run_all.py
 
 [exposure_log.py](exposure_log.py) 用固定种子生成 112 条合成曝光。前四天每天 12 人，后四天每天 16 人。每人每天见到一件商品，日志记录商品类型、当次点击和展示小众商品的概率。入样前有无历史的标签保持固定。7.7 使用预设的评审判断。7.8 的留存来自新模拟的实验，与日志里的历史点击是两次观测。
 
-单独运行时，把命令里的 `run_all.py` 换成表中的文件名。若下载到本地，请把章节列出的依赖放在同一目录。各章的论文、作者实现及核对范围见[研究笔记](../RESEARCH_G.md)。
+单独运行时，把命令里的 `run_all.py` 换成表中的文件名。若下载 7.6 的 `paired.py`，请将 `exposure_log.py`、`subgroups.py` 和它放在同一目录。其余程序的本地依赖见各章末。各章的论文、作者实现及核对范围见[研究笔记](../RESEARCH_G.md)。
 
 模型推理的示例见[第 9 篇运行说明](../inference/README.md)。

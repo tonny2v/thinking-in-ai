@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>7.2　怎样构造一场真正的测试 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 7 篇 · 泛化与评测</p><h1>7.2　怎样构造一场真正的测试</h1>
-<p class="lead">一个识别器在已知仪器上答得很准。换一台同型号仪器，或者到了下个季度，它还会答得一样好吗？先弄清“没见过”的对象，再把测试数据切出来。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch80.svg" alt="7.2　怎样构造一场真正的测试的计算示意"><figcaption>确定模型冻结时点；冻结前只用已经核定的标签；新站点的记录进入测试；按预测日检查特征是否可用</figcaption></figure><!-- lesson-generated:end -->
+<p class="lead">一个识别器在已知仪器上答得很准。换一台同型号仪器，或者到了下个季度，它还会答得一样好吗？先弄清“没见过”的对象，再把测试数据切出来。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch80.svg" alt="7.2　怎样构造一场真正的测试的计算示意"><figcaption>确定模型冻结时点；冻结前只用已经核定的标签；新站点的记录进入测试；分开记录按时出分与特征迟到的行</figcaption></figure><!-- lesson-generated:end -->
 <h2 id="section-7-2-1">7.2.1　分开的是行、对象还是时间</h2>
 <table><caption>同一批数据能支持几种不同的问题</caption><thead><tr><th scope="col">想知道的事</th><th scope="col">留出对象</th><th scope="col">例子</th></tr></thead><tbody>
 <tr><td>同一来源再抽一个独立样本，答得怎样</td><td>样本随机留出，先核对独立性</td><td>独立采集的图像</td></tr>
@@ -9,9 +9,9 @@
 </tbody></table>
 <p>随机切分只有在样本间的依赖和使用情境允许时才合适。同一物体连拍十次，分成九张训练、一张测试，测起来更像确认模型认不认得这个物体。WILDS 的跨医院、地点等划分把评测域与实际变化对齐 <a class="cite" href="#ref-3">[S7.2-3]</a>。若任务只要求在既有设备上补读数，也可以明确评价同一设备上的插补能力并报告该范围。</p>
 <h2 id="section-7-2-2">7.2.2　在出分时点重建可用信息</h2>
-<p>切点定在第 2 天结束。甲站第 1 天的结果当天之后才核定，到第 2 天可用于拟合。甲站第 2 天那行的标签到第 4 天才结算，先留出。测试只看从未接入过的乙站在第 2 天后的记录。乙站第 3 天的特征已经可读，能打分。第 4 天那行要等到第 5 天才知道特征，因此按当前任务协议只能记为当时无法出分。报告里要把这种覆盖缺口写出来，不能只对成功出分的那批记录报一个漂亮的数字。</p>
+<p>切点定在第 2 天结束。甲站第 1 天的结果当天之后才核定，到第 2 天可用于拟合。甲站第 2 天那行的标签到第 4 天才结算，先留出。测试只看从未接入过的乙站在第 2 天后的记录。乙站第 3 天的特征已经可读，能打分。第 4 天那行要等到第 5 天才知道特征，因此按当前任务协议只能记为当时无法出分。两天都属于服务范围，按时出分一次，覆盖率是 1/2。假设第 3 天预报 18 度，事后核定 20 度，已出分记录上的 MAE 为 2 度，分母为 1。第 4 天后来也得到实测值，但当天没有交付预测，报告要保留这次缺失及其原因。若要把服务失败计入总体代价，还应先约定一次无法出分的代价。</p>
 <p>拟合前记录标签可用时间，预测时记录特征可用时间，收齐测试标签后再计算指标。比如补缺失值所用的全局均值和预处理缩放参数，都属于模型的一部分，必须从当时能看到的训练数据求出。按时间推进多个切点可以检验模型对不同预测期和季节的稳定性。Bergmeir 等也讨论了普通交叉验证可以适用于特定自回归模型的条件，因此方法应跟着要模拟的部署过程走 <a class="cite" href="#ref-2">[S7.2-2]</a>。</p>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/split_design.py" data-snippet="1"><figcaption>片段 1 · 按两个时间条件筛选记录</figcaption><p>训练使用切点时已见过的标签。测试须在出分时读到特征。</p><pre><code class="language-python">def split_at(rows: list[Reading], cutoff: int, held_out: str):
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/split_design.py" data-snippet="1"><figcaption>片段 1 · 先固定应预测的记录</figcaption><p>训练行按切点筛选，乙站未来两条记录都进入目标集，随后逐条检查特征可用时间。</p><pre><code class="language-python">def split_at(rows: list[Reading], cutoff: int, held_out: str):
     # 在切点冻结模型。已采集但尚未结算的标签也不能用于训练。
     train = [
         row for row in rows
@@ -20,13 +20,23 @@
         and row.label_ready &lt;= cutoff
         and row.feature_ready &lt;= row.day
     ]
-    # 除时间外再约束新站点。预测当天只使用当时能读到的特征。
-    test = [
+    # 先按服务协议确定应预测的记录，特征迟到的行也占一个名额。
+    target = [
         row for row in rows
-        if row.station == held_out and row.day &gt; cutoff and row.feature_ready &lt;= row.day
+        if row.station == held_out and row.day &gt; cutoff
     ]
-    return train, test
-</code></pre><p class="snippet-source">摘自 examples/part_g/split_design.py · split_at；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-7-2-3">7.2.3　先锁住测试，再检查训练接触和环境变化</h2>
+    return train, target
+</code></pre><p class="snippet-source">摘自 examples/part_g/split_design.py · split_at；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/split_design.py" data-snippet="2"><figcaption>片段 2 · 记录每次按时预测与缺失</figcaption><p>乙站两天都在分母里，只有第 3 天能给出预测。</p><pre><code class="language-python"># 假设模型收到所需特征时预报 18 度。逐条回放当日能否出分。
+forecasts = {}
+for row in target:
+    if row.feature_ready &lt;= row.day:
+        forecasts[row] = 18
+    else:
+        print(f&quot;{row.station}站第 {row.day} 天缺少预测，特征到第 {row.feature_ready} 天才可读&quot;)
+assert len(forecasts) == 1 and len(target) == 2
+print(f&quot;按时出分 {len(forecasts)}/{len(target)}，覆盖率 {len(forecasts) / len(target):.0%}&quot;)
+</code></pre><p class="snippet-source">摘自 examples/part_g/split_design.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-7-2-3">7.2.3　先锁住测试，再检查训练接触和环境变化</h2>
 <p>分布偏移是部署时遇到的人、机构或环境变了。泄漏是评测使用了本应留出的信息。二者可以同时发生，也可各自检验。预训练模型即使直接拿来推理，权重也可能接触过测试材料。GIFT-Eval 将测试数据是否泄漏与能否标注为零样本分开。用过较早的训练划分并不会自动构成对测试窗口的泄漏 <a class="cite" href="#ref-4">[S7.2-4]</a>。</p>
 <p>Koçyiğit 等以机器翻译做受控比较，把源句、译文或完整测试对分批加入预训练，观察到完整成对接触会明显抬高该实验中的 BLEU <a class="cite" href="#ref-5">[S7.2-5]</a>。实际检查应记录模型版本、切点和训练数据出处，对改写和近重复也做复核。若开发过程中反复看同一个测试榜，再留一批未反馈的样本，给最后一次验收。</p>
 <section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_g/split_design.py">下载 examples/part_g/split_design.py</a></p><pre><code class="language-bash">python examples/part_g/split_design.py</code></pre><details class="code-example" open><summary>examples/part_g/split_design.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;按站点和时间切分，同步核对标签结算与特征可用时间。&quot;&quot;&quot;
@@ -51,12 +61,12 @@ def split_at(rows: list[Reading], cutoff: int, held_out: str):
         and row.label_ready &lt;= cutoff
         and row.feature_ready &lt;= row.day
     ]
-    # 除时间外再约束新站点。预测当天只使用当时能读到的特征。
-    test = [
+    # 先按服务协议确定应预测的记录，特征迟到的行也占一个名额。
+    target = [
         row for row in rows
-        if row.station == held_out and row.day &gt; cutoff and row.feature_ready &lt;= row.day
+        if row.station == held_out and row.day &gt; cutoff
     ]
-    return train, test
+    return train, target
 
 
 def main() -&gt; None:
@@ -67,10 +77,25 @@ def main() -&gt; None:
         Reading(&quot;乙&quot;, 3, 3, 4),
         Reading(&quot;乙&quot;, 4, 5, 5),
     ]
-    train, test = split_at(rows, cutoff=2, held_out=&quot;乙&quot;)
-    assert train == [rows[0]] and test == [rows[3]]
+    train, target = split_at(rows, cutoff=2, held_out=&quot;乙&quot;)
+    assert train == [rows[0]] and target == [rows[3], rows[4]]
     print(&quot;训练行&quot;, [(row.station, row.day) for row in train])
-    print(&quot;测试行&quot;, [(row.station, row.day) for row in test])
+
+    # 假设模型收到所需特征时预报 18 度。逐条回放当日能否出分。
+    forecasts = {}
+    for row in target:
+        if row.feature_ready &lt;= row.day:
+            forecasts[row] = 18
+        else:
+            print(f&quot;{row.station}站第 {row.day} 天缺少预测，特征到第 {row.feature_ready} 天才可读&quot;)
+    assert len(forecasts) == 1 and len(target) == 2
+    print(f&quot;按时出分 {len(forecasts)}/{len(target)}，覆盖率 {len(forecasts) / len(target):.0%}&quot;)
+
+    # 第 5 天之后两条实测值均已核定。只有按时交付预测的行有可比较的误差。
+    observed = {rows[3]: 20, rows[4]: 19}
+    errors = [abs(value - observed[row]) for row, value in forecasts.items()]
+    assert errors == [2]
+    print(f&quot;已出分记录的 MAE 为 {sum(errors) / len(errors):g} 度，分母为 {len(errors)} 条&quot;)
 
 
 if __name__ == &quot;__main__&quot;:

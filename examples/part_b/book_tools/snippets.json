@@ -2075,15 +2075,24 @@
       "确定模型冻结时点",
       "冻结前只用已经核定的标签",
       "新站点的记录进入测试",
-      "按预测日检查特征是否可用"
+      "分开记录按时出分与特征迟到的行"
     ],
     "snippets": [
       {
         "section": 2,
         "node": "split_at",
-        "caption": "按两个时间条件筛选记录",
-        "explanation": "训练使用切点时已见过的标签。测试须在出分时读到特征。",
+        "caption": "先固定应预测的记录",
+        "explanation": "训练行按切点筛选，乙站未来两条记录都进入目标集，随后逐条检查特征可用时间。",
         "source": "@/examples/part_g/split_design.py"
+      },
+      {
+        "section": 2,
+        "node": "main",
+        "caption": "记录每次按时预测与缺失",
+        "explanation": "乙站两天都在分母里，只有第 3 天能给出预测。",
+        "source": "@/examples/part_g/split_design.py",
+        "start": "forecasts =",
+        "stop": "observed ="
       }
     ]
   },
@@ -2227,7 +2236,7 @@
       "两套预测使用相同实测值",
       "分别按读数和站点等权",
       "核对误差分母和评测单位",
-      "把评测设计写成协议"
+      "核对逐站服务门槛"
     ],
     "snippets": [
       {
@@ -2246,7 +2255,8 @@
       "@/examples/part_g/paired.py"
     ],
     "dependencies": [
-      "@/examples/part_g/exposure_log.py"
+      "@/examples/part_g/exposure_log.py",
+      "@/examples/part_g/subgroups.py"
     ],
     "flow": [
       "同一份曝光日志按行、用户和时间切分",
@@ -2286,7 +2296,7 @@
       "从两行汇总识别 1,000 元差额",
       "调用工具读取交易明细并核对重复",
       "仍有差额时读取退款表",
-      "保留证据编号，按预算和结果决定何时停"
+      "在相同工具与预算下比较结论和调用次数"
     ],
     "snippets": [
       {
@@ -2302,6 +2312,15 @@
         "caption": "让观测决定是否继续",
         "explanation": "读取交易明细后先重新核对；只有证据不足且预算足够才读取退款。",
         "source": "@/examples/part_h/monthly_audit.py"
+      },
+      {
+        "section": 2,
+        "node": "main.loop",
+        "caption": "核对同一份月报的两种读取策略",
+        "explanation": "两种策略都可以读交易和退款表，每份月报的预算都是两次。",
+        "source": "@/examples/part_h/monthly_audit.py",
+        "start": "fixed_steps =",
+        "stop": "missing ="
       },
       {
         "section": 3,
@@ -2438,10 +2457,10 @@
       "@/examples/training/optimizer_step.py"
     ],
     "flow": [
-      "汇总本次更新的有效标签数",
-      "每份 microbatch 前向并计算损失和",
-      "用同一分母累计反向梯度",
-      "整个批次只做一次参数更新"
+      "收集本次更新的微批次并统计有效标签",
+      "全窗有效数为零时跳过这次更新",
+      "有监督时，用全窗分母累积各微批次的梯度",
+      "在窗口末尾更新一次参数"
     ],
     "snippets": [
       {
@@ -2491,7 +2510,8 @@
   },
   "97": {
     "sources": [
-      "@/examples/training/tensor_parallel.py"
+      "@/examples/training/tensor_parallel.py",
+      "@/examples/training/megatron_tp.py"
     ],
     "flow": [
       "升维权重按输出维切两份",
@@ -2516,11 +2536,15 @@
         "start": "left, right =",
         "stop": "print("
       }
-    ]
+    ],
+    "commands": {
+      "@/examples/training/megatron_tp.py": "torchrun --standalone --nproc-per-node=2 examples/training/megatron_tp.py"
+    }
   },
   "98": {
     "sources": [
-      "@/examples/training/zero_budget.py"
+      "@/examples/training/zero_budget.py",
+      "@/examples/training/deepspeed_zero3.py"
     ],
     "flow": [
       "列出低精度权重和梯度",
@@ -2544,6 +2568,12 @@
         "source": "@/examples/training/zero_budget.py",
         "stop": "for stage, row"
       }
+    ],
+    "commands": {
+      "@/examples/training/deepspeed_zero3.py": "torchrun --standalone --nproc-per-node=2 examples/training/deepspeed_zero3.py ./zero3-run"
+    },
+    "dependencies": [
+      "@/examples/training/zero3.json"
     ]
   },
   "99": {
@@ -2554,7 +2584,7 @@
       "A 的 8 个 token 切成两个完整块",
       "B 的前 5 个 token 和 A 一样",
       "只命中第一个完整块，共 4 个位置",
-      "不同父前缀下，相同后缀不能命中"
+      "重发 A 时匹配 8 个位置，为计算末位仍要重算末块"
     ],
     "snippets": [
       {
@@ -2569,6 +2599,13 @@
         "node": "matched_block_tokens",
         "caption": "数出能连续命中的完整块",
         "explanation": "教学键保留父块内容，用来核对相同后缀为何不足以命中。",
+        "source": "@/examples/inference/block_cache.py"
+      },
+      {
+        "section": 3,
+        "node": "skippable_prefill_tokens",
+        "caption": "为末位 logits 保留一次前向",
+        "explanation": "先留出提示末位，再在可跳过的位置中查找完整块。",
         "source": "@/examples/inference/block_cache.py"
       }
     ]

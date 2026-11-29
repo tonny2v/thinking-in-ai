@@ -3,8 +3,13 @@
 <p>一条聊天消息先按约定的模板排出角色和正文，再由分词器变成 token 编号。对解码器模型而言，输入 \([x_1,\ldots,x_t]\) 后，取末位的 logits 作为下一位置的词表分数。<a href="ch70.html">6.7</a> 用下一 token 的真实标签训练这些分数。现在参数已经固定，解码器从分数里选出一个编号，放回前缀，继续下一步。</p>
 <h2 id="decoding-policy">9.1.2　同一组 logits，能选出什么</h2>
 <p>例如，三个候选编号的 logits 是 \(2,1,0\)。贪心解码每次取最高的第一项。如果把分数除以正温度再做 softmax，就可以按概率采样。温度降到 0.5 时，这组三项的分布会比温度 1 时更集中在第一项。Top-p 则累加排序后的概率，保留达到阈值的最小前缀，再归一化采样。记录模型版本、聊天模板、解码策略和停止条件，别让两个不同协议的输出共用同一份评测结论 <a class="cite" href="#ref-1">[S9.1-1]</a>。</p>
-<p>用程序复算。温度为 1 时，第一项概率约 0.665。温度降为 0.5 时约为 0.867。用温度 1 和 top-p=0.8，第一项本身不够，累计前两项已经超过 0.8，因此保留两项，重归一化后约为 0.731、0.269。改变策略也会改变后续前缀，下一步的 logits 会随之变化。</p>
+<p>用程序复算。温度为 1 时，第一项概率约 0.665。温度降为 0.5 时约为 0.867。用温度 1 和 top-p=0.8，第一项本身不够，累计前两项已经超过 0.8，因此保留两项，重归一化后约为 0.731、0.269。程序取单条请求末位的一维词表分数。并发解码时，每条请求都要在自己的词表分布上截断和归一化。一次采样改变了前缀，下一步的 logits 也会随之变化。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/inference/decoding.py" data-snippet="1"><figcaption>片段 1 · 从同一组分数得到截断分布</figcaption><p>这段只算保留的编号及概率，贪心取最大项可以作为检查。</p><pre><code class="language-python">def nucleus_distribution(logits: torch.Tensor, *, temperature: float, top_p: float):
+    # 只传单条请求、最后一个位置的一维词表分数。
+    if logits.ndim != 1 or logits.numel() == 0:
+        raise ValueError(&quot;请传入单条请求的一维非空词表分数&quot;)
+    if not temperature &gt; 0 or not 0 &lt; top_p &lt;= 1:
+        raise ValueError(&quot;温度须为正数，top_p 须在 (0, 1] 内&quot;)
     # 先排序，再保留达到概率质量门槛所需的最短前缀。
     probabilities = (logits / temperature).softmax(dim=-1)
     values, token_ids = probabilities.sort(descending=True)
@@ -19,7 +24,7 @@
 <li id="prefill-and-decode"><a href="ch92.html#prefill-and-decode">9.2 预填充与逐步解码</a></li>
 <li id="kv-cache-budget"><a href="ch92.html#kv-cache-budget">9.2 KV 缓存容量</a></li>
 <li id="latency-and-throughput"><a href="ch93.html#latency-and-throughput">9.3 推理服务的时延与吞吐</a></li>
-<li id="reasoning-and-tool-boundary"><a href="ch94.html#reasoning-and-tool-boundary">9.4 测试时计算与外部工具</a></li>
+<li id="reasoning-and-tool-boundary"><a href="ch100.html#missing-evidence">9.6 从生成工具请求到读取外部证据</a></li>
 </ol></nav>
 <section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/inference/decoding.py">下载 examples/inference/decoding.py</a></p><pre><code class="language-bash">python examples/inference/decoding.py</code></pre><details class="code-example" open><summary>examples/inference/decoding.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;用同一组 logits 对照贪心、温度和 top-p 的采样范围。&quot;&quot;&quot;
 
@@ -27,6 +32,11 @@ import torch
 
 
 def nucleus_distribution(logits: torch.Tensor, *, temperature: float, top_p: float):
+    # 只传单条请求、最后一个位置的一维词表分数。
+    if logits.ndim != 1 or logits.numel() == 0:
+        raise ValueError(&quot;请传入单条请求的一维非空词表分数&quot;)
+    if not temperature &gt; 0 or not 0 &lt; top_p &lt;= 1:
+        raise ValueError(&quot;温度须为正数，top_p 须在 (0, 1] 内&quot;)
     # 先排序，再保留达到概率质量门槛所需的最短前缀。
     probabilities = (logits / temperature).softmax(dim=-1)
     values, token_ids = probabilities.sort(descending=True)
@@ -46,6 +56,7 @@ def main() -&gt; None:
     token_ids, p = nucleus_distribution(logits, temperature=1, top_p=0.8)
     assert token_ids.tolist() == [0, 1]
     torch.testing.assert_close(p, torch.tensor([2.0, 1.0]).softmax(dim=-1))
+    torch.testing.assert_close(p.sum(), torch.tensor(1.0))
     print(&quot;top-p=0.8 保留编号&quot;, token_ids.tolist(), &quot;归一化后&quot;, [round(x, 3) for x in p.tolist()])
 
 

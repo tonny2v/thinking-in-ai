@@ -25,8 +25,13 @@
         yield label, train, test
 </code></pre><p class="snippet-source">摘自 examples/part_g/splits.py · make_splits；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-7-6-2">7.6.2　固定测试窗口，只改变目标人群</h2>
 <p>沿 <a href="ch81.html">7.3</a> 的思路，在第 5–8 天测试两套事先写好的预测。A 对小众商品报 0.75，对热门商品报 0.40。B 总报 0.50。有历史的 8 位用户中，A 的 Brier 是 0.161328，低于 B 的 0.25。无历史的 8 位用户中，A 的 0.27625 高于 B 的 0.25。历史曝光两组各占一半，A 的均值为 0.218789。如果目标中无历史用户贡献九成曝光，并且组内误差可搬用，则 A 的均值变成 \(0.1×0.161328+0.9×0.27625=0.264758\)，B 仍为 0.25。</p>
-<p>A 给小众商品的同一档 0.75，在 25 条小众曝光中看到 19 次点击，总体频率 76%。按入样前有无历史分开，是 16/17 和 3/8。汇总的频率掩盖了方向相反的组内偏差。如果换入口也换商品供给或用户偏好，只改组权重不足以推断准确的未来误差。应另收新入口的数据，或在有覆盖的前提下细化分组。</p>
-<p>若服务要求两个组都达到最低标准，还可对照最差组。A 的最大组损失是 0.27625，B 是 0.25。这个排序用不到预估人群占比，但只覆盖预先列出的两组。Group DRO 的研究把最差组表现作为单独的泛化目标 <a class="cite" href="#ref-2">[S7.6-2]</a>。</p>
+<p>前面的损失都来自这 64 条曝光。再看 A 给小众商品的 0.75 这一档，25 次曝光中看到 19 次点击，总体频率为 76%。这次我们自己写了生成器，可以把组内真实点击概率、事先给出的预测、实际观察到的频率列在一起。</p>
+<table><caption>第 5–8 天，小众商品在两组用户中的校准情况</caption><thead><tr><th scope="col">入样前历史</th><th scope="col">真实点击概率</th><th scope="col">A 的预测</th><th scope="col">样本点击频率</th></tr></thead><tbody>
+<tr><td>有历史</td><td>0.75</td><td>0.75</td><td>16/17 ≈ 94.1%</td></tr>
+<tr><td>无历史</td><td>0.25</td><td>0.75</td><td>3/8 = 37.5%</td></tr>
+</tbody></table>
+<p>两组的样本频率分别高于和低于预测。老用户组的预测恰好等于真值，16/17 与 0.75 的距离来自抽样波动。无历史组的预测比真实概率高出 0.50，即便收集更多同分布曝光，这个系统误差仍会存在。真实业务里观察得到的是预测和样本频率。判断一个组是否存在持续偏差，要同时看样本量和不确定性。如果换入口也换商品供给或用户偏好，只调组权重就难以估计未来误差。</p>
+<p>回到 <a href="ch85.html#section-7-1-1">7.1.1 的逐站验收</a>。若服务要求两个用户组都达到最低标准，可用最差组对照门槛。A 的最大组损失是 0.27625，B 是 0.25。这个排序用不到预估人群占比，但只覆盖预先列出的两组。Group DRO 的研究把最差组表现作为单独的泛化目标 <a class="cite" href="#ref-2">[S7.6-2]</a>。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/subgroups.py" data-snippet="2"><figcaption>片段 2 · 只改变人群的占比</figcaption><p>每个有正权重的组都要有实测误差，才能算出这一目标构成的分数。</p><pre><code class="language-python">def reweighted_risk(risks, new_share):
     &quot;&quot;&quot;固定组内误差，只改变目标分布中新用户曝光所占的比例。&quot;&quot;&quot;
     if not 0 &lt;= new_share &lt;= 1:
@@ -54,7 +59,7 @@
         means.append(combined)
     percentiles = quantiles(means, n=200, method=&quot;inclusive&quot;)
     return percentiles[4], percentiles[194]  # 第 2.5 和 97.5 百分位
-</code></pre><p class="snippet-source">摘自 examples/part_g/paired.py · paired_interval；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p>单独下载本章程序时，请把 <a href="../examples/part_g/exposure_log.py">exposure_log.py</a> 放在程序所在目录。</p><p><a href="../examples/part_g/splits.py">下载 examples/part_g/splits.py</a></p><pre><code class="language-bash">python examples/part_g/splits.py</code></pre><details class="code-example" open><summary>examples/part_g/splits.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;在同一曝光日志中比较行、用户、时间切分及它们的历史可用性。&quot;&quot;&quot;
+</code></pre><p class="snippet-source">摘自 examples/part_g/paired.py · paired_interval；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p>单独下载本章程序时，请把 <a href="../examples/part_g/exposure_log.py">exposure_log.py</a> 和 <a href="../examples/part_g/subgroups.py">subgroups.py</a> 放在程序所在目录。</p><p><a href="../examples/part_g/splits.py">下载 examples/part_g/splits.py</a></p><pre><code class="language-bash">python examples/part_g/splits.py</code></pre><details class="code-example" open><summary>examples/part_g/splits.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;在同一曝光日志中比较行、用户、时间切分及它们的历史可用性。&quot;&quot;&quot;
 
 from collections import Counter
 from random import Random
@@ -164,9 +169,9 @@ from math import isclose
 from statistics import mean
 
 if __package__:
-    from .exposure_log import Exposure, load_log
+    from .exposure_log import Exposure, click_probability, load_log
 else:
-    from exposure_log import Exposure, load_log
+    from exposure_log import Exposure, click_probability, load_log
 
 
 def predict(model: str, exposure: Exposure) -&gt; float:
@@ -224,6 +229,12 @@ def main():
     assert original_a &lt; original_b and target_a &gt; target_b
     for cohort in (&quot;returning&quot;, &quot;new&quot;):
         print(f&quot;{cohort}: A={risk_a[cohort]:.6f}, B={risk_b[cohort]:.6f}&quot;)
+        # 固定商品和用户组，分别读出生成概率、冻结预测和这一批样本的频率。
+        niche = [row for row in rows if row.cohort == cohort and row.item == &quot;niche&quot;]
+        clicks = sum(row.clicked for row in niche)
+        truth = click_probability(cohort, &quot;niche&quot;)
+        prediction = predict(&quot;A&quot;, niche[0])
+        print(f&quot;  小众商品真值 {truth:.2f}，A 预测 {prediction:.2f}，样本点击 {clicks}/{len(niche)}&quot;)
     print(f&quot;日志新客占比 {observed_share:.0%}: A={original_a:.6f}, B={original_b:.6f}&quot;)
     print(f&quot;目标新客占比 90%: A={target_a:.6f}, B={target_b:.6f}&quot;)
 

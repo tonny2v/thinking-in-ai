@@ -17,9 +17,12 @@
     print(f&quot;每页 {page_size} 个位置时，可复用 {reusable} 个位置。&quot;)
 </code></pre><p class="snippet-source">摘自 examples/inference/radix_prefix.py · main.loop；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="sglang-structured">9.6.2　文法约束改变了采样的可选集合</h2>
 <p>假设输出必须是一条只有 <code>amount</code> 字段的 JSON，值为数字。生成到冒号之后时，约束系统允许能推进合法值的 token，屏蔽会使当前前缀无法继续为合法 JSON 的 token。文法判断要考虑 token 可能包含多个字符。实现上可在采样之前给词表使用位掩码，再按剩下的分数选择。SGLang 的 XGrammar 后端提供下一 token 的 bitmask，并在采纳 token 后推进文法匹配状态 <a class="cite" href="#ref-4">[S9.6-4]</a>。</p>
-<p>如果模型合法地生成了 <code>{"amount":900}</code>，而真实退款是 1,000，文法这一关已经通过。金额正确性还需要查表或比较标准答案。这也把推理服务的职责和 Agent 的任务职责接起来。服务负责生成合法的工具请求。第 10 篇再讲谁真正执行请求、怎样记录结果和核验任务完成。</p>
+<p>如果模型合法地生成了 <code>{"amount":900}</code>，而真实退款是 1,000，文法这一关已经通过。金额正确性还需要查表或比较标准答案。评测时可以先记输出能否被解析、是否满足字段约束，再单独核验金额。</p>
 <h2 id="engine-comparison">9.6.3　同一批请求上怎样比较两套引擎</h2>
-<p>至少准备三种输入。第一种短提示、一次性回答，测服务预热后、提示缓存未命中时的基线。第二种让多条请求共用长提示，区分空缓存和重复发送后的命中。第三种要求固定 JSON 形状，分别量生成合法率和内容正确率。固定权重、词表、聊天模板、采样、并发与 token 预算，另报首 token 时延、后续间隔与 KV 占用。两套引擎都有缓存和调度，测量时要记录具体机制是否启用。这两章的 Python 示例只复算数据结构的关键步骤。</p>
+<p>至少准备三种输入。第一种短提示、一次性回答，测服务预热后、提示缓存未命中时的基线。第二种让多条请求共用长提示，区分空缓存和重复发送后的命中。第三种要求固定 JSON 形状，分别量生成合法率和内容正确率。固定权重、词表、聊天模板、采样、并发与 token 预算，从同一端计时，分别报告按请求统计的首 token 时延和 TPOT、按流式输出事件统计的间隔，以及 KV 占用。连同分位数一起给出请求数和事件数，口径见 <a href="ch93.html#latency-and-throughput">9.3.1</a>。两套引擎都有缓存和调度，测量时要记录具体机制是否启用。这两章的 Python 示例只复算数据结构的关键步骤。</p>
+<h2 id="missing-evidence">9.6.4　从合法输出到读取缺失证据</h2>
+<p>一份月报上有 7,000 和 6,000 两个总额。模型可以算出相差 1,000。退款是一种可能的解释，但退款明细还没有读进来。哪条记录能支持这个判断？再次发送同一提示可以复用已有的 KV，多采样几条路径也可能得到不同解释，两种操作接触到的仍是同一份月报。</p>
+<p>如果宿主提供了查表工具，模型就可以生成一条包含表名和查询条件的调用请求。约束解码能帮助填出约定格式，新的证据来自宿主实际读表后送回的记录。下一轮模型读到这条记录，才有依据把差额和具体交易对应起来。<a href="ch87.html#next-token-to-tool">第 10 篇接着这张退款表讲工具调用</a>。</p>
 <section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/inference/radix_prefix.py">下载 examples/inference/radix_prefix.py</a></p><pre><code class="language-bash">python examples/inference/radix_prefix.py</code></pre><details class="code-example" open><summary>examples/inference/radix_prefix.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;复算两条请求的最长共同前缀及其在压缩树上的分支。&quot;&quot;&quot;
 
 Tokens = tuple[int, ...]

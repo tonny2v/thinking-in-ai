@@ -26,15 +26,23 @@ def matched_block_tokens(tokens: Tokens, block_size: int, cached: set[Key]) -> i
     return matched
 
 
+def skippable_prefill_tokens(tokens: Tokens, block_size: int, cached: set[Key]) -> int:
+    # vLLM V1 要计算提示末位的 logits，只能在此前的位置里查找完整块。
+    return matched_block_tokens(tokens[:-1], block_size, cached)
+
+
 def main() -> None:
     a = (1, 2, 3, 4, 5, 6, 7, 8)
     b = (1, 2, 3, 4, 5, 9)
     c = (9, 9, 9, 9, 5, 6, 7, 8)
     cached = set(full_block_keys(a, 4))
-    assert matched_block_tokens(b, 4, cached) == 4
-    assert matched_block_tokens(c, 4, cached) == 0
+    # 依次对照部分前缀相同、仅后缀相同，以及同一提示再次到达。
+    for name, prompt, expected in [("B", b, (4, 4)), ("C", c, (0, 0)), ("A 再次到达", a, (8, 4))]:
+        matched = matched_block_tokens(prompt, 4, cached)
+        skipped = skippable_prefill_tokens(prompt, 4, cached)
+        assert (matched, skipped) == expected
+        print(f"{name} 匹配 {matched} 个位置，本次可跳过 {skipped} 个位置的前向。")
     assert full_block_keys(a, 4)[1] != full_block_keys(c, 4)[1]
-    print("B 共享前 5 个 token，教学块大小为 4，可复用 4 个。C 只有后缀相同，不能复用前缀缓存。")
 
 
 if __name__ == "__main__":

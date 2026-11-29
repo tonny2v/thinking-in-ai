@@ -2,6 +2,15 @@
 <h2 id="megatron-tp">8.3.1　宽层沿哪个轴切</h2>
 <p>按 \(XW\) 表示乘法，设 \(W\) 采用「输入维 × 输出维」的书写习惯。第一层沿输出维切列，每个 rank 各得一部分隐藏维度，逐元素激活可以在本地完成。第二层沿输入维切行，并让每个 rank 只接自己的激活分片。第二层的各份贡献形状相同，最后求和就得到完整输出。Megatron 的 <code>ColumnParallelLinear</code> 与 <code>RowParallelLinear</code> 是这组接口。源码里的物理权重可用转置布局存放，列和行的命名仍按该乘法说明来读 <a class="cite" href="#ref-1">[S8.3-1]</a> <a class="cite" href="#ref-3">[S8.3-3]</a>。</p>
 <p>跑一个两片的例子。输入是 \([1,2]\)，升维后是 \([1,2,4,1]\)。前两项在一边，后两项在另一边。降维时分别贡献 \([1,2]\) 和 \([6,4]\)，求和为 \([7,6]\)。中间不必先把整个隐藏向量拼回每个 rank。示例用 PyTorch 在本地核对张量等式。真实张量并行还要按具体布局完成所需的归约、收集或 reduce-scatter。</p>
+<p>把手算换成 Megatron Core 0.20.1 的并行层，最容易弄混的是两个开关。令升维层 <code>gather_output=False</code>，每个 rank 手里只留下两项隐藏激活。降维层的 <code>input_is_parallel=True</code> 告诉它输入已经按所需方向切好。两层都返回一个二元组，本例禁用了偏置，所以只取第一个返回值。分支在降维层内归约，调用方直接获得完整输出 <a class="cite" href="#ref-3">[S8.3-3]</a>。</p>
+<pre><code class="language-python">up = ColumnParallelLinear(2, 4, config=config, init_method=torch.nn.init.zeros_,
+                          bias=False, gather_output=False)
+down = RowParallelLinear(4, 2, config=config, init_method=torch.nn.init.zeros_,
+                         bias=False, input_is_parallel=True)
+</code></pre>
+<p>配套框架示例先初始化双卡 TP 组，再给两层写入与手算相同的权重分片。实际输入带序列、批量与隐藏维三个轴，预期两个 rank 各自打印 <code>[[[7, 6]]]</code>。在装有对应 Megatron Core、CUDA 与 NCCL 的双卡环境，从仓库根目录运行以下命令。这里的接口已按固定版本源码核对，数值推导已用上面的 CPU 程序验证，双卡程序待硬件实跑。<a href="../examples/training/megatron_tp.py">完整双卡程序</a></p>
+<pre><code class="language-bash">torchrun --standalone --nproc-per-node=2 examples/training/megatron_tp.py
+</code></pre>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/tensor_parallel.py" data-snippet="1"><figcaption>片段 1 · 先列切再行切，最后相加</figcaption><p>一台 CPU 上的张量等式，求和对应两个 TP rank 的合并。</p><pre><code class="language-python">def split_mlp(x, up, down):
     # 用数学式 X @ W 的权重布局：[输入维，输出维]。
     up_shards = up.chunk(2, dim=1)
@@ -48,11 +57,62 @@ def main() -&gt; None:
 
 if __name__ == &quot;__main__&quot;:
     main()
+</code></pre></details><p><a href="../examples/training/megatron_tp.py">下载 examples/training/megatron_tp.py</a></p><pre><code class="language-bash">torchrun --standalone --nproc-per-node=2 examples/training/megatron_tp.py</code></pre><details class="code-example" open><summary>examples/training/megatron_tp.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;用 Megatron Core 0.20.1 在两张 CUDA 卡上复现 8.3 的张量分片。&quot;&quot;&quot;
+
+import os
+
+import torch
+import torch.distributed as dist
+from megatron.core import parallel_state
+from megatron.core.tensor_parallel.layers import ColumnParallelLinear, RowParallelLinear
+from megatron.core.transformer.transformer_config import TransformerConfig
+
+
+def check_parallel_mlp():
+    # 与手算例相同，每个 rank 都拿到同一个 [序列, 批量, 输入维] 张量。
+    config = TransformerConfig(
+        num_layers=1, hidden_size=2, num_attention_heads=2, tensor_model_parallel_size=2,
+        use_cpu_initialization=False, perform_initialization=False,
+        gradient_accumulation_fusion=False,
+    )
+    up = ColumnParallelLinear(2, 4, config=config, init_method=torch.nn.init.zeros_,
+                              bias=False, gather_output=False)
+    down = RowParallelLinear(4, 2, config=config, init_method=torch.nn.init.zeros_,
+                             bias=False, input_is_parallel=True)
+    # 接口权重按 [输出维, 输入维] 存储。依照 TP rank 写入已知矩阵的本地部分。
+    rank = parallel_state.get_tensor_model_parallel_rank()
+    up_weight = torch.tensor([[1., 0.], [0., 1.], [2., 1.], [-1., 1.]])
+    down_weight = torch.tensor([[1., 0., 1., 2.], [0., 1., 1., 0.]])
+    with torch.no_grad():
+        up.weight.copy_(up_weight.chunk(2, dim=0)[rank])
+        down.weight.copy_(down_weight.chunk(2, dim=1)[rank])
+        x = torch.tensor([[[1., 2.]]], device=up.weight.device)
+        hidden, _ = up(x)
+        output, _ = down(hidden.relu())
+    torch.testing.assert_close(output, x.new_tensor([[[7., 6.]]]))
+    print(f&quot;TP rank {rank} 的局部激活 {hidden.tolist()}，归约结果 {output.tolist()}&quot;)
+
+
+def main():
+    torch.cuda.set_device(int(os.environ[&quot;LOCAL_RANK&quot;]))
+    dist.init_process_group(&quot;nccl&quot;)
+    try:
+        if dist.get_world_size() != 2:
+            raise ValueError(&quot;本例需要恰好两个 torchrun 进程。&quot;)
+        parallel_state.initialize_model_parallel(tensor_model_parallel_size=2)
+        check_parallel_mlp()
+    finally:
+        parallel_state.destroy_model_parallel()
+        dist.destroy_process_group()
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
 </code></pre></details></section><section class="references"><h2>参考文献</h2><ol>
 <li id="ref-1"><span class="ref-year">2019</span> Mohammad Shoeybi, Mostofa Patwary, Raul Puri 等. <cite>Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism</cite>. 技术报告。<a href="https://arxiv.org/abs/1909.08053">张量并行论文</a>。 <span class="ref-ids">S8.3-1</span></li>
 <li id="ref-2"><span class="ref-year">2021</span> Deepak Narayanan, Mohammad Shoeybi, Jared Casper 等. <cite>Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM</cite>. SC 2021。<a href="https://arxiv.org/abs/2104.04473">并行组合与调度论文</a>。 <span class="ref-ids">S8.3-2</span></li>
-<li id="ref-3"><span class="ref-year">—</span> NVIDIA. <cite>Megatron Core tensor-parallel layers</cite>. 官方列切与行切实现。<a href="https://github.com/NVIDIA/Megatron-LM/blob/main/megatron/core/tensor_parallel/layers.py">源码</a>。 <span class="ref-ids">S8.3-3</span></li>
-<li id="ref-4"><span class="ref-year">—</span> NVIDIA. <cite>Megatron Core parallelism guide</cite>. 设备组、长序列与专家并行指南。<a href="https://github.com/NVIDIA/Megatron-LM/blob/main/docs/user-guide/parallelism-guide.md">官方指南</a>。 <span class="ref-ids">S8.3-4</span></li>
+<li id="ref-3"><span class="ref-year">—</span> NVIDIA. <cite>Megatron Core tensor-parallel layers</cite>. Megatron Core 0.20.1 的列切与行切实现。<a href="https://github.com/NVIDIA/Megatron-LM/blob/core_v0.20.1/megatron/core/tensor_parallel/layers.py">源码</a>。 <span class="ref-ids">S8.3-3</span></li>
+<li id="ref-4"><span class="ref-year">—</span> NVIDIA. <cite>Megatron Core parallelism guide</cite>. 设备组、长序列与专家并行指南。<a href="https://github.com/NVIDIA/Megatron-LM/blob/core_v0.20.1/docs/user-guide/parallelism-guide.md">官方指南</a>。 <span class="ref-ids">S8.3-4</span></li>
 </ol></section>
 <nav class="chapter-nav"><a class="nav-prev" href="ch96.html">上一页：8.2 从 DDP 到 FSDP2</a><a class="nav-toc" href="../index.html#part-training">第 8 篇目录</a><a class="nav-next" href="ch98.html">下一页：8.4 DeepSpeed ZeRO</a></nav>
 </main></body></html>

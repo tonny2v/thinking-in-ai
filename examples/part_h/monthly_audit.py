@@ -1,4 +1,4 @@
-"""用合成月报比较单次判断、固定查重和按观察选择下一步的闭环。"""
+"""用合成月报比较读表范围，以及相同调用上限下提前停机的效果。"""
 
 from collections import Counter
 from dataclasses import dataclass
@@ -107,17 +107,29 @@ def main() -> None:
         "退款表缺失": ("证据不足", 2, ()),
         "金额一致": ("金额一致", 0, ()),
     }
+    fixed_calls = 0
+    adaptive_calls = 0
     for name, report in cases.items():
         summary_only = reconcile(report, [])
-        # 固定流程总是查重一次，闭环允许根据证据决定是否继续查退款。
-        fixed = reconcile(report, [read_table(report, Tool.TRANSACTIONS)])
+        # 前两种设置用于检查：仅凭汇总和仅查交易，分别能解释哪些差额？
+        check_duplicates = reconcile(report, [read_table(report, Tool.TRANSACTIONS)])
+        # 后两种策略能读相同的两张表，每份月报最多调用两次。
+        # 固定策略总是按顺序读完，提前停机策略会在证据齐全时结束。
+        fixed_steps = [read_table(report, tool) for tool in (Tool.TRANSACTIONS, Tool.REFUNDS)]
+        fixed = reconcile(report, fixed_steps)
         dynamic, steps = run_audit(report, budget=2)
         assert (dynamic.status, len(steps), dynamic.evidence) == expected[name], name
+        assert fixed == dynamic, name  # 同时核对状态、差额、证据和缺少的表。
+        fixed_calls += len(fixed_steps)
+        adaptive_calls += len(steps)
         missing = f"，缺少{'、'.join(dynamic.missing)}" if dynamic.missing else ""
         print(
-            f"{name}｜仅汇总 {summary_only.status}｜固定查重 {fixed.status}"
-            f"｜闭环 {dynamic.status}（{len(steps)} 次{missing}）"
+            f"{name}｜仅汇总 {summary_only.status}｜固定查重 {check_duplicates.status}"
+            f"｜固定读两表与提前停机均为 {dynamic.status}{missing}"
+            f"｜调用分别为 {len(fixed_steps)} 次、{len(steps)} 次"
         )
+    assert (fixed_calls, adaptive_calls) == (8, 5)
+    print(f"四份月报的判定和证据逐份相同。固定读两表共 {fixed_calls} 次，提前停机共 {adaptive_calls} 次。")
 
     partial, steps = run_audit(cases["退款"], budget=1)
     assert partial.remaining == 1000 and len(steps) == 1

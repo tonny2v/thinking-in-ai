@@ -1,19 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" role="img" aria-labelledby="t d">
-<title id="t">8.1　PyTorch：一次训练更新怎样完成</title><desc id="d">汇总本次更新的有效标签数；每份 microbatch 前向并计算损失和；用同一分母累计反向梯度；整个批次只做一次参数更新</desc>
+<title id="t">8.1　PyTorch：一次训练更新怎样完成</title><desc id="d">收集本次更新的微批次并统计有效标签；全窗有效数为零时跳过这次更新；有监督时，用全窗分母累积各微批次的梯度；在窗口末尾更新一次参数</desc>
 <rect width="760" height="460" fill="#fff"/>
 <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#777"/></marker></defs>
 <g font-family="sans-serif" fill="#222">
 <text x="380" y="30" font-size="20" fill="#222" text-anchor="middle">8.1　PyTorch：一次训练更新怎样完成</text>
-<rect x="65" y="65" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
-<text x="380.0" y="100.0" font-size="18" fill="#222" text-anchor="middle">汇总本次更新的有效标签数</text>
-<path d="M380 125L380 146" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
-<rect x="65" y="150" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
-<text x="380.0" y="185.0" font-size="18" fill="#222" text-anchor="middle">每份 microbatch 前向并计算损失和</text>
-<path d="M380 210L380 231" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
-<rect x="65" y="235" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
-<text x="380.0" y="270.0" font-size="18" fill="#222" text-anchor="middle">用同一分母累计反向梯度</text>
-<path d="M380 295L380 316" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
-<rect x="65" y="320" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
-<text x="380.0" y="355.0" font-size="18" fill="#222" text-anchor="middle">整个批次只做一次参数更新</text>
-<text x="380" y="438" font-size="14" fill="#666" text-anchor="middle">机制示意；数值与形状请结合本节代码检查</text>
+<rect x="175" y="75" width="410" height="54" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="380.0" y="108.0" font-size="18" fill="#222" text-anchor="middle">收集一个累积窗口，数出有效标签</text>
+<path d="M290 136L178 188" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<path d="M470 136L551 188" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<rect x="48" y="196" width="262" height="53" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="179.0" y="228.5" font-size="18" fill="#222" text-anchor="middle">0 个有效标签</text>
+<rect x="387" y="196" width="333" height="53" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="553.5" y="228.5" font-size="18" fill="#222" text-anchor="middle">两个微批分别有 1、2 个有效标签</text>
+<path d="M179 254L179 309" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<path d="M554 254L554 283" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<rect x="48" y="316" width="262" height="52" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="179.0" y="348.0" font-size="18" fill="#222" text-anchor="middle">跳过本次优化器更新</text>
+<rect x="387" y="291" width="333" height="52" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="553.5" y="323.0" font-size="18" fill="#222" text-anchor="middle">分别求损失和，都除以 3 再反向</text>
+<path d="M554 348L554 377" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<rect x="387" y="384" width="333" height="52" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="553.5" y="416.0" font-size="18" fill="#222" text-anchor="middle">累积结束，执行一次 AdamW 更新</text>
 </g></svg>

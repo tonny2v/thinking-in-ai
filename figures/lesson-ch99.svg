@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" role="img" aria-labelledby="t d">
-<title id="t">9.5　vLLM：PagedAttention、逐步调度与前缀复用</title><desc id="d">A 的 8 个 token 切成两个完整块；B 的前 5 个 token 和 A 一样；只命中第一个完整块，共 4 个位置；不同父前缀下，相同后缀不能命中</desc>
+<title id="t">9.5　vLLM：PagedAttention、逐步调度与前缀复用</title><desc id="d">A 的 8 个 token 切成两个完整块；B 的前 5 个 token 和 A 一样；只命中第一个完整块，共 4 个位置；重发 A 时匹配 8 个位置，为计算末位仍要重算末块</desc>
 <rect width="760" height="460" fill="#fff"/>
 <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#777"/></marker></defs>
 <g font-family="sans-serif" fill="#222">
@@ -18,5 +18,6 @@
 <path d="M268 184L268 219" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
 <text x="268" y="316" font-size="18" fill="#007A59" text-anchor="middle">第一个完整块命中</text>
 <text x="531" y="316" font-size="18" fill="#222" text-anchor="middle">第二个块未命中</text>
-<text x="380" y="395" font-size="20" fill="#222" text-anchor="middle">请求 B 复用 4 个 token 对应的 KV</text>
+<text x="380" y="367" font-size="19" fill="#222" text-anchor="middle">请求 B 匹配 4 个位置，本次跳过 4 个</text>
+<text x="380" y="412" font-size="16" fill="#222" text-anchor="middle">重发 A 匹配 8 个位置，计算末位 logits 时须重算末块，只跳过 4 个</text>
 </g></svg>

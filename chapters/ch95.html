@@ -1,18 +1,24 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>8.1　PyTorch：一次训练更新怎样完成 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 8 篇 · 模型训练</p><h1>8.1　PyTorch：一次训练更新怎样完成</h1><p class="lead">前面讲过梯度、损失和评测。现在盯住一次真实的参数更新。两份 microbatch 分别有一个和两个有效 token，把它们送进同一 PyTorch 模型，怎样才能得到整批训练的那一步？</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch95.svg" alt="8.1　PyTorch：一次训练更新怎样完成的计算示意"><figcaption>汇总本次更新的有效标签数；每份 microbatch 前向并计算损失和；用同一分母累计反向梯度；整个批次只做一次参数更新</figcaption></figure><!-- lesson-generated:end -->
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>8.1　PyTorch：一次训练更新怎样完成 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 8 篇 · 模型训练</p><h1>8.1　PyTorch：一次训练更新怎样完成</h1><p class="lead">前面讲过梯度、损失和评测。现在盯住一次真实的参数更新。两份 microbatch 分别有一个和两个有效 token，把它们送进同一 PyTorch 模型，怎样才能得到整批训练的那一步？</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch95.svg" alt="8.1　PyTorch：一次训练更新怎样完成的计算示意"><figcaption>收集本次更新的微批次并统计有效标签；全窗有效数为零时跳过这次更新；有监督时，用全窗分母累积各微批次的梯度；在窗口末尾更新一次参数</figcaption></figure><!-- lesson-generated:end -->
 <h2 id="training-step">8.1.1　把一次训练步接起来</h2>
 <p>先取一批数据，把输入送进模型，按 <a href="ch70.html">6.7</a> 的规则对齐标签。前向给出分数，损失汇总误差，反向把梯度写进每个参数的 <code>.grad</code>。优化器读梯度和自己保存的状态，再写回参数。下一次更新前清掉梯度。使用 AdamW 时，参数即使在某一步拿到相同梯度，更新也还取决于已有的一阶、二阶矩和步数。PyTorch 的动态图将张量操作、自动求导和优化器连接在普通程序里 <a class="cite" href="#ref-1">[S8.1-1]</a>。</p>
 <h2 id="microbatch-denominator">8.1.2　梯度能累积，分母要跨整次更新</h2>
 <p>用符号算一遍。第一份 microbatch 的有效 token 损失是 0.6，第二份的两项是 0.9 和 1.2。整次更新的平均损失是 \((0.6+0.9+1.2)/3=0.9\)。若先取两个 microbatch 的均值再平均，则是 \((0.6+1.05)/2=0.825\)。这相当于让第一份里唯一的 token 占了一半权重。</p>
-<p>程序把有填充标签的交叉熵按 <code>sum</code> 算。每份反向时除以此次更新的总有效数，所有梯度就加在同一个尺度上。等两份都计算完，再调用一次 <code>optimizer.step()</code>。示例核对梯度和一次 AdamW 更新都与整批一致。这里关闭异步、随机失活等变化，实际比较还要考虑舍入和随机性的影响。</p>
+<p>程序把有填充标签的交叉熵按 <code>sum</code> 算。每份反向时除以此次更新的总有效数，所有梯度就加在同一个尺度上。等两份都计算完，再调用一次 <code>optimizer.step()</code>。示例核对梯度和一次 AdamW 更新都与整批一致。这个等式有一个条件：同一样本在两种分批方式下参与的是同一个前向计算和损失。训练态 BatchNorm 会随微批更换统计量。再看 <a href="ch69.html">6.6 的 InfoNCE</a>，若两对样本的相似度都是零，整批中每个查询有两个候选，单项损失是 \(\log 2\)。每个微批只剩一对时，正例的概率变成 1，损失变成零。此时改分母也补不回批内负例。对于逐 token 交叉熵，还要考虑舍入和随机失活带来的数值差别。</p>
+<p>程序只把本次更新所需的微批收进一个有限窗口，因此输入可以是只遍历一次的数据迭代器。如果整窗标签都是填充，分母为零，这一步清空旧梯度、跳过优化器更新。即使梯度为零，AdamW 的历史动量和权重衰减仍可能移动参数。分布式训练要先合计各 rank 的有效数，由整个组一致决定是否跳过；某个 rank 本地没有标签而全组仍有标签时，它仍需参与梯度通信。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/optimizer_step.py" data-snippet="1"><figcaption>片段 1 · 核对整批与拆批的输入</figcaption><p>标签 −100 被屏蔽，两个模型从同一组权重起步。</p><pre><code class="language-python">features = torch.randn(4, 3)
 labels = torch.tensor([0, -100, 1, 2])
 update(model, optimizer, [(features, labels)])
-update(accumulated, accumulated_optimizer, [(features[:2], labels[:2]), (features[2:], labels[2:])])
+microbatches = [(features[:2], labels[:2]), (features[2:], labels[2:])]
+update(accumulated, accumulated_optimizer, iter(microbatches))
 </code></pre><p class="snippet-source">摘自 examples/training/optimizer_step.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/optimizer_step.py" data-snippet="2"><figcaption>片段 2 · 用全局分母积累梯度</figcaption><p>两份 microbatch 各有 1 和 2 个有效 token，除数都是 3。</p><pre><code class="language-python">def update(model, optimizer, batches):
-    # 分母覆盖本次更新内的全部有效标签。
+    # batches 只包含一次更新的有限窗口。保留引用，使生成器也能再遍历。
+    batches = list(batches)
     valid_tokens = sum(int((labels != -100).sum()) for _, labels in batches)
     optimizer.zero_grad(set_to_none=True)
+    # 没有监督信号时跳过 AdamW，以免推进步数或发生权重衰减。
+    if valid_tokens == 0:
+        return
     for features, labels in batches:
         logits = model(features)
         loss_sum = F.cross_entropy(logits, labels, ignore_index=-100, reduction=&quot;sum&quot;)
@@ -22,7 +28,7 @@ update(accumulated, accumulated_optimizer, [(features[:2], labels[:2]), (feature
 </code></pre><p class="snippet-source">摘自 examples/training/optimizer_step.py · update；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="mixed-precision-training">8.1.3　混合精度只改变哪些数的存储和计算</h2>
 <p><code>autocast</code> 按算子决定哪些运算采用低精度。FP16 中过小的梯度可能下溢，常用 <code>GradScaler</code> 先放大损失，反向完成后再恢复梯度尺度并判定是否跳过更新。用同一个 scaler 累积几个 microbatch 时，整个窗口内的缩放因子要一致。若要裁剪梯度，先在所有反向之后执行 <code>unscale_</code>，再裁剪和更新。BF16 的指数范围不同，常见 BF16 训练通常不启用此类缩放，仍应检查实际硬件与算子支持 <a class="cite" href="#ref-2">[S8.1-2]</a>。</p>
 <h2 id="resume-training">8.1.4　为什么还要保存优化器和数据进度</h2>
-<p>一个用于推理的权重文件足够做下一次前向。若要在中断后接着训练，还需恢复优化器、学习率进度、随机状态和数据位置。最简单的检查点是在优化器更新边界保存。如果在累积的中间停下，还得能恢复未完成的梯度和有效 token 分母，否则恢复的那一批已经变了。下一章把一次更新放到两台工作进程上，看看又多了哪些状态和协作步骤。</p>
+<p>一个用于推理的权重文件足够做下一次前向。若要在中断后接着训练，还需恢复优化器、学习率进度、随机状态和数据位置。若使用上节的动态损失缩放，还要保存 <code>scaler.state_dict()</code>，并在恢复后调用 <code>scaler.load_state_dict(...)</code>。里面既有当前缩放因子，也有距下一次放大的成功步数计数。重置这些值可能使同一批梯度发生新的溢出或改变跳步时刻。一个清晰的保存边界是本次 <code>scaler.step(optimizer)</code> 和 <code>scaler.update()</code> 都结束之后 <a class="cite" href="#ref-3">[S8.1-3]</a>。如果在累积的中间停下，还得能恢复未完成的梯度和有效 token 分母，否则恢复的那一批已经变了。下一章把一次更新放到两台工作进程上，看看又多了哪些状态和协作步骤。</p>
 <section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/training/optimizer_step.py">下载 examples/training/optimizer_step.py</a></p><pre><code class="language-bash">python examples/training/optimizer_step.py</code></pre><details class="code-example" open><summary>examples/training/optimizer_step.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;比较整批交叉熵与按有效 token 数归约的梯度累积。&quot;&quot;&quot;
 
 import copy
@@ -32,9 +38,13 @@ from torch.nn import functional as F
 
 
 def update(model, optimizer, batches):
-    # 分母覆盖本次更新内的全部有效标签。
+    # batches 只包含一次更新的有限窗口。保留引用，使生成器也能再遍历。
+    batches = list(batches)
     valid_tokens = sum(int((labels != -100).sum()) for _, labels in batches)
     optimizer.zero_grad(set_to_none=True)
+    # 没有监督信号时跳过 AdamW，以免推进步数或发生权重衰减。
+    if valid_tokens == 0:
+        return
     for features, labels in batches:
         logits = model(features)
         loss_sum = F.cross_entropy(logits, labels, ignore_index=-100, reduction=&quot;sum&quot;)
@@ -52,10 +62,18 @@ def main() -&gt; None:
     features = torch.randn(4, 3)
     labels = torch.tensor([0, -100, 1, 2])
     update(model, optimizer, [(features, labels)])
-    update(accumulated, accumulated_optimizer, [(features[:2], labels[:2]), (features[2:], labels[2:])])
+    microbatches = [(features[:2], labels[:2]), (features[2:], labels[2:])]
+    update(accumulated, accumulated_optimizer, iter(microbatches))
     for full, split in zip(model.parameters(), accumulated.parameters()):
         torch.testing.assert_close(full.grad, split.grad)
         torch.testing.assert_close(full, split)
+    # 在已有 AdamW 动量的模型上，核对全屏蔽窗口跳过整次更新。
+    saved_weights = [param.detach().clone() for param in accumulated.parameters()]
+    saved_steps = [state[&quot;step&quot;].item() for state in accumulated_optimizer.state.values()]
+    update(accumulated, accumulated_optimizer, [(features, torch.full_like(labels, -100))])
+    for param, saved in zip(accumulated.parameters(), saved_weights):
+        assert torch.equal(param, saved) and param.grad is None
+    assert [state[&quot;step&quot;].item() for state in accumulated_optimizer.state.values()] == saved_steps
     print(&quot;两个 microbatch 分别有 1 和 2 个有效 token；梯度与一次 AdamW 更新均与整批一致。&quot;)
 
 
@@ -64,6 +82,7 @@ if __name__ == &quot;__main__&quot;:
 </code></pre></details></section><section class="references"><h2>参考文献</h2><ol>
 <li id="ref-1"><span class="ref-year">2019</span> Adam Paszke, Sam Gross, Francisco Massa 等. <cite>PyTorch: An Imperative Style, High-Performance Deep Learning Library</cite>. NeurIPS 2019。<a href="https://arxiv.org/abs/1912.01703">论文</a>。 <span class="ref-ids">S8.1-1</span></li>
 <li id="ref-2"><span class="ref-year">—</span> PyTorch. <cite>Automatic Mixed Precision examples</cite>. PyTorch 2.9.1 官方说明。<a href="https://github.com/pytorch/pytorch/blob/v2.9.1/docs/source/notes/amp_examples.rst">AMP 示例与累积约束</a>。 <span class="ref-ids">S8.1-2</span></li>
+<li id="ref-3"><span class="ref-year">—</span> PyTorch. <cite>GradScaler.state_dict and load_state_dict</cite>. PyTorch 2.9.1 的缩放因子、增长计数与检查点时机。<a href="https://github.com/pytorch/pytorch/blob/v2.9.1/torch/amp/grad_scaler.py">官方实现</a>。 <span class="ref-ids">S8.1-3</span></li>
 </ol></section>
 <nav class="chapter-nav"><a class="nav-prev" href="ch84.html">上一页：7.8 从预测到干预</a><a class="nav-toc" href="../index.html#part-training">第 8 篇目录</a><a class="nav-next" href="ch96.html">下一页：8.2 从 DDP 到 FSDP2</a></nav>
 </main></body></html>
