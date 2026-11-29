@@ -34,10 +34,10 @@ train, test = (train - mean) / scale, (test - mean) / scale
 </code></pre><p class="snippet-source">摘自 classic_tabular.py · FieldAttention.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.1.4　运行经典路线，再进入预训练上下文预测</h2>
 <p>执行 <code>python examples/part_b/classic_tabular.py</code>。它输出线性模型、MLP、梯度提升树的测试准确率，并验证字段注意力的梯度。训练固定，没有使用测试集挑选超参数；真实数据应再加入独立验证折和多次拆分。</p>
 <p>前面这些模型通过当前训练集更新参数。下面保留原有 TabPFN 内容，讨论另一种适应方式：预训练后把当前训练行及其标签放进上下文。这里的“训练行之间交互”是元任务内部的计算，不能与普通批次里彼此独立的样本混为一谈。</p><p>完整源码：<a href="../examples/part_b/classic_tabular.py">classic_tabular.py</a>。</p>
-<h2 id="foundation-route">4.1.5　先问：哪条轴在混合</h2><figure><img src="../figures/partb-ch29-architecture.svg" alt="第 4.1 章扩展机制实验的数据流"><figcaption>后半篇的现代机制实验；经典路线及其代码见前半篇。此图只展示简化接口，不代表完整基础模型。</figcaption></figure>
+<h2 id="foundation-route">4.1.5　哪些训练行能帮助预测新样本</h2><figure><img src="../figures/partb-ch29-architecture.svg" alt="第 4.1 章扩展机制实验的数据流"><figcaption>后半篇的现代机制实验；经典路线及其代码见前半篇。此图只展示简化接口，不代表完整基础模型。</figcaption></figure>
 <p>设当前任务有 \(N\) 条上下文、\(Q\) 条查询和 \(F\) 个字段。普通样本独立模型的隐藏状态常是 \(B\times F\times D\)，其中批次里的样本彼此不交互。上下文表格模型还需表达任务维度：\(B\times(N+Q)\times F\times D\)。这里 \(B\) 是不同任务，不能把来自不同任务的标签放进同一个上下文。</p>
 <p>数值字段可以经标量投影进入隐藏空间，类别字段可用嵌入，缺失状态应显式编码。给字段编号可以区分语义，但也会引入字段顺序依赖。变长字段、类别与数值混合、缺失值和高基数 ID，是实际表格模型的设计要求，不能由一个 <code>Linear(F,D)</code> 自动解决。</p>
-<table class="framework"><thead><tr><th class="c-in">读入</th><th class="c-h">横向混合</th><th class="c-v">纵向混合</th><th class="c-out">读出</th></tr></thead><tbody><tr><td>字段值、字段身份、缺失状态、上下文标签</td><td>字段交互与上下文样本交互</td><td>投影、FFN、字段或行状态加工</td><td>查询行类别分布或回归分布</td></tr></tbody></table>
+<p>设想查询行代表一位刚来的客户，只有特征，没有标签。先比较这行各字段之间的关系，例如收入与负债怎样一起区分风险。再看有标签的历史客户中，谁的情况最接近，以及相似行的标签能提供什么证据。给两个任务各一组历史行，即使查询特征相同，预测也可能改变。代码中的字段注意力和样本注意力分别处理这两个问题，且查询标签从未作为输入。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="tabular.py" data-snippet="3"><figcaption>片段 3 · 先混合行内字段</figcaption><p>mean 仅来自上下文，cells 的字段轴先做注意力。</p><pre><code class="language-python">mean = context_x.mean(1, keepdim=True)
 scale = context_x.std(1, keepdim=True).clamp_min(1e-4)
 x = (torch.cat([context_x, query_x], 1) - mean) / scale
@@ -54,7 +54,7 @@ row = cells.mean(1).reshape(b, rows, -1)
 <span class="math-block">\[\min_\theta\;\mathbb E_{\mathcal T\sim p(\mathcal T)}\;\mathbb E_{C,Q\sim\mathcal T}\left[-\sum_{(x,y)\in Q}\log p_\theta(y\mid x,C)\right]\]</span>
 <p>这可理解为摊销一类贝叶斯后验预测的计算：预训练承担昂贵学习，部署时一次前向利用当前上下文。它是由训练先验、模型容量和优化共同限定的近似，不等于对任意真实表格都得到了精确贝叶斯解。真实分布偏离先验时，性能可以下降。</p>
 <h2>4.1.7　从原始 TabPFN 到后续版本</h2>
-<p>原始 TabPFN 展示了在合成任务上预训练、通过训练样本上下文预测的小数据分类路线。后续版本扩展了任务类型、数据规模和表示方式，不能把最初模型的结构与限制原封不动套给整个家族。截至核对日，官方仓库默认示例已采用 TabPFN-3.5，并给出 3.5-Fast 入口；仓库示意图包含 distribution embedder、行内与跨行注意力以及逐行读出。</p>
+<p>原始 TabPFN 展示了在合成任务上预训练、通过训练样本上下文预测的小数据分类路线。后续版本扩展了任务类型、数据规模和表示方式，不能把最初模型的结构与限制原封不动套给整个家族。截至核对日，官方仓库默认示例已采用 TabPFN-3.5，并给出 3.5-Fast 入口；仓库示意图包含 distribution embedder、行内与跨行注意力以及按行生成预测。</p>
 <p>理解这些变化时，应对照具体版本的技术报告和代码：值怎样被编码，字段与行注意力按什么次序发生，查询可访问哪些样本，推理是否缓存上下文，是否额外做集成或微调。下面的例子只保留“字段→行→上下文预测”这条路径，并不是任何版本 TabPFN 的重实现。</p>
 <h2>4.1.8　最危险的错误：把查询答案放进上下文</h2>
 <p>我们的最小模型为已标注行加入类别嵌入，为查询加入“未知”嵌入。特征标准化只用上下文统计量。行注意力允许读取上下文列，禁止读取查询列：上下文状态因此不会被查询污染，不同查询也不会彼此改变结果。这是一种明确的、可独立批处理的教学设定，不声称所有真实版本都使用相同掩码。</p>

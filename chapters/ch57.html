@@ -37,7 +37,7 @@ assert selected.shape == (4, 2)
 <table><tr><th>问题</th><th>稠密 Qwen3</th><th>Qwen3 MoE</th><th>Next 路线</th></tr><tr><td>每 token 的参数</td><td>同一 FFN</td><td>按路由选择专家</td><td>稀疏专家与其他共享部分</td></tr><tr><td>历史接口</td><td>注意力缓存</td><td>注意力缓存，专家不替代它</td><td>注意力与状态更新组合</td></tr><tr><td>需要核对的成本</td><td>权重、KV、算子</td><td>再加路由、通信和负载</td><td>再区分不同层的历史状态</td></tr></table>
 <p>这里不是同一模型大小的公平性能评测。Next 使用的具体比例、参数与训练版本应另列配置；仅凭“线性”或“稀疏”名称无法推出更好延迟。真实高效内核还可能与教学张量实现具有很不同的内存行为。</p>
 <h2>4.11.7　输入协议不是可忽略的包装</h2>
-<p>聊天模板、特殊 token、思考模式和停止条件影响输入序列及读出过程。把这些协议弄错，可能让正确的骨干表现很差；把协议修好也不能称为发现了新架构。对照实验应固定提示和 token 预算，再记录模型实际生成内容、缓存与耗时。</p>
+<p>聊天模板、特殊 token、思考模式和停止条件影响输入序列及生成过程。把这些协议弄错，可能让正确的骨干表现很差；把协议修好也不能称为发现了新架构。对照实验应固定提示和 token 预算，再记录模型实际生成内容、缓存与耗时。</p>
 <section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/qwen.py">下载 architectures/qwen.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/qwen.py</code></pre><details class="code-example" open><summary>architectures/qwen.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;对照真实 Qwen3 稠密和 MoE 小配置，不加载任何家族预训练权重。&quot;&quot;&quot;
 
 import torch

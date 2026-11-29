@@ -18,7 +18,7 @@
 </code></pre><p class="snippet-source">摘自 classic_language.py · BagClassifier.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.4.2　RNN / GRU：顺序进入了计算路径</h2>
 <p>RNN 用前一状态与当前词更新新状态；LSTM 与 GRU 用门控改善信息保持和优化路径，但固定维状态仍会压缩历史。分类任务可以使用末状态或带掩码汇总；生成任务则在每个位置接词表头，预测下一个 token。双向编码器适合读取完整文本的任务，不能直接用双向未来状态训练因果生成而声称没有泄漏。</p>
 <p>本例先在按 token 计数构造的合成分类任务上训练嵌入平均分类器，再用 <code>nn.GRU</code> 实现小型语言模型，验证顺序敏感性和未来隔离，再训练重复的 <code>abcabd</code> 合成过程。测试来自该过程更晚的位置，只证明训练与位置错位正确，不是自然语言泛化。真实语言模型还要按文档拆分，避免重复段落跨越训练和测试。</p>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="classic_language.py" data-snippet="2"><figcaption>片段 2 · 每个时间步都做读出</figcaption><p>保留完整时间轴，为每个位置预测下一个 token。</p><pre><code class="language-python">def forward(self, ids):
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="classic_language.py" data-snippet="2"><figcaption>片段 2 · 每个时间步预测下一个 token</figcaption><p>保留完整时间轴，为每个位置预测下一个 token。</p><pre><code class="language-python">def forward(self, ids):
     &quot;&quot;&quot;保留每个时间步状态，输出 [批次, 时间, 词表] logits。&quot;&quot;&quot;
     state, _ = self.rnn(self.embedding(ids))
     return self.head(state)

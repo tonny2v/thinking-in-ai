@@ -25,11 +25,11 @@
 <h2>5.1.4　同一个邮件系统，四种改进</h2>
 <p>第一种：给出正确邮件标签，用交叉熵更新分类权重。第二种：模型按策略选择处理动作，环境给出延迟的业务回报，再学习行动。第三种：外层程序修改嵌入维数或优化器，每次训练后比较验证成绩。第四种：系统读取误判案例和执行过程，提出更好的提示或规则，保留在不同案例上各有优势的版本。</p>
 <p>同一份误判轨迹可以服务多种更新机制。区别不在于文字像不像“反思”，而在于反馈究竟改变了什么对象、候选如何产生、如何被独立检验。</p>
-<h2>5.1.5　学习位于前向计算之外，也能嵌在里面</h2>
-<p>Part C 的读入、处理、读出描述一次前向任务。梯度训练把目标要求沿可微图传回参数；外层搜索则可能绕过不可微的代码生成与实验执行，用最终评测决定保留哪一版程序。框架可以标记某个改动换掉了哪一列，却不能单凭该位置推出改动有益。</p>
+<h2>5.1.5　一次反馈之后，什么会留下来</h2>
+<p>同一个邮件系统可以在三个时间尺度上变化。单次处理时，缓存和会话状态随输入变化。训练时，参数经一次次更新累积变化。外层实验则根据多次运行决定保留哪个版本。识别一种改进，先问这次留下的是一次运行的状态、一组新参数，还是可复用的系统版本。</p>
 <p>若系统在推理时持续更新内部状态，还要区分临时记忆、在线参数学习与外部程序替换。时间尺度、持久化范围与数据访问协议必须明确；“没有调用 optimizer.step”不意味着系统完全没有适应。</p>
 <h2>5.1.6　本篇怎么读</h2>
 <p>5.2 讲梯度，5.3 保留知识如何写进参数的专题；5.4 讲奖励与行动。5.5 用 autoresearch 分析实验循环，5.6 用 GEPA 分析反思与候选演化，5.7 把内外层接起来，5.8 最后检查反馈是否可信。这样既能理解模型怎样学，也能理解一个自动改进系统怎样学会选择模型。</p>
-<section class="references"><h2>资料与范围</h2><p class="ref-note">资料核对日期：2026-11-29。autoresearch 与 GEPA 的具体行为引用固定提交；概念归类和教学例子由本书给出。未执行完整自动研究或 GEPA 优化实验，不转述未经复现的性能。</p><ol><li><a href="ch11.html">Part C：结构与可表达性</a></li><li><a href="ch30.html">Part B：自动求导实验</a></li><li><a href="https://arxiv.org/abs/2507.19457">Agrawal 等，GEPA: Reflective Prompt Evolution Can Outperform Reinforcement Learning</a>。反思变体和候选选择的原始论文</li>
+<section class="references"><h2>资料与范围</h2><p class="ref-note">资料核对日期：2026-11-29。autoresearch 与 GEPA 的具体行为引用固定提交；概念归类和教学例子由本书给出。未执行完整自动研究或 GEPA 优化实验，不转述未经复现的性能。</p><ol><li><a href="ch30.html">Part B：自动求导实验</a></li><li><a href="https://arxiv.org/abs/2507.19457">Agrawal 等，GEPA: Reflective Prompt Evolution Can Outperform Reinforcement Learning</a>。反思变体和候选选择的原始论文</li>
 <li><a href="https://arxiv.org/abs/1707.06347">Schulman 等，Proximal Policy Optimization Algorithms</a>。奖励反馈通过优势估计进入策略梯度的实例</li>
 </ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch58.html">上一章：4.12 RankMixer</a><a class="nav-toc" href="../index.html#part-e">Part E 目录</a><a class="nav-next" href="ch25.html">下一章：5.2 梯度学习</a></nav></main></body></html>

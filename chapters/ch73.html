@@ -20,7 +20,7 @@ surrogate = torch.minimum(
 assert ratio.grad[0] == 0 and ratio.grad[1] == 0
 </code></pre><p class="snippet-source">摘自 examples/part_f/policy_preference.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>6.10.4　DPO：偏好比较的是参考相对分差</h2><p>对同一提示的偏好回答 y⁺ 与拒绝回答 y⁻，定义：</p>\[\Delta=\log\frac{\pi_\theta(y^+\mid x)}{\pi_\theta(y^-\mid x)}-\log\frac{\pi_{\mathrm{ref}}(y^+\mid x)}{\pi_{\mathrm{ref}}(y^-\mid x)},\qquad \ell_{\mathrm{DPO}}=-\log\sigma(\beta\Delta).\]<p>候选 log probability 通常是对应回答 token 对数概率之和，长度、掩码和参考策略必须明确。代码只以给定标量核对符号。DPO 的推导联系特定偏好模型与 KL 正则化奖励目标，不代表任意偏好数据都满足这些假设。</p>
 <p>GRPO 提供另一种优势构造。对同一问题从旧策略采样一组回答，按组内平均奖励居中，并通常以组内标准差定标。这样可以用组内比较代替单独训练的价值网络。若组内奖励全相同，居中项给不出相对偏好信号，定标需要数值保护。原始 GRPO 仍使用策略代理与参考约束，组内采样本身会消耗预算。</p>
-<p>用两条回答手算一次 DPO。新模型给偏好回答和另一回答对数概率 −0.8、−1.6，分差为 0.8。参考模型给 −1.0、−1.2，分差为 0.2，最后读出的相对分差是 0.6。若参考本来就偏好第一条更多，当前分数的同一差距会产生不同损失。作者给出的参考训练器先在回答 token 上汇总对数概率，再逐对减去参考分差，最后送进 logsigmoid。这三次转换和下面实验的标量恰好对得上。</p>
+<p>用两条回答手算一次 DPO。新模型给偏好回答和另一回答对数概率 −0.8、−1.6，分差为 0.8。参考模型给 −1.0、−1.2，分差为 0.2，最后算出的相对分差是 0.6。若参考本来就偏好第一条更多，当前分数的同一差距会产生不同损失。作者给出的参考训练器先在回答 token 上汇总对数概率，再逐对减去参考分差，最后送进 logsigmoid。这三次转换和下面实验的标量恰好对得上。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/policy_preference.py" data-snippet="3"><figcaption>片段 3 · 相对参考策略的 DPO</figcaption><p>示意值是整段回答 log probability，不是 token 概率。</p><pre><code class="language-python"># 固定参考策略的 log probability；这些是整段候选的示意值。
 chosen = torch.tensor(-0.8, requires_grad=True)
 rejected = torch.tensor(-1.6, requires_grad=True)

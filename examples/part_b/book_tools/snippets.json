@@ -1023,7 +1023,7 @@
       {
         "section": 2,
         "node": "GRULanguageModel.forward",
-        "caption": "每个时间步都做读出",
+        "caption": "每个时间步预测下一个 token",
         "explanation": "保留完整时间轴，为每个位置预测下一个 token。",
         "source": "classic_language.py"
       },
@@ -1094,7 +1094,7 @@
       {
         "section": 1,
         "node": "EarlyFusion.forward",
-        "caption": "先融合，再非线性读出",
+        "caption": "融合特征后做非线性预测",
         "explanation": "两路信号先拼在一起，允许后续学习跨路关系。",
         "source": "classic_multimodal.py"
       },
@@ -1233,7 +1233,7 @@
       "固定语义槽位 B×N×D",
       "每槽位切 N 头 → 交换 token/头轴",
       "无参数重排 + 原槽位残差",
-      "每个槽位独立 FFN → 排序读出"
+      "每个槽位独立 FFN → 预测排序分数"
     ]
   },
   "59": {
@@ -1335,7 +1335,7 @@
         "source": "domains/ai4s_molecules.py",
         "node": "DistanceEnergy.forward",
         "caption": "把几何约束写入结构",
-        "explanation": "距离、共享消息和求和读出提供不变性；这不是物理精度。"
+        "explanation": "距离、共享消息和求和提供能量不变性。"
       },
       {
         "section": 3,
@@ -1360,7 +1360,7 @@
         "start": "order =",
         "stop": "print(",
         "caption": "原子重排与总力",
-        "explanation": "同时重排坐标与种类，读出不变、力对应重排。"
+        "explanation": "同时重排坐标与种类，能量不变，力对应重排。"
       }
     ]
   },

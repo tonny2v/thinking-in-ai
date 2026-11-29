@@ -17,7 +17,7 @@ squared_gradient = torch.autograd.grad(
 huber_gradient = torch.autograd.grad(huber.sum(), error)[0]
 assert squared_gradient[-1] == 20 and huber_gradient[-1] == 1
 </code></pre><p class="snippet-source">摘自 examples/part_f/regression.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>6.3.3　分位数：明确低估与高估的代价</h2><p>记 e=y−ŷ，pinball loss 为：</p>\[\rho_\tau(e)=\max(\tau e,(\tau-1)e).\]<p>τ=0.9 时，同为 1 的误差，低估代价 0.9，高估代价 0.1；总体最优对应条件 0.9 分位数。时间序列中的供货上界、风险准备量可以使用这类输出。它不是“90% 准确率”，区间覆盖率仍需在保留数据上检查。多分位数输出还可能发生顺序交叉。</p>
-<p>回到备货。如果缺一份的损失是多备一份的九倍，试试 0.9 分位数这一列。报 8 时，三个样本只有高需求那天有损失，合计 5.4。报 14 时，前两天各多备 6 份，合计 1.2。这个小样本上的最优读出推向了 14。它是由代价拉过去的，不是因为模型突然相信每天都要 14 份。</p>
+<p>回到备货。如果缺一份的损失是多备一份的九倍，试试 0.9 分位数这一列。报 8 时，三个样本只有高需求那天有损失，合计 5.4。报 14 时，前两天各多备 6 份，合计 1.2。在这个小样本上，订货量的最优值变成了 14。它是由代价拉过去的，不是因为模型突然相信每天都要 14 份。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/regression.py" data-snippet="2"><figcaption>片段 2 · 实现 pinball</figcaption><p>误差约定为真实值减预测值。</p><pre><code class="language-python">def pinball(prediction, target, quantile):
     error = target - prediction
     return torch.maximum(quantile * error, (quantile - 1) * error)

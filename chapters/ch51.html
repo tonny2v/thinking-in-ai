@@ -7,7 +7,7 @@
 <script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script>
 </head><body><main>
 <p class="part-label">Part D　领域模型的演进 · 领域演进与架构对照</p>
-<h1>4.2　时间序列：从朴素预测、GRU 与 TCN 到基础模型</h1><p class="lead">前面的架构实验已经建立张量、训练和核心模块的共同语言。本章沿领域历史复盘，重点比较经典选择怎样发展为现代模型。先用最后值和季节性预测确定起点，再比较线性自回归、GRU、因果 TCN 与 Transformer，最后引入 TimesFM 和 Chronos。贯穿全篇的问题是历史怎样被保存、未来怎样被读出，以及改进是否在严格时间切分后仍然成立。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch51.svg" alt="4.2　时间序列：从朴素预测、GRU 与 TCN 到基础模型的计算示意"><figcaption>确定输入与任务约束；沿代码追踪状态与交互；区分参数、上下文和运行状态；核对输出、梯度与评测条件</figcaption></figure><!-- lesson-generated:end -->
+<h1>4.2　时间序列：从朴素预测、GRU 与 TCN 到基础模型</h1><p class="lead">前面的架构实验已经建立张量、训练和核心模块的共同语言。本章沿领域历史复盘，重点比较经典选择怎样发展为现代模型。先用最后值和季节性预测确定起点，再比较线性自回归、GRU、因果 TCN 与 Transformer，最后引入 TimesFM 和 Chronos。贯穿全篇的问题是模型怎样利用历史、未来值怎样预测，以及改进是否在严格时间切分后仍然成立。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch51.svg" alt="4.2　时间序列：从朴素预测、GRU 与 TCN 到基础模型的计算示意"><figcaption>确定输入与任务约束；沿代码追踪状态与交互；区分参数、上下文和运行状态；核对输出、梯度与评测条件</figcaption></figure><!-- lesson-generated:end -->
 <aside class="deep"><span class="deep-label">本篇路线</span><p><a href="#classic-route">先完成经典模型与训练实验</a>，再进入<a href="#foundation-route">基础模型的架构扩展</a>。两段都明确数据与评测约定；跨实验比较前须统一任务与预算。基础模型内容全部保留。</p></aside>
 <h2 id="classic-route">4.2.1　把预测任务和朴素基线放在模型前面</h2>
 <p>先确定采样频率、历史长度、预测跨度和可用协变量。最后值预测把最近一次观测重复到未来；季节性朴素预测从上一个周期复制相应位置。它们没有神经网络参数，却能快速暴露任务是否主要由持续性或季节性主导。强基线比一个没有可比目标的复杂模型更有解释力。</p>
@@ -33,7 +33,7 @@
 </code></pre><p class="snippet-source">摘自 classic_timeseries.py · CausalTCN.states；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.2.4　运行时间切分下的结构对照</h2>
 <p>执行 <code>python examples/part_b/classic_timeseries.py</code>，输出最后值、季节性、自回归、GRU 与 TCN 的测试 MAE。脚本还在 TCN 的早期状态上检查未来扰动隔离。较复杂模型不要求胜过简单基线；在有强周期的合成任务中，自回归和季节性预测可能已经很好。</p>
 <p>接下来保留 TimesFM／Chronos 的预训练路线，区别是让同一参数集合在许多序列上先学习，再适应当前历史。比较时应把每序列训练、跨序列监督训练、预训练零样本和微调分别报告。</p><p>完整源码：<a href="../examples/part_b/classic_timeseries.py">classic_timeseries.py</a>。</p>
-<h2 id="foundation-route">4.2.5　预测窗口决定读入与读出</h2><figure><img src="../figures/partb-ch30-architecture.svg" alt="第 4.2 章扩展机制实验的数据流"><figcaption>后半篇的现代机制实验；经典路线及其代码见前半篇。此图只展示简化接口，不代表完整基础模型。</figcaption></figure>
+<h2 id="foundation-route">4.2.5　从历史窗口预测哪段未来</h2><figure><img src="../figures/partb-ch30-architecture.svg" alt="第 4.2 章扩展机制实验的数据流"><figcaption>后半篇的现代机制实验；经典路线及其代码见前半篇。此图只展示简化接口，不代表完整基础模型。</figcaption></figure>
 <p>给定过去 \(L\) 个时刻，预测未来 \(H\) 个时刻。若有 \(C\) 个变量，原始输入可以写成 \(B\times C\times L\)。把长度 \(P\) 的连续片段投影成 token，时间 token 数约为 \(L/P\)。分块减少交互长度，却改变局部细节与缺失值的编码方式。输出 patch 可以与输入 patch 大小不同，不能看到“patch”就假定两者相同。</p>
 <p>过去可用协变量如历史温度，未来已知协变量如日历；未来实际需求或实际天气若预测时不可得，就不能混入输入。多变量预测还要区分：每个变量独立处理、把所有变量拼入同一 token、以及显式沿变量轴混合。它们有不同的迁移性与计算开销。</p>
 <h2>4.2.6　TimesFM：连续 patch 与跨序列预训练</h2>
@@ -42,7 +42,7 @@
 <h2>4.2.7　Chronos：离散化只是家族的一条路线</h2>
 <p>原始 Chronos 对数值缩放、量化，用离散 token 交叉熵训练序列模型。它把连续预测变成词表预测，采样多条未来轨迹可以估计不确定性；代价是量化与尺度处理可能丢掉细节。</p>
 <p>Chronos-Bolt 改走连续 patch 编码与直接多步分位数输出，不再照搬原始的逐数值离散 token 路线。Chronos-2 进一步支持多变量及协变量条件预测。比较 TimesFM 与 Chronos 时，必须明确比较的是哪个版本、输出的是轨迹样本还是分位数，以及预测跨度怎样影响耗时。</p>
-<table><thead><tr><th>路线</th><th>读入</th><th>读出与典型损失</th><th>需要观察的代价</th></tr></thead><tbody>
+<table><thead><tr><th>路线</th><th>历史数据怎样进入模型</th><th>预测方式与典型损失</th><th>需要观察的代价</th></tr></thead><tbody>
 <tr><td>连续 patch</td><td>一段实数投影成向量</td><td>点预测、分位数等，取决于版本</td><td>局部压缩、长跨度展开、尺度漂移</td></tr>
 <tr><td>原始 Chronos</td><td>缩放与离散量化</td><td>离散分布与 token 交叉熵</td><td>量化误差、采样成本、概率校准</td></tr>
 <tr><td>多变量与协变量基础模型</td><td>目标变量、过去观测、未来已知量及其身份</td><td>条件化多步预测</td><td>跨变量交互、缺失、未知未来的隔离</td></tr>
