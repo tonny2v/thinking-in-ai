@@ -14,14 +14,14 @@
 <p>本例历史窗口为 24，预测未来 3 步，已知合成周期为 12。训练目标全部早于时间点 500，测试上下文从 600 之后开始；这是一条序列上的时间外推，不是跨行业零样本任务。季节长度来自生成规则，真实项目则须从领域知识或训练验证数据确定，不能用测试未来反推。</p>
 <h2>4.2.2　自回归与 GRU：历史是窗口，还是状态</h2>
 <p>线性自回归把固定窗口展平，直接用过去数值的线性组合预测未来。本例为多个预测距离分别拟合输出列，并带截距，使用最小二乘求解。统计 AR 模型通常还会约定平稳性、滞后阶数和噪声模型；加入差分、移动平均项与季节结构得到 ARIMA/SARIMA 路线，需要在训练区间内检验和选择。</p>
-<p>GRU 则沿时间更新隐藏状态：重置门控制历史怎样参与候选计算，更新门在旧状态与候选状态之间选择。末状态经线性头一次输出多个未来值。这避免显式保存全部历史 token，却形成状态容量与时间路径的约束。代码使用 <code>nn.GRU</code>，输入形状为批次×时间×1；不要把时间轴放成特征轴后声称实现了递推。</p>
+<p>GRU 则沿时间更新隐藏状态：重置门控制历史怎样参与候选计算，更新门在旧状态与候选状态之间选择。末状态经线性头一次输出多个未来值。这避免显式保存全部历史 token，却形成状态容量与时间路径的约束。代码使用 <code>nn.GRU</code>，输入形状为批次×时间×1；不要把时间轴放成特征轴后声称实现了递推 <a class="cite" href="#ref-5">[S4.2-4]</a>。</p>
 <p>多步预测有两种常见方式：直接输出整个未来窗口，或一步预测后把结果反馈继续预测。前者需要跨度相关输出，后者会累积反馈误差。本例使用直接多步输出，以便与自回归基线共享目标。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="classic_timeseries.py" data-snippet="1"><figcaption>片段 1 · 递推保存历史</figcaption><p>末状态一次输出整个预测跨度。</p><pre><code class="language-python">def forward(self, x):
     &quot;&quot;&quot;把时间维逐步压进隐藏状态，再一次输出多个未来值。&quot;&quot;&quot;
     _, state = self.rnn(x.unsqueeze(-1))
     return self.head(state[-1])
 </code></pre><p class="snippet-source">摘自 classic_timeseries.py · GRUForecast.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.2.3　TCN 与 Transformer：局部并行和全局访问</h2>
-<p>TCN 用一维因果卷积处理时间。核宽 \(k\)、膨胀率 \(d\) 的层只在左侧补 \((k-1)d\) 个位置，避免未来进入过去。膨胀卷积让较深网络扩大感受野；“并行计算整段序列”与“允许访问未来”是两回事。本例的两层卷积膨胀率为 1、2，最终感受野只有 7 步，不应假装利用了全部 24 步。</p>
+<p>TCN 用一维因果卷积处理时间。核宽 \(k\)、膨胀率 \(d\) 的层只在左侧补 \((k-1)d\) 个位置，避免未来进入过去。膨胀卷积让较深网络扩大感受野；“并行计算整段序列”与“允许访问未来”是两回事。本例的两层卷积膨胀率为 1、2，最终感受野只有 7 步，不应假装利用了全部 24 步 <a class="cite" href="#ref-1">[S4.2-5]</a>。</p>
 <p>经典 Transformer 将每个时刻投影为 token，加位置，再做因果注意力；全局历史可在一层被访问，代价是注意力开销和显式历史存储。把多个时刻合成一个 patch 可以缩短序列，但这是下一步设计选择，不是必须先有基础模型才能使用。后文的 patch 示例正好接在这条路线之后。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="classic_timeseries.py" data-snippet="2"><figcaption>片段 2 · 局部卷积的因果边界</figcaption><p>左侧补齐，而不是两侧都补。</p><pre><code class="language-python">def states(self, x):
     &quot;&quot;&quot;左侧补齐保证因果性，返回每个时间位置的隐藏状态。&quot;&quot;&quot;
@@ -37,11 +37,11 @@
 <p>给定过去 \(L\) 个时刻，预测未来 \(H\) 个时刻。若有 \(C\) 个变量，原始输入可以写成 \(B\times C\times L\)。把长度 \(P\) 的连续片段投影成 token，时间 token 数约为 \(L/P\)。分块减少交互长度，却改变局部细节与缺失值的编码方式。输出 patch 可以与输入 patch 大小不同，不能看到“patch”就假定两者相同。</p>
 <p>过去可用协变量如历史温度，未来已知协变量如日历；未来实际需求或实际天气若预测时不可得，就不能混入输入。多变量预测还要区分：每个变量独立处理、把所有变量拼入同一 token、以及显式沿变量轴混合。它们有不同的迁移性与计算开销。</p>
 <h2>4.2.6　TimesFM：连续 patch 与跨序列预训练</h2>
-<p>原始 TimesFM 采用 decoder-only 路线：数值片段被编码为连续 token，经因果堆叠处理，再由预测头输出未来片段。预训练让一个参数集合接触大量时间序列，而不是每条序列训练一个专属模型。上下文长度、输入输出 patch、位置处理、归一化与训练采样共同构成架构，不能简化成“把 GPT 的词换成数字”。</p>
-<p>版本必须分开看：官方仓库保留原始 1.x/2.0、2.5 和 3.0 的不同实现。2.5 提供更长上下文及分位数相关预测；截至核对日，3.0 的官方入口强调原生多变量及过去、未来协变量。旧版的单变量接口与后处理协变量方案，不能当作 3.0 的完整架构说明。新版本的具体交互机制需对照其技术资料，而非从早期论文推定。</p>
+<p>原始 TimesFM 采用 decoder-only 路线：数值片段被编码为连续 token，经因果堆叠处理，再由预测头输出未来片段。预训练让一个参数集合接触大量时间序列，而不是每条序列训练一个专属模型。上下文长度、输入输出 patch、位置处理、归一化与训练采样共同构成架构，不能简化成“把 GPT 的词换成数字” <a class="cite" href="#ref-2">[S4.2-2]</a>。</p>
+<p>版本必须分开看：官方仓库保留原始 1.x/2.0、2.5 和 3.0 的不同实现。2.5 提供更长上下文及分位数相关预测；截至核对日，3.0 的官方入口强调原生多变量及过去、未来协变量。旧版的单变量接口与后处理协变量方案，不能当作 3.0 的完整架构说明。新版本的具体交互机制需对照其技术资料，而非从早期论文推定 <a class="cite" href="#ref-4">[S4.2-1]</a>。</p>
 <h2>4.2.7　Chronos：离散化只是家族的一条路线</h2>
 <p>原始 Chronos 对数值缩放、量化，用离散 token 交叉熵训练序列模型。它把连续预测变成词表预测，采样多条未来轨迹可以估计不确定性；代价是量化与尺度处理可能丢掉细节。</p>
-<p>Chronos-Bolt 改走连续 patch 编码与直接多步分位数输出，不再照搬原始的逐数值离散 token 路线。Chronos-2 进一步支持多变量及协变量条件预测。比较 TimesFM 与 Chronos 时，必须明确比较的是哪个版本、输出的是轨迹样本还是分位数，以及预测跨度怎样影响耗时。</p>
+<p>Chronos-Bolt 改走连续 patch 编码与直接多步分位数输出，不再照搬原始的逐数值离散 token 路线。Chronos-2 进一步支持多变量及协变量条件预测。比较 TimesFM 与 Chronos 时，必须明确比较的是哪个版本、输出的是轨迹样本还是分位数，以及预测跨度怎样影响耗时 <a class="cite" href="#ref-3">[S4.2-3]</a>。</p>
 <table><thead><tr><th>路线</th><th>历史数据怎样进入模型</th><th>预测方式与典型损失</th><th>需要观察的代价</th></tr></thead><tbody>
 <tr><td>连续 patch</td><td>一段实数投影成向量</td><td>点预测、分位数等，取决于版本</td><td>局部压缩、长跨度展开、尺度漂移</td></tr>
 <tr><td>原始 Chronos</td><td>缩放与离散量化</td><td>离散分布与 token 交叉熵</td><td>量化误差、采样成本、概率校准</td></tr>
@@ -249,5 +249,16 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>资料与版本来源</h2><p class="ref-note">官方仓库与论文；资料核对日期：2026-11-28。代码依赖与权重实验状态见Part D 导读。</p><ol><li><a href="https://github.com/google-research/timesfm">TimesFM：版本、安装、3.0 接口与权重许可</a></li><li><a href="https://arxiv.org/abs/2310.10688">原始 TimesFM 架构论文</a></li><li><a href="https://github.com/amazon-science/chronos-forecasting">Chronos 家族：原始模型、Bolt 与 Chronos-2</a></li><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.GRU.html">PyTorch：GRU</a></li><li><a href="https://arxiv.org/abs/1803.01271">TCN：因果与膨胀卷积</a></li></ol></section>
+</code></pre></details></section><section class="references">
+<h2>参考文献</h2>
+<p class="ref-note">论文按发表年份排列，未标年的软件和文档列于其后。条目末尾是正文引用编号。</p>
+<p class="ref-note">官方仓库与论文；资料核对日期：2026-11-28。代码依赖与权重实验状态见Part D 导读。</p>
+<ol>
+  <li id="ref-1"><span class="ref-year">2018</span> Shaojie Bai, J. Zico Kolter, Vladlen Koltun. <cite>An Empirical Evaluation of Generic Convolutional and Recurrent Networks for Sequence Modeling</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/1803.01271">arXiv:1803.01271</a>. <span class="ref-ids">S4.2-5</span></li>
+  <li id="ref-2"><span class="ref-year">2024</span> Abhimanyu Das, Weihao Kong, Rajat Sen, Yichen Zhou. <cite>A decoder-only foundation model for time-series forecasting</cite>. ICML 2024 (PMLR 235). <a href="https://arxiv.org/abs/2310.10688">arXiv:2310.10688</a>. <span class="ref-ids">S4.2-2</span></li>
+  <li id="ref-3"><span class="ref-year">—</span> Amazon Science. <cite>Chronos Forecasting</cite>. 官方仓库（Chronos、Bolt 与 Chronos-2）. <a href="https://github.com/amazon-science/chronos-forecasting">GitHub</a>. <span class="ref-ids">S4.2-3</span></li>
+  <li id="ref-4"><span class="ref-year">—</span> Google Research. <cite>TimesFM</cite>. 官方仓库（版本与 API）. <a href="https://github.com/google-research/timesfm">GitHub</a>. <span class="ref-ids">S4.2-1</span></li>
+  <li id="ref-5"><span class="ref-year">—</span> PyTorch 开发团队. <cite>GRU</cite>. API 文档（状态更新公式）. <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.GRU.html">PyTorch 文档</a>. <span class="ref-ids">S4.2-4</span></li>
+</ol>
+</section>
 <nav class="chapter-nav"><a class="nav-prev" href="ch50.html">上一章：4.1 表格学习：从线性模型、树与 MLP 到 TabPFN</a><a class="nav-toc" href="../index.html#part-d">Part D 目录</a><a class="nav-next" href="ch52.html">下一章：4.3 图像与视频：从 CNN、ResNet 与 ViT 到基础模型</a></nav></main></body></html>

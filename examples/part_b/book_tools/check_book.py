@@ -99,6 +99,41 @@ def check_numbering(pages, groups):
     return count
 
 
+def check_citations(groups):
+    """核对 Part D–F 每条正文引用与章末编号的对应关系。"""
+    count = 0
+    for group in groups:
+        for name in group:
+            if name == "d-intro.html":
+                continue
+            text = (ROOT / "chapters" / name).read_text()
+            body, refs = text.split('<section class="references">', 1)
+            refs = refs.split("</section>", 1)[0]
+            assert "<h2>参考文献</h2>" in refs, name
+            entries = re.findall(
+                r'<li id="(ref-\d+)"><span class="ref-year">([^<]+)</span>'
+                r'.*?<cite>[^<]+</cite>.*?<span class="ref-ids">([^<]+)</span></li>',
+                refs,
+                re.S,
+            )
+            assert entries and len(entries) == refs.count("<li"), name
+            years = [year for _, year, _ in entries]
+            assert all(re.fullmatch(r"\d{4}|—", year) for year in years), name
+            assert years == sorted(years), name
+            expected = {
+                (ref, label)
+                for ref, _, labels in entries
+                for label in labels.split("、")
+            }
+            citations = re.findall(
+                r'<a class="cite" href="#(ref-\d+)">\[([^\]]+)\]</a>', body
+            )
+            assert len(citations) == body.count('class="cite"'), name
+            assert set(citations) == expected, (name, set(citations) ^ expected)
+            count += len(entries)
+    return count
+
+
 def main():
     pages = {}
     urls = set()
@@ -204,6 +239,7 @@ def main():
         [f"ch{n}.html" for n in range(64, 75)],
     )
     numbered = check_numbering(pages, groups)
+    cited = check_citations(groups[3:])
     chain = [name for group in groups for name in group]
     for a, b in zip(chain, chain[1:]):
         assert pages[ROOT / "chapters" / a].nav.get("nav-next") == b, (a, b)
@@ -218,7 +254,7 @@ def main():
     } <= pages[ROOT / "index.html"].ids
     Path("/tmp/book-code-blocks.json").write_text(json.dumps(blocks))
     Path("/tmp/book-local-resources.json").write_text(json.dumps(sorted(urls)))
-    summary = f"{len(pages)} HTML pages; {links} local links/anchors; {len(urls)} unique local resources; {count} source-derived snippets; {full} complete programs; {numbered} numbered chapters in a six-part reading chain."
+    summary = f"{len(pages)} HTML pages; {links} local links/anchors; {len(urls)} unique local resources; {count} source-derived snippets; {full} complete programs; {numbered} numbered chapters; {cited} linked bibliography entries in Part D–F."
     print("PASS:", summary)
     Path("/tmp/book-final-validation.txt").write_text(summary)
 

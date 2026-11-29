@@ -2,7 +2,7 @@
 <h2>6.8.1　一个例子：重建时都用对了暗号，生成时怎么办</h2>
 <p>想象两张图的编码都集中在潜轴的两个远处，中心分别是 −10 和 +10。重建时，解码器知道这两处各代表哪张图，可能得分很好。自由采样时，大部分标准高斯样本却落在零附近。此时“把输入压好再画回去”和“随机送来一组潜变量就能画”出现了间隙。</p>
 <p>VAE 让编码器为每张图给一个分布。解码器要从这个分布抽到的样本里重建，编码器与先验相差太远也要付代价。接下来看这两项怎么从不能直接求的概率里同时出现。</p>
-<p>潜变量模型需要积分 pθ(x)=∫pθ(x|z)p(z)dz。引入近似后验 qφ(z|x)，有：</p>\[-\mathrm{ELBO}=\mathbb E_{q_\phi}[-\log p_\theta(x\mid z)]+D_{\mathrm{KL}}(q_\phi(z\mid x)\Vert p(z)).\]<p>负 ELBO 等于负 log pθ(x) 加上 q 与真实后验的 KL，因此是负对数似然的上界。这里的 KL 方向是近似后验到先验；不要与上述“近似后验到真实后验”的差距项混淆。</p>
+<p>潜变量模型需要积分 pθ(x)=∫pθ(x|z)p(z)dz。引入近似后验 qφ(z|x)，有：</p>\[-\mathrm{ELBO}=\mathbb E_{q_\phi}[-\log p_\theta(x\mid z)]+D_{\mathrm{KL}}(q_\phi(z\mid x)\Vert p(z)).\]<p>负 ELBO 等于负 log pθ(x) 加上 q 与真实后验的 KL，因此是负对数似然的上界。这里的 KL 方向是近似后验到先验；不要与上述“近似后验到真实后验”的差距项混淆 <a class="cite" href="#ref-1">[S6.8-1]</a>。</p>
 <h2>6.8.2　重参数化与高斯 KL</h2><p>对角高斯 q 用 z=μ+σ⊙ε、ε~N(0,I) 采样，让随机性来自与参数无关的 ε。标准正态先验下：</p>\[D_{\mathrm{KL}}=\tfrac12\sum_j(\mu_j^2+\sigma_j^2-1-\log\sigma_j^2).\]<p>代码与 torch.distributions 的 KL 对照，再通过采样项回传梯度。此处用固定方差高斯、恒等解码均值和零观测构成最小数值检查，并未训练 VAE。图像模型里若对像素平均、对潜变量求和，会改变两项相对尺度。</p>
 <p>用一个潜坐标手算这项代价。标准正态先验，编码器输出均值 2、方差 1。方差相关项抵消，KL 就是 \(2^2/2=2\)。均值移到 1 时变成 0.5。若两种编码重建一样好，目标偏向离先验较近的一种。若把均值移回来导致解码更容易混淆图像，重建项会把它往另一边推。此处的折中跟只拟合解码误差已有不同。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/latent_adversarial.py" data-snippet="1"><figcaption>片段 1 · KL 与重参数化</figcaption><p>恒等解码和零观测仅用于核对目标与梯度。</p><pre><code class="language-python">mean = torch.randn(3, 2, requires_grad=True)
@@ -22,9 +22,9 @@ reconstruction_nll = 0.5 * sample.square().sum(-1)
 negative_elbo = (reconstruction_nll + analytic_kl).mean()
 negative_elbo.backward()
 assert mean.grad is not None and log_variance.grad is not None
-</code></pre><p class="snippet-source">摘自 examples/part_f/latent_adversarial.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>6.8.3　β、重建分布与信息取舍</h2><p>Bernoulli 解码给出 BCE 型重建项，高斯解码给出带尺度的平方项；数据预处理必须与观测模型相容。改变 β 得到重建+βKL 的目标，可以调节约束，但 β≠1 时不能直接把它当作原标准 ELBO。</p><p>重建好、可采样、潜空间有用是不同性质。过强解码器可能忽略潜变量，过小 KL 权重也可能使聚合后验与先验不匹配；应分别检查重建、KL、先验采样与下游行为。</p>
-<h2>6.8.4　GAN：同一判别器提供不同梯度</h2><p>设 D(G(z))=σ(a)。原始 minimax 的生成器最小化 log(1−D(G(z)))；常用非饱和形式最小化 −log D(G(z))。当 a=−10，判别器确信生成样本为假，前者对 a 的梯度很小，后者仍有较强纠正信号。</p><p>二者在理想分析中可关联同一分布匹配平衡，却有不同训练轨迹。判别器的损失不能直接当作生成器质量分数。hinge GAN、WGAN 等还引入不同目标；Wasserstein 解释需要相应 Lipschitz 约束，换一个正负号并不够。</p>
-<p>感知损失可比较固定特征网络的中间表示，让误差更贴近某类视觉结构；它通常不是观测似然，也不保证事实或文字细节正确。若特征网络随训练一起变化，还必须说明梯度与优化规则。</p><figure class="lesson-diagram"><img src="../figures/review-gan-gradients.png" alt="生成样本 logit 很负时，非饱和目标的梯度幅度接近 1，minimax 接近 0" loading="lazy"><figcaption>对同一个假样本 logit 求导。横轴越靠左，判别器越确信样本是假的。橙线在这一侧仍提供较强的梯度。</figcaption></figure>
+</code></pre><p class="snippet-source">摘自 examples/part_f/latent_adversarial.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>6.8.3　β、重建分布与信息取舍</h2><p>Bernoulli 解码给出 BCE 型重建项，高斯解码给出带尺度的平方项；数据预处理必须与观测模型相容。改变 β 得到重建+βKL 的目标，可以调节约束，但 β≠1 时不能直接把它当作原标准 ELBO <a class="cite" href="#ref-4">[S6.8-3]</a>。</p><p>重建好、可采样、潜空间有用是不同性质。过强解码器可能忽略潜变量，过小 KL 权重也可能使聚合后验与先验不匹配；应分别检查重建、KL、先验采样与下游行为。</p>
+<h2>6.8.4　GAN：同一判别器提供不同梯度</h2><p>设 D(G(z))=σ(a)。原始 minimax 的生成器最小化 log(1−D(G(z)))；常用非饱和形式最小化 −log D(G(z))。当 a=−10，判别器确信生成样本为假，前者对 a 的梯度很小，后者仍有较强纠正信号 <a class="cite" href="#ref-2">[S6.8-2]</a>。</p><p>二者在理想分析中可关联同一分布匹配平衡，却有不同训练轨迹。判别器的损失不能直接当作生成器质量分数。hinge GAN、WGAN 等还引入不同目标；Wasserstein 解释需要相应 Lipschitz 约束，换一个正负号并不够 <a class="cite" href="#ref-5">[S6.8-4]</a>。</p>
+<p>感知损失可比较固定特征网络的中间表示，让误差更贴近某类视觉结构；它通常不是观测似然，也不保证事实或文字细节正确。若特征网络随训练一起变化，还必须说明梯度与优化规则 <a class="cite" href="#ref-3">[S6.8-5]</a>。</p><figure class="lesson-diagram"><img src="../figures/review-gan-gradients.png" alt="生成样本 logit 很负时，非饱和目标的梯度幅度接近 1，minimax 接近 0" loading="lazy"><figcaption>对同一个假样本 logit 求导。横轴越靠左，判别器越确信样本是假的。橙线在这一侧仍提供较强的梯度。</figcaption></figure>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/latent_adversarial.py" data-snippet="2"><figcaption>片段 2 · 两种生成器目标</figcaption><p>判别器确信为假时，比较对同一 logit 的导数。</p><pre><code class="language-python">fake_logit = torch.tensor(-10.0, requires_grad=True)
 minimax = F.logsigmoid(-fake_logit)
 non_saturating = F.softplus(-fake_logit)
@@ -71,7 +71,15 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>资料与实验范围</h2><p>本章程序使用合成张量核对公式、归约与梯度；不代表已完成真实数据训练或模型能力评测。运行方式与版本见 <a href="../examples/part_f/README.md">Part F 代码说明</a>。</p><ol><li><a href="https://arxiv.org/abs/1312.6114">Auto-Encoding Variational Bayes</a></li><li><a href="https://arxiv.org/abs/1406.2661">Generative Adversarial Nets</a></li><li><a href="https://openreview.net/forum?id=Sy2fzU9gl">Higgins 等，β-VAE: Learning Basic Visual Concepts with a Constrained Variational Framework</a>。改变 KL 权重后的目标</li>
-<li><a href="https://arxiv.org/abs/1701.07875">Arjovsky 等，Wasserstein GAN</a>。Wasserstein 目标及其 Lipschitz 条件</li>
-<li><a href="https://arxiv.org/abs/1603.08155">Johnson 等，Perceptual Losses for Real-Time Style Transfer and Super-Resolution</a>。通过固定特征网络衡量感知差异</li>
-</ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch70.html">上一章：6.7</a><a class="nav-toc" href="../index.html#part-f">Part F 目录</a><a class="nav-next" href="ch72.html">下一章：6.9</a></nav></main></body></html>
+</code></pre></details></section><section class="references">
+<h2>参考文献</h2>
+<p class="ref-note">论文按发表年份排列，未标年的软件和文档列于其后。条目末尾是正文引用编号。</p>
+<p class="ref-note">本章程序使用合成张量核对公式、归约与梯度；不代表已完成真实数据训练或模型能力评测。运行方式与版本见 <a href="../examples/part_f/README.md">Part F 代码说明</a>。</p>
+<ol>
+  <li id="ref-1"><span class="ref-year">2014</span> Diederik P. Kingma, Max Welling. <cite>Auto-Encoding Variational Bayes</cite>. ICLR 2014. <a href="https://arxiv.org/abs/1312.6114">arXiv:1312.6114</a>. <span class="ref-ids">S6.8-1</span></li>
+  <li id="ref-2"><span class="ref-year">2014</span> Ian Goodfellow, Jean Pouget-Abadie, Mehdi Mirza 等. <cite>Generative Adversarial Nets</cite>. NeurIPS 2014. <a href="https://arxiv.org/abs/1406.2661">arXiv:1406.2661</a>. <span class="ref-ids">S6.8-2</span></li>
+  <li id="ref-3"><span class="ref-year">2016</span> Justin Johnson, Alexandre Alahi, Li Fei-Fei. <cite>Perceptual Losses for Real-Time Style Transfer and Super-Resolution</cite>. ECCV 2016. <a href="https://arxiv.org/abs/1603.08155">arXiv:1603.08155</a>. <span class="ref-ids">S6.8-5</span></li>
+  <li id="ref-4"><span class="ref-year">2017</span> Irina Higgins, Loïc Matthey, Arka Pal 等. <cite>beta-VAE: Learning Basic Visual Concepts with a Constrained Variational Framework</cite>. ICLR 2017. <a href="https://openreview.net/forum?id=Sy2fzU9gl">openreview.net</a>. <span class="ref-ids">S6.8-3</span></li>
+  <li id="ref-5"><span class="ref-year">2017</span> Martin Arjovsky, Soumith Chintala, Léon Bottou. <cite>Wasserstein GAN</cite>. arXiv 预印本（会议版为 Wasserstein Generative Adversarial Networks，ICML 2017）. <a href="https://arxiv.org/abs/1701.07875">arXiv:1701.07875</a>. <span class="ref-ids">S6.8-4</span></li>
+</ol>
+</section><nav class="chapter-nav"><a class="nav-prev" href="ch70.html">上一章：6.7</a><a class="nav-toc" href="../index.html#part-f">Part F 目录</a><a class="nav-next" href="ch72.html">下一章：6.9</a></nav></main></body></html>

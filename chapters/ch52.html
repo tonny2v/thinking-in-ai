@@ -13,14 +13,14 @@
 <p>图像张量按批次×通道×高×宽排列。卷积在每个空间位置复用相同核，同时组合邻域和输入通道；非线性与下采样把局部模式逐步组织成更大范围的特征。平移等变来自共享结构，但边界、步长与采样会改变严格性质；数据增强也不是架构本身的证明。</p>
 <p>先做分类闭环：接收像素，经卷积提取特征，全局平均后接线性分类头，用交叉熵训练。本例区分有噪声的横条纹与竖条纹，训练与测试图像独立生成。它验证模型能学局部方向，不代表自然图像识别能力。</p>
 <h2>4.3.2　ResNet：改变优化路径，保留卷积结构</h2>
-<p>残差块输出 \(y=\operatorname{ReLU}(x+F(x))\)。同尺寸块直接相加，通道数或分辨率变化时通常要用投影捷径匹配形状。残差使恒等或接近恒等的映射更易表示，仍不能保证总梯度一定不消失。这里不把“有捷径”直接解释成“学得更好”。</p>
+<p>残差块输出 \(y=\operatorname{ReLU}(x+F(x))\)。同尺寸块直接相加，通道数或分辨率变化时通常要用投影捷径匹配形状。残差使恒等或接近恒等的映射更易表示，仍不能保证总梯度一定不消失。这里不把“有捷径”直接解释成“学得更好” <a class="cite" href="#ref-1">[S4.3-6]</a>。</p>
 <p>脚本实现两个同通道卷积的最小残差块，省略标准 ResNet 的 BatchNorm、stage 下采样与深层配置。它与普通 CNN 在同一条纹任务上训练；把残差支路置零时，对非负输入应等于恒等映射，这个限定来自相加后的 ReLU。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="classic_vision.py" data-snippet="1"><figcaption>片段 1 · 残差与激活的顺序</figcaption><p>当前例子没有降采样，分支直接逐坐标相加。</p><pre><code class="language-python">def forward(self, x):
     &quot;&quot;&quot;输入与分支形状相同，先相加再激活；此例没有下采样。&quot;&quot;&quot;
     return torch.relu(x + self.branch(x))
 </code></pre><p class="snippet-source">摘自 classic_vision.py · ResidualBlock.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.3.3　迁移学习与 ViT：先分清结构，再分清权重来源</h2>
 <p>冻结主干、只训练分类头是迁移学习的一种方式；解冻末端 stage、再小学习率全量微调，是另外两档预算。<code>requires_grad_(False)</code> 决定哪些参数求梯度，<code>eval()</code> 决定 dropout/归一化行为，两者不能互相替代。本例只在已经训练的条纹主干上演示冻结，不声称使用了 ImageNet 预训练。</p>
-<p>ViT 将图块当作单元，经位置编码与全局注意力处理。与 CNN 相比，位置共享、局部性与数据增强的归纳偏置不同；全局可达不等于少数据时必然占优。下面原有的 ViT patch 等价实验仍保留，作为从卷积接口走向 Transformer 的桥梁，随后再进入 DINO 等基础模型。</p>
+<p>ViT 将图块当作单元，经位置编码与全局注意力处理。与 CNN 相比，位置共享、局部性与数据增强的归纳偏置不同；全局可达不等于少数据时必然占优。下面原有的 ViT patch 等价实验仍保留，作为从卷积接口走向 Transformer 的桥梁，随后再进入 DINO 等基础模型 <a class="cite" href="#ref-2">[S4.3-7]</a>。</p>
 <h2>4.3.4　运行卷积与残差实验</h2>
 <p>执行 <code>python examples/part_b/classic_vision.py</code>，训练 CNN 与小型残差分类器，报告保留图像的准确率，检查捷径和冻结参数。真实项目再替换为独立来源、主体去重的数据，并比较随机初始化、监督预训练和自监督预训练。</p>
 <p>继续学习检测、分割和视频时，需要增加保留空间位置的预测头、密集标签与时间交互；分类头不能直接替代这些任务。SAM 的提示接口和流式记忆，正是在经典密集预测任务上增加新的可迁移能力。</p><p>完整源码：<a href="../examples/part_b/classic_vision.py">classic_vision.py</a>。</p>
@@ -33,13 +33,13 @@ linear = nn.functional.linear(patches, patch.weight.flatten(1), patch.bias)
 torch.testing.assert_close(linear, patch(image).flatten(2).transpose(1, 2))
 </code></pre><p class="snippet-source">摘自 vision.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.3.6　DINO 系列：监督信号来自另一个视图</h2>
 <p>DINO 路线用同一图像的不同裁剪建立教师—学生目标，教师通常由学生参数的指数移动平均更新。学生要预测教师输出的分布，教师分支不通过该损失反传；温度、中心化等机制帮助避免所有输入都得到同一个输出。这里的“无标签”不是没有学习目标。</p>
-<p>DINOv2 结合图像级与 patch 级自监督训练；DINOv3 进一步把大规模、可迁移且空间上有用的特征作为重点，并引入 Gram anchoring 等机制维护密集特征质量。应分别检查全局向量和 patch 向量：分类好，不保证边界、对应点和小目标同样好。DINOv3 家族还包含 ViT 与 ConvNeXt 主干，不能把家族名称等同于一种骨干架构。</p>
+<p>DINOv2 结合图像级与 patch 级自监督训练 <a class="cite" href="#ref-4">[S4.3-2]</a>；DINOv3 进一步把大规模、可迁移且空间上有用的特征作为重点，并引入 Gram anchoring 等机制维护密集特征质量。应分别检查全局向量和 patch 向量：分类好，不保证边界、对应点和小目标同样好。DINOv3 家族还包含 ViT 与 ConvNeXt 主干，不能把家族名称等同于一种骨干架构 <a class="cite" href="#ref-3">[S4.3-1]</a>。</p>
 <p>实际使用先冻结主干做线性探测，再尝试近邻检索与少量微调。这样可以区分“预训练已经给出了什么”与“下游训练又学到了什么”。预处理分辨率、归一化和 token 选择必须与检查点一致。</p>
 <h2>4.3.7　SAM：提示不是分类标签</h2>
 <p>SAM 把图像编码器、提示编码器和掩码解码器分开。图像可先编码并缓存；点、框或已有掩码作为提示，参与后续交互，输出一组候选掩码及质量相关估计。交互式追加提示时，不必把整张图反复编码，这是一种架构带来的计算复用。</p>
-<p>SAM 2 把流式记忆引入视频分割，历史状态成为当前帧预测的条件。SAM 3 扩展到以文字或视觉样例指定开放词汇概念，官方架构强调 presence token 与分离的 detector–tracker；3.1 又更新了多对象共享记忆。点选一个对象、识别某个概念的所有实例、在视频里跟踪对象，是不同的任务，不能用一个 IoU 数字替代全部评测。</p>
+<p>SAM 2 把流式记忆引入视频分割，历史状态成为当前帧预测的条件 <a class="cite" href="#ref-6">[S4.3-4]</a>。SAM 3 扩展到以文字或视觉样例指定开放词汇概念，官方架构强调 presence token 与分离的 detector–tracker；3.1 又更新了多对象共享记忆 <a class="cite" href="#ref-5">[S4.3-3]</a>。点选一个对象、识别某个概念的所有实例、在视频里跟踪对象，是不同的任务，不能用一个 IoU 数字替代全部评测。</p>
 <h2>4.3.8　生成路线：从潜变量到 DiT</h2>
-<p>潜空间生成先用图像自编码器把像素压成空间 latent，再在 latent 上做扩散或流匹配。DiT 以 Transformer 处理带噪 latent patch，时间步和条件信息通过额外嵌入、调制或交叉注意力影响计算。DiT 是骨干架构选择，不等于某一种噪声调度或训练目标。</p>
+<p>潜空间生成先用图像自编码器把像素压成空间 latent，再在 latent 上做扩散或流匹配。DiT 以 Transformer 处理带噪 latent patch，时间步和条件信息通过额外嵌入、调制或交叉注意力影响计算。DiT 是骨干架构选择，不等于某一种噪声调度或训练目标 <a class="cite" href="#ref-7">[S4.3-5]</a>。</p>
 <span class="math-block">\[x_t=(1-t)x_0+t\epsilon,\qquad v^*=\epsilon-x_0\]</span>
 <p>上式是一条示例性的直线路径：从数据走向噪声，流匹配模型学习该路径的速度。若从噪声生成数据，积分方向要反过来；一些实现采用相反的时间定义，不能直接复制符号。常见扩散模型还可以预测噪声、干净样本或其他参数化。把“预测什么”与“如何采样”分开，才能比较架构。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="vision.py" data-snippet="3"><figcaption>片段 3 · 时间条件 latent 处理</figcaption><p>输入是四通道 latent；恢复时注意通道和空间轴。</p><pre><code class="language-python">def forward(self, latent, time):
@@ -254,5 +254,18 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>资料与版本来源</h2><p class="ref-note">官方仓库与论文；资料核对日期：2026-11-28。代码依赖与权重实验状态见Part D 导读。</p><ol><li><a href="https://github.com/facebookresearch/dinov3">DINOv3 官方模型、架构与 Transformers 入口</a></li><li><a href="https://github.com/facebookresearch/dinov2">DINOv2 官方训练与表征说明</a></li><li><a href="https://github.com/facebookresearch/sam3">SAM 3 / 3.1 官方架构与示例</a></li><li><a href="https://github.com/facebookresearch/sam2">SAM 2：流式视频记忆</a></li><li><a href="https://github.com/facebookresearch/DiT">DiT 原始实现与论文</a></li><li><a href="https://arxiv.org/abs/1512.03385">ResNet 原论文</a></li><li><a href="https://arxiv.org/abs/2010.11929">ViT 原论文</a></li></ol></section>
+</code></pre></details></section><section class="references">
+<h2>参考文献</h2>
+<p class="ref-note">论文按发表年份排列，未标年的软件和文档列于其后。条目末尾是正文引用编号。</p>
+<p class="ref-note">官方仓库与论文；资料核对日期：2026-11-28。代码依赖与权重实验状态见Part D 导读。</p>
+<ol>
+  <li id="ref-1"><span class="ref-year">2016</span> Kaiming He, Xiangyu Zhang, Shaoqing Ren, Jian Sun. <cite>Deep Residual Learning for Image Recognition</cite>. CVPR 2016. <a href="https://arxiv.org/abs/1512.03385">arXiv:1512.03385</a>. <span class="ref-ids">S4.3-6</span></li>
+  <li id="ref-2"><span class="ref-year">2021</span> Alexey Dosovitskiy, Lucas Beyer, Alexander Kolesnikov 等. <cite>An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale</cite>. ICLR 2021. <a href="https://arxiv.org/abs/2010.11929">arXiv:2010.11929</a>. <span class="ref-ids">S4.3-7</span></li>
+  <li id="ref-3"><span class="ref-year">—</span> Meta AI. <cite>DINOv3</cite>. 官方仓库（架构与检查点）. <a href="https://github.com/facebookresearch/dinov3">GitHub</a>. <span class="ref-ids">S4.3-1</span></li>
+  <li id="ref-4"><span class="ref-year">—</span> Meta AI. <cite>DINOv2: Learning Robust Visual Features without Supervision</cite>. 官方仓库. <a href="https://github.com/facebookresearch/dinov2">GitHub</a>. <span class="ref-ids">S4.3-2</span></li>
+  <li id="ref-5"><span class="ref-year">—</span> Meta AI. <cite>SAM 3: Segment Anything with Concepts</cite>. 官方仓库（模型版本与示例）. <a href="https://github.com/facebookresearch/sam3">GitHub</a>. <span class="ref-ids">S4.3-3</span></li>
+  <li id="ref-6"><span class="ref-year">—</span> Meta AI. <cite>SAM 2: Segment Anything in Images and Videos</cite>. 官方仓库（视频分割与记忆）. <a href="https://github.com/facebookresearch/sam2">GitHub</a>. <span class="ref-ids">S4.3-4</span></li>
+  <li id="ref-7"><span class="ref-year">—</span> William Peebles, Saining Xie. <cite>Diffusion Transformer (DiT)</cite>. 官方仓库（模型与论文入口）. <a href="https://github.com/facebookresearch/DiT">GitHub</a>. <span class="ref-ids">S4.3-5</span></li>
+</ol>
+</section>
 <nav class="chapter-nav"><a class="nav-prev" href="ch51.html">上一章：4.2 时间序列：从朴素预测、GRU 与 TCN 到基础模型</a><a class="nav-toc" href="../index.html#part-d">Part D 目录</a><a class="nav-next" href="ch53.html">下一章：4.4 自然语言：从词袋、RNN 与 Transformer 到大模型</a></nav></main></body></html>

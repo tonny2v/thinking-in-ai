@@ -3,7 +3,7 @@
 <p>三天的条件看起来一样，实际需求分别为 8、8、14。报 8，绝对误差为 0、0、6，总和 6。改报 10，绝对误差变成 2、2、4，总和 8。照这个标准，报 8 更合适。</p>
 <p>把误差都平方，报 8 的总损失变成 36，报 10 的总损失却只有 4+4+16=24。现在尾部的 6 变得更贵，往它那边挪两份可以省下更多损失。均值 10 和中位数 8 对应两套算账方式。先把这个变化看明白，后面的 Huber 和分位数就有了落脚点。</p>
 <p>给定 x，令预测为 a。展开期望平方误差，可得 E[(Y−a)²|x]=Var(Y|x)+(a−E[Y|x])²，所以总体风险的最优 a 是条件均值。若未来等概率出现在 −1 与 1，最佳平方误差预测为 0，即使 0 从未出现。</p><p>固定方差高斯观测的负对数似然包含平方误差，因此可以为 MSE 提供概率解释；使用 MSE 本身并不证明真实误差服从高斯。图像或多模态未来中，平均可能造成模糊，需要分布建模而非只换一个骨干。</p>
-<h2>6.3.2　MAE 与 Huber：改变离群误差的影响</h2><p>绝对误差的总体最优是条件中位数，离零时梯度幅值不随误差增大。Huber 在小误差处保留平滑二次形状，在大误差处改成线性：</p>\[\ell_\delta(e)=\begin{cases}\tfrac12 e^2,&|e|\leq\delta,\\ \delta(|e|-\tfrac12\delta),&|e|&gt;\delta.\end{cases}\]<p>δ=1、误差为 10 时，MSE=e² 的梯度为 20，Huber 的梯度为 1。稳健不是让异常数据自动变正确，而是限制其单项梯度。SmoothL1 与 Huber 在一般 δ 下存在尺度关系，不要仅凭形状相似就忽略单位。</p>
+<h2>6.3.2　MAE 与 Huber：改变离群误差的影响</h2><p>绝对误差的总体最优是条件中位数，离零时梯度幅值不随误差增大。Huber 在小误差处保留平滑二次形状，在大误差处改成线性：</p>\[\ell_\delta(e)=\begin{cases}\tfrac12 e^2,&|e|\leq\delta,\\ \delta(|e|-\tfrac12\delta),&|e|&gt;\delta.\end{cases}\]<p>δ=1、误差为 10 时，MSE=e² 的梯度为 20，Huber 的梯度为 1。稳健不是让异常数据自动变正确，而是限制其单项梯度。SmoothL1 与 Huber 在一般 δ 下存在尺度关系，不要仅凭形状相似就忽略单位 <a class="cite" href="#ref-3">[S6.3-1]</a>。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/regression.py" data-snippet="1"><figcaption>片段 1 · 离群误差的梯度</figcaption><p>误差为 10 时，对照平方误差与 Huber。</p><pre><code class="language-python">error = torch.tensor([0.2, 2.0, 10.0], requires_grad=True)
 squared = error.square()
 absolute = error.abs()
@@ -16,13 +16,13 @@ squared_gradient = torch.autograd.grad(
 )[0]
 huber_gradient = torch.autograd.grad(huber.sum(), error)[0]
 assert squared_gradient[-1] == 20 and huber_gradient[-1] == 1
-</code></pre><p class="snippet-source">摘自 examples/part_f/regression.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>6.3.3　分位数：明确低估与高估的代价</h2><p>记 e=y−ŷ，pinball loss 为：</p>\[\rho_\tau(e)=\max(\tau e,(\tau-1)e).\]<p>τ=0.9 时，同为 1 的误差，低估代价 0.9，高估代价 0.1；总体最优对应条件 0.9 分位数。时间序列中的供货上界、风险准备量可以使用这类输出。它不是“90% 准确率”，区间覆盖率仍需在保留数据上检查。多分位数输出还可能发生顺序交叉。</p>
+</code></pre><p class="snippet-source">摘自 examples/part_f/regression.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>6.3.3　分位数：明确低估与高估的代价</h2><p>记 e=y−ŷ，pinball loss 为：</p>\[\rho_\tau(e)=\max(\tau e,(\tau-1)e).\]<p>τ=0.9 时，同为 1 的误差，低估代价 0.9，高估代价 0.1；总体最优对应条件 0.9 分位数。时间序列中的供货上界、风险准备量可以使用这类输出。它不是“90% 准确率”，区间覆盖率仍需在保留数据上检查。多分位数输出还可能发生顺序交叉 <a class="cite" href="#ref-1">[S6.3-3]</a>。</p>
 <p>回到备货。如果缺一份的损失是多备一份的九倍，试试 0.9 分位数这一列。报 8 时，三个样本只有高需求那天有损失，合计 5.4。报 14 时，前两天各多备 6 份，合计 1.2。在这个小样本上，订货量的最优值变成了 14。它是由代价拉过去的，不是因为模型突然相信每天都要 14 份。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/regression.py" data-snippet="2"><figcaption>片段 2 · 实现 pinball</figcaption><p>误差约定为真实值减预测值。</p><pre><code class="language-python">def pinball(prediction, target, quantile):
     error = target - prediction
     return torch.maximum(quantile * error, (quantile - 1) * error)
-</code></pre><p class="snippet-source">摘自 examples/part_f/regression.py · pinball；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>6.3.4　预测方差：不能只除以一个大数</h2><p>异方差高斯头输出 μ(x) 与 log σ²(x)，其单项负对数似然忽略常数后为：</p>\[\ell=\tfrac12\left[\frac{(y-\mu)^2}{\sigma^2}+\log\sigma^2\right].\]<p>平方项允许高噪声位置承担较大残差，log 方差项约束无成本膨胀。该输出描述假设模型下的观测尺度，不能自动代表全部参数不确定性。代码通过指数保证方差为正；真实训练还需防止极端尺度和验证覆盖。</p>
-<p>非负计数还可采用 Poisson 似然。令 λ=exp(a)，忽略与参数无关的 log(y!) 后，NLL 为 exp(a)−ya。它把输出解释为计数率，隐含条件均值与方差的联系；计数过度离散时可能需要负二项等其他模型。损失选择应跟随输出语义，而不是所有数字都默认使用高斯。</p><p>区间需要同时考查覆盖率和宽度。把 90% 区间扩得足够大可以提高覆盖率，却不一定给决策带来信息。对于不同季节和不同预测步长，可分别报告覆盖率与平均宽度，并和朴素区间比较。若模型给出了完整预测分布，也可用 CRPS 同时衡量概率预测与实际观测的差距。</p>
+</code></pre><p class="snippet-source">摘自 examples/part_f/regression.py · pinball；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>6.3.4　预测方差：不能只除以一个大数</h2><p>异方差高斯头输出 μ(x) 与 log σ²(x)，其单项负对数似然忽略常数后为：</p>\[\ell=\tfrac12\left[\frac{(y-\mu)^2}{\sigma^2}+\log\sigma^2\right].\]<p>平方项允许高噪声位置承担较大残差，log 方差项约束无成本膨胀。该输出描述假设模型下的观测尺度，不能自动代表全部参数不确定性。代码通过指数保证方差为正；真实训练还需防止极端尺度和验证覆盖 <a class="cite" href="#ref-4">[S6.3-2]</a>。</p>
+<p>非负计数还可采用 Poisson 似然。令 λ=exp(a)，忽略与参数无关的 log(y!) 后，NLL 为 exp(a)−ya。它把输出解释为计数率，隐含条件均值与方差的联系；计数过度离散时可能需要负二项等其他模型。损失选择应跟随输出语义，而不是所有数字都默认使用高斯。</p><p>区间需要同时考查覆盖率和宽度。把 90% 区间扩得足够大可以提高覆盖率，却不一定给决策带来信息。对于不同季节和不同预测步长，可分别报告覆盖率与平均宽度，并和朴素区间比较。若模型给出了完整预测分布，也可用 CRPS 同时衡量概率预测与实际观测的差距 <a class="cite" href="#ref-2">[S6.3-4]</a>。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/regression.py" data-snippet="3"><figcaption>片段 3 · 带尺度的高斯 NLL</figcaption><p>方差既出现在分母，也出现在 log 项。</p><pre><code class="language-python">mean = torch.tensor([0.2, -0.3], requires_grad=True)
 log_variance = torch.tensor([0.0, 0.5], requires_grad=True)
 target = torch.tensor([1.0, -1.0])
@@ -80,6 +80,14 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>资料与实验范围</h2><p>本章程序使用合成张量核对公式、归约与梯度；不代表已完成真实数据训练或模型能力评测。运行方式与版本见 <a href="../examples/part_f/README.md">Part F 代码说明</a>。</p><ol><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.HuberLoss.html">HuberLoss</a></li><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.GaussianNLLLoss.html">GaussianNLLLoss</a></li><li><a href="https://doi.org/10.2307/1913643">Koenker 与 Bassett，Regression Quantiles</a>。用不对称绝对误差估计条件分位数</li>
-<li><a href="https://doi.org/10.1198/016214506000001437">Gneiting 与 Raftery，Strictly Proper Scoring Rules, Prediction, and Estimation</a>。含 CRPS 在内的概率评分规则</li>
-</ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch65.html">上一章：6.2</a><a class="nav-toc" href="../index.html#part-f">Part F 目录</a><a class="nav-next" href="ch67.html">下一章：6.4</a></nav></main></body></html>
+</code></pre></details></section><section class="references">
+<h2>参考文献</h2>
+<p class="ref-note">论文按发表年份排列，未标年的软件和文档列于其后。条目末尾是正文引用编号。</p>
+<p class="ref-note">本章程序使用合成张量核对公式、归约与梯度；不代表已完成真实数据训练或模型能力评测。运行方式与版本见 <a href="../examples/part_f/README.md">Part F 代码说明</a>。</p>
+<ol>
+  <li id="ref-1"><span class="ref-year">1978</span> Roger Koenker, Gilbert Bassett Jr.. <cite>Regression Quantiles</cite>. Econometrica 46(1), 33–50. <a href="https://doi.org/10.2307/1913643">doi:10.2307/1913643</a>. <span class="ref-ids">S6.3-3</span></li>
+  <li id="ref-2"><span class="ref-year">2007</span> Tilmann Gneiting, Adrian E. Raftery. <cite>Strictly Proper Scoring Rules, Prediction, and Estimation</cite>. Journal of the American Statistical Association 102(477), 359–378. <a href="https://doi.org/10.1198/016214506000001437">doi:10.1198/016214506000001437</a>. <span class="ref-ids">S6.3-4</span></li>
+  <li id="ref-3"><span class="ref-year">—</span> PyTorch 开发团队. <cite>HuberLoss</cite>. API 文档（分段形式与 delta）. <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.HuberLoss.html">PyTorch 文档</a>. <span class="ref-ids">S6.3-1</span></li>
+  <li id="ref-4"><span class="ref-year">—</span> PyTorch 开发团队. <cite>GaussianNLLLoss</cite>. API 文档（方差参数与常数项）. <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.GaussianNLLLoss.html">PyTorch 文档</a>. <span class="ref-ids">S6.3-2</span></li>
+</ol>
+</section><nav class="chapter-nav"><a class="nav-prev" href="ch65.html">上一章：6.2</a><a class="nav-toc" href="../index.html#part-f">Part F 目录</a><a class="nav-next" href="ch67.html">下一章：6.4</a></nav></main></body></html>

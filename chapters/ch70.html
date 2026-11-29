@@ -3,7 +3,7 @@
 <p>把一行写成 [起始，明天，下雨，结束]。起始位置预测“明天”，“明天”位置预测“下雨”，“下雨”位置预测“结束”。结束后没有下一标签。输入切去最后一格，标签切去第一格，两个张量就按三步对齐了。</p>
 <p>若这三步给真实 token 的概率分别为 0.5、0.25、0.5，整条序列的条件概率是三者相乘，即 1/16。训练取负对数，可以把乘法变成三个损失相加。再添一个 padding 使批次齐长，它既不应成为第四个真实答案，也不应把平均的分母从 3 改成 4。</p>
 <p>自回归分解把序列概率写为：</p>\[p_\theta(y_{1:T}\mid x)=\prod_{t=1}^{T}p_\theta(y_t\mid x,y_{&lt;t}),\qquad \mathcal L=-\sum_t\log p_\theta(y_t\mid x,y_{&lt;t}).\]<p>teacher forcing 用真实前缀训练；推断时前缀来自已生成内容，二者访问状态可能不同。因果掩码限制模型不能偷看未来，目标掩码则决定哪些输出参与损失，二者各有职责。</p>
-<h2>6.7.2　移位一次：张量形状必须对齐</h2><p>本例 ids 为 [2,5]，logits 为 [2,4,5]，最后一维是词表。第一个 logit 对应 ids 的第二个位置，因此目标取 ids[:,1:]。代码明确采用外部移位；某些 Transformers 因果语言模型在 forward 内移位，使用前要核对具体实现，不能重复移位。</p><p>pad 标签改为 ignore_index=-100，再拉平批次与时间。只把 pad 对应 embedding 置零，并不等价于忽略目标，也不替代 attention mask。</p>
+<h2>6.7.2　移位一次：张量形状必须对齐</h2><p>本例 ids 为 [2,5]，logits 为 [2,4,5]，最后一维是词表。第一个 logit 对应 ids 的第二个位置，因此目标取 ids[:,1:]。代码明确采用外部移位；某些 Transformers 因果语言模型在 forward 内移位，使用前要核对具体实现，不能重复移位。</p><p>pad 标签改为 ignore_index=-100，再拉平批次与时间。只把 pad 对应 embedding 置零，并不等价于忽略目标，也不替代 attention mask <a class="cite" href="#ref-2">[S6.7-1]</a>。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/sequence.py" data-snippet="1"><figcaption>片段 1 · 显式移位并忽略 padding</figcaption><p>这里采用手写接口，移位发生在模型之外。</p><pre><code class="language-python">logits = torch.randn(2, 4, 5, requires_grad=True)
 ids = torch.tensor([[1, 2, 3, 4, 2], [1, 3, 0, 0, 0]])
 target = ids[:, 1:].clone()
@@ -13,14 +13,14 @@ valid = target != -100
 loss = F.cross_entropy(
     logits.flatten(0, 1), target.flatten(), ignore_index=-100
 )
-</code></pre><p class="snippet-source">摘自 examples/part_f/sequence.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>6.7.3　有效 token 平均与序列平均</h2><p>本例对所有有效 token 求平均。另一种做法是每条序列先平均再对批次平均，会提高短序列中单个 token 的相对权重。指令微调还可能只监督回答区，提示部分虽参与前向计算，却没有对应的直接目标项。</p><p>实验逐项 gather 目标 log probability，核对与 API 结果相等，并检查被忽略位置的输出梯度为零。这不表示提示或 padding 位置的中间隐藏状态在所有计算图中都没有梯度。</p>
+</code></pre><p class="snippet-source">摘自 examples/part_f/sequence.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>6.7.3　有效 token 平均与序列平均</h2><p>本例对所有有效 token 求平均 <a class="cite" href="#ref-2">[S6.7-1]</a>。另一种做法是每条序列先平均再对批次平均，会提高短序列中单个 token 的相对权重。指令微调还可能只监督回答区，提示部分虽参与前向计算，却没有对应的直接目标项。</p><p>实验逐项 gather 目标 log probability，核对与 API 结果相等，并检查被忽略位置的输出梯度为零。这不表示提示或 padding 位置的中间隐藏状态在所有计算图中都没有梯度。</p>
 <p>例如两个微批分别有 2 个和 8 个有效 token，平均 NLL 分别为 1 和 3。若目标是全局 token 平均，应计算 (2×1+8×3)/10=2.6。直接平均两批得到 2，会把两个微批当作等权单位。梯度累积或多卡训练若需要保持全局 token 权重，应让各分子和有效数对应同一次更新。全空批次也要单独处理，避免按零个有效 token 求平均。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/sequence.py" data-snippet="2"><figcaption>片段 2 · 手工核对有效 token 归约</figcaption><p>输出位置无直接监督梯度，不代表所有中间状态无梯度。</p><pre><code class="language-python">safe = target.clamp_min(0)
 token_nll = -logits.log_softmax(-1).gather(-1, safe[..., None]).squeeze(-1)
 torch.testing.assert_close(loss, token_nll[valid].mean())
 loss.backward()
 assert logits.grad[~valid].abs().sum() == 0
-</code></pre><p class="snippet-source">摘自 examples/part_f/sequence.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>6.7.4　Perplexity 与 bits per byte 的分母</h2><p>在同一分词与评价协议下，PPL=exp(有效 token 平均 NLL)。它等于真实 token 概率的几何均值的倒数，可与逐 token 准确率一同报告。换分词器后，一个 token 代表的内容改变，直接比较 PPL 通常不成立。</p>\[\mathrm{bpb}=\frac{\sum_t-\log p(y_t\mid y_{&lt;t})}{B\log 2}.\]<p>B 应为被评价内容对应的原始字节数，并明确边界和上下文处理。程序假设 12 字节，仅核对单位换算，没有进行真实文本压缩评价。跨模型比较仍需完全一致的原文与评分规则。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/sequence.py" data-snippet="3"><figcaption>片段 3 · PPL 与 bpb</figcaption><p>12 字节仅为单位换算示意，不是真实压缩结果。</p><pre><code class="language-python"># 同样数据与分词器下，perplexity=exp(平均 token NLL)。
+</code></pre><p class="snippet-source">摘自 examples/part_f/sequence.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>6.7.4　Perplexity 与 bits per byte 的分母</h2><p>在同一分词与评价协议下，PPL=exp(有效 token 平均 NLL)。它等于真实 token 概率的几何均值的倒数，可与逐 token 准确率一同报告。换分词器后，一个 token 代表的内容改变，直接比较 PPL 通常不成立 <a class="cite" href="#ref-1">[S6.7-2]</a>。</p>\[\mathrm{bpb}=\frac{\sum_t-\log p(y_t\mid y_{&lt;t})}{B\log 2}.\]<p>B 应为被评价内容对应的原始字节数，并明确边界和上下文处理。程序假设 12 字节，仅核对单位换算，没有进行真实文本压缩评价。跨模型比较仍需完全一致的原文与评分规则。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/sequence.py" data-snippet="3"><figcaption>片段 3 · PPL 与 bpb</figcaption><p>12 字节仅为单位换算示意，不是真实压缩结果。</p><pre><code class="language-python"># 同样数据与分词器下，perplexity=exp(平均 token NLL)。
 perplexity = loss.detach().exp()
 assert perplexity &gt;= 1
 # 假设这批被监督内容有 12 个原始字节；仅演示单位换算。
@@ -62,4 +62,12 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>资料与实验范围</h2><p>本章程序使用合成张量核对公式、归约与梯度；不代表已完成真实数据训练或模型能力评测。运行方式与版本见 <a href="../examples/part_f/README.md">Part F 代码说明</a>。</p><ol><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html">ignore_index 与归约</a></li><li><a href="https://huggingface.co/docs/transformers/perplexity">Transformers：固定长度上下文的 perplexity</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch69.html">上一章：6.6</a><a class="nav-toc" href="../index.html#part-f">Part F 目录</a><a class="nav-next" href="ch71.html">下一章：6.8</a></nav></main></body></html>
+</code></pre></details></section><section class="references">
+<h2>参考文献</h2>
+<p class="ref-note">论文按发表年份排列，未标年的软件和文档列于其后。条目末尾是正文引用编号。</p>
+<p class="ref-note">本章程序使用合成张量核对公式、归约与梯度；不代表已完成真实数据训练或模型能力评测。运行方式与版本见 <a href="../examples/part_f/README.md">Part F 代码说明</a>。</p>
+<ol>
+  <li id="ref-1"><span class="ref-year">—</span> Hugging Face. <cite>Perplexity of fixed-length models</cite>. Transformers 文档（分词与滑动上下文）. <a href="https://huggingface.co/docs/transformers/perplexity">Transformers 文档</a>. <span class="ref-ids">S6.7-2</span></li>
+  <li id="ref-2"><span class="ref-year">—</span> PyTorch 开发团队. <cite>CrossEntropyLoss</cite>. API 文档（ignore_index 与归约）. <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html">PyTorch 文档</a>. <span class="ref-ids">S6.7-1</span></li>
+</ol>
+</section><nav class="chapter-nav"><a class="nav-prev" href="ch69.html">上一章：6.6</a><a class="nav-toc" href="../index.html#part-f">Part F 目录</a><a class="nav-next" href="ch71.html">下一章：6.8</a></nav></main></body></html>

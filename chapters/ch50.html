@@ -21,10 +21,10 @@ mean, scale = train.mean(0), train.std(0).clamp_min(1e-4)
 train, test = (train - mean) / scale, (test - mean) / scale
 </code></pre><p class="snippet-source">摘自 classic_tabular.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.1.2　树模型与 MLP：两种不同的交互机制</h2>
 <p>决策树沿路径不断询问“这个字段是否小于阈值”，叶子给出预测；一个字段的作用取决于前面经过哪些条件，因此天然能形成条件交互。梯度提升树逐轮加入新树拟合当前目标的下降方向。它不靠反向传播穿过离散分裂，也不需要把全部数据硬塞进 token mixing 解释。</p>
-<p>本例使用 scikit-learn 的 <code>HistGradientBoostingClassifier</code>，作为表格实践不可缺少的树基线。历史阈值、直方图分箱、缺失处理与类别支持取决于具体实现；调参预算应独立记账。树不用特征标准化才能工作，例子仍给各模型提供同一份训练折缩放数据，以减少实验变量。</p>
+<p>本例使用 scikit-learn 的 <code>HistGradientBoostingClassifier</code>，作为表格实践不可缺少的树基线。历史阈值、直方图分箱、缺失处理与类别支持取决于具体实现；调参预算应独立记账。树不用特征标准化才能工作，例子仍给各模型提供同一份训练折缩放数据，以减少实验变量 <a class="cite" href="#ref-5">[S4.1-4]</a>。</p>
 <p>MLP 将字段拼成向量，经 <code>Linear → ReLU → Linear</code> 形成分段非线性边界。它直接混合所有输入坐标，参数规模与字段数耦合；数值尺度、正则化与样本量会影响优化。读者应增加无关字段与缺失，比较逻辑回归、树、MLP 的泛化，而不只是训练损失。</p>
 <h2>4.1.3　字段注意力：为每一列保留一个单元</h2>
-<p>从 MLP 进一步走到字段 Transformer：把每个字段值编码为向量，加入字段身份，以字段为 token 做自注意力，再汇总分类。相比拼接 MLP，它显式保留了字段交互轴。FT-Transformer 等模型还需要专门处理数值与类别编码、归一化、训练配方；下面只实现最小字段注意力模块，不声称重现其完整成绩。</p>
+<p>从 MLP 进一步走到字段 Transformer：把每个字段值编码为向量，加入字段身份，以字段为 token 做自注意力，再汇总分类。相比拼接 MLP，它显式保留了字段交互轴。FT-Transformer 等模型还需要专门处理数值与类别编码、归一化、训练配方；下面只实现最小字段注意力模块，不声称重现其完整成绩 <a class="cite" href="#ref-1">[S4.1-5]</a>。</p>
 <p>脚本对该模块做一次有标签损失反传，检查字段嵌入有梯度；它没有训练到可比的预测水平，不能将其随机输出与前三个训练基线比较。先检查结构，再以相同数据预算训练，是两种不同的实验。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="classic_tabular.py" data-snippet="2"><figcaption>片段 2 · 每列保留成一个 token</figcaption><p>CLS 汇集字段交互，与拼接 MLP 的接口不同。</p><pre><code class="language-python">def forward(self, x):
     &quot;&quot;&quot;把各字段编码为 token；CLS 汇集字段关系并输出类别 logits。&quot;&quot;&quot;
@@ -50,11 +50,11 @@ cells, _ = self.feature_attention(
 )
 row = cells.mean(1).reshape(b, rows, -1)
 </code></pre><p class="snippet-source">摘自 tabular.py · ContextTable.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.1.6　TabPFN 学的是一类任务的预测规则</h2>
-<p>Prior-data Fitted Network 的思路是：先从任务先验中采样一个数据生成过程，再采样带标签上下文和查询，训练网络直接预测查询标签。不同训练轮次可以对应不同函数、噪声、特征依赖和数据规模。模型学习跨任务的条件预测，而非只记住一张业务表。</p>
+<p>Prior-data Fitted Network 的思路是：先从任务先验中采样一个数据生成过程，再采样带标签上下文和查询，训练网络直接预测查询标签。不同训练轮次可以对应不同函数、噪声、特征依赖和数据规模。模型学习跨任务的条件预测，而非只记住一张业务表 <a class="cite" href="#ref-2">[S4.1-2]</a>。</p>
 <span class="math-block">\[\min_\theta\;\mathbb E_{\mathcal T\sim p(\mathcal T)}\;\mathbb E_{C,Q\sim\mathcal T}\left[-\sum_{(x,y)\in Q}\log p_\theta(y\mid x,C)\right]\]</span>
 <p>这可理解为摊销一类贝叶斯后验预测的计算：预训练承担昂贵学习，部署时一次前向利用当前上下文。它是由训练先验、模型容量和优化共同限定的近似，不等于对任意真实表格都得到了精确贝叶斯解。真实分布偏离先验时，性能可以下降。</p>
 <h2>4.1.7　从原始 TabPFN 到后续版本</h2>
-<p>原始 TabPFN 展示了在合成任务上预训练、通过训练样本上下文预测的小数据分类路线。后续版本扩展了任务类型、数据规模和表示方式，不能把最初模型的结构与限制原封不动套给整个家族。截至核对日，官方仓库默认示例已采用 TabPFN-3.5，并给出 3.5-Fast 入口；仓库示意图包含 distribution embedder、行内与跨行注意力以及按行生成预测。</p>
+<p>原始 TabPFN 展示了在合成任务上预训练、通过训练样本上下文预测的小数据分类路线。后续版本扩展了任务类型、数据规模和表示方式 <a class="cite" href="#ref-3">[S4.1-3]</a>，不能把最初模型的结构与限制原封不动套给整个家族。截至核对日，官方仓库默认示例已采用 TabPFN-3.5，并给出 3.5-Fast 入口；仓库示意图包含 distribution embedder、行内与跨行注意力以及按行生成预测 <a class="cite" href="#ref-4">[S4.1-1]</a>。</p>
 <p>理解这些变化时，应对照具体版本的技术报告和代码：值怎样被编码，字段与行注意力按什么次序发生，查询可访问哪些样本，推理是否缓存上下文，是否额外做集成或微调。下面的例子只保留“字段→行→上下文预测”这条路径，并不是任何版本 TabPFN 的重实现。</p>
 <h2>4.1.8　最危险的错误：把查询答案放进上下文</h2>
 <p>我们的最小模型为已标注行加入类别嵌入，为查询加入“未知”嵌入。特征标准化只用上下文统计量。行注意力允许读取上下文列，禁止读取查询列：上下文状态因此不会被查询污染，不同查询也不会彼此改变结果。这是一种明确的、可独立批处理的教学设定，不声称所有真实版本都使用相同掩码。</p>
@@ -229,5 +229,16 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>资料与版本来源</h2><p class="ref-note">官方仓库与论文；资料核对日期：2026-11-28。代码依赖与权重实验状态见Part D 导读。</p><ol><li><a href="https://github.com/PriorLabs/TabPFN">TabPFN 官方代码、版本与模型入口</a></li><li><a href="https://arxiv.org/abs/2207.01848">原始 TabPFN：任务先验与上下文预测</a></li><li><a href="https://www.nature.com/articles/s41586-024-08328-6">TabPFN 后续表格基础模型研究</a></li><li><a href="https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.HistGradientBoostingClassifier.html">scikit-learn：HistGradientBoostingClassifier</a></li><li><a href="https://arxiv.org/abs/2106.11959">FT-Transformer 与表格深度模型基线</a></li></ol></section>
+</code></pre></details></section><section class="references">
+<h2>参考文献</h2>
+<p class="ref-note">论文按发表年份排列，未标年的软件和文档列于其后。条目末尾是正文引用编号。</p>
+<p class="ref-note">官方仓库与论文；资料核对日期：2026-11-28。代码依赖与权重实验状态见Part D 导读。</p>
+<ol>
+  <li id="ref-1"><span class="ref-year">2021</span> Yury Gorishniy, Ivan Rubachev, Valentin Khrulkov, Artem Babenko. <cite>Revisiting Deep Learning Models for Tabular Data</cite>. NeurIPS 2021（FT-Transformer）. <a href="https://arxiv.org/abs/2106.11959">arXiv:2106.11959</a>. <span class="ref-ids">S4.1-5</span></li>
+  <li id="ref-2"><span class="ref-year">2023</span> Noah Hollmann, Samuel Müller, Katharina Eggensperger, Frank Hutter. <cite>TabPFN: A Transformer That Solves Small Tabular Classification Problems in a Second</cite>. ICLR 2023. <a href="https://arxiv.org/abs/2207.01848">arXiv:2207.01848</a>. <span class="ref-ids">S4.1-2</span></li>
+  <li id="ref-3"><span class="ref-year">2025</span> Noah Hollmann 等. <cite>Accurate predictions on small data with a tabular foundation model</cite>. Nature 637, 319–326（TabPFN v2）. <a href="https://www.nature.com/articles/s41586-024-08328-6">nature.com</a>. <span class="ref-ids">S4.1-3</span></li>
+  <li id="ref-4"><span class="ref-year">—</span> Prior Labs. <cite>TabPFN</cite>. 官方仓库与版本说明（3.5、3.5-Fast）. <a href="https://github.com/PriorLabs/TabPFN">GitHub</a>. <span class="ref-ids">S4.1-1</span></li>
+  <li id="ref-5"><span class="ref-year">—</span> scikit-learn 开发团队. <cite>HistGradientBoostingClassifier</cite>. API 文档. <a href="https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.HistGradientBoostingClassifier.html">scikit-learn.org</a>. <span class="ref-ids">S4.1-4</span></li>
+</ol>
+</section>
 <nav class="chapter-nav"><a class="nav-prev" href="d-intro.html">上一章：Part D 导读</a><a class="nav-toc" href="../index.html#part-d">Part D 目录</a><a class="nav-next" href="ch51.html">下一章：4.2 时间序列：从朴素预测、GRU 与 TCN 到基础模型</a></nav></main></body></html>

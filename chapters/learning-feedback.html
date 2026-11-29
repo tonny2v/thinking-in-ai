@@ -7,7 +7,7 @@
 <p>沿用一个最小例子：邮件模型把输入读成向量，经处理后输出判断。训练它的权重，是一种改变；修改提示词、替换特征代码、选择另一个训练配置，又是别种改变。使用时更新 KV 缓存或读取新文档，也改变本次计算状态，但不自动意味着模型参数被持久地学会了什么。</p>
 <p>本篇用<strong>学习与改进</strong>作上位词。狭义参数学习更新权重；更广义的系统改进还可以更新提示、程序、架构、数据配方或选择策略。为了不把任何状态变化都叫学习，至少记录：更新对象是什么，反馈如何决定变化，变化保存多久，以及它是否帮助独立任务。</p>
 <h2>5.1.2　反馈不是更新规则</h2>
-<p>标签告诉系统这次目标是什么；奖励告诉系统某个结果按当前规则有多好；评测分数比较候选；执行轨迹记录过程中的错误和中间状态。梯度是对目标和计算图求导后得到的局部方向，并不是一种与标签或奖励平行的外部数据。</p>
+<p>标签告诉系统这次目标是什么；奖励告诉系统某个结果按当前规则有多好；评测分数比较候选；执行轨迹记录过程中的错误和中间状态。梯度是对目标和计算图求导后得到的局部方向，并不是一种与标签或奖励平行的外部数据 <a class="cite" href="#ref-3">[S5.1-1]</a>。</p>
 <table><thead><tr><th>反馈来源</th><th>能提供什么</th><th>不能自动提供什么</th></tr></thead><tbody>
 <tr><td>标签与自监督目标</td><td>对应输入的预测要求</td><td>最优表示或可迁移能力</td></tr>
 <tr><td>reward、偏好、验证器</td><td>采样结果的价值或相对偏好</td><td>每个中间动作应怎样改</td></tr>
@@ -21,7 +21,7 @@
 <tr><td>实验与选择驱动</td><td>验证指标、运行是否成功、资源</td><td>提出改动、运行、比较、接受或拒绝</td><td>配置、代码、训练配方</td></tr>
 <tr><td>反思与演化驱动</td><td>分数加轨迹、错误与文字反馈</td><td>反思生成变体、筛选并保留候选</td><td>提示、程序及其他文本化参数</td></tr>
 </tbody></table>
-<p>这张表是路线图，不能把四行当作互斥类别。强化学习常用梯度；自动研究每次会启动梯度训练；演化候选也可包含经强化学习训练的模型。贪心接受只是选择规则之一，既不是反馈来源，也不是 autoresearch 这个名字的普遍定义。</p>
+<p>这张表是路线图，不能把四行当作互斥类别。强化学习常用梯度；自动研究每次会启动梯度训练；演化候选也可包含经强化学习训练的模型。贪心接受只是选择规则之一，既不是反馈来源，也不是 autoresearch 这个名字的普遍定义 <a class="cite" href="#ref-1">[S5.1-3]</a>。</p>
 <h2>5.1.4　同一个邮件系统，四种改进</h2>
 <p>第一种：给出正确邮件标签，用交叉熵更新分类权重。第二种：模型按策略选择处理动作，环境给出延迟的业务回报，再学习行动。第三种：外层程序修改嵌入维数或优化器，每次训练后比较验证成绩。第四种：系统读取误判案例和执行过程，提出更好的提示或规则，保留在不同案例上各有优势的版本。</p>
 <p>同一份误判轨迹可以服务多种更新机制。区别不在于文字像不像“反思”，而在于反馈究竟改变了什么对象、候选如何产生、如何被独立检验。</p>
@@ -29,7 +29,14 @@
 <p>同一个邮件系统可以在三个时间尺度上变化。单次处理时，缓存和会话状态随输入变化。训练时，参数经一次次更新累积变化。外层实验则根据多次运行决定保留哪个版本。识别一种改进，先问这次留下的是一次运行的状态、一组新参数，还是可复用的系统版本。</p>
 <p>若系统在推理时持续更新内部状态，还要区分临时记忆、在线参数学习与外部程序替换。时间尺度、持久化范围与数据访问协议必须明确；“没有调用 optimizer.step”不意味着系统完全没有适应。</p>
 <h2>5.1.6　本篇怎么读</h2>
-<p>5.2 讲梯度，5.3 保留知识如何写进参数的专题；5.4 讲奖励与行动。5.5 用 autoresearch 分析实验循环，5.6 用 GEPA 分析反思与候选演化，5.7 把内外层接起来，5.8 最后检查反馈是否可信。这样既能理解模型怎样学，也能理解一个自动改进系统怎样学会选择模型。</p>
-<section class="references"><h2>资料与范围</h2><p class="ref-note">资料核对日期：2026-11-29。autoresearch 与 GEPA 的具体行为引用固定提交；概念归类和教学例子由本书给出。未执行完整自动研究或 GEPA 优化实验，不转述未经复现的性能。</p><ol><li><a href="ch30.html">Part B：自动求导实验</a></li><li><a href="https://arxiv.org/abs/2507.19457">Agrawal 等，GEPA: Reflective Prompt Evolution Can Outperform Reinforcement Learning</a>。反思变体和候选选择的原始论文</li>
-<li><a href="https://arxiv.org/abs/1707.06347">Schulman 等，Proximal Policy Optimization Algorithms</a>。奖励反馈通过优势估计进入策略梯度的实例</li>
-</ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch58.html">上一章：4.12 RankMixer</a><a class="nav-toc" href="../index.html#part-e">Part E 目录</a><a class="nav-next" href="ch25.html">下一章：5.2 梯度学习</a></nav></main></body></html>
+<p>5.2 讲梯度，5.3 保留知识如何写进参数的专题；5.4 讲奖励与行动。5.5 用 autoresearch 分析实验循环，5.6 用 GEPA 分析反思与候选演化，5.7 把内外层接起来，5.8 最后检查反馈是否可信。这样既能理解模型怎样学，也能理解一个自动改进系统怎样学会选择模型 <a class="cite" href="#ref-2">[S5.1-2]</a>。</p>
+<section class="references">
+<h2>参考文献</h2>
+<p class="ref-note">论文按发表年份排列，未标年的软件和文档列于其后。条目末尾是正文引用编号。</p>
+<p class="ref-note">资料核对日期：2026-11-29。autoresearch 与 GEPA 的具体行为引用固定提交；概念归类和教学例子由本书给出。未执行完整自动研究或 GEPA 优化实验，不转述未经复现的性能。</p>
+<ol>
+  <li id="ref-1"><span class="ref-year">2017</span> John Schulman, Filip Wolski, Prafulla Dhariwal 等. <cite>Proximal Policy Optimization Algorithms</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/1707.06347">arXiv:1707.06347</a>. <span class="ref-ids">S5.1-3</span></li>
+  <li id="ref-2"><span class="ref-year">2025</span> Lakshya A. Agrawal, Shangyin Tan, Dilara Soylu 等. <cite>GEPA: Reflective Prompt Evolution Can Outperform Reinforcement Learning</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2507.19457">arXiv:2507.19457</a>. <span class="ref-ids">S5.1-2</span></li>
+  <li id="ref-3"><span class="ref-year">—</span> 本书. <cite>自动求导与训练：计算怎样变成学习</cite>. 2.3 节配套实验. <a href="ch30.html">本书 2.3</a>. <span class="ref-ids">S5.1-1</span></li>
+</ol>
+</section><nav class="chapter-nav"><a class="nav-prev" href="ch58.html">上一章：4.12 RankMixer</a><a class="nav-toc" href="../index.html#part-e">Part E 目录</a><a class="nav-next" href="ch25.html">下一章：5.2 梯度学习</a></nav></main></body></html>

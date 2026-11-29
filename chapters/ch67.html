@@ -9,13 +9,13 @@
         raise ValueError(&quot;没有有效监督位置，须显式跳过或处理该批次&quot;)
     loss = F.binary_cross_entropy_with_logits(logits, target, reduction=&quot;none&quot;)
     return (loss * valid).sum() / valid.sum()
-</code></pre><p class="snippet-source">摘自 examples/part_f/structured.py · masked_bce；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>6.4.2　Dice 与 IoU：从独立像素到集合重叠</h2><p>像素 BCE 逐点评分，Dice 则让像素通过共同分母耦合。二元 soft Dice 的一种约定是：</p>\[\mathcal L_{\mathrm{Dice}}=1-\frac{2\sum_i m_i p_i y_i+\epsilon}{\sum_i m_i(p_i+y_i)+\epsilon}.\]<p>本例对每个样本先汇总像素；空预测与空标签时，平滑约定给出零损失。按批次、类别分别平均或全局合并会有不同权重。soft Dice 不是硬阈值 IoU，也不保证像素概率校准。BCE+Dice 常用于兼顾局部与重叠，但权重应验证。</p>
+</code></pre><p class="snippet-source">摘自 examples/part_f/structured.py · masked_bce；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>6.4.2　Dice 与 IoU：从独立像素到集合重叠</h2><p>像素 BCE 逐点评分，Dice 则让像素通过共同分母耦合。二元 soft Dice 的一种约定是：</p>\[\mathcal L_{\mathrm{Dice}}=1-\frac{2\sum_i m_i p_i y_i+\epsilon}{\sum_i m_i(p_i+y_i)+\epsilon}.\]<p>本例对每个样本先汇总像素；空预测与空标签时，平滑约定给出零损失。按批次、类别分别平均或全局合并会有不同权重。soft Dice 不是硬阈值 IoU，也不保证像素概率校准。BCE+Dice 常用于兼顾局部与重叠，但权重应验证 <a class="cite" href="#ref-1">[S6.4-2]</a>。</p>
 <p>再拿没有缺失标签的四格做个小比较：实际只有第一格是前景，预测把第一、第二格都判为前景。交集有 1 格，并集有 2 格，IoU 为 1/2。若按硬集合 Dice，分子 2×1，分母 2+1，得 2/3。训练里的 soft Dice 把硬计数换成概率的累积。一个像素变动会同时改变这张图的分子与分母，这和每格独立评分的 BCE 有了区别。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/structured.py" data-snippet="2"><figcaption>片段 2 · 明确 Dice 的平滑约定</figcaption><p>沿最后一个像素轴求和，返回每个样本的损失。</p><pre><code class="language-python">def soft_dice(probability, target, valid, epsilon=1e-6):
     intersection = (probability * target * valid).sum(-1)
     denominator = ((probability + target) * valid).sum(-1)
     return 1 - (2 * intersection + epsilon) / (denominator + epsilon)
-</code></pre><p class="snippet-source">摘自 examples/part_f/structured.py · soft_dice；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>6.4.3　能量与力：监督可以作用在导数上</h2><p>连接 <a href="ch61.html">AI4S 分子模型</a>：能量模型 Eθ(R) 可以通过 Fθ=−∇<sub>R</sub>Eθ 得到力。训练时组合能量误差和力误差：</p>\[\mathcal L=\lambda_E\|E_\theta-E^*\|^2+\lambda_F\|{-\nabla_R E_\theta}-F^*\|^2.\]<p>力项还要对 θ 求导，因此计算力时需要 create_graph=True。能量与力的单位不同，原子数归约也会改变尺度。共享能量导数能施加结构一致性，但数据误差、模型近似和动力学稳定仍需另外验证。</p>
+</code></pre><p class="snippet-source">摘自 examples/part_f/structured.py · soft_dice；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>6.4.3　能量与力：监督可以作用在导数上</h2><p>连接 <a href="ch61.html">AI4S 分子模型</a>：能量模型 Eθ(R) 可以通过 Fθ=−∇<sub>R</sub>Eθ 得到力。训练时组合能量误差和力误差：</p>\[\mathcal L=\lambda_E\|E_\theta-E^*\|^2+\lambda_F\|{-\nabla_R E_\theta}-F^*\|^2.\]<p>力项还要对 θ 求导，因此计算力时需要 create_graph=True。能量与力的单位不同，原子数归约也会改变尺度。共享能量导数能施加结构一致性，但数据误差、模型近似和动力学稳定仍需另外验证 <a class="cite" href="#ref-3">[S6.4-1]</a>。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/structured.py" data-snippet="3"><figcaption>片段 3 · 从力误差反传到能量参数</figcaption><p>create_graph 保留力对参数的求导链。</p><pre><code class="language-python"># 力目标继续对能量参数求导，所以计算力时必须保留求导图。
 coefficient = torch.tensor(1.0, requires_grad=True)
 coordinate = torch.tensor([1.0, 2.0], requires_grad=True)
@@ -25,7 +25,7 @@ energy_loss = F.mse_loss(energy, 2 * coordinate.detach().square())
 force_loss = F.mse_loss(force, -4 * coordinate.detach())
 (energy_loss + 0.1 * force_loss).backward()
 assert coefficient.grad.abs() &gt; 0
-</code></pre><p class="snippet-source">摘自 examples/part_f/structured.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>6.4.4　PDE 残差与边界：把知识写成项</h2><p><a href="ch62.html">连续场模型</a>还可加入方程残差、初值与边界误差。采样哪些空间时间点、怎样归一化各导数、边界是否严格满足，都属于目标设计。低采样残差不等于整个连续域处处满足方程。</p><p>把约束变成有限权重惩罚属于软约束。若必须严格满足，可考虑输出参数化、投影或受约束求解；只把权重调大并不能给出严格保证。本章程序只核对一维二次能量的求导链，没有执行 PDE 求解或真实力场训练。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_f/structured.py">下载 examples/part_f/structured.py</a></p><pre><code class="language-bash">python examples/part_f/structured.py</code></pre><details class="code-example" open><summary>examples/part_f/structured.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;掩码像素目标、soft Dice 和能量/力的复合损失。&quot;&quot;&quot;
+</code></pre><p class="snippet-source">摘自 examples/part_f/structured.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>6.4.4　PDE 残差与边界：把知识写成项</h2><p><a href="ch62.html">连续场模型</a>还可加入方程残差、初值与边界误差。采样哪些空间时间点、怎样归一化各导数、边界是否严格满足，都属于目标设计。低采样残差不等于整个连续域处处满足方程 <a class="cite" href="#ref-2">[S6.4-3]</a>。</p><p>把约束变成有限权重惩罚属于软约束。若必须严格满足，可考虑输出参数化、投影或受约束求解；只把权重调大并不能给出严格保证。本章程序只核对一维二次能量的求导链，没有执行 PDE 求解或真实力场训练。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_f/structured.py">下载 examples/part_f/structured.py</a></p><pre><code class="language-bash">python examples/part_f/structured.py</code></pre><details class="code-example" open><summary>examples/part_f/structured.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;掩码像素目标、soft Dice 和能量/力的复合损失。&quot;&quot;&quot;
 
 import torch
 from torch.nn import functional as F
@@ -75,5 +75,13 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>资料与实验范围</h2><p>本章程序使用合成张量核对公式、归约与梯度；不代表已完成真实数据训练或模型能力评测。运行方式与版本见 <a href="../examples/part_f/README.md">Part F 代码说明</a>。</p><ol><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.autograd.grad.html">autograd.grad 与高阶求导</a></li><li><a href="https://arxiv.org/abs/1606.04797">V-Net：Dice 目标</a></li><li><a href="https://arxiv.org/abs/1711.10561">Raissi 等，Physics Informed Deep Learning（Part I）</a>。方程残差和观测数据进入同一目标</li>
-</ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch66.html">上一章：6.3</a><a class="nav-toc" href="../index.html#part-f">Part F 目录</a><a class="nav-next" href="ch68.html">下一章：6.5</a></nav></main></body></html>
+</code></pre></details></section><section class="references">
+<h2>参考文献</h2>
+<p class="ref-note">论文按发表年份排列，未标年的软件和文档列于其后。条目末尾是正文引用编号。</p>
+<p class="ref-note">本章程序使用合成张量核对公式、归约与梯度；不代表已完成真实数据训练或模型能力评测。运行方式与版本见 <a href="../examples/part_f/README.md">Part F 代码说明</a>。</p>
+<ol>
+  <li id="ref-1"><span class="ref-year">2016</span> Fausto Milletari, Nassir Navab, Seyed-Ahmad Ahmadi. <cite>V-Net: Fully Convolutional Neural Networks for Volumetric Medical Image Segmentation</cite>. 3DV 2016（Dice 目标）. <a href="https://arxiv.org/abs/1606.04797">arXiv:1606.04797</a>. <span class="ref-ids">S6.4-2</span></li>
+  <li id="ref-2"><span class="ref-year">2017</span> Maziar Raissi, Paris Perdikaris, George E. Karniadakis. <cite>Physics Informed Deep Learning (Part I): Data-driven Solutions of Nonlinear Partial Differential Equations</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/1711.10561">arXiv:1711.10561</a>. <span class="ref-ids">S6.4-3</span></li>
+  <li id="ref-3"><span class="ref-year">—</span> PyTorch 开发团队. <cite>torch.autograd.grad</cite>. API 文档（构建可供高阶求导的计算图）. <a href="https://docs.pytorch.org/docs/stable/generated/torch.autograd.grad.html">PyTorch 文档</a>. <span class="ref-ids">S6.4-1</span></li>
+</ol>
+</section><nav class="chapter-nav"><a class="nav-prev" href="ch66.html">上一章：6.3</a><a class="nav-toc" href="../index.html#part-f">Part F 目录</a><a class="nav-next" href="ch68.html">下一章：6.5</a></nav></main></body></html>
