@@ -23,6 +23,8 @@ torch.testing.assert_close(model.tables[1](*bags[1])[1], torch.zeros(4))
 </code></pre><p class="snippet-source">摘自 architectures/dlrm.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.15.3　只取 Gram 矩阵的一半</h2>
 <p>拿三个向量手算：稠密表示 \(x=(1,2)\)，两个稀疏字段 \(a=(3,0), b=(0,4)\)。三对点积 \(a\cdot x,b\cdot x,b\cdot a\) 依次是 3、8、0。所有点积可以用 \(GG^\top\) 计算，这里的 \(G\) 每行是一条字段向量。对称矩阵中 \(a\cdot x=x\cdot a\)，只取严格下三角就够了；对角线的向量平方范数在本章的配置中被省略 <a class="cite" href="#ref-1">[S4.15-1]</a><a class="cite" href="#ref-2">[S4.15-2]</a>。</p>
 <p>图里把三个格子标了出来。顶部 MLP 的输入是 \([1,2,3,8,0]\)，即原稠密向量加三条关系。一般有 \(m\) 个字段向量、宽度 \(d\)，拼接后维度为 \(d+m(m-1)/2\)。与 FM 常见的做法相比，这里保留每一对字段的点积，让顶部 MLP 再组合它们。与 RankMixer 的固定重排相比，DLRM 直接压成每对字段一个标量，可先对照 <a href="ch58.html">4.12 的槽位重排</a>。</p>
+<p>因子分解机（FM）已经用潜向量内积学习稀疏特征之间的二阶关系。给定一行特征，它会将每对内积乘上两边的特征值，再加到同一个预测分数里。DLRM 先保留每对字段各自的内积，再把整组交互送给顶部 MLP。如果地理位置和内容分类的交互分数相同，顶部 MLP 仍可根据它出现在哪一列而给出不同解释。<a class="cite" href="#ref-4">[S4.15-4]</a></p>
+<p>后续 DLRM‑DCN 仍可接收稠密值和多值类别特征，融合处改用交叉网络。它从拼接后的特征出发，按维相乘来递推交叉项。跨版本复用这段代码时，首先检查顶部网络的输入到底是展开的点积列表，还是交叉网络输出的特征向量。MLPerf 参考实现中的 DLRM-v2 与多热 Criteo 数据约定提供了可核对的例子。<a class="cite" href="#ref-5">[S4.15-5]</a> <a class="cite" href="#ref-7">[S4.15-7]</a></p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/dlrm.py" data-snippet="2"><figcaption>片段 2 · 只取严格下三角</figcaption><p>用矩阵乘法计算所有字段点积，再选三个必要位置。</p><pre><code class="language-python">def interaction(fields):
     # fields: [批次, 字段, 嵌入维]。取严格下三角，避免重复与自交互。
     gram = fields @ fields.transpose(-1, -2)
@@ -53,6 +55,7 @@ assert first.weight.grad[1].abs().sum() &gt; 0
 assert torch.count_nonzero(first.weight.grad[4]) == 0
 </code></pre><p class="snippet-source">摘自 architectures/dlrm.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.15.5　从静态曝光走到有顺序的历史</h2>
 <p>把用户的 [A,B,C] 换成 [C,B,A]。求和后的标签袋相同，顶部预测头接到的内容也相同。要利用先后顺序，可以加入时序特征，也可以把历史交给下一章的 SASRec。比较效果时，需要固定时间切分、候选协议与目标。点击概率常用 log loss 与校准，按分数排序还要看候选召回和排序指标。</p>
+<p>到 2026 年，MLPerf Inference v6.1 的数据中心任务表已经列入 DLRMv3。其参考工作负载将若干候选与用户历史打包，并使用 HSTU 处理序列。若继续用早期 DLRM 的“一行曝光就是一个样本”来折算吞吐，会丢掉同一次请求共享历史的计算。比较这两代时，应一起报告请求数、每请求的候选数、历史长度与数据来源，才知道系统在完成多少排序工作。<a class="cite" href="#ref-6">[S4.15-6]</a></p>
 <section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/dlrm.py">下载 architectures/dlrm.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/dlrm.py</code></pre><details class="code-example" open><summary>architectures/dlrm.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;DLRM 的底部 MLP、稀疏袋、点积交互和顶部 MLP。&quot;&quot;&quot;
 
 import torch
@@ -138,9 +141,13 @@ if __name__ == &quot;__main__&quot;:
 <h2>参考文献</h2>
 <p class="ref-note">论文按发表年份排列，未标年的软件和文档列于其后。条目末尾是正文引用编号。</p>
 <ol>
-  <li id="ref-1"><span class="ref-year">2019</span> Maxim Naumov, Dheevatsa Mudigere, Hao-Jun Michael Shi 等. <cite>Deep Learning Recommendation Model for Personalization and Recommendation Systems</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/1906.00091">arXiv:1906.00091</a>. <span class="ref-ids">S4.15-1</span></li>
-  <li id="ref-2"><span class="ref-year">—</span> Meta AI. <cite>DLRM: dlrm_s_pytorch.py</cite>. 官方 PyTorch 实现，见 EmbeddingBag 与 interact_features. <a href="https://github.com/facebookresearch/dlrm/blob/9bc1bc3602aea22afad3206910cec50f2dbe7364/dlrm_s_pytorch.py">GitHub</a>. <span class="ref-ids">S4.15-2</span></li>
-  <li id="ref-3"><span class="ref-year">—</span> PyTorch 开发团队. <cite>EmbeddingBag</cite>. API 文档，含 offsets、聚合模式与空袋. <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.EmbeddingBag.html">PyTorch 文档</a>. <span class="ref-ids">S4.15-3</span></li>
+<li id="ref-4"><span class="ref-year">2010</span> Steffen Rendle. <cite>Factorization Machines</cite>. IEEE ICDM 2010. <a href="https://github.com/srendle/libfm">作者实现与文献</a>. <span class="ref-ids">S4.15-4</span></li>
+<li id="ref-1"><span class="ref-year">2019</span> Maxim Naumov, Dheevatsa Mudigere, Hao-Jun Michael Shi 等. <cite>Deep Learning Recommendation Model for Personalization and Recommendation Systems</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/1906.00091">arXiv:1906.00091</a>. <span class="ref-ids">S4.15-1</span></li>
+<li id="ref-7"><span class="ref-year">2021</span> Ruoxi Wang 等. <cite>DCN V2: Improved Deep &amp; Cross Network and Practical Lessons for Web-scale Learning to Rank Systems</cite>. The Web Conference 2021. <a href="https://github.com/tensorflow/recommenders/blob/main/tensorflow_recommenders/layers/feature_interaction/dcn.py">TensorFlow Recommenders 交叉层实现</a>. <span class="ref-ids">S4.15-7</span></li>
+<li id="ref-6"><span class="ref-year">2026</span> MLCommons. <cite>MLPerf Inference v6.1</cite>. 官方工作负载与参考实现. <a href="https://github.com/mlcommons/inference#mlperf-inference-v61-submission-deadline-july-31-2026">v6.1 任务表</a>. <a href="https://github.com/mlcommons/inference/tree/master/recommendation/dlrm_v3/pytorch">DLRMv3 参考实现</a>. <span class="ref-ids">S4.15-6</span></li>
+<li id="ref-2"><span class="ref-year">—</span> Meta AI. <cite>DLRM: dlrm_s_pytorch.py</cite>. 官方 PyTorch 实现，见 EmbeddingBag 与 interact_features. <a href="https://github.com/facebookresearch/dlrm/blob/9bc1bc3602aea22afad3206910cec50f2dbe7364/dlrm_s_pytorch.py">GitHub</a>. <span class="ref-ids">S4.15-2</span></li>
+<li id="ref-3"><span class="ref-year">—</span> PyTorch 开发团队. <cite>EmbeddingBag</cite>. API 文档，含 offsets、聚合模式与空袋. <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.EmbeddingBag.html">PyTorch 文档</a>. <span class="ref-ids">S4.15-3</span></li>
+<li id="ref-5"><span class="ref-year">—</span> MLCommons. <cite>DLRM-v2 (DLRM-DCN) Reference Implementation</cite>. MLPerf 正式任务的参考实现. <a href="https://github.com/mlcommons/inference/tree/master/recommendation/dlrm_v2/pytorch">DLRM-DCN 参考实现</a>. <span class="ref-ids">S4.15-5</span></li>
 </ol>
 </section>
 <nav class="chapter-nav"><a class="nav-prev" href="ch76.html">上一页：4.14 DeepSeek-V3 架构解剖</a><a class="nav-toc" href="../index.html#part-d">第 4 篇目录</a><a class="nav-next" href="ch78.html">下一页：4.16 SASRec 架构解剖</a></nav>

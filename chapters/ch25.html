@@ -156,6 +156,9 @@
 <p>回到最初那封误判邮件，拿一条能算清的参数路径来查。如果概率 0.063、标签 1，链接数是 2，那么链接权重的梯度约为 −1.874。用 0.1 的学习率做梯度下降，权重应从 0.5 增到约 0.687。换成一封没有链接的邮件，这一项来自当前样本的梯度就会变成 0。</p>
 <p>调试更大的网络也可以逐步检查：先看预测是否和目标对齐，再查看损失对 logit 的梯度，沿计算图追到可训练参数，最后核对优化器实际怎样改了它。梯度为零与参数纹丝不动是两件事，动量和权重衰减仍可能带来更新。</p>
 
+<p>拿同一时刻的两个权重来比较。即使它们的当前梯度都等于 0.2，过去较常出现大梯度的那个权重在 Adam 中仍可能走得更短。优化器为每个参数元素维护梯度与梯度平方的指数移动平均，经偏差校正后用后者的平方根调整前者的步长。所以要复算一次 Adam 更新，还得知道该参数的历史状态。前面例子中的直接相减对应普通梯度下降 <a class="cite" href="#ref-6">[S25-6]</a>。</p>
+<p>线性层的权重还可以作为整张矩阵来更新。2025 年的 Moonlight 报告训练语言模型时用 Muon 处理适用的矩阵参数。它先累积动量，再用 Newton–Schulz 迭代变换整个更新矩阵。想象一个 4 × 8 的线性层，改变其中一项梯度，可能改变同一张矩阵中多项参数的步子。偏置等参数可以继续使用 AdamW。反向传播依然给出同一损失的梯度，复算更新时则要留意参数组、矩阵的形状和缩放规则 <a class="cite" href="#ref-7">[S25-7]</a>。</p>
+<p>把矩阵一起处理以后，步长仍然值得单独测。Crawshaw 等人在 ICML 2026 比较了对各层更新使用不同范数及合并方式的变体。在他们训练 GPT2-Small 与 GPT2-Large 的扫参中，某些引入 Momo 步长调整的变体，在较宽的学习率范围内都能取到较低验证损失。图上的横轴是学习率，每条曲线对应固定的优化器。若换优化器却只试一个学习率，那个点没法告诉你曲线的低谷在哪，也看不到新配方对调参误差有多敏感 <a class="cite" href="#ref-8">[S25-8]</a>（§5，图 3）。</p>
 <aside class="deep">
   <span class="deep-label">深入一层</span>
   <h3>为什么误差信号恰好是“预测 − 标签”</h3>
@@ -184,9 +187,12 @@
 <ol>
   <li id="ref-1"><span class="ref-year">1986</span> David E. Rumelhart, Geoffrey E. Hinton, Ronald J. Williams. <cite>Learning representations by back-propagating errors</cite>. Nature 323, 533–536. <a href="https://doi.org/10.1038/323533a0">doi:10.1038/323533a0</a>. <span class="ref-ids">S25-1</span></li>
   <li id="ref-2"><span class="ref-year">2015</span> Geoffrey Hinton, Oriol Vinyals, Jeff Dean. <cite>Distilling the Knowledge in a Neural Network</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/1503.02531">arXiv:1503.02531</a>. <span class="ref-ids">S25-2</span></li>
+  <li id="ref-6"><span class="ref-year">2015</span> Diederik P. Kingma, Jimmy Ba. <cite>Adam: A Method for Stochastic Optimization</cite>. ICLR 2015. <a href="https://arxiv.org/abs/1412.6980">arXiv:1412.6980</a>. <span class="ref-ids">S25-6</span></li>
   <li id="ref-3"><span class="ref-year">2023</span> Mahmoud Assran, Quentin Duval, Ishan Misra 等. <cite>Self-Supervised Learning from Images with a Joint-Embedding Predictive Architecture</cite>. CVPR 2023. <a href="https://arxiv.org/abs/2301.08243">arXiv:2301.08243</a>. <span class="ref-ids">S25-3</span></li>
   <li id="ref-4"><span class="ref-year">2025</span> Nicolas Zucchet, Jörg Bornschein, Stephanie Chan 等. <cite>How do language models learn facts? Dynamics, curricula and hallucinations</cite>. COLM 2025. <a href="https://arxiv.org/abs/2503.21676">arXiv:2503.21676</a>. <span class="ref-ids">S25-4</span></li>
   <li id="ref-5"><span class="ref-year">2025</span> Idan Shenfeld, Jyothish Pari, Pulkit Agrawal. <cite>RL&#x27;s Razor: Why Online Reinforcement Learning Forgets Less</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2509.04259">arXiv:2509.04259</a>. <span class="ref-ids">S25-5</span></li>
+  <li id="ref-7"><span class="ref-year">2025</span> Jingyuan Liu, Jianlin Su, Xingcheng Yao 等. <cite>Muon is Scalable for LLM Training</cite>. Moonshot AI 技术报告（arXiv 预印本）. <a href="https://arxiv.org/abs/2502.16982">arXiv:2502.16982</a>. <span class="ref-ids">S25-7</span></li>
+  <li id="ref-8"><span class="ref-year">2026</span> Michael Crawshaw, Chirag Modi, Mingrui Liu 等. <cite>An Exploration of Non-Euclidean Gradient Descent: Muon and its Many Variants</cite>. ICML 2026（PMLR 306, 21681–21716）. <a href="https://proceedings.mlr.press/v306/crawshaw26a.html">PMLR</a>. <span class="ref-ids">S25-8</span></li>
 </ol>
 </section>
 <!-- /参考文献 -->

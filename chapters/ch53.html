@@ -25,6 +25,7 @@
 </code></pre><p class="snippet-source">摘自 classic_language.py · GRULanguageModel.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.4.3　Transformer 与预训练：两次不同的扩展</h2>
 <p>从 RNN 到 Transformer，改变的是历史访问与并行算法：位置编码提供顺序，注意力连接历史，FFN 加工每个 token。编码器式模型通常用于双向表示与掩码预测，decoder 用因果掩码做续写，encoder–decoder 通过交叉注意力做条件生成。它们有不同输入输出协议，不能只靠 <code>Transformer</code> 这个名称判断行为 <a class="cite" href="#ref-1">[S4.4-9]</a>。</p>
 <p>从随机小模型到预训练模型，又改变了学习范围与迁移方式。先跑下面的 GRU 训练，再运行原有 Qwen3 随机小配置的缓存与标签实验，最后加载真实预训练权重。这个顺序把“架构是否正确”“训练是否有效”“预训练带来什么”分成了可检验的问题。</p>
+<p>BERT 和 GPT-2 共享 Transformer 的大体结构，但预训练的题目不同。原版 BERT 把句子中选中的位置部分替换为掩码，让编码器借助两侧可见词恢复原词，同时还学习句对关系。例如「我到银行 [MASK] 了钱」的预测可以使用右侧的「钱」。GPT-2 的下一 token 训练在该位置只允许访问左侧前缀，因此多次调用同一个预测头就能续写。若任务是已知整段文本的分类，可以用 BERT 的汇聚表示接分类头。这个起点让人看清，架构中的可见范围首先由任务和监督决定 <a class="cite" href="#ref-10">[S4.4-10]</a>。</p>
 <h2>4.4.4　运行经典路线，并把应用放回模型接口之上</h2>
 <p>执行 <code>python examples/part_b/classic_language.py</code>。它检查词袋与 GRU 的区别，输出合成分类准确率及语言过程训练前后的测试负对数似然。后文继续保留稠密、MoE、状态空间、稀疏注意力和扩散的架构扩展。</p>
 <p>应用实践在此基础上分三步：先用正式 tokenizer 和聊天模板调用预训练模型，做结构化输出并验证格式；再做 RAG，独立测量检索命中与带证据回答，区分找不到资料和模型读错资料；有稳定数据与评价后再比较冻结主干、LoRA 和全量微调。RAG 增加外部输入，LoRA 改变参数适配，不是替代经典文本表示与序列建模的另一套分类。</p><p>完整源码：<a href="../examples/part_b/classic_language.py">classic_language.py</a>。</p>
@@ -69,6 +70,7 @@ torch.testing.assert_close(
 <p>DSA 则先用较轻的索引器筛选历史位置，再在选中集合上做精细注意力。它改变“读哪些历史”，不自动解决“每条历史存多大”。选择离散 top-k 位置还有索引训练、掩码一致性和专用内核的问题。DeepSeek-V3.2-Exp 官方代码曾专门修正索引器与 MLA 的 RoPE 布局差异，这说明只画出高层结构仍不足以保证实现正确 <a class="cite" href="#ref-4">[S4.4-4]</a>。</p>
 <p>Qwen3-Next 是另一种组合：将 Gated DeltaNet 等状态更新机制与注意力、稀疏 MoE 结合。它说明“历史怎样保存”与“每个 token 用哪些参数”可以同时改变。这里讨论其架构路线，不把本章稠密 Qwen3 小配置的测试结果转用于这些模型；它们也需要各自匹配的库版本与算子 <a class="cite" href="#ref-9">[S4.4-5]</a>。</p>
 <p>具体缓存和路由的推导见 <a href="ch76.html">4.14 DeepSeek-V3</a>，可与 <a href="ch75.html">4.13 GPT-2</a> 的全头缓存对照。</p>
+<p>Qwen3.5 把此前的混合注意力路线带到原生多模态模型中。以公开的 Qwen3.5-397B-A17B 为例，模型配置分别描述视觉编码器和文本部分；Transformers 中 MoE 文本配置的默认排布是每四层一次完整注意力，其余使用门控线性注意力。排布是一个可核实的配置选择。用长输入做对照时，逐层区分完整注意力保留的历史 KV 与门控线性层保留的递归状态，另记稀疏专家所在设备和实际批大小。这样读到的显存和延迟才能与 MLA 的缓存压缩、DeepSeek Sparse Attention 的位置筛选分别对应 <a class="cite" href="#ref-11">[S4.4-11]</a>。</p>
 <h2>4.4.9　扩散语言模型改的是训练与生成顺序</h2>
 <p>离散掩码扩散随机遮住部分 token，模型利用允许可见的上下文预测缺失内容，生成时逐轮填充或重遮。它与从左到右的因果 decoder 有不同的掩码、损失采样与推理调度。一次迭代可以同时更新多个位置，但多轮迭代、置信度选择与缓存复用会影响最终成本；并行输出不自动意味着更低延迟 <a class="cite" href="#ref-6">[S4.4-7]</a>。</p>
 <p>因此稠密/MoE、注意力/状态空间、自回归/扩散是不同设计轴。不能把它们排成互斥的四种“模型种类”。后训练的偏好目标、强化学习与思维链预算又是另一层问题，不能单由骨干结构推出推理能力。</p>
@@ -276,6 +278,8 @@ if __name__ == &quot;__main__&quot;:
 <p class="ref-note">官方仓库与论文；资料核对日期：2026-11-28。代码依赖与权重实验状态见Part D 导读。</p>
 <ol>
   <li id="ref-1"><span class="ref-year">2017</span> Ashish Vaswani, Noam Shazeer, Niki Parmar 等. <cite>Attention Is All You Need</cite>. NIPS 2017. <a href="https://arxiv.org/abs/1706.03762">arXiv:1706.03762</a>. <span class="ref-ids">S4.4-9</span></li>
+  <li id="ref-10"><span class="ref-year">2019</span> Jacob Devlin, Ming-Wei Chang, Kenton Lee, Kristina Toutanova. <cite>BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding</cite>. NAACL 2019. <a href="https://aclanthology.org/N19-1423/">ACL Anthology</a>，<a href="https://github.com/google-research/bert/blob/master/create_pretraining_data.py">作者预训练样本代码</a>. <span class="ref-ids">S4.4-10</span></li>
+  <li id="ref-11"><span class="ref-year">2026</span> Qwen 团队. <cite>Qwen3.5: Towards Native Multimodal Agents</cite>. 官方发布与配置. <a href="https://github.com/QwenLM/Qwen3.5">官方仓库</a>，<a href="https://github.com/huggingface/transformers/blob/main/src/transformers/models/qwen3_5_moe/configuration_qwen3_5_moe.py">Transformers MoE 配置</a>. <span class="ref-ids">S4.4-11</span></li>
   <li id="ref-2"><span class="ref-year">—</span> Albert Gu, Tri Dao. <cite>Mamba: Linear-Time Sequence Modeling with Selective State Spaces</cite>. 官方仓库（选择性 SSM）. <a href="https://github.com/state-spaces/mamba">GitHub</a>. <span class="ref-ids">S4.4-6</span></li>
   <li id="ref-3"><span class="ref-year">—</span> DeepSeek-AI. <cite>DeepSeek-V3</cite>. 官方仓库（MLA 与 MoE）. <a href="https://github.com/deepseek-ai/DeepSeek-V3">GitHub</a>. <span class="ref-ids">S4.4-3</span></li>
   <li id="ref-4"><span class="ref-year">—</span> DeepSeek-AI. <cite>DeepSeek-V3.2-Exp</cite>. 官方仓库（DeepSeek Sparse Attention）. <a href="https://github.com/deepseek-ai/DeepSeek-V3.2-Exp">GitHub</a>. <span class="ref-ids">S4.4-4</span></li>

@@ -4,6 +4,7 @@
 <blockquote class="example">输入“今天 下雨，别忘了带”。求接下来最可能出现的词。</blockquote>
 <p>先把几个词当成编号。简化成 [3,5,7,9] 时，位置 0 看着 3 猜 5，位置 1 看着 3、5 猜 7，位置 2 看着前三个编号猜 9。训练数据已经提供这些答案，可以一次算三道题。到了生成时，后面没有 9，模型要先从上一个位置的分布选出编号，再把选出的编号写进历史。</p>
 <p>这个差别决定了实验怎么写。在训练里，修改未来标签会改变相应的损失，却不能让过去位置的 logit 偷看到未来。在推断里，已经计算过的位置可以留下 K/V，下次从新位置接着算。我们用同一个随机模型核对两件事。</p>
+<p>这道“猜伞”的题在前一代 GPT 就有。2018 年的实现先做语言模型预训练，再用有标签数据对模型做任务微调，例如官方存档中通过微调完成 ROCStories 的结尾选择。GPT-2 报告用文本前缀描述任务，再把答案当作续写来考察零样本表现。看起来都在读一串 token，真正变化的是任务示例怎样进入系统，以及下游答案通过哪个输出接口得到。<a class="cite" href="#ref-4">[S4.13-4]</a> <a class="cite" href="#ref-1">[S4.13-1]</a></p>
 <h2>4.13.2　词向量加位置，层内依次做什么</h2>
 <p>送进第一个 block 前，位置 \(t\) 的向量是词嵌入 \(E[x_t]\) 加一个可学习的绝对位置向量 \(P[t]\)。同样的编号出现在位置 0 和位置 4，词嵌入相同，位置项不同。GPT-2 的公开实现先做 LayerNorm，再做因果注意力、写回残差，再对新的状态执行归一化和 MLP。最后还有一层 LayerNorm。注意力使当前位置可以读取前缀，MLP 在每个位置独立应用 <a class="cite" href="#ref-1">[S4.13-1]</a><a class="cite" href="#ref-2">[S4.13-2]</a>。</p>
 <p>最后的分类权重沿用输入词表矩阵 \(E\)。计算一个位置和整张词表的点积，相当于拿同一张表做两件事：输入时用编号找到向量，预测时用向量给所有编号打分。共享的是一份参数。位置表仍是另一份参数。代码从 <code>GPT2Config</code> 构造两层随机的小模型，词表 32、隐藏宽度 24。4 个注意力头各用 6 个坐标 <a class="cite" href="#ref-2">[S4.13-2]</a><a class="cite" href="#ref-3">[S4.13-3]</a>。</p>
@@ -52,6 +53,8 @@ torch.testing.assert_close(
 <tr><td>哪部分参数被使用</td><td>每个 token 都经过同一套稠密 MLP</td><td>MoE 何时选专家，服务端如何部署？</td></tr>
 </tbody></table>
 <p>继续读 <a href="ch56.html">4.10 Llama</a>、<a href="ch57.html">4.11 Qwen</a> 和 <a href="ch76.html">4.14 DeepSeek</a> 时，可以拿上面同一个序列对照。预测下一 token、训练错位与逐步生成这些协议仍有用。比较真实模型能力还需要固定分词、提示和生成预算，本章的小模型只检查这些计算路径。</p>
+<p>沿用“看前文猜下一格”的接口，到 2025 年的 gpt-oss，官方 PyTorch 实现已经交替使用局部滑动窗口与全上下文注意力，并让多个查询头共享 K/V。把唯一线索“伞”向左移到窗口以外，局部层在这一步就没有通往该位置的直接边，仍可通过全注意力层汇集线索。理解长上下文时，既看层内的 mask，也看信息能否经过前后的层传递。<a class="cite" href="#ref-5">[S4.13-5]</a></p>
+<p>2026 年的 FiX 提出另一种改变历史作用的办法。它保留因果可见范围，在聚合值向量时按通道乘上累积遗忘门，因此同一个较早位置的部分特征可以比其他特征衰减得更快。若仍问“模型怎么想到伞”，就可以分别追问该位置是否在掩码内，以及该位置的值向量有哪些分量穿过了门控。论文在其后接 RMSNorm 的设定下推导等价计算，也专门讨论归一化常数与数值稳定性。<a class="cite" href="#ref-6">[S4.13-6]</a></p>
 <section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/gpt2.py">下载 architectures/gpt2.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/gpt2.py</code></pre><details class="code-example" open><summary>architectures/gpt2.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;用真实 Transformers GPT-2 小配置核对因果语言模型接口。&quot;&quot;&quot;
 
 import torch
@@ -105,9 +108,12 @@ if __name__ == &quot;__main__&quot;:
 <h2>参考文献</h2>
 <p class="ref-note">论文按发表年份排列，未标年的软件和文档列于其后。条目末尾是正文引用编号。</p>
 <ol>
-  <li id="ref-1"><span class="ref-year">2019</span> Alec Radford, Jeffrey Wu, Rewon Child 等. <cite>Language Models are Unsupervised Multitask Learners</cite>. OpenAI 技术报告. <a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">报告 PDF</a>. <span class="ref-ids">S4.13-1</span></li>
-  <li id="ref-2"><span class="ref-year">—</span> OpenAI. <cite>GPT-2: model.py</cite>. 官方参考实现，见 block、positions_for 与 model. <a href="https://github.com/openai/gpt-2/blob/9b63575ef42771a015060c964af2c3da4cf7c8ab/src/model.py">GitHub</a>. <span class="ref-ids">S4.13-2</span></li>
-  <li id="ref-3"><span class="ref-year">—</span> Hugging Face. <cite>GPT-2</cite>. Transformers 模型文档，含语言模型标签与缓存接口. <a href="https://huggingface.co/docs/transformers/model_doc/gpt2">Transformers 文档</a>. <span class="ref-ids">S4.13-3</span></li>
+<li id="ref-4"><span class="ref-year">2018</span> Alec Radford 等. <cite>Improving Language Understanding by Generative Pre-Training</cite>. OpenAI 技术报告及作者实现. <a href="https://github.com/openai/finetune-transformer-lm">GPT 初代项目</a>. <span class="ref-ids">S4.13-4</span></li>
+<li id="ref-1"><span class="ref-year">2019</span> Alec Radford, Jeffrey Wu, Rewon Child 等. <cite>Language Models are Unsupervised Multitask Learners</cite>. OpenAI 技术报告. <a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">报告 PDF</a>. <span class="ref-ids">S4.13-1</span></li>
+<li id="ref-5"><span class="ref-year">2025</span> OpenAI. <cite>gpt-oss-120b &amp; gpt-oss-20b Model Card</cite>. <a href="https://arxiv.org/abs/2508.10925">arXiv:2508.10925</a>. <a href="https://github.com/openai/gpt-oss/blob/main/gpt_oss/torch/model.py">官方 PyTorch 参考实现</a>. <span class="ref-ids">S4.13-5</span></li>
+<li id="ref-6"><span class="ref-year">2026</span> Runzhong Li 等. <cite>FiX: Introducing Fine-grained Forget Gate into Softmax Attention</cite>. ICML 2026. <a href="https://proceedings.mlr.press/v306/li26dl.html">PMLR</a>. <span class="ref-ids">S4.13-6</span></li>
+<li id="ref-2"><span class="ref-year">—</span> OpenAI. <cite>GPT-2: model.py</cite>. 官方参考实现，见 block、positions_for 与 model. <a href="https://github.com/openai/gpt-2/blob/9b63575ef42771a015060c964af2c3da4cf7c8ab/src/model.py">GitHub</a>. <span class="ref-ids">S4.13-2</span></li>
+<li id="ref-3"><span class="ref-year">—</span> Hugging Face. <cite>GPT-2</cite>. Transformers 模型文档，含语言模型标签与缓存接口. <a href="https://huggingface.co/docs/transformers/model_doc/gpt2">Transformers 文档</a>. <span class="ref-ids">S4.13-3</span></li>
 </ol>
 </section>
 <nav class="chapter-nav"><a class="nav-prev" href="ch58.html">上一页：4.12 RankMixer 架构解剖</a><a class="nav-toc" href="../index.html#part-d">第 4 篇目录</a><a class="nav-next" href="ch76.html">下一页：4.14 DeepSeek-V3 架构解剖</a></nav>

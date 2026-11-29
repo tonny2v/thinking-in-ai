@@ -9,7 +9,9 @@
 )
 model = LlamaForCausalLM(config).eval()
 layer = model.model.layers[0]
-</code></pre><p class="snippet-source">摘自 architectures/llama.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.10.2　RMSNorm 与 SwiGLU 逐式核对</h2><p>RMSNorm 用均方根缩放状态，通常不减均值；公式为 x·rsqrt(mean(x²)+eps) 再乘可学习权重。SwiGLU 将 SiLU(gate_proj(x)) 与 up_proj(x) 逐元素相乘，再 down_proj 回隐藏维。脚本直接调用层内权重重算，确认不是仅凭模块名字作解释。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/llama.py" data-snippet="2"><figcaption>片段 2 · 用同一组权重重算公式</figcaption><p>RMSNorm 不减均值；SwiGLU 先门控再投影。</p><pre><code class="language-python">x = torch.randn(2, 4, 32)
+</code></pre><p class="snippet-source">摘自 architectures/llama.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.10.2　RMSNorm 与 SwiGLU 逐式核对</h2><p>RMSNorm 用均方根缩放状态，通常不减均值；公式为 x·rsqrt(mean(x²)+eps) 再乘可学习权重。SwiGLU 将 SiLU(gate_proj(x)) 与 up_proj(x) 逐元素相乘，再 down_proj 回隐藏维。脚本直接调用层内权重重算，确认不是仅凭模块名字作解释。</p>
+<p>把向量换成 [2, 4]。忽略 epsilon 并令缩放权重为 1，RMSNorm 的输出是 [2/√10, 4/√10]，均值仍为正。LayerNorm 先减去 3，再缩放时得到 [-1, 1]。Zhang 和 Sennrich 提出 RMSNorm 时，把是否去均值与缩放本身分开，正好可以用当前的小模型核对这两个操作各自改变了什么。<a class="cite" href="#ref-3">[S4.10-3]</a></p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/llama.py" data-snippet="2"><figcaption>片段 2 · 用同一组权重重算公式</figcaption><p>RMSNorm 不减均值；SwiGLU 先门控再投影。</p><pre><code class="language-python">x = torch.randn(2, 4, 32)
 normalized = x * torch.rsqrt(
     x.square().mean(-1, keepdim=True) + config.rms_norm_eps
 )
@@ -21,7 +23,9 @@ manual = mlp.down_proj(
     nn.functional.silu(mlp.gate_proj(x)) * mlp.up_proj(x)
 )
 torch.testing.assert_close(mlp(x), manual)
-</code></pre><p class="snippet-source">摘自 architectures/llama.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.10.3　RoPE、GQA 与缓存分别改变什么</h2><p>RoPE 将位置信息作用到 Q/K；GQA 让多个查询头共享一组 K/V；缓存保存历史投影。它们分别处理位置、参数布局与推理复用。长上下文不仅取决于位置外推参数，还受训练、有效检索和内存限制。应分开统计 prefill 与 decode。</p><h2>4.10.4　架构分析的交付物</h2><p>记录配置到张量尺寸的映射、每层参数、KV 缓存随长度的增长，以及损失标签怎样错位。再单独记录 tokenizer、预训练、后训练与量化。小代码通过不代表复现 Llama 能力；真实检查点还需要固定版本与独立评测。最后比较架构变化时，控制其余训练条件。</p>
+</code></pre><p class="snippet-source">摘自 architectures/llama.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.10.3　RoPE、GQA 与缓存分别改变什么</h2><p>RoPE 将位置信息作用到 Q/K；GQA 让多个查询头共享一组 K/V；缓存保存历史投影。它们分别处理位置、参数布局与推理复用。长上下文不仅取决于位置外推参数，还受训练、有效检索和内存限制。应分开统计 prefill 与 decode。</p>
+<p>按 GQA 论文的口径，以 32 个查询头为例，MHA 配 32 组 K/V，GQA 可以配 8 组，MQA 只配 1 组。固定序列长度、头维和精度，8 组的 K/V 张量体积是 32 组的四分之一。32 个查询头仍各自形成注意力权重，因此不能把缓存体积的四倍差异直接当成注意力运算量或解码延迟的倍数。<a class="cite" href="#ref-4">[S4.10-4]</a></p>
+<h2>4.10.4　架构分析的交付物</h2><p>记录配置到张量尺寸的映射、每层参数、KV 缓存随长度的增长，以及损失标签怎样错位。再单独记录 tokenizer、预训练、后训练与量化。小代码通过不代表复现 Llama 能力；真实检查点还需要固定版本与独立评测。最后比较架构变化时，控制其余训练条件。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/llama.py" data-snippet="3"><figcaption>片段 3 · 确认标签与梯度接口</figcaption><p>Hugging Face 负责内部移位，不在外面重复。</p><pre><code class="language-python">ids = torch.tensor([[1, 4, 5, 2]])
 loss = model(ids, labels=ids, use_cache=False).loss
 loss.backward()
@@ -34,6 +38,8 @@ assert model.model.embed_tokens.weight.grad.abs().sum() &gt; 0
 <table><tr><th>模块</th><th>沿什么轴工作</th><th>不能据此推出</th></tr><tr><td>RMSNorm</td><td>每 token 的隐藏坐标</td><td>已理解句子语义</td></tr><tr><td>RoPE</td><td>每头的位置相关成对坐标</td><td>任意长上下文都可靠</td></tr><tr><td>GQA</td><td>多个 Q 头共享较少 K/V 头</td><td>不同头的读取相同</td></tr><tr><td>SwiGLU</td><td>同一 token 内的门控特征</td><td>每维有固定人类含义</td></tr></table>
 <h2>4.10.7　把能力来源从结构中分离</h2>
 <p>同一骨干的 base、instruction、量化与不同上下文版本不能只按家族名称比较。结构分析交付张量和算法解释，训练分析交付数据与目标，能力评测交付控制条件下的结果。真实产品还需记录 tokenizer、聊天模板、采样和执行环境，不能用随机配置测试替代这些证据。</p>
+<p>读后续版本时，把这张计算图当成一张可以逐项改写的清单。Llama 4 Scout 和 Maverick 的模型卡分别给出 109B 和 400B 总参数，两者公布的激活参数都是 17B。它们采用稀疏专家与图文早期融合。比较这两款时，需要按版本记录总权重、激活参数和多模态前缀，还要按实际层配置重新计算缓存。<a class="cite" href="#ref-5">[S4.10-5]</a></p>
+<p>GQA 减少每个位置保存的 K/V 组数。2026 年的 ManifoldKV 则在 Llama 3.1 8B 等检查点上研究保留哪些位置。它用键到质心的欧氏距离打分，可以区分方向相同而模长不同的两个键。全局质心在论文的超长输入实验中出现退化，作者由此考察窗口内质心。比较这两条节省缓存的路径，先固定实际缓存预算，再用需要找回远处信息的相同问题，测量保留位置信息的代价。<a class="cite" href="#ref-6">[S4.10-6]</a></p>
 <section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/llama.py">下载 architectures/llama.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/llama.py</code></pre><details class="code-example" open><summary>architectures/llama.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;调用真实 Transformers Llama 小配置，逐式核对 RMSNorm 与 SwiGLU。&quot;&quot;&quot;
 
 import torch
@@ -81,7 +87,11 @@ if __name__ == &quot;__main__&quot;:
 <h2>参考文献</h2>
 <p class="ref-note">论文按发表年份排列，未标年的软件和文档列于其后。条目末尾是正文引用编号。</p>
 <ol>
-  <li id="ref-1"><span class="ref-year">—</span> Hugging Face. <cite>Llama</cite>. Transformers 模型文档. <a href="https://huggingface.co/docs/transformers/model_doc/llama">Transformers 文档</a>. <span class="ref-ids">S4.10-2</span></li>
-  <li id="ref-2"><span class="ref-year">—</span> Meta. <cite>Llama 3: model.py</cite>. 官方参考实现（旋转位置、分组查询与缓存）. <a href="https://github.com/meta-llama/llama3/blob/main/llama/model.py">GitHub</a>. <span class="ref-ids">S4.10-1</span></li>
+<li id="ref-3"><span class="ref-year">2019</span> Biao Zhang、Rico Sennrich. <cite>Root Mean Square Layer Normalization</cite>. NeurIPS 2019. <a href="https://github.com/bzhangGo/rmsnorm">论文与作者实现</a>. <span class="ref-ids">S4.10-3</span></li>
+<li id="ref-4"><span class="ref-year">2023</span> Joshua Ainslie 等. <cite>GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints</cite>. EMNLP 2023. <a href="https://aclanthology.org/2023.emnlp-main.298/">ACL Anthology</a>. <span class="ref-ids">S4.10-4</span></li>
+<li id="ref-5"><span class="ref-year">2025</span> Meta. <cite>Llama 4 Model Card</cite>. 官方模型卡. <a href="https://github.com/meta-llama/llama-models/blob/main/models/llama4/MODEL_CARD.md">Llama 4 模型卡</a>. <span class="ref-ids">S4.10-5</span></li>
+<li id="ref-6"><span class="ref-year">2026</span> Debajyoti Datta 等. <cite>ManifoldKV: Training-Free KV Cache Compression via Euclidean Outlier Detection</cite>. ICML 2026. <a href="https://proceedings.mlr.press/v306/datta26b.html">PMLR</a>. <span class="ref-ids">S4.10-6</span></li>
+<li id="ref-1"><span class="ref-year">—</span> Hugging Face. <cite>Llama</cite>. Transformers 模型文档. <a href="https://huggingface.co/docs/transformers/model_doc/llama">Transformers 文档</a>. <span class="ref-ids">S4.10-2</span></li>
+<li id="ref-2"><span class="ref-year">—</span> Meta. <cite>Llama 3: model.py</cite>. 官方参考实现（旋转位置、分组查询与缓存）. <a href="https://github.com/meta-llama/llama3/blob/main/llama/model.py">GitHub</a>. <span class="ref-ids">S4.10-1</span></li>
 </ol>
 </section><nav class="chapter-nav"><a class="nav-prev" href="ch63.html">上一页：4.9 具身智能</a><a class="nav-toc" href="../index.html#part-d">第 4 篇目录</a><a class="nav-next" href="ch57.html">下一页：4.11 Qwen 架构解剖</a></nav></main></body></html>

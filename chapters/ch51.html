@@ -16,6 +16,7 @@
 <p>线性自回归把固定窗口展平，直接用过去数值的线性组合预测未来。本例为多个预测距离分别拟合输出列，并带截距，使用最小二乘求解。统计 AR 模型通常还会约定平稳性、滞后阶数和噪声模型；加入差分、移动平均项与季节结构得到 ARIMA/SARIMA 路线，需要在训练区间内检验和选择。</p>
 <p>GRU 则沿时间更新隐藏状态：重置门控制历史怎样参与候选计算，更新门在旧状态与候选状态之间选择。末状态经线性头一次输出多个未来值。这避免显式保存全部历史 token，却形成状态容量与时间路径的约束。代码使用 <code>nn.GRU</code>，输入形状为批次×时间×1；不要把时间轴放成特征轴后声称实现了递推 <a class="cite" href="#ref-5">[S4.2-4]</a>。</p>
 <p>多步预测有两种常见方式：直接输出整个未来窗口，或一步预测后把结果反馈继续预测。前者需要跨度相关输出，后者会累积反馈误差。本例使用直接多步输出，以便与自回归基线共享目标。</p>
+<p>如果观察到整条序列在缓慢漂移，先问漂移能否用差分或局部趋势解释。ARIMA 的 \(p,d,q\) 分别控制自回归阶数、差分阶数和过去创新项的阶数。例如先用今天减昨天，再用过去几次变化和预测误差来推断下一次变化，最后加回昨天的水平。ETS 则把水平、趋势和季节性写成状态，来一条新观测就更新这些状态。两种方法都能在有限观测下给出可诊断的预测：误差里仍按周重复出现规律，就应该检查季节性结构。这比单凭参数量推断深度模型有优势更有信息 <a class="cite" href="#ref-6">[S4.2-6]</a>。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="classic_timeseries.py" data-snippet="1"><figcaption>片段 1 · 递推保存历史</figcaption><p>末状态一次输出整个预测跨度。</p><pre><code class="language-python">def forward(self, x):
     &quot;&quot;&quot;把时间维逐步压进隐藏状态，再一次输出多个未来值。&quot;&quot;&quot;
     _, state = self.rnn(x.unsqueeze(-1))
@@ -47,6 +48,7 @@
 <tr><td>原始 Chronos</td><td>缩放与离散量化</td><td>离散分布与 token 交叉熵</td><td>量化误差、采样成本、概率校准</td></tr>
 <tr><td>多变量与协变量基础模型</td><td>目标变量、过去观测、未来已知量及其身份</td><td>条件化多步预测</td><td>跨变量交互、缺失、未知未来的隔离</td></tr>
 </tbody></table>
+<p>Chronos-2 的组注意力把相关序列放入同一个组，让同一时刻对应的 patch 表示跨序列交流。一组可以包括多个预测目标，也可以包括目标和协变量。比如预测门店未来一周的销量，能把已经排定的促销日历作为已知协变量；未来一周的实际客流只能在回测时用于评分，历史客流才能进入当时的输入。TimesFM 3.0 的接口也区分仅有历史值和未来已知的协变量。两种模型都能看相关序列，但比较跨序列建模时要给它们相同的信息范围 <a class="cite" href="#ref-7">[S4.2-7]</a> <a class="cite" href="#ref-4">[S4.2-1]</a>。</p>
 <h2>4.2.8　做一个能预测的最小 patch 模型</h2>
 <p>脚本把 32 个历史值分成 8 个长度为 4 的 patch，经两层带因果掩码的 Transformer，用最后状态预测未来 4 步。PyTorch 的 <code>TransformerEncoder</code> 在这里传入上三角掩码，构成只有因果自注意力的堆叠；类名不决定信息可达性。它没有交叉注意力，也不是 TimesFM 检查点。</p>
 <p>归一化仅使用历史窗口。训练和测试从不同随机数生成器采样正弦任务，比较预测 MAE 与“重复最后值”基线。这验证在这个任务族上参数训练能改善预测，不证明跨领域零样本能力。频率、振幅和函数族仍非常简单。</p>
@@ -69,6 +71,7 @@
 </code></pre><p class="snippet-source">摘自 timeseries.py · PatchForecaster.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.2.9　概率预测不能只画一条线</h2>
 <p>分位数 \(q_\tau\) 可以用 pinball loss 训练，误差为 \(e=y-q_\tau\) 时，\(\ell_\tau(e)=\max(\tau e,(\tau-1)e)\)。除 MAE 外，要报告分位数损失、区间覆盖率及宽度。高覆盖率也可能只是区间极宽，不能单独证明有用。独立分位数头还可能交叉，需要检查排序一致性。</p>
 <p>真实模型入口提供 TimesFM 3.0 官方调用方式和 Chronos-2 的 DataFrame 接口。它们需要各自安装环境与权重。本版没有运行这两项真实权重实验；离线脚本的结果不能替代它们。</p>
+<p>GIFT-Eval 说明了一个容易忽略的零样本条件：同一个数据集的训练区间若已被预训练使用，和数据集此前完全未见是两种不同设置；测试区间进入训练又是独立的泄漏问题。报告时记录检查点、已披露的预训练来源、预测起点和地平线。若使用模型的概率输出，各起点都保存相同分位点，再比较覆盖率、区间宽度和分位数损失；同一个模型在不同预测长度上的名次可能会改变 <a class="cite" href="#ref-8">[S4.2-8]</a>。</p>
 <h2>4.2.10　滚动评测与架构实验</h2>
 <p>选多个预测起点，每次只使用起点之前的数据，记录不同跨度的误差；用相同起点比较季节性朴素预测、专用模型和基础模型。训练集拟合的尺度与统计量不能读取测试未来。零样本、少样本微调和从头训练应分组报告。</p>
 <p><strong>对照实验：</strong>改变 patch 大小与上下文长度；增加缺失与尺度突变；分别加入过去协变量和真正已知的未来日历；比较逐变量与联合预测。在每次实验中记录误差、时间、内存，并画出按预测距离分解的结果。总平均值可能掩盖长跨度失效。</p>
@@ -254,8 +257,11 @@ if __name__ == &quot;__main__&quot;:
 <p class="ref-note">论文按发表年份排列，未标年的软件和文档列于其后。条目末尾是正文引用编号。</p>
 <p class="ref-note">官方仓库与论文；资料核对日期：2026-11-28。代码依赖与权重实验状态见Part D 导读。</p>
 <ol>
+  <li id="ref-6"><span class="ref-year">2008</span> Rob J. Hyndman, Yeasmin Khandakar. <cite>Automatic Time Series Forecasting: The forecast Package for R</cite>. Journal of Statistical Software 27(3). <a href="https://doi.org/10.18637/jss.v027.i03">DOI:10.18637/jss.v027.i03</a>，<a href="https://github.com/robjhyndman/forecast/blob/master/R/arima.R">作者 ARIMA 实现</a>，<a href="https://github.com/robjhyndman/forecast/blob/master/R/ets.R">作者 ETS 实现</a>. <span class="ref-ids">S4.2-6</span></li>
   <li id="ref-1"><span class="ref-year">2018</span> Shaojie Bai, J. Zico Kolter, Vladlen Koltun. <cite>An Empirical Evaluation of Generic Convolutional and Recurrent Networks for Sequence Modeling</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/1803.01271">arXiv:1803.01271</a>. <span class="ref-ids">S4.2-5</span></li>
   <li id="ref-2"><span class="ref-year">2024</span> Abhimanyu Das, Weihao Kong, Rajat Sen, Yichen Zhou. <cite>A decoder-only foundation model for time-series forecasting</cite>. ICML 2024 (PMLR 235). <a href="https://arxiv.org/abs/2310.10688">arXiv:2310.10688</a>. <span class="ref-ids">S4.2-2</span></li>
+  <li id="ref-8"><span class="ref-year">2024</span> Taha Aksu, Gerald Woo, Juncheng Liu 等. <cite>GIFT-Eval: A Benchmark For General Time Series Forecasting Model Evaluation</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2410.10393">arXiv:2410.10393</a>，<a href="https://github.com/SalesforceAIResearch/gift-eval">官方数据与评测协议</a>. <span class="ref-ids">S4.2-8</span></li>
+  <li id="ref-7"><span class="ref-year">2025</span> Abdul Fatir Ansari, Oleksandr Shchur, Jaris Küken 等. <cite>Chronos-2: From Univariate to Universal Forecasting</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2510.15821">arXiv:2510.15821</a>，<a href="https://github.com/amazon-science/chronos-forecasting/blob/main/src/chronos/chronos2/model.py">官方模型代码</a>. <span class="ref-ids">S4.2-7</span></li>
   <li id="ref-3"><span class="ref-year">—</span> Amazon Science. <cite>Chronos Forecasting</cite>. 官方仓库（Chronos、Bolt 与 Chronos-2）. <a href="https://github.com/amazon-science/chronos-forecasting">GitHub</a>. <span class="ref-ids">S4.2-3</span></li>
   <li id="ref-4"><span class="ref-year">—</span> Google Research. <cite>TimesFM</cite>. 官方仓库（版本与 API）. <a href="https://github.com/google-research/timesfm">GitHub</a>. <span class="ref-ids">S4.2-1</span></li>
   <li id="ref-5"><span class="ref-year">—</span> PyTorch 开发团队. <cite>GRU</cite>. API 文档（状态更新公式）. <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.GRU.html">PyTorch 文档</a>. <span class="ref-ids">S4.2-4</span></li>

@@ -18,11 +18,13 @@ huber_gradient = torch.autograd.grad(huber.sum(), error)[0]
 assert squared_gradient[-1] == 20 and huber_gradient[-1] == 1
 </code></pre><p class="snippet-source">摘自 examples/part_f/regression.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>6.3.3　分位数：明确低估与高估的代价</h2><p>记 e=y−ŷ，pinball loss 为：</p>\[\rho_\tau(e)=\max(\tau e,(\tau-1)e).\]<p>τ=0.9 时，同为 1 的误差，低估代价 0.9，高估代价 0.1；总体最优对应条件 0.9 分位数。时间序列中的供货上界、风险准备量可以使用这类输出。它不是“90% 准确率”，区间覆盖率仍需在保留数据上检查。多分位数输出还可能发生顺序交叉 <a class="cite" href="#ref-1">[S6.3-3]</a>。</p>
 <p>回到备货。如果缺一份的损失是多备一份的九倍，试试 0.9 分位数这一列。报 8 时，三个样本只有高需求那天有损失，合计 5.4。报 14 时，前两天各多备 6 份，合计 1.2。在这个小样本上，订货量的最优值变成了 14。它是由代价拉过去的，不是因为模型突然相信每天都要 14 份。</p>
+<p>分位数条件可以直接从归约前的损失看出来。固定输入 \(x\)，把预测值 \(a\) 往右移一点，已经低于 \(a\) 的样本会多付 \(1-\tau\)，仍在 \(a\) 右边的样本会少付 \(\tau\)。设条件累积分布为 \(F\)，当 \(a\) 处有观测堆积时，期望损失的左右导数分别为 \(F(a^-)-\tau\) 和 \(F(a)-\tau\)，所以最优预测满足 \(F(a^-)\le\tau\le F(a)\)。三次需求 8、8、14 的经验分布中，\(\tau=2/3\) 时从 8 到 14 的任意预测都会达到同一最小损失。这解释了重复观测与离散需求下，分位数最优值为何可以不唯一 <a class="cite" href="#ref-1">[S6.3-3]</a>。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/regression.py" data-snippet="2"><figcaption>片段 2 · 实现 pinball</figcaption><p>误差约定为真实值减预测值。</p><pre><code class="language-python">def pinball(prediction, target, quantile):
     error = target - prediction
     return torch.maximum(quantile * error, (quantile - 1) * error)
 </code></pre><p class="snippet-source">摘自 examples/part_f/regression.py · pinball；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>6.3.4　预测方差：不能只除以一个大数</h2><p>异方差高斯头输出 μ(x) 与 log σ²(x)，其单项负对数似然忽略常数后为：</p>\[\ell=\tfrac12\left[\frac{(y-\mu)^2}{\sigma^2}+\log\sigma^2\right].\]<p>平方项允许高噪声位置承担较大残差，log 方差项约束无成本膨胀。该输出描述假设模型下的观测尺度，不能自动代表全部参数不确定性。代码通过指数保证方差为正；真实训练还需防止极端尺度和验证覆盖 <a class="cite" href="#ref-4">[S6.3-2]</a>。</p>
 <p>非负计数还可采用 Poisson 似然。令 λ=exp(a)，忽略与参数无关的 log(y!) 后，NLL 为 exp(a)−ya。它把输出解释为计数率，隐含条件均值与方差的联系；计数过度离散时可能需要负二项等其他模型。损失选择应跟随输出语义，而不是所有数字都默认使用高斯。</p><p>区间需要同时考查覆盖率和宽度。把 90% 区间扩得足够大可以提高覆盖率，却不一定给决策带来信息。对于不同季节和不同预测步长，可分别报告覆盖率与平均宽度，并和朴素区间比较。若模型给出了完整预测分布，也可用 CRPS 同时衡量概率预测与实际观测的差距 <a class="cite" href="#ref-2">[S6.3-4]</a>。</p>
+<p>时间序列基础模型把这个统计量做成独立的输出轴。TimesFM 3.0 的公开接口可以为多个时间点、多个目标通道返回 0.1 到 0.9 的分位数，允许提供只知道过去值的协变量，也允许提供预测时已经知道未来值的协变量。例如排班表可以作为未来输入，尚未实现的销量只能在其观测以后使用。多步分位数描述的是每个时间点的边际分布。若两天需求总是 0 或 10，在每天边际分布相同的条件下，两天需求总量可以恒为 10，也可以只取 0 或 20。周总量风险需要时间点之间的联合信息。官方接口说明了输出含义，具体训练损失需要另查实现或论文 <a class="cite" href="#ref-5">[S6.3-5]</a>。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/regression.py" data-snippet="3"><figcaption>片段 3 · 带尺度的高斯 NLL</figcaption><p>方差既出现在分母，也出现在 log 项。</p><pre><code class="language-python">mean = torch.tensor([0.2, -0.3], requires_grad=True)
 log_variance = torch.tensor([0.0, 0.5], requires_grad=True)
 target = torch.tensor([1.0, -1.0])
@@ -87,6 +89,7 @@ if __name__ == &quot;__main__&quot;:
 <ol>
   <li id="ref-1"><span class="ref-year">1978</span> Roger Koenker, Gilbert Bassett Jr.. <cite>Regression Quantiles</cite>. Econometrica 46(1), 33–50. <a href="https://doi.org/10.2307/1913643">doi:10.2307/1913643</a>. <span class="ref-ids">S6.3-3</span></li>
   <li id="ref-2"><span class="ref-year">2007</span> Tilmann Gneiting, Adrian E. Raftery. <cite>Strictly Proper Scoring Rules, Prediction, and Estimation</cite>. Journal of the American Statistical Association 102(477), 359–378. <a href="https://doi.org/10.1198/016214506000001437">doi:10.1198/016214506000001437</a>. <span class="ref-ids">S6.3-4</span></li>
+  <li id="ref-5"><span class="ref-year">2026</span> Google Research. <cite>TimesFM 3.0</cite>. 官方发布与推理接口（2026 年 8 月）. <a href="https://github.com/google-research/timesfm">官方文档</a>. <span class="ref-ids">S6.3-5</span></li>
   <li id="ref-3"><span class="ref-year">—</span> PyTorch 开发团队. <cite>HuberLoss</cite>. API 文档（分段形式与 delta）. <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.HuberLoss.html">PyTorch 文档</a>. <span class="ref-ids">S6.3-1</span></li>
   <li id="ref-4"><span class="ref-year">—</span> PyTorch 开发团队. <cite>GaussianNLLLoss</cite>. API 文档（方差参数与常数项）. <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.GaussianNLLLoss.html">PyTorch 文档</a>. <span class="ref-ids">S6.3-2</span></li>
 </ol>

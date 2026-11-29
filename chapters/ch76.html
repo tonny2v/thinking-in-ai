@@ -13,6 +13,7 @@
 <p>设过去某个位置留下一个行向量 \(c_s\)。头 \(h\) 想读这段历史时，各自用矩阵 \(K_h,V_h\) 得到内容键 \(c_sK_h\) 和值 \(c_sV_h\)。四个头可以拥有四套矩阵，但历史中不必为它们各存一套内容。对当前位置 \(t\)，点积可以这样移动括号：</p>
 \[q_{t,h}(c_sK_h)^\top=(q_{t,h}K_h^\top)c_s^\top.\]
 <p>左式先给每个历史位置升维。右式先改当前查询，再与所有历史的短向量比较。同样地，注意力权重确定后，可以先对 \(c_s\) 加权求和，再乘 \(V_h\)。量的维度改变了，权重和输出仍等价。公开实现把两种路径分成 <code>naive</code> 与 <code>absorb</code> 两路 <a class="cite" href="#ref-1">[S4.14-1]</a><a class="cite" href="#ref-3">[S4.14-3]</a>。</p>
+<p>MLA 在 2024 年的 DeepSeek-V2 已经出现。V2 联合压缩键和值，把每步的历史保存在低秩隐变量中，另留承载旋转位置的分量。对照 V2 和 V3 时可以先沿着同一张“短便条”图找出公共计算，再从各自配置读取隐变量秩、头数和数据类型。缓存字节数依赖这些具体数值。<a class="cite" href="#ref-7">[S4.14-7]</a></p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/deepseek_v3.py" data-snippet="1"><figcaption>片段 1 · 展开逐头 K/V</figcaption><p>先 materialize 逐头键和值，作为等价性对照。</p><pre><code class="language-python">def expanded_attention(c, q, k_up, v_up, q_rope, k_rope):
     # 先展开历史的逐头内容 K/V，再与查询匹配。
     keys = torch.einsum(&quot;bsr,hrd-&gt;bhsd&quot;, c, k_up)
@@ -32,6 +33,8 @@
 <p>如果内容键升维后还要按每个历史位置分别旋转，刚才的变换会同时依赖 \(s\)。V3 的 MLA 将位置相关项另设一支：每个查询头有自己的旋转位置分量，历史端缓存一个跨头共享的位置键。两路点积相加，除以原始查询头宽度的平方根，再做带因果掩码的 softmax。这里抽取基础缩放关系，官方长上下文配置还对缩放作额外调整 <a class="cite" href="#ref-1">[S4.14-1]</a><a class="cite" href="#ref-3">[S4.14-3]</a>。</p>
 <p>按 671B 配置算每 token、每层。若用官方代码的 <code>naive</code> 路径，对 128 个头分别展开 K/V，逻辑缓存元素数是 \(128(128+64+128)=40960\)。吸收投影后，只留 512 个共享内容坐标和 64 个位置坐标，总共 576 个。这个对比基于同一 V3 配置的两条算法。实际显存还受数据类型、并行布局、块对齐和其它缓冲区影响。与 GQA 比较时，需要另取 GQA 的 KV 头数 <a class="cite" href="#ref-3">[S4.14-3]</a><a class="cite" href="#ref-4">[S4.14-4]</a>。</p>
 <p>脚本把位置分量作为已经旋转的输入，并核对两路前向与共享内容状态的梯度。在这个等价检查里，缓存元素数有变化，注意力仍然访问所有可见历史。到 DSA 才增加「哪些位置值得精算」的筛选步骤 <a class="cite" href="#ref-5">[S4.14-5]</a>。</p>
+<p>DeepSeek‑V3.2‑Exp 在 2025 年的报告里又动了一个独立的部件。MLA 改变每个历史位置存多少数据，DeepSeek Sparse Attention 先用轻量索引器给前缀位置打分，再选择其中一部分做较重的注意力计算。原报告中稀疏阶段每步最多取 2048 个历史位置，索引器仍为前缀位置打分。估算成本时应分别数索引器扫描的位置和选中后参与主注意力的位置。<a class="cite" href="#ref-8">[S4.14-8]</a></p>
+<p>到 2026 年的 DeepSeek‑V4.1，FlashMLA 的解码接口将每 token 的 FP8 缓存行写成 528 字节，将可用作额外缓存的 FP4 行写成 288 字节，两项均包含相应的缩放数据。主缓存与额外缓存还有数据类型组合约束。上面的 V3 公式适合核对张量尺寸，这里的数字则来自一个具体算子接口。算整个服务的内存还要累加所用层的实际布局、缓存页和执行缓冲区。<a class="cite" href="#ref-9">[S4.14-9]</a></p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/deepseek_v3.py" data-snippet="3"><figcaption>片段 3 · 内容分数叠加位置分数</figcaption><p>两个分量相加后统一缩放与归一化。</p><pre><code class="language-python">def causal_weights(content_score, q_rope, k_rope, content_dim):
     # 旋转位置分量预先给定，标尺仍按原始查询头的宽度计算。
     position_score = torch.einsum(&quot;bhtr,bsr-&gt;bhts&quot;, q_rope, k_rope)
@@ -42,6 +45,7 @@
 </code></pre><p class="snippet-source">摘自 architectures/deepseek_v3.py · causal_weights；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.14.4　MoE：先选专家，再决定贡献多少</h2>
 <p>实际配置有 256 个可路由专家，每 token 选 8 个，另外还有一个始终执行的共享专家。把两个阶段分开看就容易读代码：门控先算每个专家的 sigmoid 亲和度。选组与选专家时加偏置，公开实现有偏置时按每组前两项的和给组打分。选择完成后，从<strong>未加偏置的亲和度</strong>取回权重，在入选集合内归一化，再乘路由缩放系数 <a class="cite" href="#ref-1">[S4.14-1]</a><a class="cite" href="#ref-3">[S4.14-3]</a><a class="cite" href="#ref-4">[S4.14-4]</a>。</p>
 <p>设一共两组，第一组亲和度约为 0.77、0.69，第二组约为 0.57、0.45。不加偏置会选第一组。给第二组每项的选择分数都加 0.5，第二组入选。合成输出的两项权重仍按 0.57 和 0.45 的比例来算。这个例子说明为什么要把选择分数和输出权重拆开。报告中的负载调节还涉及训练期间怎样更新偏置，本章只计算给定偏置下的一次路由。</p>
+<p>“拆得更细”和“始终启用一组专家”在 DeepSeekMoE 中已分别提出。若保持每个 token 的激活参数预算，细分专家增加的是可组合的路径，共享专家则让所有 token 经过同一组参数。V3 再改变如何在这些可选路径间分配负载。把专家划分、路由决策和负载均衡逐项对齐，就能解释图中哪一步沿用了早期模型，哪一步在当前版本改变。<a class="cite" href="#ref-6">[S4.14-6]</a></p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/deepseek_v3.py" data-snippet="4"><figcaption>片段 4 · 用偏置选择，再回到原始亲和度</figcaption><p>保留组掩码与未加偏置权重的来源。</p><pre><code class="language-python">def route(logits, bias, num_groups, group_limit, top_k, scale):
     # 有偏置的分数用于选组、选专家；返回权重取自未加偏置的分数。
     affinity = logits.sigmoid()
@@ -153,11 +157,15 @@ if __name__ == &quot;__main__&quot;:
 <h2>参考文献</h2>
 <p class="ref-note">论文按发表年份排列，未标年的软件和文档列于其后。条目末尾是正文引用编号。</p>
 <ol>
-  <li id="ref-1"><span class="ref-year">2024</span> DeepSeek-AI. <cite>DeepSeek-V3 Technical Report</cite>. arXiv 预印本，见模型架构与多 token 预测. <a href="https://arxiv.org/abs/2412.19437">arXiv:2412.19437</a>. <span class="ref-ids">S4.14-1</span></li>
-  <li id="ref-2"><span class="ref-year">2025</span> DeepSeek-AI. <cite>DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning</cite>. 技术报告，见 §2.2–2.4. <a href="https://github.com/deepseek-ai/DeepSeek-R1/blob/main/DeepSeek_R1.pdf">官方报告 PDF</a>. <span class="ref-ids">S4.14-2</span></li>
-  <li id="ref-3"><span class="ref-year">—</span> DeepSeek-AI. <cite>DeepSeek-V3: inference/model.py</cite>. 官方实现，见 MLA、Gate 与 MoE. <a href="https://github.com/deepseek-ai/DeepSeek-V3/blob/9b4e9788e4a3a731f7567338ed15d3ec549ce03b/inference/model.py">GitHub</a>. <span class="ref-ids">S4.14-3</span></li>
-  <li id="ref-4"><span class="ref-year">—</span> DeepSeek-AI. <cite>DeepSeek-V3: config_671B.json</cite>. 官方参考配置（主模型）. <a href="https://github.com/deepseek-ai/DeepSeek-V3/blob/9b4e9788e4a3a731f7567338ed15d3ec549ce03b/inference/configs/config_671B.json">GitHub</a>. <span class="ref-ids">S4.14-4</span></li>
-  <li id="ref-5"><span class="ref-year">—</span> DeepSeek-AI. <cite>DeepSeek-V3.2-Exp</cite>. 官方技术说明与推断实现入口. <a href="https://github.com/deepseek-ai/DeepSeek-V3.2-Exp">GitHub</a>. <span class="ref-ids">S4.14-5</span></li>
+<li id="ref-1"><span class="ref-year">2024</span> DeepSeek-AI. <cite>DeepSeek-V3 Technical Report</cite>. arXiv 预印本，见模型架构与多 token 预测. <a href="https://arxiv.org/abs/2412.19437">arXiv:2412.19437</a>. <span class="ref-ids">S4.14-1</span></li>
+<li id="ref-6"><span class="ref-year">2024</span> Damai Dai 等. <cite>DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models</cite>. 2024 年预印本. <a href="https://github.com/deepseek-ai/DeepSeek-MoE">论文与作者实现</a>. <span class="ref-ids">S4.14-6</span></li>
+<li id="ref-7"><span class="ref-year">2024</span> DeepSeek-AI. <cite>DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model</cite>. 技术报告及作者实现. <a href="https://github.com/deepseek-ai/DeepSeek-V2">DeepSeek-V2 官方项目</a>. <span class="ref-ids">S4.14-7</span></li>
+<li id="ref-2"><span class="ref-year">2025</span> DeepSeek-AI. <cite>DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning</cite>. 技术报告，见 §2.2–2.4. <a href="https://github.com/deepseek-ai/DeepSeek-R1/blob/main/DeepSeek_R1.pdf">官方报告 PDF</a>. <span class="ref-ids">S4.14-2</span></li>
+<li id="ref-8"><span class="ref-year">2025</span> DeepSeek-AI. <cite>DeepSeek-V3.2-Exp: Boosting Long-Context Efficiency with DeepSeek Sparse Attention</cite>. 技术报告. <a href="https://github.com/deepseek-ai/DeepSeek-V3.2/blob/main/DeepSeek_V3_2.pdf">报告 PDF</a>. <span class="ref-ids">S4.14-8</span></li>
+<li id="ref-9"><span class="ref-year">2026</span> DeepSeek-AI. <cite>FlashMLA</cite>. 官方算子接口及 2026 年更新日志. <a href="https://github.com/deepseek-ai/FlashMLA">FlashMLA 官方实现</a>. <span class="ref-ids">S4.14-9</span></li>
+<li id="ref-3"><span class="ref-year">—</span> DeepSeek-AI. <cite>DeepSeek-V3: inference/model.py</cite>. 官方实现，见 MLA、Gate 与 MoE. <a href="https://github.com/deepseek-ai/DeepSeek-V3/blob/9b4e9788e4a3a731f7567338ed15d3ec549ce03b/inference/model.py">GitHub</a>. <span class="ref-ids">S4.14-3</span></li>
+<li id="ref-4"><span class="ref-year">—</span> DeepSeek-AI. <cite>DeepSeek-V3: config_671B.json</cite>. 官方参考配置（主模型）. <a href="https://github.com/deepseek-ai/DeepSeek-V3/blob/9b4e9788e4a3a731f7567338ed15d3ec549ce03b/inference/configs/config_671B.json">GitHub</a>. <span class="ref-ids">S4.14-4</span></li>
+<li id="ref-5"><span class="ref-year">—</span> DeepSeek-AI. <cite>DeepSeek-V3.2-Exp</cite>. 官方技术说明与推断实现入口. <a href="https://github.com/deepseek-ai/DeepSeek-V3.2-Exp">GitHub</a>. <span class="ref-ids">S4.14-5</span></li>
 </ol>
 </section>
 <nav class="chapter-nav"><a class="nav-prev" href="ch75.html">上一页：4.13 GPT-2 架构解剖</a><a class="nav-toc" href="../index.html#part-d">第 4 篇目录</a><a class="nav-next" href="ch77.html">下一页：4.15 DLRM 架构解剖</a></nav>

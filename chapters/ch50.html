@@ -23,6 +23,7 @@ train, test = (train - mean) / scale, (test - mean) / scale
 <p>决策树沿路径不断询问“这个字段是否小于阈值”，叶子给出预测；一个字段的作用取决于前面经过哪些条件，因此天然能形成条件交互。梯度提升树逐轮加入新树拟合当前目标的下降方向。它不靠反向传播穿过离散分裂，也不需要把全部数据硬塞进 token mixing 解释。</p>
 <p>本例使用 scikit-learn 的 <code>HistGradientBoostingClassifier</code>，作为表格实践不可缺少的树基线。历史阈值、直方图分箱、缺失处理与类别支持取决于具体实现；调参预算应独立记账。树不用特征标准化才能工作，例子仍给各模型提供同一份训练折缩放数据，以减少实验变量 <a class="cite" href="#ref-5">[S4.1-4]</a>。</p>
 <p>MLP 将字段拼成向量，经 <code>Linear → ReLU → Linear</code> 形成分段非线性边界。它直接混合所有输入坐标，参数规模与字段数耦合；数值尺度、正则化与样本量会影响优化。读者应增加无关字段与缺失，比较逻辑回归、树、MLP 的泛化，而不只是训练损失。</p>
+<p>梯度提升树要解决的也是交互，但交互是按路径写出来的。例如先按「近七天访问量」切一刀，再只在高访问量的分支上用「距上次购买天数」切一刀。XGBoost 每一轮固定此前的树，用一棵新树近似下降方向。若把拟合到某个叶子的样本的一阶、二阶导数分别相加得到 \(G,H\)，对叶权重施加平方惩罚时，该叶的最优增量是 \(-G/(H+\lambda)\)。所以一道分裂值不值得保留，由它带来的目标改善和新增叶的代价共同决定。这里的 HistGradientBoosting 也沿着提升的方向累加树，具体分裂与正则实现由各自的库决定 <a class="cite" href="#ref-6">[S4.1-6]</a>。</p>
 <h2>4.1.3　字段注意力：为每一列保留一个单元</h2>
 <p>从 MLP 进一步走到字段 Transformer：把每个字段值编码为向量，加入字段身份，以字段为 token 做自注意力，再汇总分类。相比拼接 MLP，它显式保留了字段交互轴。FT-Transformer 等模型还需要专门处理数值与类别编码、归一化、训练配方；下面只实现最小字段注意力模块，不声称重现其完整成绩 <a class="cite" href="#ref-1">[S4.1-5]</a>。</p>
 <p>脚本对该模块做一次有标签损失反传，检查字段嵌入有梯度；它没有训练到可比的预测水平，不能将其随机输出与前三个训练基线比较。先检查结构，再以相同数据预算训练，是两种不同的实验。</p>
@@ -56,6 +57,8 @@ row = cells.mean(1).reshape(b, rows, -1)
 <h2>4.1.7　从原始 TabPFN 到后续版本</h2>
 <p>原始 TabPFN 展示了在合成任务上预训练、通过训练样本上下文预测的小数据分类路线。后续版本扩展了任务类型、数据规模和表示方式 <a class="cite" href="#ref-3">[S4.1-3]</a>，不能把最初模型的结构与限制原封不动套给整个家族。截至核对日，官方仓库默认示例已采用 TabPFN-3.5，并给出 3.5-Fast 入口；仓库示意图包含 distribution embedder、行内与跨行注意力以及按行生成预测 <a class="cite" href="#ref-4">[S4.1-1]</a>。</p>
 <p>理解这些变化时，应对照具体版本的技术报告和代码：值怎样被编码，字段与行注意力按什么次序发生，查询可访问哪些样本，推理是否缓存上下文，是否额外做集成或微调。下面的例子只保留“字段→行→上下文预测”这条路径，并不是任何版本 TabPFN 的重实现。</p>
+<p>同样做表格上下文学习，TabICLv2 展示了另一种划分注意力范围的办法。它先在列内利用上下文估计单元格表示，再在一行内做字段交互，最后才拿整行表示去做跨行的上下文学习。给定同一组有标签的上下文，官方实现可以缓存其中的中间状态，后续查询批次复用。此时接口上的 <code>fit</code> 仍要建表示和缓存，耗时会随上下文改变，但这一步无需为新表更新模型参数 <a class="cite" href="#ref-7">[S4.1-7]</a>。</p>
+<p>如果每天上午导入一次已标注数据，整天陆续预测新提交的申请，第一次构建上下文的耗时和随后查询一条记录的耗时会参与不同的业务决策。对照 TabPFN 3.5、TabICLv2 与梯度提升树时，可以同时报告冷启动、复用后的查询耗时、峰值内存和精度。若查询期间不断加入新标签，再单列重建上下文或重训所需的时间 <a class="cite" href="#ref-8">[S4.1-8]</a>。</p>
 <h2>4.1.8　最危险的错误：把查询答案放进上下文</h2>
 <p>我们的最小模型为已标注行加入类别嵌入，为查询加入“未知”嵌入。特征标准化只用上下文统计量。行注意力允许读取上下文列，禁止读取查询列：上下文状态因此不会被查询污染，不同查询也不会彼此改变结果。这是一种明确的、可独立批处理的教学设定，不声称所有真实版本都使用相同掩码。</p>
 <p>脚本包含三个反证实验。其一，同时重排上下文特征与标签，预测应保持不变；其二，修改其他查询，第一条查询不应变化；其三，翻转上下文标签，预测应变化。这些测试分别检查集合对称性、查询隔离和标签条件化。随机网络通过它们，仍不代表已经学会可靠分类。</p>
@@ -234,9 +237,12 @@ if __name__ == &quot;__main__&quot;:
 <p class="ref-note">论文按发表年份排列，未标年的软件和文档列于其后。条目末尾是正文引用编号。</p>
 <p class="ref-note">官方仓库与论文；资料核对日期：2026-11-28。代码依赖与权重实验状态见Part D 导读。</p>
 <ol>
+  <li id="ref-6"><span class="ref-year">2016</span> Tianqi Chen, Carlos Guestrin. <cite>XGBoost: A Scalable Tree Boosting System</cite>. KDD 2016. <a href="https://arxiv.org/abs/1603.02754">arXiv:1603.02754</a>，<a href="https://github.com/dmlc/xgboost/blob/master/doc/tutorials/model.rst">官方目标函数推导</a>. <span class="ref-ids">S4.1-6</span></li>
   <li id="ref-1"><span class="ref-year">2021</span> Yury Gorishniy, Ivan Rubachev, Valentin Khrulkov, Artem Babenko. <cite>Revisiting Deep Learning Models for Tabular Data</cite>. NeurIPS 2021（FT-Transformer）. <a href="https://arxiv.org/abs/2106.11959">arXiv:2106.11959</a>. <span class="ref-ids">S4.1-5</span></li>
   <li id="ref-2"><span class="ref-year">2023</span> Noah Hollmann, Samuel Müller, Katharina Eggensperger, Frank Hutter. <cite>TabPFN: A Transformer That Solves Small Tabular Classification Problems in a Second</cite>. ICLR 2023. <a href="https://arxiv.org/abs/2207.01848">arXiv:2207.01848</a>. <span class="ref-ids">S4.1-2</span></li>
   <li id="ref-3"><span class="ref-year">2025</span> Noah Hollmann 等. <cite>Accurate predictions on small data with a tabular foundation model</cite>. Nature 637, 319–326（TabPFN v2）. <a href="https://www.nature.com/articles/s41586-024-08328-6">nature.com</a>. <span class="ref-ids">S4.1-3</span></li>
+  <li id="ref-7"><span class="ref-year">2026</span> Jingang Qu, David Holzmüller, Gaël Varoquaux, Marine Le Morvan. <cite>TabICLv2: A better, faster, scalable, and open tabular foundation model</cite>. ICML 2026. <a href="https://arxiv.org/abs/2602.11139">arXiv:2602.11139</a>，<a href="https://github.com/soda-inria/tabicl/blob/main/src/tabicl/_model/tabicl.py">官方模型代码</a>. <span class="ref-ids">S4.1-7</span></li>
+  <li id="ref-8"><span class="ref-year">2026</span> Benjamin Jäger 等. <cite>TabPFN-3.5: Technical Report</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2609.17895">arXiv:2609.17895</a>，<a href="https://github.com/PriorLabs/TabPFN">官方版本记录</a>. <span class="ref-ids">S4.1-8</span></li>
   <li id="ref-4"><span class="ref-year">—</span> Prior Labs. <cite>TabPFN</cite>. 官方仓库与版本说明（3.5、3.5-Fast）. <a href="https://github.com/PriorLabs/TabPFN">GitHub</a>. <span class="ref-ids">S4.1-1</span></li>
   <li id="ref-5"><span class="ref-year">—</span> scikit-learn 开发团队. <cite>HistGradientBoostingClassifier</cite>. API 文档. <a href="https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.HistGradientBoostingClassifier.html">scikit-learn.org</a>. <span class="ref-ids">S4.1-4</span></li>
 </ol>

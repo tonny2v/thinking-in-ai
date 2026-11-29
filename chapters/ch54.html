@@ -13,6 +13,7 @@
 <p>点击率逻辑回归把字段特征线性相加，用户与物品的匹配通常需要交互。FM 用每个特征的隐向量表示二阶关系，输出包括偏置、一次项和两两内积项。对离散字段先查嵌入，对数值字段还需按数值缩放对应向量；脚本只验证给定字段向量的交互部分。</p>
 <span class="math-block">\[s_{\mathrm{FM}}=\frac12\sum_k\left[\left(\sum_i v_{i,k}\right)^2-\sum_i v_{i,k}^2\right]\]</span>
 <p>这个恒等式与显式枚举字段对等价，减少了重复计算。把字段嵌入拼接给 MLP，则得到另一类非线性交互；Wide &amp; Deep、DeepFM 等路线组合不同部分，应逐项检查输入与参数是否共享，不能都简写成一个不加区别的 MLP。</p>
+<p>Wide &amp; Deep 给出了离散字段交互的另一种经典做法。Wide 分支先显式指定需要记住的交叉项，例如「应用类别 × 用户已安装过的类别」，交叉之后走线性层。Deep 分支则把稀疏类别映射成稠密向量，让隐藏层在训练中发现其他组合，最后两支对同一个样本的点击概率联合贡献。与 FM 对照，问题变为哪些关系要由业务显式定义，哪些交给参数共享去发现；给一次曝光打分和从整个目录取回候选仍是两个接口 <a class="cite" href="#ref-7">[S4.5-7]</a>。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="classic_recommendation.py" data-snippet="1"><figcaption>片段 1 · 快速 FM 恒等式</figcaption><p>平方和减去各自平方，恰好留下两两交互。</p><pre><code class="language-python">def fm_interaction(fields):
     &quot;&quot;&quot;沿字段轴计算 FM 二阶交互；输入为批次×字段×隐维。&quot;&quot;&quot;
     return 0.5 * (fields.sum(1).square() - fields.square().sum(1)).sum(-1)
@@ -63,6 +64,7 @@
 <span class="math-block">\[r_0=z,\quad c_j=\arg\min_k\lVert r_{j-1}-e_{j,k}\rVert^2,\quad r_j=r_{j-1}-e_{j,c_j}\]</span>
 <p>模型不再必须对全部物品做一个巨大的平坦词表分类，而可以分步生成码字。但多级编码可能碰撞，任意码字组合也不一定对应目录中的物品。需要合法前缀约束、候选映射及消歧机制；束搜索只在允许的路径上展开，否则生成“语法正确”的码不代表得到真实物品。</p>
 <p>新物品也不是自动解决：它需要内容编码及码本分配，且分配要与历史索引、解码约束一致。若码本或内容编码器更新，旧交互中的物品编码与新目录可能失配。冷启动优势必须在严格的时间切分下测量。</p>
+<p>OpenOneRec 在语义 ID 检索上增加了指令条件。物品先通过层级量化获得离散 token，作为 Qwen3 语言模型可以读写的序列；共同预训练与指令后训练依次让模型接触推荐数据和任务写法。于是，同样的历史既可以被要求续写下一个物品，也可以被要求给出满足自然语言约束的几个物品。用作者提供的 RecIF-Bench 做对照时，分开看物品理解、下一物品预测、指令遵循和理由生成。推荐理由写得贴切，只证明文本符合这次输入的要求。要验证理由是否对排序有因果影响，还需要修改所述条件并重新比较排序结果 <a class="cite" href="#ref-8">[S4.5-8]</a>。</p>
 <h2>4.5.8　离线实验：因果汇集与语义前缀</h2>
 <p>脚本前半在物品序列上运行简化 HSTU 块。先改变后半段物品，确认前半状态不变，再对下一物品计算全目录交叉熵。真实大目录常用采样损失或检索索引，本例的小目录全 softmax 不模拟这些工程条件。</p>
 <p>后半将 24 个物品向量量化成两级码字，查出一个合法一级前缀允许的二级码，最后把完整码映射回候选列表。列表而非单一 ID 的设计，明确保留了碰撞；随机码本不具有学好的语义。</p>
@@ -242,10 +244,12 @@ if __name__ == &quot;__main__&quot;:
 <p class="ref-note">论文按发表年份排列，未标年的软件和文档列于其后。条目末尾是正文引用编号。</p>
 <p class="ref-note">官方仓库与论文；资料核对日期：2026-11-28。代码依赖与权重实验状态见Part D 导读。</p>
 <ol>
+  <li id="ref-7"><span class="ref-year">2016</span> Heng-Tze Cheng 等. <cite>Wide &amp; Deep Learning for Recommender Systems</cite>. DLRS 2016. <a href="https://doi.org/10.1145/2988450.2988454">DOI:10.1145/2988450.2988454</a>，<a href="https://arxiv.org/abs/1606.07792">arXiv:1606.07792</a>. <span class="ref-ids">S4.5-7</span></li>
   <li id="ref-1"><span class="ref-year">2018</span> Guorui Zhou, Chengru Song, Xiaoqiang Zhu 等. <cite>Deep Interest Network for Click-Through Rate Prediction</cite>. KDD 2018. <a href="https://arxiv.org/abs/1706.06978">arXiv:1706.06978</a>. <span class="ref-ids">S4.5-5</span></li>
   <li id="ref-2"><span class="ref-year">2018</span> Kang, McAuley. <cite>Self-Attentive Sequential Recommendation</cite>. ICDM 2018 (IEEE). <a href="https://arxiv.org/abs/1808.09781">arXiv:1808.09781</a>. <span class="ref-ids">S4.5-4</span></li>
   <li id="ref-3"><span class="ref-year">2023</span> Shashank Rajput, Nikhil Mehta, Anima Singh 等. <cite>Recommender Systems with Generative Retrieval</cite>. NeurIPS 2023. <a href="https://arxiv.org/abs/2305.05065">arXiv:2305.05065</a>. <span class="ref-ids">S4.5-3</span></li>
   <li id="ref-4"><span class="ref-year">2024</span> Zhai 等. <cite>Actions Speak Louder than Words: Trillion-Parameter Sequential Transducers for Generative Recommendations</cite>. ICML 2024 (PMLR 235). <a href="https://arxiv.org/abs/2402.17152">arXiv:2402.17152</a>. <span class="ref-ids">S4.5-2</span></li>
+  <li id="ref-8"><span class="ref-year">2025</span> Guorui Zhou, Honghui Bao, Jiaming Huang 等. <cite>OpenOneRec Technical Report</cite>. arXiv 预印本，2026 年官方开源. <a href="https://arxiv.org/abs/2512.24762">arXiv:2512.24762</a>，<a href="https://github.com/Kuaishou-OneRec/OpenOneRec">官方模型与评测</a>. <span class="ref-ids">S4.5-8</span></li>
   <li id="ref-5"><span class="ref-year">—</span> Meta AI. <cite>Generative Recommenders</cite>. HSTU 官方仓库与配置说明. <a href="https://github.com/facebookresearch/generative-recommenders">GitHub</a>. <span class="ref-ids">S4.5-1</span></li>
   <li id="ref-6"><span class="ref-year">—</span> TensorFlow Recommenders 开发团队. <cite>Basic retrieval</cite>. 官方教程（双塔召回）. <a href="https://www.tensorflow.org/recommenders/examples/basic_retrieval">tensorflow.org</a>. <span class="ref-ids">S4.5-6</span></li>
 </ol>

@@ -8,6 +8,7 @@
 <h2>5.8.2　多轮验证会成为隐含训练</h2>
 <p>候选不读取验证标签的梯度，也不代表没有适应该验证集。只要外层持续根据其成绩接受、拒绝或反思，这个反馈就参与了系统选择。试的候选越多，单个赢家可能越受测量噪声影响；反复读错误轨迹还会增加案例特定适应 <a class="cite" href="#ref-2">[S5.8-1]</a>。</p>
 <p>区分三种数据角色：内层拟合、外层开发与选择、最终保留测试。名称不重要，实际访问记录重要。测试集若也被反复用来决定修改，就已经承担开发反馈，不能继续被称为未见证据 <a class="cite" href="#ref-4">[S5.8-2]</a>。</p>
+<p>样本少时，可以用嵌套交叉验证估计整个选择流程。把邮件按外层切分，每次预留一份，剩下的再分成内层的训练和验证集。在内层试窗口宽度、阈值和程序修改，选好后只到外层预留集评一次，然后换一个外层切分，重新做选择。这样汇总的是“按这个流程选出的系统通常怎样”，每次选中的版本可以不同。若客户来信存在时间漂移，外层切分应保留时间顺序。同一会话也可归在同一组，以免两边读到彼此近似的邮件 <a class="cite" href="#ref-1">[S5.8-4]</a>。</p>
 <h2>5.8.3　失败、弃置与选择偏差</h2>
 <p>只展示被保留的实验，会隐藏搜索成本与脆弱性。应保留 crash、超预算、数值不稳和回退；说明何时提前停止以及失败是否计入预算。与基线比较时，同样给予预处理、调参、提示选择和复测机会，避免只给新方法做大量搜索 <a class="cite" href="#ref-3">[S5.8-3]</a>。</p>
 <p>“选中一次低分”与“可重复改善”是不同证据。对同一数据划分与种子做成对比较，并在多个任务和合理扰动下复测，比事后解释一个漂亮结果更可靠。</p>
@@ -16,9 +17,11 @@
 <p>一个更复杂的提示可能只对当前调用模型有效，一段更快代码可能依赖特定硬件，一种奖励策略可能牺牲多样性。除了主指标，还应记录资源、覆盖、校准或失败类型等与任务相关的维度。多指标也会增加选择空间，因此要预先说明优先级和最终报告方式。</p>
 <p>简洁性可以作为接受标准，但也需要明确它是参数少、代码短、依赖少还是推理成本低。这些概念不完全一致，不能用“更简单”替代具体比较。</p>
 <p>把一百封邮件分成两份会改变两份数据的职责。一份可以打开来看错在哪，帮助产生新规则。另一份如果也被打开并用来决定是否保留规则，它就成了开发数据的一部分。最终要测的那份需要另留。账本上把每份数据的用途写出来，比给文件取名 train、val、test 更能解释这次分数到底做了什么。</p>
+<p>即使测试集从未参与选择，也可能不够灵敏。假设几种邮件系统都在同一套题上接近满分，而重复采样引起的分数变化大过系统之间的差距。按 Akhtar 等人在 ICML 2026 提出的定义，如果领先模型的成绩在统计上难以区分，而且它们都接近该基准的经验上限，基准便趋于饱和。实际报告可以拆出最难的一组邮件，分别看新旧系统的错误和不确定性。这样既能识别仍有差距的能力，也能看出总分是否已经很难再提供选择信号 <a class="cite" href="#ref-7">[S5.8-7]</a>（§2.1、§5.4）。</p>
 <h2>5.8.5　一份改进声明应该包含什么</h2>
 <ol><li>被更新的对象、提议方式与接受规则。</li><li>反馈内容、数据访问与评价器版本。</li><li>完整预算，包含失败、提议与复测。</li><li>合理基线、种子与跨任务结果。</li><li>未参与选择的最终检验，以及仍未覆盖的使用条件。</li></ol>
 <p>这些要求不是额外的一套算法，而是让学习结论可被审查。某项未检验不意味着方法必然无效，只意味着结论还不能扩展到那项。</p>
+<p>公开基准还多了一道版本问题。LiveBench 用可核对答案评分，并持续更换或扩充题目。比如 2026 年 1 月的记录给数学类增加了积分任务，也增加了关于连续事件的数据分析任务。即使模型完全相同，类别的题目换了，汇总分也可能变化。因此一份“提高了 4 分”的声明应该把两个版本放在同一批任务、同一评分实现上重跑，并报告基准发布日期。维护新题能缩短题目暴露的时间，评测自己的更新流程时仍要保留未参与改动的题目 <a class="cite" href="#ref-5">[S5.8-5]</a><a class="cite" href="#ref-6">[S5.8-6]</a>。</p>
 <h2>5.8.6　连接更新机制与学习目标</h2>
 <p>从标签到环境奖励，再到实验成绩和错误轨迹，这一篇反复追问同一件事：反馈改变了哪个对象，改变靠什么规则留下来，最后如何检验它对新任务仍然有用。</p>
 <p>梯度、奖励、实验选择与反思演化可以在同一个系统里嵌套。保留它们的区别，也保留它们的连接，才能读懂下一个自动改进系统。Part F 接着追问：这些机制所优化的目标怎样定义，分类、回归、生成和偏好为何使用不同的损失？</p>
@@ -29,6 +32,9 @@
 <ol>
   <li id="ref-1"><span class="ref-year">2010</span> Gavin C. Cawley, Nicola L. C. Talbot. <cite>On Over-fitting in Model Selection and Subsequent Selection Bias in Performance Evaluation</cite>. Journal of Machine Learning Research 11, 2079–2107. <a href="https://jmlr.org/papers/v11/cawley10a.html">JMLR</a>. <span class="ref-ids">S5.8-4</span></li>
   <li id="ref-2"><span class="ref-year">2015</span> Cynthia Dwork, Vitaly Feldman, Moritz Hardt 等. <cite>Generalization in Adaptive Data Analysis and Holdout Reuse</cite>. NeurIPS 2015. <a href="https://arxiv.org/abs/1506.02629">arXiv:1506.02629</a>. <span class="ref-ids">S5.8-1</span></li>
+  <li id="ref-5"><span class="ref-year">2025</span> Colin White, Samuel Dooley, Manley Roberts 等. <cite>LiveBench: A Challenging, Contamination-Free LLM Benchmark</cite>. ICLR 2025. <a href="https://arxiv.org/abs/2406.19314">arXiv:2406.19314</a>. <span class="ref-ids">S5.8-5</span></li>
+  <li id="ref-6"><span class="ref-year">2026</span> LiveBench 开发团队. <cite>LiveBench Changelog</cite>. 官方发布记录（2026 年 1 月 8 日条目）. <a href="https://github.com/LiveBench/LiveBench/blob/main/changelog.md">GitHub</a>. <span class="ref-ids">S5.8-6</span></li>
+  <li id="ref-7"><span class="ref-year">2026</span> Mubashara Akhtar, Anka Reuel, Prajna Soni 等. <cite>When AI Benchmarks Plateau: A Systematic Study of Benchmark Saturation</cite>. ICML 2026（PMLR 306, 1602–1629）. <a href="https://proceedings.mlr.press/v306/akhtar26a.html">PMLR</a>. <span class="ref-ids">S5.8-7</span></li>
   <li id="ref-3"><span class="ref-year">—</span> Andrej Karpathy. <cite>autoresearch: program.md</cite>. 官方实验指令（固定提交 228791f，保留、弃置及运行失败记录）. <a href="https://github.com/karpathy/autoresearch/blob/228791fb499afffb54b46200aca536f79142f117/program.md">GitHub</a>. <span class="ref-ids">S5.8-3</span></li>
   <li id="ref-4"><span class="ref-year">—</span> GEPA 开发团队. <cite>GEPA: README.md</cite>. 官方仓库（固定提交 ce5b0d6，候选与评价数据）. <a href="https://github.com/gepa-ai/gepa/blob/ce5b0d6e3d6af6c6dbec6de2c54536bbb961d309/README.md">GitHub</a>. <span class="ref-ids">S5.8-2</span></li>
 </ol>

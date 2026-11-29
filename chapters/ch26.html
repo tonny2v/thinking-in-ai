@@ -157,6 +157,8 @@
 <p>仍以“太空针塔 → 西雅图”为例。可以先改写提示，检查答案是否依赖固定措辞，再恢复主语或句末的激活，比较哪些计算对概率有影响。若修改权重，还要看同一事实的改写是否一起变化，以及其他实体的答案有没有受到牵连。最后换个方向提问，例如从城市追问地标。四种实验分别检查行为、计算、编辑范围与训练方向。</p>
 <p>也可以比较读取历史的办法。FFN 的权重来自训练，运行时根据当前向量产生输出。Engram 根据当前与前几个 token 的编号查表。TTT 和 Titans 则允许部分状态在推断过程中继续变化。比较时，先问内容何时写入、运行时靠什么查询，以及这次变化会保存多久。</p>
 
+<p>2026 年的 Engram 报告给出了更具体的读法。模型把最近几枚 token 组成不同长度的后缀，经过词表归一化与固定哈希，去训练过的嵌入表中读向量。若两段文字的局部后缀相同，比如书里两次出现“太空针塔”，这一步会读到同样的初始向量。但两段上文可以不同，当前隐藏状态会影响门控，门控之后还有短程因果卷积。哈希也允许不同后缀落到同一个槽。因此，这个槽代表的是训练得到的局部模式，单凭取出的槽位无法判断模型会回答哪个城市 <a class="cite" href="#ref-14">[S26-24]</a>（§2）。</p>
+<p>这一设计也给事实实验加了一个对照。可以固定后缀，改变前文，观察取表结果相同的时候，答案能否随上下文改变。若答案变了，后缀查找本身就不足以解释完整的计算。再换写实体名、让哈希地址也可能变化，就能问模型是否同时依赖局部词形和前文。原报告比较的是给定参数与计算预算下的模型方案，本书的这两个问题讨论的是单条事实查询 <a class="cite" href="#ref-14">[S26-24]</a>（§4）。</p>
 <aside class="deep">
   <span class="deep-label">深入一层</span>
   <h3>检索结果怎样参与预测</h3>
@@ -194,6 +196,7 @@
   <li id="ref-11"><span class="ref-year">2025</span> Nicolas Zucchet, Jörg Bornschein, Stephanie Chan 等. <cite>How do language models learn facts? Dynamics, curricula and hallucinations</cite>. COLM 2025. <a href="https://arxiv.org/abs/2503.21676">arXiv:2503.21676</a>. <span class="ref-ids">S26-19</span></li>
   <li id="ref-12"><span class="ref-year">2025</span> Shen Nie, Fengqi Zhu, Zebin You 等. <cite>Large Language Diffusion Models</cite>. NeurIPS 2025. <a href="https://arxiv.org/abs/2502.09992">arXiv:2502.09992</a>. <span class="ref-ids">S26-21</span></li>
   <li id="ref-13"><span class="ref-year">2025</span> Jack Lindsey, Wes Gurnee, Emmanuel Ameisen 等. <cite>On the Biology of a Large Language Model</cite>. Transformer Circuits Thread（Anthropic 官方技术报告，无 arXiv 版）. <a href="https://transformer-circuits.pub/2025/attribution-graphs/biology.html">transformer-circuits.pub</a>. <span class="ref-ids">S26-20</span></li>
+  <li id="ref-14"><span class="ref-year">2026</span> Xin Cheng, Wangding Zeng, Damai Dai 等. <cite>Conditional Memory via Scalable Lookup: A New Axis of Sparsity for Large Language Models</cite>. DeepSeek-AI 技术报告（arXiv 预印本）. <a href="https://arxiv.org/abs/2601.07372">arXiv:2601.07372</a>. <span class="ref-ids">S26-24</span></li>
 </ol>
 </section>
 <!-- /参考文献 -->
