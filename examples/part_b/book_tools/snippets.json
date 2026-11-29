@@ -2636,5 +2636,113 @@
         "source": "@/examples/inference/radix_prefix.py"
       }
     ]
+  },
+  "102": {
+    "sources": [
+      "@/examples/rsi/harness_selection.py"
+    ],
+    "flow": [
+      "让执行者完成同一任务",
+      "环境记录动作后发生的状态变化",
+      "提议器结合轨迹修改运行程序",
+      "用开发集选择候选后锁定版本"
+    ],
+    "snippets": [
+      {
+        "section": 5,
+        "node": "by_declared_unit",
+        "caption": "读明示单位再换算",
+        "explanation": "这一候选为每份月报多读取一次单位字段。",
+        "source": "@/examples/rsi/harness_selection.py"
+      },
+      {
+        "section": 5,
+        "node": "select_on_development",
+        "caption": "先排正确份数，再比额外调用",
+        "explanation": "只有开发集进入选择函数，之后另用新月份检查选中版本。",
+        "source": "@/examples/rsi/harness_selection.py"
+      }
+    ]
+  },
+  "103": {
+    "sources": [
+      "@/examples/rsi/model_feedback.py"
+    ],
+    "flow": [
+      "固定题目与正确答案",
+      "当前权重决定两条路线的取样概率",
+      "通过的样本产生一次参数更新",
+      "新概率参与下一轮采样"
+    ],
+    "snippets": [
+      {
+        "section": 1,
+        "node": "sample_round",
+        "caption": "从当轮模型抽取解题路线",
+        "explanation": "同一验证器给同一道题判分，本轮权重决定动作概率。",
+        "source": "@/examples/rsi/model_feedback.py"
+      },
+      {
+        "section": 1,
+        "node": "fit_verified",
+        "caption": "用通过的样本更新 logit",
+        "explanation": "通过数为零时沿用原参数。有通过样本时，用平均对数似然梯度更新。",
+        "source": "@/examples/rsi/model_feedback.py"
+      }
+    ]
+  },
+  "104": {
+    "sources": [
+      "@/examples/rsi/infra_budget.py"
+    ],
+    "flow": [
+      "先核对候选计算的结果",
+      "计入内核以外的耗时",
+      "扣除搜索和验收成本",
+      "记录节省的设备时间用到哪一轮"
+    ],
+    "snippets": [
+      {
+        "section": 3,
+        "node": "end_to_end_seconds",
+        "caption": "把局部加速放回整轮耗时",
+        "explanation": "假设其余工作耗时不变，目标内核位于串行关键路径。",
+        "source": "@/examples/rsi/infra_budget.py"
+      },
+      {
+        "section": 4,
+        "node": "check_outputs",
+        "caption": "对照参考结果检查边界",
+        "explanation": "覆盖空、奇偶长度和带负数的输入，再考虑速度。",
+        "source": "@/examples/rsi/infra_budget.py"
+      }
+    ]
+  },
+  "105": {
+    "sources": [
+      "@/examples/rsi/proposer_eval.py"
+    ],
+    "flow": [
+      "开发任务用于提出改动",
+      "冻结两种提议次序",
+      "在同一批留出任务上给相同预算",
+      "一并报告通过数与实际调用数"
+    ],
+    "snippets": [
+      {
+        "section": 2,
+        "node": "evaluate",
+        "caption": "用一份固定任务评测候选次序",
+        "explanation": "验证器在首次命中时停止，未解任务的尝试也计费。",
+        "source": "@/examples/rsi/proposer_eval.py"
+      },
+      {
+        "section": 3,
+        "node": "compare",
+        "caption": "在相同预算下汇总配对结果",
+        "explanation": "成功数相同的两个版本，实际花费和具体解出的任务仍可能不同。",
+        "source": "@/examples/rsi/proposer_eval.py"
+      }
+    ]
   }
 }

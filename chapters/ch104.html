@@ -1,0 +1,107 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>11.4　基础设施 RSI：加速怎样回到下一轮 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main>
+<p class="part-label">第 11 篇 · 递归自我改进（RSI）</p><h1>11.4　基础设施 RSI：加速怎样回到下一轮</h1>
+<p class="lead">假设一轮训练跑 100 秒，其中矩阵乘法占 20 秒。一个模型写出更快的内核，把这 20 秒减半。训练团队得到了什么？再问一步，写内核的系统下一轮又得到了什么？本章所说的基础设施 RSI（Infra RSI）跟踪后一个问题。它需要沿着部署、核算和预算分配，把上一次的产物连到下一轮改进。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch104.svg" alt="11.4　基础设施 RSI：加速怎样回到下一轮的计算示意"><figcaption>先核对候选计算的结果；计入内核以外的耗时；扣除搜索和验收成本；记录节省的设备时间用到哪一轮</figcaption></figure><!-- lesson-generated:end -->
+<h2 id="infra-autotuning">11.4.1　从 Ansor 看硬件怎样给程序反馈</h2>
+<p>两段程序可以实现同一个矩阵乘法，却花费不同的时间。把输出切成不同大小的块，改变循环顺序，或者把一份数据多留在片上用几次，都会改变数据搬运和并行度。这些安排称为计算调度。输入张量、目标运算和硬件固定后，调度本身就成了可以搜索的对象。</p>
+<p>Ansor 把搜索组织成一轮轮小实验。它先按规则产生若干调度骨架，选择具体分块、循环和并行参数，再由代价模型估计哪些候选值得实测。编译候选并在目标设备计时以后，搜索器用测量结果更新代价模型，把实测过的状态带入后续进化搜索。一次较快的结果既带来可以交付给编译器的调度，也留下能影响下一轮试验名额分配的测量记录。<a class="cite" href="#ref-2">[S11.4-2]</a></p>
+<p>多算子网络还多一个选择。某个子图只出现一次，另一个子图出现五十次，同样缩短一毫秒，对整网的影响就可能相差很远。TVM 的 x86 教程先取出每种子图在网络中的出现次数，用次数乘以测得的子图时延后求和，作为分配调优预算的近似指标，最后编译整个网络并计时。这里能直接追踪的反馈是候选调度、实测时延和下一轮选择。若要进一步说明调优器本身因此获得了更多搜索机会，还需记录部署后的节省去了哪里。<a class="cite" href="#ref-2">[S11.4-2]</a></p>
+<h2 id="infra-production">11.4.2　从程序评分走到生产部署</h2>
+<p>AlphaEvolve 保留一个带分数的程序库。看作者的简化实现，每轮先抽取一份父程序和若干历史程序，把上下文交给语言模型，请它提出代码修改。评估器执行候选并给出分数，程序及其结果再入库，后续轮次可以抽到它。到了基础设施任务，真正有分量的变化发生在系统开始使用候选的那一天。<a class="cite" href="#ref-3">[S11.4-3]</a></p>
+<p>Google DeepMind 的技术报告给了两个不同的生产例子。第一个针对 Borg 集群调度。Borg 先排除无法承载作业的机器，候选函数只对可行机器排优先级。研究团队用历史作业与容量快照做模拟，把较新的负载留作测试，再将规则部署到机队。作者报告，部署后平均回收的闲置算力约占 Google 全机队计算资源的 0.7%。这个分母是机队资源。读者还需要作业时延的独立观测，才能回答某一训练任务究竟提前了多久。<a class="cite" href="#ref-3">[S11.4-3]</a></p>
+<p>第二个例子直接进入 Gemini 训练。一个 Pallas 矩阵乘法内核需要根据输入形状选择分块。AlphaEvolve 改写选择分块的启发式，在真实 TPU 上测运行时间。研究团队把实际使用的输入形状一半用于搜索，一半留作评估。相比原有专家规则，作者报告相关内核平均加速 23%，Gemini 整体训练时间缩短 1%，最终采用了这份规则。这里确实发生了从模型生成的代码到训练基础设施的回流。公开报告给出了这次部署的效果，要量出连续多代改进还需要继续跟踪训练预算与后继系统。<a class="cite" href="#ref-3">[S11.4-3]</a></p>
+<h2 id="infra-budget">11.4.3　从内核收益算到端到端预算</h2>
+<p>把生产结果先放在一旁，手算开头的 100 秒。设原来端到端用时为 \(T\)，可加速部分占比为 \(f\)，它自身的加速比为 \(s\)。假定这段工作处在串行关键路径上，其他工作量不变，新用时就是 \(T'=T(1-f)+Tf/s\)。第一项保留了加速碰不到的部分。这是 Amdahl 定律的时间账本。<a class="cite" href="#ref-1">[S11.4-1]</a></p>
+<table><caption>同一台设备、同一任务下的教学算例</caption><thead><tr><th scope="col">计时对象</th><th scope="col">原来</th><th scope="col">部署后</th><th scope="col">核算</th></tr></thead><tbody>
+<tr><td>目标内核</td><td>20 秒</td><td>10 秒</td><td>加速比 2 倍</td></tr>
+<tr><td>其余串行工作</td><td>80 秒</td><td>80 秒</td><td>保持原用时</td></tr>
+<tr><td>同一完整任务</td><td>100 秒</td><td>90 秒</td><td>省 10 秒，加速比约 1.11 倍</td></tr>
+</tbody></table>
+<p>假设搜索、筛选和部署验收一次用了 180 个等价设备秒。以后重复相同负载 \(n\) 次，净节省为 \(10n-180\) 个设备秒。第 18 次刚好收回投入，第 19 次才净省 10 秒。如果运行任务的设备多于一台，墙钟秒数要乘用到的设备数再做成本比较。如果通信与计算重叠，单个内核缩短的那段甚至可能全部藏在通信等待里，需用真实端到端时间替换上述串行估算。第 8 篇的训练步与第 9 篇的并发服务都可以分别这样测。<a href="ch97.html">8.3 并行训练</a> · <a href="ch93.html">9.3 推理服务</a></p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/rsi/infra_budget.py" data-snippet="1"><figcaption>片段 1 · 把局部加速放回整轮耗时</figcaption><p>假设其余工作耗时不变，目标内核位于串行关键路径。</p><pre><code class="language-python">def end_to_end_seconds(original: float, kernel_before: float, kernel_after: float) -&gt; float:
+    # 假设单设备执行，目标内核完全位于串行关键路径，其他耗时保持原值。
+    other_work = original - kernel_before
+    return other_work + kernel_after
+</code></pre><p class="snippet-source">摘自 examples/rsi/infra_budget.py · end_to_end_seconds；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="infra-evaluation">11.4.4　怎样验收模型写出的内核</h2>
+<p>一个错误的实现很容易跑得快。假如点积程序每次累加两个元素，长度为 3 的向量会多出一个尾元素。只测偶数长度，很可能让漏算尾元素的候选胜出。章末教学程序先对照参考点积验证输出，再用上一节给定的教学时间复算预算。换成浮点内核时，还要规定数据类型、参考实现和数值容差，并且留出搜索时没见过的形状与输入。</p>
+<p>KernelBench 把 PyTorch 程序交给模型改写，在指定 GPU 上检查输出和运行速度。一次报告至少应说明分母里的任务、运行硬件，以及拿 PyTorch eager 还是编译后的实现作基线。CUDA Agent 将内核生成和验证接进强化学习。作者在公开工作目录中给出了 PyTorch 参考、候选内核和验证脚本，五组输入逐次对照，张量比较采用明确的绝对和相对容差。计时脚本另行预热，再分别测候选、eager 和 <code>torch.compile</code> 基线。这里的奖励可用于更新生成内核的策略，同一研究也就同时涉及了模型层与基础设施层。<a class="cite" href="#ref-4">[S11.4-4]</a> <a class="cite" href="#ref-5">[S11.4-5]</a></p>
+<p>CUDA Agent 论文 §4.1 和表 1 给出了分母。团队在 H20 验证与计时环境里测 KernelBench 前三级共 250 个任务，每题从交互轨迹中取相对 <code>torch.compile</code> 最快的合格候选。以全部任务计，98.8% 通过正确性检查，96.8% 既正确又快于编译基线。报告中的 2.11 倍则是仅对正确解计算的加速比几何均值。读这三个数时，要同时记住筛选条件和每题有多次尝试的机会。生产负载有自己的形状、出现频率、执行依赖和机器型号，要把这些任务级结果搬进实际服务，需回到 11.4.3 的端到端测量，并同时核对吞吐和尾部时延。<a class="cite" href="#ref-5">[S11.4-5]</a></p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/rsi/infra_budget.py" data-snippet="2"><figcaption>片段 2 · 对照参考结果检查边界</figcaption><p>覆盖空、奇偶长度和带负数的输入，再考虑速度。</p><pre><code class="language-python">def check_outputs(candidate: Callable[[Vector, Vector], int]) -&gt; bool:
+    # 用已知参考计算覆盖空输入、奇偶长度和负数，整数结果可直接逐例比较。
+    cases = [((), ()), ((-3,), (2,)), ((1, 2), (3, 4)), ((2, -1, 3), (4, 5, 6))]
+    for left, right in cases:
+        reference = sum(a * b for a, b in zip(left, right, strict=True))
+        if candidate(left, right) != reference:
+            return False
+    return True
+</code></pre><p class="snippet-source">摘自 examples/rsi/infra_budget.py · check_outputs；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="infra-reinvestment">11.4.5　下一轮究竟用上了什么</h2>
+<p>现在给前面那 10 秒找一个去向。用户的训练任务提前结束，团队已经得到生产收益。如果下一轮搜索继续沿用旧程序和相同的候选数，这笔收益尚未转化为搜索能力。若把加速后的算子装进候选评估器，在相同设备时限内测了更多候选，就多了一条可检验的因果链。还要看这些额外候选有没有提高在留出负载上找到合格改动的概率。</p>
+<p>一种可操作的对照是从相同的起始程序和候选集合出发，给两个搜索分支同型号设备、同样的设备时数、独立的验收集。一支沿用原来的评估实现，另一支采用上一轮交付且验证等价的实现。逐轮记录评估次数、验收通过数、最佳候选在目标系统的表现，并把两支各自的搜索和部署成本计入累计收益。把记录连起来，可以先看基础设施快了多少，再看回到了改进过程的资源有多少，最后检验后继系统能否用这些资源取得下一次改进。下一章比较不同 RSI 实验时，还会用到这些记录。</p>
+<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/rsi/infra_budget.py">下载 examples/rsi/infra_budget.py</a></p><pre><code class="language-bash">python examples/rsi/infra_budget.py</code></pre><details class="code-example" open><summary>examples/rsi/infra_budget.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;以整数点积核对候选实现，再用给定的单设备时间计算回本次数。&quot;&quot;&quot;
+
+from collections.abc import Callable
+from math import ceil
+
+
+Vector = tuple[int, ...]
+
+
+def pair_prefix(left: Vector, right: Vector) -&gt; int:
+    # 教学输入保证两向量等长。成对处理会留下奇数长度的末项。
+    total = 0
+    for i in range(0, len(left) - 1, 2):
+        total += left[i] * right[i] + left[i + 1] * right[i + 1]
+    return total
+
+
+def pair_with_tail(left: Vector, right: Vector) -&gt; int:
+    total = pair_prefix(left, right)
+    if len(left) % 2:
+        total += left[-1] * right[-1]
+    return total
+
+
+def check_outputs(candidate: Callable[[Vector, Vector], int]) -&gt; bool:
+    # 用已知参考计算覆盖空输入、奇偶长度和负数，整数结果可直接逐例比较。
+    cases = [((), ()), ((-3,), (2,)), ((1, 2), (3, 4)), ((2, -1, 3), (4, 5, 6))]
+    for left, right in cases:
+        reference = sum(a * b for a, b in zip(left, right, strict=True))
+        if candidate(left, right) != reference:
+            return False
+    return True
+
+
+def end_to_end_seconds(original: float, kernel_before: float, kernel_after: float) -&gt; float:
+    # 假设单设备执行，目标内核完全位于串行关键路径，其他耗时保持原值。
+    other_work = original - kernel_before
+    return other_work + kernel_after
+
+
+def main() -&gt; None:
+    assert not check_outputs(pair_prefix)
+    if not check_outputs(pair_with_tail):
+        raise AssertionError(&quot;补齐末项的候选未通过正确性检查&quot;)
+
+    # 这些秒数用于手算。Python 点积只检验输出，未参与速度测量。
+    original = 100
+    improved = end_to_end_seconds(original, kernel_before=20, kernel_after=10)
+    search_and_check = 180
+    saving_per_run = original - improved
+    break_even = ceil(search_and_check / saving_per_run)
+    assert improved == 90 and break_even == 18
+    assert break_even * saving_per_run == search_and_check
+    assert 19 * saving_per_run - search_and_check == 10
+    print(f&quot;端到端 {original} → {improved} 秒，加速 {original / improved:.3f} 倍&quot;)
+    print(f&quot;搜索与验收共 {search_and_check} 设备秒，执行 {break_even} 次持平，19 次净省 10 设备秒&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references"><h2>参考文献</h2><ol>
+<li id="ref-1"><span class="ref-year">1967</span> Gene M. Amdahl. <cite>Validity of the Single Processor Approach to Achieving Large Scale Computing Capabilities</cite>. AFIPS Spring Joint Computer Conference. <a href="https://doi.org/10.1145/1465482.1465560">论文</a>。 <span class="ref-ids">S11.4-1</span></li>
+<li id="ref-2"><span class="ref-year">2020</span> Lianmin Zheng, Chengfan Jia, Minmin Sun 等. <cite>Ansor: Generating High-Performance Tensor Programs for Deep Learning</cite>. OSDI 2020. <a href="https://www.usenix.org/conference/osdi20/presentation/zheng">会议论文</a> · <a href="https://github.com/apache/tvm/blob/v0.12.0/src/auto_scheduler/search_policy/sketch_policy.cc">搜索实现</a> · <a href="https://github.com/apache/tvm/blob/v0.12.0/gallery/how_to/tune_with_autoscheduler/tune_network_x86.py">TVM 端到端教程</a>。 <span class="ref-ids">S11.4-2</span></li>
+<li id="ref-3"><span class="ref-year">2025</span> Alexander Novikov, Ngân Vũ, Marvin Eisenberger 等. <cite>AlphaEvolve: A Coding Agent for Scientific and Algorithmic Discovery</cite>. Google DeepMind 技术报告，§3.3。 <a href="https://arxiv.org/abs/2506.13131">报告</a> · <a href="https://github.com/google-deepmind/alphaevolve/blob/c42694909d50f92cb01c2d50916f022b1c7e74d1/src/alpha_evolve.py">作者程序搜索循环</a>。 <span class="ref-ids">S11.4-3</span></li>
+<li id="ref-4"><span class="ref-year">2025</span> Anne Ouyang, Simon Guo, Simran Arora 等. <cite>KernelBench: Can LLMs Write Efficient GPU Kernels?</cite>. ICML 2025. <a href="https://arxiv.org/abs/2502.10517">论文</a> · <a href="https://github.com/ScalingIntelligence/KernelBench/tree/v0">作者基准初版</a>。 <span class="ref-ids">S11.4-4</span></li>
+<li id="ref-5"><span class="ref-year">2026</span> Weinan Dai, Hanlin Wu, Qiying Yu 等. <cite>CUDA Agent: Large-Scale Agentic RL for High-Performance CUDA Kernel Generation</cite>. arXiv 预印本。<a href="https://arxiv.org/abs/2602.24286">论文</a> · <a href="https://github.com/cuda-agent/cuda-agent.github.io/blob/4ab389079d262b1f0cdcae9f4766983510046a56/static/pdf/CUDA_Agent_Arxiv_Version.pdf">作者全文与表 1</a> · <a href="https://github.com/BytedTsinghua-SIA/CUDA-Agent/tree/473025c8af7878e928525138b5cb327d6bcdf9dd/agent_workdir/utils">验证与计时脚本</a>。 <span class="ref-ids">S11.4-5</span></li>
+</ol></section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch103.html">上一页：11.3 Model RSI 与下一轮的训练信号</a><a class="nav-toc" href="../index.html#part-rsi">第 11 篇目录</a><a class="nav-next" href="ch105.html">下一页：11.5 怎样检验下一代更会改进</a></nav>
+</main></body></html>

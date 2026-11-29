@@ -1,0 +1,25 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>11.1　一次改进怎样进入下一轮 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 11 篇 · 递归自我改进（RSI）</p><h1>11.1　一次改进怎样进入下一轮</h1><p class="lead">上个月，Agent 查错了金额单位。这一次，它多读一张表就把账核对上了。下个月换一份月报，什么东西会记得这次教训？如果系统还能修改自己的查表方法，又该怎样判断它学会了把下一版做得更好？</p>
+<h2 id="from-agent-to-rsi">11.1.1　任务结束后，什么被留下了</h2>
+<p>接着 <a href="ch90.html#monthly-audit">10.4 的月报</a>往下想。第一天，模型在同一段对话里看到退款记录，修正了回答。对话重置以后，这次修正还在日志里。第二天，有人据此给运行程序加了一条规则，要求先读金额单位。其他月份也会执行它。第三天，负责修改运行程序的助手本身采用了新版本，诊断下一次失败时能够查到单位和出处。这三天留下的东西依次是一次观察、一项程序修改、一种会影响后续修改的工作方式。</p>
+<p>递归自我改进（recursive self-improvement，RSI）关心第三步的反馈路径。设当前负责提议改动的系统为 Gₜ，它产生一个候选，由外部测量决定怎样处置。保存的成果可能改写 Gₜ₊₁，也可能改变它下一轮训练所用的样本、能够调用的工具或可用算力。遇到「自我改进」的结果，先沿数据和版本追两步：谁产生了这一版，下一次产生版本时又实际用了什么？</p>
+<figure class="lesson-diagram"><img src="../figures/rsi-feedback.svg" alt="从现有提议器到候选，到固定评价，再把被接纳的改动带给下一轮提议器。"><figcaption>图 11.1-1　第二轮从哪里起步，决定了该怎样解释第一轮的成绩。</figcaption></figure>
+<h2 id="rsi-history">11.1.2　从智能爆炸猜想到可检查的程序</h2>
+<p>I. J. Good 在 1965 年提出一个条件性的设想。设计机器本身也是智力活动，如果一台机器在这项活动上能超越人，它就可能设计出更好的机器。这里有一个常被略过的前提：更好的设计必须能被实现，而且新机器还要有能力参与再下一次设计。今天一次基准提分，尚不足以代入这个关于多代变化的设想。<a class="cite" href="#ref-1">[S11.1-1]</a></p>
+<p>Schmidhuber 的 Gödel Machine 将「什么时候值得改写自己」变成一个形式问题。程序包含对初始代码、硬件和效用等条件的公理描述，以及寻找证明的程序。触发改写所需的证明，要比较现在切换到候选代码与继续让现有程序搜索的期望效用。等待和寻找更好的证明也有成本。结论依赖所给公理与可证明性。今天在留出集上接受补丁的工程方法，用的是经验判据。<a class="cite" href="#ref-2">[S11.1-2]</a></p>
+<h2 id="rsi-archive">11.1.3　沿一条真实的父子谱系读代码</h2>
+<p>Darwin Gödel Machine（DGM）提供了不同的入口。它把解决编程任务的 agent 代码作为可修改对象，用编程任务评估结果。作者公开的外层程序从归档选父版本，给候选登记父版本与成绩，并检查候选能否继续参与搜索。某些选择规则同时考虑已有分数和已经产生过的子代数，这为较少探索的分支保留了机会。<a class="cite" href="#ref-3">[S11.1-3]</a></p>
+<p>沿一条分支读：若版本 B 的改动使它能更好地找到失败原因，B 在后续作为改写器时，就可能提出 A 想不到的修改 C。复查时要确认产生 C 的程序确实加载了 B 的改动。若一直由 A 写补丁，B 可以是出色的任务执行器，我们对 B 的改进能力仍少一次实验。<a href="ch105.html#proposer-ablation">11.5 将用冻结改写器的对照来区分这两种效果</a>。</p>
+<h2 id="three-targets">11.1.4　沿三种可修改的对象读后面各章</h2>
+<table><caption>当一次修改被接纳，下一轮会用到什么</caption><thead><tr><th scope="col">修改对象</th><th scope="col">一项具体改动</th><th scope="col">应追踪的证据</th></tr></thead><tbody>
+<tr><td>Harness（代理运行程序）</td><td>给工具返回加上单位、来源和调用编号</td><td>固定工作模型，记录读到新字段的是解题器、改写器，还是两者</td></tr>
+<tr><td>Model（模型）</td><td>用通过验证的轨迹更新参数</td><td>保存参数版本，确认下一轮由更新后的模型采样、出题或评分</td></tr>
+<tr><td>Infra（基础设施）</td><td>换用同样正确、耗时更短的训练内核</td><td>跟踪节省的设备时间及其用途，检查后续研发是否真的受益</td></tr>
+</tbody></table>
+<p>这三项可以在同一次实验里相接。更好的运行程序可以产出更好的训练轨迹；用这些轨迹更新的模型也可以参与下一轮程序修改。归因时可以先固定权重比较两个程序，再固定程序比较两套权重。<a href="ch102.html">11.2</a> 从第一种比较开始。</p>
+<section class="references"><h2>参考文献</h2><ol>
+<li id="ref-1"><span class="ref-year">1965</span> I. J. Good. <cite>Speculations Concerning the First Ultraintelligent Machine</cite>. Advances in Computers 6。 <a href="https://doi.org/10.1016/S0065-2458(08)60433-3">原始资料</a>。 <span class="ref-ids">S11.1-1</span></li>
+<li id="ref-2"><span class="ref-year">2006</span> Jürgen Schmidhuber. <cite>Gödel Machines: Self-Referential Universal Problem Solvers Making Provably Optimal Self-Improvements</cite>. IDSIA-19-03，初稿 2003，此处据 v5。 <a href="https://arxiv.org/abs/cs/0309048v5">原始资料</a>。 <span class="ref-ids">S11.1-2</span></li>
+<li id="ref-3"><span class="ref-year">2026</span> Jenny Zhang 等. <cite>Darwin Gödel Machine: Open-Ended Evolution of Self-Improving Agents</cite>. ICLR 2026，预印本发表于 2025。作者的归档与选择实现。 <a href="https://github.com/jennyzzt/dgm/blob/a565fd2d1dca504ef5104a7cc0f3bdc4ab9b4fd2/DGM_outer.py">原始资料</a>。 <span class="ref-ids">S11.1-3</span></li>
+</ol></section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch90.html">上一页：10.4 怎样评测 Agent 的整段任务</a><a class="nav-toc" href="../index.html#part-rsi">第 11 篇目录</a><a class="nav-next" href="ch102.html">下一页：11.2 Harness RSI：改进模型周围的程序</a></nav>
+</main></body></html>

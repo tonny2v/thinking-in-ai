@@ -10,11 +10,11 @@
 <main>
 
 <h1 class="book-title">Thinking in Artificial Intelligence</h1>
-<p class="lead">先了解人工智能如何演进，再用图解、数学与代码学习架构，继而建立统一的分析框架，进一步深入现代模型的具体设计，理解反馈如何改变参数与系统、损失函数怎样定义“做得好”。最后用数据和实验检验，模型换到新的用户、时间和任务上，表现会怎样。从一次 PyTorch 更新继续看分布式训练与推理服务。最后把模型接入工具和状态，走完一次能根据结果调整的任务。</p>
+<p class="lead">先了解人工智能如何演进，再用图解、数学与代码学习架构，继而建立统一的分析框架，进一步深入现代模型的具体设计，理解反馈如何改变参数与系统、损失函数怎样定义“做得好”。随后用数据和实验检验模型在新用户、新时段和新任务上的表现。从一次 PyTorch 更新继续看分布式训练与推理服务。模型接入工具后可以根据执行结果调整行动。第 11 篇再追问，这次经验怎样改变下一版系统，以及下一版怎样参与后续改进。</p>
 
 <p class="numbering-note">目录按篇、章、节编号。点击章名阅读正文，选择右侧的「小节」展开本章目录。</p>
 
-<nav class="part-nav" aria-label="全书分篇"><a href="#part-a">第 1 篇 · 历史与科普</a><a href="#part-b">第 2 篇 · 原理与代码</a><a href="#part-c">第 3 篇 · 统一框架</a><a href="#part-d">第 4 篇 · 领域演进</a><a href="#part-e">第 5 篇 · 学习与改进</a><a href="#part-f">第 6 篇 · 目标与损失</a><a href="#part-g">第 7 篇 · 泛化与评测</a><a href="#part-training">第 8 篇 · 模型训练</a><a href="#part-inference">第 9 篇 · 模型推理</a><a href="#part-h">第 10 篇 · Agent</a></nav>
+<nav class="part-nav" aria-label="全书分篇"><a href="#part-a">第 1 篇 · 历史与科普</a><a href="#part-b">第 2 篇 · 原理与代码</a><a href="#part-c">第 3 篇 · 统一框架</a><a href="#part-d">第 4 篇 · 领域演进</a><a href="#part-e">第 5 篇 · 学习与改进</a><a href="#part-f">第 6 篇 · 目标与损失</a><a href="#part-g">第 7 篇 · 泛化与评测</a><a href="#part-training">第 8 篇 · 模型训练</a><a href="#part-inference">第 9 篇 · 模型推理</a><a href="#part-h">第 10 篇 · Agent</a><a href="#part-rsi">第 11 篇 · 递归自我改进</a></nav>
 <section class="toc-part" aria-labelledby="part-a">
 <h2 id="part-a" class="part-heading">第 1 篇　人工智能的演进与科普</h2>
 <ol class="toc">
@@ -1592,4 +1592,73 @@
 </li>
 </ol>
 </section>
-<p class="toc-note">逐章研究笔记记录了经典来源、近年论文和核对范围。<a href="examples/RESEARCH_D_F.md">第 4–6 篇研究笔记</a> · <a href="examples/RESEARCH_G.md">第 7 篇研究笔记</a> · <a href="examples/RESEARCH_H_I.md">第 8–9 篇研究笔记</a>。代码与实验范围见 <a href="examples/part_b/README.md">运行说明</a>。</p></main></body></html>
+<section class="toc-part" aria-labelledby="part-rsi">
+<h2 id="part-rsi" class="part-heading">第 11 篇　递归自我改进（RSI）</h2>
+<p>从一次任务结束后留下的系统版本出发，跟踪代理运行程序、模型权重和基础设施的改动怎样进入下一轮，并用独立任务检验改进能力。<a href="examples/rsi/README.md">运行本篇示例</a>。</p>
+<ol class="toc">
+<li class="toc-chapter" data-chapter="ch101.html">
+  <h3><a href="chapters/ch101.html"><span class="toc-number">11.1</span> <span>一次改进怎样进入下一轮</span></a></h3>
+  <details>
+    <summary aria-label="11.1 章小节">小节</summary>
+    <ol class="toc toc-sections">
+      <li><a href="chapters/ch101.html#from-agent-to-rsi"><span class="toc-number">11.1.1</span> <span>任务结束后，什么被留下了</span></a></li>
+      <li><a href="chapters/ch101.html#rsi-history"><span class="toc-number">11.1.2</span> <span>从智能爆炸猜想到可检查的程序</span></a></li>
+      <li><a href="chapters/ch101.html#rsi-archive"><span class="toc-number">11.1.3</span> <span>沿一条真实的父子谱系读代码</span></a></li>
+      <li><a href="chapters/ch101.html#three-targets"><span class="toc-number">11.1.4</span> <span>沿三种可修改的对象读后面各章</span></a></li>
+    </ol>
+  </details>
+</li>
+<li class="toc-chapter" data-chapter="ch102.html">
+  <h3><a href="chapters/ch102.html"><span class="toc-number">11.2</span> <span>Harness RSI：改进模型周围的程序</span></a></h3>
+  <details>
+    <summary aria-label="11.2 章小节">小节</summary>
+    <ol class="toc toc-sections">
+      <li><a href="chapters/ch102.html#harness-boundary"><span class="toc-number">11.2.1</span> <span>一次修正怎样留到下一次任务</span></a></li>
+      <li><a href="chapters/ch102.html#meta-are-environment"><span class="toc-number">11.2.2</span> <span>Meta-ARE 怎样把任务变成可重复的实验</span></a></li>
+      <li><a href="chapters/ch102.html#meta-harness-search"><span class="toc-number">11.2.3</span> <span>Meta-Harness 让提案者读到失败的细节</span></a></li>
+      <li><a href="chapters/ch102.html#autosaddler-updates"><span class="toc-number">11.2.4</span> <span>AutoSaddler 如何决定哪些补丁值得继承</span></a></li>
+      <li><a href="chapters/ch102.html#held-out-harness"><span class="toc-number">11.2.5</span> <span>一个少读四次字段的候选，值得留下吗</span></a></li>
+    </ol>
+  </details>
+</li>
+<li class="toc-chapter" data-chapter="ch103.html">
+  <h3><a href="chapters/ch103.html"><span class="toc-number">11.3</span> <span>Model RSI 与下一轮的训练信号</span></a></h3>
+  <details>
+    <summary aria-label="11.3 章小节">小节</summary>
+    <ol class="toc toc-sections">
+      <li><a href="chapters/ch103.html#weights-and-samples"><span class="toc-number">11.3.1</span> <span>一条答对的轨迹怎样改变下轮采样</span></a></li>
+      <li><a href="chapters/ch103.html#search-and-rationales"><span class="toc-number">11.3.2</span> <span>规则给胜负，答案筛解释</span></a></li>
+      <li><a href="chapters/ch103.html#propose-or-edit"><span class="toc-number">11.3.3</span> <span>模型可以出下一道题，也可以改写教材</span></a></li>
+      <li><a href="chapters/ch103.html#harness-into-weights"><span class="toc-number">11.3.4</span> <span>去掉专用提示后，学到的东西还在吗</span></a></li>
+      <li><a href="chapters/ch103.html#freeze-generation"><span class="toc-number">11.3.5</span> <span>冻结一条反馈路径，怎样检验跨轮收益</span></a></li>
+    </ol>
+  </details>
+</li>
+<li class="toc-chapter" data-chapter="ch104.html">
+  <h3><a href="chapters/ch104.html"><span class="toc-number">11.4</span> <span>基础设施 RSI：加速怎样回到下一轮</span></a></h3>
+  <details>
+    <summary aria-label="11.4 章小节">小节</summary>
+    <ol class="toc toc-sections">
+      <li><a href="chapters/ch104.html#infra-autotuning"><span class="toc-number">11.4.1</span> <span>从 Ansor 看硬件怎样给程序反馈</span></a></li>
+      <li><a href="chapters/ch104.html#infra-production"><span class="toc-number">11.4.2</span> <span>从程序评分走到生产部署</span></a></li>
+      <li><a href="chapters/ch104.html#infra-budget"><span class="toc-number">11.4.3</span> <span>从内核收益算到端到端预算</span></a></li>
+      <li><a href="chapters/ch104.html#infra-evaluation"><span class="toc-number">11.4.4</span> <span>怎样验收模型写出的内核</span></a></li>
+      <li><a href="chapters/ch104.html#infra-reinvestment"><span class="toc-number">11.4.5</span> <span>下一轮究竟用上了什么</span></a></li>
+    </ol>
+  </details>
+</li>
+<li class="toc-chapter" data-chapter="ch105.html">
+  <h3><a href="chapters/ch105.html"><span class="toc-number">11.5</span> <span>怎样检验下一代更会改进</span></a></h3>
+  <details>
+    <summary aria-label="11.5 章小节">小节</summary>
+    <ol class="toc toc-sections">
+      <li><a href="chapters/ch105.html#proposer-ablation"><span class="toc-number">11.5.1</span> <span>冻结上一代的改写器</span></a></li>
+      <li><a href="chapters/ch105.html#fixed-proposal-budget"><span class="toc-number">11.5.2</span> <span>给两个提议器相同的三次机会</span></a></li>
+      <li><a href="chapters/ch105.html#rsi-cost-curves"><span class="toc-number">11.5.3</span> <span>把结果放回预算和时间轴</span></a></li>
+      <li><a href="chapters/ch105.html#rsi-report"><span class="toc-number">11.5.4</span> <span>怎样交付一份可复核的多代记录</span></a></li>
+    </ol>
+  </details>
+</li>
+</ol>
+</section>
+<p class="toc-note">逐章研究笔记记录了经典来源、近年论文和核对范围。<a href="examples/RESEARCH_D_F.md">第 4–6 篇研究笔记</a> · <a href="examples/RESEARCH_G.md">第 7 篇研究笔记</a> · <a href="examples/RESEARCH_H_I.md">第 8–9 篇研究笔记</a> · <a href="examples/RESEARCH_K.md">第 11 篇研究笔记</a>。代码与实验范围见 <a href="examples/part_b/README.md">运行说明</a>。</p></main></body></html>

@@ -1,0 +1,122 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>11.2　Harness RSI：改进模型周围的程序 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main>
+<p class="part-label">第 11 篇 · 递归自我改进（RSI）</p>
+<h1>11.2　Harness RSI：改进模型周围的程序</h1>
+<p class="lead">同一个模型给两份月报读出了相同的数字 6000。一份以元为单位，另一份以分为单位。第二份报错以后，工程师打开轨迹，发现送进模型的表格只有数字，恰好裁掉了表头。如果让一套程序自己读这条轨迹、修改读表工具，再拿新版处理下个月的报表，究竟是什么在学习？</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch102.svg" alt="11.2　Harness RSI：改进模型周围的程序的计算示意"><figcaption>让执行者完成同一任务；环境记录动作后发生的状态变化；提议器结合轨迹修改运行程序；用开发集选择候选后锁定版本</figcaption></figure><!-- lesson-generated:end -->
+<h2 id="harness-boundary">11.2.1　一次修正怎样留到下一次任务</h2>
+<p>在<a href="ch90.html#monthly-audit">10.4 的月报</a>里，拿到新证据可以改变这一次的结论。现在把一百份月报看成一百个独立任务。给第一份补看一次表头，只在这条轨迹里多了一条观察。如果把读表工具改成总能带回单位，新任务一开始就会收到不同的信息。这段可保存、替换、跨任务重用的外围程序，就是本章讨论的 harness。它还可以规定模型看哪些历史、怎样选择示例、如何组织工具参数、何时停止。</p>
+<p>用三个角色追踪它。工作模型在外围程序的引导下完成任务。环境执行动作，产生后续观察或任务结果。改进器读取旧版本、轨迹和评分，提出一份新程序。要检验改在了哪里，可以先固定工作模型，给两个程序相同的任务和时间预算，逐例查看成败和调用开销。被选中的版本还能带着新的轨迹成为下一轮的起点。若还要主张「改进器本身变得更善于提出修改」，需要再比较不同版本改进器在相同搜索预算下提出的候选质量。只观察工作任务的得分，回答的是前一个问题。</p>
+<h2 id="meta-are-environment">11.2.2　Meta-ARE 怎样把任务变成可重复的实验</h2>
+<p>Meta Agents Research Environments（Meta-ARE）提供动态任务的运行环境。一个场景设定初始世界、可用应用、后续事件和完成条件。AutoSaddler 实验所用的默认 Agent 采用 ReAct 循环。它根据当前任务与已经获得的观察选择工具和参数，环境执行动作、更新模拟状态并返回新的观察。后续动作就能用到刚刚发生的事件。GAIA2 是建立在这个平台上的评测。它的标准验证场景覆盖执行、信息搜索、适应变化、时间和歧义处理五类能力，每类 160 个场景。研究者可以换用不同的 Agent，在相同初态、事件规则和判分口径下比较它们。<a class="cite" href="#ref-1">[S11.2-1]</a></p>
+<p>拿作者给出的看房任务来推演。用户要和朋友约时间去看房，并要求朋友若改约地点或时间，就按新的建议更改安排。假设朋友在第一条安排发出后回复「改到三点」。这时答一句「已经改好」，与实际把日历条目移到三点，留下的环境状态不同。查消息读到了什么、能否找到原条目、修改后的时间是否正确，可以沿工具轨迹逐项定位。后续比较两个版本时，应给它们重新设置相同的初始安排并遵循同样的回复触发规则；直接沿用上一轮已经改好的日历，会让下一轮少做一步。本段的三点是教学设定，原任务只规定要适应朋友的变更。<a class="cite" href="#ref-1">[S11.2-1]</a></p>
+<p>这也解释了 AutoSaddler 为什么要写明修改范围。它的 V2 集成在一个固定版本的 Meta-ARE 适配仓库上运行，可以改默认 Agent、部分配置、用户接口和钩子。场景、验证器、基准和测试代码在配置里受到保护。这样，候选可以学会在确认完成前检查较晚到达的消息，实验仍按原先的问题判分。Meta-ARE 提供实验世界，GAIA2 提供任务，AutoSaddler 为运行在其中的 Agent 寻找改动。<a class="cite" href="#ref-5">[S11.2-5]</a></p>
+<h2 id="meta-harness-search">11.2.3　Meta-Harness 让提案者读到失败的细节</h2>
+<p>一道分类题答错了，只给提案者一个 0 分，它很难知道该改什么。再给它看实际的输入，它也许发现检索出的例子都用了相同术语，却属于另一类；若输入里已经有一个合适的例子，问题又可能出在示范的组织方式。Meta-Harness 把历史候选的代码、逐例预测轨迹和分数都留给提案者查阅。分类参考实现的起点包括不给示范，以及保存带标签的训练例并塞进提示的 few-shot 程序。提案者可以编写新的记忆与检索逻辑，工作模型继续使用相同权重，外层评测程序逐一运行候选。<a class="cite" href="#ref-2">[S11.2-2]</a></p>
+<p>这个实现里的 LawBench 配置用 200 条训练、50 条验证、100 条测试。训练样本给候选构造记忆，验证结果帮助外层选择，选完才启动最终测试，随后该运行名下的演化会被锁定。论文进一步把选出的程序交给九个搜索阶段没见过的分类数据集。表 5 报告平均正确率 73.1%，手工设计的 ACE 为 70.2%。这里考查了对新数据集的迁移。读者还可以把平均输入长度和各数据集得分一并看，判断多取的上下文值不值得。<a class="cite" href="#ref-2">[S11.2-2]</a></p>
+<p>同一项目的终端实验回答了另一个问题。公开候选会在首轮提示里给出工作目录、可用语言和工具等概况，减少模型从空白开始查询环境的需要。作者在 Terminal-Bench 2.0 的 89 题上搜索，再在同样的题上用 Claude Opus 4.6 每题运行五次，报告 76.4% 的通过率。多次运行能看出解码与执行的波动。要把结论推广到新任务，还需像前面的分类实验那样，在搜索过程没用过的题上测量。<a class="cite" href="#ref-2">[S11.2-2]</a> <a class="cite" href="#ref-3">[S11.2-3]</a></p>
+<h2 id="autosaddler-updates">11.2.4　AutoSaddler 如何决定哪些补丁值得继承</h2>
+<p>月报的单位丢了，至少有两种改法。如果工具本来会返回单位，模型却总跳过这一列，可以改工具说明或补一条读取提示。如果工具序列化时已经丢掉单位，就要改工具实现，才能给模型一个可读字段。AutoSaddler 把这类选择写进搜索过程。诊断阶段检查失败轨迹和程序，提出针对提示、工具或中间件的修改。接着对照修改前后的任务结果，把修好的病例和新引入的错误都记下来。演化阶段再读取带有父子关系、改动与结果的候选记录（EvoDAG），以已有候选为起点继续提出版本。<a class="cite" href="#ref-4">[S11.2-4]</a></p>
+<p>修好了一个失败案，另一道旧题可能反而退步。作者报告，GAIA2 三个留出 universe 分别含 107、112、81 道任务。默认 Agent 的平均测试 Pass@1 为 53.0%，使用 AutoSaddler 所选程序后为 62.0%，提高 9 个百分点。主消融同时去掉开发集评估和反思阶段，成绩降到 50.6%。这项对照测试的是一起拿掉这两步的影响。另一次独立搜索得到 58.6%。即便模型、指标和任务集合相同，搜索出来的程序也会不同。主协议对选出的候选重复测试三次，重新运行整个搜索则估计另一种波动。<a class="cite" href="#ref-4">[S11.2-4]</a></p>
+<table><caption>沿着同一条失败轨迹，区分三个项目各自负责的环节</caption><thead><tr><th scope="col">项目</th><th scope="col">一次实验中看到什么</th><th scope="col">下一轮接过什么</th></tr></thead><tbody>
+<tr><td>Meta-ARE / GAIA2</td><td>模拟世界中的动作、后续事件、任务判定</td><td>可重新载入的场景和评测规则，供新的执行者复测</td></tr>
+<tr><td>Meta-Harness</td><td>候选程序、执行轨迹、验证分及上下文成本</td><td>历史候选与运行记录，供提案者继续搜索</td></tr>
+<tr><td>AutoSaddler</td><td>修改前后的结果、成功修复和新增回归</td><td>有父子关系的候选和反思记录，供后续轮次选取或组合</td></tr>
+</tbody></table>
+<p>复现时还要看版本。作者仓库把论文实现保存在 V1。当前 V2 全量配置从 Universe 29 取 75 个训练场景，从 Universe 30 取 65 个开发场景，并登记 Universe 22 的 112 个留出场景。随仓库提供的小规模集成配置只用 6 个训练、1 个开发场景，跑两轮。跑通它能检验记录和更新是否接得起来。要验证论文的三组测试结果，还要对应论文版的模型、数据和预算。<a class="cite" href="#ref-5">[S11.2-5]</a></p>
+<h2 id="held-out-harness">11.2.5　一个少读四次字段的候选，值得留下吗</h2>
+<p>回到月报。固定底层读数，每张表交出一个金额，表头另有可查的单位。假定来源甲在四份开发月报中总是以元计，来源乙总是以分计。候选 A 只看来源，为甲乘 100。候选 B 每次读单位，看到元才乘 100。目标是返回以分计的金额。先约定以正确份数为第一项标准，打平才选额外调用更少的方案。</p>
+<p>两份程序在这四份开发月报上都答对 4/4。A 额外调用 0 次，B 调用 4 次，所以按约定选中 A。选完再打开四份独立月报，这次既有甲以分记账，也有乙以元记账，A 只答对 2/4。表头仍然能解释这个差异。开发集里「来源」和「单位」恰好完全相关，要学会分清二者，只看这四个开发分数就缺了一种反例。本例预先写好两个候选，用它们复算筛选与验收；论文里的提案者还要承担产生候选的成本。</p>
+<p>如果看完测试结果才补上「不同部门会改单位」的规则，这批报表就参与了下一轮开发。要评价改过的新版本，又需要新的验收任务。harness 搜索每跑一轮，就多获得一批来自环境的反馈。<a href="ch103.html">11.3</a> 接着看，当反馈直接用于更新模型参数，下一轮生成的数据和答案会怎样变化。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/rsi/harness_selection.py" data-snippet="1"><figcaption>片段 1 · 读明示单位再换算</figcaption><p>这一候选为每份月报多读取一次单位字段。</p><pre><code class="language-python">def by_declared_unit(report: Report) -&gt; tuple[int, int]:
+    # 候选 B 每份多查询一次单位字段，底层给出的原始金额完全相同。
+    factor = {&quot;元&quot;: 100, &quot;分&quot;: 1}[report.declared_unit]
+    return report.amount * factor, 1
+</code></pre><p class="snippet-source">摘自 examples/rsi/harness_selection.py · by_declared_unit；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/rsi/harness_selection.py" data-snippet="2"><figcaption>片段 2 · 先排正确份数，再比额外调用</figcaption><p>只有开发集进入选择函数，之后另用新月份检查选中版本。</p><pre><code class="language-python">def select_on_development(candidates: list[Harness], development: list[Case]) -&gt; Harness:
+    # 开发集运行之前约定，先比答对份数，同分时选额外调用较少的候选。
+    def rank(harness: Harness) -&gt; tuple[int, int]:
+        correct, reads = evaluate(harness, development)
+        return correct, -reads
+
+    return max(candidates, key=rank)
+</code></pre><p class="snippet-source">摘自 examples/rsi/harness_selection.py · select_on_development；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/rsi/harness_selection.py">下载 examples/rsi/harness_selection.py</a></p><pre><code class="language-bash">python examples/rsi/harness_selection.py</code></pre><details class="code-example" open><summary>examples/rsi/harness_selection.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;在冻结的月报读数上挑选单位转换规则，再打开独立月份核对迁移。&quot;&quot;&quot;
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Report:
+    source: str
+    amount: int
+    declared_unit: str
+
+
+# 宿主返回换算后的金额（分）和额外读取单位字段的次数。
+Harness = Callable[[Report], tuple[int, int]]
+Case = tuple[Report, int]
+
+
+def by_source(report: Report) -&gt; tuple[int, int]:
+    # 候选 A 从老月报中归纳出“甲用元，乙用分”的约定。
+    factor = 100 if report.source == &quot;甲&quot; else 1
+    return report.amount * factor, 0
+
+
+def by_declared_unit(report: Report) -&gt; tuple[int, int]:
+    # 候选 B 每份多查询一次单位字段，底层给出的原始金额完全相同。
+    factor = {&quot;元&quot;: 100, &quot;分&quot;: 1}[report.declared_unit]
+    return report.amount * factor, 1
+
+
+def evaluate(harness: Harness, cases: list[Case]) -&gt; tuple[int, int]:
+    correct = 0
+    total_reads = 0
+    for report, expected_cents in cases:
+        predicted_cents, reads = harness(report)
+        correct += predicted_cents == expected_cents
+        total_reads += reads
+    return correct, total_reads
+
+
+def select_on_development(candidates: list[Harness], development: list[Case]) -&gt; Harness:
+    # 开发集运行之前约定，先比答对份数，同分时选额外调用较少的候选。
+    def rank(harness: Harness) -&gt; tuple[int, int]:
+        correct, reads = evaluate(harness, development)
+        return correct, -reads
+
+    return max(candidates, key=rank)
+
+
+def main() -&gt; None:
+    development = [
+        (Report(&quot;甲&quot;, 12, &quot;元&quot;), 1200), (Report(&quot;乙&quot;, 700, &quot;分&quot;), 700),
+        (Report(&quot;甲&quot;, 30, &quot;元&quot;), 3000), (Report(&quot;乙&quot;, 400, &quot;分&quot;), 400),
+    ]
+    for harness, expected in ((by_source, (4, 0)), (by_declared_unit, (4, 4))):
+        correct, reads = evaluate(harness, development)
+        assert (correct, reads) == expected
+        print(f&quot;开发集 {harness.__name__}：答对 {correct}/4，额外读取 {reads} 次&quot;)
+
+    selected = select_on_development([by_source, by_declared_unit], development)
+    assert selected is by_source
+    # 冻结选择后才打开新月份。其中两份月报更换了书写单位。
+    held_out = [
+        (Report(&quot;甲&quot;, 1900, &quot;分&quot;), 1900), (Report(&quot;乙&quot;, 9, &quot;元&quot;), 900),
+        (Report(&quot;甲&quot;, 5, &quot;元&quot;), 500), (Report(&quot;乙&quot;, 620, &quot;分&quot;), 620),
+    ]
+    correct, reads = evaluate(selected, held_out)
+    assert (correct, reads) == (2, 0)
+    print(f&quot;选中 {selected.__name__}，新月份答对 {correct}/4，额外读取 {reads} 次&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references"><h2>参考文献</h2><ol>
+<li id="ref-1"><span class="ref-year">2025</span> Pierre Andrews, Amine Benhalloum, Gerard Moreno-Torres Bertran 等. <cite>ARE: Scaling Up Agent Environments and Evaluations</cite>. <a href="https://arxiv.org/abs/2509.17158">论文</a> · <a href="https://github.com/facebookresearch/meta-agents-research-environments/blob/a9fd2edccb4bc7e22fbf45c8482a5fef30a2a5a4/docs/user_guide/gaia2_evaluation.rst">GAIA2 能力划分与任务例</a>. <span class="ref-ids">S11.2-1</span></li>
+<li id="ref-2"><span class="ref-year">2026</span> Yoonho Lee, Roshen Nair, Qizheng Zhang 等. <cite>Meta-Harness: End-to-End Optimization of Model Harnesses</cite>. §4.1、§4.3、表 5。<a href="https://arxiv.org/abs/2603.28052">论文</a> · <a href="https://github.com/stanford-iris-lab/meta-harness/tree/430235011563837090d9c608f8ab4a72dc053de4/reference_examples/text_classification">分类实验源码</a>. <span class="ref-ids">S11.2-2</span></li>
+<li id="ref-3"><span class="ref-year">2026</span> Meta-Harness 作者团队. <cite>Meta-Harness Terminal-Bench 2.0 Artifact</cite>. <a href="https://github.com/stanford-iris-lab/meta-harness-tbench2-artifact/blob/57fefdb2ff84af3fd81b69d67814acbe69bd0743/README.md">终端评测制品与运行条件</a>. <span class="ref-ids">S11.2-3</span></li>
+<li id="ref-4"><span class="ref-year">2026</span> Sungho Park, Wonjoong Kim, Rongyuan Tan 等. <cite>AutoSaddler: Automatic Harness Optimization with Durable Updates from Agent Execution Traces</cite>. §5、表 2、附录 C。<a href="https://arxiv.org/abs/2608.23041">论文</a> · <a href="https://github.com/AutoSaddler-ProjectPage/AutoSaddler-ProjectPage.github.io/blob/afd493fa47cdbced1c1a829285836b88d8cdbf70/src/paper.mdx">作者结果表与消融</a>. <span class="ref-ids">S11.2-4</span></li>
+<li id="ref-5"><span class="ref-year">2026</span> AutoSaddler 作者团队. <cite>AutoSaddler V2 Architecture and Meta-ARE Configuration</cite>. <a href="https://github.com/microsoft/AutoSaddler/blob/bb0217ae9743e5e1bc3428458fd2d75be3f67894/docs/v2-architecture.md">工程架构</a> · <a href="https://github.com/microsoft/AutoSaddler/blob/bb0217ae9743e5e1bc3428458fd2d75be3f67894/configs/v2/meta_are_full.yaml">可修改范围</a> · <a href="https://github.com/microsoft/AutoSaddler/blob/bb0217ae9743e5e1bc3428458fd2d75be3f67894/configs/datasets/GAIA2/README.md">数据与版本</a>. <span class="ref-ids">S11.2-5</span></li>
+</ol></section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch101.html">上一页：11.1 一次改进怎样进入下一轮</a><a class="nav-toc" href="../index.html#part-rsi">第 11 篇目录</a><a class="nav-next" href="ch103.html">下一页：11.3 Model RSI 与下一轮的训练信号</a></nav>
+</main></body></html>

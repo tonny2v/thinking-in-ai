@@ -1,0 +1,96 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>11.3　Model RSI 与下一轮的训练信号 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main>
+<p class="part-label">第 11 篇 · 递归自我改进（RSI）</p><h1>11.3　Model RSI 与下一轮的训练信号</h1><p class="lead">把同一道题交给两个版本的模型，各采样六次。新版多答对一次，这个数字也会受抽样运气影响。旧版生成了什么，使新版学会这样回答？如果现在换回旧版来出下一批训练数据，改进还会继续吗？</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch103.svg" alt="11.3　Model RSI 与下一轮的训练信号的计算示意"><figcaption>固定题目与正确答案；当前权重决定两条路线的取样概率；通过的样本产生一次参数更新；新概率参与下一轮采样</figcaption></figure><!-- lesson-generated:end -->
+<h2 id="weights-and-samples">11.3.1　一条答对的轨迹怎样改变下轮采样</h2>
+<p>先把模型缩到一个参数。题目是「3 加 4」，模型可以选择做加法或减法。选加法得到 7，选减法得到 −1。验证器手里有参考答案 7。令选加法的概率为 \(p_\theta=\sigma(\theta)\)，初始 \(\theta=0\)。每轮先用当轮参数采样六次，再保留所有通过的轨迹，最大化这些轨迹的平均对数概率。窗口里的每条成功轨迹都做了加法，所以只要保留集合非空，目标就是 \(\log p_\theta\)，它对 \(\theta\) 的导数是 \(1-p_\theta\)。</p>
+<p>学习率取 1，第一轮若有轨迹通过，参数就从 0 移到 0.5，选加法的概率从 0.500 升到 0.622。第二轮用 <em>0.622</em> 采样，这才是参数改变下一批训练材料的那一步。该轮若也有轨迹通过，再加上 \(1-0.622\)，概率约为 0.706。若整轮都做了减法，保留集合为空，本轮跳过更新。这个反馈环要能启动，初始策略就得有机会提出能通过检查的做法。</p>
+<table><caption>固定随机种子下的两轮手算。通过数是六次抽样的观测值，概率由参数精确算出。</caption><thead><tr><th scope="col">轮次</th><th scope="col">采样前选加法的概率</th><th scope="col">实际通过</th><th scope="col">更新后选加法的概率</th></tr></thead><tbody><tr><td>1</td><td>0.500</td><td>3/6</td><td>0.622</td></tr><tr><td>2</td><td>0.622</td><td>4/6</td><td>0.706</td></tr></tbody></table>
+<p>只要记住遇到这一题就做加法，模型已经能在这个实验里得满分。要检验它学会了读「加」和「减」，还得准备两种运算都包含的新题。一个固定答案足以验证这个反馈环怎样转动，能迁移的能力则需要新的观测。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/rsi/model_feedback.py" data-snippet="1"><figcaption>片段 1 · 从当轮模型抽取解题路线</figcaption><p>同一验证器给同一道题判分，本轮权重决定动作概率。</p><pre><code class="language-python">def sample_round(logit: float, rng: Random, size: int) -&gt; list[tuple[bool, int]]:
+    # 两条候选路线分别执行加法和减法，动作选择来自本轮策略。
+    p_add = probability_of_addition(logit)
+    traces = []
+    for _ in range(size):
+        used_addition = rng.random() &lt; p_add
+        answer = 3 + 4 if used_addition else 3 - 4
+        traces.append((used_addition, answer))
+    return traces
+</code></pre><p class="snippet-source">摘自 examples/rsi/model_feedback.py · sample_round；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/rsi/model_feedback.py" data-snippet="2"><figcaption>片段 2 · 用通过的样本更新 logit</figcaption><p>通过数为零时沿用原参数。有通过样本时，用平均对数似然梯度更新。</p><pre><code class="language-python">def fit_verified(logit: float, traces: list[tuple[bool, int]]) -&gt; tuple[float, int]:
+    # 验证器始终只核对结果是否为 7，保留通过的轨迹用于一次监督更新。
+    accepted = [used_addition for used_addition, answer in traces if answer == 7]
+    if not accepted:
+        return logit, 0
+    # 对伯努利动作，平均对数似然对 logit 的导数为平均动作值减 p。
+    gradient = sum(accepted) / len(accepted) - probability_of_addition(logit)
+    return logit + gradient, len(accepted)  # 学习率为 1。
+</code></pre><p class="snippet-source">摘自 examples/rsi/model_feedback.py · fit_verified；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="search-and-rationales">11.3.2　规则给胜负，答案筛解释</h2>
+<p>在棋盘上，把网络当前最喜欢的一步当训练标签，容易原样学回同一手棋。AlphaZero 让当前网络为树搜索提供走子先验和局面估值，先在规则允许的分支里向前搜索。搜索后，根节点各动作的访问次数形成新的策略目标。走完整盘后，规则还提供终局胜负来训练价值估计。更新后的网络再加入自博弈，影响下一批棋局会遇到哪些局面、搜索会花力气看哪些分支。沿一轮迭代记录权重和自博弈产生的新棋局，就能观察两者怎样相互影响，棋规则始终固定。OpenSpiel 的教学实现把产生对局的 actor、接收轨迹的 learner 和读取新版检查点的步骤分开，适合沿一盘棋跟读。<a class="cite" href="#ref-1">[S11.3-1]</a></p>
+<p>STaR 把问题换到了自然语言。训练题已经有标准答案，却未必有人逐步写好解释。当前模型先试着生成解释和末答，末答匹配时把这条轨迹留下。对部分答错的题，还可以在提示中给出正确答案，让模型据此重新解释，保存训练例时再拿掉答案提示。下一轮用已经受训的模型重新生成一批解释。作者的训练脚本让上一轮模型负责生成新数据，拟合这份数据时却可以重新加载同一个基座检查点。跨轮传下去的是更强的材料生成器，优化器状态未必随轮次接续。<a class="cite" href="#ref-2">[S11.3-2]</a></p>
+<p>末答核验能排掉许多坏样本，也会留下碰巧猜对选项的错误解释。若研究问题是「学会了推理步骤吗」，可把题目中的一个关键条件替换掉，重新算出标准答案，再检查模型的中间步骤和末答是否一起随条件改变。</p>
+<h2 id="propose-or-edit">11.3.3　模型可以出下一道题，也可以改写教材</h2>
+<p>Absolute Zero Reasoner（AZR）把出题者和解题者交给同一模型。以程序、输入和输出组成的三元组为例，给程序和输入可以要求推出输出，给程序和目标输出可以要求找一个可行输入，给输入输出示例还可以要求归纳程序。执行器校验题目与解答，模型在两种角色上获得不同的反馈。对出题者而言，价值来自这道题能否给当下的解题者提供学习机会。<a class="cite" href="#ref-3">[S11.3-3]</a></p>
+<p>作者论文分支里的一种默认计分方式可用四次试答来理解。如果四次全错，出题奖励里的可学性分项为 0；若一次正确，分项为 \(1-1/4=0.75\)；若四次全对，又回到 0。这给了出题者寻找「尚有困难、偶尔能解」问题的动机。四次试答是用来解释源码公式的数字，有限次采样也可能把可解题误当成全错。作者的结果表中，Qwen2.5-7B 基座与从它训练的 AZR 在指定评测上的代码平均分为 52.0 和 55.2，数学平均分为 27.5 和 38.4。表内的「零数据」指这个自博弈后训练阶段使用的外部整理数据量。基座已有预训练，题的形式与执行器也由研究者提供。<a class="cite" href="#ref-3">[S11.3-3]</a></p>
+<p>SEAL 把选择交给模型的地方往前挪了一步。读完一段新材料后，模型提出适合用来微调自己的文本。哪份材料有用？作者的知识吸收实验真的用每份候选材料训练临时 LoRA 适配器，再让适配后的模型回答有关原文的问题。外层根据答题效果选择材料，训练下一版材料生成策略。内层更新得到可测试的适配器，外层更新学到为新段落生成材料的策略。这样做仍需把用于选择材料的问题与最终验收的问题分开，否则不断试写教材就会变成针对几道已知试题调参。<a class="cite" href="#ref-4">[S11.3-4]</a></p>
+<h2 id="harness-into-weights">11.3.4　去掉专用提示后，学到的东西还在吗</h2>
+<p>这里有一个与 11.2 交接的实验。2026 年的 <em>Self-Improving Memory</em> 先让 Kimi-K2.6 阅读任务轨迹，改写「新任务开始时怎样读记忆」和「结束时怎样写回记忆」两段提示。研究者选出任务得分较高的提示，让同一模型在这些提示下再跑训练任务并留下示范。随后把示范历史里的专用提示换回通用版本，只在助手生成的部分上做监督微调。评估蒸馏效果时，给模型换回通用提示，观察它能否自己做出示范里的记忆操作。<a class="cite" href="#ref-5">[S11.3-5]</a></p>
+<table><caption>作者在三个 Continual Learning Bench 任务上报告的平均得分。每个任务沿任务流划分先后子任务。</caption><thead><tr><th scope="col">要回答什么</th><th scope="col">比较条件</th><th scope="col">平均得分</th></tr></thead><tbody><tr><td>提示搜索带来多少收益</td><td>最佳人工提示 → 搜索选出的提示</td><td>44.6 → 56.0</td></tr><tr><td>演示中的行为能否进入权重</td><td>部署都用通用提示，微调材料从通用提示轨迹换成优化提示轨迹</td><td>37.6 → 43.1</td></tr></tbody></table>
+<p>第二行把部署提示固定，才让 5.5 分的差异能用于讨论示范数据。若进一步主张「新模型更会改进自己的训练系统」，还需要另一组实验。让旧权重与已蒸馏的权重各自提出新一代提示，在相同搜索预算下给同一个任务模型使用，再到新任务上比较候选的质量。这样可以分别看见更熟练的执行者和更熟练的改进者。<a class="cite" href="#ref-5">[S11.3-5]</a></p>
+<h2 id="freeze-generation">11.3.5　冻结一条反馈路径，怎样检验跨轮收益</h2>
+<p>假设两轮以后新模型平均答对更多题。一个直接的对照是固定起始模型、训练步数、每轮生成的轨迹数和外部验收题。实验组每轮用最新模型生成训练材料，对照组每轮继续用初始模型生成同等数量的新材料；两组都继续训练各自的学生模型。再另留一组只重放首轮材料，才能把「重采样得到更多不同题」与「新版生成器提供了更好的材料」区分开。若模型还兼任裁判，就要保存固定的外部评分标准，并记录新旧裁判对同一组答案的分歧。</p>
+<p>做完这组对照，可以分别画两条曲线。一条画每轮更新后的模型在固定留出题上的成绩，另一条画该轮生成的材料交给同一个参考学生后产生的收益。前者回答模型变强了多少，后者直接测它改进别的模型或下一代自己的能力。算力账上还要同时记下出题、作答、验证和微调的成本。下一章追问，如果改变的是执行这些实验的基础设施，在同样时间里究竟能多完成多少有效工作。<a href="ch104.html">11.4　基础设施的改进</a></p>
+<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/rsi/model_feedback.py">下载 examples/rsi/model_feedback.py</a></p><pre><code class="language-bash">python examples/rsi/model_feedback.py</code></pre><details class="code-example" open><summary>examples/rsi/model_feedback.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;在固定题目和验证器上，跟踪权重如何改变下一轮的采样分布。&quot;&quot;&quot;
+
+from math import exp, isclose
+from random import Random
+
+
+def probability_of_addition(logit: float) -&gt; float:
+    return 1 / (1 + exp(-logit))
+
+
+def sample_round(logit: float, rng: Random, size: int) -&gt; list[tuple[bool, int]]:
+    # 两条候选路线分别执行加法和减法，动作选择来自本轮策略。
+    p_add = probability_of_addition(logit)
+    traces = []
+    for _ in range(size):
+        used_addition = rng.random() &lt; p_add
+        answer = 3 + 4 if used_addition else 3 - 4
+        traces.append((used_addition, answer))
+    return traces
+
+
+def fit_verified(logit: float, traces: list[tuple[bool, int]]) -&gt; tuple[float, int]:
+    # 验证器始终只核对结果是否为 7，保留通过的轨迹用于一次监督更新。
+    accepted = [used_addition for used_addition, answer in traces if answer == 7]
+    if not accepted:
+        return logit, 0
+    # 对伯努利动作，平均对数似然对 logit 的导数为平均动作值减 p。
+    gradient = sum(accepted) / len(accepted) - probability_of_addition(logit)
+    return logit + gradient, len(accepted)  # 学习率为 1。
+
+
+def main() -&gt; None:
+    rng = Random(3)
+    logit = 0.0
+    for epoch, expected_count in enumerate((3, 4), start=1):
+        before = probability_of_addition(logit)
+        traces = sample_round(logit, rng, size=6)
+        logit, accepted_count = fit_verified(logit, traces)
+        after = probability_of_addition(logit)
+        assert accepted_count == expected_count
+        print(f&quot;第 {epoch} 轮通过 {accepted_count}/6，下一轮加法概率 {before:.5f} → {after:.5f}&quot;)
+    assert isclose(logit, 0.8775406687981454)
+    assert isclose(probability_of_addition(logit), 0.7063123281484124)
+    assert fit_verified(logit, [(False, -1)]) == (logit, 0)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references"><h2>参考文献</h2><ol>
+<li id="ref-1"><span class="ref-year">2018</span> David Silver, Thomas Hubert, Julian Schrittwieser 等. <cite>A general reinforcement learning algorithm that masters chess, shogi, and Go through self-play</cite>. Science 362, 1140–1144. <a href="https://doi.org/10.1126/science.aar6404">论文</a> · <a href="https://github.com/google-deepmind/open_spiel/blob/4956843d7375e29a4c986425c66f897d7ac15340/docs/alpha_zero.md">OpenSpiel 教学实现说明</a>. <span class="ref-ids">S11.3-1</span></li>
+<li id="ref-2"><span class="ref-year">2022</span> Eric Zelikman, Yuhuai Wu, Jesse Mu, Noah D. Goodman. <cite>STaR: Bootstrapping Reasoning With Reasoning</cite>. NeurIPS 2022. <a href="https://openreview.net/forum?id=_3ELRdg2sgI">论文</a> · <a href="https://github.com/ezelikman/STaR/blob/6ffd3c4743da6c7a7369834c434359d9f7e0ac38/iteration_train.py">外层训练</a> · <a href="https://github.com/ezelikman/STaR/blob/6ffd3c4743da6c7a7369834c434359d9f7e0ac38/device_inference.py">筛选样本</a>. <span class="ref-ids">S11.3-2</span></li>
+<li id="ref-3"><span class="ref-year">2025</span> Andrew Zhao, Yiran Wu, Yang Yue 等. <cite>Absolute Zero: Reinforced Self-play Reasoning with Zero Data</cite>. <a href="https://arxiv.org/abs/2505.03335">论文</a> · <a href="https://github.com/LeapLabTHU/Absolute-Zero-Reasoner/blob/41ed983cdf541cfcd2f963f33c055d50074f3c90/README.md">论文分支结果表</a> · <a href="https://github.com/LeapLabTHU/Absolute-Zero-Reasoner/blob/41ed983cdf541cfcd2f963f33c055d50074f3c90/absolute_zero_reasoner/rewards/reward_managers.py#L815">出题奖励</a>. <span class="ref-ids">S11.3-3</span></li>
+<li id="ref-4"><span class="ref-year">2025</span> Adam Zweiger, Jyothish Pari, Han Guo 等. <cite>Self-Adapting Language Models</cite>. <a href="https://arxiv.org/abs/2506.10943">论文</a> · <a href="https://github.com/Continual-Intelligence/SEAL/blob/6d9c9f9ee392c6cc618e771f399d436d190f6ca4/general-knowledge/README.md">知识吸收实验</a> · <a href="https://github.com/Continual-Intelligence/SEAL/blob/6d9c9f9ee392c6cc618e771f399d436d190f6ca4/general-knowledge/src/EM/build_SFT_dataset.py">材料筛选</a>. <span class="ref-ids">S11.3-4</span></li>
+<li id="ref-5"><span class="ref-year">2026</span> Tong Chen, Chuanyang Jin, Eryk Helenowski 等. <cite>Self-Improving Memory: Meta-Optimization and Harness Distillation for Continual Learning Agents</cite>. Meta RAM 作者技术报告. <a href="https://github.com/facebookresearch/RAM/blob/fc936e15c3b1c2700b2e91a4c4c055c8ad27f829/projects/self_improving_memory/README.md">方法与实验结果</a>. <span class="ref-ids">S11.3-5</span></li>
+</ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch102.html">上一页：11.2 Harness RSI：改进模型周围的程序</a><a class="nav-toc" href="../index.html#part-rsi">第 11 篇目录</a><a class="nav-next" href="ch104.html">下一页：11.4 基础设施 RSI：加速怎样回到下一轮</a></nav>
+</main></body></html>
