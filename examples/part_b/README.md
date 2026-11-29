@@ -20,7 +20,7 @@ requirements.txt 固定直接依赖，不是完整的传递依赖锁文件。GPU
 ## 可独立运行的实验
 
 ```bash
-# Part B 前八部分：17 个基本操作、训练与经典架构实验
+# 第 2 篇，2.1–2.17：17 个基本操作、训练与经典架构实验
 python examples/part_b/foundations/run_all.py
 # 生成架构与 Part D 专题：11 个实验
 python examples/part_b/architectures/run_all.py

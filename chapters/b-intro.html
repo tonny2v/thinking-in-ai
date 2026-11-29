@@ -1,12 +1,12 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Part B 导读　从直觉、数学到代码 · Thinking in Artificial Intelligence</title>
-<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">Part B　从张量到模型：原理与代码 · 导读</p><h1>Part B 导读　从直觉、数学到代码</h1><p class="lead">先看清一个张量操作，再把操作组装成模型，最后回到领域历史理解现代架构。代码不只提供答案，也帮助检查我们对计算的理解。</p>
-<h2>先理解，再动手</h2><p>本篇独立讲清张量、训练与架构，不以 Part C 的分析术语为前提。前八部分由操作走向模型，每部分安排机制与训练/变体；第九部分补齐 U-Net、Diffusion、Flow Matching、Diffusion Transformer（DiT）与 Loop Transformer；第十部分讲 SSM、Mamba、Linear Attention 与 Delta 更新，区分序列算法与生成目标。</p><p>每章先图解和手算，再在对应段落阅读短代码，最后运行章末中文注释的完整程序。领域演进和现代模型解剖另见 Part D。</p><h2>统一环境与实验入口</h2>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>第 2 篇导读　从直觉、数学到代码 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · 从张量到模型：原理与代码 · 导读</p><h1>第 2 篇导读　从直觉、数学到代码</h1><p class="lead">先看清一个张量操作，再把操作组装成模型，最后回到领域历史理解现代架构。代码不只提供答案，也帮助检查我们对计算的理解。</p>
+<h2>先理解，再动手</h2><p>本篇独立讲清张量、训练与架构，不以 Part C 的分析术语为前提。先从操作走向经典架构，再讲 U-Net、Diffusion、Flow Matching、Diffusion Transformer（DiT）与 Loop Transformer，最后介绍 SSM、Mamba、Linear Attention 与 Delta 更新，区分序列算法与生成目标。</p><p>每章先图解和手算，再在对应段落阅读短代码，最后运行章末中文注释的完整程序。领域演进和现代模型解剖另见 Part D。</p><h2>统一环境与实验入口</h2>
 <p>使用 Python 3.12。CPU 实验从官方索引安装 Torch；GPU 使用者按官方说明匹配驱动与 wheel。固定直接依赖不等于锁定全部传递依赖，正式复现还需记录系统和完整版本。</p>
 <pre><code class="language-bash">python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -r examples/part_b/requirements.txt
-# 前八部分：十七个由基础到架构的实验
+# 张量基础到 Transformer：17 个实验
 python examples/part_b/foundations/run_all.py
 # Part D 配套：六个经典实验与六个现代机制实验
 python examples/part_b/run_all.py
@@ -19,4 +19,4 @@ python examples/part_b/architectures/run_all.py</code></pre>
 <h2>训练与评测的共同约定</h2>
 <p>表格预处理只在训练折拟合；序列按时间和主体切分；图像、文本处理近重复；推荐注明候选集合与负采样。合成任务说明生成规则和验证边界。模型名称、参数规模、训练数据与预算必须分开记录，不能把不同脚本的数据直接拿来排名。</p>
 <p>领域篇的发布信息与具体版本沿用其资料核对记录；新基础章节以可稳定运行的 PyTorch 操作为重点。读完后应能够解释一次计算为何成立，并设计能推翻错误理解的实验。</p>
-<section class="references"><h2>参考资料</h2><ol></ol></section><nav class="chapter-nav"><a class="nav-prev" href="a-history.html">上一章：1.1 Part A 历史与科普</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch28.html">下一章：2.1 张量</a></nav></main></body></html>
+<section class="references"><h2>参考资料</h2><ol></ol></section><nav class="chapter-nav"><a class="nav-prev" href="a-history.html">上一页：1.1 人工智能怎样走到今天</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch28.html">下一页：2.1 张量</a></nav></main></body></html>

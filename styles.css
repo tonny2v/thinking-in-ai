@@ -117,6 +117,18 @@ ol.toc { margin: 0 0 1rem; padding-left: 0; list-style: none; }
 ol.toc li { margin: 0.35rem 0; }
 ol.toc a, p.toc-single a, p.toc-note a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); }
 ol.toc a:hover, p.toc-single a:hover, p.toc-note a:hover { border-bottom-color: var(--ink); }
+ol.toc a:has(> .toc-number), p.toc-single a:has(> .toc-number) {
+  display: grid;
+  grid-template-columns: 5ch minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 0.6rem;
+  border-bottom: 0;
+}
+ol.toc a:has(> .toc-number):hover, p.toc-single a:has(> .toc-number):hover { text-decoration: underline; }
+.toc-number { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+ol.toc-sections { padding-left: 1.1rem; font-size: 0.95em; }
+ol.toc-sections a:has(> .toc-number) { grid-template-columns: 6ch minmax(0, 1fr); }
+.numbering-note { color: var(--muted); font-size: 0.92rem; }
 p.toc-single { margin: 1.5rem 0; font-size: 1.05rem; }
 p.toc-note { margin-top: 3rem; color: var(--muted); font-size: 0.92rem; }
 @media (max-width: 600px) {
