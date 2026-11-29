@@ -1,13 +1,13 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.14　注意力：从查询、匹配到加权读取 · Thinking in Artificial Intelligence</title>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · Attention：读取与交互</p><h1>2.14　注意力：从查询、匹配到加权读取</h1><p class="lead">查询表达现在要找什么，键用于匹配，值是实际搬运的内容。先看一张权重表如何产生，再把这张表乘上内容。注意力的数学不神秘，但轴、缩放和掩码的小错误足以让模型看到答案。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch41.svg" alt="2.14　注意力：从查询、匹配到加权读取的计算示意"><figcaption>Q 查询，K 匹配，V 内容；分数 QKᵀ / √d + 掩码；按键位置归一化权重；读取 AV，并对未来隔离做干预</figcaption></figure><!-- lesson-generated:end -->
-<h2>2.14.1　查找与内容分开</h2>
+<h2 id="section-2-14-1">2.14.1　查找与内容分开</h2>
 <p>设查询 Q 为 B×H×Lq×d，键 K 为 B×H×Lk×d，值 V 为 B×H×Lk×dv。Q 与每个 K 点积形成 Lq×Lk 分数，按键轴归一化，再加权读取 V。自注意力的 Q/K/V 来自同一组输入，交叉注意力的查询与键值来自不同来源。</p>
 <span class="math-block">\[A=\operatorname{softmax}(QK^{\mathsf T}/\sqrt d+M),\qquad Y=AV\]</span>
 <p>每一行是一条查询如何分配读取比例；内容不一定被完整复制，也可能被平均而丢失差别。缩放控制点积随维度变化的尺度，不是保证所有实际输入都有同一方差的定理。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/attention.py" data-snippet="1"><figcaption>片段 1 · 先写清四条轴</figcaption><p>每个头各有查询、键和值；allowed 的含义遵循 SDPA。</p><pre><code class="language-python"># 形状是 [批次, 头, 位置, 每头维度]；先明确每条轴。
 q, k, v = [torch.randn(2, 2, 4, 3, requires_grad=True) for _ in range(3)]
 allowed = torch.ones(4, 4, dtype=torch.bool).tril()
-</code></pre><p class="snippet-source">摘自 foundations/attention.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>2.14.2　因果掩码：不是把未来权重设成小一点</h2>
+</code></pre><p class="snippet-source">摘自 foundations/attention.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-14-2">2.14.2　因果掩码：不是把未来权重设成小一点</h2>
 <p>不允许的位置在 softmax 前填负无穷，归一化后权重为零。若整行都被屏蔽，显式 softmax 可能出现 NaN，应设计合法可见位置并遵循具体算子约定。补齐掩码、因果掩码和跨模态块掩码解决不同问题。</p>
 <p>注意 API 的布尔方向：<code>scaled_dot_product_attention</code> 的布尔 True 表示允许；<code>MultiheadAttention</code> 的布尔 attn_mask True 表示屏蔽。不要在两者之间不加转换地复制掩码。本章脚本对显式计算与 SDPA 比对，并修改未来的 V 验证前缀隔离。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/attention.py" data-snippet="2"><figcaption>片段 2 · 打分、屏蔽、归一化、读取</figcaption><p>这四行就是一次核心注意力；后面核对行和及 SDPA。</p><pre><code class="language-python"># 先打分，再屏蔽，最后沿键的位置归一化。
@@ -18,10 +18,10 @@ torch.testing.assert_close(weights.sum(-1), torch.ones(2, 2, 4))
 torch.testing.assert_close(
     output, F.scaled_dot_product_attention(q, k, v, attn_mask=allowed)
 )
-</code></pre><p class="snippet-source">摘自 foundations/attention.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>2.14.3　多头与投影</h2>
+</code></pre><p class="snippet-source">摘自 foundations/attention.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-14-3">2.14.3　多头与投影</h2>
 <p>多头把不同的投影空间并行使用，再拼接并投影回残差流。它增加多种匹配和内容通路，不等于每个头天然对应一种人类概念。将头轴误当作序列轴时，shape 可能仍合法，但计算含义完全变了。</p>
 <p>注意力一般不是输入的线性函数，因为 Q/K 和权重也随输入变化。固定 A 后，对 V 的汇集才是线性的。注意力权重也不是完整的因果解释，值投影、输出投影和残差都会改变最终影响。</p>
-<h2>2.14.4　从显式矩阵到高效算子</h2>
+<h2 id="section-2-14-4">2.14.4　从显式矩阵到高效算子</h2>
 <p>脚本打印第一条样本第一个头的四行权重，检查行和、未来屏蔽和 Q/K/V 梯度。再与 PyTorch SDPA 比较。高效实现可能改变内存访问、融合和数值路径，正确性应在容差内验证；并不要求显式保存整张注意力矩阵。</p>
 <p>练习：让两个 key 完全相同但 value 不同，预测它们怎样被平均；保持 V 不变只改 Q，观察匹配；最后把查询长度改为 2、键长保持 4，完成交叉注意力。理解这些变化后再进入完整 Transformer。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/attention.py" data-snippet="3"><figcaption>片段 3 · 扰动未来检查可见性</figcaption><p>若掩码正确，前两个查询不依赖未来值。</p><pre><code class="language-python"># SDPA 的 True 是允许；MHA 的布尔掩码约定相反。

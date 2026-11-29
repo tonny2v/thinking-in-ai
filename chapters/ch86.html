@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>7.6　推荐评测：从切分到比较方案 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 7 篇 · 泛化与评测</p><h1>7.6　推荐评测：从切分到比较方案</h1>
 <p class="lead">旧日志的支持范围明确以后，我们先把问题限定为预测已展示商品会不会被点。沿用前章八天的 112 条曝光，从一般性评测的四个问题出发，检查哪种切分、哪种平均方式会改变选择。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch86.svg" alt="7.6　推荐评测：从切分到比较方案的计算示意"><figcaption>同一份曝光日志按行、用户和时间切分；两套预测在第 5–8 天使用相同标签；固定目标人群权重再次合并误差；保留配对，按整位用户估计差异波动</figcaption></figure><!-- lesson-generated:end -->
-<h2>7.6.1　还原当时能用的历史</h2>
+<h2 id="section-7-6-1">7.6.1　还原当时能用的历史</h2>
 <p>按 <a href="ch80.html">7.2</a> 设计三种切分。每次用 48 条训练、64 条测试。预测规则一样，用户已在训练出现时用该用户的平滑点击率，没有历史就回退到商品点击率。随机行中，给用户 4 的第 2 天曝光打分时，用到了第 3、6、7、8 天才出现的点击历史。依照当日可用规则，仅用更早的历史，预测从 0.5714 变成 0.6667。</p>
 <table><caption>同一算法在三种测试对象上的 Brier 分数</caption><thead><tr><th scope="col">切分</th><th scope="col">测试中有训练历史的曝光</th><th scope="col">全部 Brier</th></tr></thead><tbody>
 <tr><td>随机分行</td><td>56 / 64</td><td>0.2571</td></tr>
@@ -23,7 +23,7 @@
         train = [row for row, keep in zip(rows, mask) if keep]
         test = [row for row, keep in zip(rows, mask) if not keep]
         yield label, train, test
-</code></pre><p class="snippet-source">摘自 examples/part_g/splits.py · make_splits；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>7.6.2　固定测试窗口，只改变目标人群</h2>
+</code></pre><p class="snippet-source">摘自 examples/part_g/splits.py · make_splits；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-7-6-2">7.6.2　固定测试窗口，只改变目标人群</h2>
 <p>沿 <a href="ch81.html">7.3</a> 的思路，在第 5–8 天测试两套事先写好的预测。A 对小众商品报 0.75，对热门商品报 0.40。B 总报 0.50。有历史的 8 位用户中，A 的 Brier 是 0.161328，低于 B 的 0.25。无历史的 8 位用户中，A 的 0.27625 高于 B 的 0.25。历史曝光两组各占一半，A 的均值为 0.218789。如果目标中无历史用户贡献九成曝光，并且组内误差可搬用，则 A 的均值变成 \(0.1×0.161328+0.9×0.27625=0.264758\)，B 仍为 0.25。</p>
 <p>A 给小众商品的同一档 0.75，在 25 条小众曝光中看到 19 次点击，总体频率 76%。按入样前有无历史分开，是 16/17 和 3/8。汇总的频率掩盖了方向相反的组内偏差。如果换入口也换商品供给或用户偏好，只改组权重不足以推断准确的未来误差。应另收新入口的数据，或在有覆盖的前提下细化分组。</p>
 <p>若服务要求两个组都达到最低标准，还可对照最差组。A 的最大组损失是 0.27625，B 是 0.25。这个排序用不到预估人群占比，但只覆盖预先列出的两组。Group DRO 的研究把最差组表现作为单独的泛化目标 <a class="cite" href="#ref-2">[S7.6-2]</a>。</p>
@@ -38,7 +38,7 @@
                 raise ValueError(f&quot;目标包含 {cohort}，日志里缺少这组的误差&quot;)
             total += weight * risks[cohort]
     return total
-</code></pre><p class="snippet-source">摘自 examples/part_g/subgroups.py · reweighted_risk；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>7.6.3　在目标构成下重抽用户</h2>
+</code></pre><p class="snippet-source">摘自 examples/part_g/subgroups.py · reweighted_risk；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-7-6-3">7.6.3　在目标构成下重抽用户</h2>
 <p>按照 <a href="ch82.html">7.4</a>，每人四条记录先算两个方案各自的损失差，再对同一个人的四条记录平均。混合抽 16 位用户，A−B 的估计为 −0.03121，近似 95% 区间为 [−0.07176, +0.01547]。分别在两组的 8 人中重抽，然后固定 10% 和 90% 的权重，差变成 +0.01476，区间为 [−0.04149, +0.07262]。两个区间都跨零。把比例调成九成以后，结论的适用范围还依赖组内分布和权重本身的可信度。</p>
 <p>如果最终想改的是展示规则，“对已展示商品预测点击准”只是离线证据。召回指标还要明确候选集合和曝光协议，可接着读 <a href="ch54.html">4.5 推荐系统</a>。新策略对实际用户留存的影响，需要用 <a href="ch84.html">7.8</a> 的独立试验来估计。两套评分方案可一并保存误差、候选协议和测试日期，便于后来复核。样本构造也可以参照跨域基准的留出方式 <a class="cite" href="#ref-1">[S7.6-1]</a>。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/paired.py" data-snippet="3"><figcaption>片段 3 · 整位用户一起重采样</figcaption><p>每轮在各组内重抽整位用户，再按事先约定的人群占比合并。</p><pre><code class="language-python">def paired_interval(groups, *, repeats=10000, seed=82):

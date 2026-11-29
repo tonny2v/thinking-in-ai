@@ -9,6 +9,8 @@ import json
 import re
 from xml.etree import ElementTree
 
+from render_toc import CHAPTER_ROW, chapter_row
+
 ROOT = Path(__file__).resolve().parents[3]
 spec = importlib.util.spec_from_file_location(
     "book_render", Path(__file__).with_name("render.py")
@@ -86,7 +88,12 @@ def check_numbering(pages, groups):
             f'id="{part_id}" class="part-heading">第 {part} 篇' in index
         ), part
         chapters = [name for name in group if name not in guides]
-        for chapter, name in enumerate(chapters, 1):
+        part_body = index.split(f'<section class="toc-part" aria-labelledby="{part_id}">', 1)[1]
+        part_body = part_body.split("</section>", 1)[0]
+        rows = list(CHAPTER_ROW.finditer(part_body))
+        assert [row[1] for row in rows] == chapters, part_id
+        for chapter, row in enumerate(rows, 1):
+            name = row[1]
             path = ROOT / "chapters" / name
             prefix = f"{part}.{chapter}"
             headings = pages[path].headings
@@ -98,14 +105,11 @@ def check_numbering(pages, groups):
             ]
             expected = [f"{prefix}.{n}" for n in range(1, len(sections) + 1)]
             assert sections and sections == expected, (name, sections)
-            toc_start = f'href="chapters/{name}"><span class="toc-number">{prefix}</span>'
-            assert index.count(toc_start) == 1, name
+            source = path.read_text()
+            anchored, expected_row = chapter_row(path, source)
+            assert anchored == source and expected_row == row[0], name
             count += 1
-    for section in range(1, 7):
-        prefix = f"1.1.{section}"
-        link = f'href="chapters/a-history.html#history-{section}">'
-        entry = re.search(re.escape(link) + r"(.*?)</a>", index)
-        assert entry and entry[1].count(prefix) == 1, prefix
+    assert len(list(CHAPTER_ROW.finditer(index))) == count
     return count
 
 

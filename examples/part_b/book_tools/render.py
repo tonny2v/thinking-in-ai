@@ -860,4 +860,7 @@ def render():
 
 
 if __name__ == "__main__":
+    from render_toc import render as render_toc
+
     render()
+    render_toc()

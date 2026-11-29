@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>7.3　从单个分数到错误的分布 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 7 篇 · 泛化与评测</p><h1>7.3　从单个分数到错误的分布</h1>
 <p class="lead">四次预测里，A 错了 0、0、0、8 度，B 每次都错 2 度。平均绝对误差一样。预报要用来触发告警时，这两套误差还一样吗？</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch81.svg" alt="7.3　从单个分数到错误的分布的计算示意"><figcaption>四次误差算出相同 MAE；用 RMSE 看出大偏差；固定排名，移动告警阈值；从混淆结果算实际代价</figcaption></figure><!-- lesson-generated:end -->
-<h2>7.3.1　让指标对应错误的代价</h2>
+<h2 id="section-7-3-1">7.3.1　让指标对应错误的代价</h2>
 <table><caption>同一组读数的分歧</caption><thead><tr><th scope="col">统计量</th><th scope="col">A</th><th scope="col">B</th><th scope="col">读法</th></tr></thead><tbody>
 <tr><td>MAE</td><td>2</td><td>2</td><td>每次平均偏离多少度</td></tr>
 <tr><td>RMSE</td><td>4</td><td>2</td><td>把较大的偏差放大后比较</td></tr>
@@ -10,7 +10,7 @@
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/metrics.py" data-snippet="1"><figcaption>片段 1 · 在一组误差上算三个统计量</figcaption><p>每一个指标以同样的四条误差为输入。</p><pre><code class="language-python">def regression_metrics(errors: list[int]) -&gt; tuple[float, float, int]:
     # MAE 对绝对差取平均，RMSE 先平方再开根，放大少数大偏差。
     return mean(abs(e) for e in errors), mean(e * e for e in errors) ** 0.5, max(map(abs, errors))
-</code></pre><p class="snippet-source">摘自 examples/part_g/metrics.py · regression_metrics；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>7.3.2　同样的排序，换一个阈值会怎样</h2>
+</code></pre><p class="snippet-source">摘自 examples/part_g/metrics.py · regression_metrics；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-7-3-2">7.3.2　同样的排序，换一个阈值会怎样</h2>
 <p>四个样本的风险分数为 0.9、0.6、0.4、0.1，真实标签为 1、0、1、0。阈值设在 0.50，得到一次误报和一次漏报。阈值降到 0.35，仍有一次误报，漏报变为零。若漏报代价为 5、误报为 1，总代价从 6 降到 1。两套决策沿用同一排名，排序指标看不出这个变化。上线阈值应在开发集选择，固定后再用留出数据报告结果。</p>
 <p>分类任务里，准确率可能被多数类主导。就像告警每百次只有一次真故障，全报正常也有 99% 准确率。用混淆矩阵报告每种错误数，再按任务看查准率、查全率及操作阈值。若要读概率本身，可以报 Brier 分数 \(\frac1N\sum_i(p_i-y_i)^2\)，同时画可靠性图。一个报 0.8 的档位若在足够多相似试次中真发生约八成，这一档才符合频率解释 <a class="cite" href="#ref-1">[S7.3-1]</a> <a class="cite" href="#ref-2">[S7.3-2]</a>。</p>
 <table><caption>先看模型输出怎样被使用，再选主要指标</caption><thead><tr><th scope="col">输出</th><th scope="col">一个可检验的主要问题</th><th scope="col">还要一起写下什么</th></tr></thead><tbody>
@@ -29,7 +29,7 @@
         elif alarm and not label:
             cost += 1
     return cost
-</code></pre><p class="snippet-source">摘自 examples/part_g/metrics.py · alarm_cost；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>7.3.3　把总体结果拆回人群、设备和使用环境</h2>
+</code></pre><p class="snippet-source">摘自 examples/part_g/metrics.py · alarm_cost；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-7-3-3">7.3.3　把总体结果拆回人群、设备和使用环境</h2>
 <p>假设同报 0.8 的两组各有 10 次，甲组发生 10 次，乙组发生 6 次。合并以后 16/20 恰好等于 0.8。拆开看，甲组被低估，乙组被高估。若将乙组占比升到九成，整体发生率便变成 \(0.1×1.0+0.9×0.6=0.64\)。组内样本很小时，先如实报告分母和不确定性。分组可以按站点、设备或难度预先确定。汇总用权重 \(w_g\) 乘组内损失 \(R_g\)，而最差组报 \(\max_g R_g\)，它们回答不同的问题 <a class="cite" href="#ref-3">[S7.3-3]</a>。</p>
 <p>实际分布会在组内继续变。只调整各组占比，要假定组内误差可以搬到目标场景。模型本身也会产生新的分组，例如不同专家路由导致同一档总置信度对应不同输入。Wong 等在软路由的混合专家模型里分析了这种情况下的校准失效 <a class="cite" href="#ref-4">[S7.3-4]</a>。若系统能提供相关记录，可以和任务人群一同检查。下一章把同一条测试记录上的两份误差配对，再问差异有多稳定。</p>
 <section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_g/metrics.py">下载 examples/part_g/metrics.py</a></p><pre><code class="language-bash">python examples/part_g/metrics.py</code></pre><details class="code-example" open><summary>examples/part_g/metrics.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;用同四条预测比较平均损失、尾部误差与阈值下的实际代价。&quot;&quot;&quot;

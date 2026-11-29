@@ -15,24 +15,24 @@
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="classic_language.py" data-snippet="1"><figcaption>片段 1 · 顺序在平均里消失</figcaption><p>逐 token 查表再平均，不能区分相同词集合的排列。</p><pre><code class="language-python">def forward(self, ids):
     &quot;&quot;&quot;沿时间轴平均词嵌入；没有位置结构，因此忽略 token 排列。&quot;&quot;&quot;
     return self.head(self.embedding(ids).mean(1))
-</code></pre><p class="snippet-source">摘自 classic_language.py · BagClassifier.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.4.2　RNN / GRU：顺序进入了计算路径</h2>
+</code></pre><p class="snippet-source">摘自 classic_language.py · BagClassifier.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-4-2">4.4.2　RNN / GRU：顺序进入了计算路径</h2>
 <p>RNN 用前一状态与当前词更新新状态；LSTM 与 GRU 用门控改善信息保持和优化路径，但固定维状态仍会压缩历史。分类任务可以使用末状态或带掩码汇总；生成任务则在每个位置接词表头，预测下一个 token。双向编码器适合读取完整文本的任务，不能直接用双向未来状态训练因果生成而声称没有泄漏。</p>
 <p>本例先在按 token 计数构造的合成分类任务上训练嵌入平均分类器，再用 <code>nn.GRU</code> 实现小型语言模型，验证顺序敏感性和未来隔离，再训练重复的 <code>abcabd</code> 合成过程。在开头的 a、b、c、a 中，前三个输入 a、b、c 分别对应标签 b、c、a。代码先逐项核对这两组值，再比较同一循环较晚位置的训练前后损失。前一项检查标签是否向后移一位，后一项衡量模型对这个循环规律的拟合程度。真实语言模型还要按文档拆分，避免重复段落跨越训练和测试。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="classic_language.py" data-snippet="2"><figcaption>片段 2 · 每个时间步预测下一个 token</figcaption><p>保留完整时间轴，为每个位置预测下一个 token。</p><pre><code class="language-python">def forward(self, ids):
     &quot;&quot;&quot;保留每个时间步状态，输出 [批次, 时间, 词表] logits。&quot;&quot;&quot;
     state, _ = self.rnn(self.embedding(ids))
     return self.head(state)
-</code></pre><p class="snippet-source">摘自 classic_language.py · GRULanguageModel.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.4.3　Transformer 与预训练：两次不同的扩展</h2>
+</code></pre><p class="snippet-source">摘自 classic_language.py · GRULanguageModel.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-4-3">4.4.3　Transformer 与预训练：两次不同的扩展</h2>
 <p>从 RNN 到 Transformer，改变的是历史访问与并行算法：位置编码提供顺序，注意力连接历史，FFN 加工每个 token。编码器式模型通常用于双向表示与掩码预测，decoder 用因果掩码做续写，encoder–decoder 通过交叉注意力做条件生成。它们有不同输入输出协议，不能只靠 <code>Transformer</code> 这个名称判断行为 <a class="cite" href="#ref-1">[S4.4-9]</a>。</p>
 <p>从随机小模型到预训练模型，又改变了学习范围与迁移方式。先跑下面的 GRU 训练，再运行原有 Qwen3 随机小配置的缓存与标签实验，最后加载真实预训练权重。这个顺序把“架构是否正确”“训练是否有效”“预训练带来什么”分成了可检验的问题。</p>
 <p>BERT 和 GPT-2 共享 Transformer 的大体结构，但预训练的题目不同。原版 BERT 把句子中选中的位置部分替换为掩码，让编码器借助两侧可见词恢复原词，同时还学习句对关系。例如「我到银行 [MASK] 了钱」的预测可以使用右侧的「钱」。GPT-2 的下一 token 训练在该位置只允许访问左侧前缀，因此多次调用同一个预测头就能续写。若任务是已知整段文本的分类，可以用 BERT 的汇聚表示接分类头。这个起点让人看清，架构中的可见范围首先由任务和监督决定 <a class="cite" href="#ref-10">[S4.4-10]</a>。</p>
-<h2>4.4.4　运行经典路线，并把应用放回模型接口之上</h2>
+<h2 id="section-4-4-4">4.4.4　运行经典路线，并把应用放回模型接口之上</h2>
 <p>执行 <code>python examples/part_b/classic_language.py</code>。它检查词袋与 GRU 的区别，输出合成分类准确率及语言过程训练前后的测试负对数似然。接下来用同一个下一词预测任务比较缓存、稀疏专家与历史状态，再看扩散怎样改变生成顺序。</p>
 <p>应用实践在此基础上分三步：先用正式 tokenizer 和聊天模板调用预训练模型，做结构化输出并验证格式；再做 RAG，独立测量检索命中与带证据回答，区分找不到资料和模型读错资料；有稳定数据与评价后再比较冻结主干、LoRA 和全量微调。RAG 增加外部输入，LoRA 改变参数适配，不是替代经典文本表示与序列建模的另一套分类。</p><p>完整源码：<a href="../examples/part_b/classic_language.py">classic_language.py</a>。</p>
 <h2 id="foundation-route">4.4.5　先把一层 decoder 拆开</h2><figure><img src="../figures/partb-ch32-architecture.svg" alt="第 4.4 章扩展机制实验的数据流"><figcaption>逐词计算时，每一层复用历史的键和值，由当前状态产生下一词的分数。</figcaption></figure>
 <p>token ID 经嵌入进入残差流。典型预归一化 decoder 块依次包含归一化、因果注意力、残差相加，再经过归一化、门控 FFN 与第二次残差相加。最后的归一化和词表投影给出 logits。分词、特殊 token 与聊天模板属于输入协议；训练同样的主干而换掉这些协议，也可能得到完全不同的行为。</p>
 <p>以 Qwen3 稠密架构为具体案例，重点查看 RoPE、分组查询注意力（GQA）、Q/K 归一化及门控 FFN。GQA 中查询头数可多于 KV 头数：多个查询头共享一组 K/V 状态，主要降低 KV 缓存占用。FFN 常写成 \(W_d[\operatorname{SiLU}(W_gx)\odot W_ux]\)，它不是普通的单路两层 MLP。</p>
-<h2>4.4.6　KV 缓存保存的是历史状态，不是参数</h2>
+<h2 id="section-4-4-6">4.4.6　KV 缓存保存的是历史状态，不是参数</h2>
 <p>自回归 prefill 一次处理前缀并保存各层 K/V；decode 每次新增一个 token，读取历史缓存。标准全注意力缓存大小近似随 \(B\times L\times n_{kv}\times d_h\times\text{层数}\) 增长，再乘 K/V 两份和每元素字节数。GQA、量化与滑动窗口改变不同因素，不能混为一个“加速技巧”。</p>
 <p>缓存正确时，eval 模式下完整序列前向与逐 token 增量前向应得到近似相同 logits。比较必须控制位置编号、掩码、dropout 和数值精度。<code>eval()</code> 关闭训练行为，但不关闭梯度；<code>inference_mode()</code> 才负责关闭自动求导记录。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="language.py" data-snippet="3"><figcaption>片段 3 · 把增量缓存与完整计算对照</figcaption><p>历史 K/V 是计算状态，不是模型权重。</p><pre><code class="language-python"># 逐 token 复用历史 K/V，并与完整前向结果比较。
@@ -47,7 +47,7 @@ for t in range(ids.size(1)):
 torch.testing.assert_close(
     full, torch.cat(pieces, 1), atol=1e-5, rtol=1e-4
 )
-</code></pre><p class="snippet-source">摘自 language.py · main.with；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.4.7　MoE 改的是参数使用方式</h2>
+</code></pre><p class="snippet-source">摘自 language.py · main.with；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-4-7">4.4.7　MoE 改的是参数使用方式</h2>
 <p>稠密 FFN 每个 token 都使用同一组权重；MoE 路由器为当前状态选择少数专家。总参数反映容量与权重存储，激活参数更接近单 token 计算规模，但实际延迟还受路由、负载、通信和显存带宽影响。更多总参数不保证单机更快。</p>
 <p>架构审阅应检查 top-k、共享专家、门控归一化、容量限制以及平衡损失。序列级辅助目标和专家溢出处理还可能引入跨 token 依赖，因此“专家逐 token 计算”不代表整个部署与训练系统没有其他交互。下面的小配置是稠密 Qwen3，不含 MoE；不能把它的运行结果归给专家模型。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="language.py" data-snippet="4"><figcaption>片段 4 · 只计算选中专家</figcaption><p>按 token、专家槽位收集，再按 gate 加权写回。</p><pre><code class="language-python">def forward(self, x):
@@ -62,7 +62,7 @@ torch.testing.assert_close(
                 0, token, expert(x[token]) * gates[token, slot, None]
             )
     return output
-</code></pre><p class="snippet-source">摘自 language.py · TopKExperts.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.4.8　状态空间与混合架构改的是历史算法</h2>
+</code></pre><p class="snippet-source">摘自 language.py · TopKExperts.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-4-8">4.4.8　状态空间与混合架构改的是历史算法</h2>
 <p>注意力保留显式历史 K/V；选择性状态空间模型把历史压进随输入更新的固定维状态。Mamba 一类模型使用内容相关的选择机制，不能等同于固定系数线性递推。混合架构在某些层保留注意力，另一些层使用递推或其他高效混合，以交换精确检索、长历史成本与吞吐 <a class="cite" href="#ref-2">[S4.4-6]</a>。</p>
 <p>比较时应分开测 prefill 与 decode：一个模型可能长输入处理很快，却在逐字生成或多请求批处理中有不同表现。还要用重复键检索、长距离复制等任务检查历史压缩的代价。上下文标称长度不是有效检索能力的保证。</p>
 <h3>另外两个旋钮：缓存压缩与稀疏检索</h3>
@@ -71,14 +71,14 @@ torch.testing.assert_close(
 <p>Qwen3-Next 是另一种组合：将 Gated DeltaNet 等状态更新机制与注意力、稀疏 MoE 结合。它说明“历史怎样保存”与“每个 token 用哪些参数”可以同时改变。这里讨论其架构路线，不把本章稠密 Qwen3 小配置的测试结果转用于这些模型；它们也需要各自匹配的库版本与算子 <a class="cite" href="#ref-9">[S4.4-5]</a>。</p>
 <p>具体缓存和路由的推导见 <a href="ch76.html">4.14 DeepSeek-V3</a>，可与 <a href="ch75.html">4.13 GPT-2</a> 的全头缓存对照。</p>
 <p>Qwen3.5 把此前的混合注意力路线带到原生多模态模型中。以公开的 Qwen3.5-397B-A17B 为例，模型配置分别描述视觉编码器和文本部分；Transformers 中 MoE 文本配置的默认排布是每四层一次完整注意力，其余使用门控线性注意力。排布是一个可核实的配置选择。用长输入做对照时，逐层区分完整注意力保留的历史 KV 与门控线性层保留的递归状态，另记稀疏专家所在设备和实际批大小。这样读到的显存和延迟才能与 MLA 的缓存压缩、DeepSeek Sparse Attention 的位置筛选分别对应 <a class="cite" href="#ref-11">[S4.4-11]</a>。</p>
-<h2>4.4.9　扩散语言模型改的是训练与生成顺序</h2>
+<h2 id="section-4-4-9">4.4.9　扩散语言模型改的是训练与生成顺序</h2>
 <p>离散掩码扩散随机遮住部分 token，模型利用允许可见的上下文预测缺失内容，生成时逐轮填充或重遮。它与从左到右的因果 decoder 有不同的掩码、损失采样与推理调度。一次迭代可以同时更新多个位置，但多轮迭代、置信度选择与缓存复用会影响最终成本；并行输出不自动意味着更低延迟 <a class="cite" href="#ref-6">[S4.4-7]</a>。</p>
 <p>因此稠密/MoE、注意力/状态空间、自回归/扩散是不同设计轴。不能把它们排成互斥的四种“模型种类”。后训练的偏好目标、强化学习与思维链预算又是另一层问题，不能单由骨干结构推出推理能力。</p>
-<h2>4.4.10　用 Transformers 检查真正的计算路径</h2>
+<h2 id="section-4-4-10">4.4.10　用 Transformers 检查真正的计算路径</h2>
 <p>脚本通过 <code>Qwen3Config</code> 构造两层、64 隐藏维的真实实现，完全不下载检查点。测试修改未来不影响前缀 logits，再逐 token 更新 <code>past_key_values</code>，与完整前向比对。最后传入 <code>labels=ids</code> 计算损失：该实现内部做下一 token 的位置错位，用户不应再手动移位一次 <a class="cite" href="#ref-5">[S4.4-2]</a>。</p>
 <p>输出的随机模型 loss 仅用于检查求导。这里使用有限的任意整数 token，不是真实分词，也不能生成有意义的语言。真实预训练入口另用 tokenizer 和发布者的聊天模板。</p>
 <p>完整可运行源码：<a href="../examples/part_b/language.py">language.py</a>。</p>
-<h2>4.4.11　真实权重与架构对照</h2>
+<h2 id="section-4-4-11">4.4.11　真实权重与架构对照</h2>
 <p><code>pretrained.py qwen</code> 使用 <code>Qwen/Qwen3-0.6B</code>，按官方模板明确关闭思考模式，贪心生成并仅解码新增 token。这个检查点是可控制成本的入门案例，不被称为最新或最强模型。所有真实权重实验在本版均未执行 <a class="cite" href="#ref-8">[S4.4-1]</a>。</p>
 <p><strong>对照实验：</strong>在小模型上改变 KV 头数、层数与 FFN 宽度，先比较参数量和缓存形状；有训练预算时用同一数据和 token 预算重新训练后比较能力。不能只随机修改预训练配置再硬加载权重。对已训练模型比较时，记录预训练、后训练、量化和提示差异，避免把它们归给架构。</p>
 <p>沿语言模型这条线读下去，可以先用 <a href="ch75.html">4.13 的 GPT-2</a> 追一遍从前缀到下一词的计算，再看 <a href="ch56.html">4.10 的 Llama</a> 怎样让查询头共享键值、<a href="ch57.html">4.11 的 Qwen</a> 怎样组合不同的历史更新方式，最后到 <a href="ch76.html">4.14 的 DeepSeek</a> 对照压缩缓存与专家路由。</p>

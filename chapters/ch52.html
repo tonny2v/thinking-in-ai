@@ -12,17 +12,17 @@
 <h2 id="classic-route">4.3.1　CNN：从像素到局部模式</h2>
 <p>图像张量按批次×通道×高×宽排列。卷积在每个空间位置复用相同核，同时组合邻域和输入通道；非线性与下采样把局部模式逐步组织成更大范围的特征。平移等变来自共享结构，但边界、步长与采样会改变严格性质；数据增强也不是架构本身的证明。</p>
 <p>先做分类闭环：接收像素，经卷积提取特征，全局平均后接线性分类头，用交叉熵训练。本例区分有噪声的横条纹与竖条纹，训练与测试图像独立生成。它验证模型能学局部方向，不代表自然图像识别能力。</p>
-<h2>4.3.2　ResNet：改变优化路径，保留卷积结构</h2>
+<h2 id="section-4-3-2">4.3.2　ResNet：改变优化路径，保留卷积结构</h2>
 <p>残差块输出 \(y=\operatorname{ReLU}(x+F(x))\)。同尺寸块直接相加，通道数或分辨率变化时通常要用投影捷径匹配形状。残差使恒等或接近恒等的映射更易表示，仍不能保证总梯度一定不消失。这里不把“有捷径”直接解释成“学得更好” <a class="cite" href="#ref-1">[S4.3-6]</a>。</p>
 <p>脚本实现两个同通道卷积的最小残差块，省略标准 ResNet 的 BatchNorm、stage 下采样与深层配置。它与普通 CNN 在同一条纹任务上训练；把残差支路置零时，对非负输入应等于恒等映射，这个限定来自相加后的 ReLU。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="classic_vision.py" data-snippet="1"><figcaption>片段 1 · 残差与激活的顺序</figcaption><p>当前例子没有降采样，分支直接逐坐标相加。</p><pre><code class="language-python">def forward(self, x):
     &quot;&quot;&quot;输入与分支形状相同，先相加再激活；此例没有下采样。&quot;&quot;&quot;
     return torch.relu(x + self.branch(x))
-</code></pre><p class="snippet-source">摘自 classic_vision.py · ResidualBlock.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.3.3　迁移学习与 ViT：先分清结构，再分清权重来源</h2>
+</code></pre><p class="snippet-source">摘自 classic_vision.py · ResidualBlock.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-3-3">4.3.3　迁移学习与 ViT：先分清结构，再分清权重来源</h2>
 <p>冻结主干、只训练分类头是迁移学习的一种方式；解冻末端 stage、再小学习率全量微调，是另外两档预算。<code>requires_grad_(False)</code> 决定哪些参数求梯度，<code>eval()</code> 决定 dropout/归一化行为，两者不能互相替代。本例只在已经训练的条纹主干上演示冻结，不声称使用了 ImageNet 预训练。</p>
 <p>ViT 将图块当作单元，经位置编码与全局注意力处理。与 CNN 相比，位置共享、局部性与数据增强的归纳偏置不同；全局可达不等于少数据时必然占优。下面的实验用同一组权重比较步幅卷积与逐个 patch 的线性投影。这两种写法给出相同的图块向量，接下来的差异取决于模型怎样让图块交互、怎样预训练 <a class="cite" href="#ref-2">[S4.3-7]</a>。</p>
 <p>分类只要给整张图一个标签，实例分割却要分别画出图里两辆车的轮廓。Mask R-CNN 在主干上先提出候选区域，通过 RoIAlign 在连续坐标上对齐并采样区域特征，再并行预测类别、框和掩码。以作者的 ResNet-FPN 配置为例，同一组多尺度特征先服务候选框，再服务这几个输出头。把候选框中的局部像素对齐放进架构里，来自任务本身的要求；给分类主干增加深度并不会带来这一接口 <a class="cite" href="#ref-8">[S4.3-8]</a>。</p>
-<h2>4.3.4　运行卷积与残差实验</h2>
+<h2 id="section-4-3-4">4.3.4　运行卷积与残差实验</h2>
 <p>执行 <code>python examples/part_b/classic_vision.py</code>，训练 CNN 与小型残差分类器，报告保留图像的准确率，检查捷径和冻结参数。真实项目再替换为独立来源、主体去重的数据，并比较随机初始化、监督预训练和自监督预训练。</p>
 <p>继续学习检测、分割和视频时，需要增加保留空间位置的预测头、密集标签与时间交互；分类头不能直接替代这些任务。SAM 的提示接口和流式记忆，正是在经典密集预测任务上增加新的可迁移能力。</p><p>完整源码：<a href="../examples/part_b/classic_vision.py">classic_vision.py</a>。</p>
 <h2 id="foundation-route">4.3.5　patch 是接口，预训练决定接口里有什么</h2><figure><img src="../figures/partb-ch31-architecture.svg" alt="第 4.3 章扩展机制实验的数据流"><figcaption>坐标提示查询冻结 ViT 的 16 个图块表示，输出低分辨率掩码。</figcaption></figure>
@@ -32,15 +32,15 @@
 patches = nn.functional.unfold(image, 8, stride=8).transpose(1, 2)
 linear = nn.functional.linear(patches, patch.weight.flatten(1), patch.bias)
 torch.testing.assert_close(linear, patch(image).flatten(2).transpose(1, 2))
-</code></pre><p class="snippet-source">摘自 vision.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.3.6　DINO 系列：监督信号来自另一个视图</h2>
+</code></pre><p class="snippet-source">摘自 vision.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-3-6">4.3.6　DINO 系列：监督信号来自另一个视图</h2>
 <p>DINO 路线用同一图像的不同裁剪建立教师—学生目标，教师通常由学生参数的指数移动平均更新。学生要预测教师输出的分布，教师分支不通过该损失反传；温度、中心化等机制帮助避免所有输入都得到同一个输出。这里的“无标签”不是没有学习目标。</p>
 <p>DINOv2 结合图像级与 patch 级自监督训练 <a class="cite" href="#ref-4">[S4.3-2]</a>；DINOv3 进一步把大规模、可迁移且空间上有用的特征作为重点，并引入 Gram anchoring 等机制维护密集特征质量。应分别检查全局向量和 patch 向量：分类好，不保证边界、对应点和小目标同样好。DINOv3 家族还包含 ViT 与 ConvNeXt 主干，不能把家族名称等同于一种骨干架构 <a class="cite" href="#ref-3">[S4.3-1]</a>。</p>
 <p>实际使用先冻结主干做线性探测，再尝试近邻检索与少量微调。这样可以区分“预训练已经给出了什么”与“下游训练又学到了什么”。预处理分辨率、归一化和 token 选择必须与检查点一致。</p>
-<h2>4.3.7　SAM：提示不是分类标签</h2>
+<h2 id="section-4-3-7">4.3.7　SAM：提示不是分类标签</h2>
 <p>SAM 把图像编码器、提示编码器和掩码解码器分开。图像可先编码并缓存；点、框或已有掩码作为提示，参与后续交互，输出一组候选掩码及质量相关估计。交互式追加提示时，不必把整张图反复编码，这是一种架构带来的计算复用。</p>
 <p>SAM 2 把流式记忆引入视频分割，历史状态成为当前帧预测的条件 <a class="cite" href="#ref-6">[S4.3-4]</a>。SAM 3 扩展到以文字或视觉样例指定开放词汇概念，官方架构强调 presence token 与分离的 detector–tracker；3.1 又更新了多对象共享记忆 <a class="cite" href="#ref-5">[S4.3-3]</a>。点选一个对象、识别某个概念的所有实例、在视频里跟踪对象，是不同的任务，不能用一个 IoU 数字替代全部评测。</p>
 <p>视频也可以先学一个可供多个下游任务读取的表征。V-JEPA 2.1 对遮住的和可见的 token 都施加稠密特征预测损失，还在中间层加入监督。公开模型用共享的下游表征接口处理图像与视频，具体的图像和视频输入各有 token 化路径。对照实验可以抽同样的帧，保留顺序和打乱顺序各跑一次，再用同一个探针检查同一对象在相邻帧上的特征能否对应。SAM 的提示分割则可以固定点击或文字提示，用掩码随时间的准确率评估。两组实验分别询问时间结构在表征和在任务输出里是否发挥作用 <a class="cite" href="#ref-9">[S4.3-9]</a>。</p>
-<h2>4.3.8　生成路线：从潜变量到 DiT</h2>
+<h2 id="section-4-3-8">4.3.8　生成路线：从潜变量到 DiT</h2>
 <p>潜空间生成先用图像自编码器把像素压成空间 latent，再在 latent 上做扩散或流匹配。DiT 以 Transformer 处理带噪 latent patch，时间步和条件信息通过额外嵌入、调制或交叉注意力影响计算。DiT 是骨干架构选择，不等于某一种噪声调度或训练目标 <a class="cite" href="#ref-7">[S4.3-5]</a>。</p>
 <span class="math-block">\[x_t=(1-t)x_0+t\epsilon,\qquad v^*=\epsilon-x_0\]</span>
 <p>上式是一条示例性的直线路径：从数据走向噪声，流匹配模型学习该路径的速度。若从噪声生成数据，积分方向要反过来；一些实现采用相反的时间定义，不能直接复制符号。常见扩散模型还可以预测噪声、干净样本或其他参数化。把“预测什么”与“如何采样”分开，才能比较架构。</p>
@@ -55,11 +55,11 @@ torch.testing.assert_close(linear, patch(image).flatten(2).transpose(1, 2))
         .permute(0, 3, 1, 4, 2, 5)
         .reshape(-1, 4, 8, 8)
     )
-</code></pre><p class="snippet-source">摘自 vision.py · TinyFlowTransformer.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.3.9　离线实验：追踪 token 与提示路径</h2>
+</code></pre><p class="snippet-source">摘自 vision.py · TinyFlowTransformer.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-3-9">4.3.9　离线实验：追踪 token 与提示路径</h2>
 <p>脚本首先数值验证 patch 卷积和线性投影等价，再调用真实 Transformers ViT 实现，得到 16 个 patch 加一个 CLS token。随后冻结 ViT，用一个二维坐标提示查询图像 token，生成低分辨率掩码并上采样。反传后检查提示分支有梯度、主干没有梯度。</p>
 <p>这是解释“缓存图像特征、轻量提示解码”的简化模型，没有 SAM 的多掩码歧义处理、专用提示编码和训练数据，也没有训练出分割能力。损失能反传不代表掩码正确。</p>
 <p>完整可运行源码：<a href="../examples/part_b/vision.py">vision.py</a>。</p>
-<h2>4.3.10　真实模型实验怎样分组</h2>
+<h2 id="section-4-3-10">4.3.10　真实模型实验怎样分组</h2>
 <p>真实权重脚本提供 DINOv3 特征提取入口，使用本地图像及 Transformers 的官方处理器。SAM 与生成模型则进入各自官方环境：先完成一次标准推理，再改变提示、分辨率或采样步数。本版未执行这些权重下载与实际图像评测。</p>
 <table><thead><tr><th>任务</th><th>固定的条件</th><th>值得改变的架构因素</th><th>指标</th></tr></thead><tbody>
 <tr><td>表征迁移</td><td>训练划分、解码预算</td><td>CLS / patch pooling、冻结 / 微调</td><td>准确率、检索 Recall、吞吐</td></tr>

@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.6　卷积：局部窗口、参数共享与残差 · Thinking in Artificial Intelligence</title>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · 卷积：局部、深度与迁移</p><h1>2.6　卷积：局部窗口、参数共享与残差</h1><p class="lead">把一个小核在图像上移动，每个位置执行同一组点积。卷积的直觉来自这个局部动作，而不来自某个网络名字。先亲手算出边缘响应，再理解通道、步长、分组和残差网络。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch33.svg" alt="2.6　卷积：局部窗口、参数共享与残差的计算示意"><figcaption>图像中的局部窗口；同一核共享到所有位置；沿空间和通道做点积；梯度回到核；步长决定输出网格</figcaption></figure><!-- lesson-generated:end -->
-<h2>2.6.1　一张四乘四图上的边缘</h2>
+<h2 id="section-2-6-1">2.6.1　一张四乘四图上的边缘</h2>
 <p>让图像上两行是 0，下两行是 1。核的三行分别为 [-1,-1,-1]、[0,0,0]、[1,1,1]。下部减去上部的对比，在每个有效窗口得到 3。它检测的是局部上下变化，不是在“理解物体”。PyTorch Conv2d 实际按互相关约定计算，不先翻转核；讲数学卷积时应注明区别。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/convolution.py" data-snippet="1"><figcaption>片段 1 · 亲手算边缘响应</figcaption><p>核做下部减上部；有效窗口都得到 3。</p><pre><code class="language-python"># 手工构造上下明暗不同的图像，用局部核检测变化。
 image = torch.zeros(1, 1, 4, 4)
@@ -11,7 +11,7 @@ edge = torch.tensor(
 response = nn.functional.conv2d(image, edge)
 assert response.tolist() == [[[[3.0, 3.0], [3.0, 3.0]]]]
 print(&quot;horizontal-edge response =&quot;, response.flatten().tolist())
-</code></pre><p class="snippet-source">摘自 foundations/convolution.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>2.6.2　窗口展平后，仍然是矩阵乘法</h2>
+</code></pre><p class="snippet-source">摘自 foundations/convolution.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-6-2">2.6.2　窗口展平后，仍然是矩阵乘法</h2>
 <p>输入是 B×Cᵢ×H×W，核是 Cₒ×Cᵢ×kH×kW。<code>unfold</code> 收集每个局部窗口，卷积核展平后与窗口点积，输出通道成为多种检测规则。脚本用 einsum 重算结果，与 Conv2d 数值比较。</p>
 <span class="math-block">\[H_{out}=\left\lfloor\frac{H+2p-d(k-1)-1}{s}+1\right\rfloor\]</span>
 <p>上式是单个方向的输出尺寸，p 为 padding、d 为 dilation、s 为 stride。补零决定边界规则，步长决定采样密度，膨胀改变核访问的间距。它们不只是调 shape 的参数，还会改变哪些信息被看到或丢掉。</p>
@@ -25,17 +25,17 @@ manual = (
 )
 torch.testing.assert_close(conv(x).flatten(2), manual)
 assert conv(x).shape == (2, 3, 4, 4)
-</code></pre><p class="snippet-source">摘自 foundations/convolution.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>2.6.3　空间混合与通道混合</h2>
+</code></pre><p class="snippet-source">摘自 foundations/convolution.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-6-3">2.6.3　空间混合与通道混合</h2>
 <p>标准卷积同时组合局部位置与通道；depthwise 将通道分组为互不交流的空间处理，1×1 卷积再组合通道。脚本修改另一通道，验证 depthwise 当前通道输出不变。减少计算往往也限制了一层能表达的耦合，需要组合多层恢复。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/convolution.py" data-snippet="3"><figcaption>片段 3 · 观察通道隔离</figcaption><p>改第二通道不应影响第一个 depthwise 输出。</p><pre><code class="language-python"># 分组卷积隔离通道：改另一通道不能影响当前输出。
 depthwise = nn.Conv2d(2, 2, 3, padding=1, groups=2, bias=False)
 changed = x.clone()
 changed[:, 1] += 100
 torch.testing.assert_close(depthwise(x)[:, 0], depthwise(changed)[:, 0])
-</code></pre><p class="snippet-source">摘自 foundations/convolution.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>2.6.4　从小分类器到 ResNet</h2>
+</code></pre><p class="snippet-source">摘自 foundations/convolution.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-6-4">2.6.4　从小分类器到 ResNet</h2>
 <p>卷积、激活、全局平均和线性头组成一个分类器，交叉熵的梯度可以沿同一条路径更新卷积核。加深后用残差块 \(y=x+F(x)\) 或其带激活版本，让子层学习增量；尺寸变化必须安排投影。残差提供较短路径，不是梯度永不消失的保证。</p>
 <p>本章先做卷积数值与梯度实验；<a href="../examples/part_b/classic_vision.py">classic_vision.py</a> 进一步训练小型 CNN 与残差分类器，并检查冻结主干。后面的视觉领域篇才比较 ResNet、ViT、自监督表征及现代生成模型。</p>
-<h2>2.6.5　从直观变化设计实验</h2>
+<h2 id="section-2-6-5">2.6.5　从直观变化设计实验</h2>
 <p>把图像平移一格，分别在无边界区域、带 padding 区域和 stride=2 时比较输出。把核旋转或改变符号，先预测响应会如何改变。再逐层计算感受野，不能仅凭网络很深就声称覆盖整张图。视频还需要时间轴的局部或全局交互，不能把通道数增加直接当作时序建模。</p>
 <h2>运行与检查</h2><p>在仓库根目录、配置好的 Python 环境中执行：</p><pre><code class="language-bash">python examples/part_b/foundations/convolution.py</code></pre><p>下载完整源码：<a href="../examples/part_b/foundations/convolution.py">convolution.py</a>。先预测形状与输出，再运行代码；下面是同一份源文件。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/foundations/convolution.py">下载 foundations/convolution.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/convolution.py</code></pre><details class="code-example" open><summary>foundations/convolution.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;观察局部核响应，并验证卷积窗口、通道隔离和梯度。&quot;&quot;&quot;
 

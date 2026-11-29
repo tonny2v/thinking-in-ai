@@ -17,10 +17,10 @@
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="classic_recommendation.py" data-snippet="1"><figcaption>片段 1 · 快速 FM 恒等式</figcaption><p>平方和减去各自平方，恰好留下两两交互。</p><pre><code class="language-python">def fm_interaction(fields):
     &quot;&quot;&quot;沿字段轴计算 FM 二阶交互；输入为批次×字段×隐维。&quot;&quot;&quot;
     return 0.5 * (fields.sum(1).square() - fields.square().sum(1)).sum(-1)
-</code></pre><p class="snippet-source">摘自 classic_recommendation.py · fm_interaction；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.5.2　双塔召回与候选排序：两种不同成本</h2>
+</code></pre><p class="snippet-source">摘自 classic_recommendation.py · fm_interaction；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-5-2">4.5.2　双塔召回与候选排序：两种不同成本</h2>
 <p>双塔分别编码用户和物品，再用内积匹配。物品向量可离线索引，在线用用户向量做近邻检索；代价是最终交互被限制在匹配函数里。一个批次的对角配对可用交叉熵训练，但批内其他物品不必都是真负例，也不代表已经解决曝光偏差 <a class="cite" href="#ref-6">[S4.5-6]</a>。</p>
 <p>排序模型在少量候选上使用更丰富的字段交叉与历史条件化，可以牺牲单候选成本换效果。不能用只测排序的准确率声称召回系统同样改进；端到端还需检查候选覆盖和检索延迟。</p>
-<h2>4.5.3　DIN 与 SASRec：目标条件化和历史序列化</h2>
+<h2 id="section-4-5-3">4.5.3　DIN 与 SASRec：目标条件化和历史序列化</h2>
 <p>DIN 根据当前候选与每个历史行为的关系计算权重，汇集与当前候选相关的兴趣。本例用历史、候选、差与积构造打分输入，并用 softmax 汇集，是教学简化；真实 DIN 还涉及原论文的激活与训练细节。换候选后权重应改变，但这不自动使它适合全库逐候选计算 <a class="cite" href="#ref-1">[S4.5-5]</a>。</p>
 <p>SASRec 则先用物品嵌入、位置与因果自注意力编码历史，再预测后续物品。用户状态可以先算好用于检索。代码使用通用 PyTorch 注意力块演示这条路径，并非逐项复现原论文的归一化、采样损失与训练配方。测试序列不含 padding；真实变长数据还需键掩码、损失掩码与一致的位置约定 <a class="cite" href="#ref-2">[S4.5-4]</a>。</p>
 <p>完整的字段点积排序器见 <a href="ch77.html">4.15 DLRM</a>，逐位置标签、负例和候选打分见 <a href="ch78.html">4.16 SASRec</a>。</p>
@@ -32,13 +32,13 @@
     )
     weight = self.score(feature).squeeze(-1).softmax(-1)
     return (weight[..., None] * history).sum(1), weight
-</code></pre><p class="snippet-source">摘自 classic_recommendation.py · TargetAttention.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.5.4　运行经典机制，再扩展到 HSTU 与 TIGER</h2>
+</code></pre><p class="snippet-source">摘自 classic_recommendation.py · TargetAttention.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-5-4">4.5.4　运行经典机制，再扩展到 HSTU 与 TIGER</h2>
 <p>执行 <code>python examples/part_b/classic_recommendation.py</code>：验证 FM 恒等式、双塔两侧梯度、DIN 对候选的敏感性，以及 SASRec 简化块的因果性与下一物品损失。它不训练真实用户推荐系统，因此不报告 Recall 或 NDCG 成绩。</p>
 <p>完成这些接口后再读 HSTU，才能具体比较其汇集、门控和工程变化；读 TIGER 时则与传统物品 ID、双塔目录索引对比。生成式检索是新增路线，不抹去字段排序、召回与行为建模各自的作用。</p><p>完整源码：<a href="../examples/part_b/classic_recommendation.py">classic_recommendation.py</a>。</p>
 <h2 id="foundation-route">4.5.5　先确定生成的究竟是什么</h2><figure><img src="../figures/partb-ch33-architecture.svg" alt="第 4.5 章扩展机制实验的数据流"><figcaption>简化 HSTU 将历史事件汇集为状态，语义编码实验则把逐级生成的码字映回物品。</figcaption></figure>
 <p>推荐至少包括候选召回、候选排序与交互反馈。序列模型可以输出用户状态，再与物品向量计算分数；生成式检索可以直接生成一个物品的编码。两者都能使用 next-item 目标，但推理算法、物品库更新和延迟约束不同。“生成式推荐”也不一定生成自然语言解释。</p>
 <p>单元可能是物品，也可能是“物品、动作、时间、上下文”的事件。点击、购买和跳过不能不加区分地混成同一标签。曝光决定哪些反馈可被观察，缺失反馈不必然是负偏好，离线数据也未必能识别新的推荐策略效果。</p>
-<h2>4.5.6　HSTU：不把所有证据压成概率平均</h2>
+<h2 id="section-4-5-6">4.5.6　HSTU：不把所有证据压成概率平均</h2>
 <p>HSTU（Hierarchical Sequential Transduction Unit）沿行为序列进行高效建模。其关键机制包括从状态投影出多个分支，依据 Q/K 与相对位置、时间等偏置计算交互，用点式非线性权重汇集 V，再结合归一化、门控与输出投影。官方实现还涉及可变长序列、融合算子和训练采样；这些系统部分影响是否真的高效 <a class="cite" href="#ref-4">[S4.5-2]</a>。</p>
 <p>与标准 softmax 注意力相比，SiLU 一类点式权重不会把每行强制归一成总和为 1。重复证据因而可能改变总体强度，而不只是改变平均比例。但符号、尺度和稳定性也需要处理：SiLU 权重可以为负，不应再解释成概率。实际模型还可能使用长度相关归一化，不能只把 softmax 替换掉就声称复现了 HSTU。</p>
 <span class="math-block">\[S=\operatorname{SiLU}(QK^{\mathsf T}/\sqrt d+B),\quad Z=SV,\quad Y=X+W_o\bigl(\operatorname{LN}(Z)\odot\operatorname{SiLU}(U)\bigr)\]</span>
@@ -59,20 +59,20 @@
         torch.ones(n, n, device=x.device, dtype=torch.bool).triu(1), 0
     )
     return x + self.out(self.norm(weight @ v) * nn.functional.silu(u))
-</code></pre><p class="snippet-source">摘自 recommendation.py · GatedHistory.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.5.7　TIGER：把物品变成可生成的语义编码</h2>
+</code></pre><p class="snippet-source">摘自 recommendation.py · GatedHistory.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-5-7">4.5.7　TIGER：把物品变成可生成的语义编码</h2>
 <p>TIGER 使用物品内容表示，通过残差量化得到多级离散编码，再基于用户历史生成目标物品编码。第一级选择粗表示，后续级别编码前面尚未解释的残差。原方法结合 RQ-VAE 等训练过程；我们的脚本只演示固定码本下的逐级最近邻，不训练自编码器 <a class="cite" href="#ref-3">[S4.5-3]</a>。</p>
 <span class="math-block">\[r_0=z,\quad c_j=\arg\min_k\lVert r_{j-1}-e_{j,k}\rVert^2,\quad r_j=r_{j-1}-e_{j,c_j}\]</span>
 <p>模型不再必须对全部物品做一个巨大的平坦词表分类，而可以分步生成码字。但多级编码可能碰撞，任意码字组合也不一定对应目录中的物品。需要合法前缀约束、候选映射及消歧机制；束搜索只在允许的路径上展开，否则生成“语法正确”的码不代表得到真实物品。</p>
 <p>新物品也不是自动解决：它需要内容编码及码本分配，且分配要与历史索引、解码约束一致。若码本或内容编码器更新，旧交互中的物品编码与新目录可能失配。冷启动优势必须在严格的时间切分下测量。</p>
 <p>OpenOneRec 在语义 ID 检索上增加了指令条件。物品先通过层级量化获得离散 token，作为 Qwen3 语言模型可以读写的序列；共同预训练与指令后训练依次让模型接触推荐数据和任务写法。于是，同样的历史既可以被要求续写下一个物品，也可以被要求给出满足自然语言约束的几个物品。用作者提供的 RecIF-Bench 做对照时，分开看物品理解、下一物品预测、指令遵循和理由生成。推荐理由写得贴切，只证明文本符合这次输入的要求。要验证理由是否对排序有因果影响，还需要修改所述条件并重新比较排序结果 <a class="cite" href="#ref-8">[S4.5-8]</a>。</p>
-<h2>4.5.8　离线实验：因果汇集与语义前缀</h2>
+<h2 id="section-4-5-8">4.5.8　离线实验：因果汇集与语义前缀</h2>
 <p>脚本前半在物品序列上运行简化 HSTU 块。先改变后半段物品，确认前半状态不变，再对下一物品计算全目录交叉熵。真实大目录常用采样损失或检索索引，本例的小目录全 softmax 不模拟这些工程条件。</p>
 <p>后半将 24 个物品向量量化成两级码字，查出一个合法一级前缀允许的二级码，最后把完整码映射回候选列表。列表而非单一 ID 的设计，明确保留了碰撞；随机码本不具有学好的语义。</p>
 <p>完整可运行源码：<a href="../examples/part_b/recommendation.py">recommendation.py</a>。</p>
-<h2>4.5.9　评测不能只写一个 Recall@K</h2>
+<h2 id="section-4-5-9">4.5.9　评测不能只写一个 Recall@K</h2>
 <p>训练、验证和测试按时间切分，用户在某个预测时刻的历史只能包含过去事件。热门度、物品向量和码本也需要遵循训练截止时间。报告全库评测还是采样候选评测，负样本从哪里来，是否排除历史消费，以及新物品是否可进入候选。候选集合不同，Recall@K 不可直接比较。</p>
 <p>至少比较热门推荐、矩阵分解或双塔、SASRec 类序列基线，再比较 HSTU 与语义 ID 路线。除 Recall/NDCG 外，报告覆盖率、长尾与新物品分组结果，以及端到端延迟。离线指标不能直接证明因果收益，在线实验还需考虑曝光与反馈回路。</p>
-<h2>4.5.10　架构实验与真实工程入口</h2>
+<h2 id="section-4-5-10">4.5.10　架构实验与真实工程入口</h2>
 <p><strong>对照实验：</strong>固定投影和训练预算，对比 softmax 与 SiLU 汇集；添加相同事件，测量输出的强度与方向变化；改变语义编码层数、每层码本大小，统计重建误差、碰撞率、合法束搜索耗时。改变非线性后应重新训练与调参，不能只比较未训练前向结果。</p>
 <p>真实 HSTU 实验应使用官方仓库的配置与数据说明，区分论文基线、开放实现与生产内核。TIGER 应复现物品表示、码本学习、序列训练和检索四段流程，不能只接一个语言模型就略过索引。本章实验的目录只有 24 个物品。对真实请求的吞吐量和召回效果，需要在目标目录和候选协议下另行测量 <a class="cite" href="#ref-5">[S4.5-1]</a>。</p>
 <p>沿推荐专题继续读，可以把一次曝光交给 <a href="ch77.html">4.15 的 DLRM</a>，看哪些字段的点积进入排序分数，再用 <a href="ch58.html">4.12 的 RankMixer</a> 对照同一组字段如何交换信息。如果关心的是“上一次点击怎样改变下一次推荐”，<a href="ch78.html">4.16 的 SASRec</a> 会沿着用户历史算出候选物品的分数。</p>

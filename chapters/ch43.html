@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.16　Transformer：把基本操作组装成模型 · Thinking in Artificial Intelligence</title>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · Transformer：结构与目标</p><h1>2.16　Transformer：把基本操作组装成模型</h1><p class="lead">嵌入、位置、归一化、注意力、MLP、残差和读出，都已经在前面出现。Transformer 是这些部件的一种组织方式。这一章亲手搭一个小型因果 decoder，再沿计算图理解现代模型改变了哪里。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch43.svg" alt="2.16　Transformer：把基本操作组装成模型的计算示意"><figcaption>token 嵌入 + 位置；Norm → Attention → 残差；Norm → FFN → 残差；词表读出与移位损失</figcaption></figure><!-- lesson-generated:end -->
-<h2>2.16.1　先看一个可读的 block</h2>
+<h2 id="section-2-16-1">2.16.1　先看一个可读的 block</h2>
 <p>本例采用 pre-norm：\(h=x+\operatorname{Attn}(\operatorname{LN}(x))\)，然后 \(y=h+\operatorname{FFN}(\operatorname{LN}(h))\)。注意力在位置之间交换信息，FFN 在位置内部加工，残差保留增量通道。LayerNorm 通常沿每个 token 的隐藏维计算，不能随意改成跨样本统计。</p>
 <span class="math-block">\[\operatorname{LN}(x)=\gamma\odot\frac{x-\mu}{\sqrt{v+\varepsilon}}+\beta\]</span><p>其中均值与方差在当前 token 的隐藏坐标上计算，仿射参数重新调节尺度与偏移。归一化帮助控制计算尺度，却不是把数据变成了任务无关的“正确分布”。</p>
 <p>经典原始 Transformer 使用的归一化布局与这里不同；pre-norm 是教学和现代实践中的一个选择，不应把示例说成逐式复现原论文。模型有两层、三个头、24 隐藏维，不下载预训练权重。</p>
@@ -24,7 +24,7 @@
         h = self.norm1(x)
         x = x + self.attn(h, h, h, attn_mask=mask, need_weights=False)[0]
         return x + self.ffn(self.norm2(x))
-</code></pre><p class="snippet-source">摘自 foundations/transformer.py · Block；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>2.16.2　位置、掩码与任务共同决定接口</h2>
+</code></pre><p class="snippet-source">摘自 foundations/transformer.py · Block；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-16-2">2.16.2　位置、掩码与任务共同决定接口</h2>
 <p>示例把可学习位置向量加到 token 嵌入，并用因果掩码隔离未来。没有位置且没有任何破坏对称性的结构，内容注意力不能凭空知道排列；因果掩码本身也提供部分顺序结构，不能无条件断言所有无位置模型都无法表示顺序。</p>
 <p>encoder 用于完整可见输入的表示，decoder-only 做因果续写，encoder–decoder 另用交叉注意力读取源序列。结构名称不是任务，预训练目标与数据才赋予表示用途。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/transformer.py" data-snippet="2"><figcaption>片段 2 · token 与位置进入同一残差流</figcaption><p>两个嵌入的和送入 blocks，最后得到词表 logits。</p><pre><code class="language-python">def forward(self, ids):
@@ -33,7 +33,7 @@
         torch.arange(ids.size(1), device=ids.device)
     )
     return self.final(self.blocks(x))
-</code></pre><p class="snippet-source">摘自 foundations/transformer.py · TinyDecoder.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>2.16.3　标签必须只错开一次</h2>
+</code></pre><p class="snippet-source">摘自 foundations/transformer.py · TinyDecoder.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-16-3">2.16.3　标签必须只错开一次</h2>
 <p>本例 forward 只返回当前位置 logits，损失显式比较 <code>model(ids[:,:-1])</code> 与 <code>ids[:,1:]</code>。后面的 Hugging Face Qwen 示例在传入 labels 时内部移位，不能再在外面移一次。看懂损失计算，比只确认 loss 在下降更重要。</p>
 <p>训练仍使用 abcabd 的合成过程，与 RNN 课的任务相呼应；测试位于同一过程更晚的位置。它验证训练流程和因果性，不是自然语言基准。代码还扰动未来 token，确认早期输出不变。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/transformer.py" data-snippet="3"><figcaption>片段 3 · 标签只错开一次</figcaption><p>这个手写模型不会在 forward 内再次移位。</p><pre><code class="language-python">def nll(ids):
@@ -42,10 +42,10 @@
     return nn.functional.cross_entropy(
         model(ids[:, :-1]).flatten(0, 1), ids[:, 1:].flatten()
     )
-</code></pre><p class="snippet-source">摘自 foundations/transformer.py · main.nll；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>2.16.4　从课堂模型到现代 Transformer</h2>
+</code></pre><p class="snippet-source">摘自 foundations/transformer.py · main.nll；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-16-4">2.16.4　从课堂模型到现代 Transformer</h2>
 <p>现代实现可能把 LayerNorm 换成 RMSNorm，把普通 MLP 换成门控 FFN，把多头注意力换成 GQA/MLA，把稠密参数换成专家，把全部历史读取换成稀疏或压缩状态。每次都应问改变了张量、求导、信息可达性还是执行算法。KV 缓存存放历史计算结果，参数是训练规则，二者不是一件事。</p>
 <p>课堂模型没有缓存和真实 tokenizer；4.4 自然语言一章使用真正 Transformers 小配置检查缓存与正式标签接口，再提供真实权重入口。应先区分随机初始化、从头训练、预训练与后训练，再比较架构效果。</p>
-<h2>2.16.5　进入领域篇：沿历史看取舍</h2>
+<h2 id="section-2-16-5">2.16.5　进入领域篇：沿历史看取舍</h2>
 <p>接下来的表格、时序、视觉、语言、推荐和多模态篇，重新把这些部件放回数据约束。经典路线作为对照保留，重点看现代模型为何选择新的 token、目标、状态与适配方式。相同的 API 或骨干，不代表相同的预训练能力，也不能替代严格的数据切分与实际评测。</p>
 <h2>运行与检查</h2><p>在仓库根目录、配置好的 Python 环境中执行：</p><pre><code class="language-bash">python examples/part_b/foundations/transformer.py</code></pre><p>下载完整源码：<a href="../examples/part_b/foundations/transformer.py">transformer.py</a>。先预测形状与输出，再运行代码；下面是同一份源文件。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/foundations/transformer.py">下载 foundations/transformer.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/transformer.py</code></pre><details class="code-example" open><summary>foundations/transformer.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;从模块组装 pre-norm decoder，在合成序列上训练并检查因果性。&quot;&quot;&quot;
 

@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>7.5　推荐评测：旧日志能告诉我们什么 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 7 篇 · 泛化与评测</p><h1>7.5　推荐评测：旧日志能告诉我们什么</h1><p class="lead">两件商品摆在候选里，首页只能展示一件。日志写了用户没点热门商品。若页面当时换成小众商品，这个人会点吗？从这一行问起，就会发现训练集里的正例、负例和空白各有不同的来路。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch79.svg" alt="7.5　推荐评测：旧日志能告诉我们什么的计算示意"><figcaption>两个候选，每次只展示一个；仅展示结果进入日志；分组数曝光与点击；核对新策略的概率覆盖</figcaption></figure><!-- lesson-generated:end -->
-<h2>7.5.1　先读一行：能看到哪一个结果</h2>
+<h2 id="section-7-5-1">7.5.1　先读一行：能看到哪一个结果</h2>
 <p>打开<a href="../examples/part_g/exposure_log.py">共用的八天曝光日志</a>。它用两条固定的随机流模拟展示和点击。在第 1 天，用户 0 属于有入样前历史的 <code>returning</code> 组。当时选中小众商品的概率是 0.50，旧策略实际展示了热门商品，这位用户没有点击。同一日的用户 3 同样属于 <code>returning</code>，这次展示的是小众商品，点击也记为 0。把两行展开，可见每次请求只有一个结果被写进了表。</p>
 <table>
 <caption>第 1 天的两条实际日志行</caption>
@@ -10,7 +10,7 @@
 </tbody>
 </table>
 <p>若给用户 0 再补一行“小众商品，标签 0”，模型会把一次没有发生的展示读成一次已知的失败。每位活跃用户每天有两件候选，程序只从中选一件，点击也只在选中后生成。对全表的 112 次请求，能观察到 112 个标签。候选两两展开会得到 224 个位置，其中正有一半结果没有留下来。推荐场景把展示视为一次干预，有助于分清哪个结果被观察到，哪个结果取决于另一个尚未发生的展示决定 <a class="cite" href="#ref-2">[S7.5-2]</a>。</p>
-<h2>7.5.2　分母里混进了旧策略的选择</h2>
+<h2 id="section-7-5-2">7.5.2　分母里混进了旧策略的选择</h2>
 <p>这份日志中，有历史的用户每次以 0.50 的概率获得小众商品，无入样前历史的 <code>new</code> 用户只有 0.25。整个八天里两组分别贡献 64 次和 48 次请求。程序先按组、按物品数出展示次数和点击次数，分子与分母都来自实际曝光。</p>
 <table>
 <caption>八天里实际点击次数 ÷ 实际展示次数</caption>
@@ -30,11 +30,11 @@
         shown, clicked = counts.get(key, (0, 0))
         counts[key] = (shown + 1, clicked + row.clicked)
     return counts
-</code></pre><p class="snippet-source">摘自 examples/part_g/exposure.py · exposure_counts；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>7.5.3　规定比较的是哪群人</h2>
+</code></pre><p class="snippet-source">摘自 examples/part_g/exposure.py · exposure_counts；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-7-5-3">7.5.3　规定比较的是哪群人</h2>
 <p>现在改问一个更具体的问题。若把小众商品展示给这 112 次活跃请求中的每一位用户，平均会有多少人点击？在这个模拟里，旧策略在每组内用独立于点击随机性的随机流选商品。可以按组估计展示后的点击概率，再按原有请求中两组各自的占比加权。</p>
 <p>有历史组占 \(64/112\)，无历史组占 \(48/112\)。用上表中的观测结果代入，小众商品对应 \(\frac{64}{112}\cdot\frac{24}{29}+\frac{48}{112}\cdot\frac{3}{12}\approx58.0\%\)，热门商品用相同组权重算出约 34.3%。这里改变的是每组在比较中的比重。小众商品排序仍靠前，但它在统一人群上的估计与日志里的 65.9% 已经不同，且无历史组小众商品一格只有 12 次展示。这个估计依赖组内展示怎样随机产生，不能把观察到的分组直接搬到一个会按未记录特征选商品的系统上 <a class="cite" href="#ref-2">[S7.5-2]</a>。</p>
 <p>“全部活跃请求”也只是一个约定。用户 12–15 到第 5 天才进入日志，前四天没有它们的请求。若目标改为全体注册用户，连沉默用户提出请求的过程都要重新说明。应先写清一行对应的对象和时点、谁有机会入样，以及入样之后才发生哪一步展示选择。</p>
-<h2>7.5.4　某种展示从来不发生时</h2>
+<h2 id="section-7-5-4">7.5.4　某种展示从来不发生时</h2>
 <p>在本例的两组里，两件商品的展示概率都大于零。这个条件常称为正值性（positivity）。如果一条新策略会在某类请求中展示某件商品，旧日志要能提供这种展示的结果，就要求那类请求的旧展示概率对这件商品为正。代码用每行的 <code>p_niche</code> 审查小众商品的概率，用 1 减去该概率得到热门商品的概率。实际看到了几次，与策略允许以多大概率看到，是两个数。</p>
 <p>再把旧策略的概率放回估计中。新策略每次选小众商品。一次原属有历史组的请求只有 \(0.50\) 的机会把小众点击留下来，观察到的小众点击在估计里记 \(1/0.50=2\) 次。在无历史组则记 \(1/0.25=4\) 次。展示了热门商品的行没有可用的小众反馈。不过分母仍是新策略将面对的 112 次请求，因此估计为 \((24\cdot2+3\cdot4)/112=60/112\approx53.6\%\)。这叫逆倾向加权。它等价于让每个实际被观察到的结果，按被观察的机会还原它在均值里的贡献。直接算出的 \(27/41\approx65.9\%\) 用的则是 41 次历史小众曝光作分母。前一节的分组估计用每一格实际展示数，现在这一步用已知的展示概率，两者在有限日志上可以不同 <a class="cite" href="#ref-1">[S7.5-1]</a>。</p>
 <p>这里估计的结果是展示后当次是否点击。即便两种商品都有覆盖，日志若只记当次点击，就没有留下换用新推荐策略后用户还会不会回来。这些问题需要相应的后续结果和观察设计。</p>
@@ -62,7 +62,7 @@
         row.clicked / row.p_niche for row in rows if row.item == &quot;niche&quot;
     )
     return weighted_clicks / len(rows)
-</code></pre><p class="snippet-source">摘自 examples/part_g/exposure.py · always_niche_estimate；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>7.5.5　先预测一次，再用日志纠正</h2>
+</code></pre><p class="snippet-source">摘自 examples/part_g/exposure.py · always_niche_estimate；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-7-5-5">7.5.5　先预测一次，再用日志纠正</h2>
 <p>回到第 1 天用户 1。她看到了热门商品，点了。假设新策略总选小众商品，而我们在评测前已写好一张概率表，估计有历史组看小众商品时的点击率为 0.70，无历史组为 0.30。这条记录虽然没有观测到小众商品的反馈，仍可提供 0.70 的基线预测。只有当日志真的展示了小众商品，才能看预报偏高还是偏低。这时用同一个展示概率给误差加权。例如，某条有历史组的小众曝光得到一次点击，预报少算了 \(1-0.70=0.30\)，旧策略只在一半请求里展示小众商品，这次残差的贡献就是 \(0.30/0.50=0.60\)。</p>
 <p>设 \(a_i\) 是旧策略实际展示的商品，\(e_i\) 是这次请求下展示小众商品的概率，\(m_i\) 是新策略所选小众商品的预报点击率。对全部请求取平均的量是</p>
 \[

@@ -1,4 +1,4 @@
-# 图示、代码片段与完整源码
+# 图示、代码片段、完整源码与目录
 
 `snippets.json` 维护每个稳定页面文件对应的源文件、AST 节点、语句范围和讲解位置。
 
@@ -12,4 +12,6 @@ python examples/part_b/book_tools/render.py
 
 同时生成 `figures/lesson-ch*.svg`，包含输入、状态、路径或数值矩阵。它们是机制示意，不是预训练能力证据。渲染器可重复执行，不应修改可运行代码或 `pre` 内的源码空白。
 
-页面文件名沿用稳定路径，显示章号采用“篇.章”，节号采用“篇.章.节”。修改标题和阅读顺序时应同时更新目录、导航和文档。
+首页目录从正文的编号章名和节名生成，原有节锚点会继续使用。若只需更新目录，可运行 `python examples/part_b/book_tools/render_toc.py`。
+
+新增章时，在首页相应篇的列表里加入 `<li class="toc-chapter" data-chapter="文件名.html"></li>`，再运行生成器。章序由首页的列表和前后页导航共同确定。运行 `python examples/part_b/book_tools/check_book.py` 检查正文、目录和导航是否一致。

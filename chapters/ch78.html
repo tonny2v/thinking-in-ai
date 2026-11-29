@@ -1,11 +1,11 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>4.16　SASRec 架构解剖：因果行为序列与候选排序 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main>
 <p class="part-label">第 4 篇 · 语言与推荐的深入案例</p><h1>4.16　SASRec 架构解剖：因果行为序列与候选排序</h1><p class="lead">两个人买过同样三件东西，一个刚买咖啡机，另一个刚买滤纸。把历史做成袋子会让它们看上去一样。SASRec 把物品排成带位置的序列，训练每个位置预报后一件物品，再用最后有效位置给候选打分。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch78.svg" alt="4.16　SASRec 架构解剖：因果行为序列与候选排序的计算示意"><figcaption>同一历史各位置形成因果前缀；标签切掉第一个物品，向左对齐；真实目标与采样负例分别给二元损失；推断取最后有效状态，对候选物品做点积</figcaption></figure><!-- lesson-generated:end -->
-<h2>4.16.1　一个例子：把一段历史变成几道小题</h2>
+<h2 id="section-4-16-1">4.16.1　一个例子：把一段历史变成几道小题</h2>
 <blockquote class="example">用户依次交互：咖啡豆 → 滤纸 → 咖啡机 → 磨豆机。</blockquote>
 <p>训练时可以问三道题：给咖啡豆，预测滤纸；给咖啡豆和滤纸，预测咖啡机；再给更多前缀，预测磨豆机。后三项依次向左对齐到三个前缀末尾。时间在这里决定模型可用的信息。让预测咖啡机的那一格看到咖啡机，就会得到好看却无用的训练分数。</p>
 <p>SASRec 在物品嵌入上加可学习位置，经因果自注意力和逐位置前馈网络处理。位置 \(t\) 的输出代表到 \(t\) 为止的历史，供下一物品打分。同一序列中的这些预测可以并行训练 <a class="cite" href="#ref-1">[S4.16-1]</a>。</p>
 <p>把相同的序列给早期的 GRU4Rec，模型每读一个物品就把前缀压入更新后的循环状态，再从这个状态给下一个物品打分。SASRec 也做逐步的下一物品预测，当前查询可以直接读取可见前缀中不同位置的表示。例如序列最后又出现一次“看相机”，就可以问当前头是否特别回到第一次看相机的位置。比较两者时先固定训练监督、候选集和切分，再看改变历史压缩方式的效果。<a class="cite" href="#ref-6">[S4.16-6]</a></p>
-<h2>4.16.2　未来、补齐与监督：三个位置约定</h2>
+<h2 id="section-4-16-2">4.16.2　未来、补齐与监督：三个位置约定</h2>
 <p>短历史放进同一个批次要补齐。本章用右补零，序列 [6,7,0,0,0] 切出输入 [6,7,0,0]，标签为 [7,0,0,0]。这时有两格是真实输入，只有第一格有真实下一项。因果掩码挡住右边的未来，padding 掩码把补齐的键排除在计算外，目标掩码决定哪些位置进入损失。</p>
 <p>见作者代码 <code>model.py</code> 的 <code>causality=True</code> 和有效目标判断。原实现从右端对齐使用历史，示例用右补齐和预归一化的 PyTorch 单层模块演示接口。复现时若改了补齐方向，位置编号、掩码和最后位置的取法都要跟着对齐 <a class="cite" href="#ref-3">[S4.16-2]</a><a class="cite" href="#ref-4">[S4.16-3]</a>。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/sasrec.py" data-snippet="1"><figcaption>片段 1 · 因果与 padding 掩码各司其职</figcaption><p>这是右补齐的教学实现，最后清零补齐位置的表示。</p><pre><code class="language-python">def forward(self, history):
@@ -18,7 +18,7 @@
         state, src_mask=future, src_key_padding_mask=padding
     )
     return state.masked_fill(padding[..., None], 0)
-</code></pre><p class="snippet-source">摘自 architectures/sasrec.py · TinySASRec.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.16.3　训练并不一定要给全目录算一遍分数</h2>
+</code></pre><p class="snippet-source">摘自 architectures/sasrec.py · TinySASRec.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-16-3">4.16.3　训练并不一定要给全目录算一遍分数</h2>
 <p>给定一个前缀表示 \(h_t\)，对物品 \(i\) 的分数是 \(h_t^\top e_i\)。原作者的采样器用真实下一物品当正例，从目录里抽一个负例，并排除该用户训练历史里的物品。模型复用物品嵌入表，给这两个 ID 分别算分，再取两项二元对数损失。写成数值稳定的形式：</p>
 \[\ell_t=\operatorname{softplus}(-s_{t,+})+\operatorname{softplus}(s_{t,-}).\]
 <p>当正例分数是 2、负例分数是 −1，损失约 0.127+0.313=0.440。把负例也打到 2，第二项会明显变大。这里的梯度把两项分数各自推向不同方向。它与对 \(s_+-s_-\) 做一次 BPR logistic 损失也有区别，后者只看差值。对比可见 <a href="ch68.html">6.5 排序目标</a>。实际负采样与训练窗口会改变模型看到的竞争者 <a class="cite" href="#ref-1">[S4.16-1]</a><a class="cite" href="#ref-3">[S4.16-2]</a><a class="cite" href="#ref-4">[S4.16-3]</a>。</p>
@@ -35,7 +35,7 @@ loss = (F.softplus(-pos[valid]) + F.softplus(neg[valid])).mean()
 loss.backward()
 assert model.items.weight.grad[0].abs().sum() == 0
 assert model.items.weight.grad[7].abs().sum() &gt; 0
-</code></pre><p class="snippet-source">摘自 architectures/sasrec.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.16.4　部署用最后一格，评测要说明候选从哪来</h2>
+</code></pre><p class="snippet-source">摘自 architectures/sasrec.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-16-4">4.16.4　部署用最后一格，评测要说明候选从哪来</h2>
 <p>仍拿 [6,7,0,0] 这行，最后有效位置是 1，线上要用它来预测 7 之后的行为。这与训练时最后一个有标签的位置 0 不同。把候选 [5,8,9] 的向量取出，和状态做三个点积，就得到了这次排序的三个分数。也可以先用向量索引召回，再在候选上计算。</p>
 <p>原项目的离线评测沿时间留出最后的交互，并用一个正候选和随机负候选做排名；这个数字与全库检索结果各有定义。要比较改动，看是否控制了候选数、候选 ID、历史窗口和时间划分。若先做标签或物品热度统计，也只能使用当时真实可用的信息 <a class="cite" href="#ref-3">[S4.16-2]</a><a class="cite" href="#ref-5">[S4.16-4]</a>。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/sasrec.py" data-snippet="3"><figcaption>片段 3 · 按最后有效历史取状态</figcaption><p>用矩阵乘法与逐候选打分核对结果。</p><pre><code class="language-python"># 在线排名取最后有效时刻，不能误取右侧的补零位置。
@@ -44,7 +44,7 @@ last = state[torch.arange(history.size(0)), last_index]
 candidates = torch.tensor([5, 8, 9])
 scores = last @ model.items(candidates).T
 einsum_scores = model.item_scores(last[:, None, :], candidates[None, :])
-</code></pre><p class="snippet-source">摘自 architectures/sasrec.py · main.with；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.16.5　和 DLRM、双向训练的序列模型接起来</h2>
+</code></pre><p class="snippet-source">摘自 architectures/sasrec.py · main.with；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-16-5">4.16.5　和 DLRM、双向训练的序列模型接起来</h2>
 <table><thead><tr><th>任务</th><th>历史怎样用</th><th>输出和监督</th></tr></thead><tbody>
 <tr><td>DLRM 曝光打分</td><td>可把历史组织成一或多组字段</td><td>对给定曝光预测点击</td></tr>
 <tr><td>SASRec 下一物品</td><td>只让每个位置访问自己及过去</td><td>对后续物品与负例分别打分</td></tr>
