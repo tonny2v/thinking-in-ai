@@ -1,0 +1,112 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>7.9　模型推理：从一次前向到逐 token 生成 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 7 篇 · 泛化与评测</p><h1>7.9　模型推理：从一次前向到逐 token 生成</h1>
+<p class="lead">前面的章节评测了一次预测或一段回答。现在把这段回答拆开看。输入四个 token，模型生成三个 token，服务要把多少位置送进模型？为什么第一个 token 和后面几个 token 的等待时间要分开量？</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch91.svg" alt="7.9　模型推理：从一次前向到逐 token 生成的计算示意"><figcaption>处理四个提示位置，得到第一个 token 的分数；解码每步只提交一个新位置；同一前缀上对照有缓存与无缓存的 logits；用每层 KV 头数和精度估算缓存字节数</figcaption></figure><!-- lesson-generated:end -->
+<h2 id="inputs-and-logits">7.9.1　模型前向交出什么，解码器再做什么</h2>
+<p>一条聊天消息先按约定的模板排出角色和正文，再由分词器变成 token 编号。对解码器模型而言，输入 \([x_1,\ldots,x_t]\) 后，取末位的 logits 作为下一位置的词表分数。<a href="ch70.html">6.7</a> 用下一 token 的真实标签训练这些分数。现在参数已经固定，解码器从分数里选出一个编号，放回前缀，继续下一步。</p>
+<p>例如，三个候选编号的 logits 是 \(2,1,0\)。贪心解码每次取最高的第一项。如果把分数除以正温度再做 softmax，就可以按概率采样。温度降到 0.5 时，这组三项的分布会比温度 1 时更集中在第一项。Top-p 则累加排序后的概率，保留达到阈值的最小前缀，再归一化采样。记录模型版本、聊天模板、解码策略和停止条件，别让两个不同协议的输出共用同一份评测结论 <a class="cite" href="#ref-1">[S7.9-1]</a>。</p>
+<h2 id="prefill-and-decode">7.9.2　先处理提示，再按位置续算</h2>
+<p>预填充（prefill）一次处理整段提示，同时得到每层这些位置的 K、V 和末位的下一 token 分数。选出第一个新 token 后，解码（decode）只提交这个新位置。每层给新位置算 Q、K、V，用新 Q 读历史和当前的 K、V，再把这一位置的 K、V 加入缓存。因果掩码保证旧位置的表示只依赖它之前的内容，所以未来多一个 token，原有 K、V 仍可复用 <a class="cite" href="#ref-2">[S7.9-2]</a>。</p>
+<table><caption>四个提示位置，生成三个新 token</caption><thead><tr><th scope="col">要选出的 token</th><th scope="col">每次重算整个前缀</th><th scope="col">预填充后使用 KV 缓存</th></tr></thead><tbody>
+<tr><td>第 1 个</td><td>输入 4 个位置</td><td>输入 4 个位置，保存历史</td></tr>
+<tr><td>第 2 个</td><td>输入 5 个位置</td><td>输入 1 个新位置，读前 4 个</td></tr>
+<tr><td>第 3 个</td><td>输入 6 个位置</td><td>输入 1 个新位置，读前 5 个</td></tr>
+</tbody></table>
+<p>程序用真实的 Transformers GPT-2 接口跑这两条路径。对每步的整个词表分数做数值比较，贪心输出的 token 也相同。最终序列一共七个 token（四个输入、三个新生成），缓存只覆盖前六个位置，因为第七个 token 刚选出来，还没送入下一轮前向。这里的 15 对 6 是被送进模型的位置数。两条路径的张量形状和内核成本不同，位置数不能直接换算成耗时倍数。<a href="ch75.html">4.13</a> 进一步核对了 GPT-2 的绝对位置怎样随缓存接续。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/inference.py" data-snippet="1"><figcaption>片段 1 · 同一个贪心解码器走两条推理路径</figcaption><p>没有可用缓存就送完整序列，有缓存时只送刚生成的 token。</p><pre><code class="language-python">def greedy_steps(model, prompt: torch.Tensor, steps: int, *, use_cache: bool):
+    sequence = prompt
+    past = None
+    logits_by_step = []
+    input_lengths = []
+    for _ in range(steps):
+        # 第一次拿到整个提示。缓存已有历史时，后续一步只提交刚生成的位置。
+        model_input = sequence if past is None else sequence[:, -1:]
+        input_lengths.append(model_input.shape[1])
+        output = model(model_input, past_key_values=past, use_cache=use_cache)
+        logits = output.logits[:, -1, :]
+        logits_by_step.append(logits)
+        next_token = logits.argmax(dim=-1, keepdim=True)
+        sequence = torch.cat((sequence, next_token), dim=1)
+        past = output.past_key_values if use_cache else None
+    return sequence, torch.stack(logits_by_step), input_lengths, past
+</code></pre><p class="snippet-source">摘自 examples/part_g/inference.py · greedy_steps；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="kv-cache-budget">7.9.3　省掉了哪些计算，又存下了多少数据</h2>
+<p>标准稠密缓存里，单个请求每多一个 token，每层都要为每个 KV 头留一份键和一份值。FP16 或 BF16 每元素占 2 字节。假设模型有 32 层、8 个 KV 头，每头 128 维，每 token 的逻辑缓存就是 \(2\times32\times8\times128\times2=131072\) 字节，即 128 KiB。4,096 个已处理的位置约占 512 MiB。不同请求的缓存随各自长度增长。这个账本只算 K/V 数据，权重、临时张量和实际分配开销还要另外计。</p>
+<p>复用 K/V 省掉了对旧位置重新做投影和层计算。新查询仍要读可见历史。上下文越长，这一步要带进来的 K/V 越多。GQA 用较少的 KV 头改变公式中的一项，可对照 <a href="ch56.html">4.10 Llama</a>。PagedAttention 则改变历史状态在内存中怎样分块分配，便于多条不同长度的请求共用服务资源 <a class="cite" href="#ref-3">[S7.9-3]</a>。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_g/inference.py" data-snippet="2"><figcaption>片段 2 · 从张量维度算一个请求的缓存大小</figcaption><p>每个位置、每层、每个 KV 头都保存两个向量。</p><pre><code class="language-python">def dense_kv_bytes(*, tokens: int, layers: int, kv_heads: int, head_width: int, bytes_per_element: int) -&gt; int:
+    # 单请求的逻辑缓存。每个位置、每层、每个 KV 头同时保存键和值。
+    return 2 * tokens * layers * kv_heads * head_width * bytes_per_element
+</code></pre><p class="snippet-source">摘自 examples/part_g/inference.py · dense_kv_bytes；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="latency-and-throughput">7.9.4　服务快不快，要分开量哪几段</h2>
+<p>如果请求到达服务器后 240 毫秒拿到第一个 token，之后又在 30、35、40 毫秒的间隔拿到下一批 token，首 token 时延是 240 毫秒，后续的平均间隔为 35 毫秒。计时起点应写清楚。端到端的首 token 时延还可能含排队、分词和传输。并发请求增加后，合计吞吐可能上升，同时有部分请求在队列里等了更久。</p>
+<p>预填充沿多个输入位置并行，解码沿生成步依次推进。把长提示和短提示、短输出和长输出分别测量，并报告并发数、吞吐和高分位等待时间。DistServe 的工作把预填充和解码分开部署，让两类延迟各自能被优化，也要为此搬运请求的缓存 <a class="cite" href="#ref-4">[S7.9-4]</a>。本章代码只核对计算路径和缓存大小，未测服务性能。</p>
+<h2 id="reasoning-and-tool-boundary">7.9.5　推理运行、测试时计算和外部工具</h2>
+<p>同一模型可以只给出一个答案，也可以生成中间步骤，或者生成多个候选再交给验证器。思维链研究把生成中间步骤作为一种获得更好结果的方式。随后研究还比较了固定预算下把计算用在继续写、修订或搜索候选上的收益。这些做法关心如何用额外计算改善任务质量，具体效果依赖任务、预算和验证方式 <a class="cite" href="#ref-5">[S7.9-5]</a> <a class="cite" href="#ref-6">[S7.9-6]</a>。<a href="ch22.html">3.23</a> 还从模型内部讨论了循环深度和状态。</p>
+<p>拿月报来试。如果两份总额都已给出，模型可以多写一步减法。如果缺了一张退款表，写更长的解释也得用未核实的假设。下一篇从这里接过去。解码器先输出一次可识别的工具请求，宿主取得真实数据，模型再从带有这份观察的新前缀继续生成。<a href="ch87.html#next-token-to-tool">8.1 从下一 token 接到工具调用</a>。</p>
+<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_g/inference.py">下载 examples/part_g/inference.py</a></p><pre><code class="language-bash">python examples/part_g/inference.py</code></pre><details class="code-example" open><summary>examples/part_g/inference.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;运行随机初始化的小型 GPT-2，比较逐 token 生成的两条计算路径。&quot;&quot;&quot;
+
+import torch
+from transformers import GPT2Config, GPT2LMHeadModel
+
+
+@torch.inference_mode()
+def greedy_steps(model, prompt: torch.Tensor, steps: int, *, use_cache: bool):
+    sequence = prompt
+    past = None
+    logits_by_step = []
+    input_lengths = []
+    for _ in range(steps):
+        # 第一次拿到整个提示。缓存已有历史时，后续一步只提交刚生成的位置。
+        model_input = sequence if past is None else sequence[:, -1:]
+        input_lengths.append(model_input.shape[1])
+        output = model(model_input, past_key_values=past, use_cache=use_cache)
+        logits = output.logits[:, -1, :]
+        logits_by_step.append(logits)
+        next_token = logits.argmax(dim=-1, keepdim=True)
+        sequence = torch.cat((sequence, next_token), dim=1)
+        past = output.past_key_values if use_cache else None
+    return sequence, torch.stack(logits_by_step), input_lengths, past
+
+
+def dense_kv_bytes(*, tokens: int, layers: int, kv_heads: int, head_width: int, bytes_per_element: int) -&gt; int:
+    # 单请求的逻辑缓存。每个位置、每层、每个 KV 头同时保存键和值。
+    return 2 * tokens * layers * kv_heads * head_width * bytes_per_element
+
+
+def main() -&gt; None:
+    torch.set_num_threads(1)
+    torch.manual_seed(7)
+    # 本地随机初始化。没有预训练参数，也无需下载 tokenizer。
+    model = GPT2LMHeadModel(
+        GPT2Config(vocab_size=32, n_positions=16, n_embd=24, n_head=4, n_layer=2)
+    ).eval()
+    prompt = torch.tensor([[3, 5, 7, 9]])
+    full_ids, full_logits, full_lengths, _ = greedy_steps(
+        model, prompt, 3, use_cache=False
+    )
+    cached_ids, cached_logits, cached_lengths, past = greedy_steps(
+        model, prompt, 3, use_cache=True
+    )
+
+    # 同一输入上比较每步所有词表分数，以及贪心产生的 token。
+    torch.testing.assert_close(cached_logits, full_logits, rtol=1e-5, atol=1e-6)
+    assert torch.equal(full_ids, cached_ids)
+    assert full_lengths == [4, 5, 6] and cached_lengths == [4, 1, 1]
+    cached_tokens = past.get_seq_length()
+    assert cached_tokens == 6
+    size = dense_kv_bytes(tokens=cached_tokens, layers=2, kv_heads=4, head_width=6, bytes_per_element=4)
+    assert size == 2304
+    print(f&quot;完整前缀 {full_lengths}，带缓存 {cached_lengths}，每步 logits 和输出 token 一致。&quot;)
+    print(f&quot;末步缓存覆盖 {cached_tokens} 个位置，单请求 K/V 逻辑大小 {size} 字节。&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references">
+<h2>参考文献</h2>
+<ol>
+<li id="ref-5"><span class="ref-year">2022</span> Jason Wei, Xuezhi Wang, Dale Schuurmans 等. <cite>Chain-of-Thought Prompting Elicits Reasoning in Large Language Models</cite>. NeurIPS 2022. <a href="https://arxiv.org/abs/2201.11903">论文</a>. <span class="ref-ids">S7.9-5</span></li>
+<li id="ref-3"><span class="ref-year">2023</span> Woosuk Kwon, Zhuohan Li, Siyuan Zhuang 等. <cite>Efficient Memory Management for Large Language Model Serving with PagedAttention</cite>. SOSP 2023. <a href="https://arxiv.org/abs/2309.06180">论文</a> · <a href="https://github.com/vllm-project/vllm">作者实现</a>. <span class="ref-ids">S7.9-3</span></li>
+<li id="ref-4"><span class="ref-year">2024</span> Yinmin Zhong, Shengyu Liu, Junda Chen 等. <cite>DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving</cite>. OSDI 2024. <a href="https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin">会议论文</a> · <a href="https://github.com/LLMServe/DistServe">作者实现</a>. <span class="ref-ids">S7.9-4</span></li>
+<li id="ref-6"><span class="ref-year">2025</span> Charlie Snell, Jaehoon Lee, Kelvin Xu, Aviral Kumar. <cite>Scaling LLM Test-Time Compute Optimally Can be More Effective than Scaling Model Parameters</cite>. ICLR 2025. <a href="https://arxiv.org/abs/2408.03314">论文</a>. <span class="ref-ids">S7.9-6</span></li>
+<li id="ref-1"><span class="ref-year">—</span> Hugging Face. <cite>Generation strategies</cite>. Transformers 文档。<a href="https://github.com/huggingface/transformers/blob/main/docs/source/en/generation_strategies.md">文档源码</a>。 <span class="ref-ids">S7.9-1</span></li>
+<li id="ref-2"><span class="ref-year">—</span> Hugging Face. <cite>Caching</cite>. Transformers 文档。<a href="https://github.com/huggingface/transformers/blob/main/docs/source/en/cache_explanation.md">文档源码</a>。 <span class="ref-ids">S7.9-2</span></li>
+</ol></section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch84.html">上一页：7.8 从预测到干预</a><a class="nav-toc" href="../index.html#part-g">第 7 篇目录</a><a class="nav-next" href="ch87.html">下一页：8.1 从模型输出到行动闭环</a></nav>
+</main></body></html>

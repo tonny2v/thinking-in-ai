@@ -715,6 +715,22 @@ def diagram(n, title, flow):
         box(420, 277, 280, 57, "还有预算就读退款表", "#B37A00")
         arrow(560, 340, 560, 365)
         box(377, 367, 366, 46, "对上则提交证据，缺表则报告", "#999")
+    elif n == 91:
+        text(380, 78, "先处理四个提示位置，再逐步生成三个位置", 20)
+        text(102, 128, "要选出的 token", 17)
+        text(345, 128, "不带缓存", 17)
+        text(614, 128, "带缓存", 17)
+        for row, (full, cached, detail) in enumerate([
+            ("输入 4 个位置", "输入 4 个位置", "预填充并保存 K、V"),
+            ("输入 5 个位置", "只送第 5 个位置", "读取缓存中的前 4 个"),
+            ("输入 6 个位置", "只送第 6 个位置", "读取缓存中的前 5 个"),
+        ]):
+            y = 145 + row * 79
+            text(102, y + 26, f"第 {row + 1} 个", 18)
+            box(227, y, 236, 40, full, "#999")
+            box(501, y, 226, 40, cached)
+            text(614, y + 60, detail, 15)
+        text(380, 410, "新位置输入总数为 15 和 6，最后一次选出的 token 还未前向。", 17)
     else:
         for i, label in enumerate(flow[:4]):
             box(
@@ -727,7 +743,7 @@ def diagram(n, title, flow):
             )
             if i < 3:
                 arrow(380, 125 + i * 85, 380, 146 + i * 85)
-    if n not in range(79, 87) and n != 90:
+    if n not in range(79, 87) and n not in (90, 91):
         text(380, 438, "机制示意；数值与形状请结合本节代码检查", 14, "#666")
     svg.append("</g></svg>")
     path = ROOT / "figures" / f"lesson-ch{n}.svg"

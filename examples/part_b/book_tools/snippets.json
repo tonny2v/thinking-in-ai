@@ -2365,5 +2365,32 @@
         "source": "@/examples/part_h/trajectory_mask.py"
       }
     ]
+  },
+  "91": {
+    "sources": [
+      "@/examples/part_g/inference.py"
+    ],
+    "flow": [
+      "处理四个提示位置，得到第一个 token 的分数",
+      "解码每步只提交一个新位置",
+      "同一前缀上对照有缓存与无缓存的 logits",
+      "用每层 KV 头数和精度估算缓存字节数"
+    ],
+    "snippets": [
+      {
+        "section": 2,
+        "node": "greedy_steps",
+        "caption": "同一个贪心解码器走两条推理路径",
+        "explanation": "没有可用缓存就送完整序列，有缓存时只送刚生成的 token。",
+        "source": "@/examples/part_g/inference.py"
+      },
+      {
+        "section": 3,
+        "node": "dense_kv_bytes",
+        "caption": "从张量维度算一个请求的缓存大小",
+        "explanation": "每个位置、每层、每个 KV 头都保存两个向量。",
+        "source": "@/examples/part_g/inference.py"
+      }
+    ]
   }
 }
