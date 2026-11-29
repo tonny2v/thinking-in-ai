@@ -13,6 +13,9 @@ torch.testing.assert_close(
     rtol=1e-4,
 )
 </code></pre><p class="snippet-source">摘自 examples/part_f/diffusion_flow.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>F9.3　直线路径：速度与噪声的精确关系</h2><p>本章固定路径从数据走向噪声：</p>\[x_t=(1-t)x_0+t\epsilon,\quad v=\epsilon-x_0,\quad \hat\epsilon=x_t+(1-t)\hat v.\]<p>因此 ε̂−ε=(1−t)(v̂−v)，对应 MSE 相差 (1−t)²。代码逐样本核对该恒等式。这里 v 是这条直线路径的导数，不应直接等同于所有扩散文献中的 v 参数化。</p><p>生成时从噪声端 t=1 向数据端 t=0 积分，方向须与路径定义一致。不同文献可反向定义 t，先检查端点再读公式。</p>
+<p>补充一个常见的 VP 扩散约定。在 α<sub>t</sub>²+σ<sub>t</sub>²=1 时，可定义 v<sub>VP</sub>=α<sub>t</sub>ε−σ<sub>t</sub>x₀。它和 x<sub>t</sub> 组成对 (x₀, ε) 的旋转，因此：</p>
+\[x_0=\alpha_t x_t-\sigma_t v_{\mathrm{VP}},\qquad \epsilon=\sigma_t x_t+\alpha_t v_{\mathrm{VP}}.\]
+<p>固定 x<sub>t</sub> 时，v<sub>VP</sub> 预测误差分别乘 −σ<sub>t</sub>、α<sub>t</sub> 后得到样本误差和噪声误差。上一节直线路径的 v=ε−x₀ 则来自直线导数。读配置里的 <code>v_prediction</code> 需要先查日程和定义，再使用相应换算。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/diffusion_flow.py" data-snippet="2"><figcaption>片段 2 · 直线路径的噪声与速度</figcaption><p>MSE 相差的时间因子由代数关系决定。</p><pre><code class="language-python">clean, noise = torch.randn(4, 3), torch.randn(4, 3)
 time = torch.tensor([0.1, 0.3, 0.6, 0.9])[:, None]
 state = (1 - time) * clean + time * noise
@@ -62,4 +65,5 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>资料与实验范围</h2><p>本章程序使用合成张量核对公式、归约与梯度；不代表已完成真实数据训练或模型能力评测。运行方式与版本见 <a href="../examples/part_f/README.md">Part F 代码说明</a>。</p><ol><li><a href="https://arxiv.org/abs/2006.11239">DDPM</a></li><li><a href="https://arxiv.org/abs/2210.02747">Flow Matching for Generative Modeling</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch71.html">上一章：第 F8 章</a><a class="nav-toc" href="../index.html#part-f">Part F 目录</a><a class="nav-next" href="ch73.html">下一章：第 F10 章</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>资料与实验范围</h2><p>本章程序使用合成张量核对公式、归约与梯度；不代表已完成真实数据训练或模型能力评测。运行方式与版本见 <a href="../examples/part_f/README.md">Part F 代码说明</a>。</p><ol><li><a href="https://arxiv.org/abs/2006.11239">DDPM</a></li><li><a href="https://arxiv.org/abs/2210.02747">Flow Matching for Generative Modeling</a></li><li><a href="https://arxiv.org/abs/2202.00512">Salimans 与 Ho，Progressive Distillation for Fast Sampling of Diffusion Models</a>。扩散模型的 v 参数化与采样</li>
+</ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch71.html">上一章：第 F8 章</a><a class="nav-toc" href="../index.html#part-f">Part F 目录</a><a class="nav-next" href="ch73.html">下一章：第 F10 章</a></nav></main></body></html>

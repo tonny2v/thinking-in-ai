@@ -6,6 +6,7 @@ loss = -0.6 * logits.log_softmax(-1)[0]
 loss.backward()
 assert logits.grad[0] &lt; 0 and logits.grad[1] &gt; 0
 </code></pre><p class="snippet-source">摘自 examples/part_f/policy_preference.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>F10.2　价值损失、熵项与奖励分工</h2><p>价值网络可对估计回报或 TD 目标做回归，目标网络与 bootstrap 会引入自己的偏差。熵奖励鼓励一定随机性，KL 项限制相对参考策略的改变；它们可以与策略项组合，但权重决定权衡。</p><p>奖励来源可以是环境、人工偏好或奖励模型。奖励模型的预测误差和策略对它的利用，是两件要分别检查的事。详情连接 <a href="ch27.html">Part E 强化学习</a>。</p>
+<p>一种常用优势估计是 GAE。定义 TD 残差 δ<sub>t</sub>=r<sub>t</sub>+γV(s<sub>t+1</sub>)−V(s<sub>t</sub>)，终止处的后继价值取 0。GAE 把后续残差按 (γλ)<sup>l</sup> 加权相加，λ 调节估计利用多远的奖励信息。环境终止与人为截断要区别处理，截断处仍可能需要 bootstrap。</p>
 <h2>F10.3　PPO：裁剪的是代理增益</h2><p>令 r_t=πθ(a|s)/πold(a|s)，PPO 常最大化：</p>\[\mathbb E\left[\min\left(r_t\hat A_t,\operatorname{clip}(r_t,1-\varepsilon,1+\varepsilon)\hat A_t\right)\right].\]<p>代码把这个式子取负作为 loss，核对正优势下过大 ratio 与负优势下过小 ratio 的饱和分支。并非所有超区间样本都没有梯度；符号与 min 分支共同决定。该裁剪不提供全局硬 KL 约束，也不保证真实回报单调增加。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/policy_preference.py" data-snippet="2"><figcaption>片段 2 · PPO 的 min 与 clip</figcaption><p>只验证特定分支的代理梯度，不运行轨迹训练。</p><pre><code class="language-python">ratio = torch.tensor([1.5, 0.5, 1.0, 1.0], requires_grad=True)
 advantage = torch.tensor([1.0, -1.0, 1.0, -1.0])
@@ -15,6 +16,7 @@ surrogate = torch.minimum(
 (-surrogate.mean()).backward()
 assert ratio.grad[0] == 0 and ratio.grad[1] == 0
 </code></pre><p class="snippet-source">摘自 examples/part_f/policy_preference.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>F10.4　DPO：偏好比较的是参考相对分差</h2><p>对同一提示的偏好回答 y⁺ 与拒绝回答 y⁻，定义：</p>\[\Delta=\log\frac{\pi_\theta(y^+\mid x)}{\pi_\theta(y^-\mid x)}-\log\frac{\pi_{\mathrm{ref}}(y^+\mid x)}{\pi_{\mathrm{ref}}(y^-\mid x)},\qquad \ell_{\mathrm{DPO}}=-\log\sigma(\beta\Delta).\]<p>候选 log probability 通常是对应回答 token 对数概率之和，长度、掩码和参考策略必须明确。代码只以给定标量核对符号。DPO 的推导联系特定偏好模型与 KL 正则化奖励目标，不代表任意偏好数据都满足这些假设。</p>
+<p>GRPO 提供另一种优势构造。对同一问题从旧策略采样一组回答，按组内平均奖励居中，并通常以组内标准差定标。这样可以用组内比较代替单独训练的价值网络。若组内奖励全相同，居中项给不出相对偏好信号，定标需要数值保护。原始 GRPO 仍使用策略代理与参考约束，组内采样本身会消耗预算。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/policy_preference.py" data-snippet="3"><figcaption>片段 3 · 相对参考策略的 DPO</figcaption><p>示意值是整段回答 log probability，不是 token 概率。</p><pre><code class="language-python"># 固定参考策略的 log probability；这些是整段候选的示意值。
 chosen = torch.tensor(-0.8, requires_grad=True)
 rejected = torch.tensor(-1.6, requires_grad=True)
@@ -58,4 +60,6 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>资料与实验范围</h2><p>本章程序使用合成张量核对公式、归约与梯度；不代表已完成真实数据训练或模型能力评测。运行方式与版本见 <a href="../examples/part_f/README.md">Part F 代码说明</a>。</p><ol><li><a href="https://arxiv.org/abs/1707.06347">PPO</a></li><li><a href="https://arxiv.org/abs/2305.18290">Direct Preference Optimization</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch72.html">上一章：第 F9 章</a><a class="nav-toc" href="../index.html#part-f">Part F 目录</a><a class="nav-next" href="ch74.html">下一章：第 F11 章</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>资料与实验范围</h2><p>本章程序使用合成张量核对公式、归约与梯度；不代表已完成真实数据训练或模型能力评测。运行方式与版本见 <a href="../examples/part_f/README.md">Part F 代码说明</a>。</p><ol><li><a href="https://arxiv.org/abs/1707.06347">PPO</a></li><li><a href="https://arxiv.org/abs/2305.18290">Direct Preference Optimization</a></li><li><a href="https://arxiv.org/abs/1506.02438">Schulman 等，High-Dimensional Continuous Control Using Generalized Advantage Estimation</a>。TD 残差的加权优势估计</li>
+<li><a href="https://arxiv.org/abs/2402.03300">Shao 等，DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models</a>。GRPO 的组内优势估计与策略目标</li>
+</ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch72.html">上一章：第 F9 章</a><a class="nav-toc" href="../index.html#part-f">Part F 目录</a><a class="nav-next" href="ch74.html">下一章：第 F11 章</a></nav></main></body></html>

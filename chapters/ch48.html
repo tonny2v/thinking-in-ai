@@ -29,6 +29,7 @@ assert block.modulation.weight.grad.abs().sum() &gt; 0
 <h2>B21.5　把骨干接到真实的噪声预测目标</h2>
 <p>扩散 Transformer 是噪声或速度预测器的一种骨干。完整接口包括图像/latent 编码、带噪样本、噪声时间、条件、位置、输出头和反向采样器。DiT 与 DDPM、Flow Matching 不是互斥名字：可以改变训练目标而保留骨干，也可以改变骨干而保留路径。</p>
 <p>本章新增 NoiseDiT 直接复用前面的 AdaptiveBlock。4 通道、8×8 合成 latent 切成 16 个 token，时间嵌入参与 adaLN，输出头为每个 patch 预测噪声，再恢复原网格。单独下载运行时，需要把本章的 dit.py 与 diffusion_transformer.py 放在同一目录。</p>
+<p>对照论文实现时，先核对输出通道。官方 DiT 默认开启 <code>learn_sigma</code>，输出 2C 个通道用于噪声与方差相关预测。本章的 NoiseDiT 固定反向方差，只输出 C 个噪声通道。接采样器时，必须按模型配置拆出两部分，方差分支也要有对应训练目标。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/diffusion_transformer.py" data-snippet="4"><figcaption>片段 4 · 完整骨干的输入输出</figcaption><p>输出恢复为同形 latent，而不是文本词表。</p><pre><code class="language-python">def forward(self, noisy, time):
     tokens = self.patch(noisy).flatten(2).transpose(1, 2) + self.position
     predicted = self.output(self.block(tokens, self.time(time[:, None])))
@@ -59,6 +60,9 @@ assert block.modulation.weight.grad.abs().sum() &gt; 0
     optimizer.step()
 </code></pre><p class="snippet-source">摘自 architectures/diffusion_transformer.py · main.loop；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B21.7　采样不是再调用一次训练损失</h2>
 <p>反向循环从最大噪声时间走向最小时间。每步用当前状态和 t 预测 ε，再按对应 DDPM 均值、方差更新；最后一步不加随机噪声。Flow Matching 则要配套预测速度与积分方向，不能把同一个头随意代入另一条采样公式。代码验证链完整、数值有限及合成验证损失下降，没有宣称分布已收敛。</p>
+<p>类别或文本条件还能在采样时调整。以噪声预测为例，同一状态和时间分别取有条件与无条件输出，常用的 classifier-free guidance 写法为：</p>
+\[\hat\epsilon=\epsilon_{\varnothing}+s(\epsilon_c-\epsilon_{\varnothing}).\]
+<p>这里 s=1 恢复有条件预测，s=0 得到无条件预测。训练通常通过随机丢弃条件学到无条件分支。采样中的 s 改变方向和幅度，因此比较同一模型的结果时，也要固定引导尺度与采样步数。教学脚本只走单个无引导分支。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/diffusion_transformer.py" data-snippet="7"><figcaption>片段 7 · 逐步反向采样链</figcaption><p>先记录独立验证，再从噪声逐步向数据方向更新；最后不加随机噪声。</p><pre><code class="language-python">with torch.no_grad():
     after = F.mse_loss(
         model(validation, times.float() / (steps - 1)), noise
@@ -73,7 +77,7 @@ assert block.modulation.weight.grad.abs().sum() &gt; 0
             generated += variance[t].sqrt() * torch.randn_like(generated)
 </code></pre><p class="snippet-source">摘自 architectures/diffusion_transformer.py · main.with_last；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B21.8　从 DiT 到文本条件与其他序列骨干</h2>
 <p>原始类别条件 DiT、带文本交叉注意力的 Transformer、图文联合序列和 MMDiT 类设计有不同的条件交互。时间调制不等于文本对齐，统一注意力也不要求各模态所有投影权重都相同。具体系统必须按版本逐层读代码，不能把一个小型 adaLN 示例套成全部现代生成架构。</p>
-<p>图像 patch 数 N 随分辨率和 patch 尺寸变化，密集注意力通常带来 N² 配对成本；减少 token、稀疏、线性注意力或 SSM 可以改变成本与访问关系。接下来的 B22、B23 单独推导这些序列方法，再讨论因果语言与双向图像生成如何组合。</p>
+<p>图像 patch 数 N 随分辨率和 patch 尺寸变化，密集注意力通常带来 N² 配对成本；减少 token、稀疏、线性注意力或 SSM 可以改变成本与访问关系。接下来的 B22 讨论共享深度。B23 和 B24 分别推导 SSM 与线性注意力，并讨论它们如何用于因果语言和双向图像生成。</p>
 <section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/dit.py">下载 architectures/dit.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/dit.py</code></pre><details class="code-example" open><summary>architectures/dit.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;带 adaLN-Zero 的最小 latent Transformer；非预训练 DiT。&quot;&quot;&quot;
 
 import torch
@@ -219,4 +223,7 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/2212.09748">DiT 原论文</a></li><li><a href="https://github.com/facebookresearch/DiT">DiT 官方代码</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch47.html">上一章：第 B20 章　Flow Matching：路径、速度场与积分</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch49.html">下一章：第 B22 章　Loop Transformer：共享深度与潜在迭代</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/2212.09748">DiT 原论文</a></li><li><a href="https://github.com/facebookresearch/DiT">DiT 官方代码</a></li><li><a href="https://arxiv.org/abs/2102.09672">Nichol 与 Dhariwal，Improved Denoising Diffusion Probabilistic Models</a>。学习反向方差的参数化与混合训练目标</li>
+<li><a href="https://arxiv.org/abs/2207.12598">Ho 与 Salimans，Classifier-Free Diffusion Guidance</a>。条件与无条件预测的组合</li>
+<li><a href="https://arxiv.org/abs/2403.03206">Esser 等，Scaling Rectified Flow Transformers for High-Resolution Image Synthesis</a>。MMDiT 中的双模态参数与联合交互</li>
+</ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch47.html">上一章：第 B20 章　Flow Matching：路径、速度场与积分</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch49.html">下一章：第 B22 章　Loop Transformer：共享深度与潜在迭代</a></nav></main></body></html>

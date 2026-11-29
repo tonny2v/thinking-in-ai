@@ -23,6 +23,10 @@ kl = (distribution * (distribution.log() - logp)).sum(-1).mean()
 entropy = -(distribution * distribution.log()).sum(-1).mean()
 torch.testing.assert_close(smoothed, entropy + kl)
 </code></pre><p class="snippet-source">摘自 examples/part_f/classification.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>F2.3　类别权重与 focal 改变什么</h2><p>BCE 的 pos_weight 只乘正类项。focal 则用 (1−p_t)<sup>γ</sup> 乘基本交叉熵，降低容易样本的贡献，其中 p_t 是真实标签的预测概率。代码取 γ=2，不含额外 α 权重；该因子也参与反向传播，不只是一个固定样本权重。</p><p>权重可能来自类别频率或任务成本，两种理由需要分开。BCE 的 mean 默认按元素数归约；整数类别目标下的加权多类 CE，其 mean 分母与目标类别权重和有关。不要假定所有 API 都“除以权重和”。</p>
+<p>可以手算正类权重怎样改变学到的“概率”。设固定输入下的真实正类率为 q，只把正类项乘常数 w。最小化期望加权 BCE 得到：</p>
+\[p_w^*=\frac{wq}{1-q+wq}.\]
+<p>例如 q=0.2、w=4 时，最优输出变成 0.5。加权拟合后的 0.5 与原始概率 0.5 含义不同。公式假定只改变正类损失、以总体风险求解，真实模型还应在目标分布上做校准检查。</p>
+<figure class="lesson-diagram"><img src="../figures/review-weighted-bce.png" alt="真实概率为 0.2 时，正类权重 4 将最优模型输出推到 0.5" loading="lazy"><figcaption>同一真实概率 q 下，蓝线表示原始 BCE 的最优输出，橙线表示正类权重为 4 的最优输出。</figcaption></figure>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/classification.py" data-snippet="3"><figcaption>片段 3 · focal 与正类权重</figcaption><p>focal 因子参与求导；pos_weight 只加权正类项。</p><pre><code class="language-python">p = logits.sigmoid()
 pt = torch.where(labels.bool(), p, 1 - p)
 focal = (1 - pt).square() * manual
@@ -79,4 +83,6 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>资料与实验范围</h2><p>本章程序使用合成张量核对公式、归约与梯度；不代表已完成真实数据训练或模型能力评测。运行方式与版本见 <a href="../examples/part_f/README.md">Part F 代码说明</a>。</p><ol><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html">CrossEntropyLoss</a></li><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.BCEWithLogitsLoss.html">BCEWithLogitsLoss</a></li><li><a href="https://arxiv.org/abs/1708.02002">Focal Loss</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch64.html">上一章：第 F1 章</a><a class="nav-toc" href="../index.html#part-f">Part F 目录</a><a class="nav-next" href="ch66.html">下一章：第 F3 章</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>资料与实验范围</h2><p>本章程序使用合成张量核对公式、归约与梯度；不代表已完成真实数据训练或模型能力评测。运行方式与版本见 <a href="../examples/part_f/README.md">Part F 代码说明</a>。</p><ol><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html">CrossEntropyLoss</a></li><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.BCEWithLogitsLoss.html">BCEWithLogitsLoss</a></li><li><a href="https://arxiv.org/abs/1708.02002">Focal Loss</a></li><li><a href="https://arxiv.org/abs/1503.02531">Hinton 等，Distilling the Knowledge in a Neural Network</a>。温度化软标签和蒸馏梯度尺度</li>
+<li><a href="https://arxiv.org/abs/1706.04599">Guo 等，On Calibration of Modern Neural Networks</a>。校准评价与温度缩放</li>
+</ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch64.html">上一章：第 F1 章</a><a class="nav-toc" href="../index.html#part-f">Part F 目录</a><a class="nav-next" href="ch66.html">下一章：第 F3 章</a></nav></main></body></html>

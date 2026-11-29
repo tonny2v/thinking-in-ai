@@ -6,7 +6,8 @@
         + self.attention(h, h, h, attn_mask=blocked, need_weights=False)[0]
     )
     return x + self.ffn(self.norm(x))
-</code></pre><p class="snippet-source">摘自 architectures/loop_transformer.py · SharedBlock.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B22.2　共享减少参数，不免费减少计算</h2><p>h(k+1)=Fθ(h(k)) 使用同一 θ。把循环次数从 2 增到 8，不新增核心权重，但增加运算、激活或重计算成本；若每轮的注意力状态不同，也不能不加分析地复用全部 K/V。一次更新可能整合上下文，更多轮数是否有用仍需训练。</p><h2>B22.3　共享参数的梯度来自所有使用位置</h2><p>脚本将同一 block 用两次，与两份初始相同但不共享的 block 比较。前向应一致，共享参数梯度应等于两个使用位置梯度之和。这个恒等式解释参数共享如何学习，不证明训练后模型会收敛到更好的推理过程。</p>
+</code></pre><p class="snippet-source">摘自 architectures/loop_transformer.py · SharedBlock.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>B22.2　共享减少参数，不免费减少计算</h2><p>h(k+1)=Fθ(h(k)) 使用同一 θ。把循环次数从 2 增到 8，不新增核心权重，但增加运算、激活或重计算成本；若每轮的注意力状态不同，也不能不加分析地复用全部 K/V。一次更新可能整合上下文，更多轮数是否有用仍需训练。</p><p>可用简单账本区分两种预算。若外层参数为 P<sub>outer</sub>，循环核心参数为 P<sub>core</sub>，执行 K 次的总参数是 P<sub>outer</sub>+P<sub>core</sub>，而核心前向调用次数是 K。训练时仍要沿 K 次调用反传，保存中间激活或在反传时重算。自回归生成 T 个 token 时，可以增加每个 token 的循环次数，也可以增加 T，这两项应分别报告。</p>
+<h2>B22.3　共享参数的梯度来自所有使用位置</h2><p>脚本将同一 block 用两次，与两份初始相同但不共享的 block 比较。前向应一致，共享参数梯度应等于两个使用位置梯度之和。这个恒等式解释参数共享如何学习，不证明训练后模型会收敛到更好的推理过程。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/loop_transformer.py" data-snippet="2"><figcaption>片段 2 · 同值参数与真正共享参数</figcaption><p>两种前向初始相同，但梯度保存的位置不同。</p><pre><code class="language-python">shared = SharedBlock()
 first, second = copy.deepcopy(shared), copy.deepcopy(shared)
 x = torch.randn(2, 4, 12)
@@ -74,4 +75,5 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/2502.17416">On the Power of Looped Transformers</a></li><li><a href="https://arxiv.org/abs/1807.03819">Universal Transformers</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch48.html">上一章：第 B21 章　Diffusion Transformer（DiT）：从条件骨干到生成循环</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch59.html">下一章：第 B23 章　SSM 与 Mamba：从动态系统到选择性状态</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/2502.17416">On the Power of Looped Transformers</a></li><li><a href="https://arxiv.org/abs/1807.03819">Universal Transformers</a></li><li><a href="https://arxiv.org/abs/2502.05171">Geiping 等，Scaling up Test-Time Compute with Latent Recurrence</a>。带共享循环核心的语言模型及推理时迭代深度实验</li>
+</ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch48.html">上一章：第 B21 章　Diffusion Transformer（DiT）：从条件骨干到生成循环</a><a class="nav-toc" href="../index.html#part-b">Part B 目录</a><a class="nav-next" href="ch59.html">下一章：第 B23 章　SSM 与 Mamba：从动态系统到选择性状态</a></nav></main></body></html>

@@ -18,7 +18,8 @@ assert squared_gradient[-1] == 20 and huber_gradient[-1] == 1
     error = target - prediction
     return torch.maximum(quantile * error, (quantile - 1) * error)
 </code></pre><p class="snippet-source">摘自 examples/part_f/regression.py · pinball；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>F3.4　预测方差：不能只除以一个大数</h2><p>异方差高斯头输出 μ(x) 与 log σ²(x)，其单项负对数似然忽略常数后为：</p>\[\ell=\tfrac12\left[\frac{(y-\mu)^2}{\sigma^2}+\log\sigma^2\right].\]<p>平方项允许高噪声位置承担较大残差，log 方差项约束无成本膨胀。该输出描述假设模型下的观测尺度，不能自动代表全部参数不确定性。代码通过指数保证方差为正；真实训练还需防止极端尺度和验证覆盖。</p>
-<p>非负计数还可采用 Poisson 似然。令 λ=exp(a)，忽略与参数无关的 log(y!) 后，NLL 为 exp(a)−ya。它把输出解释为计数率，隐含条件均值与方差的联系；计数过度离散时可能需要负二项等其他模型。损失选择应跟随输出语义，而不是所有数字都默认使用高斯。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/regression.py" data-snippet="3"><figcaption>片段 3 · 带尺度的高斯 NLL</figcaption><p>方差既出现在分母，也出现在 log 项。</p><pre><code class="language-python">mean = torch.tensor([0.2, -0.3], requires_grad=True)
+<p>非负计数还可采用 Poisson 似然。令 λ=exp(a)，忽略与参数无关的 log(y!) 后，NLL 为 exp(a)−ya。它把输出解释为计数率，隐含条件均值与方差的联系；计数过度离散时可能需要负二项等其他模型。损失选择应跟随输出语义，而不是所有数字都默认使用高斯。</p><p>区间需要同时考查覆盖率和宽度。把 90% 区间扩得足够大可以提高覆盖率，却不一定给决策带来信息。对于不同季节和不同预测步长，可分别报告覆盖率与平均宽度，并和朴素区间比较。若模型给出了完整预测分布，也可用 CRPS 同时衡量概率预测与实际观测的差距。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/regression.py" data-snippet="3"><figcaption>片段 3 · 带尺度的高斯 NLL</figcaption><p>方差既出现在分母，也出现在 log 项。</p><pre><code class="language-python">mean = torch.tensor([0.2, -0.3], requires_grad=True)
 log_variance = torch.tensor([0.0, 0.5], requires_grad=True)
 target = torch.tensor([1.0, -1.0])
 variance = log_variance.exp()
@@ -75,4 +76,6 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>资料与实验范围</h2><p>本章程序使用合成张量核对公式、归约与梯度；不代表已完成真实数据训练或模型能力评测。运行方式与版本见 <a href="../examples/part_f/README.md">Part F 代码说明</a>。</p><ol><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.HuberLoss.html">HuberLoss</a></li><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.GaussianNLLLoss.html">GaussianNLLLoss</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch65.html">上一章：第 F2 章</a><a class="nav-toc" href="../index.html#part-f">Part F 目录</a><a class="nav-next" href="ch67.html">下一章：第 F4 章</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>资料与实验范围</h2><p>本章程序使用合成张量核对公式、归约与梯度；不代表已完成真实数据训练或模型能力评测。运行方式与版本见 <a href="../examples/part_f/README.md">Part F 代码说明</a>。</p><ol><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.HuberLoss.html">HuberLoss</a></li><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.GaussianNLLLoss.html">GaussianNLLLoss</a></li><li><a href="https://doi.org/10.2307/1913643">Koenker 与 Bassett，Regression Quantiles</a>。用不对称绝对误差估计条件分位数</li>
+<li><a href="https://doi.org/10.1198/016214506000001437">Gneiting 与 Raftery，Strictly Proper Scoring Rules, Prediction, and Estimation</a>。含 CRPS 在内的概率评分规则</li>
+</ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch65.html">上一章：第 F2 章</a><a class="nav-toc" href="../index.html#part-f">Part F 目录</a><a class="nav-next" href="ch67.html">下一章：第 F4 章</a></nav></main></body></html>

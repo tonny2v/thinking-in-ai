@@ -14,6 +14,7 @@ torch.testing.assert_close(one_direction, manual)
 symmetric.backward()
 assert left.grad.abs().sum() &gt; 0 and right.grad.abs().sum() &gt; 0
 </code></pre><p class="snippet-source">摘自 examples/part_f/contrastive.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>F6.3　温度：放大差异也改变梯度</h2><p>固定相似度向量下，较小温度让 softmax 更尖锐，目标对分差更敏感；代码用熵核对这个变化。梯度中也出现 1/τ 的尺度，不能把温度只当展示概率的选项。</p><p>更小不一定更好：困难或错配样本可能获得更强影响。是否学习温度、是否约束范围、是否归一化向量，都会改变优化。只比较最终 loss 而不控制候选与温度，没有明确意义。</p>
+<p>仅看一个查询，交叉熵对相似度 s<sub>ij</sub> 的导数是 (p<sub>ij</sub>−1[j=i])/τ。若一个非配对候选与查询很相似，它在分母中有较大概率，也会产生较强的分离梯度。如果它其实同样相关，这个梯度就会推动不符合任务语义的变化。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/contrastive.py" data-snippet="3"><figcaption>片段 3 · 检查固定相似度的熵</figcaption><p>该函数承接完整程序中的固定 scores 向量。</p><pre><code class="language-python">def entropy(t):
     logp = (scores / t).log_softmax(-1)
     return -(logp.exp() * logp).sum()
@@ -52,4 +53,6 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>资料与实验范围</h2><p>本章程序使用合成张量核对公式、归约与梯度；不代表已完成真实数据训练或模型能力评测。运行方式与版本见 <a href="../examples/part_f/README.md">Part F 代码说明</a>。</p><ol><li><a href="https://arxiv.org/abs/1807.03748">CPC / InfoNCE</a></li><li><a href="https://arxiv.org/abs/2103.00020">CLIP</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch68.html">上一章：第 F5 章</a><a class="nav-toc" href="../index.html#part-f">Part F 目录</a><a class="nav-next" href="ch70.html">下一章：第 F7 章</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>资料与实验范围</h2><p>本章程序使用合成张量核对公式、归约与梯度；不代表已完成真实数据训练或模型能力评测。运行方式与版本见 <a href="../examples/part_f/README.md">Part F 代码说明</a>。</p><ol><li><a href="https://arxiv.org/abs/1807.03748">CPC / InfoNCE</a></li><li><a href="https://arxiv.org/abs/2103.00020">CLIP</a></li><li><a href="https://arxiv.org/abs/2002.05709">Chen 等，A Simple Framework for Contrastive Learning of Visual Representations</a>。数据增强定义正例，温度参与对比损失</li>
+<li><a href="https://arxiv.org/abs/2104.14294">Chen 与 He，Exploring Simple Siamese Representation Learning</a>。用停止梯度研究无显式负例训练</li>
+</ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch68.html">上一章：第 F5 章</a><a class="nav-toc" href="../index.html#part-f">Part F 目录</a><a class="nav-next" href="ch70.html">下一章：第 F7 章</a></nav></main></body></html>

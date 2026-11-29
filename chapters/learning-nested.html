@@ -13,9 +13,11 @@
 <h2>E7.3　外层不一定能沿内层反传</h2>
 <p>纯可微双层优化可研究超梯度，但完整训练、采样、代码修改、编译、失败和离散选择未必可微。外层实验搜索能绕开这些路径，代价是需要真正运行候选才能获得评价。黑箱选择不是梯度计算的近义词，也不因此比梯度更聪明。</p>
 <p>反过来，外层由 LLM 提议并不意味着提议模型的权重正在更新。历史日志进入上下文、候选池持久化和代理参数学习，应分别记录。</p>
+<p>还有一类介于独立重训与纯梯度之间的做法。Population Based Training 同时训练多个成员，周期性用表现更好的成员替换较弱成员的权重和超参数，再扰动超参数继续训练。这里外层选择发生在训练中途，被选中的内层状态可以继承。与从头训练每个候选相比，它也改变了试验的初始条件，评估时应计入整个种群的算力。</p>
 <h2>E7.4　预算也是模型选择的一部分</h2>
 <p>总成本包含内层训练、提议模型、反思调用、失败实验、候选评估和最终复测。比较两个系统时，不能只统计赢家那次训练。较强提议模型可能省实验次数却增加 token 成本；缓存可能省时间却占内存；并行化可能缩短日历时间但不减少总算力。</p>
 <p>可把成本作为约束，也可以与质量共同形成选择目标。加权分数需要明确权重，Pareto 集合需要明确最终决策规则；没有一种汇总方式天然适合所有使用者。</p>
 <h2>E7.5　把框架变成可审查的系统图</h2>
 <p>Part C 标记一次前向中的读入、处理和读出；本章再给每个修改加上作用对象与时间尺度。结构框架回答“换了哪里”，反馈机制回答“为什么保留这次替换”。真正的改进结论还需要独立评测，不能由结构位置或反馈名称直接推出。</p>
-<section class="references"><h2>资料与范围</h2><p class="ref-note">资料核对日期：2026-11-29。autoresearch 与 GEPA 的具体行为引用固定提交；概念归类和教学例子由本书给出。未执行完整自动研究或 GEPA 优化实验，不转述未经复现的性能。</p><ol><li><a href="https://arxiv.org/abs/1806.09055">双层优化的例子：DARTS</a></li><li><a href="https://github.com/karpathy/autoresearch/blob/228791fb499afffb54b46200aca536f79142f117/README.md">autoresearch 外层实验基线</a></li><li><a href="https://github.com/gepa-ai/gepa/blob/ce5b0d6e3d6af6c6dbec6de2c54536bbb961d309/README.md">GEPA 的反思与选择</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="learning-gepa.html">上一章：第 E6 章 反思与演化</a><a class="nav-toc" href="../index.html#part-e">Part E 目录</a><a class="nav-next" href="learning-validation.html">下一章：第 E8 章 反馈失效与检验</a></nav></main></body></html>
+<section class="references"><h2>资料与范围</h2><p class="ref-note">资料核对日期：2026-11-29。autoresearch 与 GEPA 的具体行为引用固定提交；概念归类和教学例子由本书给出。未执行完整自动研究或 GEPA 优化实验，不转述未经复现的性能。</p><ol><li><a href="https://arxiv.org/abs/1806.09055">双层优化的例子：DARTS</a></li><li><a href="https://github.com/karpathy/autoresearch/blob/228791fb499afffb54b46200aca536f79142f117/README.md">autoresearch 外层实验基线</a></li><li><a href="https://github.com/gepa-ai/gepa/blob/ce5b0d6e3d6af6c6dbec6de2c54536bbb961d309/README.md">GEPA 的反思与选择</a></li><li><a href="https://arxiv.org/abs/1711.09846">Jaderberg 等，Population Based Training of Neural Networks</a>。训练过程中选择成员、继承权重并扰动超参数</li>
+</ol></section><nav class="chapter-nav"><a class="nav-prev" href="learning-gepa.html">上一章：第 E6 章 反思与演化</a><a class="nav-toc" href="../index.html#part-e">Part E 目录</a><a class="nav-next" href="learning-validation.html">下一章：第 E8 章 反馈失效与检验</a></nav></main></body></html>
