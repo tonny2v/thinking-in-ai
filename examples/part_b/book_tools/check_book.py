@@ -77,13 +77,12 @@ class Page(HTMLParser):
             self.headings[-1][1] += text
 
 
-def check_numbering(pages, groups):
+def check_numbering(pages, groups, part_ids):
     """章号按篇内阅读顺序排列，节号沿用章节自己的顺序。"""
     index = (ROOT / "index.html").read_text()
     guides = {"b-intro.html", "intro.html", "epilogue.html", "d-intro.html"}
     count = 0
-    for part, group in enumerate(groups, 1):
-        part_id = f"part-{chr(96 + part)}"
+    for part, (part_id, group) in enumerate(zip(part_ids, groups, strict=True), 1):
         assert (
             f'id="{part_id}" class="part-heading">第 {part} 篇' in index
         ), part
@@ -114,7 +113,7 @@ def check_numbering(pages, groups):
 
 
 def check_citations(groups):
-    """核对 Part D–H 每条正文引用与章末编号的对应关系。"""
+    """核对 Part D–I 每条正文引用与章末编号的对应关系。"""
     count = 0
     for group in groups:
         for name in group:
@@ -252,28 +251,21 @@ def main():
             "learning-validation.html",
         ],
         [f"ch{n}.html" for n in range(64, 75)],
-        [f"ch{n}.html" for n in (85, 80, 81, 82, 79, 86, 83, 84, 91)],
+        [f"ch{n}.html" for n in (85, 80, 81, 82, 79, 86, 83, 84)],
+        [f"ch{n}.html" for n in range(91, 95)],
         [f"ch{n}.html" for n in range(87, 91)],
     )
-    numbered = check_numbering(pages, groups)
+    part_ids = [f"part-{letter}" for letter in "abcdefg"] + ["part-inference", "part-h"]
+    numbered = check_numbering(pages, groups, part_ids)
     cited = check_citations(groups[3:])
     chain = [name for group in groups for name in group]
     for a, b in zip(chain, chain[1:]):
         assert pages[ROOT / "chapters" / a].nav.get("nav-next") == b, (a, b)
         assert pages[ROOT / "chapters" / b].nav.get("nav-prev") == a, (a, b)
-    assert {
-        "part-a",
-        "part-b",
-        "part-c",
-        "part-d",
-        "part-e",
-        "part-f",
-        "part-g",
-        "part-h",
-    } <= pages[ROOT / "index.html"].ids
+    assert set(part_ids) <= pages[ROOT / "index.html"].ids
     Path("/tmp/book-code-blocks.json").write_text(json.dumps(blocks))
     Path("/tmp/book-local-resources.json").write_text(json.dumps(sorted(urls)))
-    summary = f"{len(pages)} HTML pages; {links} local links/anchors; {len(urls)} unique local resources; {count} source-derived snippets; {full} complete programs; {numbered} numbered chapters; {cited} linked bibliography entries in Part D–H."
+    summary = f"{len(pages)} HTML pages; {links} local links/anchors; {len(urls)} unique local resources; {count} source-derived snippets; {full} complete programs; {numbered} numbered chapters; {cited} linked bibliography entries in Part D–I."
     print("PASS:", summary)
     Path("/tmp/book-final-validation.txt").write_text(summary)
 

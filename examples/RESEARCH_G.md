@@ -64,9 +64,4 @@
 - **2017–2021 · 多次看板和随机化是不同设计问题。** Johari 等在线实验研究讨论持续查看的错误率。Howard 等的作者参考实现包含全时间覆盖的置信序列和平均处理效应演示。固定天数检验用于预先约定一次看结果。若必须多次查看，可以事先分配各次错误率，用并集界控制误报。若要随到随看，可使用在其数据、分配条件下有时间一致覆盖保证的方法，并处理 D7 标签到期。一个 5% 的固定终点区间每次都看，任何一次越界就停时，没有同样的整体假阳性保证。[Johari 等 KDD 书目在 Wen 等 PDF 参考文献中已核对](https://raw.githubusercontent.com/mlresearch/v306/main/assets/wen26i/wen26i.pdf) · [已读 ConfSeq 官方实现、ATE 演示入口及论文书目](https://github.com/gostevehoward/confseq)
 - **2026 · 在线设计的干扰和离线支持范围。** Wen 等讨论实验单位逐步到达时怎样决定每次分配，动态场景还有跨时间影响，其设计准则控制指定模型失配范围内的最坏估计误差。它解决分配设计，持续查看的推断需单独构造。Wang 等 §2–4 允许一个用户的结果取决于邻居的分配。基于图的暴露映射和光滑性等假设，用线性规划在历史缺乏重叠的区域界定策略价值。书中的例子可用共享库存解释干扰。当一位新组用户占用了对照组原可见库存，单用户分流对照无法直接解释为全站切换效果。此时可按相对独立的市场分组设计，报告剩余跨市场影响以及更少的独立随机化单位。[Wen 等出版版，§2–4](https://raw.githubusercontent.com/mlresearch/v306/main/assets/wen26i/wen26i.pdf) · [Wang 等出版版，§2–4](https://raw.githubusercontent.com/mlresearch/v306/main/assets/wang26ez/wang26ez.pdf)
 
-## 7.9　模型推理
-
-[正文](../chapters/ch91.html)
-
-- 核对 Transformers 文档的因果缓存、分步输入和动态形状，以及生成配置对解码策略的影响。用 PyTorch 2.9.1 CPU、Transformers 4.57.3 实跑随机 GPT-2，三次前向的输入长度从 4、5、6 变为 4、1、1，各步 logits 在容差内相等，贪心 token 一致。末步缓存覆盖六个位置，逻辑 K/V 大小为 2,304 字节。[缓存文档源码](https://github.com/huggingface/transformers/blob/main/docs/source/en/cache_explanation.md) · [生成策略文档源码](https://github.com/huggingface/transformers/blob/main/docs/source/en/generation_strategies.md) · [示例](part_g/inference.py)
-- 核对 vLLM 与 DistServe 的项目说明，区分分页管理和拆开预填充与解码的服务路径。正文用构造的时延数字解释口径，没有实测生产服务时延。测试时计算部分接回 3.23 的研究。[vLLM](https://github.com/vllm-project/vllm) · [DistServe](https://github.com/LLMServe/DistServe) · [3.23 推理时的混合](../chapters/ch22.html)
+模型推理的运行与资料核对见[第 8 篇示例](inference/README.md)。

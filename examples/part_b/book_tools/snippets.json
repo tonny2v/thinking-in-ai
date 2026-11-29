@@ -2366,9 +2366,9 @@
       }
     ]
   },
-  "91": {
+  "92": {
     "sources": [
-      "@/examples/part_g/inference.py"
+      "@/examples/inference/kv_cache.py"
     ],
     "flow": [
       "处理四个提示位置，得到第一个 token 的分数",
@@ -2382,14 +2382,54 @@
         "node": "greedy_steps",
         "caption": "同一个贪心解码器走两条推理路径",
         "explanation": "没有可用缓存就送完整序列，有缓存时只送刚生成的 token。",
-        "source": "@/examples/part_g/inference.py"
+        "source": "@/examples/inference/kv_cache.py"
       },
       {
         "section": 3,
         "node": "dense_kv_bytes",
         "caption": "从张量维度算一个请求的缓存大小",
         "explanation": "每个位置、每层、每个 KV 头都保存两个向量。",
-        "source": "@/examples/part_g/inference.py"
+        "source": "@/examples/inference/kv_cache.py"
+      }
+    ]
+  },
+  "91": {
+    "sources": [
+      "@/examples/inference/decoding.py"
+    ],
+    "flow": [
+      "读取末位 logits",
+      "按温度重新计算概率",
+      "保留达到 top-p 质量的最短前缀",
+      "归一化，采样后回到下一步"
+    ],
+    "snippets": [
+      {
+        "section": 2,
+        "node": "nucleus_distribution",
+        "caption": "从同一组分数得到截断分布",
+        "explanation": "这段只算保留的编号及概率，贪心取最大项可以作为检查。",
+        "source": "@/examples/inference/decoding.py"
+      }
+    ]
+  },
+  "93": {
+    "sources": [
+      "@/examples/inference/scheduling.py"
+    ],
+    "flow": [
+      "固定每个请求的到达时间和长度",
+      "每轮让已进入槽位的请求生成一个 token",
+      "等待整批结束，或有空位时补入新请求",
+      "比较两种规则下的完成轮次"
+    ],
+    "snippets": [
+      {
+        "section": 3,
+        "node": "schedule",
+        "caption": "在两个槽位上并排执行请求",
+        "explanation": "程序模拟固定时长的解码轮次，不使用机器耗时替代手算。",
+        "source": "@/examples/inference/scheduling.py"
       }
     ]
   }

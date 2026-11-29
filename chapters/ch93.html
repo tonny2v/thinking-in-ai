@@ -1,0 +1,75 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>8.3　推理服务的时延、吞吐与调度 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 8 篇 · 模型推理</p><h1>8.3　推理服务的时延、吞吐与调度</h1><p class="lead">一次请求很快，并不能说明十个请求一起到达时也很快。先把单条请求拆成几段，再看并发时这些段怎样争用算力和缓存。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch93.svg" alt="8.3　推理服务的时延、吞吐与调度的计算示意"><figcaption>固定每个请求的到达时间和长度；每轮让已进入槽位的请求生成一个 token；等待整批结束，或有空位时补入新请求；比较两种规则下的完成轮次</figcaption></figure><!-- lesson-generated:end -->
+<h2 id="latency-and-throughput">8.3.1　首 token 时延与生成间隔</h2>
+<p>如果请求到达服务器后 240 毫秒拿到第一个 token，之后又在 30、35、40 毫秒的间隔拿到下一批 token，首 token 时延是 240 毫秒，后续的平均间隔为 35 毫秒。计时起点应写清楚。端到端的首 token 时延还可能含排队、分词和传输。并发请求增加后，合计吞吐可能上升，同时有部分请求在队列里等了更久。</p>
+<h2 id="serving-cost">8.3.2　不同请求怎样争用算力与显存</h2>
+<p>预填充沿多个输入位置并行，解码沿生成步依次推进。把长提示和短提示、短输出和长输出分别测量，并报告并发数、吞吐和高分位等待时间。DistServe 的工作把预填充和解码分开部署，让两类延迟各自能被优化，也要为此搬运请求的缓存 <a class="cite" href="#ref-1">[S8.3-1]</a>。上面的时延数字来自手算。下面换一个按轮次计数的调度例子。</p><h2 id="request-scheduling">8.3.3　请求结束后，空槽位怎样补进新请求</h2>
+<p>A、B、C 分别在第 1、2、3 轮准备完毕，需要生成 3、1、2 个 token。假定每轮等时，两条序列可以同时各生成一个 token。固定批次要等当前整批结束才能接人。逐轮补位则可以把刚准备好的请求补进空槽。第 2 轮，A 仍在运行，B 可以进来一起生成，并在这一轮完成。</p>
+<table><caption>两个槽位的解码安排，字母代表有输出的请求</caption><thead><tr><th scope="col">轮次</th><th scope="col">固定批次</th><th scope="col">逐轮补位</th></tr></thead><tbody>
+<tr><td>1</td><td>A</td><td>A</td></tr>
+<tr><td>2</td><td>A</td><td>A、B</td></tr>
+<tr><td>3</td><td>A</td><td>A、C</td></tr>
+<tr><td>4</td><td>B、C</td><td>C</td></tr>
+<tr><td>5</td><td>C</td><td>均已结束</td></tr>
+</tbody></table>
+<p>两种方式都生成六个 token，但完成全部请求所用的轮数不同。实际服务还要为并发请求安排缓存。PagedAttention 按块管理历史状态，便于长短不同的请求共享内存空间 <a class="cite" href="#ref-2">[S8.3-2]</a>。这里只模拟预填充之后的解码轮次，实际每轮时间、内存读写、排队和分批策略仍要测量。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/inference/scheduling.py" data-snippet="1"><figcaption>片段 1 · 在两个槽位上并排执行请求</figcaption><p>程序模拟固定时长的解码轮次，不使用机器耗时替代手算。</p><pre><code class="language-python">def schedule(requests: tuple[Request, ...], *, refill: bool):
+    waiting = deque(requests)
+    active: dict[str, int] = {}
+    timeline = []
+    while waiting or active:
+        tick = len(timeline) + 1
+        # 两个槽位。固定批次在全部结束后开新一批，逐轮补位可并入后续请求。
+        if refill or not active:
+            while waiting and waiting[0].ready &lt;= tick and len(active) &lt; 2:
+                request = waiting.popleft()
+                active[request.name] = request.steps
+        timeline.append(tuple(active))
+        active = {name: remaining - 1 for name, remaining in active.items() if remaining &gt; 1}
+    return timeline
+</code></pre><p class="snippet-source">摘自 examples/inference/scheduling.py · schedule；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/inference/scheduling.py">下载 examples/inference/scheduling.py</a></p><pre><code class="language-bash">python examples/inference/scheduling.py</code></pre><details class="code-example" open><summary>examples/inference/scheduling.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;比较固定批次和逐轮补位的教学调度器，各步等时且每步生成一个 token。&quot;&quot;&quot;
+
+from collections import deque
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Request:
+    name: str
+    ready: int
+    steps: int
+
+
+def schedule(requests: tuple[Request, ...], *, refill: bool):
+    waiting = deque(requests)
+    active: dict[str, int] = {}
+    timeline = []
+    while waiting or active:
+        tick = len(timeline) + 1
+        # 两个槽位。固定批次在全部结束后开新一批，逐轮补位可并入后续请求。
+        if refill or not active:
+            while waiting and waiting[0].ready &lt;= tick and len(active) &lt; 2:
+                request = waiting.popleft()
+                active[request.name] = request.steps
+        timeline.append(tuple(active))
+        active = {name: remaining - 1 for name, remaining in active.items() if remaining &gt; 1}
+    return timeline
+
+
+def main() -&gt; None:
+    requests = (Request(&quot;A&quot;, 1, 3), Request(&quot;B&quot;, 2, 1), Request(&quot;C&quot;, 3, 2))
+    fixed = schedule(requests, refill=False)
+    continuous = schedule(requests, refill=True)
+    assert fixed == [(&quot;A&quot;,), (&quot;A&quot;,), (&quot;A&quot;,), (&quot;B&quot;, &quot;C&quot;), (&quot;C&quot;,)]
+    assert continuous == [(&quot;A&quot;,), (&quot;A&quot;, &quot;B&quot;), (&quot;A&quot;, &quot;C&quot;), (&quot;C&quot;,)]
+    assert sum(map(len, fixed)) == sum(map(len, continuous)) == 6
+    print(&quot;固定批次：&quot;, fixed, &quot;逐步补位：&quot;, continuous)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references"><h2>参考文献</h2><ol>
+<li id="ref-2"><span class="ref-year">2023</span> Woosuk Kwon, Zhuohan Li, Siyuan Zhuang 等. <cite>Efficient Memory Management for Large Language Model Serving with PagedAttention</cite>. SOSP 2023. <a href="https://arxiv.org/abs/2309.06180">论文</a> · <a href="https://github.com/vllm-project/vllm">作者实现</a>. <span class="ref-ids">S8.3-2</span></li>
+<li id="ref-1"><span class="ref-year">2024</span> Yinmin Zhong, Shengyu Liu, Junda Chen 等. <cite>DistServe: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving</cite>. OSDI 2024. <a href="https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin">会议论文</a> · <a href="https://github.com/LLMServe/DistServe">作者实现</a>. <span class="ref-ids">S8.3-1</span></li>
+</ol></section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch92.html">上一页：8.2 预填充、逐步解码与 KV 缓存</a><a class="nav-toc" href="../index.html#part-inference">第 8 篇目录</a><a class="nav-next" href="ch94.html">下一页：8.4 测试时计算与推理策略</a></nav>
+</main></body></html>

@@ -715,7 +715,7 @@ def diagram(n, title, flow):
         box(420, 277, 280, 57, "还有预算就读退款表", "#B37A00")
         arrow(560, 340, 560, 365)
         box(377, 367, 366, 46, "对上则提交证据，缺表则报告", "#999")
-    elif n == 91:
+    elif n == 92:
         text(380, 78, "先处理四个提示位置，再逐步生成三个位置", 20)
         text(102, 128, "要选出的 token", 17)
         text(345, 128, "不带缓存", 17)
@@ -743,7 +743,7 @@ def diagram(n, title, flow):
             )
             if i < 3:
                 arrow(380, 125 + i * 85, 380, 146 + i * 85)
-    if n not in range(79, 87) and n not in (90, 91):
+    if n not in range(79, 87) and n not in (90, 92):
         text(380, 438, "机制示意；数值与形状请结合本节代码检查", 14, "#666")
     svg.append("</g></svg>")
     path = ROOT / "figures" / f"lesson-ch{n}.svg"

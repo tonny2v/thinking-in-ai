@@ -1,0 +1,15 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>8.4　测试时计算与推理策略 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 8 篇 · 模型推理</p><h1>8.4　测试时计算与推理策略</h1><p class="lead">前几章追踪模型怎样执行。现在固定模型，问能怎样使用额外预算，让同一项任务更容易做对。</p>
+<h2 id="test-time-compute">8.4.1　把额外计算花在继续写还是多试几次</h2>
+<p>同一模型可以只给出一个答案，也可以生成中间步骤，或者生成多个候选再交给验证器。思维链研究把生成中间步骤作为一种获得更好结果的方式。随后研究还比较了固定预算下把计算用在继续写、修订或搜索候选上的收益。这些做法关心如何用额外计算改善任务质量，具体效果依赖任务、预算和验证方式 <a class="cite" href="#ref-1">[S8.4-1]</a> <a class="cite" href="#ref-2">[S8.4-2]</a>。<a href="ch22.html">3.23</a> 还从模型内部讨论了循环深度和状态。</p>
+<h2 id="budget-and-verification">8.4.2　候选生成以后，凭什么选答案</h2>
+
+<p>例如让模型计算 7,000 − 6,000。在相同模型和提示下，可以给单条答案更多 token，或者用预算生成三个短候选。若得到 900、900 和 1,000，多数投票会选 900，用减法验算就能选出 1,000。验证器也要耗资源，复杂任务上的验证有时比求解更难。</p>
+<p>比较两种策略时，让它们面对同一批题，记录总生成 token、验证成本、时延和最终正确率。预算越多并不必然越准确，还要看模型能否提出有区分度的候选、验证器能否排除错误。第 7 篇的留出数据与配对比较同样适用于这一步。</p>
+<h2 id="reasoning-and-tool-boundary">8.4.3　缺失的证据怎样进入模型</h2>
+<p>拿月报来试。如果两份总额都已给出，模型可以多写一步减法。如果缺了一张退款表，写更长的解释也得用未核实的假设。下一篇从这里接过去。解码器先输出一次可识别的工具请求，宿主取得真实数据，模型再从带有这份观察的新前缀继续生成。<a href="ch87.html#next-token-to-tool">9.1 从下一 token 接到工具调用</a>。</p>
+<section class="references"><h2>参考文献</h2><ol>
+<li id="ref-1"><span class="ref-year">2022</span> Jason Wei, Xuezhi Wang, Dale Schuurmans 等. <cite>Chain-of-Thought Prompting Elicits Reasoning in Large Language Models</cite>. NeurIPS 2022. <a href="https://arxiv.org/abs/2201.11903">论文</a>. <span class="ref-ids">S8.4-1</span></li>
+<li id="ref-2"><span class="ref-year">2025</span> Charlie Snell, Jaehoon Lee, Kelvin Xu, Aviral Kumar. <cite>Scaling LLM Test-Time Compute Optimally Can be More Effective than Scaling Model Parameters</cite>. ICLR 2025. <a href="https://arxiv.org/abs/2408.03314">论文</a>. <span class="ref-ids">S8.4-2</span></li>
+</ol></section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch93.html">上一页：8.3 推理服务的时延、吞吐与调度</a><a class="nav-toc" href="../index.html#part-inference">第 8 篇目录</a><a class="nav-next" href="ch87.html">下一页：9.1 从模型输出到行动闭环</a></nav>
+</main></body></html>

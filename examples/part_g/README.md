@@ -1,6 +1,6 @@
 # 第 7 篇　泛化与评测
 
-在仓库根目录用 Python 3.10 及以上版本运行前八章。下列十个程序只用标准库。
+在仓库根目录用 Python 3.10 及以上版本运行第 7 篇。下列十个程序只用标准库。
 
 ```bash
 python examples/part_g/run_all.py
@@ -28,10 +28,4 @@ python examples/part_g/run_all.py
 
 单独运行时，把命令里的 `run_all.py` 换成表中的文件名。若下载到本地，请把章节列出的依赖放在同一目录。各章的论文、作者实现及核对范围见[研究笔记](../RESEARCH_G.md)。
 
-## 7.9 模型推理
-
-[inference.py](inference.py) 使用 PyTorch 2.9.1 CPU 和 Transformers 4.57.3，比较逐 token 重算前缀与复用 KV 缓存的结果。模型在本地随机初始化，运行时不下载权重或词表。
-
-```bash
-python examples/part_g/inference.py
-```
+模型推理的示例见[第 8 篇运行说明](../inference/README.md)。
