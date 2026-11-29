@@ -22,6 +22,7 @@
 <h2>4.5.3　DIN 与 SASRec：目标条件化和历史序列化</h2>
 <p>DIN 根据当前候选与每个历史行为的关系计算权重，汇集与当前候选相关的兴趣。本例用历史、候选、差与积构造打分输入，并用 softmax 汇集，是教学简化；真实 DIN 还涉及原论文的激活与训练细节。换候选后权重应改变，但这不自动使它适合全库逐候选计算 <a class="cite" href="#ref-1">[S4.5-5]</a>。</p>
 <p>SASRec 则先用物品嵌入、位置与因果自注意力编码历史，再预测后续物品。用户状态可以先算好用于检索。代码使用通用 PyTorch 注意力块演示这条路径，并非逐项复现原论文的归一化、采样损失与训练配方。测试序列不含 padding；真实变长数据还需键掩码、损失掩码与一致的位置约定 <a class="cite" href="#ref-2">[S4.5-4]</a>。</p>
+<p>完整的字段点积排序器见 <a href="ch77.html">4.15 DLRM</a>，逐位置标签、负例和候选打分见 <a href="ch78.html">4.16 SASRec</a>。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="classic_recommendation.py" data-snippet="2"><figcaption>片段 2 · 候选参与历史权重计算</figcaption><p>换候选就应重新评估历史相关性。</p><pre><code class="language-python">def forward(self, history, target):
     &quot;&quot;&quot;候选决定历史行为的权重；返回加权兴趣与可检查的注意力比例。&quot;&quot;&quot;
     target = target[:, None].expand_as(history)

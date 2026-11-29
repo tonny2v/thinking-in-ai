@@ -82,7 +82,9 @@ def check_numbering(pages, groups):
     count = 0
     for part, group in enumerate(groups, 1):
         part_id = f"part-{chr(96 + part)}"
-        assert f'id="{part_id}" class="part-heading">第 {part} 篇' in index, part
+        assert (
+            f'id="{part_id}" class="part-heading">第 {part} 篇' in index
+        ), part
         chapters = [name for name in group if name not in guides]
         for chapter, name in enumerate(chapters, 1):
             path = ROOT / "chapters" / name
@@ -102,7 +104,7 @@ def check_numbering(pages, groups):
     for section in range(1, 7):
         prefix = f"1.1.{section}"
         link = f'href="chapters/a-history.html#history-{section}">'
-        entry = re.search(re.escape(link) + r'(.*?)</a>', index)
+        entry = re.search(re.escape(link) + r"(.*?)</a>", index)
         assert entry and entry[1].count(prefix) == 1, prefix
     return count
 
@@ -233,7 +235,8 @@ def main():
         ["d-intro.html"]
         + [f"ch{n}.html" for n in range(50, 56)]
         + ["ch61.html", "ch62.html", "ch63.html"]
-        + ["ch56.html", "ch57.html", "ch58.html"],
+        + ["ch56.html", "ch57.html", "ch58.html"]
+        + [f"ch{n}.html" for n in range(75, 79)],
         [
             "learning-feedback.html",
             "ch25.html",

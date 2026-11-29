@@ -407,6 +407,80 @@ def diagram(n, title, flow):
         text(380, 295, "θ=0：等权总梯度为 0，但两项损失各为 1")
         text(380, 340, "100 L₁ + L₂：同一点的总梯度变成 −198")
         text(380, 390, "箭头表示梯度；梯度下降沿相反方向更新", 17)
+    elif n == 75:
+        text(380, 73, "训练时，标签比输入左移一格", 19)
+        text(128, 136, "输入 ID", 18)
+        text(128, 252, "训练标签", 18)
+        for col, (token, target) in enumerate(
+            zip(["3", "5", "7", "9"], ["5", "7", "9", "—"])
+        ):
+            x = 198 + col * 117
+            text(x + 39, 99, f"位置 {col}", 15)
+            box(x, 106, 78, 51, token)
+            arrow(x + 39, 163, x + 39, 212)
+            box(x, 222, 78, 51, target, "#009E73" if col < 3 else "#aaa")
+        text(380, 319, "生成时先保存前缀 K/V，再接收新增 ID", 18)
+        box(87, 340, 261, 60, "已缓存：位置 0–3")
+        box(412, 340, 261, 60, "本次继续：位置 4、5", "#009E73")
+        arrow(355, 370, 403, 370)
+    elif n == 76:
+        text(380, 73, "同一组投影的两种计算次序", 19)
+        box(234, 95, 292, 50, "共享内容 c + 旋转位置键")
+        arrow(318, 151, 247, 188)
+        arrow(442, 151, 513, 188)
+        box(67, 198, 278, 52, "先展开逐头 K 和 V", "#B37A00")
+        box(415, 198, 278, 52, "把内容键投影移到 q 一侧", "#B37A00")
+        arrow(206, 255, 206, 281)
+        arrow(554, 255, 554, 281)
+        box(67, 291, 278, 52, "按注意力权重汇集 V", "#009E73")
+        box(415, 291, 278, 52, "先汇集 c，再恢复 V 的维度", "#009E73")
+        text(206, 371, "40960 个缓存元素", 18, "#0072B2")
+        text(554, 371, "576 个缓存元素", 18, "#0072B2")
+        text(380, 406, "原版 V3，单 token、单层；两路输出相同", 17)
+    elif n == 77:
+        text(380, 73, "字段点积：只保存严格下三角", 19)
+        matrix = [[5, 3, 8], [3, 9, 0], [8, 0, 16]]
+        for j, letter in enumerate(("x", "a", "b")):
+            text(236 + j * 84, 108, letter)
+            text(158, 143 + j * 57, letter)
+        for i, row in enumerate(matrix):
+            for j, value in enumerate(row):
+                box(
+                    198 + j * 84,
+                    118 + i * 57,
+                    76,
+                    44,
+                    str(value),
+                    "#009E73" if j < i else "#aaa",
+                )
+        text(575, 152, "取 a·x，b·x，b·a", 17)
+        text(575, 188, "[3, 8, 0]", 19, "#009E73")
+        arrow(444, 224, 546, 224)
+        text(575, 260, "再拼接原稠密向量 x", 17)
+        box(204, 319, 352, 60, "送入顶部 MLP：[1, 2, 3, 8, 0]", "#0072B2")
+        text(380, 410, "x=(1,2)，a=(3,0)，b=(0,4)", 16)
+    elif n == 78:
+        text(380, 71, "短序列：真实输入位置 ≠ 有下一项标签的位置", 19)
+        text(124, 155, "输入", 18)
+        text(124, 254, "训练目标", 18)
+        for col, (item, target) in enumerate(
+            zip(["6", "7", "PAD", "PAD"], ["7", "—", "—", "—"])
+        ):
+            x = 184 + col * 123
+            text(x + 45, 112, f"位置 {col}", 15)
+            box(x, 126, 90, 48, item, "#0072B2" if col < 2 else "#aaa")
+            box(x, 222, 90, 48, target, "#009E73" if col == 0 else "#aaa")
+        arrow(229, 181, 229, 213)
+        arrow(352, 181, 352, 210)
+        text(380, 307, "训练时只有位置 0 有标签", 18)
+        box(
+            142,
+            330,
+            476,
+            58,
+            "推断时取位置 1 的状态，对候选 [5, 8, 9] 打分",
+            "#0072B2",
+        )
     else:
         for i, label in enumerate(flow[:4]):
             box(
@@ -495,9 +569,7 @@ def render():
                 + '；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->'
             )
             grouped.setdefault(spec["section"], []).append(figure)
-        headings = list(
-            re.finditer(r"<h2(?: [^>]*)?>\d+\.\d+\.(\d+)\s", s)
-        )
+        headings = list(re.finditer(r"<h2(?: [^>]*)?>\d+\.\d+\.(\d+)\s", s))
         inserts = []
         for section, figures in grouped.items():
             heading = next((h for h in headings if int(h[1]) == section), None)

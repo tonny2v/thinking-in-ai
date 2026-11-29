@@ -1,4 +1,4 @@
-"""执行序列、生成、循环深度和具体架构的十一项 CPU 检查。"""
+"""执行序列、生成、循环深度和具体架构的十五项 CPU 检查。"""
 
 import os
 from pathlib import Path
@@ -25,8 +25,12 @@ for name in [
     "llama",
     "qwen",
     "rankmixer",
+    "gpt2",
+    "deepseek_v3",
+    "dlrm",
+    "sasrec",
 ]:
     subprocess.run(
         [sys.executable, str(root / (name + ".py"))], env=env, check=True
     )
-print("All eleven architecture experiments passed; no pretrained checkpoints.")
+print("All fifteen architecture experiments passed; no pretrained checkpoints.")

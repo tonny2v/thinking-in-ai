@@ -1,0 +1,164 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>4.14　DeepSeek-V3 架构解剖：MLA、专家路由与 R1 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main>
+<p class="part-label">第 4 篇 · 语言与推荐的深入案例</p><h1>4.14　DeepSeek-V3 架构解剖：MLA、专家路由与 R1</h1><p class="lead">假如一段历史在每层都要替 128 个头保留 K/V，越聊越长就越占内存。DeepSeek-V3 把缓存压成共享状态，查询时再用它恢复所需的计算。另一个变化发生在 FFN：大多数专家对当前 token 保持闲置。这两种设计分别解决历史存储和权重使用的问题。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch76.svg" alt="4.14　DeepSeek-V3 架构解剖：MLA、专家路由与 R1的计算示意"><figcaption>对当前查询和每条历史计算内容、位置两项点积；历史缓存共享内容 c 与旋转位置键；头专属升维投影可移到查询侧或聚合结果之后；MoE 独立负责选组、选专家与输出加权</figcaption></figure><!-- lesson-generated:end -->
+<h2>4.14.1　先问版本：同一个系列中的三件事</h2>
+<p>这里选 DeepSeek-V3 671B 的主模型配置。报告给出 671B 总参数和每 token 约 37B 激活参数。总参数影响存储与部署，激活参数描述一次 token 计算中使用的权重规模；每次只选择少量专家，并不会让其它专家消失。官方配置有 61 层，前 3 层使用稠密 FFN，后面才使用 MoE <a class="cite" href="#ref-1">[S4.14-1]</a><a class="cite" href="#ref-4">[S4.14-4]</a>。</p>
+<table><thead><tr><th>遇到的名称</th><th>先核对什么</th></tr></thead><tbody>
+<tr><td>V3 / V3-Base</td><td>MLA、DeepSeekMoE 和预训练目标</td></tr>
+<tr><td>R1</td><td>基于 V3-Base 的后训练。R1-Zero 与 R1 的训练流程还有区别</td></tr>
+<tr><td>R1-Distill-Qwen / Llama</td><td>小模型的骨干来自 Qwen 或 Llama，蒸馏传递的是训练信号</td></tr>
+<tr><td>V3.2-Exp</td><td>DSA 筛选哪些历史位置参与注意力</td></tr>
+</tbody></table>
+<p>后训练与蒸馏见 R1 报告 §2.2–2.4，V3.2-Exp 的 DSA 见官方说明。下面的公式和可运行实验固定在原版 V3 的 MLA 与路由上 <a class="cite" href="#ref-2">[S4.14-2]</a><a class="cite" href="#ref-5">[S4.14-5]</a>。</p>
+<h2>4.14.2　一个例子：历史只留一份短便条</h2>
+<p>设过去某个位置留下一个行向量 \(c_s\)。头 \(h\) 想读这段历史时，各自用矩阵 \(K_h,V_h\) 得到内容键 \(c_sK_h\) 和值 \(c_sV_h\)。四个头可以拥有四套矩阵，但历史中不必为它们各存一套内容。对当前位置 \(t\)，点积可以这样移动括号：</p>
+\[q_{t,h}(c_sK_h)^\top=(q_{t,h}K_h^\top)c_s^\top.\]
+<p>左式先给每个历史位置升维。右式先改当前查询，再与所有历史的短向量比较。同样地，注意力权重确定后，可以先对 \(c_s\) 加权求和，再乘 \(V_h\)。量的维度改变了，权重和输出仍等价。公开实现把两种路径分成 <code>naive</code> 与 <code>absorb</code> 两路 <a class="cite" href="#ref-1">[S4.14-1]</a><a class="cite" href="#ref-3">[S4.14-3]</a>。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/deepseek_v3.py" data-snippet="1"><figcaption>片段 1 · 展开逐头 K/V</figcaption><p>先 materialize 逐头键和值，作为等价性对照。</p><pre><code class="language-python">def expanded_attention(c, q, k_up, v_up, q_rope, k_rope):
+    # 先展开历史的逐头内容 K/V，再与查询匹配。
+    keys = torch.einsum(&quot;bsr,hrd-&gt;bhsd&quot;, c, k_up)
+    values = torch.einsum(&quot;bsr,hrv-&gt;bhsv&quot;, c, v_up)
+    scores = torch.einsum(&quot;bhtd,bhsd-&gt;bhts&quot;, q, keys)
+    weights = causal_weights(scores, q_rope, k_rope, q.size(-1))
+    return torch.einsum(&quot;bhts,bhsv-&gt;bhtv&quot;, weights, values)
+</code></pre><p class="snippet-source">摘自 architectures/deepseek_v3.py · expanded_attention；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/deepseek_v3.py" data-snippet="2"><figcaption>片段 2 · 把投影移到计算另一侧</figcaption><p>逐头查询改投 latent 轴，汇集完再恢复值的维度。</p><pre><code class="language-python">def absorbed_attention(c, q, k_up, v_up, q_rope, k_rope):
+    # 把内容键的升维移到查询侧；共享历史只留下 c 和位置键。
+    latent_query = torch.einsum(&quot;bhtd,hrd-&gt;bhtr&quot;, q, k_up)
+    scores = torch.einsum(&quot;bhtr,bsr-&gt;bhts&quot;, latent_query, c)
+    weights = causal_weights(scores, q_rope, k_rope, q.size(-1))
+    summary = torch.einsum(&quot;bhts,bsr-&gt;bhtr&quot;, weights, c)
+    return torch.einsum(&quot;bhtr,hrv-&gt;bhtv&quot;, summary, v_up)
+</code></pre><p class="snippet-source">摘自 architectures/deepseek_v3.py · absorbed_attention；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.14.3　为什么缓存还要另外存位置键</h2>
+<p>如果内容键升维后还要按每个历史位置分别旋转，刚才的变换会同时依赖 \(s\)。V3 的 MLA 将位置相关项另设一支：每个查询头有自己的旋转位置分量，历史端缓存一个跨头共享的位置键。两路点积相加，除以原始查询头宽度的平方根，再做带因果掩码的 softmax。这里抽取基础缩放关系，官方长上下文配置还对缩放作额外调整 <a class="cite" href="#ref-1">[S4.14-1]</a><a class="cite" href="#ref-3">[S4.14-3]</a>。</p>
+<p>按 671B 配置算每 token、每层。若用官方代码的 <code>naive</code> 路径，对 128 个头分别展开 K/V，逻辑缓存元素数是 \(128(128+64+128)=40960\)。吸收投影后，只留 512 个共享内容坐标和 64 个位置坐标，总共 576 个。这个对比基于同一 V3 配置的两条算法。实际显存还受数据类型、并行布局、块对齐和其它缓冲区影响。与 GQA 比较时，需要另取 GQA 的 KV 头数 <a class="cite" href="#ref-3">[S4.14-3]</a><a class="cite" href="#ref-4">[S4.14-4]</a>。</p>
+<p>脚本把位置分量作为已经旋转的输入，并核对两路前向与共享内容状态的梯度。在这个等价检查里，缓存元素数有变化，注意力仍然访问所有可见历史。到 DSA 才增加「哪些位置值得精算」的筛选步骤 <a class="cite" href="#ref-5">[S4.14-5]</a>。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/deepseek_v3.py" data-snippet="3"><figcaption>片段 3 · 内容分数叠加位置分数</figcaption><p>两个分量相加后统一缩放与归一化。</p><pre><code class="language-python">def causal_weights(content_score, q_rope, k_rope, content_dim):
+    # 旋转位置分量预先给定，标尺仍按原始查询头的宽度计算。
+    position_score = torch.einsum(&quot;bhtr,bsr-&gt;bhts&quot;, q_rope, k_rope)
+    scale = math.sqrt(content_dim + q_rope.size(-1))
+    scores = (content_score + position_score) / scale
+    future = torch.ones(scores.shape[-2:], dtype=torch.bool).triu(1)
+    return scores.masked_fill(future, -torch.inf).softmax(-1)
+</code></pre><p class="snippet-source">摘自 architectures/deepseek_v3.py · causal_weights；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.14.4　MoE：先选专家，再决定贡献多少</h2>
+<p>实际配置有 256 个可路由专家，每 token 选 8 个，另外还有一个始终执行的共享专家。把两个阶段分开看就容易读代码：门控先算每个专家的 sigmoid 亲和度。选组与选专家时加偏置，公开实现有偏置时按每组前两项的和给组打分。选择完成后，从<strong>未加偏置的亲和度</strong>取回权重，在入选集合内归一化，再乘路由缩放系数 <a class="cite" href="#ref-1">[S4.14-1]</a><a class="cite" href="#ref-3">[S4.14-3]</a><a class="cite" href="#ref-4">[S4.14-4]</a>。</p>
+<p>设一共两组，第一组亲和度约为 0.77、0.69，第二组约为 0.57、0.45。不加偏置会选第一组。给第二组每项的选择分数都加 0.5，第二组入选。合成输出的两项权重仍按 0.57 和 0.45 的比例来算。这个例子说明为什么要把选择分数和输出权重拆开。报告中的负载调节还涉及训练期间怎样更新偏置，本章只计算给定偏置下的一次路由。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/deepseek_v3.py" data-snippet="4"><figcaption>片段 4 · 用偏置选择，再回到原始亲和度</figcaption><p>保留组掩码与未加偏置权重的来源。</p><pre><code class="language-python">def route(logits, bias, num_groups, group_limit, top_k, scale):
+    # 有偏置的分数用于选组、选专家；返回权重取自未加偏置的分数。
+    affinity = logits.sigmoid()
+    adjusted = (affinity + bias).unflatten(-1, (num_groups, -1))
+    group_score = adjusted.topk(2, dim=-1).values.sum(-1)
+    chosen_groups = group_score.topk(group_limit, dim=-1).indices
+    allowed = torch.zeros_like(group_score, dtype=torch.bool)
+    allowed.scatter_(-1, chosen_groups, True)
+    selected = (
+        adjusted.masked_fill(~allowed.unsqueeze(-1), -torch.inf)
+        .flatten(-2)
+        .topk(top_k, dim=-1)
+        .indices
+    )
+    weights = affinity.gather(-1, selected)
+    return selected, scale * weights / weights.sum(-1, keepdim=True)
+</code></pre><p class="snippet-source">摘自 architectures/deepseek_v3.py · route；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.14.5　MTP 改训练目标，R1 改后训练</h2>
+<p>V3 报告里的多 token 预测（MTP）是在训练时增加额外的未来位置监督。它在主模型序列表示上增设预测模块，并在辅助模块中利用已经给定的前一目标 token 进行下一深度的预测，以保持逐步条件关系。主模型仍可逐 token 解码。服务端也可用辅助模块提议后续 token，再通过验证决定接受范围；这是推断用法，需要另看实现 <a class="cite" href="#ref-1">[S4.14-1]</a>。</p>
+<p>R1 的报告描述了在 V3-Base 上如何组织冷启动数据、强化学习与后续训练。R1-Zero 是省去初始监督微调的实验路线。拿 R1 与 V3 的结果比较时，要把变化归到对应环节。拿蒸馏版做实操时则先查它自己的模型配置。策略、奖励和代理损失可继续读 <a href="ch27.html">5.4 强化学习</a> 与 <a href="ch73.html">6.10 奖励目标</a> <a class="cite" href="#ref-2">[S4.14-2]</a>。</p>
+<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/deepseek_v3.py">下载 architectures/deepseek_v3.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/deepseek_v3.py</code></pre><details class="code-example" open><summary>architectures/deepseek_v3.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;用小张量核对 MLA 的投影吸收和 V3 路由的选取、加权步骤。&quot;&quot;&quot;
+
+import math
+
+import torch
+
+
+def causal_weights(content_score, q_rope, k_rope, content_dim):
+    # 旋转位置分量预先给定，标尺仍按原始查询头的宽度计算。
+    position_score = torch.einsum(&quot;bhtr,bsr-&gt;bhts&quot;, q_rope, k_rope)
+    scale = math.sqrt(content_dim + q_rope.size(-1))
+    scores = (content_score + position_score) / scale
+    future = torch.ones(scores.shape[-2:], dtype=torch.bool).triu(1)
+    return scores.masked_fill(future, -torch.inf).softmax(-1)
+
+
+def expanded_attention(c, q, k_up, v_up, q_rope, k_rope):
+    # 先展开历史的逐头内容 K/V，再与查询匹配。
+    keys = torch.einsum(&quot;bsr,hrd-&gt;bhsd&quot;, c, k_up)
+    values = torch.einsum(&quot;bsr,hrv-&gt;bhsv&quot;, c, v_up)
+    scores = torch.einsum(&quot;bhtd,bhsd-&gt;bhts&quot;, q, keys)
+    weights = causal_weights(scores, q_rope, k_rope, q.size(-1))
+    return torch.einsum(&quot;bhts,bhsv-&gt;bhtv&quot;, weights, values)
+
+
+def absorbed_attention(c, q, k_up, v_up, q_rope, k_rope):
+    # 把内容键的升维移到查询侧；共享历史只留下 c 和位置键。
+    latent_query = torch.einsum(&quot;bhtd,hrd-&gt;bhtr&quot;, q, k_up)
+    scores = torch.einsum(&quot;bhtr,bsr-&gt;bhts&quot;, latent_query, c)
+    weights = causal_weights(scores, q_rope, k_rope, q.size(-1))
+    summary = torch.einsum(&quot;bhts,bsr-&gt;bhtr&quot;, weights, c)
+    return torch.einsum(&quot;bhtr,hrv-&gt;bhtv&quot;, summary, v_up)
+
+
+def route(logits, bias, num_groups, group_limit, top_k, scale):
+    # 有偏置的分数用于选组、选专家；返回权重取自未加偏置的分数。
+    affinity = logits.sigmoid()
+    adjusted = (affinity + bias).unflatten(-1, (num_groups, -1))
+    group_score = adjusted.topk(2, dim=-1).values.sum(-1)
+    chosen_groups = group_score.topk(group_limit, dim=-1).indices
+    allowed = torch.zeros_like(group_score, dtype=torch.bool)
+    allowed.scatter_(-1, chosen_groups, True)
+    selected = (
+        adjusted.masked_fill(~allowed.unsqueeze(-1), -torch.inf)
+        .flatten(-2)
+        .topk(top_k, dim=-1)
+        .indices
+    )
+    weights = affinity.gather(-1, selected)
+    return selected, scale * weights / weights.sum(-1, keepdim=True)
+
+
+def main():
+    torch.manual_seed(7)
+    # c 是归一化后的共享状态；q_rope、k_rope 表示已经旋转的分量。
+    c = torch.randn(1, 6, 3, dtype=torch.float64, requires_grad=True)
+    q = torch.randn(1, 4, 6, 4, dtype=c.dtype)
+    k_up = torch.randn(4, 3, 4, dtype=c.dtype)
+    v_up = torch.randn(4, 3, 4, dtype=c.dtype)
+    q_rope = torch.randn(1, 4, 6, 2, dtype=c.dtype)
+    k_rope = torch.randn(1, 6, 2, dtype=c.dtype)
+    expanded = expanded_attention(c, q, k_up, v_up, q_rope, k_rope)
+    absorbed = absorbed_attention(c, q, k_up, v_up, q_rope, k_rope)
+    torch.testing.assert_close(expanded, absorbed)
+    grad_a = torch.autograd.grad(expanded.square().mean(), c)[0]
+    grad_b = torch.autograd.grad(absorbed.square().mean(), c)[0]
+    torch.testing.assert_close(grad_a, grad_b)
+
+    # 两组各两个专家。给第二组加选择偏置，改变选中的组。
+    logits = torch.tensor([[1.2, 0.8, 0.3, -0.2]])
+    bias = torch.tensor([0.0, 0.0, 0.5, 0.5])
+    old, _ = route(logits, torch.zeros_like(bias), 2, 1, 2, 2.5)
+    selected, weights = route(logits, bias, 2, 1, 2, 2.5)
+    assert old.tolist() == [[0, 1]]
+    assert selected.tolist() == [[2, 3]]
+    raw = logits.sigmoid()[0, 2:]
+    torch.testing.assert_close(weights[0], 2.5 * raw / raw.sum())
+
+    # 原始 V3 671B 的配置下，算每 token、每层的逻辑缓存元素数。
+    expanded_size = 128 * (128 + 64 + 128)
+    absorbed_size = 512 + 64
+    print(
+        f&quot;deepseek_v3 PASS: MLA cache {expanded_size}-&gt;{absorbed_size} elements; group routing&quot;
+    )
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references">
+<h2>参考文献</h2>
+<p class="ref-note">论文按发表年份排列，未标年的软件和文档列于其后。条目末尾是正文引用编号。</p>
+<ol>
+  <li id="ref-1"><span class="ref-year">2024</span> DeepSeek-AI. <cite>DeepSeek-V3 Technical Report</cite>. arXiv 预印本，见模型架构与多 token 预测. <a href="https://arxiv.org/abs/2412.19437">arXiv:2412.19437</a>. <span class="ref-ids">S4.14-1</span></li>
+  <li id="ref-2"><span class="ref-year">2025</span> DeepSeek-AI. <cite>DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning</cite>. 技术报告，见 §2.2–2.4. <a href="https://github.com/deepseek-ai/DeepSeek-R1/blob/main/DeepSeek_R1.pdf">官方报告 PDF</a>. <span class="ref-ids">S4.14-2</span></li>
+  <li id="ref-3"><span class="ref-year">—</span> DeepSeek-AI. <cite>DeepSeek-V3: inference/model.py</cite>. 官方实现，见 MLA、Gate 与 MoE. <a href="https://github.com/deepseek-ai/DeepSeek-V3/blob/9b4e9788e4a3a731f7567338ed15d3ec549ce03b/inference/model.py">GitHub</a>. <span class="ref-ids">S4.14-3</span></li>
+  <li id="ref-4"><span class="ref-year">—</span> DeepSeek-AI. <cite>DeepSeek-V3: config_671B.json</cite>. 官方参考配置（主模型）. <a href="https://github.com/deepseek-ai/DeepSeek-V3/blob/9b4e9788e4a3a731f7567338ed15d3ec549ce03b/inference/configs/config_671B.json">GitHub</a>. <span class="ref-ids">S4.14-4</span></li>
+  <li id="ref-5"><span class="ref-year">—</span> DeepSeek-AI. <cite>DeepSeek-V3.2-Exp</cite>. 官方技术说明与推断实现入口. <a href="https://github.com/deepseek-ai/DeepSeek-V3.2-Exp">GitHub</a>. <span class="ref-ids">S4.14-5</span></li>
+</ol>
+</section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch75.html">上一页：4.13 GPT-2 架构解剖</a><a class="nav-toc" href="../index.html#part-d">第 4 篇目录</a><a class="nav-next" href="ch77.html">下一页：4.15 DLRM 架构解剖</a></nav>
+</main></body></html>

@@ -1,0 +1,147 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>4.15　DLRM 架构解剖：稀疏字段与点积交互 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main>
+<p class="part-label">第 4 篇 · 语言与推荐的深入案例</p><h1>4.15　DLRM 架构解剖：稀疏字段与点积交互</h1><p class="lead">推荐系统收到一行数据，其中有连续数值，也有取值上百万种的 ID。把这些字段放进一个模型，先要解决两种输入不在同一尺度的问题。DLRM 把它们送进同宽的向量，再用一小组可解释的点积描述字段关系。我们从一单曝光算起。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch77.svg" alt="4.15　DLRM 架构解剖：稀疏字段与点积交互的计算示意"><figcaption>连续数值过底部 MLP；每个稀疏字段查询并求和形成一条向量；严格下三角保存字段对点积；保留稠密向量并拼接点积，由顶部 MLP 打分</figcaption></figure><!-- lesson-generated:end -->
+<h2>4.15.1　一个例子：一行里同时有数和集合</h2>
+<blockquote class="example">曝光记录：商品价格 29 元，折扣 0.8，页面是“首页”，最近点击过三个商品标签。输出：这次曝光可能被点击吗？</blockquote>
+<p>价格与折扣可经尺度处理后拼成一个连续向量。页面身份需要查表。最近点击的标签是一组 ID，可以各查一个向量后求和，形成一条字段表示。求和把三项收成一项，也丢掉了原来的先后顺序。若页面的目标取决于最近一件商品，单用这种袋状表示就可能不够。</p>
+<p>原始 DLRM 用底部 MLP 处理稠密特征，用 embedding table 处理各稀疏字段，再把交互的结果交给顶部 MLP 做分类。模型组织的是单次曝光，用户行为怎样采集和编码仍由输入协议决定 <a class="cite" href="#ref-1">[S4.15-1]</a>。</p>
+<h2>4.15.2　一张表只查几行，袋子还能为空</h2>
+<p>代码使用 <code>EmbeddingBag</code> 的求和模式。假设批次第一行的标签是 [1,3]、第二行是 [2]，先把它们拼成 [1,3,2]。offsets [0,2,3] 将两袋划成半开区间 [0,2) 与 [2,3)。若第二张表的第二行无标签，把 offsets 写成 [0,1,1]。重复边界让第二袋长度为零，本例的求和给出零向量。业务若需要区分“无标签”和“值恰好抵消”，可额外编码缺失标记 <a class="cite" href="#ref-2">[S4.15-2]</a><a class="cite" href="#ref-3">[S4.15-3]</a>。</p>
+<p>连续字段经底部 MLP 也变成相同宽度。这样就能把 1 条稠密表示与若干条稀疏表表示堆成 [批次, 字段, 嵌入维]。示例有两张表，每条向量宽度 4。批次里的两次曝光各算自己的交互。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/dlrm.py" data-snippet="1"><figcaption>片段 1 · 从 offsets 还原每个袋子</figcaption><p>核对第一袋的求和和第二张表的空袋。</p><pre><code class="language-python">model = TinyDLRM(2, (5, 7), width=4)
+numeric = torch.tensor([[0.3, 1.0], [-0.2, 0.5]])
+# 第一张表：第一行查两个 ID，第二行查一个 ID。
+# 第二张表：第二行没有对应的 ID，重复 offset 表示空袋。
+bags = [
+    (torch.tensor([1, 3, 2]), torch.tensor([0, 2, 3])),
+    (torch.tensor([4]), torch.tensor([0, 1, 1])),
+]
+first = model.tables[0]
+torch.testing.assert_close(
+    first(*bags[0])[0], first.weight[1] + first.weight[3]
+)
+torch.testing.assert_close(model.tables[1](*bags[1])[1], torch.zeros(4))
+</code></pre><p class="snippet-source">摘自 architectures/dlrm.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.15.3　只取 Gram 矩阵的一半</h2>
+<p>拿三个向量手算：稠密表示 \(x=(1,2)\)，两个稀疏字段 \(a=(3,0), b=(0,4)\)。三对点积 \(a\cdot x,b\cdot x,b\cdot a\) 依次是 3、8、0。所有点积可以用 \(GG^\top\) 计算，这里的 \(G\) 每行是一条字段向量。对称矩阵中 \(a\cdot x=x\cdot a\)，只取严格下三角就够了；对角线的向量平方范数在本章的配置中被省略 <a class="cite" href="#ref-1">[S4.15-1]</a><a class="cite" href="#ref-2">[S4.15-2]</a>。</p>
+<p>图里把三个格子标了出来。顶部 MLP 的输入是 \([1,2,3,8,0]\)，即原稠密向量加三条关系。一般有 \(m\) 个字段向量、宽度 \(d\)，拼接后维度为 \(d+m(m-1)/2\)。与 FM 常见的做法相比，这里保留每一对字段的点积，让顶部 MLP 再组合它们。与 RankMixer 的固定重排相比，DLRM 直接压成每对字段一个标量，可先对照 <a href="ch58.html">4.12 的槽位重排</a>。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/dlrm.py" data-snippet="2"><figcaption>片段 2 · 只取严格下三角</figcaption><p>用矩阵乘法计算所有字段点积，再选三个必要位置。</p><pre><code class="language-python">def interaction(fields):
+    # fields: [批次, 字段, 嵌入维]。取严格下三角，避免重复与自交互。
+    gram = fields @ fields.transpose(-1, -2)
+    i, j = torch.tril_indices(
+        fields.size(1), fields.size(1), offset=-1, device=fields.device
+    )
+    return gram[:, i, j]
+</code></pre><p class="snippet-source">摘自 architectures/dlrm.py · interaction；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/dlrm.py" data-snippet="3"><figcaption>片段 3 · 从字段堆叠到分类分数</figcaption><p>底部 MLP 的稠密向量保留并与点积拼接。</p><pre><code class="language-python">def forward(self, numeric, bags):
+    dense = self.bottom(numeric)
+    sparse = [
+        table(ids, offsets)
+        for table, (ids, offsets) in zip(self.tables, bags)
+    ]
+    fields = torch.stack([dense, *sparse], dim=1)
+    # 保留底部 MLP 的向量，附上各对字段的点积。
+    return self.top(
+        torch.cat([dense, interaction(fields)], dim=-1)
+    ).squeeze(-1)
+</code></pre><p class="snippet-source">摘自 architectures/dlrm.py · TinyDLRM.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.15.4　梯度与系统成本，分别算两笔账</h2>
+<p>一次曝光对应一个 logit，本例用 BCEWithLogits 训练。若某个 ID 的嵌入行未被本批次访问，也没有与其它权重共享，其梯度就不会从当前损失流到那一行。脚本用两笔数据核对求和、空袋与这个梯度现象。示例为了便于查看梯度使用默认稠密梯度表示；参考实现可使用稀疏嵌入梯度，并讨论嵌入和 MLP 的不同并行策略 <a class="cite" href="#ref-1">[S4.15-1]</a><a class="cite" href="#ref-2">[S4.15-2]</a>。</p>
+<p>需要部署时，两类成本要分别记录。MLP 和点积开销随宽度与字段数增长，表的容量则随每个字段的基数增长。假设一个字段有一百万个 ID、每行 64 维、每值 4 字节，单张表就有约 256 MB 参数，还没计入训练状态或其它表。线上同时要测随机访问、热点 ID、设备间通信与尾延迟。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/dlrm.py" data-snippet="4"><figcaption>片段 4 · 查看查表后的梯度</figcaption><p>已访问的行和没有访问的行分别核对。</p><pre><code class="language-python">logits = model(numeric, bags)
+loss = F.binary_cross_entropy_with_logits(logits, torch.tensor([1.0, 0.0]))
+loss.backward()
+# 本步没有查第一张表的第 4 行；其梯度为零。
+assert first.weight.grad[1].abs().sum() &gt; 0
+assert torch.count_nonzero(first.weight.grad[4]) == 0
+</code></pre><p class="snippet-source">摘自 architectures/dlrm.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>4.15.5　从静态曝光走到有顺序的历史</h2>
+<p>把用户的 [A,B,C] 换成 [C,B,A]。求和后的标签袋相同，顶部预测头接到的内容也相同。要利用先后顺序，可以加入时序特征，也可以把历史交给下一章的 SASRec。比较效果时，需要固定时间切分、候选协议与目标。点击概率常用 log loss 与校准，按分数排序还要看候选召回和排序指标。</p>
+<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/dlrm.py">下载 architectures/dlrm.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/dlrm.py</code></pre><details class="code-example" open><summary>architectures/dlrm.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;DLRM 的底部 MLP、稀疏袋、点积交互和顶部 MLP。&quot;&quot;&quot;
+
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+
+def interaction(fields):
+    # fields: [批次, 字段, 嵌入维]。取严格下三角，避免重复与自交互。
+    gram = fields @ fields.transpose(-1, -2)
+    i, j = torch.tril_indices(
+        fields.size(1), fields.size(1), offset=-1, device=fields.device
+    )
+    return gram[:, i, j]
+
+
+class TinyDLRM(nn.Module):
+    def __init__(self, num_features, cardinalities, width):
+        super().__init__()
+        self.bottom = nn.Sequential(
+            nn.Linear(num_features, 8), nn.ReLU(), nn.Linear(8, width)
+        )
+        self.tables = nn.ModuleList(
+            nn.EmbeddingBag(size, width, mode=&quot;sum&quot;, include_last_offset=True)
+            for size in cardinalities
+        )
+        count = 1 + len(cardinalities)
+        self.top = nn.Sequential(
+            nn.Linear(width + count * (count - 1) // 2, 8),
+            nn.ReLU(),
+            nn.Linear(8, 1),
+        )
+
+    def forward(self, numeric, bags):
+        dense = self.bottom(numeric)
+        sparse = [
+            table(ids, offsets)
+            for table, (ids, offsets) in zip(self.tables, bags)
+        ]
+        fields = torch.stack([dense, *sparse], dim=1)
+        # 保留底部 MLP 的向量，附上各对字段的点积。
+        return self.top(
+            torch.cat([dense, interaction(fields)], dim=-1)
+        ).squeeze(-1)
+
+
+def main():
+    torch.manual_seed(7)
+    # 手算：三个向量的下三角依次为 3、8、0。
+    fields = torch.tensor([[[1.0, 2.0], [3.0, 0.0], [0.0, 4.0]]])
+    torch.testing.assert_close(
+        interaction(fields), torch.tensor([[3.0, 8.0, 0.0]])
+    )
+
+    model = TinyDLRM(2, (5, 7), width=4)
+    numeric = torch.tensor([[0.3, 1.0], [-0.2, 0.5]])
+    # 第一张表：第一行查两个 ID，第二行查一个 ID。
+    # 第二张表：第二行没有对应的 ID，重复 offset 表示空袋。
+    bags = [
+        (torch.tensor([1, 3, 2]), torch.tensor([0, 2, 3])),
+        (torch.tensor([4]), torch.tensor([0, 1, 1])),
+    ]
+    first = model.tables[0]
+    torch.testing.assert_close(
+        first(*bags[0])[0], first.weight[1] + first.weight[3]
+    )
+    torch.testing.assert_close(model.tables[1](*bags[1])[1], torch.zeros(4))
+
+    logits = model(numeric, bags)
+    loss = F.binary_cross_entropy_with_logits(logits, torch.tensor([1.0, 0.0]))
+    loss.backward()
+    # 本步没有查第一张表的第 4 行；其梯度为零。
+    assert first.weight.grad[1].abs().sum() &gt; 0
+    assert torch.count_nonzero(first.weight.grad[4]) == 0
+    print(
+        &quot;dlrm PASS: sum-pooling, triangle interaction and sparse lookup gradients&quot;
+    )
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references">
+<h2>参考文献</h2>
+<p class="ref-note">论文按发表年份排列，未标年的软件和文档列于其后。条目末尾是正文引用编号。</p>
+<ol>
+  <li id="ref-1"><span class="ref-year">2019</span> Maxim Naumov, Dheevatsa Mudigere, Hao-Jun Michael Shi 等. <cite>Deep Learning Recommendation Model for Personalization and Recommendation Systems</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/1906.00091">arXiv:1906.00091</a>. <span class="ref-ids">S4.15-1</span></li>
+  <li id="ref-2"><span class="ref-year">—</span> Meta AI. <cite>DLRM: dlrm_s_pytorch.py</cite>. 官方 PyTorch 实现，见 EmbeddingBag 与 interact_features. <a href="https://github.com/facebookresearch/dlrm/blob/9bc1bc3602aea22afad3206910cec50f2dbe7364/dlrm_s_pytorch.py">GitHub</a>. <span class="ref-ids">S4.15-2</span></li>
+  <li id="ref-3"><span class="ref-year">—</span> PyTorch 开发团队. <cite>EmbeddingBag</cite>. API 文档，含 offsets、聚合模式与空袋. <a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.EmbeddingBag.html">PyTorch 文档</a>. <span class="ref-ids">S4.15-3</span></li>
+</ol>
+</section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch76.html">上一页：4.14 DeepSeek-V3 架构解剖</a><a class="nav-toc" href="../index.html#part-d">第 4 篇目录</a><a class="nav-next" href="ch78.html">下一页：4.16 SASRec 架构解剖</a></nav>
+</main></body></html>

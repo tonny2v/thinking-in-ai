@@ -1,3 +1,21 @@
+# 语言与推荐深入案例（2026-11-29）
+
+- 新增 4.13 GPT-2、4.14 DeepSeek-V3、4.15 DLRM、4.16 SASRec，保留既有章号与链接。各章有本地图、正文引用、短片段与可下载的完整程序。
+- 比对 GPT-2、DeepSeek-V3、DLRM、SASRec 的作者实现。DeepSeek-V3 读取官方 671B 配置；R1 的版本关系依据官方报告 §2.2–2.4。部分论文站点的正文在环境内无法直接访问。
+- Python 3.12、Torch 2.9.1+cpu、Transformers 4.57.3。架构运行器 15 项均通过。四个新增例子使用随机小配置或合成张量，未下载真实模型权重。
+- DeepSeek-V3 的 40960 与 576 为官方配置的逻辑缓存元素账本，实验验证 MLA 代数和路由结果，没有测整机显存、带宽或真实吞吐。
+- 90 个 HTML 页面、2639 个本地链接及锚点、163 段源码片段、58 份完整程序、168 条正文与章末互联的文献通过校验。以 Chromium 在 390 与 1280 像素宽度检查四章目录、图示、引用跳转、高亮和横向溢出。
+
+```text
+gpt2 PASS: tied embeddings, shifted CE, causality and cache offsets
+deepseek_v3 PASS: MLA cache 40960->576 elements; group routing
+dlrm PASS: sum-pooling, triangle interaction and sparse lookup gradients
+sasrec PASS: shifted positives, padding/causality, sampled loss and candidate scoring
+All fifteen architecture experiments passed; no pretrained checkpoints.
+```
+
+---
+
 # 新章改写与编号统一（2026-11-29）
 
 - 对照原书从小例子展开的写法，改写 23 章的导语与正文。沿手算例子引出模型和损失，并在后文回到同一例子解释代码、图表及应用边界。

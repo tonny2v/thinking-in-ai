@@ -22,7 +22,7 @@ requirements.txt 固定直接依赖，不是完整的传递依赖锁文件。GPU
 ```bash
 # 第 2 篇，2.1–2.17：17 个基本操作、训练与经典架构实验
 python examples/part_b/foundations/run_all.py
-# 生成架构与 Part D 专题：11 个实验
+# 生成架构与 Part D 专题：15 个实验
 python examples/part_b/architectures/run_all.py
 # Part D 领域篇配套：6 个经典、6 个现代机制实验
 python examples/part_b/run_all.py
@@ -32,7 +32,7 @@ python examples/part_b/domains/run_all.py
 python examples/part_f/run_all.py
 ```
 
-合计 54 个 CPU 实验，均已执行通过。训练和检查对象不同：不要把无梯度错误、loss 能下降、真值表拟合、保留集成绩和真实预训练能力混为一谈。结果与未执行项见 [VALIDATION.md](VALIDATION.md)。
+合计 58 个 CPU 实验，均已执行通过。训练和检查对象不同：不要把无梯度错误、loss 能下降、真值表拟合、保留集成绩和真实预训练能力混为一谈。结果与未执行项见 [VALIDATION.md](VALIDATION.md)。
 
 | 课程 | 内容 | 文件目录 |
 |---|---|---|
@@ -51,8 +51,10 @@ python examples/part_f/run_all.py
 | 4.9 具身智能 | 监督动作块与滚动重规划 | domains/embodied.py |
 | 6.1–6.11 目标与损失 | 概率、预测、排序、对比、生成、偏好与复合目标 | [Part F 运行说明](../part_f/README.md) |
 | 4.10–4.12 深入案例 | Llama、Qwen、RankMixer | architectures/llama.py、qwen.py、rankmixer.py |
+| 4.13–4.14 语言深入案例 | GPT-2 标签与缓存对齐、DeepSeek-V3 MLA 和分组路由 | architectures/gpt2.py、deepseek_v3.py |
+| 4.15–4.16 推荐深入案例 | DLRM 的 embedding bag 与点积、SASRec 的因果序列与候选打分 | architectures/dlrm.py、sasrec.py |
 
-ContextTable 不是 TabPFN；GatedHistory 不是完整 HSTU；简化提示头不是 SAM；TinyFlowTransformer 不是预训练 DiT；类型 FFN 不是完整 BAGEL。Llama/Qwen 调用真实库实现的小配置，但权重随机。RankMixer 是固定槽位机制示例，不复现工业 AUC。
+ContextTable 不是 TabPFN；GatedHistory 不是完整 HSTU；简化提示头不是 SAM；TinyFlowTransformer 不是预训练 DiT；类型 FFN 不是完整 BAGEL。GPT-2、Llama、Qwen 直接调用 Transformers 的小配置，使用随机权重。DeepSeek-V3、DLRM 和 SASRec 的示例单独验证正文所述机制。RankMixer 是固定槽位机制示例，不复现工业 AUC。
 
 GAN 的更新路径检查不保证训练分布收敛；VAE 部分检查重参数化与 KL，不报告完整生成训练。合成时序和条纹成绩不能转述为真实业务表现。不同脚本的数据与预算不同，不可跨脚本直接排名。
 

@@ -1847,5 +1847,177 @@
       "共享参数上的梯度可能冲突",
       "独立评价检查真实任务需求"
     ]
+  },
+  "75": {
+    "sources": [
+      "architectures/gpt2.py"
+    ],
+    "snippets": [
+      {
+        "section": 2,
+        "node": "main",
+        "caption": "配置与权重共享",
+        "explanation": "从配置创建真正的 GPT-2 类，检查词嵌入与输出层指向同一份参数。",
+        "source": "architectures/gpt2.py",
+        "start": "model =",
+        "stop": "output ="
+      },
+      {
+        "section": 3,
+        "node": "main",
+        "caption": "对照标签错位",
+        "explanation": "将库返回的损失与手写交叉熵比较，再检查位置表梯度。",
+        "source": "architectures/gpt2.py",
+        "start": "output =",
+        "stop": "with torch.no_grad"
+      },
+      {
+        "section": 3,
+        "node": "main.with",
+        "caption": "改未来而保留前缀",
+        "explanation": "对同一组前缀断言两次前向的 logits 一致。",
+        "source": "architectures/gpt2.py",
+        "start": "changed =",
+        "stop": "prefix ="
+      },
+      {
+        "section": 4,
+        "node": "main.with",
+        "caption": "缓存续算",
+        "explanation": "比较前缀加后缀同整段一次计算的对应位置。",
+        "source": "architectures/gpt2.py",
+        "start": "prefix ="
+      }
+    ],
+    "flow": [
+      "词 ID 与绝对位置相加",
+      "因果 decoder 只看已知前缀",
+      "位置 t 的 logits 对齐 t+1 的标签",
+      "增量生成复用历史 K/V 并接续位置编号"
+    ]
+  },
+  "76": {
+    "sources": [
+      "architectures/deepseek_v3.py"
+    ],
+    "snippets": [
+      {
+        "section": 2,
+        "node": "expanded_attention",
+        "caption": "展开逐头 K/V",
+        "explanation": "先 materialize 逐头键和值，作为等价性对照。",
+        "source": "architectures/deepseek_v3.py"
+      },
+      {
+        "section": 2,
+        "node": "absorbed_attention",
+        "caption": "把投影移到计算另一侧",
+        "explanation": "逐头查询改投 latent 轴，汇集完再恢复值的维度。",
+        "source": "architectures/deepseek_v3.py"
+      },
+      {
+        "section": 3,
+        "node": "causal_weights",
+        "caption": "内容分数叠加位置分数",
+        "explanation": "两个分量相加后统一缩放与归一化。",
+        "source": "architectures/deepseek_v3.py"
+      },
+      {
+        "section": 4,
+        "node": "route",
+        "caption": "用偏置选择，再回到原始亲和度",
+        "explanation": "保留组掩码与未加偏置权重的来源。",
+        "source": "architectures/deepseek_v3.py"
+      }
+    ],
+    "flow": [
+      "对当前查询和每条历史计算内容、位置两项点积",
+      "历史缓存共享内容 c 与旋转位置键",
+      "头专属升维投影可移到查询侧或聚合结果之后",
+      "MoE 独立负责选组、选专家与输出加权"
+    ]
+  },
+  "77": {
+    "sources": [
+      "architectures/dlrm.py"
+    ],
+    "snippets": [
+      {
+        "section": 2,
+        "node": "main",
+        "caption": "从 offsets 还原每个袋子",
+        "explanation": "核对第一袋的求和和第二张表的空袋。",
+        "source": "architectures/dlrm.py",
+        "start": "model =",
+        "stop": "logits ="
+      },
+      {
+        "section": 3,
+        "node": "interaction",
+        "caption": "只取严格下三角",
+        "explanation": "用矩阵乘法计算所有字段点积，再选三个必要位置。",
+        "source": "architectures/dlrm.py"
+      },
+      {
+        "section": 3,
+        "node": "TinyDLRM.forward",
+        "caption": "从字段堆叠到分类分数",
+        "explanation": "底部 MLP 的稠密向量保留并与点积拼接。",
+        "source": "architectures/dlrm.py"
+      },
+      {
+        "section": 4,
+        "node": "main",
+        "caption": "查看查表后的梯度",
+        "explanation": "已访问的行和没有访问的行分别核对。",
+        "source": "architectures/dlrm.py",
+        "start": "logits =",
+        "stop": "print("
+      }
+    ],
+    "flow": [
+      "连续数值过底部 MLP",
+      "每个稀疏字段查询并求和形成一条向量",
+      "严格下三角保存字段对点积",
+      "保留稠密向量并拼接点积，由顶部 MLP 打分"
+    ]
+  },
+  "78": {
+    "sources": [
+      "architectures/sasrec.py"
+    ],
+    "snippets": [
+      {
+        "section": 2,
+        "node": "TinySASRec.forward",
+        "caption": "因果与 padding 掩码各司其职",
+        "explanation": "这是右补齐的教学实现，最后清零补齐位置的表示。",
+        "source": "architectures/sasrec.py"
+      },
+      {
+        "section": 3,
+        "node": "main",
+        "caption": "训练同时对齐正例与负例",
+        "explanation": "有效目标位置参与归约，并检查嵌入梯度。",
+        "source": "architectures/sasrec.py",
+        "start": "sequence =",
+        "stop": "with torch.no_grad"
+      },
+      {
+        "section": 4,
+        "node": "main.with",
+        "caption": "按最后有效历史取状态",
+        "explanation": "用矩阵乘法与逐候选打分核对结果。",
+        "source": "architectures/sasrec.py",
+        "start": "last_index =",
+        "stop": "torch.testing.assert_close(scores,"
+      }
+    ],
+    "flow": [
+      "同一历史各位置形成因果前缀",
+      "标签切掉第一个物品，向左对齐",
+      "真实目标与采样负例分别给二元损失",
+      "推断取最后有效状态，对候选物品做点积"
+    ]
   }
 }
