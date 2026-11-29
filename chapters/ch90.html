@@ -1,0 +1,173 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>8.4　怎样评测 Agent 的整段任务 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 8 篇 · Agent</p><h1>8.4　怎样评测 Agent 的整段任务</h1><p class="lead">同一个 Agent 说“差额已经核对”，可以是算对了，也可以是碰巧猜中了。怎样在一段运行里核对证据、工具调用和最后留下的状态？</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch90.svg" alt="8.4　怎样评测 Agent 的整段任务的计算示意"><figcaption>从两行汇总识别 1,000 元差额；调用工具读取交易明细并核对重复；仍有差额时读取退款表；保留证据编号，按预算和结果决定何时停</figcaption></figure><!-- lesson-generated:end -->
+<h2 id="evaluation">8.4.1　先写下完成任务的判定条件</h2>
+<p>沿用第 7 篇的评测协议。这里的一次样本是一份独立月报及可读附件。三种设置从同样的汇总数字出发，按约定的步骤和调用预算跑。这里评的是解释给出的汇总差额。任务级判定可以要求给出正确差额、可信的证据编号和正确的停机理由。过程级记录每次调用、失败返回和最终确认了什么。对表缺失的样本，明确说出缺的资料属于正确处理。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_h/monthly_audit.py" data-snippet="1"><figcaption>片段 1 · 读取明确的工具和结构化结果</figcaption><p>工具未返回表和表为空分别记录。</p><pre><code class="language-python">def read_table(report: MonthlyReport, tool: Tool) -&gt; Step:
+    # 工具只读本地数据，返回 None 表示没拿到表，空元组才表示表已知为空。
+    if tool is Tool.TRANSACTIONS:
+        return Step(tool, report.transactions)
+    if tool is Tool.REFUNDS:
+        return Step(tool, report.refunds)
+    raise ValueError(&quot;工具未注册&quot;)
+</code></pre><p class="snippet-source">摘自 examples/part_h/monthly_audit.py · read_table；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="monthly-audit">8.4.2　用同一组月报跑三种设置</h2>
+<table><caption>同一组构造数据的程序输出</caption><thead><tr><th scope="col">月报场景</th><th scope="col">只看汇总</th><th scope="col">固定查重</th><th scope="col">根据观察继续</th></tr></thead><tbody>
+<tr><td>重复交易 T02</td><td>证据不足</td><td>差额对上</td><td>差额对上，1 次</td></tr>
+<tr><td>退款 R01</td><td>证据不足</td><td>证据不足</td><td>差额对上，2 次</td></tr>
+<tr><td>退款表缺失</td><td>证据不足</td><td>证据不足</td><td>指出缺少退款表，2 次</td></tr>
+<tr><td>金额本来一致</td><td>金额一致</td><td>金额一致</td><td>金额一致，0 次</td></tr>
+</tbody></table>
+<p>在重复交易的案例中，两条 T02 各 1,000 元，扣掉一条后，7,000 元变为 6,000 元。退款案例中，交易合计 7,000 元、无重复，扣除退款表记录的 1,000 元才解释了差额。把预算从两次调用降到一次，退款例仍缺证据。程序使用确定性的规则策略，便于复算宿主循环、观测和停机；真实模型的工具选择、参数生成和回答质量需要另行测试。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_h/monthly_audit.py" data-snippet="2"><figcaption>片段 2 · 让观测决定是否继续</figcaption><p>读取交易明细后先重新核对；只有证据不足且预算足够才读取退款。</p><pre><code class="language-python">def run_audit(report: MonthlyReport, *, budget: int) -&gt; tuple[Finding, list[Step]]:
+    # 策略和宿主分开。示例用规则选择动作，真实模型也只提供这里的候选意图。
+    steps: list[Step] = []
+    for tool in (Tool.TRANSACTIONS, Tool.REFUNDS):
+        finding = reconcile(report, steps)
+        if finding.status != &quot;证据不足&quot; or len(steps) &gt;= budget:
+            return finding, steps
+        steps.append(read_table(report, tool))
+    return reconcile(report, steps), steps
+</code></pre><p class="snippet-source">摘自 examples/part_h/monthly_audit.py · run_audit；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="reliability">8.4.3　成功一次与多次都成功</h2>
+<p>如果比较两个策略，给它们同一批任务，并报告到达同样质量花了多少调用和时间。如果评测结果又用于改提示或工具流程，就用另一批独立任务做最终确认。改答复的偏好评测可接着看 <a href="ch83.html">7.7</a>，要判断上线是否改善了用户的真实结果，则用 <a href="ch84.html">7.8 的实验设计</a>。</p>
+<p>同一份报告还可以反复执行，观察偶尔能做对与稳定做对的差别。τ-bench 用可交互的任务和工具，把约定的最终环境状态纳入评价。作者还报告 pass^k，也就是对同一任务运行 k 次、每次都成功的比例估计。用最小的构造例子手算。四次运行三次通过，随机抽一次通过的比例是 3/4；从这四次里不放回抽两次，两次都通过的比例是 3/6。每次运行都从同一个初始环境重置，才能比较相同任务的重复执行。若评测有多个任务，先对每个任务算这个比例，再按任务汇总。<a class="cite" href="#ref-1">[S8.4-1]</a></p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_h/monthly_audit.py" data-snippet="3"><figcaption>片段 3 · 从重复执行结果估计多次都通过的比例</figcaption><p>从同一任务的运行中不放回抽取 k 次，分子只数全部通过的组合。</p><pre><code class="language-python">def pass_all(rollouts: tuple[bool, ...], k: int) -&gt; float:
+    # 从同一任务的重复试验中等概率抽取 k 条，统计所有试验都成功的比例。
+    if not 1 &lt;= k &lt;= len(rollouts):
+        raise ValueError(&quot;k 必须介于 1 和试验总数之间&quot;)
+    return comb(sum(rollouts), k) / comb(len(rollouts), k)
+</code></pre><p class="snippet-source">摘自 examples/part_h/monthly_audit.py · pass_all；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_h/monthly_audit.py">下载 examples/part_h/monthly_audit.py</a></p><pre><code class="language-bash">python examples/part_h/monthly_audit.py</code></pre><details class="code-example" open><summary>examples/part_h/monthly_audit.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;用合成月报比较单次判断、固定查重和按观察选择下一步的闭环。&quot;&quot;&quot;
+
+from collections import Counter
+from dataclasses import dataclass
+from enum import Enum
+from math import comb
+
+
+class Tool(Enum):
+    TRANSACTIONS = &quot;交易明细&quot;
+    REFUNDS = &quot;退款明细&quot;
+
+
+@dataclass(frozen=True)
+class MonthlyReport:
+    reported: int
+    gross: int
+    transactions: tuple[tuple[str, int], ...]
+    refunds: tuple[tuple[str, int], ...] | None
+
+
+@dataclass(frozen=True)
+class Step:
+    tool: Tool
+    rows: tuple[tuple[str, int], ...] | None
+
+
+@dataclass(frozen=True)
+class Finding:
+    status: str
+    remaining: int
+    evidence: tuple[str, ...] = ()
+    missing: tuple[str, ...] = ()
+
+
+def read_table(report: MonthlyReport, tool: Tool) -&gt; Step:
+    # 工具只读本地数据，返回 None 表示没拿到表，空元组才表示表已知为空。
+    if tool is Tool.TRANSACTIONS:
+        return Step(tool, report.transactions)
+    if tool is Tool.REFUNDS:
+        return Step(tool, report.refunds)
+    raise ValueError(&quot;工具未注册&quot;)
+
+
+def reconcile(report: MonthlyReport, steps: list[Step]) -&gt; Finding:
+    # 所有证据来自已执行的调用。仅凭汇总值只能发现差额。
+    remaining = report.gross - report.reported
+    if remaining == 0:
+        return Finding(&quot;金额一致&quot;, 0)
+    evidence = []
+    missing = []
+    for step in steps:
+        if step.rows is None:
+            missing.append(step.tool.value)
+            continue
+        if step.tool is Tool.TRANSACTIONS:
+            # 这个案例约定交易编号唯一，同编号同金额的再现视为重复。
+            counts = Counter(row_key for row_key, _ in step.rows)
+            unique = dict(step.rows)
+            if sum(amount for _, amount in step.rows) != report.gross:
+                return Finding(&quot;明细与交易总额不一致&quot;, remaining)
+            for row_key, amount in step.rows:
+                if unique[row_key] != amount:
+                    return Finding(&quot;同编号金额冲突&quot;, remaining)
+            for row_key, count in counts.items():
+                if count &gt; 1:
+                    remaining -= (count - 1) * unique[row_key]
+                    evidence.append(f&quot;重复交易 {row_key}&quot;)
+        elif step.tool is Tool.REFUNDS:
+            for refund_id, amount in step.rows:
+                remaining -= amount
+                evidence.append(f&quot;退款 {refund_id}&quot;)
+    if remaining == 0 and evidence:
+        return Finding(&quot;差额已对上&quot;, 0, tuple(evidence))
+    return Finding(&quot;证据不足&quot;, remaining, tuple(evidence), tuple(missing))
+
+
+def run_audit(report: MonthlyReport, *, budget: int) -&gt; tuple[Finding, list[Step]]:
+    # 策略和宿主分开。示例用规则选择动作，真实模型也只提供这里的候选意图。
+    steps: list[Step] = []
+    for tool in (Tool.TRANSACTIONS, Tool.REFUNDS):
+        finding = reconcile(report, steps)
+        if finding.status != &quot;证据不足&quot; or len(steps) &gt;= budget:
+            return finding, steps
+        steps.append(read_table(report, tool))
+    return reconcile(report, steps), steps
+
+
+
+def pass_all(rollouts: tuple[bool, ...], k: int) -&gt; float:
+    # 从同一任务的重复试验中等概率抽取 k 条，统计所有试验都成功的比例。
+    if not 1 &lt;= k &lt;= len(rollouts):
+        raise ValueError(&quot;k 必须介于 1 和试验总数之间&quot;)
+    return comb(sum(rollouts), k) / comb(len(rollouts), k)
+
+
+def main() -&gt; None:
+    cases = {
+        &quot;重复交易&quot;: MonthlyReport(6000, 7000, ((&quot;T01&quot;, 4000), (&quot;T02&quot;, 1000), (&quot;T02&quot;, 1000), (&quot;T03&quot;, 1000)), ()),
+        &quot;退款&quot;: MonthlyReport(6000, 7000, ((&quot;T01&quot;, 4000), (&quot;T02&quot;, 3000)), ((&quot;R01&quot;, 1000),)),
+        &quot;退款表缺失&quot;: MonthlyReport(6000, 7000, ((&quot;T01&quot;, 4000), (&quot;T02&quot;, 3000)), None),
+        &quot;金额一致&quot;: MonthlyReport(6000, 6000, ((&quot;T01&quot;, 4000), (&quot;T02&quot;, 2000)), ()),
+    }
+    expected = {
+        &quot;重复交易&quot;: (&quot;差额已对上&quot;, 1, (&quot;重复交易 T02&quot;,)),
+        &quot;退款&quot;: (&quot;差额已对上&quot;, 2, (&quot;退款 R01&quot;,)),
+        &quot;退款表缺失&quot;: (&quot;证据不足&quot;, 2, ()),
+        &quot;金额一致&quot;: (&quot;金额一致&quot;, 0, ()),
+    }
+    for name, report in cases.items():
+        summary_only = reconcile(report, [])
+        # 固定流程总是查重一次，闭环允许根据证据决定是否继续查退款。
+        fixed = reconcile(report, [read_table(report, Tool.TRANSACTIONS)])
+        dynamic, steps = run_audit(report, budget=2)
+        assert (dynamic.status, len(steps), dynamic.evidence) == expected[name], name
+        missing = f&quot;，缺少{&#x27;、&#x27;.join(dynamic.missing)}&quot; if dynamic.missing else &quot;&quot;
+        print(
+            f&quot;{name}｜仅汇总 {summary_only.status}｜固定查重 {fixed.status}&quot;
+            f&quot;｜闭环 {dynamic.status}（{len(steps)} 次{missing}）&quot;
+        )
+
+    partial, steps = run_audit(cases[&quot;退款&quot;], budget=1)
+    assert partial.remaining == 1000 and len(steps) == 1
+    missing, _ = run_audit(cases[&quot;退款表缺失&quot;], budget=2)
+    assert missing.remaining == 1000 and missing.missing == (&quot;退款明细&quot;,)
+
+    repeats = (True, False, True, True)
+    assert pass_all(repeats, 1) == 0.75 and pass_all(repeats, 2) == 0.5
+    print(f&quot;四次运行成功三次。单次通过 {pass_all(repeats, 1):.0%}，任取两次都通过 {pass_all(repeats, 2):.0%}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references"><h2>参考文献</h2><ol>
+<li id="ref-1"><span class="ref-year">2024</span> Shunyu Yao, Noah Shinn, Pedram Razavi, Karthik Narasimhan. <cite>τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains</cite>. <a href="https://arxiv.org/abs/2406.12045">论文</a> · <a href="https://github.com/sierra-research/tau-bench">作者实现</a>. <span class="ref-ids">S8.4-1</span></li>
+</ol></section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch89.html">上一页：8.3 从执行轨迹到策略改进</a><a class="nav-toc" href="../index.html#part-h">第 8 篇目录</a><span class="nav-next"></span></nav>
+</main></body></html>

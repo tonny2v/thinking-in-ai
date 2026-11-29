@@ -3,6 +3,7 @@
 from collections import Counter
 from dataclasses import dataclass
 from enum import Enum
+from math import comb
 
 
 class Tool(Enum):
@@ -85,6 +86,14 @@ def run_audit(report: MonthlyReport, *, budget: int) -> tuple[Finding, list[Step
     return reconcile(report, steps), steps
 
 
+
+def pass_all(rollouts: tuple[bool, ...], k: int) -> float:
+    # 从同一任务的重复试验中等概率抽取 k 条，统计所有试验都成功的比例。
+    if not 1 <= k <= len(rollouts):
+        raise ValueError("k 必须介于 1 和试验总数之间")
+    return comb(sum(rollouts), k) / comb(len(rollouts), k)
+
+
 def main() -> None:
     cases = {
         "重复交易": MonthlyReport(6000, 7000, (("T01", 4000), ("T02", 1000), ("T02", 1000), ("T03", 1000)), ()),
@@ -114,6 +123,10 @@ def main() -> None:
     assert partial.remaining == 1000 and len(steps) == 1
     missing, _ = run_audit(cases["退款表缺失"], budget=2)
     assert missing.remaining == 1000 and missing.missing == ("退款明细",)
+
+    repeats = (True, False, True, True)
+    assert pass_all(repeats, 1) == 0.75 and pass_all(repeats, 2) == 0.5
+    print(f"四次运行成功三次。单次通过 {pass_all(repeats, 1):.0%}，任取两次都通过 {pass_all(repeats, 2):.0%}")
 
 
 if __name__ == "__main__":

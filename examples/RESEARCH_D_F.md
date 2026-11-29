@@ -149,13 +149,13 @@
 
 ### 5.4　从大脑到行动：强化学习
 
-[强化学习](../chapters/ch27.html) · [多轮 Agent 训练、主代理与子代理](../chapters/ch87.html#training)
+[强化学习](../chapters/ch27.html) · [多轮 Agent 训练、主代理与子代理](../chapters/ch89.html#training)
 
 - Watkins 和 Dayan（1992）的 Q-learning 由 Gymnasium 官方入门源码核对：表格时序差分对终止状态不做后继估计。正文用一条能算清的终止转移与策略梯度对照。论文全文未取得。Kimi K2.5 官方技术报告（2026）§3 核对 PARL 的可训练主代理、冻结子代理、辅助奖励退火和关键步的定义。关键步是调度与资源约束的一种代理度量，章内示例同时计算子代理的总步数。[Q-learning 论文](https://doi.org/10.1007/BF00992698) · [Gymnasium 文档源码](https://github.com/Farama-Foundation/Gymnasium/blob/main/docs/introduction/train_agent.md) · [Kimi K2.5 技术报告](https://github.com/MoonshotAI/Kimi-K2.5/blob/master/tech_report.pdf)
 
 ### 5.5　实验搜索与候选接受规则
 
-[实验搜索与接受规则](../chapters/learning-autoresearch.html) · [自动研究案例](../chapters/ch87.html#improving)
+[实验搜索与接受规则](../chapters/learning-autoresearch.html) · [自动研究案例](../chapters/ch89.html#improving)
 
 - Bergstra 和 Bengio（2012）的随机搜索由 scikit-learn 官方 `RandomizedSearchCV` 实现与网格搜索指南核对，经典论文全文未取得。Karpathy 的固定版本实验协议确认保留验证指标改善的候选。The AI Scientist-v2（2025）的作者 README 确认由实验管理器逐步推进树搜索，论文全文未取得；正文采用分支记录和实验可比较性的例子，没有引用论文成绩或计算总量。[经典论文](https://jmlr.org/papers/v13/bergstra12a.html) · [scikit-learn 官方指南](https://github.com/scikit-learn/scikit-learn/blob/main/doc/modules/grid_search.rst) · [autoresearch 固定版本](https://github.com/karpathy/autoresearch/blob/228791fb499afffb54b46200aca536f79142f117/program.md) · [AI Scientist-v2 作者仓库](https://github.com/SakanaAI/AI-Scientist-v2)
 - DeltaEvolve（ICML 2026）正式论文 §4–5 区分父子节点之间的改动提要、结构化细节和完整代码，比较按需读取历史的不同方式。验证覆盖公开数学与算法基准。正文借它说明提议如何使用实验历史，并把关于改动收益的假说和已测结果分别交代。[论文](https://proceedings.mlr.press/v306/jiang26g.html) · [出版社 PDF](https://raw.githubusercontent.com/mlresearch/v306/main/assets/jiang26g/jiang26g.pdf)
@@ -168,7 +168,7 @@
 
 ### 5.7　嵌套的学习系统：外层选择，内层训练
 
-[嵌套优化](../chapters/learning-nested.html) · [AlphaEvolve 案例](../chapters/ch87.html#improving)
+[嵌套优化](../chapters/learning-nested.html) · [AlphaEvolve 案例](../chapters/ch89.html#improving)
 
 - Li 等（2018）的 Hyperband 与后续 ASHA（MLSys 2020）用于说明不同起始资源档位、分轮淘汰及异步晋级。读取 Ray 官方 `AsyncHyperBandScheduler` 源码核对异步调度逻辑，经典论文全文未取得。AlphaEvolve（2025 技术报告，官方仓库持续更新）的 `omega` 案例说明候选程序、梯度优化与有理数核验可同时出现，已读取官方 README 对三份材料的说明，正文未引述数学边界数值。[Hyperband 论文](https://jmlr.org/papers/v18/16-558.html) · [ASHA 论文](https://arxiv.org/abs/1810.05934) · [Ray 官方实现](https://github.com/ray-project/ray/blob/master/python/ray/tune/schedulers/async_hyperband.py) · [AlphaEvolve 官方案例](https://github.com/google-deepmind/alphaevolve)
 - Jiang 等（ICML 2026）正式论文 §3、§5 讨论 MoE 模型按参数组缩放初始化与学习率，以及比较宽度、深度和专家尺寸变化下的超参数迁移。该证据来自论文所测模型系列。正文用来解释小模型代理实验经尺寸修正后何时有参考价值。[论文](https://proceedings.mlr.press/v306/jiang26a.html) · [出版社 PDF](https://raw.githubusercontent.com/mlresearch/v306/main/assets/jiang26a/jiang26a.pdf)

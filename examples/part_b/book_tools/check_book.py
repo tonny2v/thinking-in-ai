@@ -253,7 +253,7 @@ def main():
         ],
         [f"ch{n}.html" for n in range(64, 75)],
         [f"ch{n}.html" for n in (85, 80, 81, 82, 79, 86, 83, 84)],
-        ["ch87.html"],
+        [f"ch{n}.html" for n in range(87, 91)],
     )
     numbered = check_numbering(pages, groups)
     cited = check_citations(groups[3:])

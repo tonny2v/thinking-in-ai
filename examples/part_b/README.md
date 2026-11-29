@@ -32,7 +32,9 @@ python examples/part_b/domains/run_all.py
 python examples/part_f/run_all.py
 # Part G：10 个泛化与评测示例，使用 Python 标准库
 python examples/part_g/run_all.py
-# Part H：在合成月报上核对一段任务如何执行
+# Part H：工具返回值、轨迹掩码与月报评测
+python examples/part_h/tool_observation.py
+python examples/part_h/trajectory_mask.py
 python examples/part_h/monthly_audit.py
 ```
 

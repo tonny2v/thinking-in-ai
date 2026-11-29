@@ -2278,7 +2278,7 @@
       }
     ]
   },
-  "87": {
+  "90": {
     "sources": [
       "@/examples/part_h/monthly_audit.py"
     ],
@@ -2290,25 +2290,65 @@
     ],
     "snippets": [
       {
-        "section": 2,
+        "section": 1,
         "node": "read_table",
         "caption": "读取明确的工具和结构化结果",
         "explanation": "工具未返回表和表为空分别记录。",
         "source": "@/examples/part_h/monthly_audit.py"
       },
       {
-        "section": 3,
+        "section": 2,
         "node": "run_audit",
         "caption": "让观测决定是否继续",
         "explanation": "读取交易明细后先重新核对；只有证据不足且预算足够才读取退款。",
         "source": "@/examples/part_h/monthly_audit.py"
       },
       {
-        "section": 6,
-        "node": "reconcile",
-        "caption": "把动作结果还原成可复核的差额",
-        "explanation": "明细、退款和证据编号分别核对，再决定能否交付。",
+        "section": 3,
+        "node": "pass_all",
+        "caption": "从重复执行结果估计多次都通过的比例",
+        "explanation": "从同一任务的运行中不放回抽取 k 次，分子只数全部通过的组合。",
         "source": "@/examples/part_h/monthly_audit.py"
+      }
+    ]
+  },
+  "88": {
+    "sources": [
+      "@/examples/part_h/tool_observation.py"
+    ],
+    "flow": [
+      "模型提出读取退款明细",
+      "宿主按工具接口核对要读的表",
+      "用调用编号登记表和结果状态",
+      "下一步同时看状态与明细内容"
+    ],
+    "snippets": [
+      {
+        "section": 1,
+        "node": "execute",
+        "caption": "把请求与观察放到同一个调用编号下",
+        "explanation": "空结果和不可用状态分别记录。",
+        "source": "@/examples/part_h/tool_observation.py"
+      }
+    ]
+  },
+  "89": {
+    "sources": [
+      "@/examples/part_h/trajectory_mask.py"
+    ],
+    "flow": [
+      "把用户消息、模型动作和环境返回拼成轨迹",
+      "对模型实际输出的位置保留损失",
+      "用任务结果估计行动的收益",
+      "区分参数训练和程序候选的搜索"
+    ],
+    "snippets": [
+      {
+        "section": 1,
+        "node": "trajectory_loss",
+        "caption": "按轨迹来源汇总策略损失",
+        "explanation": "示例只核对位置掩码，直接使用给定的教学损失。",
+        "source": "@/examples/part_h/trajectory_mask.py"
       }
     ]
   }

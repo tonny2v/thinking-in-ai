@@ -703,7 +703,7 @@ def diagram(n, title, flow):
             text(x, 329, f"{returns}/8 回访 = {returns / 8:.1%}", 21)
         text(380, 378, "新组 − 旧组 = −25 个百分点", 21)
         text(380, 425, "两组都观测完整的第 7 天，分母包含每组全部 8 人", 16, "#666")
-    elif n == 87:
+    elif n == 90:
         box(229, 65, 302, 51, "汇总差 1,000 元，先读交易明细")
         arrow(380, 121, 380, 155)
         box(237, 163, 286, 56, "重复行能解释全部差额吗？")
@@ -727,7 +727,7 @@ def diagram(n, title, flow):
             )
             if i < 3:
                 arrow(380, 125 + i * 85, 380, 146 + i * 85)
-    if n not in range(79, 88):
+    if n not in range(79, 87) and n != 90:
         text(380, 438, "机制示意；数值与形状请结合本节代码检查", 14, "#666")
     svg.append("</g></svg>")
     path = ROOT / "figures" / f"lesson-ch{n}.svg"
