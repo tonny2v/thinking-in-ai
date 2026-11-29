@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12.1　下一单位算力，花在哪里最值？ · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css">
+<script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script>
+</head>
+<body><main>
+<p class="part-label">第 12 篇 · 展望：智能系统的下一组问题</p>
+<h1>12.1　下一单位算力，花在哪里最值？</h1>
+<p class="lead">月报交到财务手里，营业收入比账上多了三万元。再给模型半分钟，它也许能发现加法有错。可要是它拿了上个月的表，再算十遍也能得到同一个错数。假如手里只有一笔预算，该让模型多练几次、多想一会儿，还是让它去读正确的账本？</p>
+
+<h2 id="spend-on-the-error">12.1.1　先弄清楚，这三万元是怎么错的</h2>
+<p>把原始报表、模型引用的行号和它算出的合计放在一起。若每家分公司的折扣都被算了两遍，而且连续几个月都这样，往训练集中加入不同格式的折扣样例，可能让以后的报告都受益。若引用的行都对，只有一次进位算错，用计算器重算就能检验这个候选答案。若取错了月份，计算器只会忠实地验证那张旧表的加法。这时最值钱的一次调用，是按账期和版本重取原表。</p>
+<p>要分辨这些可能性，可以保留当时能查到的账本，在同一批新月报上做配对比较。先用原模型交一份，接着分别只换成在旧月份上专项训练的权重、只延长思考，或只用计算器核算初次引用的报表。再跑一次，只允许按账期重取原表。最后才把重取和复算合起来，看单独哪一步能纠正错账，或是否两步合用才有效。固定交付时限，验收时把数字与引用行一起对回财务底账，失败报告也保留。<a href="ch94.html">第 9.4 章</a>讨论过一次请求可以怎样多做计算。这里要进一步问，多出来的一秒究竟修好了哪一类错误。</p>
+<p>s1 给了一个可以单独拨动的旋钮。作者用 1,000 条精选例子微调模型，又在推理时改变停止条件。公开实现里，模型第一次准备结束思考时，程序可以接上一个 <code>Wait</code>，扣掉已经生成的 token，允许它继续，最后再转入作答。这个设计让人能在同一份权重上改变思考预算。要知道月报是否也受益，仍要看延长以后有多少原来的错答变对，又有多少原来的对答被改错。<a class="cite" href="#ref-4">[S12.1-4]</a></p>
+
+<h2 id="lifetime-budget">12.1.2　一次训练能被多少份报告分摊？</h2>
+<p>假设拿下一批未参与调试的报告验收，两个方案都达到相同的整份报告正确率，也都能让至少 95% 的请求按时交付。现在只比较同型设备上新增的占用时间。方案甲沿用原模型，多生成候选并核算，每份平均占用 6 设备秒。方案乙先花 12,000 设备秒做专项训练，以后每份平均花 2 设备秒。两边共同使用的基础模型训练开销相同，可以在这笔增量账里抵消。所有数字都是教学设定。</p>
+<p>在这一版模型退役之前，如果收到 \(Q\) 份报告，甲要花 \(6Q\) 设备秒，乙要花 \(12{,}000+2Q\) 设备秒。每处理一份，乙收回 4 设备秒的前期投入，处理到第 3,000 份时刚好收回全部。只来 1,000 份，甲花 6,000，乙花 14,000；若来 10,000 份，甲花 60,000，乙花 32,000。财务每季换一次取数口径时，还要查改口径后能否沿用旧模型。如果每次都得重新训练，能分摊这笔投入的是每一版接到的报告数。</p>
+<figure class="lesson-diagram"><img src="../figures/outlook-compute-budget.png" alt="两条累计设备时间折线在 3,000 份报告、18,000 设备秒处相交"><figcaption>图 12.1-1　同样的验收率和尾延迟下，交点取决于一个模型版本会处理多少份报告。图中未计两边共同的基础训练费用。</figcaption></figure>
+<p>类似的问题也出现在预训练。Sardana 等训练了 47 个不同规模和训练长度的 MPT 模型，用来检验参数量、训练数据量与损失之间的关系。论文图 1 给出一个情景估算：若整个使用期有 2 万亿个推理 token，把 130 亿参数模型换成训练更久、估计损失相当的 70 亿参数模型，训练加推理的总浮点运算量可少约 17%。这 17% 来自拟合计算。实验中，只有最小的 1.5 亿参数模型训到每个参数 10,000 个 token；作者也发现，从常规数据量外推，会高估继续增加数据的收益。要把这个结论用到月报上，还要实测两者的月报正确率与最慢那批请求的耗时。<a class="cite" href="#ref-2">[S12.1-2]</a></p>
+
+<h2 id="conditional-spending">12.1.3　如果只有少数报告难做呢？</h2>
+<p>上面的两条线假定所有报告走同一条路。假设普通月报只有一张表，而季度末要合并三张币种不同的表。提交前就能看见表数和币种，那么还有第三种方案：普通月报走短流程，跨币种的多留一次查汇率、核账和复算的机会。要是某个子公司悄悄把汇率单位改了，表数没变，这条分派规则也可能把最需要复核的报告送进短流程。</p>
+<p>RouteLLM 的做法是根据问题估计强模型相对弱模型的胜率，超过阈值才调用强模型。作者的示例用 Chatbot Arena 的问题把强模型调用占比校准到约一半。换到财务数据，人的回答偏好与账目是否正确是两种验收标准，原来的阈值也不能保证仍有一半流量走强模型。可以在旧月份定规则，锁定以后，在新月份同时跑固定预算与按报告分派的方案。两者给相同的总预算，先数按时通过验收的报告增加了几份，再打开那些原本通过、分派以后却失败的报告。如果节省来自跳过少见却代价高昂的错账，这笔账就要重算。<a class="cite" href="#ref-3">[S12.1-3]</a></p>
+
+<h2 id="measure-per-report">12.1.4　把账结在一份真正交付的报告上</h2>
+<p>设备秒便于比较同型硬件上的占用量。一次占用两张卡、每张跑一秒，合起来是两设备秒，客户却可能等了远不止一秒，因为还要排队、取表和复核。若两条路径在月底高峰有不同的排队时间，就要用同样的到达流量重放一遍，核对第 95 百分位时延。若外部查表单独收费，也要把它加进货币成本。否则，一项看起来节省 GPU 的改动，可能只是把费用搬到了另一张账单。</p>
+<p>能源又是另一个可以直接测的问题。MLPerf 的功耗规则从受测系统的交流电源端测量功率，要求写明哪些处理器、存储和互联属于系统边界。对这批月报，也可以在同一到达流量下，累计整个测量窗口的用电量，再除以按时通过独立验收的份数。重试和失败耗掉的电都在分子里，接入另一处远程服务时还要注明其能耗是否可见。到这一步，读者就能分别回答三个问题：哪个方案在这个版本的寿命内省设备时间，哪个能在月底按时交账，哪个交付一份合格报告用电更少。<a class="cite" href="#ref-1">[S12.1-1]</a></p>
+
+<section class="references"><h2>参考文献</h2><ol>
+<li id="ref-1"><span class="ref-year">2022</span> MLCommons. <cite>MLPerf Inference v2.0 — Power Measurement Rules</cite>. 见系统边界及交流输入功率的测量要求。<a href="https://github.com/mlcommons/inference_policies/blob/d3eba2f21026d868ad65cdcad2bb81e4a17ce3d3/power_measurement.adoc">测量规范</a>。 <span class="ref-ids">S12.1-1</span></li>
+<li id="ref-2"><span class="ref-year">2024</span> Nikhil Sardana 等. <cite>Beyond Chinchilla-Optimal: Accounting for Inference in Language Model Scaling Laws</cite>. ICML 2024，见图 1 的成本估算与第 3–5 节的训练实验。<a href="https://raw.githubusercontent.com/mlresearch/v235/a6e7a82d46bf2f2e91bbb1f611453b53041007ef/assets/sardana24a/sardana24a.pdf">会议论文全文</a>。 <span class="ref-ids">S12.1-2</span></li>
+<li id="ref-3"><span class="ref-year">2024</span> Isaac Ong 等. <cite>RouteLLM: Learning to Route LLMs with Preference Data</cite>. 作者实现中的阈值校准说明与评测入口。<a href="https://github.com/lm-sys/RouteLLM">论文与项目</a>。 <span class="ref-ids">S12.1-3</span></li>
+<li id="ref-4"><span class="ref-year">2025</span> Niklas Muennighoff 等. <cite>s1: Simple test-time scaling</cite>. 见 s1K 数据与作者提供的预算控制示例。<a href="https://github.com/simplescaling/s1/tree/77272c6e925d610257a50b520bad15330b513389">论文与实现</a>。 <span class="ref-ids">S12.1-4</span></li>
+</ol></section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch105.html">上一页：11.5 怎样检验下一代更会改进</a><a class="nav-toc" href="../index.html#part-outlook">第 12 篇目录</a><a class="nav-next" href="ch107.html">下一页：12.2 模型生成的数据，怎样带来新知识？</a></nav>
+</main></body></html>

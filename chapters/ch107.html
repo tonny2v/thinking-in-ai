@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12.2　模型生成的数据，怎样带来新知识？ · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script defer src="../math.js"></script>
+</head>
+<body><main>
+<p class="part-label">第 12 篇 · 展望：智能系统的下一组问题</p>
+<h1>12.2　模型生成的数据，怎样带来新知识？</h1>
+<p class="lead">假设实验室需要一种很难被压缩的材料。模型一夜之间画出一万种晶体，把每一种的预测值都填进了表格。第二天，实验室知道了什么？人们手上多了一万条可以追究的线索。要知道某种材料能否做出来、受压时究竟怎样，还要看这张表里哪一列允许现实来改写。</p>
+
+<h2 id="tails-and-replacement">12.2.1　下一代数据里，罕见事件去了哪里？</h2>
+<p>先把问题缩到只剩两种记录。假设一台设备每次运行有 10% 的概率出现异常，其余 90% 正常，历次运行彼此独立。第一代生成器恰好学准了这个比例。我们请它生成十条记录，把原始档案收起来，只用这十条教下一代。十条全是正常的概率有多大？</p>
+<p>一次抽到正常的概率是 0.9，连续十条都正常的概率是 \(0.9^{10}\approx 0.349\)。也就是说，即使第一代生成器完全准确，重做许多批这样的训练集，仍会有约三分之一的批次一条例外都没有。如果下一代只是照出现次数估计概率，那么在这样的批次上，它会把异常概率学成零。从它再抽一百万条，也找不回丢掉的那一类。这里的零来自「只按频数、没有平滑」这一设定。神经网络会在样本之间泛化，不能把 34.9% 直接当成某个语言模型退化的概率。</p>
+<figure class="lesson-diagram"><img src="../figures/outlook-rare-samples.png" alt="稀有类型占 10% 时，独立抽取 10 次仍有约 35% 的概率一次也没抽到，50 次时约为 0.5%"><figcaption>图 12.2-1　假设每次独立抽样且稀有类型的真实占比始终为 10%。纵轴表示这一批完全遗漏它的概率；下一代是否还会生成它，取决于如何训练。</figcaption></figure>
+<p>Shumailov 等研究了这种逐代用生成数据训练的现象。在他们的递归训练设置中，原始分布的尾部会丢失。Gerstgrasser 等则改动了一条数据管理规则。他们保存最初的真实语料，把历代合成样本累积进去再训练。与整批替换相比，论文报告的文本生成实验避开了同样的持续退化。在论文分析的一类线性模型里，他们还能证明，累积方案的测试误差有一个不随代数增长的上界。要把这两个结果放在一起读，先问下一代能不能再看到第一代见过的数据。<a class="cite" href="#ref-2">[S12.2-2]</a> <a class="cite" href="#ref-3">[S12.2-3]</a></p>
+<p>把那条异常记录留在档案里，会给下一代再次遇见它的机会。但一条记录究竟应该占千分之一，还是十分之一？光靠反复复印同一份档案无法判别。若要估计设备今天的异常率，还得保留一批独立运行，用它检查概率估计。</p>
+
+<h2 id="checking-a-construction">12.2.2　没有新观测，也能推出新结论吗？</h2>
+<p>在几何里可以。想象一个锐角三角形 \(ABC\)，从 \(B\) 和 \(C\) 作的两条高交于 \(D\)，现在想证明 \(AD\) 垂直于 \(BC\)。结论已经蕴含在前提里，困难在于找到一条能从前提走到结论的路。此时向人索取一份从未见过的测量记录，对解题没有帮助。值得多生成几次的是辅助构造。</p>
+<p>AlphaGeometry 的作者公布了这道题的搜索记录。符号引擎第一次没有推出目标，语言模型提议了两种作图。一种要找两个圆的交点，另一种在直线 \(AC\) 与 \(BD\) 的交点添上 \(E\)，也就是从 \(B\) 作高的垂足。后者得分稍高，系统先试它。添上 \(E\) 以后，引擎可以使用「\(B,E,D\) 共线」等关系，逐步列出依据，最终证出 \(AD\perp BC\)。即使换个语言模型给两种画法重新打分，这份推导仍可按原来的规则逐行检查。<a class="cite" href="#ref-1">[S12.2-1]</a></p>
+<p>这种成功要问清是谁完成了哪一步。AlphaGeometry2 发布的演示中，有些题交给符号引擎就能解，有些较难的题由演示者先提供辅助点，再让引擎推出结论。读者可以据此复查后半段的推导。如果要检验系统能否自行找到那一点，就要把辅助点藏起来，从原题重新开始。相同的证明文本，对这两个问题能提供的证据不同。<a class="cite" href="#ref-5">[S12.2-5]</a></p>
+
+<h2 id="measuring-a-crystal">12.2.3　一种候选晶体，为什么有三个模量？</h2>
+<p>回到开头的实验室。体积模量描述材料抵抗均匀压缩的能力，数值越大，同样压力引起的相对体积变化越小。MatterGen 的研究者把 50、100、150、200 GPa 设为四档设计目标，每档生成 8,192 个晶体候选。经过结构与稳定性等筛选，留下 75 个，再由专家挑出 4 个尝试合成。其中一个得到了可以表征的材料 TaCr<sub>2</sub>O<sub>6</sub>。沿这一个候选追下去，会遇到三个容易混为一谈的数字。<a class="cite" href="#ref-4">[S12.2-4]</a></p>
+<table>
+<caption>同一候选的设计目标、计算预测与样品估计。数值据 MatterGen 原文图 6 与实验验证一节</caption>
+<thead><tr><th scope="col">数值</th><th scope="col">怎样得到</th><th scope="col">它回答什么问题</th></tr></thead>
+<tbody>
+<tr><td>200 GPa</td><td>在生成前给模型的条件</td><td>希望找到多难压缩的晶体？</td></tr>
+<tr><td>222 GPa</td><td>对生成的有序晶体做密度泛函理论（DFT）计算</td><td>如果原子按这套结构排列，理论预期是多少？</td></tr>
+<tr><td>158 ± 11 GPa</td><td>对样品做四次纳米压痕，由杨氏模量结合计算所得的泊松比 0.30 换算</td><td>结合实物观测和这个换算假设，对样品能给出怎样的估计？</td></tr>
+</tbody></table>
+<p>样品的衍射结果支持一个组分无序的结构，而模型最初画出的是有序结构。压痕也没有直接量出体积模量。四次换算中最高为 169 GPa，作者考虑到粉末样品可能不致密，把最高值视作最佳估计。用最高值和目标比较，相差约 15.5%；用四次结果的中心值，相差 21%。两种口径的区别正是值得把实验细节留下的理由。作者还公开了四条压痕载荷–位移曲线和衍射数据，后来的研究者可以沿着换算与结构判定重新检查。<a class="cite" href="#ref-4">[S12.2-4]</a></p>
+<p>实验让人们知道，至少一个有序结构的提案引向了一个能合成、能测量、与原提案有差别的样品。至于随机挑一个生成候选有多大把握成功，这次实验没有给出估计。四个送去实验的候选经过多轮筛选和人工选择，那些没被挑中的候选并未接受同一检验。<a class="cite" href="#ref-4">[S12.2-4]</a></p>
+
+<h2 id="which-observation">12.2.4　下一次验证机会，该花在哪里？</h2>
+<p>设实验室明天只有一个测量名额。两套计算方法都认为甲能达到目标；对乙，一套预期它很难压缩，另一套预期它会明显形变。如果眼前任务是尽快交付合格样品，挑甲有道理。如果任务是弄清哪套方法在这一类材料上更可靠，测乙就可能改变今后的选择。前提是两种预期的差距大于测量的不确定度。先把两种预期写下，再打开仪器读数，才能知道一个结果究竟排除了什么。</p>
+<p>这也给合成数据留下了一个可检验的研究问题。给三组相同的训练预算、生成次数和测量名额。前两组都随机抽取候选送测，第一组每轮只留最新一批样本和测量结果，第二组保留历轮档案。第三组也保留档案，但优先测量两种预测分歧最大的候选，其余条件与第二组一致。最终拿一批三组都没见过的实物比较，分别记录选出的样品里有几个合格、预测罕见情形时误差有多大，以及每次实验的实际花费。如果第三组只在自己挑来的样品上进步，那么收益可能来自挑样规则。把它放到共同的盲测上，才有机会看清哪些经验能带到下一批材料。</p>
+<p><a href="ch103.html">11.3 的 Model RSI</a> 追问一条成功轨迹怎样改变下一轮训练。走到这里，可以再追问一句。如果轨迹中的判断错了，哪份记录能揭示这个错误？静态的材料样品已经给出一种答案。当模型开始替人选择动作时，还要查清它是否预测对了动作的后果，这就进入了<a href="ch108.html">世界模型</a>的问题。</p>
+
+<section class="references"><h2>参考文献</h2><ol>
+<li id="ref-1"><span class="ref-year">2024</span> Trieu H. Trinh 等. <cite>Solving Olympiad geometry without human demonstrations</cite>. Nature 625, 476–482。<a href="https://doi.org/10.1038/s41586-023-06747-5">论文</a> · <a href="https://github.com/google-deepmind/alphageometry#run-alphageometry">作者提供的垂心例题与逐步推导</a>。 <span class="ref-ids">S12.2-1</span></li>
+<li id="ref-2"><span class="ref-year">2024</span> Ilia Shumailov 等. <cite>AI models collapse when trained on recursively generated data</cite>. Nature 631, 755–759。<a href="https://doi.org/10.1038/s41586-024-07566-y">论文</a> · <a href="https://github.com/iliaishacked/curse_recurse">作者的递归训练实现</a>。 <span class="ref-ids">S12.2-2</span></li>
+<li id="ref-3"><span class="ref-year">2024</span> Matthias Gerstgrasser 等. <cite>Is Model Collapse Inevitable? Breaking the Curse of Recursion by Accumulating Real and Synthetic Data</cite>. COLM 2024。<a href="https://openreview.net/forum?id=5B2K4LRgmz">会议论文与评审</a>。 <span class="ref-ids">S12.2-3</span></li>
+<li id="ref-4"><span class="ref-year">2025</span> Claudio Zeni 等. <cite>A generative model for inorganic materials design</cite>. Nature 639, 624–632，见图 6 及 Experimental validation。<a href="https://doi.org/10.1038/s41586-025-08628-5">论文</a> · <a href="https://github.com/microsoft/mattergen/tree/main/data-release">作者公开的测量数据</a>。 <span class="ref-ids">S12.2-4</span></li>
+<li id="ref-5"><span class="ref-year">2025</span> Yuri Chervonyi 等. <cite>Gold-medalist Performance in Solving Olympiad Geometry with AlphaGeometry2</cite>. Journal of Machine Learning Research 26(241), 1–39。<a href="https://www.jmlr.org/papers/v26/25-1654.html">论文</a> · <a href="https://github.com/google-deepmind/alphageometry2">作者发布的逻辑引擎与示例</a>。 <span class="ref-ids">S12.2-5</span></li>
+</ol></section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch106.html">上一页：12.1 下一单位算力，花在哪里最值？</a><a class="nav-toc" href="../index.html#part-outlook">第 12 篇目录</a><a class="nav-next" href="ch108.html">下一页：12.3 世界模型能预见一次干预的后果吗？</a></nav>
+</main></body></html>

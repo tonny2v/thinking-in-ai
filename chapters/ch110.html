@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12.5　从完成一道题，到接手一项工作 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css">
+<script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script>
+</head>
+<body><main>
+<p class="part-label">第 12 篇 · 展望：智能系统的下一组问题</p>
+<h1>12.5　从完成一道题，到接手一项工作</h1>
+<p class="lead">周一，团队把一项接口迁移交给助手。下午四点，补丁已提交，测试全绿。周五，财务才发现还有一份定时报表在读旧字段。补丁用了几小时可以从日志里读出来。为了说清楚团队究竟省了多少工夫，还得去找写报表的人、审补丁的人，以及周五陪财务核对账目的人。</p>
+
+<h2 id="human-time-horizon">12.5.1　「能做两小时的任务」是什么意思</h2>
+<p>先把报表放到一边。实验室可以挑一批有明确终点的任务，请熟悉工具的人独立做完，估计每题要用多少分钟。再把同样的任务交给一个固定配置的 Agent，逐次记录通过与否。METR 用人类完成时间的对数作横轴，用机器单次成功的概率作纵轴，拟合一条曲线。沿着成功率 50% 这条水平线找到交点，交点对应的人类工时，就是这套设置下的 50% 任务时长。<a class="cite" href="#ref-2">[S12.5-2]</a></p>
+<p>假设某条曲线在两小时处交到 50%。如果反复抽取同类、由熟手约两小时能做完的题，每道让机器试一次，曲线估计这一组的通过率约为一半。具体到某一道题，可能远容易或远难于这个平均水平。机器本身可以在十分钟后就交出答案。如果交付要求八成把握，就要重新去找 80% 的交点，通常会落在更短的任务上。用这个方法比较不同年份的系统，要同时看题集、工具、预算和判分规则。它们都会影响曲线。<a class="cite" href="#ref-2">[S12.5-2]</a></p>
+<p>现在把周五的报表放回来。若出题人预先列全下游调用者，测试又覆盖每一种旧格式，曲线会告诉我们这类补丁做对的机会。若真正困难的是先发现究竟谁还在用旧字段，就应专门测试发现依赖的能力，并给迟到的故障留出观察时间。同一个工程师花两小时做完的两件事，自动验收可能只认识其中一件。</p>
+
+<h2 id="field-productivity">12.5.2　为什么客服更快，熟悉仓库的开发者却更慢</h2>
+<p>Brynjolfsson、Li 和 Raymond 观察一家企业向客服分批开放实时回复建议。客服能改写建议，也能照常自己回答，仍由客服对这段对话负责。在期刊正式版覆盖的 5,172 名客服中，有工具可用时，每小时解决的问题数平均提高约 15%。经验较少、原先技能水平较低的人，速度和质量都有改善；经验最丰富、原先技能水平最高的人，速度小幅提高，质量指标却略有下降。若主管只看每小时关闭几张工单，就会漏掉后面这一项。<a class="cite" href="#ref-1">[S12.5-1]</a></p>
+<p>换到代码仓库里，METR 请 16 名有经验的开源开发者在熟悉的项目中处理 246 项真实工作。每项在登记后随机决定能否使用 2025 年初的 AI 工具。作者估计，允许使用工具时，开发者完成这些工作平均多花约 19% 的时间。这个结果把动手实现和开发者回应审阅意见的时间纳入计算。要了解整个团队的工时，还要另记同事审查这些改动花了多久。<a class="cite" href="#ref-3">[S12.5-3]</a></p>
+<p>把两个百分数写在一起，先看它们的单位。客服研究数的是一个人每小时解决的问题数，软件试验数的是一项工作耗去的开发者时间。前者有重复出现的客户问题与可当场编辑的建议，后者的参与者对各自仓库已经很熟，两项研究使用的工具也不同。这两组结果足以推翻一句笼统的「用了就会快」，却还不能判定究竟哪个差别造成了方向翻转。<a class="cite" href="#ref-1">[S12.5-1]</a><a class="cite" href="#ref-3">[S12.5-3]</a></p>
+<p>到 2025 年晚些时候，METR 又做了一轮，2026 年公布了数据。作者特别指出，人们预期工具越来越有用，会改变谁愿意参加、哪些工作愿意拿来随机分派。想象一位开发者对某类工作已经离不开助手，他可以从一开始就不报这类任务。研究者仍能在收到的任务里掷硬币，却无法给没报上来的任务掷硬币。比较两轮时，模型版本和进入样本的工作都可能变了。<a class="cite" href="#ref-4">[S12.5-4]</a></p>
+
+<h2 id="accepted-delivery-cost">12.5.3　把省下的十小时跟到验收那一天</h2>
+<p>怎样在自己团队里回答这个问题？沿用开头的迁移，做一笔教学用的假账。假设有十二个可独立迁移的模块，按下游调用复杂度配成六对。每对内随机分一项走原流程，一项允许助手参与，分派前先封存清单。两周内要上线，随后都观察七天。验收人按同一套约定检查新旧输入、关键报表的对账结果和回退演练。过期或回退的模块仍留在清单里，它们已经花掉的人时也要入账。</p>
+<table>
+<caption>教学算例。人时为每组全部六项工作的合计，独立复核列记审阅者用时</caption>
+<thead><tr><th scope="col">流程</th><th scope="col">实施与沟通</th><th scope="col">独立复核</th><th scope="col">返工</th><th scope="col">合计</th><th scope="col">验收／分派</th></tr></thead>
+<tbody><tr><th scope="row">原流程</th><td>24 人时</td><td>4 人时</td><td>2 人时</td><td>30 人时</td><td>5／6</td></tr>
+<tr><th scope="row">允许助手参与</th><td>14 人时</td><td>9 人时</td><td>4 人时</td><td>27 人时</td><td>5／6</td></tr></tbody>
+</table>
+<p>只看第一列工时，助手省下十小时。沿着改动向后看，复核多用五小时，返工多用两小时，整个团队净省三小时。每份验收交付的人时从 30 ÷ 5 = 6 降到 27 ÷ 5 = 5.4。如果人时一律按 180 元计，辅助组另有 120 元工具账单，两组每份验收交付分别花 1,080 元和 996 元。把工具费提高到 540 元，这三小时带来的费用优势就用尽了。值班工程师与实施人员的工时单价不同时，应该按各自的单价重算。</p>
+<p>再想一次周五那份报表。假设它属于辅助组原以为合格的第五项，最终需要回退。在上述总工时不变时，每份验收交付已变成 27 ÷ 4 = 6.75 人时，后续修补还会继续占人。比较时既应给出 4／6 的交付率，也应给出每份交付的成本。这个小样本只用来展示怎样算账；若据此决定推广，还得在多批工作上重复，保留每一对的结果和估计的不确定性。</p>
+
+<h2 id="delegation-boundary">12.5.4　下一批工作，哪一步可以放手</h2>
+<p>在这项迁移里，找调用点、草拟补丁和跑对账测试都能重来，可以先交给助手。发现缺少调用日志时，继续改代码很难找出那份财务报表。此时把已有证据、尚未确认的使用者和可回退的版本一并交还负责人，往往比重新写一遍需求更省时间。删除旧字段会改变其他团队能读取什么，谁能批准删除、何时可以回退，要在分派任务时谈妥。</p>
+<p>下一批任务可以检验一个具体猜想：对能自动对账的模块，只在助手发现未知下游时请求人工介入，能否省下复核工时？把这种安排与逐项复核比较，两组使用相同的验收标准。除了记录实际求助次数，还要独立抽查那些「没有求助」的模块。若漏掉的依赖更多，或审阅集中到一位负责人身上，交付反而排起长队，团队就有理由收窄本次委托范围。反过来，若在新模块上仍维持交付质量，端到端人时和等待时间也一起下降，才有证据把下一步放给系统。</p>
+<p>第 7 篇问上线的干预有没有效果，第 10 篇追踪一次 Agent 任务是否完成，第 11 篇检验改进程序能不能产生更好的后继。走到项目现场，还多出一个可以核对的承诺：谁会在什么时间收到怎样一份可以接手的成果？把这句话先写下来，才知道星期五该去问谁。<a href="ch84.html">7.8 从预测到干预</a> · <a href="ch90.html">10.4 怎样评测 Agent 的整段任务</a> · <a href="ch105.html">11.5 怎样检验下一代更会改进</a></p>
+
+<section class="references"><h2>参考文献</h2><ol>
+<li id="ref-1"><span class="ref-year">2025</span> Erik Brynjolfsson、Danielle Li、Lindsey Raymond. <cite>Generative AI at Work</cite>. <i>The Quarterly Journal of Economics</i> 140(2), 889–942。<a href="https://doi.org/10.1093/qje/qjae044">正式版</a> · <a href="https://danielle.li/assets/docs/GenerativeAIatWork.pdf">作者提供的全文</a>。 <span class="ref-ids">S12.5-1</span></li>
+<li id="ref-2"><span class="ref-year">2025</span> METR. <cite>Measuring AI Ability to Complete Long Tasks</cite>. 人类基准用时、成功率曲线与估计方法。<a href="https://arxiv.org/abs/2503.14499">论文</a> · <a href="https://github.com/METR/eval-analysis-public">原始数据与分析代码</a>。 <span class="ref-ids">S12.5-2</span></li>
+<li id="ref-3"><span class="ref-year">2025</span> Joel Becker 等. <cite>Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity</cite>. <a href="https://arxiv.org/abs/2507.09089">论文</a> · <a href="https://github.com/METR/Measuring-Early-2025-AI-on-Exp-OSS-Devs">随机试验数据与回归代码</a>。 <span class="ref-ids">S12.5-3</span></li>
+<li id="ref-4"><span class="ref-year">2026</span> METR. <cite>Open Source Developer Productivity – Late 2025 Follow-on Study Results</cite>. 后续试验的抽样局限、开发者与任务记录。<a href="https://metr.org/blog/2026-02-24-uplift-update/">作者说明</a> · <a href="https://github.com/METR/Measuring-Late-2025-AI-on-OSS-Devs">数据与分析代码</a>。 <span class="ref-ids">S12.5-4</span></li>
+</ol></section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch109.html">上一页：12.4 一个用了三年的助手，应该记住什么？</a><a class="nav-toc" href="../index.html#part-outlook">第 12 篇目录</a><a class="nav-next" href="ch111.html">下一页：12.6 什么证据能让我们说，机器变得更通用了？</a></nav>
+</main></body></html>

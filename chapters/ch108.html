@@ -1,0 +1,35 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>12.3　世界模型能预见一次干预的后果吗？ · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script></head><body><main><p class="part-label">第 12 篇 · 展望：智能系统的下一组问题</p>
+<h1>12.3　世界模型能预见一次干预的后果吗？</h1>
+<p class="lead">看一段短片。小车停在刻度 0，遥控器上的向右键亮起，小车到了刻度 1。把前半段播给模型，它准确接出了后半段。现在请它替你把车开到刻度 −1。你有多少理由相信，它知道该按哪一个键？</p>
+
+<h2 id="one-recording">12.3.1　同一段录像容得下几种规律？</h2>
+<p>假设有一百段录像，每次都从原点开始，操作者都按向右键。甲认为车响应遥控器，一次能走一格。乙认为车底有条向右移动的传送带，按哪个键车都会被带到右边。两者在这批资料上的下一步预测全对。再拍一百次相同动作，还是没法分出它们。这里缺的一条信息很具体：在原点时，车有没有机会收到另一个动作？</p>
+<p>把两套预测先写下来，再把小车和台面恢复到相同的初始条件，随机安排三种动作。假定三次各做一次，读出下表最后一列。表中刻度由教学设定给出。</p>
+<table><thead><tr><th>从原点发出的动作</th><th>甲预测的终点</th><th>乙预测的终点</th><th>这次实测的终点</th></tr></thead><tbody>
+<tr><th scope="row">向左</th><td>−1</td><td>+1</td><td>−1</td></tr>
+<tr><th scope="row">停留</th><td>0</td><td>+1</td><td>0</td></tr>
+<tr><th scope="row">向右</th><td>+1</td><td>+1</td><td>+1</td></tr>
+</tbody></table>
+<p>在旧动作上，甲乙的正确率都是 100%。按三种动作各占一份计，甲预测对了 3/3，乙只对了 1/3。即使原录像由独立相机拍下，也确实记录了位移，单凭它仍分不开这两种解释。上一章追问新记录的事实从哪里来。这里还得追问，记录里的动作有没有把不同解释区分开。</p>
+<figure class="lesson-diagram"><img src="../figures/outlook-cart-actions.png" alt="甲预测向左、停留、向右后的位置分别为负一、零、正一；乙对三种动作一律预测正一"><figcaption>图 12.3-1　阴影内是旧录像覆盖的动作，两种解释在这里完全重合。从相同起点安排停留或向左，才得到能把它们区分开的观测。</figcaption></figure>
+
+<h2 id="condition-on-action">12.3.2　把动作送进预测器</h2>
+<p>在机器人上，控制器看到的是图像。可以把最近几帧图像压成一个状态表征 \(z_t\)，再用 \(\hat z_{t+1}=F(z_t,a_t)\) 表示「从这里发出动作 \(a_t\)，下一刻大概在哪里」。训练时用所执行动作对应的下一帧提供监督。规划时，把同一个 \(z_t\) 复制给几条候选动作序列，逐步预测它们的终点，挑一条接近目标的路线。预测器看得见动作，只是第一步。假如机器人总在杯子已经对准时才合拢夹爪，它依然可能把「看见对准的杯子」当成抓取成功的充分条件。</p>
+<p>V-JEPA 2 把这条界线做成了两个训练阶段。它先从视频的可见部分预测被遮住的表征，获得描述物体和运动的编码器。接下来，V-JEPA 2-AC 再用附带机械臂动作的交互轨迹做后训练。给它一张目标图，它就能在表征空间试算一段动作，然后把选中的动作交给机械臂。作者在单目相机和 Franka 机械臂上的抓取实验，分开报告了杯子 60%、盒子 20% 的成功率。作者在项目主页的结果表中没有列出每项的试验次数。汇总为一个「抓取能力」数字会遮住这次比较中物体之间的差异。要追究失败原因，还需辨明失败是因为接触状态没看清、模型外推失准，还是规划器选错了动作。<a class="cite" href="#ref-2">[S12.3-2]</a></p>
+
+<h2 id="planning-changes-results">12.3.3　固定世界模型，只改规划器会怎样？</h2>
+<p>EB-JEPA 作者做了一个可以把这两个环节拆开的实验。屏幕上有两个房间，中间一道墙，墙上只有一个门洞。起点是一个小圆点，目标是让它到达另一间屋里的指定位置。一组实验每回合按训练时相同的规则重抽墙和门洞的位置。给定同一训练好的模型，规划器采样多条候选路线，用模型推演，再把选出的动作放回模拟环境执行。假如预测的路线穿了墙，实际执行时圆点会被挡住。计分依据是执行后有没有到达目标。<a class="cite" href="#ref-3">[S12.3-3]</a></p>
+<p>作者固定视觉编码器和循环预测器，也使用同一种采样规划方法 MPPI。若给一条路线打分时只量预测终点与目标的表征距离，成功率为 89 ± 2%；若把沿途各步与目标的表征距离相加，成功率为 97 ± 2%。每次评测有 20 个规划回合，作者对三个训练随机种子、每次训练最后三个检查点取平均。± 是这些种子与检查点上的标准差。相差的八个百分点来自改动评分方式后整个系统的表现。模型权重从头到尾相同，因而不能由这八个百分点推出模型对墙的认识有所增长。<a class="cite" href="#ref-3">[S12.3-3]</a></p>
+
+<h2 id="paired-control">12.3.4　把哪一种预测错误留给下一次实验？</h2>
+<p>如果小车已经能按键走，下一道题可以是把终点放到五步以外。第一步略微高估动作的位移，第二步就从一个车没到过的位置开始推演。规划器从许多路线里挑预测最好的一条，也可能恰好挑中了误差最大的一条。早在 2019 年，MBPO 就采用从真实轨迹中的状态出发、只在模型里向前走一小段的方法来训练策略。作者实现中的一个 HalfCheetah 配置随着训练把这段长度从一步加到五步。这个设计提示我们把「从第几步开始失准」当作实验变量。<a class="cite" href="#ref-1">[S12.3-1]</a></p>
+<p>沿用小车就可以做一场这样的实验。先固定同一批起点、目标、候选动作与计算预算，让规划器分别依靠学到的模型和「按一次走一格」的简单规则选路。先比较一步预测，再分别比较五步后的预测终点与实际终点，最后记录两组各有多少次真正到达目标。换到容易打滑的台面，从头重复。若两组都在新台面上高估位移，下一轮就该收集同样动作在不同台面上的配对轨迹。若模型的五步终点更准、到达率却没变，则该检查候选路线和打分规则。按台面分别报出成功次数和试验次数，读者才能判断多看了一类环境，还是多学会了一种动作后果。</p>
+<p><a href="ch63.html">第 4.9 章</a>从执行中的偏差讲到重新观察。这里又多了一次回程：把本来可以选、最后没选的动作也留作对照，问模型在哪些起点敢于给出不同预测。如果保留每次试验的记录，还得记下结论适用于哪一块台面。一个与人相处多年的助手也会遇到这个问题：用户改了主意，旧话在什么情况下仍是有用的证据？</p>
+
+<section class="references"><h2>参考文献</h2><ol>
+<li id="ref-1"><span class="ref-year">2019</span> Michael Janner、Justin Fu、Marvin Zhang、Sergey Levine. <cite>When to Trust Your Model: Model-Based Policy Optimization</cite>. NeurIPS 2019。真实状态出发的短模型轨迹，以及开源训练配置中的步数安排。<a href="https://arxiv.org/abs/1906.08253">论文</a> · <a href="https://github.com/jannerm/mbpo">作者实现</a>。 <span class="ref-ids">S12.3-1</span></li>
+<li id="ref-2"><span class="ref-year">2025</span> Mahmoud Assran 等. <cite>V-JEPA 2: Self-Supervised Video Models Enable Understanding, Prediction and Planning</cite>. 视频预训练、动作条件后训练与图像目标规划。<a href="https://arxiv.org/abs/2506.09985">论文</a> · <a href="https://github.com/facebookresearch/vjepa2/blob/204698b45b3712590f06245fbfba32d3be539812/README.md#v-jepa-2-ac-post-training">机械臂实验结果</a>。 <span class="ref-ids">S12.3-2</span></li>
+<li id="ref-3"><span class="ref-year">2026</span> Basile Terver 等. <cite>A Lightweight Library for Energy-Based Joint-Embedding Predictive Architectures</cite>. 两房间实验的任务定义、评测次数与规划器对照。<a href="https://arxiv.org/abs/2602.03604">论文</a> · <a href="https://github.com/facebookresearch/eb_jepa/blob/966e61e9285b3a876f49b9774e9720d9a99a7925/examples/ac_video_jepa/README.md#planning-optimizer">实验协议与结果</a>。 <span class="ref-ids">S12.3-3</span></li>
+</ol></section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch107.html">上一页：12.2 模型生成的数据，怎样带来新知识？</a><a class="nav-toc" href="../index.html#part-outlook">第 12 篇目录</a><a class="nav-next" href="ch109.html">下一页：12.4 一个用了三年的助手，应该记住什么？</a></nav>
+</main></body></html>

@@ -25,7 +25,7 @@
 </code></pre><p class="snippet-source">摘自 examples/rsi/proposer_eval.py · compare；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="rsi-report">11.5.4　怎样交付一份可复核的多代记录</h2>
 <p>每轮保留父版本、产生候选的模型与程序、候选改了哪些对象、训练与筛选数据、未参与选择的测试、尝试过的候选总数，以及总耗时。历史上失败的分支同样消耗资源。若用正式测试反馈调过提议器，下一轮就应另留任务来验收。比较多条谱系时，以任务或独立运行作为比较单位，并报告不同随机种子下的波动；这些是<a href="ch82.html">第 7 篇配对评测</a>在这里的用法。</p>
 <p>如果连评分器都允许修改，还要能辨认「裁判变宽松了」。Zhang 等让系统同时改进任务技能和评价指标，并用带参考判定的样本约束后者。可以想象一个总给通过的评分器，在自己产生的日志上它会显得极其稳定。真正能揭示这个问题的是另一份包含已知失败、且候选裁判未参与标注的验收集。<a class="cite" href="#ref-3">[S11.5-3]</a></p>
-<p>现在可以回到开篇的月报。如果换了查表程序，保留同一模型的前后轨迹。如果训练了模型，记录谁生成了下一轮数据。如果换了内核，记录节省的设备时间被哪轮研发使用。最后，让两代系统面对相同的新问题和相同的资源，观察它们各自提出了什么。一次任务是否完成、一个版本能否泛化、下一代能否更有效地改进，到这里都有了各自可以查验的记录。</p>
+<p>现在可以回到开篇的月报。如果换了查表程序，保留同一模型的前后轨迹。如果训练了模型，记录谁生成了下一轮数据。如果换了内核，记录节省的设备时间被哪轮研发使用。最后，让两代系统面对相同的新问题和相同的资源，观察它们各自提出了什么。一次任务是否完成、一个版本能否泛化、下一代能否更有效地改进，到这里都有了各自可以查验的记录。如果团队明天又多拿到一笔算力，该花在训练下一版、复核眼前这份月报，还是取回更可靠的原始数据？展望篇从这个选择开始。</p>
 <section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/rsi/proposer_eval.py">下载 examples/rsi/proposer_eval.py</a></p><pre><code class="language-bash">python examples/rsi/proposer_eval.py</code></pre><details class="code-example" open><summary>examples/rsi/proposer_eval.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;用冻结的合成任务比较两个候选提议器，按任务设置同样的试验预算。&quot;&quot;&quot;
 
 from dataclasses import dataclass
@@ -77,5 +77,5 @@ if __name__ == &quot;__main__&quot;:
 <li id="ref-2"><span class="ref-year">2026</span> Jenny Zhang 等. <cite>Darwin Gödel Machine: Open-Ended Evolution of Self-Improving Agents</cite>. ICLR 2026，见消融实验与表 1。 <a href="https://arxiv.org/abs/2505.22954">原始资料</a>。 <span class="ref-ids">S11.5-2</span></li>
 <li id="ref-3"><span class="ref-year">2026</span> Xing Zhang 等. <cite>Who Grades the Grader? Co-Evolving Evaluation Metrics and Skills for Self-Improving LLM Agents</cite>. 预印本与作者实现。<a href="https://github.com/amazon-science/Self-Evolving-Agents-Double-Ratchet">项目与论文</a>。 <span class="ref-ids">S11.5-3</span></li>
 </ol></section>
-<nav class="chapter-nav"><a class="nav-prev" href="ch104.html">上一页：11.4 基础设施 RSI：加速怎样回到下一轮</a><a class="nav-toc" href="../index.html#part-rsi">第 11 篇目录</a><span class="nav-next"></span></nav>
+<nav class="chapter-nav"><a class="nav-prev" href="ch104.html">上一页：11.4 基础设施 RSI：加速怎样回到下一轮</a><a class="nav-toc" href="../index.html#part-rsi">第 11 篇目录</a><a class="nav-next" href="ch106.html">下一页：12.1 下一单位算力，花在哪里最值？</a></nav>
 </main></body></html>

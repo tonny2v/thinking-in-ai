@@ -1,0 +1,37 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>12.6　什么证据能让我们说，机器变得更通用了？ · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script></head><body><main><p class="part-label">第 12 篇 · 展望：智能系统的下一组问题</p>
+<h1>12.6　什么证据能让我们说，机器变得更通用了？</h1>
+<p class="lead">桌上有两台机器，都把一百道图形题答对了九十道。第一台的开发者为每一类题写过专门的程序。第二台在开考前没见过这些规则，只在每道题开头看了几组示范。明年让新出题人设计一批图形规则，仍只给几组示范。你会押哪一台先学会？两张相同的成绩单，留下了一个没有考到的问题。</p>
+
+<h2 id="observable-question">12.6.1　从「能思考吗」到「学会它花了什么」</h2>
+<p>1950 年，图灵把「机器能思考吗」改写成一个可以安排人来做的试验。把提问者与另外两位参与者隔开，用文字往来，然后让机器替代其中一位，观察提问者的判断怎样变化。隔墙和打字机都是实验设计的一部分。若把墙拆掉，提问者只须听声音，答对也很难告诉我们机器的交谈能力如何。读者可以不同意这个游戏足以代表思考，同时仍能指出，该改哪一道规则、观察什么结果。<a class="cite" href="#ref-1">[S12.6-1]</a></p>
+<p>近七十年后，Chollet 提出了另一道可以动手做的题。在某一范围内，系统用已有知识和新经验获得技能，效率有多高？这里的「已有」包括设计者写进程序的知识；「经验」包括训练期间接触过什么，也包括答题前看到的几条示范。题目的陌生程度同样重要。让熟悉棋规的人学习一种新开局，与让他从空白棋盘发明棋规，都叫学棋，却是两种难度的实验。Chollet 把这种效率作为刻画智能的一种定义；要用它比较两台机器，先得交代两台机器各从哪里出发。<a class="cite" href="#ref-3">[S12.6-3]</a></p>
+
+<h2 id="separating-examples">12.6.2　一条怎样的示范，能让两个猜想分出胜负？</h2>
+<p>来做一道纸牌题。出题人每次排三张有字的牌，按心里的同一条规则重新排好。你先看到「甲乙乙」变成「乙乙甲」，又看到「丙丁丁」变成「丁丁丙」。你想到了「把顺序整个倒过来」；同桌想到「把最左一张移到最右」。现在请各自在纸上写下第三行的预测。</p>
+<table><caption>同一组示范允许两种解释。遮住最后两列，可以先自己算一次。</caption><thead><tr><th scope="col">输入</th><th scope="col">整排倒序</th><th scope="col">首牌移至末尾</th></tr></thead><tbody>
+<tr><td>甲　乙　乙</td><td>乙　乙　甲</td><td>乙　乙　甲</td></tr>
+<tr><td>丙　丁　丁</td><td>丁　丁　丙</td><td>丁　丁　丙</td></tr>
+<tr><td>甲　乙　丙</td><td>丙　乙　甲</td><td>乙　丙　甲</td></tr>
+</tbody></table>
+<p>前两行的后两张牌相同，遮住了两种操作的差别。继续给一百行这样排的牌，两位同学仍能并列满分。如果第三行的标准答案是「丙乙甲」，就能排除「首牌移至末尾」。它还不能唯一确定世上的每条可能规则。要考查迁移，可以接着换用四张牌、换掉文字或加入对称的排列，观察学生在哪一种变化上第一次失手。这是本章设计的小题，读者可以挑选下一次示范；正式测试是否允许追问，要看各自的协议。</p>
+<p>Chollet 的 ARC 把类似的问题画成彩色方格。每道题给出少量输入和输出的示范，再给新的输入。答题者连输出网格的尺寸都得自己定，该题的所有测试输出逐格正确才算解出。这里有两个容易混在一起的「训练」：开发者可用公开训练题准备系统，答题者在一道新题里也能看到这道题自带的示范。后一种经验正是实验要测的；若开发者拿正式评测题反复调程序，同一批题就很难再代表陌生任务。<a class="cite" href="#ref-3">[S12.6-3]</a></p>
+
+<h2 id="interactive-generalization">12.6.3　从交一张答卷，到自己寻找线索</h2>
+<p>2025 年的 ARC-AGI-2 保留了由示范推断输出网格的形式。官方发布了 1,000 道公开训练题和 120 道公开评测题，另设半私有和完全私有的测试集。研究组做过一件费工夫的事：在受控测试中，每道公开评测题都有至少两个人解出。这句话的分母是题目。如果把它写成「随便一个人都能解出全部题」，分母就悄悄换成了人。对照人与机器，也要看是否拿到了同样的示范、提交机会和判分规则。<a class="cite" href="#ref-4">[S12.6-4]</a></p>
+<p>ARC-AGI-3 让证据的来路又变了一次。系统看到当前画面及可选动作，选一个动作，才看到环境怎样回应。想象一块挡住路的方格，绕过去也许能立刻向前走一步，试着推它却可能发现能把它移走。哪幅画面会成为下一条证据，取决于系统刚才做了什么。在官方工具中，成绩单可以记录关卡是否完成、实际用了多少动作，并用人类参考动作数衡量关卡表现。两次运行都到达了终点，还可以问第一次用了多少步探索，第二次是否沿用了前面的发现，以及记录这些发现的交互历史是否向所有参赛系统同样开放。<a class="cite" href="#ref-5">[S12.6-5]</a></p>
+<p>如果明年有系统声称「更会适应新规则」，可以事先约好一种检验。先冻结两个待比较版本，留一组开发阶段熟悉的规则族作对照，再请独立出题人设计若干未用于开发的规则族。对同一组题，分别只给第一条示范，或给包括它在内的三条示范。每次保留对应版本的权重，清空会话状态，在相同的尝试次数和计算预算内答题。逐族比较两版本在一条、三条示范下的解题率和实际成本，同时保留失败轨迹。如果优势只出现在做过许多变体的旧题族，关于新规则的主张就应收窄。上游预训练材料无法完整核实时，也要把这项未知留在报告里。这里提出的是一项可另做的对照实验。</p>
+
+<h2 id="scope-of-claim">12.6.4　怎样写出一条经得起反例的结论</h2>
+<p>假设学会图形新规则的机器被请进课堂当助教。要把一部分批改工作交给它，还得另做一次试验。先让它在后台处理二十份作业，每份都作答，由教师独立复核，十八份判对。学校还事先约定了分流规则：十二份可按机器的判断直接反馈，另八份送教师复核。当天十二份里恰好全对，另外八份里有两份判错。该报告「十八除以二十」还是「十二除以十二」？前者回答整批作业的独立判断有多准，后者只描述自动反馈子集。这批作业的自动处理覆盖率是十二除以二十，即 60%；该子集的观察错误率是零除以十二。把几乎所有题都送人，后一项也容易好看，所以要连同覆盖率与八份复核工作量一起读。这正是选择性预测把覆盖率和选择风险放在一起报告的理由。<a class="cite" href="#ref-2">[S12.6-2]</a></p>
+<p>十二份全对，足以让教师仔细看看这十二份有什么共同点。若全是选择题，下一次就该安排需要解释理由的作业；若全来自同一班，就该请另一门课的教师出题。即便换了课依然判得好，让机器给练习即时反馈，和允许机器直接决定期末成绩，也要由学校分别授权。前一章讨论了委托一项工作的条件；在这里，权限同样为我们划出了结论的边界。<a href="ch110.html">回看 12.5</a></p>
+<p><a href="a-history.html">本书开篇</a>追问人怎样把智能变成机器能够处理的问题。走到最后，可以把问题交还给下一位出题人：选一件这台机器见得少、又值得人学会的事。记下它带来了什么经验，你给了它什么线索，它第一次在哪里犯错，得到纠正后能否在另一种情境里用上。如果在相同的经验与预算下，这个版本从少量示范学得更快，换到几组陌生规则后仍保有这个优势，我们便有了说它「在这些条件下更通用」的理由。下一项反例出现时，也知道应该改动这句话里的哪几个字。</p>
+
+<section class="references"><h2>参考文献</h2><ol>
+<li id="ref-1"><span class="ref-year">1950</span> Alan M. Turing. <cite>Computing Machinery and Intelligence</cite>. Mind 59 (236), 433–460，第 1 节提出模仿游戏。<a href="https://doi.org/10.1093/mind/LIX.236.433">论文</a>。 <span class="ref-ids">S12.6-1</span></li>
+<li id="ref-2"><span class="ref-year">2019</span> Yonatan Geifman、Ran El-Yaniv. <cite>SelectiveNet: A Deep Neural Network with an Integrated Reject Option</cite>. ICML，第 3 节给出覆盖率与选择风险。<a href="https://proceedings.mlr.press/v97/geifman19a.html">论文</a>。 <span class="ref-ids">S12.6-2</span></li>
+<li id="ref-3"><span class="ref-year">2019</span> François Chollet. <cite>On the Measure of Intelligence</cite>. arXiv:1911.01547，见 II.2.1 对技能获取效率的定义及其 ARC 任务设计。<a href="https://arxiv.org/abs/1911.01547">论文</a> · <a href="https://github.com/fchollet/ARC-AGI">作者发布的原始题集与规则</a>。 <span class="ref-ids">S12.6-3</span></li>
+<li id="ref-4"><span class="ref-year">2025</span> ARC Prize Foundation. <cite>Abstraction and Reasoning Corpus for Artificial General Intelligence v2 (ARC-AGI-2)</cite>. 官方说明中的数据划分、人工验证与通过条件。<a href="https://github.com/arcprize/ARC-AGI-2/tree/f3283f727488ad98fe575ea6a5ac981e4a188e49">题集与协议</a>。 <span class="ref-ids">S12.6-4</span></li>
+<li id="ref-5"><span class="ref-year">2026</span> ARC Prize Foundation. <cite>ARC-AGI Toolkit</cite>. ARC-AGI-3 的交互接口、计分与多轮运行配置。<a href="https://github.com/arcprize/ARC-AGI/tree/f2e6fee26aba92243cf768a01c8e9f08b8579a31">官方工具与评分实现</a> · <a href="https://github.com/arcprize/arc-agi-3-benchmarking">官方评测程序</a>。 <span class="ref-ids">S12.6-5</span></li>
+</ol></section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch110.html">上一页：12.5 从完成一道题，到接手一项工作</a><a class="nav-toc" href="../index.html#part-outlook">第 12 篇目录</a><span class="nav-next"></span></nav>
+</main></body></html>

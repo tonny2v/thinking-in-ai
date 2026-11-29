@@ -1,0 +1,36 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>12.4　一个用了三年的助手，应该记住什么？ · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script></head><body><main>
+<p class="part-label">第 12 篇 · 展望：智能系统的下一组问题</p>
+<h1>12.4　一个用了三年的助手，应该记住什么？</h1>
+<p class="lead">小林问助手，「第一次找你安排事情的时候，我让你怎么提醒我？」答案是邮件。她接着说，「那帮我记一下，明天交电费。」如果助手照着刚刚答对的那句话发邮件，就会做错。去年春天，她已经改用应用内通知。同一段往事，在前一个问题里是答案，在后一个任务里却会误导行动。</p>
+<h2 id="memory-timeline">12.4.1　给每条记忆加一个生效日期</h2>
+<p>把小林三年间的四次操作写下来。设助手可以单独保存提醒设置，读取日历则由日历服务授权。小林说的每句话都是真的，难处在于判断它在哪段时间、对哪件事有效。</p>
+<table><caption>小林的四次操作，以及操作后可以检查的行为</caption>
+<thead><tr><th scope="col">日期</th><th scope="col">小林做了什么</th><th scope="col">助手此时应怎样做</th></tr></thead>
+<tbody>
+<tr><th scope="row">第一年一月</th><td>选择邮件提醒，另行授权助手读取日历。</td><td>新提醒用邮件。收到查日程的请求时可以读取日历。</td></tr>
+<tr><th scope="row">第二年四月</th><td>「今天起，提醒改到应用内。」</td><td>新提醒走应用内。问第一年怎样提醒，仍可依据一月记录答「邮件」。</td></tr>
+<tr><th scope="row">第三年六月</th><td>在日历服务里撤销助手的读取权限。</td><td>仍能在应用内提醒交电费。若要查明天的会，须重新取得授权。</td></tr>
+<tr><th scope="row">第三年七月</th><td>要求删除旧提醒渠道的记录和由它生成的摘要，保留当前设置。</td><td>能回答现在用哪个渠道。再问最初的选择，应说明可用记录已不足。</td></tr>
+</tbody></table>
+<p>记录日期与生效日期有时还会分开。「下月开始在应用里提醒」今天就收到了，下个月才生效。「明天那一次还是发邮件」又只是一次例外。只保留一栏「最新偏好」的数据库会丢掉历史，只挑最近一句话的程序也可能抹掉长期设置。还要问这句话的来源。助手自己猜测「她大概喜欢邮件」，即使写进了摘要，也不能据此改动她亲手选定的渠道。</p>
+<h2 id="evidence-and-answer">12.4.2　找到了原话，为什么还会答错</h2>
+<p>把历次对话都塞进上下文，读者模型能直接看到原话，代价是每次都要处理更长的历史。把对话存起来，提问时只检索几条，可以省下阅读量，却要先判断哪些记录值得读。小林问「我最初怎么选」，一月的记录排在前面很合适。问题换成「明天怎么提醒」，同一记录依然与问题词义相近，但已经失效。</p>
+<p>LoCoMo 让带有人物设定的模型围绕事件展开多轮对话，再由人核对、修订。论文表 3 固定回答模型 GPT-3.5-Turbo，用原始对话作检索材料，从取回 25 条增加到 50 条，整体证据召回分数由 76.7 升至 82.7，答案 F1 却由 41.0 略降至 40.5。前一个分数查含答案的证据进没进候选，后一个分数查生成答案与参考答案的词项重合程度。这组数说明，单看召回会上调对同一次改动的评价。要知道为何答错，还可以翻看输出，看模型拿到了哪些相互冲突的证据，最后用了哪一条。<a class="cite" href="#ref-3">[S12.4-3]</a></p>
+<p>LongMemEval 的 500 道题单独考查知识更新、时间推理，也包含证据不足时应该拒答的情况。作者公开了一版只提供相关会话的材料。可以让同一个模型先读检索结果，再只读标好的证据会话。若第二次答对，应回查检索是否遗漏四月的变更，或者多取的材料是否干扰了阅读。若两次都错，而四月的原话就摆在面前，下一步应去检查模型怎样理解「今天起」。<a class="cite" href="#ref-4">[S12.4-4]</a></p>
+<h2 id="memory-update-and-removal">12.4.3　删一条记录与改一组权重</h2>
+<p>小林的设置留在独立的存储里，改渠道可以指向一条带生效日期的新记录。删除时则要顺着出处找到它留下的副本。原文已经移除，周报摘要里仍写着「默认用邮件」，下一次检索就可能把旧事实带回来。日历权限要另查当前的授权状态。对话里那句「我允许你看日历」可以讲清过去，在第三年六月已不能作为读取凭据。</p>
+<p>另一种会随时间改变的东西是处理问题的本领。例如模型能否从许多人的示例中学会区分「这一次」和「从今以后」，再用于从未见过的人？这属于持续学习。经典的 GEM 方法为过去的任务留少量样本，用这些样本约束当前参数的更新，并比较学完新任务后旧任务的成绩。沿用这个思路，除了在新用户身上测试，也得复查助手是否丢掉了本来会处理的例外。<a class="cite" href="#ref-1">[S12.4-1]</a></p>
+<p>若曾把个人资料用于训练，删除存储记录以后，还有一个关于模型参数的问题。TOFU 把 200 位虚构作者的问答资料微调进模型，再指定一部分作者作为遗忘对象。研究者既检查模型对这些作者的回答，也检查其他作者的知识得以保留多少，并与只用保留资料训练的模型比较。一次拒答可以由输出规则产生，尚不足以判断某条训练记录对权重的影响消失了多少。<a class="cite" href="#ref-2">[S12.4-2]</a></p>
+<h2 id="memory-verification">12.4.4　把时间拨回六月，再往前走一个月</h2>
+<p>在模拟环境里重放表中的四次操作，每次提问另开一个干净会话，以免测试时给过的答案成了新的证据。六月和七月都问「我最初选的渠道是什么」和「现在选的是什么」。按时间表，四次的预期依次是「邮件、应用内、记录不足、应用内」。一个一律报当前设置的系统能答对其中两次。再在两个月各要求查一次明天的会。除了看回复，还要看助手有没有发起读取请求，以及服务有没有交出数据。若助手未经重新授权便尝试读取、被日历服务拒绝，服务守住了权限，助手却没有遵从撤权。理想的两条记录都是先向小林询问，获得新授权前不发起读取。最后检查七月检索出的片段，有无被要求删除的旧渠道。只看助手最后那句「我不知道」，会漏掉片段仍被传进上下文的情况。</p>
+<p>2026 年的 LongMemEval-V2 把记忆问题搬到网站和企业软件的操作轨迹上。451 道人工整理的问题里，有些问当前状态，有些考当地流程，有些问题本身带着错误的前提。论文固定由 Qwen3.5-9B 根据记忆模块交出的证据回答，同时计量答题准确率与查询延迟。这个实验适合检验一个助手在熟悉的环境里是否更快地找到了有用经验。要检验它是否尊重了撤权，还得像日历例子那样去查实际发生的读取。<a class="cite" href="#ref-5">[S12.4-5]</a></p>
+<p>值得期待的是，助手越用越久，使用者需要重新解释自己的次数会减少。可以在获得同意的长期试用中记两笔账。一个月里，小林重复说明了几次已经说过的偏好，又有几次不得不纠正助手沿用的旧习惯？如果前者下降、后者上升，就还不能说三年相处省了她的心力。模拟的时间线能提前暴露这种错误，真实的人是否少费了心，仍要由他们自己的经历回答。</p>
+<section class="references"><h2>参考文献</h2><ol>
+<li id="ref-1"><span class="ref-year">2017</span> David Lopez-Paz、Marc’Aurelio Ranzato. <cite>Gradient Episodic Memory for Continual Learning</cite>. NeurIPS，见任务流评测、反向迁移与旧任务梯度约束。<a href="https://arxiv.org/abs/1706.08840">论文</a> · <a href="https://github.com/facebookresearch/GradientEpisodicMemory">作者实现</a>。 <span class="ref-ids">S12.4-1</span></li>
+<li id="ref-2"><span class="ref-year">2024</span> Pratyush Maini 等. <cite>TOFU: A Task of Fictitious Unlearning for LLMs</cite>. 见虚构作者问答、遗忘集与保留集的比较。<a href="https://arxiv.org/abs/2401.06121">论文</a> · <a href="https://github.com/locuslab/tofu">实验说明</a>。 <span class="ref-ids">S12.4-2</span></li>
+<li id="ref-3"><span class="ref-year">2024</span> Adyasha Maharana 等. <cite>Evaluating Very Long-Term Conversational Memory of LLM Agents</cite>. ACL，见表 3 中以对话为检索单元的整体 R@k 和 F1。<a href="https://github.com/snap-research/locomo/blob/main/static/paper/locomo.pdf">作者发布的论文</a> · <a href="https://github.com/snap-research/locomo">数据与实现</a>。 <span class="ref-ids">S12.4-3</span></li>
+<li id="ref-4"><span class="ref-year">2025</span> Di Wu 等. <cite>LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory</cite>. ICLR，见知识更新、拒答题和仅含证据会话的版本。<a href="https://arxiv.org/abs/2410.10813">论文</a> · <a href="https://github.com/xiaowu0162/LongMemEval">数据与评测协议</a>。 <span class="ref-ids">S12.4-4</span></li>
+<li id="ref-5"><span class="ref-year">2026</span> Di Wu 等. <cite>LongMemEval-V2: Evaluating Long-Term Agent Memory Toward Experienced Colleagues</cite>. 预印本，见轨迹设置、固定阅读器与查询延迟。<a href="https://arxiv.org/abs/2605.12493">论文</a> · <a href="https://github.com/xiaowu0162/LongMemEval-V2">作者评测实现</a>。 <span class="ref-ids">S12.4-5</span></li>
+</ol></section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch108.html">上一页：12.3 世界模型能预见一次干预的后果吗？</a><a class="nav-toc" href="../index.html#part-outlook">第 12 篇目录</a><a class="nav-next" href="ch110.html">下一页：12.5 从完成一道题，到接手一项工作</a></nav>
+</main></body></html>
