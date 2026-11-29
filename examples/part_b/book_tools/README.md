@@ -15,3 +15,7 @@ python examples/part_b/book_tools/render.py
 首页目录从正文的编号章名和节名生成，原有节锚点会继续使用。若只需更新目录，可运行 `python examples/part_b/book_tools/render_toc.py`。
 
 新增章时，在首页相应篇的列表里加入 `<li class="toc-chapter" data-chapter="文件名.html"></li>`，再运行生成器。章序由首页的列表和前后页导航共同确定。运行 `python examples/part_b/book_tools/check_book.py` 检查正文、目录和导航是否一致。
+
+## 章节标题词云
+
+在仓库根目录运行 `python examples/part_b/book_tools/render_wordcloud.py` 可更新首页链接的 PNG。脚本从目录读取编号章名，用 jieba 分词并保留复合术语，同一词在同一章计一次。渲染需 Pillow、NumPy、jieba 0.42.1 和 Noto CJK 字体。
