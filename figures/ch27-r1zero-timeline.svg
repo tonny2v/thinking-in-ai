@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 430" width="860" height="430" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>DeepSeek-R1-Zero 训练时间轴</title>
+  <desc>横轴训练步 0 到 10,400。泳道一：AIME 2024 pass@1 从 15.6% 到 77.9%，cons@16 为 86.7%；泳道二：最大生成长度 8,200 步前 32,768、之后 65,536；泳道三：wait 一词 0–4000 步几乎没有、4000–7000 步偶尔出现、8000 步后大量出现。第 8.2k 步有橙色虚线。轴下每 400 步一个三角表示参考模型重置。据 DeepSeek-R1 arXiv v2 §2.1、§2.3 与补充材料 C.2。</desc>
+  <defs>
+    <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker>
+  </defs>
+  <rect width="860" height="430" fill="#ffffff"/>
+  <text x="60.0" y="26.0" text-anchor="start" font-size="15" fill="#333" font-weight="bold">DeepSeek-R1-Zero：得分、长度上限与反思词出现在同一条时间轴上</text>
+  <rect x="60.0" y="72.0" width="760.0" height="56.0" rx="4" fill="#fbfbfb" stroke="#eeeeee" stroke-width="1"/>
+  <text x="66.0" y="87.0" text-anchor="start" font-size="12" fill="#444" font-weight="bold">AIME 2024 pass@1（只标实测端点）</text>
+  <rect x="60.0" y="160.0" width="760.0" height="56.0" rx="4" fill="#fbfbfb" stroke="#eeeeee" stroke-width="1"/>
+  <text x="66.0" y="175.0" text-anchor="start" font-size="12" fill="#444" font-weight="bold">最大生成长度（token）</text>
+  <rect x="60.0" y="248.0" width="760.0" height="56.0" rx="4" fill="#fbfbfb" stroke="#eeeeee" stroke-width="1"/>
+  <text x="66.0" y="263.0" text-anchor="start" font-size="12" fill="#444" font-weight="bold">反思行为：“wait” 的出现频率</text>
+  <defs><linearGradient id="up" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#009E73" stop-opacity="0.06"/><stop offset="1" stop-color="#009E73" stop-opacity="0.45"/></linearGradient></defs>
+  <path d="M60.0,120 L820.0,120 L820.0,84 Z" fill="url(#up)"/>
+  <circle cx="60.0" cy="118.0" r="5.0" fill="#009E73" stroke="#fff" stroke-width="1.5"/>
+  <text x="70.0" y="114.0" text-anchor="start" font-size="12" fill="#009E73" font-weight="bold">15.6%（第 0 步）</text>
+  <circle cx="820.0" cy="86.0" r="5.0" fill="#009E73" stroke="#fff" stroke-width="1.5"/>
+  <text x="810.0" y="99.0" text-anchor="end" font-size="12" fill="#009E73" font-weight="bold">77.9%（10,400 步）</text>
+  <text x="810.0" y="116.0" text-anchor="end" font-size="11" fill="#555">cons@16 = 86.7%</text>
+  <text x="352.3" y="104.0" text-anchor="middle" font-size="11" fill="#888" font-style="italic">中间形状为示意；实测曲线见原文图 1</text>
+  <path d="M60.0,202 H659.2 V180 H820.0" fill="none" stroke="#0072B2" stroke-width="2.5"/>
+  <text x="279.2" y="197.0" text-anchor="middle" font-size="13" fill="#0072B2" font-weight="bold">32,768</text>
+  <text x="739.6" y="175.0" text-anchor="middle" font-size="13" fill="#0072B2" font-weight="bold">65,536</text>
+  <rect x="60.0" y="270.0" width="292.3" height="26.0" rx="3" fill="#eeeeee"/>
+  <text x="206.2" y="288.0" text-anchor="middle" font-size="12" fill="#666">几乎没有</text>
+  <rect x="352.3" y="270.0" width="219.2" height="26.0" rx="3" fill="#bdbdbd"/>
+  <text x="461.9" y="288.0" text-anchor="middle" font-size="12" fill="#333">偶尔出现（4000–7000 步）</text>
+  <rect x="644.6" y="270.0" width="175.4" height="26.0" rx="3" fill="#009E73" fill-opacity="0.75"/>
+  <text x="743.6" y="288.0" text-anchor="middle" font-size="12" fill="#ffffff" font-weight="bold">大量出现</text>
+  <text x="330.0" y="263.0" text-anchor="start" font-size="11" fill="#555">10 个反思词的总频率最终升到开始时的 5–7 倍</text>
+  <line x1="659.2" y1="56.0" x2="659.2" y2="316.0" stroke="#D55E00" stroke-width="2" stroke-dasharray="6,4"/>
+  <text x="653.2" y="50.0" text-anchor="end" font-size="12" fill="#D55E00" font-weight="bold">第 8.2k 步：长度上限 32,768 → 65,536；论文称性能与长度在此明显跳升</text>
+  <line x1="60.0" y1="320.0" x2="820.0" y2="320.0" stroke="#333" stroke-width="1.2"/>
+  <line x1="60.0" y1="320.0" x2="60.0" y2="326.0" stroke="#333" stroke-width="1"/>
+  <text x="60.0" y="352.0" text-anchor="middle" font-size="12" fill="#333">0</text>
+  <line x1="206.2" y1="320.0" x2="206.2" y2="326.0" stroke="#333" stroke-width="1"/>
+  <text x="206.2" y="352.0" text-anchor="middle" font-size="12" fill="#333">2,000</text>
+  <line x1="352.3" y1="320.0" x2="352.3" y2="326.0" stroke="#333" stroke-width="1"/>
+  <text x="352.3" y="352.0" text-anchor="middle" font-size="12" fill="#333">4,000</text>
+  <line x1="498.5" y1="320.0" x2="498.5" y2="326.0" stroke="#333" stroke-width="1"/>
+  <text x="498.5" y="352.0" text-anchor="middle" font-size="12" fill="#333">6,000</text>
+  <line x1="644.6" y1="320.0" x2="644.6" y2="326.0" stroke="#333" stroke-width="1"/>
+  <text x="644.6" y="352.0" text-anchor="middle" font-size="12" fill="#333">8,000</text>
+  <line x1="820.0" y1="320.0" x2="820.0" y2="326.0" stroke="#333" stroke-width="1"/>
+  <text x="820.0" y="352.0" text-anchor="middle" font-size="12" fill="#333">10,400</text>
+  <path d="M86.2,334 L92.2,334 L89.2,328 Z" fill="#CC79A7"/>
+  <path d="M115.5,334 L121.5,334 L118.5,328 Z" fill="#CC79A7"/>
+  <path d="M144.7,334 L150.7,334 L147.7,328 Z" fill="#CC79A7"/>
+  <path d="M173.9,334 L179.9,334 L176.9,328 Z" fill="#CC79A7"/>
+  <path d="M203.2,334 L209.2,334 L206.2,328 Z" fill="#CC79A7"/>
+  <path d="M232.4,334 L238.4,334 L235.4,328 Z" fill="#CC79A7"/>
+  <path d="M261.6,334 L267.6,334 L264.6,328 Z" fill="#CC79A7"/>
+  <path d="M290.8,334 L296.8,334 L293.8,328 Z" fill="#CC79A7"/>
+  <path d="M320.1,334 L326.1,334 L323.1,328 Z" fill="#CC79A7"/>
+  <path d="M349.3,334 L355.3,334 L352.3,328 Z" fill="#CC79A7"/>
+  <path d="M378.5,334 L384.5,334 L381.5,328 Z" fill="#CC79A7"/>
+  <path d="M407.8,334 L413.8,334 L410.8,328 Z" fill="#CC79A7"/>
+  <path d="M437.0,334 L443.0,334 L440.0,328 Z" fill="#CC79A7"/>
+  <path d="M466.2,334 L472.2,334 L469.2,328 Z" fill="#CC79A7"/>
+  <path d="M495.5,334 L501.5,334 L498.5,328 Z" fill="#CC79A7"/>
+  <path d="M524.7,334 L530.7,334 L527.7,328 Z" fill="#CC79A7"/>
+  <path d="M553.9,334 L559.9,334 L556.9,328 Z" fill="#CC79A7"/>
+  <path d="M583.2,334 L589.2,334 L586.2,328 Z" fill="#CC79A7"/>
+  <path d="M612.4,334 L618.4,334 L615.4,328 Z" fill="#CC79A7"/>
+  <path d="M641.6,334 L647.6,334 L644.6,328 Z" fill="#CC79A7"/>
+  <path d="M670.8,334 L676.8,334 L673.8,328 Z" fill="#CC79A7"/>
+  <path d="M700.1,334 L706.1,334 L703.1,328 Z" fill="#CC79A7"/>
+  <path d="M729.3,334 L735.3,334 L732.3,328 Z" fill="#CC79A7"/>
+  <path d="M758.5,334 L764.5,334 L761.5,328 Z" fill="#CC79A7"/>
+  <path d="M787.8,334 L793.8,334 L790.8,328 Z" fill="#CC79A7"/>
+  <path d="M817.0,334 L823.0,334 L820.0,328 Z" fill="#CC79A7"/>
+  <text x="440.0" y="370.0" text-anchor="middle" font-size="12" fill="#555">训练步</text>
+  <path d="M563,394 L571,394 L567,386 Z" fill="#CC79A7"/>
+  <text x="576.0" y="394.0" text-anchor="start" font-size="11.5" fill="#555">每 400 步：参考模型重置为最新策略</text>
+  <rect x="60.0" y="378.0" width="486.0" height="44.0" rx="6" fill="#f4f4f4" stroke="#dddddd" stroke-width="1"/>
+  <text x="70.0" y="395.0" text-anchor="start" font-size="11" fill="#444">配置：每步 32 题 × 16 个回答 = 512；每次采样 8,192 个输出，分 16 个小批量连续更新；</text>
+  <text x="70.0" y="413.0" text-anchor="start" font-size="11" fill="#444">KL 系数 0.001；温度 1；学习率 3e-6；共 10,400 步（1.6 个 epoch）</text>
+  <text x="820.0" y="414.0" text-anchor="end" font-size="11" fill="#888">据 arXiv v2 §2.1、§2.3、补充材料 C.2</text>
+</svg>

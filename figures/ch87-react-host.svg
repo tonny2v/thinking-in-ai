@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 690" width="960" height="690" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>ReAct 公开代码里模型与程序的分工</title>
+  <desc>左列是模型（作者公开代码调用 GPT-3 text-davinci-002，冻结，少样本提示），只续写 Thought i 与 Action i。右列是程序（hotpotqa.ipynb 的 webthink 与 wikienv.py 的 WikiEnv）：在 \nObservation i: 处截断；按 \nAction i: 切分，失败时单独再生成一行 Action，n_badcalls 加 1、多花一次调用，补齐后同样进入合法性检查；检查动作是否为 search[]、lookup[]、finish[]（另有 think[]；lookup 返回当前页面下一条含关键词的句子，带 (Result k / N) 前缀），非法动作的观察是 Invalid action；合法时调用维基百科接口；把 Thought、Action、Observation 追加到提示；未完成且未到第 7 步时回到模型续写，到第 7 步仍未完成时强制执行 finish[]，答案为空，EM 记 0。</desc>
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555555"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+    <marker id="agr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker>
+    <marker id="af" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#BBBBBB"/></marker>
+  </defs>
+  <rect width="960" height="690" fill="#ffffff"/>
+  <text x="20.0" y="30.0" text-anchor="start" font-size="16" fill="#222" font-weight="bold">ReAct 作者公开代码里模型与程序的分工</text>
+  <text x="20.0" y="50.0" text-anchor="start" font-size="12" fill="#666">HotpotQA 设置，循环 i = 1…7；代码见 hotpotqa.ipynb 的 webthink() 与 wikienv.py 的 step()（固定提交 6bdb3a1）</text>
+  <rect x="16" y="66" width="230" height="610" rx="10" fill="#FFFBF3" stroke="#eadbb8" stroke-width="1"/>
+  <rect x="262" y="66" width="682" height="610" rx="10" fill="#F6FBF9" stroke="#cfe5dc" stroke-width="1"/>
+  <text x="131.0" y="90.0" text-anchor="middle" font-size="14.5" fill="#8a5a00" font-weight="bold">模型</text>
+  <text x="131.0" y="110.0" text-anchor="middle" font-size="11" fill="#7a6a4a">公开代码调用 GPT-3 text-davinci-002</text>
+  <text x="131.0" y="125.0" text-anchor="middle" font-size="11" fill="#7a6a4a">（论文主结果用 PaLM-540B）</text>
+  <text x="131.0" y="140.0" text-anchor="middle" font-size="11" fill="#7a6a4a">冻结权重，少样本提示，temperature 0</text>
+  <text x="600.0" y="90.0" text-anchor="middle" font-size="14.5" fill="#1f6e55" font-weight="bold">程序</text>
+  <text x="600.0" y="110.0" text-anchor="middle" font-size="11.5" fill="#3f6e5e">webthink() 与 WikiEnv</text>
+  <rect x="30.0" y="162.0" width="202.0" height="26.0" rx="13" fill="#ffffff" stroke="#E69F00" stroke-width="1.2"/>
+  <text x="131.0" y="179.0" text-anchor="middle" font-size="11.5" fill="#8a5a00" font-weight="bold">模型管：写出想法和提议的动作</text>
+  <rect x="439.0" y="124.0" width="322.0" height="26.0" rx="13" fill="#ffffff" stroke="#009E73" stroke-width="1.2"/>
+  <text x="600.0" y="141.0" text-anchor="middle" font-size="11.5" fill="#1f6e55" font-weight="bold">程序管：截断、解析、白名单、步数上限</text>
+  <rect x="34.0" y="220.0" width="194.0" height="108.0" rx="6" fill="#FDF5E6" stroke="#E69F00" stroke-width="1.7"/>
+  <text x="131.0" y="242.0" text-anchor="middle" font-size="13" fill="#222" font-weight="bold">续写第 i 步</text>
+  <text x="46.0" y="266.0" text-anchor="start" font-size="11.5" fill="#333" font-family="Menlo, SF Mono, Consolas, PingFang SC, Noto Sans CJK SC, monospace">Thought i: …</text>
+  <text x="46.0" y="284.0" text-anchor="start" font-size="11.5" fill="#333" font-family="Menlo, SF Mono, Consolas, PingFang SC, Noto Sans CJK SC, monospace">Action i: search[实体]</text>
+  <text x="46.0" y="310.0" text-anchor="start" font-size="11" fill="#666">提示 = 示例 + 问题 + 已有轨迹</text>
+  <rect x="450.0" y="162.0" width="300.0" height="48.0" rx="6" fill="#E8F5F0" stroke="#009E73" stroke-width="1.5"/>
+  <text x="600.0" y="182.0" text-anchor="middle" font-size="11.5" fill="#222" font-weight="bold">① 截断</text>
+  <text x="600.0" y="197.9" text-anchor="middle" font-size="11" fill="#333">stop = &quot;\nObservation i:&quot;，不让模型自己续写观察</text>
+  <line x1="600.0" y1="210.0" x2="600.0" y2="226.0" stroke="#555555" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="450.0" y="226.0" width="300.0" height="48.0" rx="6" fill="#E8F5F0" stroke="#009E73" stroke-width="1.5"/>
+  <text x="600.0" y="246.0" text-anchor="middle" font-size="11.5" fill="#222" font-weight="bold">② 解析</text>
+  <text x="600.0" y="261.9" text-anchor="middle" font-size="11" fill="#333">按 &quot;\nAction i: &quot; 切成 Thought 与 Action</text>
+  <rect x="272.0" y="212.0" width="152.0" height="76.0" rx="6" fill="#FFF8EC" stroke="#E69F00" stroke-width="1.5"/>
+  <text x="348.0" y="230.7" text-anchor="middle" font-size="11.5" fill="#222" font-weight="bold">切分失败</text>
+  <text x="348.0" y="246.2" text-anchor="middle" font-size="11" fill="#333">只留第一行作 Thought</text>
+  <text x="348.0" y="261.7" text-anchor="middle" font-size="11" fill="#333">再单独生成一行 Action</text>
+  <text x="348.0" y="277.2" text-anchor="middle" font-size="11" fill="#333">n_badcalls+1，多一次调用</text>
+  <line x1="448.0" y1="250.0" x2="428.0" y2="250.0" stroke="#E69F00" stroke-width="1.4" marker-end="url(#ao)" stroke-dasharray="4 3"/>
+  <path d="M348,288 L348,292 L594,292" fill="none" stroke="#E69F00" stroke-width="1.4" marker-end="url(#ao)"/>
+  <text x="440.0" y="306.0" text-anchor="middle" font-size="10.5" fill="#8a5a00">补齐 Action 后进入 ③</text>
+  <line x1="600.0" y1="274.0" x2="600.0" y2="296.0" stroke="#555555" stroke-width="1.5" marker-end="url(#ar)"/>
+  <polygon points="600,298.0 750.0,336 600,374.0 450.0,336" fill="#fff" stroke="#555555" stroke-width="1.5"/>
+  <text x="600.0" y="332.2" text-anchor="middle" font-size="12" fill="#222">③ 动作合法？</text>
+  <text x="600.0" y="348.4" text-anchor="middle" font-size="12" fill="#222">search / lookup / finish</text>
+  <text x="760.0" y="316.0" text-anchor="start" font-size="11" fill="#666">白名单另有 think[]，</text>
+  <text x="760.0" y="331.0" text-anchor="start" font-size="11" fill="#666">观察为 “Nice thought.”</text>
+  <path d="M450,336 L360.0,336 L360.0,392" fill="none" stroke="#D55E00" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <text x="368.0" y="360.0" text-anchor="start" font-size="12" fill="#D55E00" font-weight="bold">否</text>
+  <rect x="276.0" y="394.0" width="168.0" height="58.0" rx="6" fill="#FBEDE6" stroke="#D55E00" stroke-width="1.5"/>
+  <text x="360.0" y="419.0" text-anchor="middle" font-size="11.5" fill="#222" font-weight="bold">非法动作也成为观察</text>
+  <text x="360.0" y="434.9" text-anchor="middle" font-size="11" fill="#333">观察 = &quot;Invalid action: …&quot;</text>
+  <line x1="600.0" y1="374.0" x2="600.0" y2="392.0" stroke="#555555" stroke-width="1.5" marker-end="url(#ar)"/>
+  <text x="608.0" y="388.0" text-anchor="start" font-size="12" fill="#333" font-weight="bold">是</text>
+  <rect x="450.0" y="394.0" width="300.0" height="58.0" rx="6" fill="#E8F5F0" stroke="#009E73" stroke-width="1.5"/>
+  <text x="600.0" y="413.0" text-anchor="middle" font-size="11.5" fill="#222" font-weight="bold">调用维基百科接口</text>
+  <text x="600.0" y="429.0" text-anchor="middle" font-size="11" fill="#333">search：词条首段，或相似词条列表</text>
+  <text x="600.0" y="444.0" text-anchor="middle" font-size="11" fill="#333">lookup：当前页下一条含关键词的句子（Result k / N）</text>
+  <path d="M360.0,452 L360.0,470 L600,470" fill="none" stroke="#555" stroke-width="1.5"/>
+  <line x1="600.0" y1="452.0" x2="600.0" y2="482.0" stroke="#555555" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="450.0" y="484.0" width="300.0" height="44.0" rx="6" fill="#E8F5F0" stroke="#009E73" stroke-width="1.5"/>
+  <text x="600.0" y="510.0" text-anchor="middle" font-size="11.5" fill="#222" font-weight="bold">④ 把 Thought i、Action i、Observation i 追加到提示</text>
+  <line x1="600.0" y1="528.0" x2="600.0" y2="546.0" stroke="#555555" stroke-width="1.5" marker-end="url(#ar)"/>
+  <polygon points="600,548.0 720.0,580 600,612.0 480.0,580" fill="#fff" stroke="#555555" stroke-width="1.5"/>
+  <text x="600.0" y="584.3" text-anchor="middle" font-size="12" fill="#222">⑤ done，或已到第 7 步？</text>
+  <path d="M480,580 L206,580 L206,330" fill="none" stroke="#E69F00" stroke-width="1.7" marker-end="url(#ao)"/>
+  <text x="38.0" y="540.0" text-anchor="start" font-size="11.5" fill="#8a5a00" font-weight="bold">未完成且 i &lt; 7</text>
+  <text x="38.0" y="556.0" text-anchor="start" font-size="11.5" fill="#8a5a00" font-weight="bold">→ i + 1，再续写</text>
+  <path d="M230,250 L256,250 L256,186 L448.0,186" fill="none" stroke="#E69F00" stroke-width="1.7" marker-end="url(#ao)"/>
+  <text x="234.0" y="242.0" text-anchor="start" font-size="11" fill="#8a5a00">文本</text>
+  <path d="M720,580 L760,580" fill="none" stroke="#555" stroke-width="1.5"/>
+  <path d="M760,580 L760,518 L774,518" fill="none" stroke="#009E73" stroke-width="1.5" marker-end="url(#ag)"/>
+  <path d="M760,580 L760,636 L774,636" fill="none" stroke="#D55E00" stroke-width="1.5" marker-end="url(#ar2)"/>
+  <text x="766.0" y="572.0" text-anchor="start" font-size="11" fill="#009E73">done</text>
+  <rect x="776.0" y="490.0" width="156.0" height="56.0" rx="6" fill="#E8F5F0" stroke="#009E73" stroke-width="1.5"/>
+  <text x="854.0" y="514.0" text-anchor="middle" font-size="11.5" fill="#222" font-weight="bold">模型自己给出答案</text>
+  <text x="854.0" y="529.9" text-anchor="middle" font-size="11" fill="#333">finish[答案] → 按 EM 计分</text>
+  <rect x="776.0" y="604.0" width="156.0" height="64.0" rx="6" fill="#FBEDE6" stroke="#D55E00" stroke-width="1.5"/>
+  <text x="854.0" y="624.0" text-anchor="middle" font-size="11.5" fill="#222" font-weight="bold">到第 7 步仍未完成</text>
+  <text x="854.0" y="640.0" text-anchor="middle" font-size="11" fill="#333">强制执行 finish[]</text>
+  <text x="854.0" y="655.9" text-anchor="middle" font-size="11" fill="#333">答案为空，EM 记 0</text>
+</svg>

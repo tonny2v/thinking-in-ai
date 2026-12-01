@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 770" width="1200" height="770" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>Harness 优化的两层循环</title>
+  <desc>左栏是任务内的一次运行：权重冻结的工作模型经过 harness（提示、工具、中间件）每步发出一次 JSON 工具调用，Meta-ARE 环境执行动作并推进模拟时钟，新通知在下一步开始时注入，验证器把写操作对到参考写操作上判分。右栏是 AutoSaddler 的一轮：在训练小批次上运行，诊断并打补丁，补丁版须在同一小批次上严格变好才去跑开发集 65 题，否则直接进入反思；反思把每题记为修好、退步、仍失败或仍通过并写入 EvoDAG；演化从任意历史节点挑选组合出下一候选，作为新版本送回 harness。底部为封存的留出测试 universe 21、22、27。</desc>
+  <defs>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555555"/></marker>
+    <marker id="agr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3" markerHeight="3" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8C8C8C"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="agn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+  </defs>
+  <rect width="1200" height="770" fill="#FFFFFF"/>
+
+  <!-- column titles -->
+  <text x="40" y="38" font-size="20" font-weight="bold" fill="#222">任务内：一次运行</text>
+  <text x="600" y="38" font-size="20" font-weight="bold" fill="#222">跨任务：AutoSaddler 的一轮（论文协议）</text>
+
+  <!-- ① model -->
+  <rect x="40" y="58" width="480" height="52" rx="10" fill="#F2F2F2" stroke="#888888" stroke-width="2"/>
+  <text x="280" y="90" font-size="16" text-anchor="middle" fill="#333">工作模型（权重冻结；论文为 Claude Opus 4.6）</text>
+  <line x1="180" y1="112" x2="180" y2="134" stroke="#555" stroke-width="2" marker-end="url(#ag)"/>
+  <line x1="380" y1="134" x2="380" y2="112" stroke="#555" stroke-width="2" marker-end="url(#ag)"/>
+  <text x="190" y="128" font-size="12" fill="#555">上下文</text>
+  <text x="390" y="128" font-size="12" fill="#555">下一步动作</text>
+
+  <!-- ② harness -->
+  <rect x="40" y="136" width="480" height="156" rx="12" fill="#E6F1F8" stroke="#0072B2" stroke-width="2.5"/>
+  <text x="58" y="162" font-size="17" font-weight="bold" fill="#0072B2">Harness θ（被优化的对象）</text>
+  <g font-size="14.5" fill="#1d3f5c">
+    <rect x="58" y="174" width="444" height="32" rx="6" fill="#FFFFFF" stroke="#7FB2D6"/>
+    <text x="70" y="195"><tspan font-weight="bold">θ_prompt</tspan>　系统提示与规则</text>
+    <rect x="58" y="212" width="444" height="32" rx="6" fill="#FFFFFF" stroke="#7FB2D6"/>
+    <text x="70" y="233"><tspan font-weight="bold">θ_tool</tspan>　工具、参数与说明</text>
+    <rect x="58" y="250" width="444" height="32" rx="6" fill="#FFFFFF" stroke="#7FB2D6"/>
+    <text x="70" y="271"><tspan font-weight="bold">θ_middleware</tspan>　钩子、循环与预算</text>
+  </g>
+
+  <!-- ③ ⑤ arrows -->
+  <line x1="150" y1="294" x2="150" y2="352" stroke="#555" stroke-width="2.2" marker-end="url(#ag)"/>
+  <text x="140" y="318" font-size="13.5" fill="#333" text-anchor="end">每步一次</text>
+  <text x="140" y="337" font-size="13.5" fill="#333" text-anchor="end">JSON 工具调用</text>
+  <line x1="450" y1="352" x2="450" y2="294" stroke="#009E73" stroke-width="2.2" stroke-dasharray="6 4" marker-end="url(#agn)"/>
+  <text x="440" y="318" font-size="13.5" fill="#007a59" text-anchor="end">新通知在下一步</text>
+  <text x="440" y="337" font-size="13.5" fill="#007a59" text-anchor="end">开始时注入</text>
+
+  <!-- ④ environment -->
+  <rect x="40" y="354" width="480" height="104" rx="12" fill="#E5F5EF" stroke="#009E73" stroke-width="2.2"/>
+  <text x="58" y="382" font-size="17" font-weight="bold" fill="#007a59">Meta-ARE 环境（GAIA2 场景）</text>
+  <text x="58" y="410" font-size="14.5" fill="#234">应用状态（101 个工具）· 事件队列 · 模拟时钟</text>
+  <text x="58" y="436" font-size="13.5" fill="#555">执行写 / 读操作，按事件规则产生后续事件</text>
+  <rect x="352" y="366" width="156" height="26" rx="13" fill="#FFFFFF" stroke="#009E73"/>
+  <text x="430" y="384" font-size="12.5" fill="#007a59" text-anchor="middle">思考耗时计入模拟时间</text>
+
+  <!-- ⑥ verifier -->
+  <line x1="280" y1="460" x2="280" y2="486" stroke="#555" stroke-width="2" marker-end="url(#ag)"/>
+  <text x="290" y="479" font-size="12.5" fill="#555">每轮结束时</text>
+  <rect x="40" y="488" width="480" height="122" rx="12" fill="#FFFFFF" stroke="#009E73" stroke-width="2.2"/>
+  <text x="58" y="514" font-size="17" font-weight="bold" fill="#007a59">验证器（判分代码受保护）</text>
+  <text x="58" y="540" font-size="14" fill="#234">Agent 写操作 ↔ 参考写操作，逐一配对；读操作不计</text>
+  <text x="58" y="563" font-size="14" fill="#234">精确参数 / LLM 判等价 · 依赖顺序 · 时间窗</text>
+  <rect x="58" y="574" width="90" height="26" rx="13" fill="#009E73"/>
+  <text x="103" y="592" font-size="13.5" fill="#FFFFFF" text-anchor="middle">通过</text>
+  <rect x="158" y="574" width="90" height="26" rx="13" fill="#D55E00"/>
+  <text x="203" y="592" font-size="13.5" fill="#FFFFFF" text-anchor="middle">失败</text>
+
+  <!-- cross links -->
+  <path d="M520,560 H588 V112 H598" fill="none" stroke="#8C8C8C" stroke-width="5" marker-end="url(#agr)"/>
+  <text x="580" y="392" font-size="13.5" fill="#555" transform="rotate(-90 580 392)" text-anchor="middle">轨迹与分数</text>
+  <path d="M598,226 H530" fill="none" stroke="#FFFFFF" stroke-width="9"/>
+  <path d="M598,226 H528" fill="none" stroke="#0072B2" stroke-width="4" marker-end="url(#ab)"/>
+  <text x="561" y="214" font-size="12.5" fill="#0072B2" text-anchor="middle">新版本</text>
+  <text x="561" y="248" font-size="13.5" fill="#0072B2" text-anchor="middle">θ<tspan font-size="10" dy="3">n+1</tspan></text>
+
+  <!-- right loop boxes -->
+  <g font-size="15">
+    <rect x="602" y="78" width="250" height="66" rx="10" fill="#FFFFFF" stroke="#555" stroke-width="2"/>
+    <text x="616" y="104" font-weight="bold" fill="#222">Ⓐ 在训练小批次上运行</text>
+    <text x="616" y="129" font-size="13.5" fill="#555">U29 共 75 题，每批 3 题</text>
+
+    <rect x="920" y="78" width="252" height="66" rx="10" fill="#E6F1F8" stroke="#0072B2" stroke-width="2"/>
+    <text x="934" y="104" font-weight="bold" fill="#0072B2">Ⓑ 诊断与打补丁</text>
+    <text x="934" y="129" font-size="13.5" fill="#1d3f5c">读失败轨迹与程序代码</text>
+
+    <polygon points="1046,170 1146,222 1046,274 946,222" fill="#FFF6E5" stroke="#E69F00" stroke-width="2"/>
+    <text x="1046" y="217" font-size="14" text-anchor="middle" fill="#7a5200">同一小批次</text>
+    <text x="1046" y="237" font-size="14" text-anchor="middle" fill="#7a5200">严格变好？</text>
+
+    <rect x="920" y="304" width="252" height="66" rx="10" fill="#E5F5EF" stroke="#009E73" stroke-width="2"/>
+    <text x="934" y="330" font-weight="bold" fill="#007a59">Ⓓ 开发集评分</text>
+    <text x="934" y="355" font-size="13.5" fill="#234">U30 全量 65 题</text>
+
+    <rect x="602" y="304" width="250" height="66" rx="10" fill="#FFFFFF" stroke="#555" stroke-width="2"/>
+    <text x="616" y="330" font-weight="bold" fill="#222">Ⓔ 反思 → 写入 EvoDAG</text>
+    <text x="616" y="355" font-size="13.5" fill="#555">修好 / 退步 / 仍失败 / 仍通过</text>
+
+    <rect x="602" y="190" width="250" height="66" rx="10" fill="#FFFFFF" stroke="#555" stroke-width="2"/>
+    <text x="616" y="216" font-weight="bold" fill="#222">Ⓕ 演化</text>
+    <text x="616" y="241" font-size="13.5" fill="#555">从任意历史节点挑选、组合</text>
+  </g>
+  <line x1="852" y1="111" x2="918" y2="111" stroke="#555" stroke-width="2" marker-end="url(#ag)"/>
+  <line x1="1046" y1="144" x2="1046" y2="168" stroke="#555" stroke-width="2" marker-end="url(#ag)"/>
+  <line x1="1046" y1="274" x2="1046" y2="302" stroke="#009E73" stroke-width="2.2" marker-end="url(#agn)"/>
+  <text x="1056" y="294" font-size="13.5" fill="#007a59">是</text>
+  <path d="M946,222 L860,318" fill="none" stroke="#D55E00" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+  <text x="864" y="290" font-size="13" fill="#D55E00" text-anchor="end">否：不跑开发集</text>
+  <line x1="918" y1="337" x2="854" y2="337" stroke="#555" stroke-width="2" marker-end="url(#ag)"/>
+  <line x1="727" y1="302" x2="727" y2="258" stroke="#555" stroke-width="2" marker-end="url(#ag)"/>
+  <line x1="727" y1="188" x2="727" y2="146" stroke="#555" stroke-width="2" marker-end="url(#ag)"/>
+  <text x="737" y="172" font-size="12.5" fill="#555">下一候选</text>
+  <text x="1182" y="395" font-size="12.5" fill="#555" text-anchor="end">搜索结束：返回开发集得分最高的候选 ↓</text>
+
+  <!-- V2 scope -->
+  <rect x="602" y="414" width="570" height="112" rx="10" fill="#FAFAFA" stroke="#BBBBBB" stroke-dasharray="5 4"/>
+  <text x="616" y="440" font-size="14.5" font-weight="bold" fill="#333">Ⓑ 的修改范围（取自仓库 V2 配置，不是论文 V1）</text>
+  <text x="616" y="468" font-size="13.5" fill="#0072B2">可写：default_agent/、agent 配置、agent_user_interface.py、hook.json</text>
+  <text x="616" y="496" font-size="13.5" fill="#D55E00">禁写：validation/、scenarios/、benchmark/、tests/、data/ 等</text>
+  <text x="616" y="517" font-size="12" fill="#777">注：agent_user_interface.py 里的回复工具也是被验证的写操作</text>
+
+  <!-- legend -->
+  <g font-size="13" fill="#444">
+    <rect x="602" y="548" width="18" height="14" fill="#E6F1F8" stroke="#0072B2"/><text x="626" y="560">可改（被优化）</text>
+    <rect x="736" y="548" width="18" height="14" fill="#F2F2F2" stroke="#888888"/><text x="760" y="560">冻结</text>
+    <rect x="812" y="548" width="18" height="14" fill="#E5F5EF" stroke="#009E73"/><text x="836" y="560">环境与判分</text>
+    <rect x="928" y="548" width="18" height="14" fill="#333333"/><text x="952" y="560">封存</text>
+    <line x1="1000" y1="555" x2="1030" y2="555" stroke="#D55E00" stroke-width="2" stroke-dasharray="6 4"/><text x="1036" y="560">未过闸门</text>
+  </g>
+  <text x="602" y="596" font-size="12.5" fill="#777">数据划分见 AutoSaddler 表 6；θ 三分见式 (1)；流程见 §4 图 2。</text>
+
+  <!-- sealed holdout -->
+  <rect x="40" y="636" width="1132" height="98" rx="12" fill="#333333"/>
+  <g transform="translate(70,662)">
+    <rect x="0" y="18" width="36" height="28" rx="4" fill="#FFFFFF"/>
+    <path d="M7,18 V10 a11,11 0 0 1 22,0 V18" fill="none" stroke="#FFFFFF" stroke-width="4"/>
+    <circle cx="18" cy="31" r="4" fill="#333333"/>
+  </g>
+  <text x="128" y="676" font-size="17" font-weight="bold" fill="#FFFFFF">留出测试：U21（107 题）/ U22（112 题）/ U27（81 题）</text>
+  <text x="128" y="708" font-size="14.5" fill="#E0E0E0">只对开发集最高分的候选测 3 次，取平均；结果不回传给搜索，也不再据此修改程序</text>
+</svg>

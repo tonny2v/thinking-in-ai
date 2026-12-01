@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 716" width="880" height="716" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>逆转诅咒的边界</title>
+  <desc>同向与反向准确率的哑铃图：GPT-3-175B 微调 50.0/0.0、96.7/0.1；提示中反向 100；GPT-4 真实名人（1000 位名人分别问父母，得 1573 对）79/33；7B 模型 Golovneva 表 6：人名在前的事实从描述问人名，标准微调反向 0.0，随机分段反转 99.0（同向 78.3），只保护实体 89.7；描述在前的事实从人名问描述，标准 4.0，随机分段 70.0（同向 99.0），只保护实体 6.0；古诗上下句 GPT-4o 82.7/34.3，Qwen2.5-7B Instruct 75.9/38.0，LLaDA-8B Instruct 51.8/45.6。</desc>
+  <defs><marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker></defs>
+  <rect width="880" height="716" fill="#ffffff"/>
+  <text x="20.0" y="30.0" text-anchor="start" font-size="15" fill="#333" font-weight="bold">同一事实，两个方向答对多少（%）</text>
+  <text x="20.0" y="52.0" text-anchor="start" font-size="12.5" fill="#D55E00">不同实验的任务和分母不同，只比较同一行内的差距</text>
+  <circle cx="536.0" cy="47.0" r="6" fill="#009E73"/>
+  <text x="546.0" y="52.0" text-anchor="start" font-size="12.5" fill="#333">同向</text>
+  <circle cx="600.0" cy="47.0" r="6" fill="#E69F00"/>
+  <text x="610.0" y="52.0" text-anchor="start" font-size="12.5" fill="#333">反向</text>
+  <circle cx="664.0" cy="47.0" r="5" fill="#ffffff" stroke="#E69F00" stroke-width="2"/>
+  <text x="674.0" y="52.0" text-anchor="start" font-size="12.5" fill="#333">标准训练或其他做法的反向</text>
+  <rect x="16" y="84" width="848" height="24" rx="3" fill="#F2F2F2"/>
+  <text x="24.0" y="101.0" text-anchor="start" font-size="13" fill="#333" font-weight="bold">参数 vs 上下文（Berglund 等）</text>
+  <line x1="410.0" y1="130.0" x2="810.0" y2="130.0" stroke="#F0F0F0" stroke-width="1"/>
+  <text x="24.0" y="128.0" text-anchor="start" font-size="13" fill="#222">虚构事实写进参数：人名 → 描述</text>
+  <text x="24.0" y="145.0" text-anchor="start" font-size="11.5" fill="#777">GPT-3-175B 微调（表 1）</text>
+  <line x1="410.0" y1="130.0" x2="610.0" y2="130.0" stroke="#BBBBBB" stroke-width="3"/>
+  <circle cx="610.0" cy="130.0" r="6.5" fill="#009E73"/>
+  <circle cx="410.0" cy="130.0" r="6.5" fill="#E69F00"/>
+  <text x="620.0" y="134.0" text-anchor="start" font-size="12.5" fill="#007A59" font-weight="bold">50.0</text>
+  <text x="400.0" y="134.0" text-anchor="end" font-size="12.5" fill="#B07800" font-weight="bold">0.0</text>
+  <line x1="410.0" y1="180.0" x2="810.0" y2="180.0" stroke="#F0F0F0" stroke-width="1"/>
+  <text x="24.0" y="178.0" text-anchor="start" font-size="13" fill="#222">虚构事实写进参数：描述 → 人名</text>
+  <text x="24.0" y="195.0" text-anchor="start" font-size="11.5" fill="#777">同上（表 1）</text>
+  <line x1="410.4" y1="180.0" x2="796.8" y2="180.0" stroke="#BBBBBB" stroke-width="3"/>
+  <circle cx="796.8" cy="180.0" r="6.5" fill="#009E73"/>
+  <circle cx="410.4" cy="180.0" r="6.5" fill="#E69F00"/>
+  <text x="806.8" y="184.0" text-anchor="start" font-size="12.5" fill="#007A59" font-weight="bold">96.7</text>
+  <text x="400.4" y="184.0" text-anchor="end" font-size="12.5" fill="#B07800" font-weight="bold">0.1</text>
+  <line x1="410.0" y1="230.0" x2="810.0" y2="230.0" stroke="#F0F0F0" stroke-width="1"/>
+  <text x="24.0" y="228.0" text-anchor="start" font-size="13" fill="#222">同一批事实写在提示里</text>
+  <text x="24.0" y="245.0" text-anchor="start" font-size="11.5" fill="#777">GPT-3-175B，3-shot；各规模均 ≥ 96.7（附录 B.6 表 5）</text>
+  <circle cx="810.0" cy="230.0" r="6.5" fill="#E69F00"/>
+  <text x="798.0" y="234.0" text-anchor="end" font-size="12.5" fill="#B07800" font-weight="bold">上下文中反向 100</text>
+  <line x1="410.0" y1="280.0" x2="810.0" y2="280.0" stroke="#F0F0F0" stroke-width="1"/>
+  <text x="24.0" y="278.0" text-anchor="start" font-size="13" fill="#222">真实名人的父母与子女</text>
+  <text x="24.0" y="295.0" text-anchor="start" font-size="11.5" fill="#777">GPT-4；1000 位名人 × 父/母 → 1573 对（§2.2）</text>
+  <text x="24.0" y="310.0" text-anchor="start" font-size="11.5" fill="#777">问子女时采样 10 次，任一次命中即算对</text>
+  <line x1="542.0" y1="280.0" x2="726.0" y2="280.0" stroke="#BBBBBB" stroke-width="3"/>
+  <circle cx="726.0" cy="280.0" r="6.5" fill="#009E73"/>
+  <circle cx="542.0" cy="280.0" r="6.5" fill="#E69F00"/>
+  <text x="736.0" y="284.0" text-anchor="start" font-size="12.5" fill="#007A59" font-weight="bold">79</text>
+  <text x="532.0" y="284.0" text-anchor="end" font-size="12.5" fill="#B07800" font-weight="bold">33</text>
+  <rect x="16" y="326" width="848" height="24" rx="3" fill="#F2F2F2"/>
+  <text x="24.0" y="343.0" text-anchor="start" font-size="13" fill="#333" font-weight="bold">改数据方向：保持自回归，加入片段倒序的文本（Golovneva 等，7B 微调，表 6）</text>
+  <line x1="410.0" y1="372.0" x2="810.0" y2="372.0" stroke="#F0F0F0" stroke-width="1"/>
+  <text x="24.0" y="370.0" text-anchor="start" font-size="13" fill="#222">人名在前写成的事实，从描述反问人名</text>
+  <text x="24.0" y="387.0" text-anchor="start" font-size="11.5" fill="#777">标准微调 0.0 → 随机分段反转 99.0；</text>
+  <text x="24.0" y="402.0" text-anchor="start" font-size="11.5" fill="#777">只保护实体、其余按词反转 89.7</text>
+  <line x1="417.0" y1="372.0" x2="799.0" y2="372.0" stroke="#E69F00" stroke-width="2"/>
+  <line x1="530.0" y1="372.0" x2="554.0" y2="372.0" stroke="#E69F00" stroke-width="2" marker-end="url(#ao)"/>
+  <circle cx="410.0" cy="372.0" r="5.5" fill="#ffffff" stroke="#E69F00" stroke-width="2"/>
+  <circle cx="768.8" cy="372.0" r="5.5" fill="#ffffff" stroke="#E69F00" stroke-width="2"/>
+  <circle cx="806.0" cy="372.0" r="6.5" fill="#E69F00"/>
+  <circle cx="723.2" cy="372.0" r="6.5" fill="#009E73"/>
+  <text x="412.0" y="362.0" text-anchor="start" font-size="12" fill="#555">标准 0.0</text>
+  <text x="723.2" y="361.0" text-anchor="middle" font-size="12.5" fill="#007A59" font-weight="bold">78.3</text>
+  <text x="768.8" y="393.0" text-anchor="middle" font-size="12" fill="#555">实体 89.7</text>
+  <text x="816.0" y="376.0" text-anchor="start" font-size="12.5" fill="#B07800" font-weight="bold">99.0</text>
+  <line x1="410.0" y1="440.0" x2="810.0" y2="440.0" stroke="#F0F0F0" stroke-width="1"/>
+  <text x="24.0" y="438.0" text-anchor="start" font-size="13" fill="#222">描述在前写成的事实，从人名反问描述</text>
+  <text x="24.0" y="455.0" text-anchor="start" font-size="11.5" fill="#777">标准微调 4.0 → 随机分段反转 70.0；</text>
+  <text x="24.0" y="470.0" text-anchor="start" font-size="11.5" fill="#777">只保护实体 6.0，与标准微调相近</text>
+  <line x1="433.0" y1="440.0" x2="683.0" y2="440.0" stroke="#E69F00" stroke-width="2"/>
+  <line x1="546.0" y1="440.0" x2="570.0" y2="440.0" stroke="#E69F00" stroke-width="2" marker-end="url(#ao)"/>
+  <circle cx="426.0" cy="440.0" r="5.5" fill="#ffffff" stroke="#E69F00" stroke-width="2"/>
+  <circle cx="434.0" cy="440.0" r="4.5" fill="#ffffff" stroke="#E69F00" stroke-width="2"/>
+  <circle cx="690.0" cy="440.0" r="6.5" fill="#E69F00"/>
+  <circle cx="806.0" cy="440.0" r="6.5" fill="#009E73"/>
+  <text x="424.0" y="430.0" text-anchor="start" font-size="12" fill="#555">标准 4.0</text>
+  <text x="436.0" y="461.0" text-anchor="start" font-size="12" fill="#555">实体 6.0</text>
+  <text x="690.0" y="429.0" text-anchor="middle" font-size="12.5" fill="#B07800" font-weight="bold">70.0</text>
+  <text x="816.0" y="444.0" text-anchor="start" font-size="12.5" fill="#007A59" font-weight="bold">99.0</text>
+  <rect x="16" y="486" width="848" height="24" rx="3" fill="#F2F2F2"/>
+  <text x="24.0" y="503.0" text-anchor="start" font-size="13" fill="#333" font-weight="bold">改目标与注意力：古诗上下句，496 对诗句，下一句 / 上一句（LLaDA 表 4）</text>
+  <line x1="410.0" y1="532.0" x2="810.0" y2="532.0" stroke="#F0F0F0" stroke-width="1"/>
+  <text x="24.0" y="530.0" text-anchor="start" font-size="13" fill="#222">GPT-4o（2024-08-06）</text>
+  <text x="24.0" y="547.0" text-anchor="start" font-size="11.5" fill="#777">自回归</text>
+  <line x1="547.2" y1="532.0" x2="740.8" y2="532.0" stroke="#BBBBBB" stroke-width="3"/>
+  <circle cx="740.8" cy="532.0" r="6.5" fill="#009E73"/>
+  <circle cx="547.2" cy="532.0" r="6.5" fill="#E69F00"/>
+  <text x="750.8" y="536.0" text-anchor="start" font-size="12.5" fill="#007A59" font-weight="bold">82.7</text>
+  <text x="537.2" y="536.0" text-anchor="end" font-size="12.5" fill="#B07800" font-weight="bold">34.3</text>
+  <line x1="410.0" y1="582.0" x2="810.0" y2="582.0" stroke="#F0F0F0" stroke-width="1"/>
+  <text x="24.0" y="580.0" text-anchor="start" font-size="13" fill="#222">Qwen2.5-7B Instruct</text>
+  <text x="24.0" y="597.0" text-anchor="start" font-size="11.5" fill="#777">自回归，参数量相近</text>
+  <line x1="562.0" y1="582.0" x2="713.6" y2="582.0" stroke="#BBBBBB" stroke-width="3"/>
+  <circle cx="713.6" cy="582.0" r="6.5" fill="#009E73"/>
+  <circle cx="562.0" cy="582.0" r="6.5" fill="#E69F00"/>
+  <text x="723.6" y="586.0" text-anchor="start" font-size="12.5" fill="#007A59" font-weight="bold">75.9</text>
+  <text x="552.0" y="586.0" text-anchor="end" font-size="12.5" fill="#B07800" font-weight="bold">38.0</text>
+  <line x1="410.0" y1="632.0" x2="810.0" y2="632.0" stroke="#F0F0F0" stroke-width="1"/>
+  <text x="24.0" y="630.0" text-anchor="start" font-size="13" fill="#222">LLaDA-8B Instruct</text>
+  <text x="24.0" y="647.0" text-anchor="start" font-size="11.5" fill="#777">掩码扩散，双向可见</text>
+  <line x1="592.4" y1="632.0" x2="617.2" y2="632.0" stroke="#BBBBBB" stroke-width="3"/>
+  <circle cx="617.2" cy="632.0" r="6.5" fill="#009E73"/>
+  <circle cx="592.4" cy="632.0" r="6.5" fill="#E69F00"/>
+  <text x="627.2" y="636.0" text-anchor="start" font-size="12.5" fill="#007A59" font-weight="bold">51.8</text>
+  <text x="582.4" y="636.0" text-anchor="end" font-size="12.5" fill="#B07800" font-weight="bold">45.6</text>
+  <line x1="410.0" y1="666.0" x2="810.0" y2="666.0" stroke="#888" stroke-width="1"/>
+  <line x1="410.0" y1="666.0" x2="410.0" y2="671.0" stroke="#888" stroke-width="1"/>
+  <text x="410.0" y="686.0" text-anchor="middle" font-size="12" fill="#666">0</text>
+  <line x1="490.0" y1="666.0" x2="490.0" y2="671.0" stroke="#888" stroke-width="1"/>
+  <text x="490.0" y="686.0" text-anchor="middle" font-size="12" fill="#666">20</text>
+  <line x1="570.0" y1="666.0" x2="570.0" y2="671.0" stroke="#888" stroke-width="1"/>
+  <text x="570.0" y="686.0" text-anchor="middle" font-size="12" fill="#666">40</text>
+  <line x1="650.0" y1="666.0" x2="650.0" y2="671.0" stroke="#888" stroke-width="1"/>
+  <text x="650.0" y="686.0" text-anchor="middle" font-size="12" fill="#666">60</text>
+  <line x1="730.0" y1="666.0" x2="730.0" y2="671.0" stroke="#888" stroke-width="1"/>
+  <text x="730.0" y="686.0" text-anchor="middle" font-size="12" fill="#666">80</text>
+  <line x1="810.0" y1="666.0" x2="810.0" y2="671.0" stroke="#888" stroke-width="1"/>
+  <text x="810.0" y="686.0" text-anchor="middle" font-size="12" fill="#666">100</text>
+  <text x="810.0" y="704.0" text-anchor="end" font-size="12" fill="#666">准确率（%）</text>
+</svg>

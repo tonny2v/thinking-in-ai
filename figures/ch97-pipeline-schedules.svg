@@ -1,0 +1,766 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 880" width="1200" height="880" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>三种流水线调度的时间线</title>
+<desc>p=4 个阶段、m=8 个微批，教学设定前向 1、反向 2 个时间单位，忽略通信。GPipe 与 1F1B 都在 33 完成，空槽 9，占理想时间 24 的 3/8；1F1B 的峰值在途微批从 8 降到 4/3/2/1。交错 1F1B（v=2）在 28.5 完成，空槽 4.5，即 3/16，阶段 0 峰值在途 5.5 个微批当量，阶段间传输翻倍。时间点由事件模拟器按 Megatron Core 0.20.1 的预热数与交错顺序算出。</desc>
+<defs><pattern id="idle" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#F4F4F4"/><line x1="0" y1="0" x2="0" y2="6" stroke="#C4C4C4" stroke-width="1.6"/></pattern><pattern id="segbF" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="5" height="5" fill="#E6F2FB"/><line x1="0" y1="0" x2="0" y2="5" stroke="#56B4E9" stroke-width="2"/></pattern><pattern id="segbB" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="5" height="5" fill="#0072B2"/><line x1="0" y1="0" x2="0" y2="5" stroke="#5BA8D8" stroke-width="2"/></pattern></defs>
+<rect width="1200" height="880" fill="#FFFFFF"/>
+<text x="24" y="34" font-size="22" font-weight="700" fill="#222">同一批 8 个微批，三种流水线调度（p = 4，m = 8）</text>
+<text x="24" y="58" font-size="13.5" fill="#555">教学设定：每阶段单个微批前向 t_f = 1、反向 t_b = 2 个时间单位，忽略传输；交错调度每段为一半层，前向 0.5、反向 1。块内数字是微批号。</text>
+<rect x="24" y="80" width="30" height="18" rx="2" fill="#CFE7F7" stroke="#0072B2" stroke-width="1"/>
+<text x="39" y="93.5" font-size="11" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#0072B2">3</text>
+<text x="62" y="94" font-size="13" fill="#333">前向</text>
+<rect x="114" y="80" width="30" height="18" rx="2" fill="#0072B2" stroke="#0072B2" stroke-width="1"/>
+<text x="129" y="93.5" font-size="11" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#fff">3</text>
+<text x="152" y="94" font-size="13" fill="#333">反向</text>
+<rect x="204" y="80" width="30" height="18" rx="2" fill="url(#segbF)" stroke="#0072B2" stroke-width="1"/>
+<text x="242" y="94" font-size="13" fill="#333">第 2 段模型块（斜线；实心为第 1 段）</text>
+<rect x="494" y="80" width="30" height="18" rx="2" fill="url(#idle)" stroke="#BBBBBB" stroke-width="1"/>
+<text x="532" y="94" font-size="13" fill="#333">空槽（设备空闲）</text>
+<rect x="654" y="86" width="30" height="6" fill="#E69F00"/>
+<text x="692" y="94" font-size="13" fill="#333">预热</text>
+<rect x="740" y="86" width="30" height="6" fill="#009E73"/>
+<text x="778" y="94" font-size="13" fill="#333">稳态 1F1B</text>
+<rect x="891" y="86" width="30" height="6" fill="#CC79A7"/>
+<text x="929" y="94" font-size="13" fill="#333">收尾</text>
+<text x="981" y="94" font-size="12" fill="#666">（阶段条，仅 1F1B）</text>
+<text x="24" y="138" font-size="16" font-weight="700" fill="#222">① GPipe：先跑完全部前向，再跑全部反向</text>
+<line x1="680.0" y1="146" x2="680.0" y2="298" stroke="#009E73" stroke-width="1.6" stroke-dasharray="5 3"/>
+<text x="954" y="146" font-size="12" text-anchor="middle" fill="#555">峰值在途</text>
+<text x="118" y="169.0" font-size="13.5" text-anchor="end" fill="#333">阶段 0</text>
+<rect x="128.0" y="152" width="759.0" height="24" fill="url(#idle)" fill-opacity="0.85"/>
+<rect x="128.00" y="152" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="139.50" y="168.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">1</text>
+<rect x="151.00" y="152" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="162.50" y="168.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">2</text>
+<rect x="174.00" y="152" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="185.50" y="168.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">3</text>
+<rect x="197.00" y="152" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="208.50" y="168.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">4</text>
+<rect x="220.00" y="152" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="231.50" y="168.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">5</text>
+<rect x="243.00" y="152" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="254.50" y="168.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">6</text>
+<rect x="266.00" y="152" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="277.50" y="168.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">7</text>
+<rect x="289.00" y="152" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="300.50" y="168.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">8</text>
+<rect x="519.00" y="152" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="542.00" y="168.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">1</text>
+<rect x="565.00" y="152" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="588.00" y="168.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">2</text>
+<rect x="611.00" y="152" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="634.00" y="168.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">3</text>
+<rect x="657.00" y="152" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="680.00" y="168.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">4</text>
+<rect x="703.00" y="152" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="726.00" y="168.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">5</text>
+<rect x="749.00" y="152" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="772.00" y="168.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">6</text>
+<rect x="795.00" y="152" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="818.00" y="168.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">7</text>
+<rect x="841.00" y="152" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="864.00" y="168.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">8</text>
+<text x="954" y="169.0" font-size="14" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#CC79A7">8</text>
+<text x="118" y="205.0" font-size="13.5" text-anchor="end" fill="#333">阶段 1</text>
+<rect x="128.0" y="188" width="759.0" height="24" fill="url(#idle)" fill-opacity="0.85"/>
+<rect x="151.00" y="188" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="162.50" y="204.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">1</text>
+<rect x="174.00" y="188" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="185.50" y="204.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">2</text>
+<rect x="197.00" y="188" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="208.50" y="204.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">3</text>
+<rect x="220.00" y="188" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="231.50" y="204.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">4</text>
+<rect x="243.00" y="188" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="254.50" y="204.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">5</text>
+<rect x="266.00" y="188" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="277.50" y="204.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">6</text>
+<rect x="289.00" y="188" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="300.50" y="204.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">7</text>
+<rect x="312.00" y="188" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="323.50" y="204.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">8</text>
+<rect x="473.00" y="188" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="496.00" y="204.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">1</text>
+<rect x="519.00" y="188" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="542.00" y="204.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">2</text>
+<rect x="565.00" y="188" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="588.00" y="204.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">3</text>
+<rect x="611.00" y="188" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="634.00" y="204.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">4</text>
+<rect x="657.00" y="188" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="680.00" y="204.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">5</text>
+<rect x="703.00" y="188" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="726.00" y="204.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">6</text>
+<rect x="749.00" y="188" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="772.00" y="204.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">7</text>
+<rect x="795.00" y="188" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="818.00" y="204.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">8</text>
+<text x="954" y="205.0" font-size="14" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#CC79A7">8</text>
+<text x="118" y="241.0" font-size="13.5" text-anchor="end" fill="#333">阶段 2</text>
+<rect x="128.0" y="224" width="759.0" height="24" fill="url(#idle)" fill-opacity="0.85"/>
+<rect x="174.00" y="224" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="185.50" y="240.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">1</text>
+<rect x="197.00" y="224" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="208.50" y="240.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">2</text>
+<rect x="220.00" y="224" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="231.50" y="240.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">3</text>
+<rect x="243.00" y="224" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="254.50" y="240.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">4</text>
+<rect x="266.00" y="224" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="277.50" y="240.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">5</text>
+<rect x="289.00" y="224" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="300.50" y="240.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">6</text>
+<rect x="312.00" y="224" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="323.50" y="240.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">7</text>
+<rect x="335.00" y="224" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="346.50" y="240.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">8</text>
+<rect x="427.00" y="224" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="450.00" y="240.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">1</text>
+<rect x="473.00" y="224" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="496.00" y="240.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">2</text>
+<rect x="519.00" y="224" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="542.00" y="240.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">3</text>
+<rect x="565.00" y="224" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="588.00" y="240.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">4</text>
+<rect x="611.00" y="224" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="634.00" y="240.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">5</text>
+<rect x="657.00" y="224" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="680.00" y="240.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">6</text>
+<rect x="703.00" y="224" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="726.00" y="240.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">7</text>
+<rect x="749.00" y="224" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="772.00" y="240.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">8</text>
+<text x="954" y="241.0" font-size="14" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#CC79A7">8</text>
+<text x="118" y="277.0" font-size="13.5" text-anchor="end" fill="#333">阶段 3</text>
+<rect x="128.0" y="260" width="759.0" height="24" fill="url(#idle)" fill-opacity="0.85"/>
+<rect x="197.00" y="260" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="208.50" y="276.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">1</text>
+<rect x="220.00" y="260" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="231.50" y="276.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">2</text>
+<rect x="243.00" y="260" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="254.50" y="276.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">3</text>
+<rect x="266.00" y="260" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="277.50" y="276.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">4</text>
+<rect x="289.00" y="260" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="300.50" y="276.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">5</text>
+<rect x="312.00" y="260" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="323.50" y="276.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">6</text>
+<rect x="335.00" y="260" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="346.50" y="276.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">7</text>
+<rect x="358.00" y="260" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="369.50" y="276.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">8</text>
+<rect x="381.00" y="260" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="404.00" y="276.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">1</text>
+<rect x="427.00" y="260" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="450.00" y="276.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">2</text>
+<rect x="473.00" y="260" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="496.00" y="276.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">3</text>
+<rect x="519.00" y="260" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="542.00" y="276.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">4</text>
+<rect x="565.00" y="260" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="588.00" y="276.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">5</text>
+<rect x="611.00" y="260" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="634.00" y="276.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">6</text>
+<rect x="657.00" y="260" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="680.00" y="276.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">7</text>
+<rect x="703.00" y="260" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="726.00" y="276.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">8</text>
+<text x="954" y="277.0" font-size="14" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#CC79A7">8</text>
+<line x1="128.0" y1="298" x2="887.0" y2="298" stroke="#666" stroke-width="1"/>
+<line x1="128.0" y1="298" x2="128.0" y2="303" stroke="#666" stroke-width="1"/>
+<text x="128.0" y="315" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">0</text>
+<line x1="151.0" y1="298" x2="151.0" y2="301" stroke="#666" stroke-width="1"/>
+<line x1="174.0" y1="298" x2="174.0" y2="301" stroke="#666" stroke-width="1"/>
+<line x1="197.0" y1="298" x2="197.0" y2="303" stroke="#666" stroke-width="1"/>
+<text x="197.0" y="315" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">3</text>
+<line x1="220.0" y1="298" x2="220.0" y2="301" stroke="#666" stroke-width="1"/>
+<line x1="243.0" y1="298" x2="243.0" y2="301" stroke="#666" stroke-width="1"/>
+<line x1="266.0" y1="298" x2="266.0" y2="303" stroke="#666" stroke-width="1"/>
+<text x="266.0" y="315" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">6</text>
+<line x1="289.0" y1="298" x2="289.0" y2="301" stroke="#666" stroke-width="1"/>
+<line x1="312.0" y1="298" x2="312.0" y2="301" stroke="#666" stroke-width="1"/>
+<line x1="335.0" y1="298" x2="335.0" y2="303" stroke="#666" stroke-width="1"/>
+<text x="335.0" y="315" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">9</text>
+<line x1="358.0" y1="298" x2="358.0" y2="301" stroke="#666" stroke-width="1"/>
+<line x1="381.0" y1="298" x2="381.0" y2="301" stroke="#666" stroke-width="1"/>
+<line x1="404.0" y1="298" x2="404.0" y2="303" stroke="#666" stroke-width="1"/>
+<text x="404.0" y="315" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">12</text>
+<line x1="427.0" y1="298" x2="427.0" y2="301" stroke="#666" stroke-width="1"/>
+<line x1="450.0" y1="298" x2="450.0" y2="301" stroke="#666" stroke-width="1"/>
+<line x1="473.0" y1="298" x2="473.0" y2="303" stroke="#666" stroke-width="1"/>
+<text x="473.0" y="315" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">15</text>
+<line x1="496.0" y1="298" x2="496.0" y2="301" stroke="#666" stroke-width="1"/>
+<line x1="519.0" y1="298" x2="519.0" y2="301" stroke="#666" stroke-width="1"/>
+<line x1="542.0" y1="298" x2="542.0" y2="303" stroke="#666" stroke-width="1"/>
+<text x="542.0" y="315" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">18</text>
+<line x1="565.0" y1="298" x2="565.0" y2="301" stroke="#666" stroke-width="1"/>
+<line x1="588.0" y1="298" x2="588.0" y2="301" stroke="#666" stroke-width="1"/>
+<line x1="611.0" y1="298" x2="611.0" y2="303" stroke="#666" stroke-width="1"/>
+<text x="611.0" y="315" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">21</text>
+<line x1="634.0" y1="298" x2="634.0" y2="301" stroke="#666" stroke-width="1"/>
+<line x1="657.0" y1="298" x2="657.0" y2="301" stroke="#666" stroke-width="1"/>
+<line x1="680.0" y1="298" x2="680.0" y2="303" stroke="#666" stroke-width="1"/>
+<text x="680.0" y="315" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">24</text>
+<line x1="703.0" y1="298" x2="703.0" y2="301" stroke="#666" stroke-width="1"/>
+<line x1="726.0" y1="298" x2="726.0" y2="301" stroke="#666" stroke-width="1"/>
+<line x1="749.0" y1="298" x2="749.0" y2="303" stroke="#666" stroke-width="1"/>
+<text x="749.0" y="315" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">27</text>
+<line x1="772.0" y1="298" x2="772.0" y2="301" stroke="#666" stroke-width="1"/>
+<line x1="795.0" y1="298" x2="795.0" y2="301" stroke="#666" stroke-width="1"/>
+<line x1="818.0" y1="298" x2="818.0" y2="303" stroke="#666" stroke-width="1"/>
+<text x="818.0" y="315" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">30</text>
+<line x1="841.0" y1="298" x2="841.0" y2="301" stroke="#666" stroke-width="1"/>
+<line x1="864.0" y1="298" x2="864.0" y2="301" stroke="#666" stroke-width="1"/>
+<line x1="887.0" y1="298" x2="887.0" y2="303" stroke="#666" stroke-width="1"/>
+<text x="887.0" y="315" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">33</text>
+<text x="676.0" y="144" font-size="11.5" text-anchor="end" fill="#009E73">理想 24</text>
+<line x1="887.0" y1="146" x2="887.0" y2="298" stroke="#D55E00" stroke-width="1.8"/>
+<text x="883.0" y="144" font-size="11.5" text-anchor="end" fill="#D55E00">完成 33</text>
+<rect x="1000" y="148" width="186" height="140" rx="6" fill="#FAFAFA" stroke="#BBBBBB"/>
+<text x="1010" y="170" font-size="13" fill="#222">空槽 9 = 理想 24 的 3/8</text>
+<text x="1010" y="194" font-size="13" fill="#222">在途 = m = 8（每个阶段）</text>
+<text x="1010" y="218" font-size="13" fill="#555">完成于 33</text>
+<text x="901.0" y="315" font-size="11.5" fill="#555">时间</text>
+<text x="24" y="376" font-size="16" font-weight="700" fill="#222">② 1F1B（Megatron 默认）：预热 p−i−1 个前向，稳态一前一反，收尾补反向</text>
+<line x1="680.0" y1="384" x2="680.0" y2="536" stroke="#009E73" stroke-width="1.6" stroke-dasharray="5 3"/>
+<text x="954" y="384" font-size="12" text-anchor="middle" fill="#555">峰值在途</text>
+<text x="118" y="407.0" font-size="13.5" text-anchor="end" fill="#333">阶段 0</text>
+<rect x="128.0" y="390" width="759.0" height="24" fill="url(#idle)" fill-opacity="0.85"/>
+<rect x="128.00" y="390" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="139.50" y="406.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">1</text>
+<rect x="151.00" y="390" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="162.50" y="406.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">2</text>
+<rect x="174.00" y="390" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="185.50" y="406.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">3</text>
+<rect x="197.00" y="390" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="208.50" y="406.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">4</text>
+<rect x="358.00" y="390" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="381.00" y="406.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">1</text>
+<rect x="404.00" y="390" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="415.50" y="406.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">5</text>
+<rect x="427.00" y="390" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="450.00" y="406.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">2</text>
+<rect x="473.00" y="390" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="484.50" y="406.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">6</text>
+<rect x="496.00" y="390" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="519.00" y="406.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">3</text>
+<rect x="542.00" y="390" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="553.50" y="406.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">7</text>
+<rect x="565.00" y="390" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="588.00" y="406.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">4</text>
+<rect x="611.00" y="390" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="622.50" y="406.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">8</text>
+<rect x="634.00" y="390" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="657.00" y="406.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">5</text>
+<rect x="703.00" y="390" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="726.00" y="406.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">6</text>
+<rect x="772.00" y="390" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="795.00" y="406.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">7</text>
+<rect x="841.00" y="390" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="864.00" y="406.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">8</text>
+<rect x="128.00" y="416" width="69.00" height="5" fill="#E69F00"/>
+<rect x="197.00" y="416" width="483.00" height="5" fill="#009E73"/>
+<rect x="680.00" y="416" width="207.00" height="5" fill="#CC79A7"/>
+<text x="118" y="423" font-size="10.5" text-anchor="end" fill="#E69F00">预热 3</text>
+<text x="954" y="407.0" font-size="14" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#CC79A7">4</text>
+<text x="118" y="443.0" font-size="13.5" text-anchor="end" fill="#333">阶段 1</text>
+<rect x="128.0" y="426" width="759.0" height="24" fill="url(#idle)" fill-opacity="0.85"/>
+<rect x="151.00" y="426" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="162.50" y="442.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">1</text>
+<rect x="174.00" y="426" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="185.50" y="442.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">2</text>
+<rect x="197.00" y="426" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="208.50" y="442.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">3</text>
+<rect x="312.00" y="426" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="335.00" y="442.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">1</text>
+<rect x="358.00" y="426" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="369.50" y="442.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">4</text>
+<rect x="381.00" y="426" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="404.00" y="442.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">2</text>
+<rect x="427.00" y="426" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="438.50" y="442.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">5</text>
+<rect x="450.00" y="426" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="473.00" y="442.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">3</text>
+<rect x="496.00" y="426" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="507.50" y="442.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">6</text>
+<rect x="519.00" y="426" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="542.00" y="442.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">4</text>
+<rect x="565.00" y="426" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="576.50" y="442.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">7</text>
+<rect x="588.00" y="426" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="611.00" y="442.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">5</text>
+<rect x="634.00" y="426" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="645.50" y="442.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">8</text>
+<rect x="657.00" y="426" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="680.00" y="442.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">6</text>
+<rect x="726.00" y="426" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="749.00" y="442.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">7</text>
+<rect x="795.00" y="426" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="818.00" y="442.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">8</text>
+<rect x="151.00" y="452" width="46.00" height="5" fill="#E69F00"/>
+<rect x="197.00" y="452" width="506.00" height="5" fill="#009E73"/>
+<rect x="703.00" y="452" width="138.00" height="5" fill="#CC79A7"/>
+<text x="118" y="459" font-size="10.5" text-anchor="end" fill="#E69F00">预热 2</text>
+<text x="954" y="443.0" font-size="14" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#CC79A7">3</text>
+<text x="118" y="479.0" font-size="13.5" text-anchor="end" fill="#333">阶段 2</text>
+<rect x="128.0" y="462" width="759.0" height="24" fill="url(#idle)" fill-opacity="0.85"/>
+<rect x="174.00" y="462" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="185.50" y="478.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">1</text>
+<rect x="197.00" y="462" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="208.50" y="478.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">2</text>
+<rect x="266.00" y="462" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="289.00" y="478.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">1</text>
+<rect x="312.00" y="462" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="323.50" y="478.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">3</text>
+<rect x="335.00" y="462" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="358.00" y="478.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">2</text>
+<rect x="381.00" y="462" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="392.50" y="478.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">4</text>
+<rect x="404.00" y="462" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="427.00" y="478.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">3</text>
+<rect x="450.00" y="462" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="461.50" y="478.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">5</text>
+<rect x="473.00" y="462" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="496.00" y="478.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">4</text>
+<rect x="519.00" y="462" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="530.50" y="478.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">6</text>
+<rect x="542.00" y="462" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="565.00" y="478.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">5</text>
+<rect x="588.00" y="462" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="599.50" y="478.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">7</text>
+<rect x="611.00" y="462" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="634.00" y="478.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">6</text>
+<rect x="657.00" y="462" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="668.50" y="478.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">8</text>
+<rect x="680.00" y="462" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="703.00" y="478.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">7</text>
+<rect x="749.00" y="462" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="772.00" y="478.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">8</text>
+<rect x="174.00" y="488" width="23.00" height="5" fill="#E69F00"/>
+<rect x="197.00" y="488" width="529.00" height="5" fill="#009E73"/>
+<rect x="726.00" y="488" width="69.00" height="5" fill="#CC79A7"/>
+<text x="118" y="495" font-size="10.5" text-anchor="end" fill="#E69F00">预热 1</text>
+<text x="954" y="479.0" font-size="14" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#CC79A7">2</text>
+<text x="118" y="515.0" font-size="13.5" text-anchor="end" fill="#333">阶段 3</text>
+<rect x="128.0" y="498" width="759.0" height="24" fill="url(#idle)" fill-opacity="0.85"/>
+<rect x="197.00" y="498" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="208.50" y="514.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">1</text>
+<rect x="220.00" y="498" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="243.00" y="514.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">1</text>
+<rect x="266.00" y="498" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="277.50" y="514.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">2</text>
+<rect x="289.00" y="498" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="312.00" y="514.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">2</text>
+<rect x="335.00" y="498" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="346.50" y="514.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">3</text>
+<rect x="358.00" y="498" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="381.00" y="514.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">3</text>
+<rect x="404.00" y="498" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="415.50" y="514.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">4</text>
+<rect x="427.00" y="498" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="450.00" y="514.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">4</text>
+<rect x="473.00" y="498" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="484.50" y="514.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">5</text>
+<rect x="496.00" y="498" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="519.00" y="514.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">5</text>
+<rect x="542.00" y="498" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="553.50" y="514.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">6</text>
+<rect x="565.00" y="498" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="588.00" y="514.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">6</text>
+<rect x="611.00" y="498" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="622.50" y="514.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">7</text>
+<rect x="634.00" y="498" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="657.00" y="514.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">7</text>
+<rect x="680.00" y="498" width="23.00" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="691.50" y="514.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">8</text>
+<rect x="703.00" y="498" width="46.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="726.00" y="514.0" font-size="12" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">8</text>
+<rect x="197.00" y="524" width="552.00" height="5" fill="#009E73"/>
+<text x="118" y="531" font-size="10.5" text-anchor="end" fill="#E69F00">预热 0</text>
+<text x="954" y="515.0" font-size="14" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#CC79A7">1</text>
+<line x1="128.0" y1="536" x2="887.0" y2="536" stroke="#666" stroke-width="1"/>
+<line x1="128.0" y1="536" x2="128.0" y2="541" stroke="#666" stroke-width="1"/>
+<text x="128.0" y="553" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">0</text>
+<line x1="151.0" y1="536" x2="151.0" y2="539" stroke="#666" stroke-width="1"/>
+<line x1="174.0" y1="536" x2="174.0" y2="539" stroke="#666" stroke-width="1"/>
+<line x1="197.0" y1="536" x2="197.0" y2="541" stroke="#666" stroke-width="1"/>
+<text x="197.0" y="553" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">3</text>
+<line x1="220.0" y1="536" x2="220.0" y2="539" stroke="#666" stroke-width="1"/>
+<line x1="243.0" y1="536" x2="243.0" y2="539" stroke="#666" stroke-width="1"/>
+<line x1="266.0" y1="536" x2="266.0" y2="541" stroke="#666" stroke-width="1"/>
+<text x="266.0" y="553" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">6</text>
+<line x1="289.0" y1="536" x2="289.0" y2="539" stroke="#666" stroke-width="1"/>
+<line x1="312.0" y1="536" x2="312.0" y2="539" stroke="#666" stroke-width="1"/>
+<line x1="335.0" y1="536" x2="335.0" y2="541" stroke="#666" stroke-width="1"/>
+<text x="335.0" y="553" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">9</text>
+<line x1="358.0" y1="536" x2="358.0" y2="539" stroke="#666" stroke-width="1"/>
+<line x1="381.0" y1="536" x2="381.0" y2="539" stroke="#666" stroke-width="1"/>
+<line x1="404.0" y1="536" x2="404.0" y2="541" stroke="#666" stroke-width="1"/>
+<text x="404.0" y="553" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">12</text>
+<line x1="427.0" y1="536" x2="427.0" y2="539" stroke="#666" stroke-width="1"/>
+<line x1="450.0" y1="536" x2="450.0" y2="539" stroke="#666" stroke-width="1"/>
+<line x1="473.0" y1="536" x2="473.0" y2="541" stroke="#666" stroke-width="1"/>
+<text x="473.0" y="553" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">15</text>
+<line x1="496.0" y1="536" x2="496.0" y2="539" stroke="#666" stroke-width="1"/>
+<line x1="519.0" y1="536" x2="519.0" y2="539" stroke="#666" stroke-width="1"/>
+<line x1="542.0" y1="536" x2="542.0" y2="541" stroke="#666" stroke-width="1"/>
+<text x="542.0" y="553" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">18</text>
+<line x1="565.0" y1="536" x2="565.0" y2="539" stroke="#666" stroke-width="1"/>
+<line x1="588.0" y1="536" x2="588.0" y2="539" stroke="#666" stroke-width="1"/>
+<line x1="611.0" y1="536" x2="611.0" y2="541" stroke="#666" stroke-width="1"/>
+<text x="611.0" y="553" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">21</text>
+<line x1="634.0" y1="536" x2="634.0" y2="539" stroke="#666" stroke-width="1"/>
+<line x1="657.0" y1="536" x2="657.0" y2="539" stroke="#666" stroke-width="1"/>
+<line x1="680.0" y1="536" x2="680.0" y2="541" stroke="#666" stroke-width="1"/>
+<text x="680.0" y="553" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">24</text>
+<line x1="703.0" y1="536" x2="703.0" y2="539" stroke="#666" stroke-width="1"/>
+<line x1="726.0" y1="536" x2="726.0" y2="539" stroke="#666" stroke-width="1"/>
+<line x1="749.0" y1="536" x2="749.0" y2="541" stroke="#666" stroke-width="1"/>
+<text x="749.0" y="553" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">27</text>
+<line x1="772.0" y1="536" x2="772.0" y2="539" stroke="#666" stroke-width="1"/>
+<line x1="795.0" y1="536" x2="795.0" y2="539" stroke="#666" stroke-width="1"/>
+<line x1="818.0" y1="536" x2="818.0" y2="541" stroke="#666" stroke-width="1"/>
+<text x="818.0" y="553" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">30</text>
+<line x1="841.0" y1="536" x2="841.0" y2="539" stroke="#666" stroke-width="1"/>
+<line x1="864.0" y1="536" x2="864.0" y2="539" stroke="#666" stroke-width="1"/>
+<line x1="887.0" y1="536" x2="887.0" y2="541" stroke="#666" stroke-width="1"/>
+<text x="887.0" y="553" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">33</text>
+<text x="676.0" y="382" font-size="11.5" text-anchor="end" fill="#009E73">理想 24</text>
+<line x1="887.0" y1="384" x2="887.0" y2="536" stroke="#D55E00" stroke-width="1.8"/>
+<text x="883.0" y="382" font-size="11.5" text-anchor="end" fill="#D55E00">完成 33</text>
+<rect x="1000" y="386" width="186" height="140" rx="6" fill="#FAFAFA" stroke="#BBBBBB"/>
+<text x="1010" y="408" font-size="13" fill="#222">空槽 9 = 3/8</text>
+<text x="1010" y="432" font-size="13" fill="#D55E00">（与 GPipe 相同）</text>
+<text x="1010" y="456" font-size="13" fill="#222">在途 ≤ p−i，阶段 0 为 4</text>
+<text x="1010" y="480" font-size="13" fill="#009E73">省的是激活显存</text>
+<text x="901.0" y="553" font-size="11.5" fill="#555">时间</text>
+<text x="24" y="614" font-size="16" font-weight="700" fill="#222">③ 交错 1F1B（v = 2）：每张卡持有两段不相邻的层，块长减半</text>
+<line x1="680.0" y1="622" x2="680.0" y2="774" stroke="#009E73" stroke-width="1.6" stroke-dasharray="5 3"/>
+<text x="954" y="622" font-size="12" text-anchor="middle" fill="#555">峰值在途</text>
+<text x="118" y="645.0" font-size="13.5" text-anchor="end" fill="#333">阶段 0</text>
+<rect x="128.0" y="628" width="655.5" height="24" fill="url(#idle)" fill-opacity="0.85"/>
+<rect x="128.00" y="628" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="133.75" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">1</text>
+<rect x="139.50" y="628" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="145.25" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">2</text>
+<rect x="151.00" y="628" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="156.75" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">3</text>
+<rect x="162.50" y="628" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="168.25" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">4</text>
+<rect x="174.00" y="628" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="179.75" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">1</text>
+<rect x="185.50" y="628" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="191.25" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">2</text>
+<rect x="197.00" y="628" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="202.75" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">3</text>
+<rect x="208.50" y="628" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="214.25" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">4</text>
+<rect x="220.00" y="628" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="225.75" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">5</text>
+<rect x="231.50" y="628" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="237.25" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">6</text>
+<rect x="243.00" y="628" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="248.75" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">7</text>
+<rect x="289.00" y="628" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="300.50" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">1</text>
+<rect x="312.00" y="628" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="317.75" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">8</text>
+<rect x="323.50" y="628" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="335.00" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">2</text>
+<rect x="358.00" y="628" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="363.75" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">5</text>
+<rect x="369.50" y="628" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="381.00" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">3</text>
+<rect x="392.50" y="628" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="398.25" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">6</text>
+<rect x="404.00" y="628" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="415.50" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">4</text>
+<rect x="427.00" y="628" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="432.75" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">7</text>
+<rect x="438.50" y="628" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="450.00" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">1</text>
+<rect x="461.50" y="628" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="467.25" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">8</text>
+<rect x="473.00" y="628" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="484.50" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">2</text>
+<rect x="496.00" y="628" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="507.50" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">3</text>
+<rect x="530.50" y="628" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="542.00" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">4</text>
+<rect x="565.00" y="628" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="576.50" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">5</text>
+<rect x="599.50" y="628" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="611.00" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">6</text>
+<rect x="634.00" y="628" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="645.50" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">7</text>
+<rect x="668.50" y="628" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="680.00" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">8</text>
+<rect x="691.50" y="628" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="703.00" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">5</text>
+<rect x="714.50" y="628" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="726.00" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">6</text>
+<rect x="737.50" y="628" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="749.00" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">7</text>
+<rect x="760.50" y="628" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="772.00" y="644.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">8</text>
+<text x="954" y="645.0" font-size="14" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#CC79A7">5.5</text>
+<text x="118" y="681.0" font-size="13.5" text-anchor="end" fill="#333">阶段 1</text>
+<rect x="128.0" y="664" width="655.5" height="24" fill="url(#idle)" fill-opacity="0.85"/>
+<rect x="139.50" y="664" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="145.25" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">1</text>
+<rect x="151.00" y="664" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="156.75" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">2</text>
+<rect x="162.50" y="664" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="168.25" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">3</text>
+<rect x="174.00" y="664" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="179.75" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">4</text>
+<rect x="185.50" y="664" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="191.25" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">1</text>
+<rect x="197.00" y="664" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="202.75" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">2</text>
+<rect x="208.50" y="664" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="214.25" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">3</text>
+<rect x="220.00" y="664" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="225.75" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">4</text>
+<rect x="231.50" y="664" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="237.25" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">5</text>
+<rect x="266.00" y="664" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="277.50" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">1</text>
+<rect x="289.00" y="664" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="294.75" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">6</text>
+<rect x="300.50" y="664" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="312.00" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">2</text>
+<rect x="323.50" y="664" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="329.25" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">7</text>
+<rect x="335.00" y="664" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="346.50" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">3</text>
+<rect x="358.00" y="664" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="363.75" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">8</text>
+<rect x="369.50" y="664" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="381.00" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">4</text>
+<rect x="392.50" y="664" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="398.25" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">5</text>
+<rect x="404.00" y="664" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="415.50" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">1</text>
+<rect x="427.00" y="664" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="432.75" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">6</text>
+<rect x="438.50" y="664" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="450.00" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">2</text>
+<rect x="461.50" y="664" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="467.25" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">7</text>
+<rect x="473.00" y="664" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="484.50" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">3</text>
+<rect x="496.00" y="664" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="501.75" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">8</text>
+<rect x="507.50" y="664" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="519.00" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">4</text>
+<rect x="542.00" y="664" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="553.50" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">5</text>
+<rect x="576.50" y="664" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="588.00" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">6</text>
+<rect x="611.00" y="664" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="622.50" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">7</text>
+<rect x="645.50" y="664" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="657.00" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">8</text>
+<rect x="668.50" y="664" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="680.00" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">5</text>
+<rect x="691.50" y="664" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="703.00" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">6</text>
+<rect x="714.50" y="664" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="726.00" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">7</text>
+<rect x="737.50" y="664" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="749.00" y="680.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">8</text>
+<text x="954" y="681.0" font-size="14" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#CC79A7">4.5</text>
+<text x="118" y="717.0" font-size="13.5" text-anchor="end" fill="#333">阶段 2</text>
+<rect x="128.0" y="700" width="655.5" height="24" fill="url(#idle)" fill-opacity="0.85"/>
+<rect x="151.00" y="700" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="156.75" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">1</text>
+<rect x="162.50" y="700" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="168.25" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">2</text>
+<rect x="174.00" y="700" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="179.75" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">3</text>
+<rect x="185.50" y="700" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="191.25" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">4</text>
+<rect x="197.00" y="700" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="202.75" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">1</text>
+<rect x="208.50" y="700" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="214.25" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">2</text>
+<rect x="220.00" y="700" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="225.75" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">3</text>
+<rect x="243.00" y="700" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="254.50" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">1</text>
+<rect x="266.00" y="700" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="271.75" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">4</text>
+<rect x="277.50" y="700" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="289.00" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">2</text>
+<rect x="300.50" y="700" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="306.25" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">5</text>
+<rect x="312.00" y="700" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="323.50" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">3</text>
+<rect x="335.00" y="700" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="340.75" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">6</text>
+<rect x="346.50" y="700" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="358.00" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">4</text>
+<rect x="369.50" y="700" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="375.25" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">7</text>
+<rect x="381.00" y="700" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="392.50" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">1</text>
+<rect x="404.00" y="700" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="409.75" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">8</text>
+<rect x="415.50" y="700" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="427.00" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">2</text>
+<rect x="438.50" y="700" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="444.25" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">5</text>
+<rect x="450.00" y="700" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="461.50" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">3</text>
+<rect x="473.00" y="700" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="478.75" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">6</text>
+<rect x="484.50" y="700" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="496.00" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">4</text>
+<rect x="507.50" y="700" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="513.25" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">7</text>
+<rect x="519.00" y="700" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="530.50" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">5</text>
+<rect x="542.00" y="700" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="547.75" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">8</text>
+<rect x="553.50" y="700" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="565.00" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">6</text>
+<rect x="588.00" y="700" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="599.50" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">7</text>
+<rect x="622.50" y="700" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="634.00" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">8</text>
+<rect x="645.50" y="700" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="657.00" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">5</text>
+<rect x="668.50" y="700" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="680.00" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">6</text>
+<rect x="691.50" y="700" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="703.00" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">7</text>
+<rect x="714.50" y="700" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="726.00" y="716.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">8</text>
+<text x="954" y="717.0" font-size="14" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#CC79A7">3.5</text>
+<text x="118" y="753.0" font-size="13.5" text-anchor="end" fill="#333">阶段 3</text>
+<rect x="128.0" y="736" width="655.5" height="24" fill="url(#idle)" fill-opacity="0.85"/>
+<rect x="162.50" y="736" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="168.25" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">1</text>
+<rect x="174.00" y="736" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="179.75" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">2</text>
+<rect x="185.50" y="736" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="191.25" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">3</text>
+<rect x="197.00" y="736" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="202.75" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">4</text>
+<rect x="208.50" y="736" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="214.25" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">1</text>
+<rect x="220.00" y="736" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="231.50" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">1</text>
+<rect x="243.00" y="736" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="248.75" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">2</text>
+<rect x="254.50" y="736" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="266.00" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">2</text>
+<rect x="277.50" y="736" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="283.25" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">3</text>
+<rect x="289.00" y="736" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="300.50" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">3</text>
+<rect x="312.00" y="736" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="317.75" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">4</text>
+<rect x="323.50" y="736" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="335.00" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">4</text>
+<rect x="346.50" y="736" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="352.25" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">5</text>
+<rect x="358.00" y="736" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="369.50" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">1</text>
+<rect x="381.00" y="736" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="386.75" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">6</text>
+<rect x="392.50" y="736" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="404.00" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">2</text>
+<rect x="415.50" y="736" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="421.25" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">7</text>
+<rect x="427.00" y="736" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="438.50" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">3</text>
+<rect x="450.00" y="736" width="11.50" height="24" fill="#CFE7F7" stroke="#0072B2" stroke-width="0.9"/>
+<text x="455.75" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2">8</text>
+<rect x="461.50" y="736" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="473.00" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">4</text>
+<rect x="484.50" y="736" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="490.25" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">5</text>
+<rect x="496.00" y="736" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="507.50" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">5</text>
+<rect x="519.00" y="736" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="524.75" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">6</text>
+<rect x="530.50" y="736" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="542.00" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">6</text>
+<rect x="553.50" y="736" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="559.25" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">7</text>
+<rect x="565.00" y="736" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="576.50" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">7</text>
+<rect x="588.00" y="736" width="11.50" height="24" fill="url(#segbF)" stroke="#0072B2" stroke-width="0.9"/>
+<text x="593.75" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#0072B2" stroke="#FFFFFF" stroke-width="2.5" paint-order="stroke">8</text>
+<rect x="599.50" y="736" width="23.00" height="24" fill="url(#segbB)" stroke="#004C78" stroke-width="0.9"/>
+<text x="611.00" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF" stroke="#004C78" stroke-width="2.5" paint-order="stroke">8</text>
+<rect x="622.50" y="736" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="634.00" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">5</text>
+<rect x="645.50" y="736" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="657.00" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">6</text>
+<rect x="668.50" y="736" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="680.00" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">7</text>
+<rect x="691.50" y="736" width="23.00" height="24" fill="#0072B2" stroke="#004C78" stroke-width="0.9"/>
+<text x="703.00" y="752.0" font-size="10" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#FFFFFF">8</text>
+<text x="954" y="753.0" font-size="14" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" font-weight="700" fill="#CC79A7">2.5</text>
+<line x1="128.0" y1="774" x2="887.0" y2="774" stroke="#666" stroke-width="1"/>
+<line x1="128.0" y1="774" x2="128.0" y2="779" stroke="#666" stroke-width="1"/>
+<text x="128.0" y="791" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">0</text>
+<line x1="151.0" y1="774" x2="151.0" y2="777" stroke="#666" stroke-width="1"/>
+<line x1="174.0" y1="774" x2="174.0" y2="777" stroke="#666" stroke-width="1"/>
+<line x1="197.0" y1="774" x2="197.0" y2="779" stroke="#666" stroke-width="1"/>
+<text x="197.0" y="791" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">3</text>
+<line x1="220.0" y1="774" x2="220.0" y2="777" stroke="#666" stroke-width="1"/>
+<line x1="243.0" y1="774" x2="243.0" y2="777" stroke="#666" stroke-width="1"/>
+<line x1="266.0" y1="774" x2="266.0" y2="779" stroke="#666" stroke-width="1"/>
+<text x="266.0" y="791" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">6</text>
+<line x1="289.0" y1="774" x2="289.0" y2="777" stroke="#666" stroke-width="1"/>
+<line x1="312.0" y1="774" x2="312.0" y2="777" stroke="#666" stroke-width="1"/>
+<line x1="335.0" y1="774" x2="335.0" y2="779" stroke="#666" stroke-width="1"/>
+<text x="335.0" y="791" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">9</text>
+<line x1="358.0" y1="774" x2="358.0" y2="777" stroke="#666" stroke-width="1"/>
+<line x1="381.0" y1="774" x2="381.0" y2="777" stroke="#666" stroke-width="1"/>
+<line x1="404.0" y1="774" x2="404.0" y2="779" stroke="#666" stroke-width="1"/>
+<text x="404.0" y="791" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">12</text>
+<line x1="427.0" y1="774" x2="427.0" y2="777" stroke="#666" stroke-width="1"/>
+<line x1="450.0" y1="774" x2="450.0" y2="777" stroke="#666" stroke-width="1"/>
+<line x1="473.0" y1="774" x2="473.0" y2="779" stroke="#666" stroke-width="1"/>
+<text x="473.0" y="791" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">15</text>
+<line x1="496.0" y1="774" x2="496.0" y2="777" stroke="#666" stroke-width="1"/>
+<line x1="519.0" y1="774" x2="519.0" y2="777" stroke="#666" stroke-width="1"/>
+<line x1="542.0" y1="774" x2="542.0" y2="779" stroke="#666" stroke-width="1"/>
+<text x="542.0" y="791" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">18</text>
+<line x1="565.0" y1="774" x2="565.0" y2="777" stroke="#666" stroke-width="1"/>
+<line x1="588.0" y1="774" x2="588.0" y2="777" stroke="#666" stroke-width="1"/>
+<line x1="611.0" y1="774" x2="611.0" y2="779" stroke="#666" stroke-width="1"/>
+<text x="611.0" y="791" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">21</text>
+<line x1="634.0" y1="774" x2="634.0" y2="777" stroke="#666" stroke-width="1"/>
+<line x1="657.0" y1="774" x2="657.0" y2="777" stroke="#666" stroke-width="1"/>
+<line x1="680.0" y1="774" x2="680.0" y2="779" stroke="#666" stroke-width="1"/>
+<text x="680.0" y="791" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">24</text>
+<line x1="703.0" y1="774" x2="703.0" y2="777" stroke="#666" stroke-width="1"/>
+<line x1="726.0" y1="774" x2="726.0" y2="777" stroke="#666" stroke-width="1"/>
+<line x1="749.0" y1="774" x2="749.0" y2="779" stroke="#666" stroke-width="1"/>
+<text x="749.0" y="791" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">27</text>
+<line x1="772.0" y1="774" x2="772.0" y2="777" stroke="#666" stroke-width="1"/>
+<line x1="795.0" y1="774" x2="795.0" y2="777" stroke="#666" stroke-width="1"/>
+<line x1="818.0" y1="774" x2="818.0" y2="779" stroke="#666" stroke-width="1"/>
+<text x="818.0" y="791" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">30</text>
+<line x1="841.0" y1="774" x2="841.0" y2="777" stroke="#666" stroke-width="1"/>
+<line x1="864.0" y1="774" x2="864.0" y2="777" stroke="#666" stroke-width="1"/>
+<line x1="887.0" y1="774" x2="887.0" y2="779" stroke="#666" stroke-width="1"/>
+<text x="887.0" y="791" font-size="11.5" text-anchor="middle" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" fill="#555">33</text>
+<text x="676.0" y="620" font-size="11.5" text-anchor="end" fill="#009E73">理想 24</text>
+<line x1="783.5" y1="622" x2="783.5" y2="774" stroke="#D55E00" stroke-width="1.8"/>
+<text x="779.5" y="620" font-size="11.5" text-anchor="end" fill="#D55E00">完成 28.5</text>
+<rect x="1000" y="624" width="186" height="140" rx="6" fill="#FAFAFA" stroke="#BBBBBB"/>
+<text x="1010" y="646" font-size="13" fill="#009E73">空槽 4.5 = 3/16</text>
+<text x="1010" y="670" font-size="13" fill="#D55E00">P2P 通信 ×2</text>
+<text x="1010" y="694" font-size="13" fill="#D55E00">阶段 0 在途 5.5</text>
+<text x="1010" y="718" font-size="13" fill="#D55E00">（比 1F1B 的 4 多）</text>
+<text x="1010" y="742" font-size="13" fill="#222">要求 m 为 p 的整数倍</text>
+<text x="901.0" y="791" font-size="11.5" fill="#555">时间</text>
+<text x="24" y="838" font-size="12.5" fill="#444">空槽 = 完成时间 − 理想时间 m(t_f+t_b) = 24，比例以理想时间为分母，即 Narayanan 等 2021 §2.2 的 (p−1)/m 与 (1/v)(p−1)/m。GPipe 论文（Huang 等 2019 §2.3）以总时间为分母：9/33 = 3/11。</text>
+<text x="24" y="858" font-size="12.5" fill="#444">峰值在途 = 某阶段已开始前向、尚未完成反向的微批数（交错调度每段按半个微批计）；5.5 = p(1+(p−1)/(pv))，见 Korthikanti 等 2022 §4.2.3。预热数与交错顺序按 Megatron Core 0.20.1 schedules.py。</text>
+</svg>

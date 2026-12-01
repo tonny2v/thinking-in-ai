@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 840" width="960" height="840" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>s1 的预算控制与 AIME 结果</title>
+  <desc>上方时间线：模型第一次准备结束思考时，结束思考符被压住，程序追加 Wait，扣掉已生成的 n1 个 token 后允许继续思考，至多 32,000 − n1 个 token，再输出结束思考符并作答；思考到上限时停止思考，可选追加 Final Answer 转入作答。左下：AIME24 共 30 题，Qwen2.5-32B-Instruct 答对 8 题，s1 不加预算控制 15 题，追加 4 次 Wait 17 题。右下：追加 Wait 次数为 0、1、2、4 时的正确率，s1 在 AIME24 为 50.0、53.3、53.3、56.7，在 AIME 2025 为 26.7、30.0、33.3、36.7；s1.1 在 AIME24 恒为 56.7，在 AIME 2025 恒为 50.0（只测到 2 次）。数据来自 s1 论文 arXiv v3 表 1、表 5。</desc>
+  <defs>
+    <marker id="aG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555555"/></marker>
+    <marker id="aO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="aGr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="aL" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#999999"/></marker>
+  </defs>
+  <rect width="960" height="840" fill="#ffffff"/>
+  <text x="26.0" y="32.0" font-size="18" fill="#222" text-anchor="start" font-weight="bold">预算控制：在同一份权重上改变思考长度</text>
+  <rect x="26.0" y="74.0" width="60.0" height="56.0" rx="7" fill="#eeeeee" stroke="#999" stroke-width="1.5"/>
+  <text x="56.0" y="108.0" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">问题</text>
+  <line x1="88.0" y1="102.0" x2="101.0" y2="102.0" stroke="#555" stroke-width="1.6" marker-end="url(#aG)"/>
+  <rect x="104.0" y="74.0" width="140.0" height="56.0" rx="7" fill="#e1eef7" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="174.0" y="98.0" font-size="15" fill="#0072B2" text-anchor="middle" font-weight="bold">思考段 1</text>
+  <text x="174.0" y="118.0" font-size="13" fill="#0072B2" text-anchor="middle">n₁ 个 token</text>
+  <line x1="246.0" y1="102.0" x2="259.0" y2="102.0" stroke="#555" stroke-width="1.6" marker-end="url(#aG)"/>
+  <rect x="262.0" y="74.0" width="116.0" height="56.0" rx="7" fill="#ffffff" stroke="#D55E00" stroke-width="1.5"/>
+  <text x="320.0" y="98.0" font-size="15" fill="#888" text-anchor="middle" font-weight="bold">结束思考符</text>
+  <text x="320.0" y="118.0" font-size="13" fill="#888" text-anchor="middle">第一次出现</text>
+  <line x1="272.0" y1="102.0" x2="368.0" y2="102.0" stroke="#D55E00" stroke-width="2.2"/>
+  <line x1="380.0" y1="102.0" x2="393.0" y2="102.0" stroke="#555" stroke-width="1.6" marker-end="url(#aG)"/>
+  <rect x="396.0" y="74.0" width="100.0" height="56.0" rx="7" fill="#fdf1d6" stroke="#E69F00" stroke-width="1.5"/>
+  <text x="446.0" y="108.0" font-size="15" fill="#8a5a00" text-anchor="middle" font-weight="bold">追加 Wait</text>
+  <line x1="498.0" y1="102.0" x2="511.0" y2="102.0" stroke="#555" stroke-width="1.6" marker-end="url(#aG)"/>
+  <rect x="514.0" y="74.0" width="200.0" height="56.0" rx="7" fill="#e1eef7" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="614.0" y="98.0" font-size="15" fill="#0072B2" text-anchor="middle" font-weight="bold">思考段 2</text>
+  <text x="614.0" y="118.0" font-size="13" fill="#0072B2" text-anchor="middle">至多 32,000 − n₁ 个 token</text>
+  <line x1="716.0" y1="102.0" x2="729.0" y2="102.0" stroke="#555" stroke-width="1.6" marker-end="url(#aG)"/>
+  <rect x="732.0" y="74.0" width="110.0" height="56.0" rx="7" fill="#eeeeee" stroke="#999" stroke-width="1.5"/>
+  <text x="787.0" y="108.0" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">结束思考符</text>
+  <line x1="844.0" y1="102.0" x2="857.0" y2="102.0" stroke="#555" stroke-width="1.6" marker-end="url(#aG)"/>
+  <rect x="860.0" y="74.0" width="74.0" height="56.0" rx="7" fill="#333333" stroke="#333" stroke-width="1.5"/>
+  <text x="897.0" y="108.0" font-size="15" fill="#fff" text-anchor="middle" font-weight="bold">作答</text>
+  <text x="320.0" y="64.0" font-size="13" fill="#D55E00" text-anchor="middle" font-weight="bold">被压住</text>
+  <text x="446.0" y="64.0" font-size="13" fill="#8a5a00" text-anchor="middle">扣掉已生成的 n₁</text>
+  <path d="M614.0,130 L614.0,164 L897.0,164 L897.0,133" fill="none" stroke="#888" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#aL)"/>
+  <text x="755.5" y="186.0" font-size="13" fill="#555" text-anchor="middle">到上限 → 停止思考，可选追加“Final Answer:”（§3.1）</text>
+  <text x="26.0" y="214.0" font-size="13" fill="#555" text-anchor="start">作者 README（提交 77272c6）：NUM_IGNORE = 1，MAX_TOKENS_THINKING = 32,000，温度 0。</text>
+  <text x="26.0" y="234.0" font-size="13" fill="#555" text-anchor="start">论文 §3.1：上限控制在思考超长时强制插入结束思考符；下限控制压住结束思考符并追加“Wait”。</text>
+  <line x1="26.0" y1="246.0" x2="934.0" y2="246.0" stroke="#e3e3e3" stroke-width="1"/>
+  <text x="26.0" y="278.0" font-size="16" fill="#222" text-anchor="start" font-weight="bold">AIME24 共 30 题：微调与延长思考各带来多少</text>
+  <line x1="78.0" y1="640.0" x2="440.0" y2="640.0" stroke="#ececec" stroke-width="1"/>
+  <text x="70.0" y="644.0" font-size="13" fill="#666" text-anchor="end">0</text>
+  <line x1="78.0" y1="586.7" x2="440.0" y2="586.7" stroke="#ececec" stroke-width="1"/>
+  <text x="70.0" y="590.7" font-size="13" fill="#666" text-anchor="end">5</text>
+  <line x1="78.0" y1="533.3" x2="440.0" y2="533.3" stroke="#ececec" stroke-width="1"/>
+  <text x="70.0" y="537.3" font-size="13" fill="#666" text-anchor="end">10</text>
+  <line x1="78.0" y1="480.0" x2="440.0" y2="480.0" stroke="#ececec" stroke-width="1"/>
+  <text x="70.0" y="484.0" font-size="13" fill="#666" text-anchor="end">15</text>
+  <line x1="78.0" y1="426.7" x2="440.0" y2="426.7" stroke="#ececec" stroke-width="1"/>
+  <text x="70.0" y="430.7" font-size="13" fill="#666" text-anchor="end">20</text>
+  <line x1="78.0" y1="373.3" x2="440.0" y2="373.3" stroke="#ececec" stroke-width="1"/>
+  <text x="70.0" y="377.3" font-size="13" fill="#666" text-anchor="end">25</text>
+  <line x1="78.0" y1="320.0" x2="440.0" y2="320.0" stroke="#ececec" stroke-width="1"/>
+  <text x="70.0" y="324.0" font-size="13" fill="#666" text-anchor="end">30</text>
+  <line x1="78.0" y1="320.0" x2="78.0" y2="640.0" stroke="#888" stroke-width="1"/>
+  <line x1="78.0" y1="640.0" x2="440.0" y2="640.0" stroke="#888" stroke-width="1"/>
+  <text x="36.0" y="480.0" font-size="14" fill="#444" text-anchor="middle" transform="rotate(-90 36.0 480.0)">答对题数 / 30</text>
+  <rect x="96.0" y="554.7" width="84.0" height="85.3" rx="2" fill="#bbbbbb" stroke="none" stroke-width="1.5"/>
+  <text x="138.0" y="546.7" font-size="14" fill="#222" text-anchor="middle" font-weight="bold">8 题 · 26.7%</text>
+  <text x="138.0" y="660.0" font-size="13" fill="#444" text-anchor="middle">Qwen2.5-32B</text>
+  <text x="138.0" y="677.0" font-size="13" fill="#444" text-anchor="middle">-Instruct（底座）</text>
+  <rect x="218.0" y="480.0" width="84.0" height="160.0" rx="2" fill="#56B4E9" stroke="none" stroke-width="1.5"/>
+  <text x="260.0" y="472.0" font-size="14" fill="#222" text-anchor="middle" font-weight="bold">15 题 · 50.0%</text>
+  <text x="260.0" y="660.0" font-size="13" fill="#444" text-anchor="middle">s1，不加预算控制</text>
+  <text x="260.0" y="677.0" font-size="13" fill="#444" text-anchor="middle">（s1K 微调）</text>
+  <rect x="340.0" y="458.7" width="84.0" height="181.3" rx="2" fill="#0072B2" stroke="none" stroke-width="1.5"/>
+  <text x="382.0" y="450.7" font-size="14" fill="#222" text-anchor="middle" font-weight="bold">17 题 · 56.7%</text>
+  <text x="382.0" y="660.0" font-size="13" fill="#444" text-anchor="middle">s1，追加 4 次 Wait</text>
+  <text x="382.0" y="677.0" font-size="13" fill="#444" text-anchor="middle">（表 1 的 s1-32B）</text>
+  <path d="M184.0,554.7 L212.0,554.7 L212.0,484.0" fill="none" stroke="#009E73" stroke-width="1.8" marker-end="url(#aGr)"/>
+  <text x="86.0" y="390.0" font-size="13" fill="#009E73" text-anchor="start">+7 题：s1K 微调</text>
+  <text x="86.0" y="408.0" font-size="13" fill="#009E73" text-anchor="start">16 张 H100 × 26 分钟 ≈ 7 GPU 小时</text>
+  <text x="86.0" y="426.0" font-size="13" fill="#009E73" text-anchor="start">教师 Gemini 生成轨迹的成本另计</text>
+  <path d="M306.0,480.0 L334.0,480.0 L334.0,462.7" fill="none" stroke="#E69F00" stroke-width="1.8" marker-end="url(#aO)"/>
+  <text x="312.0" y="350.0" font-size="13" fill="#8a5a00" text-anchor="start">+2 题：同一权重上</text>
+  <text x="312.0" y="368.0" font-size="13" fill="#8a5a00" text-anchor="start">延长思考</text>
+  <text x="500.0" y="278.0" font-size="16" fill="#222" text-anchor="start" font-weight="bold">追加 Wait 的次数与正确率（论文表 5）</text>
+  <line x1="510.0" y1="304.0" x2="540.0" y2="304.0" stroke="#0072B2" stroke-width="2.4"/>
+  <circle cx="525.0" cy="304.0" r="5" fill="#0072B2" stroke="#fff" stroke-width="1.2"/>
+  <text x="548.0" y="309.0" font-size="13" fill="#333" text-anchor="start">s1 · AIME24</text>
+  <line x1="510.0" y1="326.0" x2="540.0" y2="326.0" stroke="#0072B2" stroke-width="2.4" stroke-dasharray="7 4"/>
+  <circle cx="525.0" cy="326.0" r="5" fill="#0072B2" stroke="#fff" stroke-width="1.2"/>
+  <text x="548.0" y="331.0" font-size="13" fill="#333" text-anchor="start">s1 · AIME 2025</text>
+  <line x1="720.0" y1="304.0" x2="750.0" y2="304.0" stroke="#D55E00" stroke-width="2.4"/>
+  <rect x="730.0" y="299.0" width="10.0" height="10.0" rx="1" fill="#fff" stroke="#D55E00" stroke-width="2"/>
+  <text x="758.0" y="309.0" font-size="13" fill="#333" text-anchor="start">s1.1 · AIME24</text>
+  <line x1="720.0" y1="326.0" x2="750.0" y2="326.0" stroke="#D55E00" stroke-width="2.4" stroke-dasharray="7 4"/>
+  <rect x="730.0" y="321.0" width="10.0" height="10.0" rx="1" fill="#fff" stroke="#D55E00" stroke-width="2"/>
+  <text x="758.0" y="331.0" font-size="13" fill="#333" text-anchor="start">s1.1 · AIME 2025</text>
+  <line x1="548.0" y1="640.0" x2="910.0" y2="640.0" stroke="#e2e2e2" stroke-width="1"/>
+  <line x1="548.0" y1="616.7" x2="910.0" y2="616.7" stroke="#e2e2e2" stroke-width="1"/>
+  <line x1="548.0" y1="593.3" x2="910.0" y2="593.3" stroke="#e2e2e2" stroke-width="1"/>
+  <line x1="548.0" y1="570.0" x2="910.0" y2="570.0" stroke="#e2e2e2" stroke-width="1"/>
+  <line x1="548.0" y1="546.7" x2="910.0" y2="546.7" stroke="#e2e2e2" stroke-width="1"/>
+  <line x1="548.0" y1="523.3" x2="910.0" y2="523.3" stroke="#e2e2e2" stroke-width="1"/>
+  <line x1="548.0" y1="500.0" x2="910.0" y2="500.0" stroke="#e2e2e2" stroke-width="1"/>
+  <line x1="548.0" y1="476.7" x2="910.0" y2="476.7" stroke="#e2e2e2" stroke-width="1"/>
+  <line x1="548.0" y1="453.3" x2="910.0" y2="453.3" stroke="#e2e2e2" stroke-width="1"/>
+  <line x1="548.0" y1="430.0" x2="910.0" y2="430.0" stroke="#e2e2e2" stroke-width="1"/>
+  <line x1="548.0" y1="406.7" x2="910.0" y2="406.7" stroke="#e2e2e2" stroke-width="1"/>
+  <line x1="548.0" y1="383.3" x2="910.0" y2="383.3" stroke="#e2e2e2" stroke-width="1"/>
+  <line x1="548.0" y1="360.0" x2="910.0" y2="360.0" stroke="#e2e2e2" stroke-width="1"/>
+  <line x1="548.0" y1="640.0" x2="910.0" y2="640.0" stroke="#c4c4c4" stroke-width="1"/>
+  <text x="540.0" y="644.0" font-size="13" fill="#666" text-anchor="end">20</text>
+  <line x1="548.0" y1="570.0" x2="910.0" y2="570.0" stroke="#c4c4c4" stroke-width="1"/>
+  <text x="540.0" y="574.0" font-size="13" fill="#666" text-anchor="end">30</text>
+  <line x1="548.0" y1="500.0" x2="910.0" y2="500.0" stroke="#c4c4c4" stroke-width="1"/>
+  <text x="540.0" y="504.0" font-size="13" fill="#666" text-anchor="end">40</text>
+  <line x1="548.0" y1="430.0" x2="910.0" y2="430.0" stroke="#c4c4c4" stroke-width="1"/>
+  <text x="540.0" y="434.0" font-size="13" fill="#666" text-anchor="end">50</text>
+  <line x1="548.0" y1="360.0" x2="910.0" y2="360.0" stroke="#c4c4c4" stroke-width="1"/>
+  <text x="540.0" y="364.0" font-size="13" fill="#666" text-anchor="end">60</text>
+  <text x="910.0" y="352.0" font-size="13" fill="#777" text-anchor="end">细线间隔 3.33 个百分点 = 1 题</text>
+  <line x1="548.0" y1="640.0" x2="548.0" y2="645.0" stroke="#888" stroke-width="1"/>
+  <text x="548.0" y="660.0" font-size="13" fill="#444" text-anchor="middle">0</text>
+  <line x1="638.5" y1="640.0" x2="638.5" y2="645.0" stroke="#888" stroke-width="1"/>
+  <text x="638.5" y="660.0" font-size="13" fill="#444" text-anchor="middle">1</text>
+  <line x1="729.0" y1="640.0" x2="729.0" y2="645.0" stroke="#888" stroke-width="1"/>
+  <text x="729.0" y="660.0" font-size="13" fill="#444" text-anchor="middle">2</text>
+  <line x1="910.0" y1="640.0" x2="910.0" y2="645.0" stroke="#888" stroke-width="1"/>
+  <text x="910.0" y="660.0" font-size="13" fill="#444" text-anchor="middle">4</text>
+  <text x="729.0" y="680.0" font-size="13" fill="#444" text-anchor="middle">追加 Wait 次数（按次数等距，未做 3 次）</text>
+  <line x1="548.0" y1="360.0" x2="548.0" y2="640.0" stroke="#888" stroke-width="1"/>
+  <line x1="548.0" y1="640.0" x2="910.0" y2="640.0" stroke="#888" stroke-width="1"/>
+  <text x="504.0" y="500.0" font-size="14" fill="#444" text-anchor="middle" transform="rotate(-90 504.0 500.0)">正确率（%）</text>
+  <path d="M548.0,430.0 L638.5,406.9 L729.0,406.9 L910.0,383.1" fill="none" stroke="#0072B2" stroke-width="2.4"/>
+  <path d="M548.0,593.1 L638.5,570.0 L729.0,546.9 L910.0,523.1" fill="none" stroke="#0072B2" stroke-width="2.4" stroke-dasharray="7 4"/>
+  <path d="M548.0,383.1 L638.5,383.1 L729.0,383.1" fill="none" stroke="#D55E00" stroke-width="2.4"/>
+  <path d="M548.0,430.0 L638.5,430.0 L729.0,430.0" fill="none" stroke="#D55E00" stroke-width="2.4" stroke-dasharray="7 4"/>
+  <circle cx="548.0" cy="430.0" r="5" fill="#0072B2" stroke="#fff" stroke-width="1.2"/>
+  <circle cx="638.5" cy="406.9" r="5" fill="#0072B2" stroke="#fff" stroke-width="1.2"/>
+  <circle cx="729.0" cy="406.9" r="5" fill="#0072B2" stroke="#fff" stroke-width="1.2"/>
+  <circle cx="910.0" cy="383.1" r="5" fill="#0072B2" stroke="#fff" stroke-width="1.2"/>
+  <circle cx="548.0" cy="593.1" r="5" fill="#0072B2" stroke="#fff" stroke-width="1.2"/>
+  <circle cx="638.5" cy="570.0" r="5" fill="#0072B2" stroke="#fff" stroke-width="1.2"/>
+  <circle cx="729.0" cy="546.9" r="5" fill="#0072B2" stroke="#fff" stroke-width="1.2"/>
+  <circle cx="910.0" cy="523.1" r="5" fill="#0072B2" stroke="#fff" stroke-width="1.2"/>
+  <rect x="543.0" y="378.1" width="10.0" height="10.0" rx="1" fill="#fff" stroke="#D55E00" stroke-width="2"/>
+  <rect x="543.0" y="425.0" width="10.0" height="10.0" rx="1" fill="#fff" stroke="#D55E00" stroke-width="2"/>
+  <rect x="633.5" y="378.1" width="10.0" height="10.0" rx="1" fill="#fff" stroke="#D55E00" stroke-width="2"/>
+  <rect x="633.5" y="425.0" width="10.0" height="10.0" rx="1" fill="#fff" stroke="#D55E00" stroke-width="2"/>
+  <rect x="724.0" y="378.1" width="10.0" height="10.0" rx="1" fill="#fff" stroke="#D55E00" stroke-width="2"/>
+  <rect x="724.0" y="425.0" width="10.0" height="10.0" rx="1" fill="#fff" stroke="#D55E00" stroke-width="2"/>
+  <text x="638.5" y="426.9" font-size="13" fill="#0072B2" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke">53.3</text>
+  <text x="729.0" y="426.9" font-size="13" fill="#0072B2" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke">53.3</text>
+  <text x="910.0" y="373.1" font-size="13" fill="#0072B2" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="4" paint-order="stroke">56.7</text>
+  <text x="558.0" y="450.0" font-size="13" fill="#444" text-anchor="start" stroke="#ffffff" stroke-width="4" paint-order="stroke">50.0</text>
+  <text x="558.0" y="613.1" font-size="13" fill="#0072B2" text-anchor="start" stroke="#ffffff" stroke-width="4" paint-order="stroke">26.7</text>
+  <text x="638.5" y="590.0" font-size="13" fill="#0072B2" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke">30.0</text>
+  <text x="729.0" y="566.9" font-size="13" fill="#0072B2" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke">33.3</text>
+  <text x="910.0" y="543.1" font-size="13" fill="#0072B2" text-anchor="middle" stroke="#ffffff" stroke-width="4" paint-order="stroke">36.7</text>
+  <text x="741.0" y="375.1" font-size="13" fill="#D55E00" text-anchor="start" stroke="#ffffff" stroke-width="4" paint-order="stroke">56.7（s1.1 不变）</text>
+  <text x="741.0" y="450.0" font-size="13" fill="#D55E00" text-anchor="start" stroke="#ffffff" stroke-width="4" paint-order="stroke">50.0（s1.1 不变）</text>
+  <line x1="26.0" y1="712.0" x2="934.0" y2="712.0" stroke="#e3e3e3" stroke-width="1"/>
+  <text x="26.0" y="738.0" font-size="13" fill="#555" text-anchor="start">s1.1 改用 DeepSeek-R1 生成的轨迹，不加预算控制已答对 17 题；追加 1–2 次 Wait，AIME 两套题分数不变，GPQA 从 60.6 升到 63.6。</text>
+  <text x="26.0" y="762.0" font-size="13" fill="#8a5a00" text-anchor="start">作者报告：压住结束思考符到第 6 次后曲线变平，压得过多会让模型陷入重复（§4.2，图 4）。</text>
+  <text x="26.0" y="786.0" font-size="13" fill="#555" text-anchor="start">30 题上 1–2 题之差可能落在运行噪声内：论文表 2 中 1 题之差的 95% 配对 bootstrap 区间为 [−13.3, +20.0] 个百分点；</text>
+  <text x="26.0" y="810.0" font-size="13" fill="#555" text-anchor="start">附录 B 报告同配置跨运行会翻转答案。数据：s1 论文（arXiv 2501.19393v3）表 1、表 5；均为净正确率，温度 0。</text>
+</svg>

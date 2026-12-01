@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 440" width="820" height="440" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>梯度手术在二维与一维中的作用</title>
+  <desc>(a) g1=(4,0)、g2=(−1,1)，夹角 135°，g1+g2=(3,1) 与 g2 内积 −2；PCGrad 投影后 g1→(2,2)、g2→(0,1)，合成 (2,3)，与 g1、g2 内积 8 与 1。(b) 一维旋钮 θ=0 处 g1=−2、g2=+2，投影后都为 0；权重 100:1 时 g1=−200，投影后仍为 0；从 (−1,1) 内出发 PCGrad 原地不动，端点处一项梯度为 0 不投影，[−1,1] 都是 MGDA 的 Pareto 平稳点。(c) 加权和 100:1 停在 θ≈0.98；PCGrad 停在初值；GradNorm（α&gt;0）静止要求两项加权梯度量级相等，即 L1/L1(θ0)=L2/L2(θ0)，而 L1/L2 在 (−1,1) 上严格单调，唯一不动点就是初值 θ0；θ0=0 时 w1≈0.02、w2≈1.98。</desc>
+  <defs>
+    <marker id="mb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="mg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="mlb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#56B4E9"/></marker>
+    <marker id="mlg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5FC9A6"/></marker>
+    <marker id="mo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="mgr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker>
+    <marker id="mv" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+  </defs>
+  <rect x="0.0" y="0.0" width="820.0" height="440.0" rx="0" fill="#ffffff" stroke="none" stroke-width="1"/>
+  <line x1="300.0" y1="18.0" x2="300.0" y2="400.0" stroke="#e3e3e3" stroke-width="1"/>
+  <line x1="562.0" y1="18.0" x2="562.0" y2="400.0" stroke="#e3e3e3" stroke-width="1"/>
+  <text x="14.0" y="28.0" font-size="14" fill="#333333" text-anchor="start" font-weight="bold">(a) 二维：投影去掉冲突分量</text>
+  <line x1="32.0" y1="262.4" x2="32.0" y2="86.4" stroke="#f2f2f2" stroke-width="1"/>
+  <line x1="76.0" y1="262.4" x2="76.0" y2="86.4" stroke="#f2f2f2" stroke-width="1"/>
+  <line x1="120.0" y1="262.4" x2="120.0" y2="86.4" stroke="#f2f2f2" stroke-width="1"/>
+  <line x1="164.0" y1="262.4" x2="164.0" y2="86.4" stroke="#f2f2f2" stroke-width="1"/>
+  <line x1="208.0" y1="262.4" x2="208.0" y2="86.4" stroke="#f2f2f2" stroke-width="1"/>
+  <line x1="252.0" y1="262.4" x2="252.0" y2="86.4" stroke="#f2f2f2" stroke-width="1"/>
+  <line x1="14.4" y1="236.0" x2="278.4" y2="236.0" stroke="#f2f2f2" stroke-width="1"/>
+  <line x1="14.4" y1="192.0" x2="278.4" y2="192.0" stroke="#f2f2f2" stroke-width="1"/>
+  <line x1="14.4" y1="148.0" x2="278.4" y2="148.0" stroke="#f2f2f2" stroke-width="1"/>
+  <line x1="14.4" y1="104.0" x2="278.4" y2="104.0" stroke="#f2f2f2" stroke-width="1"/>
+  <line x1="14.4" y1="236.0" x2="278.4" y2="236.0" stroke="#cfcfcf" stroke-width="1"/>
+  <line x1="51.8" y1="260.2" x2="172.8" y2="139.2" stroke="#56B4E9" stroke-width="1.2" stroke-dasharray="2 3"/>
+  <text x="48.8" y="266.2" font-size="11" fill="#0072B2" text-anchor="end">⊥g₂</text>
+  <line x1="76.0" y1="262.4" x2="76.0" y2="95.2" stroke="#5FC9A6" stroke-width="1.2" stroke-dasharray="2 3"/>
+  <text x="80.0" y="268.4" font-size="11" fill="#009E73" text-anchor="start">⊥g₁</text>
+  <polyline points="76.0,228.0 84.0,228.0 84.0,236.0" fill="none" stroke="#666" stroke-width="0.9"/>
+  <polyline points="70.3,230.3 76.0,224.7 81.7,230.3" fill="none" stroke="#666" stroke-width="0.9"/>
+  <line x1="252.0" y1="236.0" x2="164.0" y2="148.0" stroke="#999" stroke-width="1.1" stroke-dasharray="3 3"/>
+  <line x1="32.0" y1="192.0" x2="76.0" y2="192.0" stroke="#999" stroke-width="1.1" stroke-dasharray="3 3"/>
+  <line x1="76.0" y1="236.0" x2="208.0" y2="192.0" stroke="#888" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#mgr)"/>
+  <line x1="76.0" y1="236.0" x2="252.0" y2="236.0" stroke="#0072B2" stroke-width="2.6" marker-end="url(#mb)"/>
+  <line x1="76.0" y1="236.0" x2="32.0" y2="192.0" stroke="#009E73" stroke-width="2.6" marker-end="url(#mg)"/>
+  <line x1="76.0" y1="236.0" x2="164.0" y2="148.0" stroke="#56B4E9" stroke-width="2.2" stroke-dasharray="6 3" marker-end="url(#mlb)"/>
+  <line x1="76.0" y1="236.0" x2="76.0" y2="192.0" stroke="#5FC9A6" stroke-width="2.2" stroke-dasharray="6 3" marker-end="url(#mlg)"/>
+  <line x1="76.0" y1="236.0" x2="164.0" y2="104.0" stroke="#E69F00" stroke-width="3.4" marker-end="url(#mo)"/>
+  <path d="M93.0,236.0 A17,17 0 0 0 64.0,224.0" fill="none" stroke="#D55E00" stroke-width="1.3"/>
+  <text x="46.0" y="230.0" font-size="11" fill="#D55E00" text-anchor="end" font-weight="bold">135°</text>
+  <text x="252.0" y="255.8" font-size="12" fill="#0072B2" text-anchor="middle" font-weight="bold">g₁=(4, 0)</text>
+  <text x="2.0" y="182.0" font-size="12" fill="#009E73" text-anchor="start" font-weight="bold">g₂=(−1, 1)</text>
+  <text x="214.0" y="194.0" font-size="11" fill="#666" text-anchor="start">g₁+g₂=(3, 1)</text>
+  <text x="174.0" y="150.0" font-size="11.5" fill="#0072B2" text-anchor="start">g₁<tspan font-size="8" dy="-5">PC</tspan><tspan dy="5"></tspan>=(2, 2)</text>
+  <line x1="73.0" y1="189.0" x2="43.0" y2="145.4" stroke="#999" stroke-width="0.8"/>
+  <text x="14.4" y="137.0" font-size="11.5" fill="#009E73" text-anchor="start">g₂<tspan font-size="8" dy="-5">PC</tspan><tspan dy="5"></tspan>=(0, 1)</text>
+  <text x="171.0" y="108.0" font-size="12" fill="#B07800" text-anchor="start" font-weight="bold">合成 (2, 3)</text>
+  <text x="14.0" y="304.0" font-size="11.5" fill="#333333" text-anchor="start">g₁·g₂ = −4，夹角 135°，|g₁|/|g₂| ≈ 2.8</text>
+  <text x="14.0" y="322.0" font-size="11.5" fill="#555" text-anchor="start">g₂·(g₁+g₂) = −2：沿 −(g₁+g₂) 走一小步，</text>
+  <text x="14.0" y="340.0" font-size="11.5" fill="#555" text-anchor="start">　第二项一阶上升</text>
+  <text x="14.0" y="358.0" font-size="11.5" fill="#B07800" text-anchor="start">合成 (2, 3)·g₁ = 8，(2, 3)·g₂ = 1：</text>
+  <text x="14.0" y="376.0" font-size="11.5" fill="#B07800" text-anchor="start">　沿其负方向走，两项都下降</text>
+  <text x="14.0" y="394.0" font-size="11.5" fill="#888" text-anchor="start">灰虚线：投影时去掉的冲突分量</text>
+  <text x="316.0" y="28.0" font-size="14" fill="#333333" text-anchor="start" font-weight="bold">(b) 一维：投影后什么也不剩</text>
+  <text x="316.0" y="56.0" font-size="12" fill="#333333" text-anchor="start" font-weight="bold">θ=0，权重 1:1</text>
+  <line x1="338.0" y1="92.0" x2="542.0" y2="92.0" stroke="#555" stroke-width="1.1"/>
+  <line x1="372.0" y1="89.0" x2="372.0" y2="95.0" stroke="#555" stroke-width="1"/>
+  <text x="372.0" y="107.0" font-size="10.5" fill="#555" text-anchor="middle">−1</text>
+  <line x1="440.0" y1="89.0" x2="440.0" y2="95.0" stroke="#555" stroke-width="1"/>
+  <text x="440.0" y="107.0" font-size="10.5" fill="#555" text-anchor="middle">0</text>
+  <line x1="508.0" y1="89.0" x2="508.0" y2="95.0" stroke="#555" stroke-width="1"/>
+  <text x="508.0" y="107.0" font-size="10.5" fill="#555" text-anchor="middle">1</text>
+  <text x="546.0" y="96.0" font-size="11" fill="#555" text-anchor="start">θ</text>
+  <circle cx="440.0" cy="92.0" r="3" fill="#333333" stroke="none" stroke-width="1.2"/>
+  <line x1="440.0" y1="82.0" x2="388.3" y2="82.0" stroke="#0072B2" stroke-width="2.4" marker-end="url(#mb)"/>
+  <line x1="440.0" y1="82.0" x2="491.7" y2="82.0" stroke="#009E73" stroke-width="2.4" marker-end="url(#mg)"/>
+  <text x="384.3" y="78.0" font-size="11" fill="#0072B2" text-anchor="end">g₁=−2</text>
+  <text x="495.7" y="78.0" font-size="11" fill="#009E73" text-anchor="start">g₂=+2</text>
+  <text x="316.0" y="128.0" font-size="11.5" fill="#0072B2" text-anchor="start">g₁<tspan font-size="8" dy="-5">PC</tspan><tspan dy="5"></tspan> = −2 − (−4/4)·2 = 0</text>
+  <text x="316.0" y="146.0" font-size="11.5" fill="#009E73" text-anchor="start">g₂<tspan font-size="8" dy="-5">PC</tspan><tspan dy="5"></tspan> = 2 − (−4/4)·(−2) = 0</text>
+  <text x="316.0" y="178.0" font-size="12" fill="#333333" text-anchor="start" font-weight="bold">θ=0，权重 100:1</text>
+  <line x1="338.0" y1="228.0" x2="542.0" y2="228.0" stroke="#555" stroke-width="1.1"/>
+  <line x1="372.0" y1="225.0" x2="372.0" y2="231.0" stroke="#555" stroke-width="1"/>
+  <text x="372.0" y="243.0" font-size="10.5" fill="#555" text-anchor="middle">−1</text>
+  <line x1="440.0" y1="225.0" x2="440.0" y2="231.0" stroke="#555" stroke-width="1"/>
+  <text x="440.0" y="243.0" font-size="10.5" fill="#555" text-anchor="middle">0</text>
+  <line x1="508.0" y1="225.0" x2="508.0" y2="231.0" stroke="#555" stroke-width="1"/>
+  <text x="508.0" y="243.0" font-size="10.5" fill="#555" text-anchor="middle">1</text>
+  <text x="546.0" y="232.0" font-size="11" fill="#555" text-anchor="start">θ</text>
+  <circle cx="440.0" cy="228.0" r="3" fill="#333333" stroke="none" stroke-width="1.2"/>
+  <line x1="440.0" y1="218.0" x2="332.0" y2="218.0" stroke="#0072B2" stroke-width="2.4" marker-end="url(#mb)"/>
+  <line x1="371.4" y1="211.0" x2="377.4" y2="225.0" stroke="#ffffff" stroke-width="4"/>
+  <line x1="369.4" y1="211.0" x2="375.4" y2="225.0" stroke="#0072B2" stroke-width="1.2"/>
+  <line x1="374.4" y1="211.0" x2="380.4" y2="225.0" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="402.6" y="204.0" font-size="10.5" fill="#0072B2" text-anchor="middle">g₁=−200（×100，截断）</text>
+  <line x1="440.0" y1="218.0" x2="491.7" y2="218.0" stroke="#009E73" stroke-width="2.4" marker-end="url(#mg)"/>
+  <text x="495.7" y="214.0" font-size="11" fill="#009E73" text-anchor="start">+2</text>
+  <text x="316.0" y="264.0" font-size="11.5" fill="#0072B2" text-anchor="start">g₁<tspan font-size="8" dy="-5">PC</tspan><tspan dy="5"></tspan> = −200 − (−400/4)·2 = 0</text>
+  <text x="316.0" y="282.0" font-size="11.5" fill="#009E73" text-anchor="start">g₂<tspan font-size="8" dy="-5">PC</tspan><tspan dy="5"></tspan> = 2 − (−400/40000)·(−200) = 0</text>
+  <rect x="372.0" y="321.0" width="136.0" height="18.0" rx="0" fill="#E69F00" stroke="none" stroke-width="1" fill-opacity="0.22"/>
+  <line x1="338.0" y1="330.0" x2="542.0" y2="330.0" stroke="#555" stroke-width="1.1"/>
+  <line x1="372.0" y1="327.0" x2="372.0" y2="333.0" stroke="#555" stroke-width="1"/>
+  <text x="372.0" y="350.0" font-size="10.5" fill="#555" text-anchor="middle">−1</text>
+  <line x1="440.0" y1="327.0" x2="440.0" y2="333.0" stroke="#555" stroke-width="1"/>
+  <text x="440.0" y="350.0" font-size="10.5" fill="#555" text-anchor="middle">0</text>
+  <line x1="508.0" y1="327.0" x2="508.0" y2="333.0" stroke="#555" stroke-width="1"/>
+  <text x="508.0" y="350.0" font-size="10.5" fill="#555" text-anchor="middle">1</text>
+  <text x="546.0" y="334.0" font-size="11" fill="#555" text-anchor="start">θ</text>
+  <circle cx="372.0" cy="330.0" r="3.8" fill="#fff" stroke="#333333" stroke-width="1.4"/>
+  <circle cx="508.0" cy="330.0" r="3.8" fill="#fff" stroke="#333333" stroke-width="1.4"/>
+  <text x="440.0" y="315.0" font-size="11.5" fill="#9A6A00" text-anchor="middle" font-weight="bold">从 (−1, 1) 内出发：原地不动</text>
+  <text x="316.0" y="366.0" font-size="11" fill="#555" text-anchor="start">端点 ±1 处一项梯度为 0，内积为 0，</text>
+  <text x="316.0" y="382.0" font-size="11" fill="#555" text-anchor="start">不投影，继续向内走</text>
+  <text x="316.0" y="400.0" font-size="11" fill="#555" text-anchor="start" font-weight="bold">[−1, 1] 都是 MGDA 的 Pareto 平稳点</text>
+  <text x="576.0" y="28.0" font-size="14" fill="#333333" text-anchor="start" font-weight="bold">(c) 各方法把权重交给了谁</text>
+  <text x="576.0" y="48.0" font-size="11" fill="#666" text-anchor="start">同一目标 100·L₁+L₂</text>
+  <circle cx="582.0" cy="70.0" r="6" fill="#D55E00" stroke="none" stroke-width="1.2"/>
+  <text x="594.0" y="74.0" font-size="12.5" fill="#333333" text-anchor="start" font-weight="bold">加权和 100:1</text>
+  <text x="594.0" y="93.0" font-size="11" fill="#444" text-anchor="start">停在 θ*=99/101≈0.98</text>
+  <text x="594.0" y="110.0" font-size="11" fill="#444" text-anchor="start">停点由用户写下的权重决定</text>
+  <line x1="596.0" y1="145.0" x2="786.0" y2="145.0" stroke="#bbb" stroke-width="1"/>
+  <line x1="611.8" y1="142.0" x2="611.8" y2="148.0" stroke="#999" stroke-width="1"/>
+  <text x="611.8" y="159.0" font-size="9.5" fill="#888" text-anchor="middle">−1</text>
+  <line x1="691.0" y1="142.0" x2="691.0" y2="148.0" stroke="#999" stroke-width="1"/>
+  <text x="691.0" y="159.0" font-size="9.5" fill="#888" text-anchor="middle">0</text>
+  <line x1="770.2" y1="142.0" x2="770.2" y2="148.0" stroke="#999" stroke-width="1"/>
+  <text x="770.2" y="159.0" font-size="9.5" fill="#888" text-anchor="middle">1</text>
+  <path d="M768.6,142.0 l-5,-9 h10 z" fill="#D55E00"/>
+  <text x="768.6" y="130.0" font-size="10" fill="#D55E00" text-anchor="middle" font-weight="bold">停在 0.98</text>
+  <circle cx="582.0" cy="177.0" r="6" fill="#CC79A7" stroke="none" stroke-width="1.2"/>
+  <text x="594.0" y="181.0" font-size="12.5" fill="#333333" text-anchor="start" font-weight="bold">PCGrad（从 (−1, 1) 内出发）</text>
+  <text x="594.0" y="200.0" font-size="11" fill="#444" text-anchor="start">两项投影后都为 0：原地不动</text>
+  <text x="594.0" y="217.0" font-size="11" fill="#444" text-anchor="start">停点由初值 θ₀ 决定，100:1 失效</text>
+  <line x1="596.0" y1="252.0" x2="786.0" y2="252.0" stroke="#bbb" stroke-width="1"/>
+  <line x1="611.8" y1="249.0" x2="611.8" y2="255.0" stroke="#999" stroke-width="1"/>
+  <text x="611.8" y="266.0" font-size="9.5" fill="#888" text-anchor="middle">−1</text>
+  <line x1="691.0" y1="249.0" x2="691.0" y2="255.0" stroke="#999" stroke-width="1"/>
+  <text x="691.0" y="266.0" font-size="9.5" fill="#888" text-anchor="middle">0</text>
+  <line x1="770.2" y1="249.0" x2="770.2" y2="255.0" stroke="#999" stroke-width="1"/>
+  <text x="770.2" y="266.0" font-size="9.5" fill="#888" text-anchor="middle">1</text>
+  <rect x="611.8" y="248.0" width="158.3" height="8.0" rx="0" fill="#CC79A7" stroke="none" stroke-width="1" fill-opacity="0.25"/>
+  <text x="718.7" y="244.0" font-size="10" fill="#CC79A7" text-anchor="middle" font-weight="bold">任一 θ₀ 处停住</text>
+  <circle cx="582.0" cy="284.0" r="6" fill="#56B4E9" stroke="none" stroke-width="1.2"/>
+  <text x="594.0" y="288.0" font-size="12.5" fill="#333333" text-anchor="start" font-weight="bold">GradNorm（α&gt;0，从 θ₀ 出发）</text>
+  <text x="594.0" y="304" font-size="10.5" fill="#444" text-anchor="start">θ 静止需加权梯度量级 G₁=G₂，</text>
+  <text x="594.0" y="318" font-size="10.5" fill="#444" text-anchor="start">即要求 L₁/L₁(θ₀)=L₂/L₂(θ₀)；</text>
+  <text x="594.0" y="332" font-size="10.5" fill="#444" text-anchor="start">L₁/L₂ 严格单调 → 唯一不动点 θ=θ₀</text>
+  <text x="594.0" y="346" font-size="10.5" fill="#444" text-anchor="start">θ₀=0：w₁≈0.02、w₂≈1.98，中途可先偏离</text>
+  <line x1="596.0" y1="376.0" x2="786.0" y2="376.0" stroke="#bbb" stroke-width="1"/>
+  <line x1="611.8" y1="373.0" x2="611.8" y2="379.0" stroke="#999" stroke-width="1"/>
+  <text x="611.8" y="390.0" font-size="9.5" fill="#888" text-anchor="middle">−1</text>
+  <line x1="691.0" y1="373.0" x2="691.0" y2="379.0" stroke="#999" stroke-width="1"/>
+  <text x="691.0" y="390.0" font-size="9.5" fill="#888" text-anchor="middle">0</text>
+  <line x1="770.2" y1="373.0" x2="770.2" y2="379.0" stroke="#999" stroke-width="1"/>
+  <text x="770.2" y="390.0" font-size="9.5" fill="#888" text-anchor="middle">1</text>
+  <path d="M691.0,373.0 l-5,-9 h10 z" fill="#56B4E9"/>
+  <text x="691.0" y="361.0" font-size="10" fill="#56B4E9" text-anchor="middle" font-weight="bold">停在初值 θ₀（例：θ₀=0）</text>
+  <text x="14.0" y="432.0" font-size="11" fill="#666" text-anchor="start">箭头均为梯度，参数沿其反方向更新。数值均为教学设定，可手算复核。</text>
+</svg>

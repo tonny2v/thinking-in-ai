@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 420" width="820" height="420" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>DistServe 的每卡请求率与 KV 交接</title>
+<desc>数据摘自 DistServe 图 1 与正文：13B 模型、输入 512、输出 64、A100 80GB，SLO 为 P90 TTFT 0.4 秒、P90 TPOT 0.04 秒。同卡部署（vLLM）约 1.6 req/s；单卡只做预填充 5.6 req/s，只做解码 10 req/s；论文据此推算 2 预填充加 1 解码合计 10 req/s，每卡约 3.3 req/s，为同卡的 2.1 倍。右侧示意 KV 从预填充实例交给解码实例：OPT-66B 一条 512 token 请求的 KV 约 1.13 GB，10 req/s 约需 90 Gbps；同机放置走 NVLink 后，OPT-175B 传输不到总时延的 0.1%。</desc>
+<rect width="820" height="420" fill="#ffffff"/>
+<defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#E1F3EC"/><line x1="0" y1="0" x2="0" y2="7" stroke="#009E73" stroke-width="3"/></pattern><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>
+<text x="20.0" y="24.0" font-size="14" fill="#222" text-anchor="start" font-weight="bold">(a) 每卡请求率（P90 满足 SLO）</text>
+<text x="20.0" y="42.0" font-size="11" fill="#666" text-anchor="start" font-weight="normal">13B · 输入 512 / 输出 64 · A100 80GB · P90 TTFT ≤ 0.4 s，P90 TPOT ≤ 0.04 s</text>
+<line x1="80" y1="300.0" x2="440" y2="300.0" stroke="#eeeeee"/>
+<text x="74.0" y="304.0" font-size="11.5" fill="#444" text-anchor="end" font-weight="normal">0</text>
+<line x1="80" y1="258.2" x2="440" y2="258.2" stroke="#eeeeee"/>
+<text x="74.0" y="262.2" font-size="11.5" fill="#444" text-anchor="end" font-weight="normal">2</text>
+<line x1="80" y1="216.4" x2="440" y2="216.4" stroke="#eeeeee"/>
+<text x="74.0" y="220.4" font-size="11.5" fill="#444" text-anchor="end" font-weight="normal">4</text>
+<line x1="80" y1="174.5" x2="440" y2="174.5" stroke="#eeeeee"/>
+<text x="74.0" y="178.5" font-size="11.5" fill="#444" text-anchor="end" font-weight="normal">6</text>
+<line x1="80" y1="132.7" x2="440" y2="132.7" stroke="#eeeeee"/>
+<text x="74.0" y="136.7" font-size="11.5" fill="#444" text-anchor="end" font-weight="normal">8</text>
+<line x1="80" y1="90.9" x2="440" y2="90.9" stroke="#eeeeee"/>
+<text x="74.0" y="94.9" font-size="11.5" fill="#444" text-anchor="end" font-weight="normal">10</text>
+<line x1="80" y1="300" x2="440" y2="300" stroke="#444" stroke-width="1.2"/>
+<text x="30" y="185.0" font-size="11.5" fill="#444" text-anchor="middle" transform="rotate(-90 30 185.0)">每卡请求率（req/s）</text>
+<rect x="104" y="266.5" width="70" height="33.5" fill="#8c8c8c" stroke="#8c8c8c" stroke-width="1.6"/>
+<text x="139.0" y="317.0" font-size="11.5" fill="#333" text-anchor="middle" font-weight="bold">同卡部署</text>
+<text x="139.0" y="332.0" font-size="11" fill="#666" text-anchor="middle" font-weight="normal">（vLLM）1 卡</text>
+<text x="139.0" y="260.5" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">1.6</text>
+<text x="139.0" y="244.5" font-size="10.5" fill="#555" text-anchor="middle" font-weight="normal">TPOT 先超限</text>
+<rect x="190" y="182.9" width="70" height="117.1" fill="#D6E8F5" stroke="#0072B2" stroke-width="1.6"/>
+<text x="225.0" y="317.0" font-size="11.5" fill="#333" text-anchor="middle" font-weight="bold">仅预填充</text>
+<text x="225.0" y="332.0" font-size="11" fill="#666" text-anchor="middle" font-weight="normal">1 卡</text>
+<text x="225.0" y="176.9" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">5.6</text>
+<text x="225.0" y="160.9" font-size="10.5" fill="#0072B2" text-anchor="middle" font-weight="normal">仅 TTFT 约束</text>
+<text x="225.0" y="146.9" font-size="10.5" fill="#0072B2" text-anchor="middle" font-weight="normal">单阶段实测</text>
+<rect x="276" y="90.9" width="70" height="209.1" fill="#FCEFD2" stroke="#E69F00" stroke-width="1.6"/>
+<text x="311.0" y="317.0" font-size="11.5" fill="#333" text-anchor="middle" font-weight="bold">仅解码</text>
+<text x="311.0" y="332.0" font-size="11" fill="#666" text-anchor="middle" font-weight="normal">1 卡</text>
+<text x="311.0" y="84.9" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">10</text>
+<text x="311.0" y="110.9" font-size="10" fill="#9A6A00" text-anchor="middle" font-weight="normal">单阶段实测</text>
+<text x="311.0" y="125.9" font-size="10" fill="#9A6A00" text-anchor="middle" font-weight="normal">仅 TPOT 约束</text>
+<rect x="362" y="231.0" width="70" height="69.0" fill="url(#hatch)" stroke="#009E73" stroke-width="1.6"/>
+<text x="397.0" y="317.0" font-size="11.5" fill="#333" text-anchor="middle" font-weight="bold">2 预填充 + 1 解码</text>
+<text x="397.0" y="332.0" font-size="11" fill="#666" text-anchor="middle" font-weight="normal">（理想估算）</text>
+<text x="397.0" y="225.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">3.3</text>
+<text x="397.0" y="209.0" font-size="10.5" fill="#009E73" text-anchor="middle" font-weight="normal">≈ 同卡 2.1 倍</text>
+<text x="397.0" y="195.0" font-size="10.5" fill="#009E73" text-anchor="middle" font-weight="normal">合计 10 ÷ 3 卡</text>
+<rect x="80" y="353" width="14" height="10" fill="#8c8c8c"/>
+<text x="100.0" y="362.0" font-size="11" fill="#444" text-anchor="start" font-weight="normal">实测（服务完整请求）</text>
+<rect x="222" y="353" width="14" height="10" fill="#EEF4FA" stroke="#888"/>
+<text x="242.0" y="362.0" font-size="11" fill="#444" text-anchor="start" font-weight="normal">实测（只服务一个阶段）</text>
+<rect x="376" y="353" width="14" height="10" fill="url(#hatch)" stroke="#009E73"/>
+<text x="396.0" y="362.0" font-size="11" fill="#444" text-anchor="start" font-weight="normal">论文推算</text>
+<line x1="452" y1="52" x2="452" y2="380" stroke="#eeeeee"/>
+<text x="470.0" y="24.0" font-size="14" fill="#222" text-anchor="start" font-weight="bold">(b) 代价：把 KV 交给解码实例</text>
+<rect x="476" y="64" width="120" height="48" rx="8" fill="#D6E8F5" stroke="#0072B2" stroke-width="1.6"/>
+<text x="536.0" y="86.0" font-size="12.5" fill="#222" text-anchor="middle" font-weight="bold">预填充实例 #1</text>
+<text x="536.0" y="102.0" font-size="10.5" fill="#555" text-anchor="middle" font-weight="normal">算提示，生成首 token</text>
+<rect x="476" y="132" width="120" height="48" rx="8" fill="#D6E8F5" stroke="#0072B2" stroke-width="1.6"/>
+<text x="536.0" y="154.0" font-size="12.5" fill="#222" text-anchor="middle" font-weight="bold">预填充实例 #2</text>
+<text x="536.0" y="170.0" font-size="10.5" fill="#555" text-anchor="middle" font-weight="normal">算提示，生成首 token</text>
+<rect x="678" y="98" width="120" height="48" rx="8" fill="#FCEFD2" stroke="#E69F00" stroke-width="1.6"/>
+<text x="738.0" y="120.0" font-size="12.5" fill="#222" text-anchor="middle" font-weight="bold">解码实例 ×1</text>
+<text x="738.0" y="136.0" font-size="10.5" fill="#555" text-anchor="middle" font-weight="normal">逐 token 生成</text>
+<path d="M596,88 C640,88 640,116 674,118" fill="none" stroke="#555" stroke-width="3" marker-end="url(#arr)"/>
+<path d="M596,156 C640,156 640,128 674,126" fill="none" stroke="#555" stroke-width="3" marker-end="url(#arr)"/>
+<text x="637.0" y="70.0" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">KV 缓存</text>
+<rect x="470" y="200" width="336" height="150" rx="6" fill="#F7F7F7" stroke="#dddddd"/>
+<text x="482.0" y="222.0" font-size="11.5" fill="#222" text-anchor="start" font-weight="bold">要搬多少（§3.3）</text>
+<text x="482.0" y="240.0" font-size="11.5" fill="#333" text-anchor="start" font-weight="normal">OPT-66B：一条 512 token 请求的 KV 约 1.13 GB</text>
+<text x="482.0" y="258.0" font-size="11.5" fill="#333" text-anchor="start" font-weight="normal">10 req/s 时约需 11.3 GB/s，约合 90 Gbps</text>
+<text x="482.0" y="282.0" font-size="11.5" fill="#222" text-anchor="start" font-weight="bold">怎么搬（§4.2、§6.3）</text>
+<text x="482.0" y="300.0" font-size="11.5" fill="#333" text-anchor="start" font-weight="normal">对应的预填充与解码实例同机放置，走 NVLink</text>
+<text x="482.0" y="318.0" font-size="11.5" fill="#333" text-anchor="start" font-weight="normal">OPT-175B：传输不到总时延的 0.1%，</text>
+<text x="482.0" y="336.0" font-size="11.5" fill="#333" text-anchor="start" font-weight="normal">95% 以上请求的传输延迟低于 30 ms</text>
+<text x="470.0" y="372.0" font-size="11" fill="#D55E00" text-anchor="start" font-weight="normal">跨机带宽紧、提示很短或解码实例已饱和时，这笔账要重测。</text>
+<text x="20.0" y="404.0" font-size="10.5" fill="#888" text-anchor="start" font-weight="normal">数据摘自 DistServe（OSDI 2024）图 1 与 §1、§3.3、§6.3，不是本书实测；推算条按论文 “Ideally” 一句由单阶段数据得出。</text>
+</svg>

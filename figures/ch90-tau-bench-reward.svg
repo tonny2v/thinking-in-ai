@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 530" width="960" height="530" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>τ-bench 一次运行的打分方式</title>
+<desc>左列是对 agent 隐藏的用户指令与标注；中列是模拟用户（gpt-4-0613，温度 1.0）与 agent（温度 0.0，系统提示为领域政策）多轮对话，agent 调用 API 工具改写数据库，最多 30 步；右列是两项判定：重放标注写操作后比较数据库哈希（r_action），检查回复是否含必需字符串（r_output），二者相乘得到 0 或 1 分；底部列出只看终态测不到的三类情况。</desc>
+<defs>
+<marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker>
+<marker id="pink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#CC79A7"/></marker>
+<marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+<marker id="green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+</defs>
+<rect width="960" height="530" fill="#ffffff"/>
+<text x="480" y="28" text-anchor="middle" font-size="16" fill="#222" font-weight="bold">τ-bench 一次运行怎样打分（零售域、航空域；τ-bench 2024 §3、§5）</text>
+<rect x="16" y="50" width="222" height="300" rx="10" fill="#fbf3f8" stroke="#CC79A7" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="127" y="72" text-anchor="middle" font-size="13" fill="#a0507f" font-weight="bold">agent 看不到</text>
+<text x="127" y="90" text-anchor="middle" font-size="11.5" fill="#a0507f" font-weight="normal">只用于模拟用户和评测</text>
+<rect x="30" y="104" width="194" height="96" rx="8" fill="#ffffff" stroke="#CC79A7" stroke-width="1.2"/>
+<text x="127" y="126" text-anchor="middle" font-size="13.5" fill="#222" font-weight="bold">用户指令</text>
+<text x="127" y="146" text-anchor="middle" font-size="12" fill="#444" font-weight="normal">身份、意图、偏好</text>
+<text x="127" y="164" text-anchor="middle" font-size="12" fill="#444" font-weight="normal">按领域政策只有</text>
+<text x="127" y="182" text-anchor="middle" font-size="12" fill="#444" font-weight="normal">一种正确结果</text>
+<rect x="30" y="222" width="194" height="112" rx="8" fill="#ffffff" stroke="#CC79A7" stroke-width="1.2"/>
+<text x="127" y="244" text-anchor="middle" font-size="13.5" fill="#222" font-weight="bold">标注</text>
+<text x="127" y="264" text-anchor="middle" font-size="12" fill="#444" font-weight="normal">应有的写操作序列</text>
+<text x="127" y="284" text-anchor="middle" font-size="12" fill="#444" font-weight="normal">必须告知用户的输出</text>
+<text x="127" y="304" text-anchor="middle" font-size="12" fill="#444" font-weight="normal">（例：54.04、41.64）</text>
+<text x="127" y="323" text-anchor="middle" font-size="11" fill="#a0507f" font-weight="normal">↓ 交给评测</text>
+<rect x="256" y="50" width="386" height="300" rx="10" fill="#f8f8f8" stroke="#aaaaaa" stroke-width="1.2"/>
+<text x="449" y="72" text-anchor="middle" font-size="13" fill="#333" font-weight="bold">一次运行（最多 30 个 agent 动作）</text>
+<rect x="276" y="88" width="200" height="56" rx="8" fill="#ffffff" stroke="#E69F00" stroke-width="1.6"/>
+<text x="376" y="111" text-anchor="middle" font-size="13.5" fill="#222" font-weight="bold">模拟用户</text>
+<text x="376" y="131" text-anchor="middle" font-size="11.5" fill="#555" font-weight="normal">gpt-4-0613，温度 1.0</text>
+<rect x="276" y="214" width="200" height="64" rx="8" fill="#e6f1f8" stroke="#0072B2" stroke-width="1.8"/>
+<text x="376" y="238" text-anchor="middle" font-size="13.5" fill="#00507d" font-weight="bold">Agent（被测模型）</text>
+<text x="376" y="257" text-anchor="middle" font-size="11.5" fill="#00507d" font-weight="normal">温度 0.0</text>
+<text x="376" y="272" text-anchor="middle" font-size="11.5" fill="#00507d" font-weight="normal">系统提示 = 领域政策</text>
+<polyline points="376,148 376,210" fill="none" stroke="#888" stroke-width="1.8" marker-start="url(#flow)" marker-end="url(#flow)"/>
+<text x="384" y="184" text-anchor="start" font-size="12" fill="#555" font-weight="normal">多轮对话</text>
+<text x="384" y="200" text-anchor="start" font-size="10.5" fill="#888" font-weight="normal">用户逐步透露信息</text>
+<rect x="500" y="214" width="124" height="64" rx="8" fill="#ffffff" stroke="#888" stroke-width="1.4"/>
+<text x="562" y="238" text-anchor="middle" font-size="13.5" fill="#222" font-weight="bold">API 工具</text>
+<text x="562" y="258" text-anchor="middle" font-size="11.5" fill="#555" font-weight="normal">零售：7 写 + 8 读</text>
+<polyline points="478,246 496,246" fill="none" stroke="#888" stroke-width="1.8" marker-end="url(#flow)"/>
+<rect x="500" y="296" width="124" height="42" rx="8" fill="#fff" stroke="#009E73" stroke-width="1.6"/>
+<text x="562" y="315" text-anchor="middle" font-size="13" fill="#00745a" font-weight="bold">数据库</text>
+<text x="562" y="331" text-anchor="middle" font-size="10.5" fill="#555" font-weight="normal">运行结束时的终态</text>
+<polyline points="562,280 562,292" fill="none" stroke="#888" stroke-width="1.8" marker-end="url(#flow)"/>
+<polyline points="226,140 250,140 250,116 272,116" fill="none" stroke="#CC79A7" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#pink)"/>
+<rect x="656" y="70" width="294" height="282" rx="10" fill="#fbfefc" stroke="#009E73" stroke-width="1" stroke-dasharray="2 3"/>
+<rect x="664" y="40" width="280" height="24" rx="12" fill="#f0f7f3" stroke="#009E73" stroke-width="1"/>
+<text x="804" y="57" text-anchor="middle" font-size="10.5" fill="#00745a" font-weight="normal">τ²-bench 增加：状态断言、自然语言断言、动作匹配</text>
+<rect x="664" y="80" width="258" height="76" rx="8" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+<text x="678" y="102" text-anchor="start" font-size="13.5" fill="#00745a" font-weight="bold">r_action：终态是否一致</text>
+<text x="678" y="122" text-anchor="start" font-size="11.5" fill="#444" font-weight="normal">在初始库上重放标注的写操作，</text>
+<text x="678" y="140" text-anchor="start" font-size="11.5" fill="#444" font-weight="normal">哈希与 agent 留下的库相同？</text>
+<rect x="664" y="166" width="258" height="76" rx="8" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+<text x="678" y="188" text-anchor="start" font-size="13.5" fill="#00745a" font-weight="bold">r_output：必需信息是否说出</text>
+<text x="678" y="208" text-anchor="start" font-size="11.5" fill="#444" font-weight="normal">回复是否含每个必需字符串</text>
+<text x="678" y="226" text-anchor="start" font-size="11.5" fill="#444" font-weight="normal">（忽略大小写和逗号，子串匹配）</text>
+<polyline points="922,118 936,118 936,258" fill="none" stroke="#009E73" stroke-width="1.6" marker-end="url(#green)"/>
+<polyline points="922,204 936,204" fill="none" stroke="#009E73" stroke-width="1.6"/>
+<rect x="664" y="262" width="280" height="56" rx="8" fill="#e8f5ef" stroke="#009E73" stroke-width="2"/>
+<text x="796" y="286" text-anchor="middle" font-size="14" fill="#00745a" font-weight="bold">r = r_action × r_output</text>
+<text x="796" y="306" text-anchor="middle" font-size="11.5" fill="#444" font-weight="normal">∈ {0, 1}，两项都满足才记 1 分</text>
+<text x="803" y="341" text-anchor="middle" font-size="11" fill="#a0507f" font-weight="normal">↑ 两项都按左侧标注判定</text>
+<polyline points="626,317 642,317 642,118 660,118" fill="none" stroke="#009E73" stroke-width="1.6" marker-end="url(#green)"/>
+<polyline points="376,280 376,290 470,290 470,362 650,362 650,204 660,204" fill="none" stroke="#0072B2" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#blue)"/>
+<text x="560" y="377" text-anchor="middle" font-size="10.5" fill="#0072B2" font-weight="normal">agent 对用户的回复</text>
+<polyline points="127,336 127,384 803,384 803,356" fill="none" stroke="#CC79A7" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#pink)"/>
+<text x="284" y="379" text-anchor="middle" font-size="10.5" fill="#a0507f" font-weight="normal">标注只交给评测</text>
+<rect x="16" y="398" width="928" height="118" rx="10" fill="#fff4e5" stroke="#E69F00" stroke-width="1.4"/>
+<text x="32" y="422" text-anchor="start" font-size="13.5" fill="#b06d00" font-weight="bold">只看终态测不到的</text>
+<text x="32" y="446" text-anchor="start" font-size="12.5" fill="#b06d00" font-weight="bold">①</text>
+<text x="52" y="446" text-anchor="start" font-size="12" fill="#333" font-weight="normal">过程违规：未经用户明确确认就办理退货，违反政策，终态却正确，仍可得 1 分</text>
+<text x="928" y="446" text-anchor="end" font-size="11" fill="#888" font-weight="normal">τ-bench §3</text>
+<text x="32" y="470" text-anchor="start" font-size="12.5" fill="#b06d00" font-weight="bold">②</text>
+<text x="52" y="470" text-anchor="start" font-size="12" fill="#333" font-weight="normal">不可完成的任务以“库不变”为成功：空回复 agent 在航空域得 38%，高于 τ-bench 论文表 2 中 gpt-4o 的 35.2%</text>
+<text x="928" y="470" text-anchor="end" font-size="11" fill="#888" font-weight="normal">Zhu et al. 2025 §5.2；τ-bench 表 2</text>
+<text x="32" y="494" text-anchor="start" font-size="12.5" fill="#b06d00" font-weight="bold">③</text>
+<text x="52" y="494" text-anchor="start" font-size="12" fill="#333" font-weight="normal">少数任务按子串判分：把整库内容倒给用户也能通过（航空 2%、零售 3.6% 的任务）</text>
+<text x="928" y="494" text-anchor="end" font-size="11" fill="#888" font-weight="normal">Zhu et al. 2025 §5.2</text>
+</svg>

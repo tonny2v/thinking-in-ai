@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 560" width="900" height="560" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">PBT：中途复制，继续训练</title><desc id="d">五个成员 m1 到 m5，初始学习率 1e-2、3e-3、1e-3、3e-4、1e-4。t1 时 m1 末位，复制第一名 m3 的权重和超参数并把学习率乘 1.2 得 1.2e-3；t2 时 m5 复制 m3 并乘 0.8 得 8e-4；t3 时 m4 复制 m2 并乘 0.8 得 2.4e-3。被覆盖的旧轨迹变灰。底部谱系显示最终模型来自 m3 的初值，交付物是模型加一条学习率时间表。</desc>
+<rect width="900" height="560" fill="#ffffff"/>
+<defs>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#777777"/></marker>
+<marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+<marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#CC79A7"/></marker>
+</defs>
+<text x="450.0" y="32.0" font-size="22" fill="#222222" text-anchor="middle" font-weight="bold">PBT：中途复制，继续训练</text>
+<text x="340.0" y="56.0" font-size="12" fill="#555555" text-anchor="middle">5 个成员（教学设定），只看学习率 lr；黄线＝内层梯度训练，灰线＝被覆盖的旧轨迹</text>
+<line x1="236.0" y1="80.0" x2="236.0" y2="372.0" stroke="#999" stroke-width="1.2" stroke-dasharray="4 4"/>
+<text x="236.0" y="78.0" font-size="12" fill="#222222" text-anchor="middle" font-weight="bold">t1 ready</text>
+<text x="236.0" y="392.0" font-size="11.5" fill="#555555" text-anchor="middle">第一 m3 / 末位 m1</text>
+<line x1="384.0" y1="80.0" x2="384.0" y2="372.0" stroke="#999" stroke-width="1.2" stroke-dasharray="4 4"/>
+<text x="384.0" y="78.0" font-size="12" fill="#222222" text-anchor="middle" font-weight="bold">t2 ready</text>
+<text x="384.0" y="392.0" font-size="11.5" fill="#555555" text-anchor="middle">第一 m3 / 末位 m5</text>
+<line x1="532.0" y1="80.0" x2="532.0" y2="372.0" stroke="#999" stroke-width="1.2" stroke-dasharray="4 4"/>
+<text x="532.0" y="78.0" font-size="12" fill="#222222" text-anchor="middle" font-weight="bold">t3 ready</text>
+<text x="532.0" y="392.0" font-size="11.5" fill="#555555" text-anchor="middle">第一 m2 / 末位 m4</text>
+<path d="M96 230 H236" fill="none" stroke="#CC79A7" stroke-width="11" stroke-opacity="0.28" stroke-linecap="round"/>
+<path d="M236 230 C256 190 256 150 244 110" fill="none" stroke="#CC79A7" stroke-width="11" stroke-opacity="0.28" stroke-linecap="round"/>
+<path d="M242 110 H630" fill="none" stroke="#CC79A7" stroke-width="11" stroke-opacity="0.28" stroke-linecap="round"/>
+<line x1="96.0" y1="110.0" x2="236.0" y2="110.0" stroke="#c8c8c8" stroke-width="3" stroke-linecap="round"/>
+<text x="136.0" y="101.0" font-size="12" fill="#c8c8c8" text-anchor="start">lr 1e-2</text>
+<line x1="242.0" y1="110.0" x2="630.0" y2="110.0" stroke="#B37A00" stroke-width="3" stroke-linecap="round"/>
+<text x="256.0" y="101.0" font-size="12" fill="#7a5300" text-anchor="start">lr 1.2e-3</text>
+<line x1="96.0" y1="170.0" x2="630.0" y2="170.0" stroke="#B37A00" stroke-width="3" stroke-linecap="round"/>
+<text x="136.0" y="161.0" font-size="12" fill="#7a5300" text-anchor="start">lr 3e-3</text>
+<line x1="96.0" y1="230.0" x2="630.0" y2="230.0" stroke="#B37A00" stroke-width="3" stroke-linecap="round"/>
+<text x="136.0" y="221.0" font-size="12" fill="#7a5300" text-anchor="start">lr 1e-3</text>
+<line x1="96.0" y1="290.0" x2="532.0" y2="290.0" stroke="#c8c8c8" stroke-width="3" stroke-linecap="round"/>
+<text x="136.0" y="281.0" font-size="12" fill="#c8c8c8" text-anchor="start">lr 3e-4</text>
+<line x1="538.0" y1="290.0" x2="630.0" y2="290.0" stroke="#B37A00" stroke-width="3" stroke-linecap="round"/>
+<text x="552.0" y="281.0" font-size="12" fill="#7a5300" text-anchor="start">lr 2.4e-3</text>
+<line x1="96.0" y1="350.0" x2="384.0" y2="350.0" stroke="#c8c8c8" stroke-width="3" stroke-linecap="round"/>
+<text x="136.0" y="341.0" font-size="12" fill="#c8c8c8" text-anchor="start">lr 1e-4</text>
+<line x1="390.0" y1="350.0" x2="630.0" y2="350.0" stroke="#B37A00" stroke-width="3" stroke-linecap="round"/>
+<text x="404.0" y="341.0" font-size="12" fill="#7a5300" text-anchor="start">lr 8e-4</text>
+<text x="80.0" y="115.0" font-size="14" fill="#222222" text-anchor="end" font-weight="bold">m1</text>
+<text x="80.0" y="175.0" font-size="14" fill="#222222" text-anchor="end" font-weight="bold">m2</text>
+<text x="80.0" y="235.0" font-size="14" fill="#222222" text-anchor="end" font-weight="bold">m3</text>
+<text x="80.0" y="295.0" font-size="14" fill="#222222" text-anchor="end" font-weight="bold">m4</text>
+<text x="80.0" y="355.0" font-size="14" fill="#222222" text-anchor="end" font-weight="bold">m5</text>
+<path d="M236 226 C262 205 262 140 242 116" fill="none" stroke="#0072B2" stroke-width="2" marker-end="url(#ab)"/>
+<text x="264.0" y="145.0" font-size="11.5" fill="#0072B2" text-anchor="start" font-weight="bold">复制 θ, h；lr ×1.2</text>
+<path d="M384 234 C410 255 410 320 390 344" fill="none" stroke="#0072B2" stroke-width="2" marker-end="url(#ab)"/>
+<text x="412.0" y="318.0" font-size="11.5" fill="#0072B2" text-anchor="start" font-weight="bold">复制 θ, h；lr ×0.8</text>
+<path d="M532 174 C558 195 558 260 538 284" fill="none" stroke="#0072B2" stroke-width="2" marker-end="url(#ab)"/>
+<text x="560.0" y="205.0" font-size="11.5" fill="#0072B2" text-anchor="start" font-weight="bold">复制；×0.8</text>
+<path d="M96 412 H638" fill="none" stroke="#777777" stroke-width="1.4" marker-end="url(#ag)"/>
+<text x="638.0" y="430.0" font-size="12" fill="#555555" text-anchor="end">训练步</text>
+<text x="40.0" y="464.0" font-size="13" fill="#CC79A7" text-anchor="start" font-weight="bold">交付物的谱系（最终最高分为 m1，教学设定）</text>
+<rect x="40.0" y="474.0" width="150.0" height="34.0" rx="6" fill="#fbeff6" stroke="#CC79A7" stroke-width="1.5"/>
+<text x="115.0" y="496.0" font-size="12" fill="#222222" text-anchor="middle">m3 的初值，lr 1e-3</text>
+<path d="M192 491 H226" fill="none" stroke="#CC79A7" stroke-width="1.8" marker-end="url(#ap)"/>
+<text x="209.0" y="522.0" font-size="11" fill="#CC79A7" text-anchor="middle">t1 复制</text>
+<rect x="228.0" y="474.0" width="170.0" height="34.0" rx="6" fill="#fbeff6" stroke="#CC79A7" stroke-width="1.5"/>
+<text x="313.0" y="496.0" font-size="12" fill="#222222" text-anchor="middle">在 m1 槽位，lr 1.2e-3</text>
+<path d="M400 491 H434" fill="none" stroke="#CC79A7" stroke-width="1.8" marker-end="url(#ap)"/>
+<rect x="436.0" y="474.0" width="200.0" height="34.0" rx="6" fill="#ffffff" stroke="#CC79A7" stroke-width="2"/>
+<text x="536.0" y="496.0" font-size="12" fill="#222222" text-anchor="middle">模型 + lr 时间表 1e-3→1.2e-3</text>
+<rect x="660.0" y="76.0" width="222.0" height="120.0" rx="8" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+<text x="672.0" y="98.0" font-size="13" fill="#0072B2" text-anchor="start" font-weight="bold">① 选择与扰动（§4.1.1）</text>
+<text x="672.0" y="118.0" font-size="11.5" fill="#222222" text-anchor="start">截断选择是两种规则之一：</text>
+<text x="672.0" y="135.0" font-size="11.5" fill="#222222" text-anchor="start">后 20% 从前 20% 随机挑一个，</text>
+<text x="672.0" y="152.0" font-size="11.5" fill="#222222" text-anchor="start">复制其权重 θ 与超参数 h；</text>
+<text x="672.0" y="169.0" font-size="11.5" fill="#222222" text-anchor="start">再把每个超参数 ×0.8 或 ×1.2。</text>
+<text x="672.0" y="186.0" font-size="11.5" fill="#222222" text-anchor="start">未被替换的成员不扰动。</text>
+<rect x="660.0" y="208.0" width="222.0" height="104.0" rx="8" fill="#ffffff" stroke="#B37A00" stroke-width="1.8"/>
+<text x="672.0" y="230.0" font-size="13" fill="#B37A00" text-anchor="start" font-weight="bold">② 算力口径（§4.1.2）</text>
+<text x="672.0" y="250.0" font-size="11.5" fill="#222222" text-anchor="start">5 个成员 × 全程训练步。</text>
+<text x="672.0" y="267.0" font-size="11.5" fill="#222222" text-anchor="start">作者的基线：同样数量 worker</text>
+<text x="672.0" y="284.0" font-size="11.5" fill="#222222" text-anchor="start">的随机搜索。Atari 消融里种群</text>
+<text x="672.0" y="301.0" font-size="11.5" fill="#222222" text-anchor="start">≥ 20 收益才稳定（图 5a）。</text>
+<rect x="660.0" y="324.0" width="222.0" height="118.0" rx="8" fill="#fff5f0" stroke="#D55E00" stroke-width="1.8"/>
+<text x="672.0" y="346.0" font-size="13" fill="#D55E00" text-anchor="start" font-weight="bold">③ 交付的是什么（图 5d）</text>
+<text x="672.0" y="366.0" font-size="11.5" fill="#222222" text-anchor="start">最高分模型 + 一条超参数</text>
+<text x="672.0" y="383.0" font-size="11.5" fill="#222222" text-anchor="start">时间表。全程固定使用训练</text>
+<text x="672.0" y="400.0" font-size="11.5" fill="#222222" text-anchor="start">结束时那组超参数，效果不及</text>
+<text x="672.0" y="417.0" font-size="11.5" fill="#222222" text-anchor="start">完整 PBT。时间表不能当作</text>
+<text x="672.0" y="434.0" font-size="11.5" fill="#222222" text-anchor="start">一组固定配方迁走。</text>
+<text x="450.0" y="548.0" font-size="11.5" fill="#555555" text-anchor="middle">学习率数值、成员数与名次为教学设定；选择比例 20%、扰动因子 0.8/1.2 取自 Jaderberg 等 2017 §4.1.1。</text>
+</svg>

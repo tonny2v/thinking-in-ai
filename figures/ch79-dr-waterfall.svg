@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>双重稳健估计的组成</title>
+  <desc>左：预测加残差从只用预测的 52.86% 出发，有历史组残差 2×(24−29×0.70)=+7.4 即 +6.61 个百分点，无历史组残差 4×(3−12×0.30)=−2.4 即 −2.14 个百分点，得 57.32%。把预测换成 0 就是逆倾向加权：0 加 2×24=48（42.86 个百分点）再加 4×3=12（10.71 个百分点），得 53.57%。右：112 行的权重分布，71 行为 0，29 行为 2，12 行为 4；Σw=106，Σw²=308，有效样本量 36.48，平均权重 0.946。</desc>
+  <rect width="960" height="560" fill="#ffffff"/>
+  <text x="30.0" y="34.0" font-size="19" fill="#222" text-anchor="start" font-weight="bold">预测给基线，只有 41 条小众曝光贡献残差，残差按 1/e 放大</text>
+  <text x="30.0" y="56.0" font-size="12.5" fill="#666" text-anchor="start">每一步都除以全部 112 次请求；单位为百分点（pp）。教学设定：预测值 0.70 / 0.30 事先给定</text>
+  <line x1="80.0" y1="420.0" x2="620.0" y2="420.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="72.0" y="424.0" font-size="11" fill="#555" text-anchor="end">0%</text>
+  <line x1="80.0" y1="374.3" x2="620.0" y2="374.3" stroke="#eeeeee" stroke-width="1"/>
+  <text x="72.0" y="378.3" font-size="11" fill="#555" text-anchor="end">10%</text>
+  <line x1="80.0" y1="328.6" x2="620.0" y2="328.6" stroke="#eeeeee" stroke-width="1"/>
+  <text x="72.0" y="332.6" font-size="11" fill="#555" text-anchor="end">20%</text>
+  <line x1="80.0" y1="282.9" x2="620.0" y2="282.9" stroke="#eeeeee" stroke-width="1"/>
+  <text x="72.0" y="286.9" font-size="11" fill="#555" text-anchor="end">30%</text>
+  <line x1="80.0" y1="237.1" x2="620.0" y2="237.1" stroke="#eeeeee" stroke-width="1"/>
+  <text x="72.0" y="241.1" font-size="11" fill="#555" text-anchor="end">40%</text>
+  <line x1="80.0" y1="191.4" x2="620.0" y2="191.4" stroke="#eeeeee" stroke-width="1"/>
+  <text x="72.0" y="195.4" font-size="11" fill="#555" text-anchor="end">50%</text>
+  <line x1="80.0" y1="145.7" x2="620.0" y2="145.7" stroke="#eeeeee" stroke-width="1"/>
+  <text x="72.0" y="149.7" font-size="11" fill="#555" text-anchor="end">60%</text>
+  <line x1="80.0" y1="100.0" x2="620.0" y2="100.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="72.0" y="104.0" font-size="11" fill="#555" text-anchor="end">70%</text>
+  <line x1="80.0" y1="420.0" x2="620.0" y2="420.0" stroke="#888888" stroke-width="1"/>
+  <line x1="80.0" y1="175.1" x2="620.0" y2="175.1" stroke="#D55E00" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="372.0" y="179.6" width="119.7" height="15.5" fill="#ffffff" fill-opacity="0.92"/>
+  <text x="374.0" y="191.1" font-size="11.5" fill="#A84300" text-anchor="start" font-weight="bold">生成参数真值 53.57%</text>
+  <text x="213.0" y="86.0" font-size="13.5" fill="#222" text-anchor="middle" font-weight="bold">预测加残差（DR）</text>
+  <rect x="94.0" y="178.4" width="46.0" height="241.6" fill="#0072B2" fill-opacity="0.85"/>
+  <text x="117.0" y="196.4" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="bold">52.86%</text>
+  <text x="117.0" y="437.0" font-size="11" fill="#444" text-anchor="middle">只用预测</text>
+  <rect x="158.0" y="148.1" width="46.0" height="30.2" fill="#009E73" fill-opacity="0.85"/>
+  <line x1="140.0" y1="178.4" x2="158.0" y2="178.4" stroke="#999999" stroke-width="1" stroke-dasharray="3 2"/>
+  <text x="181.0" y="142.1" font-size="12" fill="#009E73" text-anchor="middle" font-weight="bold">+6.61</text>
+  <text x="181.0" y="437.0" font-size="11" fill="#444" text-anchor="middle">有历史残差</text>
+  <rect x="222.0" y="148.1" width="46.0" height="9.8" fill="#D55E00" fill-opacity="0.85"/>
+  <line x1="204.0" y1="148.1" x2="222.0" y2="148.1" stroke="#999999" stroke-width="1" stroke-dasharray="3 2"/>
+  <text x="245.0" y="142.1" font-size="12" fill="#D55E00" text-anchor="middle" font-weight="bold">−2.14</text>
+  <text x="245.0" y="437.0" font-size="11" fill="#444" text-anchor="middle">无历史残差</text>
+  <rect x="286.0" y="158.0" width="46.0" height="262.0" fill="#333333" fill-opacity="0.85"/>
+  <text x="309.0" y="176.0" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="bold">57.32%</text>
+  <text x="309.0" y="437.0" font-size="11" fill="#444" text-anchor="middle">合计</text>
+  <text x="491.0" y="86.0" font-size="13.5" fill="#222" text-anchor="middle" font-weight="bold">逆倾向（预测恒为 0）</text>
+  <rect x="372.0" y="420.0" width="46.0" height="1.5" fill="#0072B2" fill-opacity="0.85"/>
+  <text x="395.0" y="414.0" font-size="12" fill="#005A8C" text-anchor="middle" font-weight="bold">0</text>
+  <text x="395.0" y="437.0" font-size="11" fill="#444" text-anchor="middle">预测 = 0</text>
+  <rect x="436.0" y="224.1" width="46.0" height="195.9" fill="#009E73" fill-opacity="0.85"/>
+  <line x1="418.0" y1="420.0" x2="436.0" y2="420.0" stroke="#999999" stroke-width="1" stroke-dasharray="3 2"/>
+  <text x="459.0" y="218.1" font-size="12" fill="#009E73" text-anchor="middle" font-weight="bold">+42.86</text>
+  <text x="459.0" y="437.0" font-size="11" fill="#444" text-anchor="middle">有历史</text>
+  <rect x="500.0" y="175.1" width="46.0" height="49.0" fill="#009E73" fill-opacity="0.85"/>
+  <line x1="482.0" y1="224.1" x2="500.0" y2="224.1" stroke="#999999" stroke-width="1" stroke-dasharray="3 2"/>
+  <text x="523.0" y="169.1" font-size="12" fill="#009E73" text-anchor="middle" font-weight="bold">+10.71</text>
+  <text x="523.0" y="437.0" font-size="11" fill="#444" text-anchor="middle">无历史</text>
+  <rect x="564.0" y="175.1" width="46.0" height="244.9" fill="#333333" fill-opacity="0.85"/>
+  <text x="587.0" y="193.1" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="bold">53.57%</text>
+  <text x="587.0" y="437.0" font-size="11" fill="#444" text-anchor="middle">合计</text>
+  <rect x="30.0" y="458.0" width="600.0" height="92.0" fill="#f4f4f4" rx="6"/>
+  <text x="44.0" y="478.0" font-size="12" fill="#0072B2" text-anchor="start" font-weight="bold">只用预测：</text>
+  <text x="130.0" y="478.0" font-size="12" fill="#333" text-anchor="start">(64×0.70 + 48×0.30)/112 = 59.2/112 = 52.86%</text>
+  <text x="44.0" y="499.0" font-size="12" fill="#009E73" text-anchor="start" font-weight="bold">有历史残差：</text>
+  <text x="130.0" y="499.0" font-size="12" fill="#333" text-anchor="start">2×(24 − 29×0.70) = +7.4 → ÷112 = +6.61pp</text>
+  <text x="44.0" y="520.0" font-size="12" fill="#D55E00" text-anchor="start" font-weight="bold">无历史残差：</text>
+  <text x="130.0" y="520.0" font-size="12" fill="#333" text-anchor="start">4×(3 − 12×0.30) = −2.4 → ÷112 = −2.14pp</text>
+  <text x="44.0" y="541.0" font-size="12" fill="#555555" text-anchor="start" font-weight="bold">逆倾向：</text>
+  <text x="130.0" y="541.0" font-size="12" fill="#333" text-anchor="start">(2×24 + 4×3)/112 = 60/112；就是把 m 换成 0 的双重稳健式</text>
+  <text x="810.0" y="86.0" font-size="13.5" fill="#222" text-anchor="middle" font-weight="bold">112 行的权重 w = 1{a=小众}/e</text>
+  <line x1="690.0" y1="400.0" x2="930.0" y2="400.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="684.0" y="404.0" font-size="10.5" fill="#666" text-anchor="end">0</text>
+  <line x1="690.0" y1="332.5" x2="930.0" y2="332.5" stroke="#eeeeee" stroke-width="1"/>
+  <text x="684.0" y="336.5" font-size="10.5" fill="#666" text-anchor="end">20</text>
+  <line x1="690.0" y1="265.0" x2="930.0" y2="265.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="684.0" y="269.0" font-size="10.5" fill="#666" text-anchor="end">40</text>
+  <line x1="690.0" y1="197.5" x2="930.0" y2="197.5" stroke="#eeeeee" stroke-width="1"/>
+  <text x="684.0" y="201.5" font-size="10.5" fill="#666" text-anchor="end">60</text>
+  <line x1="690.0" y1="130.0" x2="930.0" y2="130.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="684.0" y="134.0" font-size="10.5" fill="#666" text-anchor="end">80</text>
+  <text x="660.0" y="265.0" font-size="11" fill="#666" text-anchor="middle" transform="rotate(-90 660 265.0)">行数</text>
+  <line x1="690.0" y1="400.0" x2="930.0" y2="400.0" stroke="#888888" stroke-width="1"/>
+  <rect x="704.0" y="160.4" width="50.0" height="239.6" fill="#bbbbbb"/>
+  <text x="729.0" y="154.4" font-size="12" fill="#333" text-anchor="middle" font-weight="bold">71 行</text>
+  <text x="729.0" y="416.0" font-size="11.5" fill="#333" text-anchor="middle" font-weight="bold">w = 0</text>
+  <text x="729.0" y="431.0" font-size="10.5" fill="#666" text-anchor="middle">热门曝光</text>
+  <text x="729.0" y="444.0" font-size="10.5" fill="#666" text-anchor="middle">不参与残差</text>
+  <rect x="780.0" y="302.1" width="50.0" height="97.9" fill="#0072B2"/>
+  <text x="805.0" y="296.1" font-size="12" fill="#333" text-anchor="middle" font-weight="bold">29 行</text>
+  <text x="805.0" y="416.0" font-size="11.5" fill="#333" text-anchor="middle" font-weight="bold">w = 2</text>
+  <text x="805.0" y="431.0" font-size="10.5" fill="#666" text-anchor="middle">有历史</text>
+  <text x="805.0" y="444.0" font-size="10.5" fill="#666" text-anchor="middle">小众曝光</text>
+  <rect x="856.0" y="359.5" width="50.0" height="40.5" fill="#E69F00"/>
+  <text x="881.0" y="353.5" font-size="12" fill="#333" text-anchor="middle" font-weight="bold">12 行</text>
+  <text x="881.0" y="416.0" font-size="11.5" fill="#333" text-anchor="middle" font-weight="bold">w = 4</text>
+  <text x="881.0" y="431.0" font-size="10.5" fill="#666" text-anchor="middle">无历史</text>
+  <text x="881.0" y="444.0" font-size="10.5" fill="#666" text-anchor="middle">小众曝光</text>
+  <rect x="660.0" y="458.0" width="270.0" height="92.0" fill="#f4f4f4" rx="6"/>
+  <text x="674.0" y="478.0" font-size="12" fill="#333" text-anchor="start">Σw = 29×2 + 12×4 = 106</text>
+  <text x="674.0" y="499.0" font-size="12" fill="#333" text-anchor="start">Σw² = 29×4 + 12×16 = 308</text>
+  <text x="674.0" y="520.0" font-size="12" fill="#333" text-anchor="start">有效样本量 106²/308 ≈ 36.48</text>
+  <text x="674.0" y="541.0" font-size="12" fill="#333" text-anchor="start">平均权重 106/112 ≈ 0.946（期望为 1）</text>
+</svg>

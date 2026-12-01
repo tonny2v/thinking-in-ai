@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 580" width="960" height="580" role="img" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>移位与目标掩码；因果掩码与目标掩码的分工</title>
+  <desc>左：输入 [起始,明天,下雨,结束,PAD] 去掉最后一格，目标为 ids[:,1:]，即 明天、下雨、结束、PAD；PAD 目标改为 −100 不计入。三个有效目标的概率为 0.5、0.25、0.5，NLL 为 1、2、1 bit，合计 4 bit。正确平均 4/3=1.33 bit/token，PPL=2.52；若把 PAD 当作 NLL≈0 的第四个目标，平均 1 bit/token，PPL=2.00。右：4×4 因果注意力矩阵（下三角可读）与每行输出是否进入 NLL 的目标掩码列。</desc>
+  <defs>
+    <marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#444444"/></marker>
+    <marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9a9a9a"/></marker>
+    <marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+    <marker id="a-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+  </defs>
+  <rect width="960" height="580" fill="#ffffff"/>
+  <rect x="14" y="14" width="552" height="552" rx="10" fill="#fbfbfb" stroke="#e2e2e2" stroke-width="1.2"/>
+  <rect x="580" y="14" width="366" height="552" rx="10" fill="#fbfbfb" stroke="#e2e2e2" stroke-width="1.2"/>
+  <text x="34" y="44" font-size="17" fill="#222222" text-anchor="start" font-weight="bold">移位与目标掩码</text>
+  <text x="34" y="66" font-size="12.5" fill="#555555" text-anchor="start">一条右侧补齐的序列：输入与标签各切一格</text>
+  <text x="34" y="120" font-size="14" fill="#0072B2" text-anchor="start" font-weight="bold">输入</text>
+  <text x="34" y="138" font-size="11.5" fill="#555555" text-anchor="start">ids[:, :-1]</text>
+  <rect x="118" y="104" width="74" height="40" rx="6" fill="#eaf3fa" stroke="#0072B2" stroke-width="1.6"/>
+  <text x="155.0" y="130" font-size="15" fill="#222222" text-anchor="middle">起始</text>
+  <rect x="202" y="104" width="74" height="40" rx="6" fill="#eaf3fa" stroke="#0072B2" stroke-width="1.6"/>
+  <text x="239.0" y="130" font-size="15" fill="#222222" text-anchor="middle">明天</text>
+  <rect x="286" y="104" width="74" height="40" rx="6" fill="#eaf3fa" stroke="#0072B2" stroke-width="1.6"/>
+  <text x="323.0" y="130" font-size="15" fill="#222222" text-anchor="middle">下雨</text>
+  <rect x="370" y="104" width="74" height="40" rx="6" fill="#eaf3fa" stroke="#0072B2" stroke-width="1.6"/>
+  <text x="407.0" y="130" font-size="15" fill="#222222" text-anchor="middle">结束</text>
+  <rect x="454" y="104" width="74" height="40" rx="6" fill="#eeeeee" stroke="#9a9a9a" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="491.0" y="130" font-size="14" fill="#777777" text-anchor="middle">PAD</text>
+  <text x="491.0" y="96" font-size="11.5" fill="#777777" text-anchor="middle">切去此格</text>
+  <text x="491.0" y="160" font-size="11" fill="#777777" text-anchor="middle">（无下一标签）</text>
+  <line x1="155.0" y1="146" x2="155.0" y2="226" stroke="#009E73" stroke-width="2.2" marker-end="url(#a-green)"/>
+  <text x="161.0" y="180" font-size="12" fill="#009E73" text-anchor="start" font-weight="bold">p=0.5</text>
+  <text x="161.0" y="198" font-size="12" fill="#009E73" text-anchor="start">1 bit</text>
+  <line x1="239.0" y1="146" x2="239.0" y2="226" stroke="#009E73" stroke-width="2.2" marker-end="url(#a-green)"/>
+  <text x="245.0" y="180" font-size="12" fill="#009E73" text-anchor="start" font-weight="bold">p=0.25</text>
+  <text x="245.0" y="198" font-size="12" fill="#009E73" text-anchor="start">2 bit</text>
+  <line x1="323.0" y1="146" x2="323.0" y2="226" stroke="#009E73" stroke-width="2.2" marker-end="url(#a-green)"/>
+  <text x="329.0" y="180" font-size="12" fill="#009E73" text-anchor="start" font-weight="bold">p=0.5</text>
+  <text x="329.0" y="198" font-size="12" fill="#009E73" text-anchor="start">1 bit</text>
+  <line x1="407.0" y1="146" x2="407.0" y2="226" stroke="#9a9a9a" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#a-gray)"/>
+  <text x="413.0" y="186" font-size="12" fill="#777777" text-anchor="start">不计入</text>
+  <text x="34" y="252" font-size="14" fill="#009E73" text-anchor="start" font-weight="bold">目标</text>
+  <text x="34" y="270" font-size="11.5" fill="#555555" text-anchor="start">ids[:, 1:]</text>
+  <rect x="118" y="230" width="74" height="40" rx="6" fill="#e8f6f1" stroke="#009E73" stroke-width="1.6"/>
+  <text x="155.0" y="256" font-size="15" fill="#222222" text-anchor="middle">明天</text>
+  <rect x="202" y="230" width="74" height="40" rx="6" fill="#e8f6f1" stroke="#009E73" stroke-width="1.6"/>
+  <text x="239.0" y="256" font-size="15" fill="#222222" text-anchor="middle">下雨</text>
+  <rect x="286" y="230" width="74" height="40" rx="6" fill="#e8f6f1" stroke="#009E73" stroke-width="1.6"/>
+  <text x="323.0" y="256" font-size="15" fill="#222222" text-anchor="middle">结束</text>
+  <rect x="370" y="230" width="74" height="40" rx="6" fill="#eeeeee" stroke="#9a9a9a" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="390" y="255" font-size="13" fill="#777777" text-anchor="middle">PAD</text>
+  <line x1="376" y1="251" x2="404" y2="251" stroke="#777777" stroke-width="1.4"/>
+  <text x="424" y="255" font-size="12.5" fill="#D55E00" text-anchor="middle" font-weight="bold">−100</text>
+  <text x="407.0" y="288" font-size="11.5" fill="#777777" text-anchor="middle">ignore_index</text>
+  <text x="34" y="318" font-size="12" fill="#555555" text-anchor="start">逐项 NLL（nat）：0.693、1.386、0.693，合计 2.773 nat = 4 bit</text>
+  <rect x="30" y="336" width="520" height="214" rx="8" fill="#ffffff" stroke="#d8d8d8" stroke-width="1.2"/>
+  <text x="48" y="366" font-size="14" fill="#222222" text-anchor="start" font-weight="bold">∏p = 0.5 × 0.25 × 0.5 = 1/16　→　−log₂(1/16) = 4 bit</text>
+  <line x1="48" y1="382" x2="532" y2="382" stroke="#eeeeee" stroke-width="1"/>
+  <path d="M51.4,404 L56.2,409.4 L65.2,398.0" fill="none" stroke="#009E73" stroke-width="2.6"/>
+  <text x="76" y="409" font-size="14" fill="#009E73" text-anchor="start" font-weight="bold">正确：分母 = 3 个有效目标</text>
+  <text x="76" y="432" font-size="14" fill="#222222" text-anchor="start">4 bit ÷ 3 = 1.33 bit/token，PPL = 2^(4/3) ≈ 2.52</text>
+  <line x1="48" y1="450" x2="532" y2="450" stroke="#eeeeee" stroke-width="1"/>
+  <line x1="52.6" y1="467.6" x2="63.4" y2="478.4" stroke="#D55E00" stroke-width="2.4"/>
+  <line x1="52.6" y1="478.4" x2="63.4" y2="467.6" stroke="#D55E00" stroke-width="2.4"/>
+  <text x="76" y="478" font-size="14" fill="#D55E00" text-anchor="start" font-weight="bold">错误：PAD 也计入（假设模型给 PAD 的 NLL≈0）</text>
+  <text x="76" y="501" font-size="14" fill="#222222" text-anchor="start">4 bit ÷ 4 = 1 bit/token，PPL = 2.00</text>
+  <text x="330" y="501" font-size="14" fill="#D55E00" text-anchor="start" font-weight="bold">← 偏乐观</text>
+  <text x="76" y="528" font-size="12" fill="#555555" text-anchor="start">总码长没变，只是分母多了一个不该有的位置</text>
+  <text x="600" y="44" font-size="17" fill="#222222" text-anchor="start" font-weight="bold">因果掩码 ≠ 目标掩码</text>
+  <text x="600" y="66" font-size="12.5" fill="#555555" text-anchor="start">行 = 查询位置，列 = 键位置（同一行输入）</text>
+  <text x="764" y="94" font-size="12" fill="#0072B2" text-anchor="middle">键：能被读的位置 →</text>
+  <text x="686.0" y="112" font-size="12.5" fill="#222222" text-anchor="middle">起始</text>
+  <text x="738.0" y="112" font-size="12.5" fill="#222222" text-anchor="middle">明天</text>
+  <text x="790.0" y="112" font-size="12.5" fill="#222222" text-anchor="middle">下雨</text>
+  <text x="842.0" y="112" font-size="12.5" fill="#222222" text-anchor="middle">结束</text>
+  <text x="652" y="149.0" font-size="12.5" fill="#222222" text-anchor="end">起始</text>
+  <rect x="660" y="118" width="52" height="52" rx="0" fill="#cfe3f5" stroke="#9fbfd9" stroke-width="1"/>
+  <rect x="712" y="118" width="52" height="52" rx="0" fill="#ffffff" stroke="#dddddd" stroke-width="1"/>
+  <rect x="764" y="118" width="52" height="52" rx="0" fill="#ffffff" stroke="#dddddd" stroke-width="1"/>
+  <rect x="816" y="118" width="52" height="52" rx="0" fill="#ffffff" stroke="#dddddd" stroke-width="1"/>
+  <text x="652" y="201.0" font-size="12.5" fill="#222222" text-anchor="end">明天</text>
+  <rect x="660" y="170" width="52" height="52" rx="0" fill="#cfe3f5" stroke="#9fbfd9" stroke-width="1"/>
+  <rect x="712" y="170" width="52" height="52" rx="0" fill="#cfe3f5" stroke="#9fbfd9" stroke-width="1"/>
+  <rect x="764" y="170" width="52" height="52" rx="0" fill="#ffffff" stroke="#dddddd" stroke-width="1"/>
+  <rect x="816" y="170" width="52" height="52" rx="0" fill="#ffffff" stroke="#dddddd" stroke-width="1"/>
+  <text x="652" y="253.0" font-size="12.5" fill="#222222" text-anchor="end">下雨</text>
+  <rect x="660" y="222" width="52" height="52" rx="0" fill="#cfe3f5" stroke="#9fbfd9" stroke-width="1"/>
+  <rect x="712" y="222" width="52" height="52" rx="0" fill="#cfe3f5" stroke="#9fbfd9" stroke-width="1"/>
+  <rect x="764" y="222" width="52" height="52" rx="0" fill="#cfe3f5" stroke="#9fbfd9" stroke-width="1"/>
+  <rect x="816" y="222" width="52" height="52" rx="0" fill="#ffffff" stroke="#dddddd" stroke-width="1"/>
+  <text x="652" y="305.0" font-size="12.5" fill="#222222" text-anchor="end">结束</text>
+  <rect x="660" y="274" width="52" height="52" rx="0" fill="#cfe3f5" stroke="#9fbfd9" stroke-width="1"/>
+  <rect x="712" y="274" width="52" height="52" rx="0" fill="#cfe3f5" stroke="#9fbfd9" stroke-width="1"/>
+  <rect x="764" y="274" width="52" height="52" rx="0" fill="#cfe3f5" stroke="#9fbfd9" stroke-width="1"/>
+  <rect x="816" y="274" width="52" height="52" rx="0" fill="#cfe3f5" stroke="#9fbfd9" stroke-width="1"/>
+  <text x="614" y="222" font-size="12" fill="#0072B2" text-anchor="middle" transform="rotate(-90 614 222)">查询</text>
+  <rect x="774.4" y="150.24" width="83.2" height="37.44" rx="4" fill="#ffffff" stroke="none" stroke-width="1.2"/>
+  <text x="816" y="166.24" font-size="12.5" fill="#888888" text-anchor="middle">未来</text>
+  <text x="816" y="183.24" font-size="12.5" fill="#888888" text-anchor="middle">不可见</text>
+  <text x="910" y="94" font-size="11.5" fill="#009E73" text-anchor="middle">进入</text>
+  <text x="910" y="108" font-size="11.5" fill="#009E73" text-anchor="middle">NLL？</text>
+  <rect x="894" y="128" width="32" height="32" rx="4" fill="#e8f6f1" stroke="#009E73" stroke-width="1.4"/>
+  <path d="M903.4,144 L908.2,149.4 L917.2,138.0" fill="none" stroke="#009E73" stroke-width="2.6"/>
+  <rect x="894" y="180" width="32" height="32" rx="4" fill="#e8f6f1" stroke="#009E73" stroke-width="1.4"/>
+  <path d="M903.4,196 L908.2,201.4 L917.2,190.0" fill="none" stroke="#009E73" stroke-width="2.6"/>
+  <rect x="894" y="232" width="32" height="32" rx="4" fill="#e8f6f1" stroke="#009E73" stroke-width="1.4"/>
+  <path d="M903.4,248 L908.2,253.4 L917.2,242.0" fill="none" stroke="#009E73" stroke-width="2.6"/>
+  <rect x="894" y="284" width="32" height="32" rx="4" fill="#eeeeee" stroke="#9a9a9a" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <line x1="904.6" y1="294.6" x2="915.4" y2="305.4" stroke="#9a9a9a" stroke-width="2.4"/>
+  <line x1="904.6" y1="305.4" x2="915.4" y2="294.6" stroke="#9a9a9a" stroke-width="2.4"/>
+  <line x1="738.0" y1="356" x2="738.0" y2="329" stroke="#0072B2" stroke-width="1.4" marker-end="url(#a-blue)"/>
+  <text x="600" y="376" font-size="13.5" fill="#0072B2" text-anchor="start" font-weight="bold">因果掩码：每行能读哪些列</text>
+  <text x="600" y="394" font-size="12" fill="#555555" text-anchor="start">作用于注意力分数</text>
+  <line x1="910" y1="436" x2="910" y2="329" stroke="#009E73" stroke-width="1.4" marker-end="url(#a-green)"/>
+  <text x="896" y="424" font-size="13.5" fill="#009E73" text-anchor="end" font-weight="bold">目标掩码：每行输出是否</text>
+  <text x="896" y="442" font-size="13.5" fill="#009E73" text-anchor="end" font-weight="bold">进入损失与平均的分母</text>
+  <text x="896" y="460" font-size="12" fill="#555555" text-anchor="end">作用于标签（−100）</text>
+  <text x="600" y="492" font-size="12" fill="#555555" text-anchor="start">各行输出的目标：明天 / 下雨 / 结束 / PAD</text>
+  <text x="600" y="510" font-size="12" fill="#555555" text-anchor="start">第 4 行（查询“结束”）的目标是 PAD，不进损失</text>
+  <rect x="596" y="528" width="334" height="26" rx="5" fill="#fff7e6" stroke="#E69F00" stroke-width="1"/>
+  <text x="763" y="546" font-size="12.5" fill="#8a5a00" text-anchor="middle">两者互不替代：一个管读什么，一个管算什么</text>
+</svg>

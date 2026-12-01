@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>AlphaZero 与 STaR 的两种数据循环</title>
+  <desc>上：AlphaZero 用最新网络为 MCTS 提供先验与估值，每步 800 次模拟、根节点加 Dirichlet 噪声，按访问次数比例落子得到 π，终局由棋规给出 z，样本进入回放缓冲，按 (z−v)²−πᵀlog p+c‖θ‖² 连续更新同一个网络；AlphaGo Zero 的 55% 胜率门控已去掉。下：STaR 由上一轮模型生成解释，末答与标签一致的进入 D_n，答错的给答案提示重写，再次一致后去掉提示存入 D_n^rat，每轮都从原始预训练模型 M 重新微调，训练步数 40×1.2^(n−1)，跨轮只传数据。中间表格对比判分来源、训练目标与跨轮传递。</desc>
+  <defs>
+    <marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555555"/></marker>
+    <marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="a-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="a-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker>
+    <marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="a-verm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+  </defs>
+  <rect width="960" height="560" fill="#ffffff"/>
+  <rect x="14.0" y="20.0" width="30.0" height="196.0" rx="6" fill="#0072B2" stroke="none" stroke-width="1"/>
+  <text x="34" y="118" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="bold" transform="rotate(-90 34 118)">AlphaZero</text>
+  <rect x="14.0" y="330.0" width="30.0" height="216.0" rx="6" fill="#E69F00" stroke="none" stroke-width="1"/>
+  <text x="34" y="438" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="bold" transform="rotate(-90 34 438)">STaR</text>
+  <rect x="58.0" y="34.0" width="136.0" height="78.0" rx="8" fill="#eaf3fa" stroke="#0072B2" stroke-width="1.3"/>
+  <text x="126.0" y="61.1" font-size="12" fill="#333333" text-anchor="middle" font-weight="bold">最新网络 f(θ)</text>
+  <text x="126.0" y="77.3" font-size="12" fill="#333333" text-anchor="middle">输出走子先验 p</text>
+  <text x="126.0" y="93.5" font-size="12" fill="#333333" text-anchor="middle">和局面估值 v</text>
+  <rect x="208.0" y="34.0" width="136.0" height="78.0" rx="8" fill="#f4f4f4" stroke="#555555" stroke-width="1.3"/>
+  <text x="276.0" y="61.1" font-size="12" fill="#333333" text-anchor="middle" font-weight="bold">MCTS 搜索</text>
+  <text x="276.0" y="77.3" font-size="12" fill="#333333" text-anchor="middle">每步 800 次模拟</text>
+  <text x="276.0" y="93.5" font-size="12" fill="#333333" text-anchor="middle">根节点先验加 Dir(α)</text>
+  <rect x="358.0" y="34.0" width="136.0" height="78.0" rx="8" fill="#f4f4f4" stroke="#555555" stroke-width="1.3"/>
+  <text x="426.0" y="61.1" font-size="12" fill="#333333" text-anchor="middle" font-weight="bold">按根节点访问次数</text>
+  <text x="426.0" y="77.3" font-size="12" fill="#333333" text-anchor="middle">的比例落子</text>
+  <text x="426.0" y="93.5" font-size="12" fill="#333333" text-anchor="middle">记录搜索分布 π</text>
+  <rect x="508.0" y="34.0" width="136.0" height="78.0" rx="8" fill="#e8f5ef" stroke="#009E73" stroke-width="1.3"/>
+  <text x="576.0" y="61.1" font-size="12" fill="#333333" text-anchor="middle" font-weight="bold">整盘下完</text>
+  <text x="576.0" y="77.3" font-size="12" fill="#333333" text-anchor="middle">棋规给出终局</text>
+  <text x="576.0" y="93.5" font-size="12" fill="#333333" text-anchor="middle">z ∈ {−1, 0, +1}</text>
+  <rect x="658.0" y="34.0" width="136.0" height="78.0" rx="8" fill="#f4f4f4" stroke="#555555" stroke-width="1.3"/>
+  <text x="726.0" y="61.1" font-size="12" fill="#333333" text-anchor="middle" font-weight="bold">回放缓冲</text>
+  <text x="726.0" y="77.3" font-size="12" fill="#333333" text-anchor="middle">存 (s, π, z)</text>
+  <text x="726.0" y="93.5" font-size="12" fill="#333333" text-anchor="middle">OpenSpiel：先进先出</text>
+  <rect x="808.0" y="34.0" width="136.0" height="78.0" rx="8" fill="#eaf3fa" stroke="#0072B2" stroke-width="1.3"/>
+  <text x="876.0" y="61.1" font-size="12" fill="#333333" text-anchor="middle" font-weight="bold">损失</text>
+  <text x="876.0" y="77.3" font-size="12" fill="#333333" text-anchor="middle">(z − v)² − πᵀ log p</text>
+  <text x="876.0" y="93.5" font-size="12" fill="#333333" text-anchor="middle">+ c‖θ‖²</text>
+  <line x1="194.0" y1="73.0" x2="206.0" y2="73.0" stroke="#555555" stroke-width="1.5" marker-end="url(#a-ink)"/>
+  <line x1="344.0" y1="73.0" x2="356.0" y2="73.0" stroke="#555555" stroke-width="1.5" marker-end="url(#a-ink)"/>
+  <line x1="494.0" y1="73.0" x2="506.0" y2="73.0" stroke="#555555" stroke-width="1.5" marker-end="url(#a-ink)"/>
+  <line x1="644.0" y1="73.0" x2="656.0" y2="73.0" stroke="#555555" stroke-width="1.5" marker-end="url(#a-ink)"/>
+  <line x1="794.0" y1="73.0" x2="806.0" y2="73.0" stroke="#555555" stroke-width="1.5" marker-end="url(#a-ink)"/>
+  <path d="M 876.0 112 L 876.0 176 L 126.0 176 L 126.0 114" fill="none" stroke="#0072B2" stroke-width="2" marker-end="url(#a-blue)"/>
+  <text x="136.0" y="168.0" font-size="12" fill="#0072B2" text-anchor="start" font-weight="bold">梯度更新后，同一个网络直接回到自博弈（始终用最新参数）</text>
+  <rect x="600.0" y="150.0" width="236.0" height="58.0" rx="6" fill="#ffffff" stroke="#888888" stroke-width="1.3" stroke-dasharray="5 4"/>
+  <text x="728.0" y="168.0" font-size="11.5" fill="#D55E00" text-anchor="middle" font-weight="bold">已去掉：AlphaGo Zero 的门控</text>
+  <text x="728.0" y="184.0" font-size="11" fill="#777777" text-anchor="middle">新网络对历史最佳胜率 &gt; 55%</text>
+  <text x="728.0" y="199.0" font-size="11" fill="#777777" text-anchor="middle">才接手自博弈</text>
+  <circle cx="600.0" cy="179.0" r="11" fill="#D55E00"/>
+  <line x1="595.0" y1="174.0" x2="605.0" y2="184.0" stroke="#ffffff" stroke-width="2.2"/>
+  <line x1="595.0" y1="184.0" x2="605.0" y2="174.0" stroke="#ffffff" stroke-width="2.2"/>
+  <text x="58.0" y="206.0" font-size="11" fill="#666" text-anchor="start">Dir(α)：国际象棋 α = 0.3，将棋 0.15，围棋 0.03（与典型合法着法数成反比）</text>
+  <rect x="58.0" y="222.0" width="888.0" height="28.0" rx="4" fill="#eeeeee" stroke="none" stroke-width="1"/>
+  <text x="218.0" y="241.0" font-size="12.5" fill="#333333" text-anchor="start" font-weight="bold">判分来源</text>
+  <text x="448.0" y="241.0" font-size="12.5" fill="#333333" text-anchor="start" font-weight="bold">训练目标</text>
+  <text x="698.0" y="241.0" font-size="12.5" fill="#333333" text-anchor="start" font-weight="bold">跨轮传递</text>
+  <line x1="58.0" y1="280.0" x2="946.0" y2="280.0" stroke="#dddddd" stroke-width="1"/>
+  <text x="68.0" y="270.0" font-size="12.5" fill="#0072B2" text-anchor="start" font-weight="bold">AlphaZero</text>
+  <text x="218.0" y="270.0" font-size="12" fill="#333333" text-anchor="start">棋规给出的终局胜负 z</text>
+  <text x="448.0" y="270.0" font-size="12" fill="#333333" text-anchor="start">搜索分布 π 与终局 z</text>
+  <text x="698.0" y="270.0" font-size="12" fill="#333333" text-anchor="start">权重连续更新，跨轮延续</text>
+  <line x1="58.0" y1="310.0" x2="946.0" y2="310.0" stroke="#dddddd" stroke-width="1"/>
+  <text x="68.0" y="300.0" font-size="12.5" fill="#9A6A00" text-anchor="start" font-weight="bold">STaR</text>
+  <text x="218.0" y="300.0" font-size="12" fill="#333333" text-anchor="start">已知标准答案（只核对末答）</text>
+  <text x="448.0" y="300.0" font-size="12" fill="#333333" text-anchor="start">通过轨迹的对数似然</text>
+  <text x="698.0" y="300.0" font-size="12" fill="#333333" text-anchor="start">只传数据，权重每轮从 M 重训</text>
+  <rect x="58.0" y="372.0" width="168.0" height="84.0" rx="8" fill="#fff6e0" stroke="#E69F00" stroke-width="1.3"/>
+  <text x="142.0" y="394.9" font-size="11.5" fill="#333333" text-anchor="middle" font-weight="bold">上一轮模型 M<tspan baseline-shift="sub" font-size="72%">n−1</tspan></text>
+  <text x="142.0" y="410.4" font-size="11.5" fill="#333333" text-anchor="middle">对训练题生成解释</text>
+  <text x="142.0" y="425.9" font-size="11.5" fill="#333333" text-anchor="middle">近贪心采样，温度 0.01</text>
+  <text x="142.0" y="441.4" font-size="11.5" fill="#333333" text-anchor="middle">（算术每轮抽 1 万题）</text>
+  <rect x="254.0" y="384.0" width="118.0" height="60.0" rx="8" fill="#ffffff" stroke="#555555" stroke-width="1.3"/>
+  <text x="313.0" y="418.5" font-size="12.5" fill="#333333" text-anchor="middle">末答 = 标签？</text>
+  <line x1="226.0" y1="414.0" x2="252.0" y2="414.0" stroke="#555555" stroke-width="1.5" marker-end="url(#a-ink)"/>
+  <rect x="412.0" y="384.0" width="120.0" height="60.0" rx="8" fill="#e8f5ef" stroke="#009E73" stroke-width="1.3"/>
+  <text x="472.0" y="410.2" font-size="12" fill="#333333" text-anchor="middle" font-weight="bold">D<tspan baseline-shift="sub" font-size="72%">n</tspan></text>
+  <text x="472.0" y="426.4" font-size="12" fill="#333333" text-anchor="middle">原样保留轨迹</text>
+  <line x1="372.0" y1="414.0" x2="410.0" y2="414.0" stroke="#009E73" stroke-width="1.5" marker-end="url(#a-green)"/>
+  <text x="382.0" y="406.0" font-size="12" fill="#009E73" text-anchor="start" font-weight="bold">是</text>
+  <rect x="254.0" y="476.0" width="118.0" height="58.0" rx="8" fill="#f4f4f4" stroke="#555555" stroke-width="1.3"/>
+  <text x="313.0" y="501.4" font-size="11.5" fill="#333333" text-anchor="middle">否：在提示中给出</text>
+  <text x="313.0" y="516.9" font-size="11.5" fill="#333333" text-anchor="middle">正确答案，重写解释</text>
+  <line x1="313.0" y1="444.0" x2="313.0" y2="474.0" stroke="#D55E00" stroke-width="1.5" marker-end="url(#a-verm)"/>
+  <text x="321.0" y="464.0" font-size="12" fill="#D55E00" text-anchor="start" font-weight="bold">否</text>
+  <rect x="398.0" y="476.0" width="134.0" height="58.0" rx="8" fill="#f4f4f4" stroke="#555555" stroke-width="1.3"/>
+  <text x="465.0" y="501.4" font-size="11.5" fill="#333333" text-anchor="middle">末答 = 标签？</text>
+  <text x="465.0" y="516.9" font-size="11.5" fill="#333333" text-anchor="middle">是 → 去掉答案提示</text>
+  <line x1="372.0" y1="505.0" x2="396.0" y2="505.0" stroke="#555555" stroke-width="1.5" marker-end="url(#a-ink)"/>
+  <rect x="558.0" y="476.0" width="110.0" height="58.0" rx="8" fill="#e8f5ef" stroke="#009E73" stroke-width="1.3"/>
+  <text x="613.0" y="501.2" font-size="12" fill="#333333" text-anchor="middle" font-weight="bold">D<tspan baseline-shift="sub" font-size="72%">n</tspan><tspan baseline-shift="super" font-size="72%">rat</tspan></text>
+  <text x="613.0" y="517.4" font-size="12" fill="#333333" text-anchor="middle">合理化样本</text>
+  <line x1="532.0" y1="505.0" x2="556.0" y2="505.0" stroke="#009E73" stroke-width="1.5" marker-end="url(#a-green)"/>
+  <rect x="700.0" y="372.0" width="246.0" height="70.0" rx="8" fill="#fff6e0" stroke="#E69F00" stroke-width="1.3"/>
+  <text x="823.0" y="403.1" font-size="12.5" fill="#333333" text-anchor="middle" font-weight="bold">M<tspan baseline-shift="sub" font-size="72%">n</tspan> ← train(M, D<tspan baseline-shift="sub" font-size="72%">n</tspan> ∪ D<tspan baseline-shift="sub" font-size="72%">n</tspan><tspan baseline-shift="super" font-size="72%">rat</tspan>)</text>
+  <text x="823.0" y="419.9" font-size="12.5" fill="#333333" text-anchor="middle">训练步数 40 × 1.2<tspan baseline-shift="super" font-size="72%">n−1</tspan></text>
+  <line x1="532.0" y1="414.0" x2="698.0" y2="414.0" stroke="#009E73" stroke-width="1.5" marker-end="url(#a-green)"/>
+  <path d="M 668 505 L 684 505 L 684 432 L 698 432" fill="none" stroke="#009E73" stroke-width="1.5" marker-end="url(#a-green)"/>
+  <rect x="742.0" y="476.0" width="204.0" height="58.0" rx="8" fill="#eeeeee" stroke="#777777" stroke-width="1.3"/>
+  <text x="844.0" y="501.2" font-size="12" fill="#333333" text-anchor="middle" font-weight="bold">原始预训练模型 M</text>
+  <text x="844.0" y="517.4" font-size="12" fill="#333333" text-anchor="middle">每轮都从这里重新微调</text>
+  <line x1="844.0" y1="476.0" x2="844.0" y2="444.0" stroke="#555555" stroke-width="3" marker-end="url(#a-ink)"/>
+  <text x="858.0" y="462.0" font-size="11.5" fill="#555" text-anchor="start">初始权重</text>
+  <path d="M 823.0 372 L 823.0 350 L 142.0 350 L 142.0 370" fill="none" stroke="#E69F00" stroke-width="1.8" stroke-dasharray="7 5" marker-end="url(#a-orange)"/>
+  <text x="154.0" y="342.0" font-size="12" fill="#9A6A00" text-anchor="start" font-weight="bold">M<tspan baseline-shift="sub" font-size="72%">n</tspan> 只作为下一轮的生成器：数据跨轮，权重增量与优化器状态不跨轮</text>
+</svg>

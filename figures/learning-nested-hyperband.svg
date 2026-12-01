@@ -1,0 +1,177 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 780" width="960" height="780" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">分组早停：激进组省钱，保守组保住后劲</title><desc id="d">(a) Hyperband 在 R=81、η=3 时五个组的各轮候选数与资源，取自作者表 1，各组合计 405、324、243、324、405 份；(b) 教学曲线上 A、B 误差随资源变化，约 6.6 份处相交，B 在起始资源为 1、3 的组首轮落后，在 9、27、81 的组已领先；(c) ASHA 论文的晋级式与 Ray Tune 停止式对照。</desc>
+<rect width="960" height="780" fill="#ffffff"/>
+<defs>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#777777"/></marker>
+<marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+<marker id="agr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+</defs>
+<text x="480.0" y="30.0" font-size="22" fill="#222222" text-anchor="middle" font-weight="bold">分组早停：激进组省钱，保守组保住后劲</text>
+<text x="30.0" y="58.0" font-size="13.5" fill="#222222" text-anchor="start" font-weight="bold">(a) Hyperband 五个组（R=81，η=3，作者表 1）：每块是一轮，宽 ∝ log n，高 ∝ 该轮资源 n×r</text>
+<rect x="73.0" y="229.6" width="94.0" height="32.4" fill="#0072b2" stroke="#ffffff" stroke-width="1.5" rx="2"/>
+<text x="120.0" y="250.3" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="bold">81×1</text>
+<rect x="82.0" y="197.2" width="76.0" height="32.4" fill="#0072b2" stroke="#ffffff" stroke-width="1.5" rx="2"/>
+<text x="120.0" y="217.9" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="bold">27×3</text>
+<rect x="91.0" y="164.8" width="58.0" height="32.4" fill="#0072b2" stroke="#ffffff" stroke-width="1.5" rx="2"/>
+<text x="120.0" y="185.5" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="bold">9×9</text>
+<rect x="100.0" y="132.4" width="40.0" height="32.4" fill="#0072b2" stroke="#ffffff" stroke-width="1.5" rx="2"/>
+<text x="145.0" y="153.1" font-size="12" fill="#222222" text-anchor="start">3×27</text>
+<rect x="109.0" y="100.0" width="22.0" height="32.4" fill="#0072b2" stroke="#ffffff" stroke-width="1.5" rx="2"/>
+<text x="136.0" y="120.7" font-size="12" fill="#222222" text-anchor="start">1×81</text>
+<text x="120.0" y="92.0" font-size="12.5" fill="#222222" text-anchor="middle" font-weight="bold">合计 405</text>
+<text x="120.0" y="280.0" font-size="13" fill="#0072b2" text-anchor="middle" font-weight="bold">s = 4</text>
+<text x="120.0" y="297.0" font-size="12" fill="#555555" text-anchor="middle">起始资源 r₀ = 1</text>
+<rect x="262.0" y="229.6" width="76.0" height="32.4" fill="#007da2" stroke="#ffffff" stroke-width="1.5" rx="2"/>
+<text x="300.0" y="250.3" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="bold">27×3</text>
+<rect x="271.0" y="197.2" width="58.0" height="32.4" fill="#007da2" stroke="#ffffff" stroke-width="1.5" rx="2"/>
+<text x="300.0" y="217.9" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="bold">9×9</text>
+<rect x="280.0" y="164.8" width="40.0" height="32.4" fill="#007da2" stroke="#ffffff" stroke-width="1.5" rx="2"/>
+<text x="325.0" y="185.5" font-size="12" fill="#222222" text-anchor="start">3×27</text>
+<rect x="289.0" y="132.4" width="22.0" height="32.4" fill="#007da2" stroke="#ffffff" stroke-width="1.5" rx="2"/>
+<text x="316.0" y="153.1" font-size="12" fill="#222222" text-anchor="start">1×81</text>
+<text x="300.0" y="124.4" font-size="12.5" fill="#222222" text-anchor="middle" font-weight="bold">合计 324</text>
+<text x="300.0" y="280.0" font-size="13" fill="#007da2" text-anchor="middle" font-weight="bold">s = 3</text>
+<text x="300.0" y="297.0" font-size="12" fill="#555555" text-anchor="middle">起始资源 r₀ = 3</text>
+<rect x="451.0" y="229.6" width="58.0" height="32.4" fill="#008892" stroke="#ffffff" stroke-width="1.5" rx="2"/>
+<text x="480.0" y="250.3" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="bold">9×9</text>
+<rect x="460.0" y="197.2" width="40.0" height="32.4" fill="#008892" stroke="#ffffff" stroke-width="1.5" rx="2"/>
+<text x="505.0" y="217.9" font-size="12" fill="#222222" text-anchor="start">3×27</text>
+<rect x="469.0" y="164.8" width="22.0" height="32.4" fill="#008892" stroke="#ffffff" stroke-width="1.5" rx="2"/>
+<text x="496.0" y="185.5" font-size="12" fill="#222222" text-anchor="start">1×81</text>
+<text x="480.0" y="156.8" font-size="12.5" fill="#222222" text-anchor="middle" font-weight="bold">合计 243</text>
+<text x="480.0" y="280.0" font-size="13" fill="#008892" text-anchor="middle" font-weight="bold">s = 2</text>
+<text x="480.0" y="297.0" font-size="12" fill="#555555" text-anchor="middle">起始资源 r₀ = 9</text>
+<rect x="634.3" y="197.2" width="51.4" height="64.8" fill="#009383" stroke="#ffffff" stroke-width="1.5" rx="2"/>
+<text x="660.0" y="234.1" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="bold">6×27</text>
+<rect x="643.3" y="132.4" width="33.4" height="64.8" fill="#009383" stroke="#ffffff" stroke-width="1.5" rx="2"/>
+<text x="681.7" y="169.3" font-size="12" fill="#222222" text-anchor="start">2×81</text>
+<text x="660.0" y="124.4" font-size="12.5" fill="#222222" text-anchor="middle" font-weight="bold">合计 324</text>
+<text x="660.0" y="280.0" font-size="13" fill="#009383" text-anchor="middle" font-weight="bold">s = 1</text>
+<text x="660.0" y="297.0" font-size="12" fill="#555555" text-anchor="middle">起始资源 r₀ = 27</text>
+<rect x="815.8" y="100.0" width="48.4" height="162.0" fill="#009e73" stroke="#ffffff" stroke-width="1.5" rx="2"/>
+<text x="840.0" y="185.5" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="bold">5×81</text>
+<text x="840.0" y="92.0" font-size="12.5" fill="#222222" text-anchor="middle" font-weight="bold">合计 405</text>
+<text x="840.0" y="280.0" font-size="13" fill="#009e73" text-anchor="middle" font-weight="bold">s = 0</text>
+<text x="840.0" y="297.0" font-size="12" fill="#555555" text-anchor="middle">起始资源 r₀ = 81</text>
+<text x="120.0" y="314.0" font-size="11.5" fill="#555555" text-anchor="middle">最激进：81 个配置起步</text>
+<text x="840.0" y="314.0" font-size="11.5" fill="#009E73" text-anchor="middle" font-weight="bold">= 不早停的随机搜索</text>
+<text x="480.0" y="314.0" font-size="11.5" fill="#555555" text-anchor="middle">一轮合计 405+324+243+324+405 = 1701 份</text>
+<text x="30.0" y="332.0" font-size="11" fill="#555555" text-anchor="start">注：各组 n₀ 取自论文表 1；按算法 1 公式 n=⌈(B/R)·η^s/(s+1)⌉ 算得 81/34/15/8/5，二者不一致，r₀ 一致。</text>
+<line x1="20.0" y1="368.0" x2="940.0" y2="368.0" stroke="#e3e3e3" stroke-width="1"/>
+<text x="30.0" y="390.0" font-size="13.5" fill="#222222" text-anchor="start" font-weight="bold">(b) 后劲型 B 在哪些组活下来（教学曲线，同图 5.7-2）</text>
+<line x1="80.0" y1="604.0" x2="430.0" y2="604.0" stroke="#ececec" stroke-width="1"/>
+<text x="74.0" y="608.0" font-size="11.5" fill="#555555" text-anchor="end">0.20</text>
+<line x1="80.0" y1="540.7" x2="430.0" y2="540.7" stroke="#ececec" stroke-width="1"/>
+<text x="74.0" y="544.7" font-size="11.5" fill="#555555" text-anchor="end">0.24</text>
+<line x1="80.0" y1="477.3" x2="430.0" y2="477.3" stroke="#ececec" stroke-width="1"/>
+<text x="74.0" y="481.3" font-size="11.5" fill="#555555" text-anchor="end">0.28</text>
+<line x1="80.0" y1="414.0" x2="430.0" y2="414.0" stroke="#ececec" stroke-width="1"/>
+<text x="74.0" y="418.0" font-size="11.5" fill="#555555" text-anchor="end">0.32</text>
+<line x1="80.0" y1="604.0" x2="430.0" y2="604.0" stroke="#888" stroke-width="1.2"/>
+<line x1="80.0" y1="414.0" x2="80.0" y2="604.0" stroke="#888" stroke-width="1.2"/>
+<text x="36.0" y="509.0" font-size="12" fill="#222222" text-anchor="middle" transform="rotate(-90 36 509.0)">验证误差</text>
+<polyline points="80.0,493.1 83.5,494.6 87.0,496.1 90.5,497.5 94.0,498.9 97.5,500.3 101.0,501.6 104.5,503.0 108.0,504.2 111.5,505.5 115.0,506.7 118.5,507.9 122.0,509.1 125.5,510.3 129.0,511.4 132.5,512.5 136.0,513.6 139.5,514.6 143.0,515.7 146.5,516.7 150.0,517.7 153.5,518.6 157.0,519.6 160.5,520.5 164.0,521.4 167.5,522.3 171.0,523.2 174.5,524.0 178.0,524.9 181.5,525.7 185.0,526.5 188.5,527.2 192.0,528.0 195.5,528.7 199.0,529.5 202.5,530.2 206.0,530.9 209.5,531.6 213.0,532.2 216.5,532.9 220.0,533.5 223.5,534.1 227.0,534.7 230.5,535.3 234.0,535.9 237.5,536.5 241.0,537.1 244.5,537.6 248.0,538.1 251.5,538.7 255.0,539.2 258.5,539.7 262.0,540.2 265.5,540.6 269.0,541.1 272.5,541.6 276.0,542.0 279.5,542.5 283.0,542.9 286.5,543.3 290.0,543.7 293.5,544.1 297.0,544.5 300.5,544.9 304.0,545.3 307.5,545.6 311.0,546.0 314.5,546.3 318.0,546.7 321.5,547.0 325.0,547.4 328.5,547.7 332.0,548.0 335.5,548.3 339.0,548.6 342.5,548.9 346.0,549.2 349.5,549.5 353.0,549.8 356.5,550.0 360.0,550.3 363.5,550.5 367.0,550.8 370.5,551.0 374.0,551.3 377.5,551.5 381.0,551.8 384.5,552.0 388.0,552.2 391.5,552.4 395.0,552.6 398.5,552.8 402.0,553.0 405.5,553.2 409.0,553.4 412.5,553.6 416.0,553.8 419.5,554.0 423.0,554.2 426.5,554.4 430.0,554.5" fill="none" stroke="#0072B2" stroke-width="2.4"/>
+<polyline points="80.0,429.8 83.5,433.6 87.0,437.3 90.5,440.9 94.0,444.4 97.5,447.8 101.0,451.2 104.5,454.5 108.0,457.7 111.5,460.8 115.0,463.9 118.5,466.9 122.0,469.9 125.5,472.8 129.0,475.6 132.5,478.3 136.0,481.0 139.5,483.7 143.0,486.3 146.5,488.8 150.0,491.3 153.5,493.7 157.0,496.0 160.5,498.4 164.0,500.6 167.5,502.8 171.0,505.0 174.5,507.1 178.0,509.2 181.5,511.2 185.0,513.2 188.5,515.2 192.0,517.1 195.5,518.9 199.0,520.7 202.5,522.5 206.0,524.3 209.5,526.0 213.0,527.6 216.5,529.3 220.0,530.8 223.5,532.4 227.0,533.9 230.5,535.4 234.0,536.9 237.5,538.3 241.0,539.7 244.5,541.1 248.0,542.4 251.5,543.7 255.0,545.0 258.5,546.2 262.0,547.5 265.5,548.7 269.0,549.8 272.5,551.0 276.0,552.1 279.5,553.2 283.0,554.3 286.5,555.3 290.0,556.4 293.5,557.4 297.0,558.3 300.5,559.3 304.0,560.2 307.5,561.2 311.0,562.1 314.5,562.9 318.0,563.8 321.5,564.6 325.0,565.5 328.5,566.3 332.0,567.1 335.5,567.8 339.0,568.6 342.5,569.3 346.0,570.1 349.5,570.8 353.0,571.5 356.5,572.1 360.0,572.8 363.5,573.4 367.0,574.1 370.5,574.7 374.0,575.3 377.5,575.9 381.0,576.5 384.5,577.0 388.0,577.6 391.5,578.1 395.0,578.7 398.5,579.2 402.0,579.7 405.5,580.2 409.0,580.7 412.5,581.2 416.0,581.6 419.5,582.1 423.0,582.5 426.5,583.0 430.0,583.4" fill="none" stroke="#D55E00" stroke-width="2.4"/>
+<line x1="80.0" y1="604.0" x2="80.0" y2="608.0" stroke="#888" stroke-width="1"/>
+<text x="80.0" y="621.0" font-size="11.5" fill="#555555" text-anchor="middle">1</text>
+<circle cx="80.0" cy="493.1" r="3.6" fill="#0072B2"/>
+<circle cx="80.0" cy="429.8" r="3.6" fill="#D55E00"/>
+<line x1="167.5" y1="604.0" x2="167.5" y2="608.0" stroke="#888" stroke-width="1"/>
+<text x="167.5" y="621.0" font-size="11.5" fill="#555555" text-anchor="middle">3</text>
+<circle cx="167.5" cy="522.3" r="3.6" fill="#0072B2"/>
+<circle cx="167.5" cy="502.8" r="3.6" fill="#D55E00"/>
+<line x1="255.0" y1="604.0" x2="255.0" y2="608.0" stroke="#888" stroke-width="1"/>
+<text x="255.0" y="621.0" font-size="11.5" fill="#555555" text-anchor="middle">9</text>
+<circle cx="255.0" cy="539.2" r="3.6" fill="#0072B2"/>
+<circle cx="255.0" cy="545.0" r="3.6" fill="#D55E00"/>
+<line x1="342.5" y1="604.0" x2="342.5" y2="608.0" stroke="#888" stroke-width="1"/>
+<text x="342.5" y="621.0" font-size="11.5" fill="#555555" text-anchor="middle">27</text>
+<circle cx="342.5" cy="548.9" r="3.6" fill="#0072B2"/>
+<circle cx="342.5" cy="569.3" r="3.6" fill="#D55E00"/>
+<line x1="430.0" y1="604.0" x2="430.0" y2="608.0" stroke="#888" stroke-width="1"/>
+<text x="430.0" y="621.0" font-size="11.5" fill="#555555" text-anchor="middle">81</text>
+<circle cx="430.0" cy="554.5" r="3.6" fill="#0072B2"/>
+<circle cx="430.0" cy="583.4" r="3.6" fill="#D55E00"/>
+<text x="84.0" y="525.1" font-size="11" fill="#0072B2" text-anchor="start">A 0.270</text>
+<text x="88.0" y="431.8" font-size="11" fill="#D55E00" text-anchor="start">B 0.310</text>
+<text x="428.0" y="546.5" font-size="11" fill="#0072B2" text-anchor="end">A 0.231</text>
+<text x="428.0" y="599.4" font-size="11" fill="#D55E00" text-anchor="end">B 0.213</text>
+<circle cx="230.2" cy="535.3" r="6" fill="#fff" stroke="#222222" stroke-width="1.6"/>
+<text x="238.2" y="525.3" font-size="11.5" fill="#222222" text-anchor="start" font-weight="bold">交叉 r ≈ 6.6</text>
+<text x="255.0" y="638.0" font-size="12" fill="#222222" text-anchor="middle">资源 r（1 份 = 10 分钟训练，教学设定；对数轴）</text>
+<g stroke="#D55E00" stroke-width="2.4"><line x1="75.0" y1="651" x2="85.0" y2="661"/><line x1="85.0" y1="651" x2="75.0" y2="661"/></g>
+<g stroke="#D55E00" stroke-width="2.4"><line x1="162.5" y1="651" x2="172.5" y2="661"/><line x1="172.5" y1="651" x2="162.5" y2="661"/></g>
+<path d="M249.0 656 l4 5 l9 -10" fill="none" stroke="#009E73" stroke-width="2.4"/>
+<path d="M336.5 656 l4 5 l9 -10" fill="none" stroke="#009E73" stroke-width="2.4"/>
+<path d="M424.0 656 l4 5 l9 -10" fill="none" stroke="#009E73" stroke-width="2.4"/>
+<text x="255.0" y="684.0" font-size="11.5" fill="#D55E00" text-anchor="middle">×：s=4、s=3 首轮比较时 B 落后，可能被淘汰</text>
+<text x="255.0" y="702.0" font-size="11.5" fill="#009E73" text-anchor="middle">✓：s=2、1、0 起始资源足够，首轮 B 已领先</text>
+<line x1="466.0" y1="378.0" x2="466.0" y2="740.0" stroke="#e3e3e3" stroke-width="1"/>
+<text x="480.0" y="390.0" font-size="13.5" fill="#222222" text-anchor="start" font-weight="bold">(c) 异步淘汰的两种时机（η=3）</text>
+<rect x="480.0" y="410.0" width="452.0" height="162.0" rx="8" fill="#f3f8fc" stroke="#0072B2" stroke-width="1.4"/>
+<text x="490.0" y="430.0" font-size="13" fill="#0072B2" text-anchor="start" font-weight="bold">ASHA 论文：晋级式（算法 2）</text>
+<line x1="540.0" y1="456.0" x2="762.0" y2="456.0" stroke="#c9d9e6" stroke-width="1.2"/>
+<text x="532.0" y="460.0" font-size="11.5" fill="#555555" text-anchor="end">rung 2</text>
+<line x1="540.0" y1="488.0" x2="762.0" y2="488.0" stroke="#c9d9e6" stroke-width="1.2"/>
+<text x="532.0" y="492.0" font-size="11.5" fill="#555555" text-anchor="end">rung 1</text>
+<line x1="540.0" y1="520.0" x2="762.0" y2="520.0" stroke="#c9d9e6" stroke-width="1.2"/>
+<text x="532.0" y="524.0" font-size="11.5" fill="#555555" text-anchor="end">rung 0</text>
+<circle cx="552" cy="520" r="6.5" fill="#0072B2" stroke="#fff" stroke-width="1"/>
+<circle cx="574" cy="520" r="6.5" fill="#bcd3e4" stroke="#fff" stroke-width="1"/>
+<circle cx="596" cy="520" r="6.5" fill="#bcd3e4" stroke="#fff" stroke-width="1"/>
+<circle cx="618" cy="520" r="6.5" fill="#0072B2" stroke="#fff" stroke-width="1"/>
+<circle cx="640" cy="520" r="6.5" fill="#bcd3e4" stroke="#fff" stroke-width="1"/>
+<circle cx="662" cy="520" r="6.5" fill="#bcd3e4" stroke="#fff" stroke-width="1"/>
+<circle cx="684" cy="520" r="6.5" fill="#0072B2" stroke="#fff" stroke-width="1"/>
+<circle cx="706" cy="520" r="6.5" fill="#bcd3e4" stroke="#fff" stroke-width="1"/>
+<circle cx="728" cy="520" r="6.5" fill="#bcd3e4" stroke="#fff" stroke-width="1"/>
+<circle cx="750" cy="520" r="6.5" fill="#fff" stroke="#0072B2" stroke-width="1.5" stroke-dasharray="2 2"/>
+<text x="750.0" y="524.0" font-size="11" fill="#0072B2" text-anchor="middle" font-weight="bold">+</text>
+<circle cx="574" cy="488" r="6.5" fill="#0072B2" stroke="#fff"/>
+<circle cx="596" cy="488" r="6.5" fill="#0072B2" stroke="#fff"/>
+<circle cx="618" cy="488" r="6.5" fill="#fff" stroke="#009E73" stroke-width="2"/>
+<circle cx="574" cy="456" r="6.5" fill="#0072B2" stroke="#fff"/>
+<path d="M684 512 C684 496 630 504 622 496" fill="none" stroke="#009E73" stroke-width="1.8" marker-end="url(#agr)"/>
+<text x="636.0" y="492.0" font-size="11" fill="#009E73" text-anchor="start" font-weight="bold">升一档</text>
+<text x="540.0" y="544.0" font-size="10.5" fill="#555555" text-anchor="start">深色＝本档前 1/η（此处 η=3）</text>
+<text x="540.0" y="560.0" font-size="10.5" fill="#555555" text-anchor="start">浅色＝暂停，名次变化后仍可能晋级</text>
+<text x="770.0" y="450.0" font-size="11" fill="#222222" text-anchor="start" font-weight="bold">worker 空闲时：</text>
+<text x="770.0" y="464.5" font-size="11" fill="#222222" text-anchor="start">① 从高档往低档查找</text>
+<text x="770.0" y="479.0" font-size="11" fill="#222222" text-anchor="start">② 本档前 1/η 且未晋级</text>
+<text x="780.0" y="493.5" font-size="11" fill="#222222" text-anchor="start">→ 升一档</text>
+<text x="770.0" y="508.0" font-size="11" fill="#222222" text-anchor="start">③ 都找不到 → 往 rung 0</text>
+<text x="780.0" y="522.5" font-size="11" fill="#222222" text-anchor="start">补一个新配置（+）</text>
+<text x="770.0" y="537.0" font-size="11" fill="#D55E00" text-anchor="start">误晋级：第一档评估 n 个</text>
+<text x="780.0" y="551.5" font-size="11" fill="#D55E00" text-anchor="start">时约 √n 个（§3.3）</text>
+<rect x="480.0" y="584.0" width="452.0" height="150.0" rx="8" fill="#fdf6f1" stroke="#D55E00" stroke-width="1.4"/>
+<text x="490.0" y="604.0" font-size="12.5" fill="#D55E00" text-anchor="start" font-weight="bold">Ray Tune AsyncHyperBandScheduler：停止式（固定提交 a6e4077）</text>
+<line x1="570.0" y1="618.0" x2="570.0" y2="712.0" stroke="#d9b9a3" stroke-width="1.2" stroke-dasharray="3 3"/>
+<text x="570.0" y="726.0" font-size="10.5" fill="#555555" text-anchor="middle">里程碑 r=1</text>
+<line x1="650.0" y1="618.0" x2="650.0" y2="712.0" stroke="#d9b9a3" stroke-width="1.2" stroke-dasharray="3 3"/>
+<text x="650.0" y="726.0" font-size="10.5" fill="#555555" text-anchor="middle">里程碑 r=3</text>
+<line x1="730.0" y1="618.0" x2="730.0" y2="712.0" stroke="#d9b9a3" stroke-width="1.2" stroke-dasharray="3 3"/>
+<text x="730.0" y="726.0" font-size="10.5" fill="#555555" text-anchor="middle">里程碑 r=9</text>
+<text x="532.0" y="632.0" font-size="11" fill="#555555" text-anchor="end">试验 1</text>
+<line x1="538.0" y1="628.0" x2="755.0" y2="628.0" stroke="#E69F00" stroke-width="3" stroke-linecap="round"/>
+<path d="M749 623 L757 628 L749 633" fill="none" stroke="#E69F00" stroke-width="2"/>
+<text x="532.0" y="654.0" font-size="11" fill="#555555" text-anchor="end">试验 2</text>
+<line x1="538.0" y1="650.0" x2="755.0" y2="650.0" stroke="#E69F00" stroke-width="3" stroke-linecap="round"/>
+<path d="M749 645 L757 650 L749 655" fill="none" stroke="#E69F00" stroke-width="2"/>
+<text x="532.0" y="676.0" font-size="11" fill="#555555" text-anchor="end">试验 3</text>
+<line x1="538.0" y1="672.0" x2="650.0" y2="672.0" stroke="#E69F00" stroke-width="3" stroke-linecap="round"/>
+<polygon points="658.3,675.4 653.4,680.3 646.6,680.3 641.7,675.4 641.7,668.6 646.6,663.7 653.4,663.7 658.3,668.6" fill="#D55E00"/>
+<text x="650.0" y="675.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">S</text>
+<text x="532.0" y="698.0" font-size="11" fill="#555555" text-anchor="end">试验 4</text>
+<line x1="538.0" y1="694.0" x2="570.0" y2="694.0" stroke="#E69F00" stroke-width="3" stroke-linecap="round"/>
+<polygon points="578.3,697.4 573.4,702.3 566.6,702.3 561.7,697.4 561.7,690.6 566.6,685.7 573.4,685.7 578.3,690.6" fill="#D55E00"/>
+<text x="570.0" y="697.0" font-size="8" fill="#fff" text-anchor="middle" font-weight="bold">S</text>
+<text x="540.0" y="622.0" font-size="1" fill="#222222" text-anchor="start"></text>
+<text x="770.0" y="630.0" font-size="11" fill="#222222" text-anchor="start" font-weight="bold">试验抵达里程碑时：</text>
+<text x="770.0" y="644.0" font-size="11" fill="#222222" text-anchor="start">与该档已有记录比较</text>
+<text x="770.0" y="658.0" font-size="11" fill="#D55E00" text-anchor="start">低于 (1−1/η) 分位数</text>
+<text x="780.0" y="672.0" font-size="11" fill="#D55E00" text-anchor="start">→ STOP，不再恢复</text>
+<text x="770.0" y="686.0" font-size="11" fill="#222222" text-anchor="start">该档还没有记录</text>
+<text x="780.0" y="700.0" font-size="11" fill="#222222" text-anchor="start">→ 继续训练</text>
+<text x="480.0" y="764.0" font-size="13" fill="#555555" text-anchor="middle">分组用不同起始资源对冲“看错早期名次”的风险；ASHA 论文与 Ray 实现的淘汰时机不同。</text>
+</svg>

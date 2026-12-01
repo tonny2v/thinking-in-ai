@@ -1,0 +1,255 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 740" width="1000" height="740" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>四种重抽单位与忽略聚类的代价</title>
+  <desc>上部：地区、站点、每日读数三层数据。四种重抽方式：① 固定站点只重抽读数（rliable 分层 bootstrap 结构同此）；② 整站重抽；③ 按区分层，区内重抽站点再加权；④ 整区重抽（聚类）。下部：Miller 2024 表 4 中按组计算的标准误相对朴素标准误的比值，DROP 3.05 倍，MGSM 1.88 倍，RACE-H 1.10 倍。</desc>
+  <rect width="1000" height="740" fill="#ffffff"/>
+  <text x="500.0" y="30.0" font-size="18" fill="#111" text-anchor="middle" font-weight="bold">重抽哪一层，区间就回答哪个问题</text>
+  <rect x="16.0" y="52.0" width="230.0" height="410.0" fill="#F7F8FA" rx="8"/>
+  <text x="129.0" y="74.0" font-size="14" fill="#111" text-anchor="middle" font-weight="bold">数据的嵌套层次</text>
+  <rect x="22.0" y="116.0" width="8.0" height="40.0" fill="#CC79A7" rx="2"/>
+  <text x="36.0" y="110.0" font-size="12.5" fill="#CC79A7" text-anchor="start" font-weight="bold">地区</text>
+  <rect x="22.0" y="192.0" width="8.0" height="40.0" fill="#0072B2" rx="2"/>
+  <text x="36.0" y="186.0" font-size="12.5" fill="#0072B2" text-anchor="start" font-weight="bold">站点</text>
+  <rect x="22.0" y="264.0" width="8.0" height="40.0" fill="#009E73" rx="2"/>
+  <text x="36.0" y="258.0" font-size="12.5" fill="#009E73" text-anchor="start" font-weight="bold">每日读数</text>
+  <rect x="51.0" y="118.0" width="80.0" height="28.0" fill="#FFFFFF" stroke="#CC79A7" stroke-width="1.8" rx="5"/>
+  <text x="91.0" y="137.0" font-size="13.5" fill="#222" text-anchor="middle" font-weight="bold">华北</text>
+  <rect x="147.0" y="118.0" width="80.0" height="28.0" fill="#FFFFFF" stroke="#CC79A7" stroke-width="1.8" rx="5"/>
+  <text x="187.0" y="137.0" font-size="13.5" fill="#222" text-anchor="middle" font-weight="bold">华南</text>
+  <line x1="91.0" y1="146.0" x2="70.0" y2="194.0" stroke="#999" stroke-width="1"/>
+  <rect x="52.0" y="194.0" width="36.0" height="28.0" fill="#FFFFFF" stroke="#0072B2" stroke-width="1.8" rx="5"/>
+  <text x="70.0" y="213.0" font-size="13.5" fill="#222" text-anchor="middle" font-weight="bold">甲</text>
+  <line x1="70.0" y1="222.0" x2="70.0" y2="274.0" stroke="#DDD" stroke-width="0.8"/>
+  <circle cx="70.0" cy="278.0" r="4" fill="#009E73"/>
+  <circle cx="70.0" cy="289.0" r="4" fill="#009E73"/>
+  <circle cx="70.0" cy="300.0" r="4" fill="#009E73"/>
+  <circle cx="70.0" cy="311.0" r="4" fill="#009E73"/>
+  <circle cx="70.0" cy="322.0" r="4" fill="#009E73"/>
+  <text x="70.0" y="344.0" font-size="12" fill="#888" text-anchor="middle">⋮</text>
+  <line x1="91.0" y1="146.0" x2="112.0" y2="194.0" stroke="#999" stroke-width="1"/>
+  <rect x="94.0" y="194.0" width="36.0" height="28.0" fill="#FFFFFF" stroke="#0072B2" stroke-width="1.8" rx="5"/>
+  <text x="112.0" y="213.0" font-size="13.5" fill="#222" text-anchor="middle" font-weight="bold">乙</text>
+  <line x1="112.0" y1="222.0" x2="112.0" y2="274.0" stroke="#DDD" stroke-width="0.8"/>
+  <circle cx="112.0" cy="278.0" r="4" fill="#009E73"/>
+  <circle cx="112.0" cy="289.0" r="4" fill="#009E73"/>
+  <circle cx="112.0" cy="300.0" r="4" fill="#009E73"/>
+  <circle cx="112.0" cy="311.0" r="4" fill="#009E73"/>
+  <circle cx="112.0" cy="322.0" r="4" fill="#009E73"/>
+  <text x="112.0" y="344.0" font-size="12" fill="#888" text-anchor="middle">⋮</text>
+  <line x1="187.0" y1="146.0" x2="166.0" y2="194.0" stroke="#999" stroke-width="1"/>
+  <rect x="148.0" y="194.0" width="36.0" height="28.0" fill="#FFFFFF" stroke="#0072B2" stroke-width="1.8" rx="5"/>
+  <text x="166.0" y="213.0" font-size="13.5" fill="#222" text-anchor="middle" font-weight="bold">丙</text>
+  <line x1="166.0" y1="222.0" x2="166.0" y2="274.0" stroke="#DDD" stroke-width="0.8"/>
+  <circle cx="166.0" cy="278.0" r="4" fill="#009E73"/>
+  <circle cx="166.0" cy="289.0" r="4" fill="#009E73"/>
+  <circle cx="166.0" cy="300.0" r="4" fill="#009E73"/>
+  <circle cx="166.0" cy="311.0" r="4" fill="#009E73"/>
+  <circle cx="166.0" cy="322.0" r="4" fill="#009E73"/>
+  <text x="166.0" y="344.0" font-size="12" fill="#888" text-anchor="middle">⋮</text>
+  <line x1="187.0" y1="146.0" x2="208.0" y2="194.0" stroke="#999" stroke-width="1"/>
+  <rect x="190.0" y="194.0" width="36.0" height="28.0" fill="#FFFFFF" stroke="#0072B2" stroke-width="1.8" rx="5"/>
+  <text x="208.0" y="213.0" font-size="13.5" fill="#222" text-anchor="middle" font-weight="bold">丁</text>
+  <line x1="208.0" y1="222.0" x2="208.0" y2="274.0" stroke="#DDD" stroke-width="0.8"/>
+  <circle cx="208.0" cy="278.0" r="4" fill="#009E73"/>
+  <circle cx="208.0" cy="289.0" r="4" fill="#009E73"/>
+  <circle cx="208.0" cy="300.0" r="4" fill="#009E73"/>
+  <circle cx="208.0" cy="311.0" r="4" fill="#009E73"/>
+  <circle cx="208.0" cy="322.0" r="4" fill="#009E73"/>
+  <text x="208.0" y="344.0" font-size="12" fill="#888" text-anchor="middle">⋮</text>
+  <text x="129.0" y="366.0" font-size="12" fill="#555" text-anchor="middle">每站每天有 A、B 两个读数，</text>
+  <text x="129.0" y="384.0" font-size="12" fill="#555" text-anchor="middle">A − B 在同一行里相减</text>
+  <text x="136.0" y="414.0" font-size="12" fill="#555" text-anchor="middle">固定不抽</text>
+  <g transform="translate(92.0,402.0)"><path d="M3,7 V4.5 A4,4 0 0 1 11,4.5 V7" fill="none" stroke="#555" stroke-width="1.6"/><rect x="1" y="7" width="12" height="9" rx="1.5" fill="#555"/></g>
+  <text x="142.0" y="440.0" font-size="12" fill="#555" text-anchor="middle">有放回重抽</text>
+  <g transform="translate(88.0,428.0)"><path d="M12,4 A6,6 0 1 0 13,11" fill="none" stroke="#555" stroke-width="1.8"/><path d="M9,1 L13,4.5 L8.5,6.5 z" fill="#555"/></g>
+  <rect x="256.0" y="52.0" width="176.0" height="410.0" fill="#FFFFFF" stroke="#D5D9DE" rx="8"/>
+  <text x="268.0" y="78.0" font-size="16" fill="#111" text-anchor="start" font-weight="bold">①</text>
+  <text x="288.0" y="78.0" font-size="13.5" fill="#111" text-anchor="start" font-weight="bold">固定站点，只重抽读数</text>
+  <rect x="267.0" y="118.0" width="70.0" height="26.0" fill="#EEF0F3" stroke="#8A9099" stroke-width="1.5" rx="4"/>
+  <text x="302.0" y="136.0" font-size="12.5" fill="#555" text-anchor="middle" font-weight="bold">华北</text>
+  <rect x="347.0" y="118.0" width="70.0" height="26.0" fill="#EEF0F3" stroke="#8A9099" stroke-width="1.5" rx="4"/>
+  <text x="382.0" y="136.0" font-size="12.5" fill="#555" text-anchor="middle" font-weight="bold">华南</text>
+  <g transform="translate(412.0,98.0)"><path d="M3,7 V4.5 A4,4 0 0 1 11,4.5 V7" fill="none" stroke="#555" stroke-width="1.6"/><rect x="1" y="7" width="12" height="9" rx="1.5" fill="#555"/></g>
+  <text x="406.0" y="108.0" font-size="11" fill="#666" text-anchor="end">固定</text>
+  <rect x="268.0" y="194.0" width="32.0" height="26.0" fill="#EEF0F3" stroke="#8A9099" stroke-width="1.5" rx="4"/>
+  <text x="284.0" y="212.0" font-size="12.5" fill="#555" text-anchor="middle" font-weight="bold">甲</text>
+  <rect x="308.0" y="194.0" width="32.0" height="26.0" fill="#EEF0F3" stroke="#8A9099" stroke-width="1.5" rx="4"/>
+  <text x="324.0" y="212.0" font-size="12.5" fill="#555" text-anchor="middle" font-weight="bold">乙</text>
+  <rect x="356.0" y="194.0" width="32.0" height="26.0" fill="#EEF0F3" stroke="#8A9099" stroke-width="1.5" rx="4"/>
+  <text x="372.0" y="212.0" font-size="12.5" fill="#555" text-anchor="middle" font-weight="bold">丙</text>
+  <rect x="396.0" y="194.0" width="32.0" height="26.0" fill="#EEF0F3" stroke="#8A9099" stroke-width="1.5" rx="4"/>
+  <text x="412.0" y="212.0" font-size="12.5" fill="#555" text-anchor="middle" font-weight="bold">丁</text>
+  <g transform="translate(412.0,174.0)"><path d="M3,7 V4.5 A4,4 0 0 1 11,4.5 V7" fill="none" stroke="#555" stroke-width="1.6"/><rect x="1" y="7" width="12" height="9" rx="1.5" fill="#555"/></g>
+  <text x="406.0" y="184.0" font-size="11" fill="#666" text-anchor="end">固定</text>
+  <circle cx="274.0" cy="280.0" r="3.6" fill="#009E73" stroke="#004D38" stroke-width="1.2"/>
+  <circle cx="284.0" cy="280.0" r="3.6" fill="#009E73" stroke="#004D38" stroke-width="1.2"/>
+  <circle cx="294.0" cy="280.0" r="3.6" fill="#009E73" stroke="#004D38" stroke-width="1.2"/>
+  <circle cx="314.0" cy="280.0" r="3.6" fill="#009E73" stroke="#004D38" stroke-width="1.2"/>
+  <circle cx="324.0" cy="280.0" r="3.6" fill="#009E73" stroke="#004D38" stroke-width="1.2"/>
+  <circle cx="334.0" cy="280.0" r="3.6" fill="#009E73" stroke="#004D38" stroke-width="1.2"/>
+  <circle cx="362.0" cy="280.0" r="3.6" fill="#009E73" stroke="#004D38" stroke-width="1.2"/>
+  <circle cx="372.0" cy="280.0" r="3.6" fill="#009E73" stroke="#004D38" stroke-width="1.2"/>
+  <circle cx="382.0" cy="280.0" r="3.6" fill="#009E73" stroke="#004D38" stroke-width="1.2"/>
+  <circle cx="402.0" cy="280.0" r="3.6" fill="#009E73" stroke="#004D38" stroke-width="1.2"/>
+  <circle cx="412.0" cy="280.0" r="3.6" fill="#009E73" stroke="#004D38" stroke-width="1.2"/>
+  <circle cx="422.0" cy="280.0" r="3.6" fill="#009E73" stroke="#004D38" stroke-width="1.2"/>
+  <g transform="translate(410.0,244.0)"><path d="M12,4 A6,6 0 1 0 13,11" fill="none" stroke="#009E73" stroke-width="1.8"/><path d="M9,1 L13,4.5 L8.5,6.5 z" fill="#009E73"/></g>
+  <text x="406.0" y="256.0" font-size="11" fill="#666" text-anchor="end">重抽</text>
+  <text x="344.0" y="326.0" font-size="12" fill="#333" text-anchor="middle">站点全保留，站内重抽日子</text>
+  <text x="268.0" y="354.0" font-size="12.5" fill="#111" text-anchor="start" font-weight="bold">回答：</text>
+  <text x="268.0" y="372.0" font-size="12.5" fill="#111" text-anchor="start" font-weight="bold">同样这些站点，</text>
+  <text x="268.0" y="389.0" font-size="12.5" fill="#111" text-anchor="start" font-weight="bold">换一批日子会怎样</text>
+  <text x="268.0" y="414.0" font-size="11.5" fill="#666" text-anchor="start">rliable 分层 bootstrap</text>
+  <text x="268.0" y="430.0" font-size="11.5" fill="#666" text-anchor="start">结构同此：26 个游戏固定，</text>
+  <text x="268.0" y="446.0" font-size="11.5" fill="#666" text-anchor="start">只重抽运行（Agarwal §4.1）</text>
+  <rect x="256.0" y="468.0" width="176.0" height="24.0" fill="#009E73" rx="4"/>
+  <text x="344.0" y="484.5" font-size="12.5" fill="#FFFFFF" text-anchor="middle" font-weight="bold">重抽单位：每日读数</text>
+  <rect x="442.0" y="52.0" width="176.0" height="410.0" fill="#FFFFFF" stroke="#D5D9DE" rx="8"/>
+  <text x="454.0" y="78.0" font-size="16" fill="#111" text-anchor="start" font-weight="bold">②</text>
+  <text x="474.0" y="78.0" font-size="13.5" fill="#111" text-anchor="start" font-weight="bold">整站重抽（本章主线）</text>
+  <rect x="453.0" y="118.0" width="70.0" height="26.0" fill="#FFFFFF" stroke="#D5D9DE" stroke-width="1.5" rx="4" stroke-dasharray="3 2"/>
+  <text x="488.0" y="136.0" font-size="12.5" fill="#B0B4BA" text-anchor="middle" font-weight="bold">华北</text>
+  <rect x="533.0" y="118.0" width="70.0" height="26.0" fill="#FFFFFF" stroke="#D5D9DE" stroke-width="1.5" rx="4" stroke-dasharray="3 2"/>
+  <text x="568.0" y="136.0" font-size="12.5" fill="#B0B4BA" text-anchor="middle" font-weight="bold">华南</text>
+  <text x="610.0" y="108.0" font-size="11" fill="#666" text-anchor="end">不区分</text>
+  <rect x="454.0" y="194.0" width="32.0" height="26.0" fill="#0072B2" stroke="#0072B2" stroke-width="1.5" rx="4"/>
+  <text x="470.0" y="212.0" font-size="12.5" fill="#FFFFFF" text-anchor="middle" font-weight="bold">甲</text>
+  <rect x="494.0" y="194.0" width="32.0" height="26.0" fill="#0072B2" stroke="#0072B2" stroke-width="1.5" rx="4"/>
+  <text x="510.0" y="212.0" font-size="12.5" fill="#FFFFFF" text-anchor="middle" font-weight="bold">乙</text>
+  <rect x="542.0" y="194.0" width="32.0" height="26.0" fill="#0072B2" stroke="#0072B2" stroke-width="1.5" rx="4"/>
+  <text x="558.0" y="212.0" font-size="12.5" fill="#FFFFFF" text-anchor="middle" font-weight="bold">丙</text>
+  <rect x="582.0" y="194.0" width="32.0" height="26.0" fill="#0072B2" stroke="#0072B2" stroke-width="1.5" rx="4"/>
+  <text x="598.0" y="212.0" font-size="12.5" fill="#FFFFFF" text-anchor="middle" font-weight="bold">丁</text>
+  <g transform="translate(596.0,172.0)"><path d="M12,4 A6,6 0 1 0 13,11" fill="none" stroke="#0072B2" stroke-width="1.8"/><path d="M9,1 L13,4.5 L8.5,6.5 z" fill="#0072B2"/></g>
+  <text x="592.0" y="184.0" font-size="11" fill="#666" text-anchor="end">重抽</text>
+  <circle cx="460.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="470.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="480.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="500.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="510.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="520.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="548.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="558.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="568.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="588.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="598.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="608.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <text x="610.0" y="256.0" font-size="11" fill="#666" text-anchor="end">随所属单位带走</text>
+  <text x="530.0" y="326.0" font-size="12" fill="#333" text-anchor="middle">抽到：甲、丙、丙</text>
+  <text x="454.0" y="354.0" font-size="12.5" fill="#111" text-anchor="start" font-weight="bold">回答：</text>
+  <text x="454.0" y="372.0" font-size="12.5" fill="#111" text-anchor="start" font-weight="bold">换一批站点，</text>
+  <text x="454.0" y="389.0" font-size="12.5" fill="#111" text-anchor="start" font-weight="bold">A − B 会怎样</text>
+  <text x="454.0" y="414.0" font-size="11.5" fill="#666" text-anchor="start">同一张卡上的 A、B 读数</text>
+  <text x="454.0" y="430.0" font-size="11.5" fill="#666" text-anchor="start">一起带走，不拆开</text>
+  <rect x="442.0" y="468.0" width="176.0" height="24.0" fill="#0072B2" rx="4"/>
+  <text x="530.0" y="484.5" font-size="12.5" fill="#FFFFFF" text-anchor="middle" font-weight="bold">重抽单位：站点</text>
+  <rect x="628.0" y="52.0" width="176.0" height="410.0" fill="#FFFFFF" stroke="#D5D9DE" rx="8"/>
+  <text x="640.0" y="78.0" font-size="16" fill="#111" text-anchor="start" font-weight="bold">③</text>
+  <text x="660.0" y="78.0" font-size="13.5" fill="#111" text-anchor="start" font-weight="bold">按区分层</text>
+  <rect x="639.0" y="118.0" width="70.0" height="26.0" fill="#EEF0F3" stroke="#8A9099" stroke-width="1.5" rx="4"/>
+  <text x="674.0" y="136.0" font-size="12.5" fill="#555" text-anchor="middle" font-weight="bold">华北</text>
+  <rect x="719.0" y="118.0" width="70.0" height="26.0" fill="#EEF0F3" stroke="#8A9099" stroke-width="1.5" rx="4"/>
+  <text x="754.0" y="136.0" font-size="12.5" fill="#555" text-anchor="middle" font-weight="bold">华南</text>
+  <g transform="translate(784.0,98.0)"><path d="M3,7 V4.5 A4,4 0 0 1 11,4.5 V7" fill="none" stroke="#555" stroke-width="1.6"/><rect x="1" y="7" width="12" height="9" rx="1.5" fill="#555"/></g>
+  <text x="778.0" y="108.0" font-size="11" fill="#666" text-anchor="end">固定</text>
+  <rect x="640.0" y="194.0" width="32.0" height="26.0" fill="#0072B2" stroke="#0072B2" stroke-width="1.5" rx="4"/>
+  <text x="656.0" y="212.0" font-size="12.5" fill="#FFFFFF" text-anchor="middle" font-weight="bold">甲</text>
+  <rect x="680.0" y="194.0" width="32.0" height="26.0" fill="#0072B2" stroke="#0072B2" stroke-width="1.5" rx="4"/>
+  <text x="696.0" y="212.0" font-size="12.5" fill="#FFFFFF" text-anchor="middle" font-weight="bold">乙</text>
+  <rect x="728.0" y="194.0" width="32.0" height="26.0" fill="#0072B2" stroke="#0072B2" stroke-width="1.5" rx="4"/>
+  <text x="744.0" y="212.0" font-size="12.5" fill="#FFFFFF" text-anchor="middle" font-weight="bold">丙</text>
+  <rect x="768.0" y="194.0" width="32.0" height="26.0" fill="#0072B2" stroke="#0072B2" stroke-width="1.5" rx="4"/>
+  <text x="784.0" y="212.0" font-size="12.5" fill="#FFFFFF" text-anchor="middle" font-weight="bold">丁</text>
+  <g transform="translate(782.0,172.0)"><path d="M12,4 A6,6 0 1 0 13,11" fill="none" stroke="#0072B2" stroke-width="1.8"/><path d="M9,1 L13,4.5 L8.5,6.5 z" fill="#0072B2"/></g>
+  <text x="778.0" y="184.0" font-size="11" fill="#666" text-anchor="end">重抽</text>
+  <circle cx="646.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="656.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="666.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="686.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="696.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="706.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="734.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="744.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="754.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="774.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="784.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="794.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <text x="796.0" y="256.0" font-size="11" fill="#666" text-anchor="end">随所属单位带走</text>
+  <text x="716.0" y="326.0" font-size="12" fill="#333" text-anchor="middle">华北：乙、乙　华南：丙、丁</text>
+  <text x="640.0" y="354.0" font-size="12.5" fill="#111" text-anchor="start" font-weight="bold">回答：</text>
+  <text x="640.0" y="372.0" font-size="12.5" fill="#111" text-anchor="start" font-weight="bold">各区按固定权重计入时，</text>
+  <text x="640.0" y="389.0" font-size="12.5" fill="#111" text-anchor="start" font-weight="bold">换一批站点会怎样</text>
+  <text x="640.0" y="414.0" font-size="11.5" fill="#666" text-anchor="start">区内重抽后按目标构成加权；</text>
+  <text x="640.0" y="430.0" font-size="11.5" fill="#666" text-anchor="start">对应正文“给某类站点</text>
+  <text x="640.0" y="446.0" font-size="11.5" fill="#666" text-anchor="start">固定权重”</text>
+  <rect x="628.0" y="468.0" width="176.0" height="24.0" fill="#0072B2" rx="4" stroke="#CC79A7" stroke-width="3"/>
+  <text x="716.0" y="484.5" font-size="12.5" fill="#FFFFFF" text-anchor="middle" font-weight="bold">重抽单位：站点（区内）</text>
+  <rect x="814.0" y="52.0" width="176.0" height="410.0" fill="#FFFFFF" stroke="#D5D9DE" rx="8"/>
+  <text x="826.0" y="78.0" font-size="16" fill="#111" text-anchor="start" font-weight="bold">④</text>
+  <text x="846.0" y="78.0" font-size="13.5" fill="#111" text-anchor="start" font-weight="bold">整区重抽（聚类）</text>
+  <rect x="825.0" y="118.0" width="70.0" height="26.0" fill="#CC79A7" stroke="#CC79A7" stroke-width="1.5" rx="4"/>
+  <text x="860.0" y="136.0" font-size="12.5" fill="#FFFFFF" text-anchor="middle" font-weight="bold">华北</text>
+  <rect x="905.0" y="118.0" width="70.0" height="26.0" fill="#CC79A7" stroke="#CC79A7" stroke-width="1.5" rx="4"/>
+  <text x="940.0" y="136.0" font-size="12.5" fill="#FFFFFF" text-anchor="middle" font-weight="bold">华南</text>
+  <g transform="translate(968.0,96.0)"><path d="M12,4 A6,6 0 1 0 13,11" fill="none" stroke="#CC79A7" stroke-width="1.8"/><path d="M9,1 L13,4.5 L8.5,6.5 z" fill="#CC79A7"/></g>
+  <text x="964.0" y="108.0" font-size="11" fill="#666" text-anchor="end">重抽</text>
+  <rect x="826.0" y="194.0" width="32.0" height="26.0" fill="#FFFFFF" stroke="#0072B2" stroke-width="1.5" rx="4"/>
+  <text x="842.0" y="212.0" font-size="12.5" fill="#333" text-anchor="middle" font-weight="bold">甲</text>
+  <rect x="866.0" y="194.0" width="32.0" height="26.0" fill="#FFFFFF" stroke="#0072B2" stroke-width="1.5" rx="4"/>
+  <text x="882.0" y="212.0" font-size="12.5" fill="#333" text-anchor="middle" font-weight="bold">乙</text>
+  <rect x="914.0" y="194.0" width="32.0" height="26.0" fill="#FFFFFF" stroke="#0072B2" stroke-width="1.5" rx="4"/>
+  <text x="930.0" y="212.0" font-size="12.5" fill="#333" text-anchor="middle" font-weight="bold">丙</text>
+  <rect x="954.0" y="194.0" width="32.0" height="26.0" fill="#FFFFFF" stroke="#0072B2" stroke-width="1.5" rx="4"/>
+  <text x="970.0" y="212.0" font-size="12.5" fill="#333" text-anchor="middle" font-weight="bold">丁</text>
+  <text x="982.0" y="184.0" font-size="11" fill="#666" text-anchor="end">随所属单位带走</text>
+  <circle cx="832.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="842.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="852.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="872.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="882.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="892.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="920.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="930.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="940.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="960.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="970.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <circle cx="980.0" cy="280.0" r="3.6" fill="#009E73"/>
+  <text x="982.0" y="256.0" font-size="11" fill="#666" text-anchor="end">随所属单位带走</text>
+  <text x="902.0" y="326.0" font-size="12" fill="#333" text-anchor="middle">抽到：华南、华南</text>
+  <text x="826.0" y="354.0" font-size="12.5" fill="#111" text-anchor="start" font-weight="bold">回答：</text>
+  <text x="826.0" y="372.0" font-size="12.5" fill="#111" text-anchor="start" font-weight="bold">相邻站点被同一天气</text>
+  <text x="826.0" y="389.0" font-size="12.5" fill="#111" text-anchor="start" font-weight="bold">冲击带动时，换一批</text>
+  <text x="826.0" y="406.0" font-size="12.5" fill="#111" text-anchor="start" font-weight="bold">地区会怎样</text>
+  <text x="826.0" y="431.0" font-size="11.5" fill="#666" text-anchor="start">整组当作一个单位来抽；</text>
+  <text x="826.0" y="447.0" font-size="11.5" fill="#666" text-anchor="start">组数少时区间同样不可靠</text>
+  <rect x="814.0" y="468.0" width="176.0" height="24.0" fill="#CC79A7" rx="4"/>
+  <text x="902.0" y="484.5" font-size="12.5" fill="#FFFFFF" text-anchor="middle" font-weight="bold">重抽单位：地区</text>
+  <text x="40.0" y="540.0" font-size="14.5" fill="#111" text-anchor="start" font-weight="bold">忽略聚类会把标准误低估多少：按组计算的 SE ÷ 把每题当独立样本的 SE</text>
+  <text x="40.0" y="560.0" font-size="12" fill="#666" text-anchor="start">计数见 Miller 2024 表 3（数据集本身），比值见表 4（Anthropic 模型的真实评测）</text>
+  <line x1="300.0" y1="578.0" x2="300.0" y2="690.0" stroke="#ECEEF1" stroke-width="1"/>
+  <text x="300.0" y="708.0" font-size="12" fill="#555" text-anchor="middle">0×</text>
+  <line x1="450.0" y1="578.0" x2="450.0" y2="690.0" stroke="#ECEEF1" stroke-width="1"/>
+  <text x="450.0" y="708.0" font-size="12" fill="#555" text-anchor="middle">1×</text>
+  <line x1="600.0" y1="578.0" x2="600.0" y2="690.0" stroke="#ECEEF1" stroke-width="1"/>
+  <text x="600.0" y="708.0" font-size="12" fill="#555" text-anchor="middle">2×</text>
+  <line x1="750.0" y1="578.0" x2="750.0" y2="690.0" stroke="#ECEEF1" stroke-width="1"/>
+  <text x="750.0" y="708.0" font-size="12" fill="#555" text-anchor="middle">3×</text>
+  <line x1="450.0" y1="574.0" x2="450.0" y2="692.0" stroke="#555" stroke-width="1.4" stroke-dasharray="5 3"/>
+  <text x="456.0" y="586.0" font-size="11.5" fill="#555" text-anchor="start">1× = 把每题当独立样本</text>
+  <text x="288.0" y="610.0" font-size="13.5" fill="#111" text-anchor="end" font-weight="bold">DROP</text>
+  <rect x="300.0" y="596.0" width="457.5" height="20.0" fill="#D55E00" rx="3"/>
+  <text x="765.5" y="611.0" font-size="13.5" fill="#111" text-anchor="start" font-weight="bold">3.05×</text>
+  <text x="819.5" y="611.0" font-size="12" fill="#555" text-anchor="start">9,622 题 / 588 段文章</text>
+  <text x="288.0" y="642.0" font-size="13.5" fill="#111" text-anchor="end" font-weight="bold">MGSM</text>
+  <rect x="300.0" y="628.0" width="282.0" height="20.0" fill="#E69F00" rx="3"/>
+  <text x="590.0" y="643.0" font-size="13.5" fill="#111" text-anchor="start" font-weight="bold">1.88×</text>
+  <text x="644.0" y="643.0" font-size="12" fill="#555" text-anchor="start">2,500 题 / 250 道原题译成多语</text>
+  <text x="288.0" y="674.0" font-size="13.5" fill="#111" text-anchor="end" font-weight="bold">RACE-H</text>
+  <rect x="300.0" y="660.0" width="165.0" height="20.0" fill="#56B4E9" rx="3"/>
+  <text x="473.0" y="675.0" font-size="13.5" fill="#111" text-anchor="start" font-weight="bold">1.10×</text>
+  <text x="527.0" y="675.0" font-size="12" fill="#555" text-anchor="start">3,498 题 / 1,045 段文章</text>
+  <text x="40.0" y="606.0" font-size="12.5" fill="#444" text-anchor="start">题目成组：</text>
+  <text x="40.0" y="626.0" font-size="12" fill="#666" text-anchor="start">同一篇文章或</text>
+  <text x="40.0" y="644.0" font-size="12" fill="#666" text-anchor="start">同一道原题的</text>
+  <text x="40.0" y="662.0" font-size="12" fill="#666" text-anchor="start">多道题一起变化</text>
+  <text x="500.0" y="728.0" font-size="12" fill="#777" text-anchor="middle">上部为教学示意（地区、站点为虚构）；下部数字出自 Miller 2024（arXiv:2411.00640v1）表 3、表 4。</text>
+</svg>

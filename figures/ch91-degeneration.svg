@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 600" width="1160" height="600" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>开放式续写中的文本退化</title>
+<desc>Holtzman 等 Table 1，GPT-2 Large，5,000 段 WebText 续写，上限 200 token。困惑度/重复比例：人写 12.38/0.28%，贪心 1.50/73.66%，Beam b=16 1.48/28.94%，Stochastic Beam 19.20/0.32%，纯采样 22.73/0.22%，Sampling t=0.9 10.25/0.66%，Top-k=40 6.88/0.78%，Top-k=640 13.82/0.28%，Top-k=40 t=0.7 3.48/8.86%，Nucleus p=0.95 13.13/0.36%。</desc>
+<rect width="1160" height="600" fill="#ffffff"/>
+<text x="24.0" y="34.0" font-size="17" text-anchor="start" fill="#222" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >开放式续写：最大化解码太“像模型”，纯采样太“不像”</text>
+<text x="24.0" y="58.0" font-size="12.5" text-anchor="start" fill="#555" font-weight="normal" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >GPT-2 Large（762M），以 WebText 留出集首段为条件续写 5,000 段，遇到结束符或满 200 token 停止。数据：Holtzman 等 ICLR 2020，Table 1</text>
+<text x="445.0" y="96.0" font-size="14" text-anchor="middle" fill="#222" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >生成文本困惑度（越接近人写越好）</text>
+<text x="920.0" y="96.0" font-size="14" text-anchor="middle" fill="#222" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >以重复短语收尾的比例，%（对数轴，越低越好）</text>
+<rect x="20" y="118" width="1120" height="40" fill="#f7f7f7"/>
+<rect x="20" y="198" width="1120" height="40" fill="#f7f7f7"/>
+<rect x="20" y="278" width="1120" height="40" fill="#f7f7f7"/>
+<rect x="20" y="358" width="1120" height="40" fill="#f7f7f7"/>
+<rect x="20" y="438" width="1120" height="40" fill="#f7f7f7"/>
+<line x1="250.0" y1="118" x2="250.0" y2="518" stroke="#e4e4e4"/>
+<text x="250.0" y="538.0" font-size="12" text-anchor="middle" fill="#666" font-weight="normal" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >0</text>
+<line x1="328.0" y1="118" x2="328.0" y2="518" stroke="#e4e4e4"/>
+<text x="328.0" y="538.0" font-size="12" text-anchor="middle" fill="#666" font-weight="normal" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >5</text>
+<line x1="406.0" y1="118" x2="406.0" y2="518" stroke="#e4e4e4"/>
+<text x="406.0" y="538.0" font-size="12" text-anchor="middle" fill="#666" font-weight="normal" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >10</text>
+<line x1="484.0" y1="118" x2="484.0" y2="518" stroke="#e4e4e4"/>
+<text x="484.0" y="538.0" font-size="12" text-anchor="middle" fill="#666" font-weight="normal" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >15</text>
+<line x1="562.0" y1="118" x2="562.0" y2="518" stroke="#e4e4e4"/>
+<text x="562.0" y="538.0" font-size="12" text-anchor="middle" fill="#666" font-weight="normal" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >20</text>
+<line x1="640.0" y1="118" x2="640.0" y2="518" stroke="#e4e4e4"/>
+<text x="640.0" y="538.0" font-size="12" text-anchor="middle" fill="#666" font-weight="normal" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >25</text>
+<line x1="720.0" y1="118" x2="720.0" y2="518" stroke="#e4e4e4"/>
+<text x="720.0" y="538.0" font-size="12" text-anchor="middle" fill="#666" font-weight="normal" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >0.1</text>
+<line x1="853.3" y1="118" x2="853.3" y2="518" stroke="#e4e4e4"/>
+<text x="853.3" y="538.0" font-size="12" text-anchor="middle" fill="#666" font-weight="normal" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >1</text>
+<line x1="986.7" y1="118" x2="986.7" y2="518" stroke="#e4e4e4"/>
+<text x="986.7" y="538.0" font-size="12" text-anchor="middle" fill="#666" font-weight="normal" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >10</text>
+<line x1="1120.0" y1="118" x2="1120.0" y2="518" stroke="#e4e4e4"/>
+<text x="1120.0" y="538.0" font-size="12" text-anchor="middle" fill="#666" font-weight="normal" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >100</text>
+<line x1="760.1" y1="518" x2="760.1" y2="523" stroke="#bbb"/>
+<line x1="783.6" y1="518" x2="783.6" y2="523" stroke="#bbb"/>
+<line x1="813.2" y1="518" x2="813.2" y2="523" stroke="#bbb"/>
+<line x1="893.5" y1="518" x2="893.5" y2="523" stroke="#bbb"/>
+<line x1="916.9" y1="518" x2="916.9" y2="523" stroke="#bbb"/>
+<line x1="946.5" y1="518" x2="946.5" y2="523" stroke="#bbb"/>
+<line x1="1026.8" y1="518" x2="1026.8" y2="523" stroke="#bbb"/>
+<line x1="1050.3" y1="518" x2="1050.3" y2="523" stroke="#bbb"/>
+<line x1="1079.9" y1="518" x2="1079.9" y2="523" stroke="#bbb"/>
+<line x1="250" y1="518" x2="640" y2="518" stroke="#999"/>
+<line x1="720" y1="518" x2="1120" y2="518" stroke="#999"/>
+<line x1="443.1" y1="110" x2="443.1" y2="518" stroke="#222" stroke-dasharray="5 4" stroke-width="1.3"/>
+<line x1="779.6" y1="110" x2="779.6" y2="518" stroke="#222" stroke-dasharray="5 4" stroke-width="1.3"/>
+<text x="448.1" y="114.0" font-size="11.5" text-anchor="start" fill="#222" font-weight="normal" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >人写 12.38</text>
+<text x="784.6" y="114.0" font-size="11.5" text-anchor="start" fill="#222" font-weight="normal" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >人写 0.28%</text>
+<text x="236.0" y="143.0" font-size="13" text-anchor="end" fill="#222" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >人写文本（Human）</text>
+<circle cx="443.1" cy="138.0" r="6" fill="#222" stroke="#ffffff" stroke-width="1.5"/>
+<text x="454.1" y="142.5" font-size="12.5" text-anchor="start" fill="#222" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >12.38</text>
+<circle cx="779.6" cy="138.0" r="6" fill="#222" stroke="#ffffff" stroke-width="1.5"/>
+<text x="790.6" y="142.5" font-size="12.5" text-anchor="start" fill="#222" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >0.28%</text>
+<text x="236.0" y="183.0" font-size="13" text-anchor="end" fill="#D55E00" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >Greedy 贪心</text>
+<line x1="443.1" y1="178.0" x2="273.4" y2="178.0" stroke="#D55E00" stroke-opacity="0.35" stroke-width="3"/>
+<circle cx="273.4" cy="178.0" r="6" fill="#D55E00" stroke="#ffffff" stroke-width="1.5"/>
+<text x="284.4" y="169.0" font-size="12.5" text-anchor="start" fill="#D55E00" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >1.50</text>
+<line x1="779.6" y1="178.0" x2="1102.3" y2="178.0" stroke="#D55E00" stroke-opacity="0.35" stroke-width="3"/>
+<circle cx="1102.3" cy="178.0" r="6" fill="#D55E00" stroke="#ffffff" stroke-width="1.5"/>
+<text x="1091.3" y="169.0" font-size="12.5" text-anchor="end" fill="#D55E00" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >73.66%</text>
+<text x="236.0" y="223.0" font-size="13" text-anchor="end" fill="#D55E00" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >Beam b=16</text>
+<line x1="443.1" y1="218.0" x2="273.1" y2="218.0" stroke="#D55E00" stroke-opacity="0.35" stroke-width="3"/>
+<circle cx="273.1" cy="218.0" r="6" fill="#D55E00" stroke="#ffffff" stroke-width="1.5"/>
+<text x="284.1" y="209.0" font-size="12.5" text-anchor="start" fill="#D55E00" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >1.48</text>
+<line x1="779.6" y1="218.0" x2="1048.2" y2="218.0" stroke="#D55E00" stroke-opacity="0.35" stroke-width="3"/>
+<circle cx="1048.2" cy="218.0" r="6" fill="#D55E00" stroke="#ffffff" stroke-width="1.5"/>
+<text x="1059.2" y="222.5" font-size="12.5" text-anchor="start" fill="#D55E00" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >28.94%</text>
+<text x="236.0" y="263.0" font-size="13" text-anchor="end" fill="#444" font-weight="normal" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >Stochastic Beam b=16</text>
+<line x1="443.1" y1="258.0" x2="549.5" y2="258.0" stroke="#888" stroke-opacity="0.35" stroke-width="3"/>
+<circle cx="549.5" cy="258.0" r="6" fill="#888" stroke="#ffffff" stroke-width="1.5"/>
+<text x="560.5" y="262.5" font-size="12.5" text-anchor="start" fill="#555" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >19.20</text>
+<line x1="779.6" y1="258.0" x2="787.4" y2="258.0" stroke="#888" stroke-opacity="0.35" stroke-width="3"/>
+<circle cx="787.4" cy="258.0" r="6" fill="#888" stroke="#ffffff" stroke-width="1.5"/>
+<text x="798.4" y="262.5" font-size="12.5" text-anchor="start" fill="#555" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >0.32%</text>
+<text x="236.0" y="303.0" font-size="13" text-anchor="end" fill="#CC79A7" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >Pure Sampling 纯采样</text>
+<line x1="443.1" y1="298.0" x2="604.6" y2="298.0" stroke="#CC79A7" stroke-opacity="0.35" stroke-width="3"/>
+<circle cx="604.6" cy="298.0" r="6" fill="#CC79A7" stroke="#ffffff" stroke-width="1.5"/>
+<text x="615.6" y="302.5" font-size="12.5" text-anchor="start" fill="#CC79A7" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >22.73</text>
+<line x1="779.6" y1="298.0" x2="765.7" y2="298.0" stroke="#CC79A7" stroke-opacity="0.35" stroke-width="3"/>
+<circle cx="765.7" cy="298.0" r="6" fill="#CC79A7" stroke="#ffffff" stroke-width="1.5"/>
+<text x="754.7" y="302.5" font-size="12.5" text-anchor="end" fill="#CC79A7" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >0.22%</text>
+<text x="236.0" y="343.0" font-size="13" text-anchor="end" fill="#444" font-weight="normal" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >Sampling t=0.9</text>
+<line x1="443.1" y1="338.0" x2="409.9" y2="338.0" stroke="#888" stroke-opacity="0.35" stroke-width="3"/>
+<circle cx="409.9" cy="338.0" r="6" fill="#888" stroke="#ffffff" stroke-width="1.5"/>
+<text x="398.9" y="342.5" font-size="12.5" text-anchor="end" fill="#555" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >10.25</text>
+<line x1="779.6" y1="338.0" x2="829.3" y2="338.0" stroke="#888" stroke-opacity="0.35" stroke-width="3"/>
+<circle cx="829.3" cy="338.0" r="6" fill="#888" stroke="#ffffff" stroke-width="1.5"/>
+<text x="840.3" y="342.5" font-size="12.5" text-anchor="start" fill="#555" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >0.66%</text>
+<text x="236.0" y="383.0" font-size="13" text-anchor="end" fill="#444" font-weight="normal" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >Top-k=40</text>
+<line x1="443.1" y1="378.0" x2="357.3" y2="378.0" stroke="#888" stroke-opacity="0.35" stroke-width="3"/>
+<circle cx="357.3" cy="378.0" r="6" fill="#888" stroke="#ffffff" stroke-width="1.5"/>
+<text x="346.3" y="382.5" font-size="12.5" text-anchor="end" fill="#555" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >6.88</text>
+<line x1="779.6" y1="378.0" x2="838.9" y2="378.0" stroke="#888" stroke-opacity="0.35" stroke-width="3"/>
+<circle cx="838.9" cy="378.0" r="6" fill="#888" stroke="#ffffff" stroke-width="1.5"/>
+<text x="849.9" y="382.5" font-size="12.5" text-anchor="start" fill="#555" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >0.78%</text>
+<text x="236.0" y="423.0" font-size="13" text-anchor="end" fill="#444" font-weight="normal" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >Top-k=640</text>
+<line x1="443.1" y1="418.0" x2="465.6" y2="418.0" stroke="#888" stroke-opacity="0.35" stroke-width="3"/>
+<circle cx="465.6" cy="418.0" r="6" fill="#888" stroke="#ffffff" stroke-width="1.5"/>
+<text x="476.6" y="422.5" font-size="12.5" text-anchor="start" fill="#555" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >13.82</text>
+<line x1="779.6" y1="418.0" x2="779.6" y2="418.0" stroke="#888" stroke-opacity="0.35" stroke-width="3"/>
+<circle cx="779.6" cy="418.0" r="6" fill="#888" stroke="#ffffff" stroke-width="1.5"/>
+<text x="790.6" y="422.5" font-size="12.5" text-anchor="start" fill="#555" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >0.28%</text>
+<text x="236.0" y="463.0" font-size="13" text-anchor="end" fill="#E69F00" font-weight="normal" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >Top-k=40, t=0.7</text>
+<line x1="443.1" y1="458.0" x2="304.3" y2="458.0" stroke="#E69F00" stroke-opacity="0.35" stroke-width="3"/>
+<circle cx="304.3" cy="458.0" r="6" fill="#E69F00" stroke="#ffffff" stroke-width="1.5"/>
+<text x="293.3" y="462.5" font-size="12.5" text-anchor="end" fill="#E69F00" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >3.48</text>
+<line x1="779.6" y1="458.0" x2="979.7" y2="458.0" stroke="#E69F00" stroke-opacity="0.35" stroke-width="3"/>
+<circle cx="979.7" cy="458.0" r="6" fill="#E69F00" stroke="#ffffff" stroke-width="1.5"/>
+<text x="990.7" y="462.5" font-size="12.5" text-anchor="start" fill="#E69F00" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >8.86%</text>
+<text x="236.0" y="503.0" font-size="13" text-anchor="end" fill="#0072B2" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >Nucleus p=0.95（top-p）</text>
+<line x1="443.1" y1="498.0" x2="454.8" y2="498.0" stroke="#0072B2" stroke-opacity="0.35" stroke-width="3"/>
+<circle cx="454.8" cy="498.0" r="7" fill="#0072B2" stroke="#ffffff" stroke-width="1.5"/>
+<text x="465.8" y="502.5" font-size="12.5" text-anchor="start" fill="#0072B2" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >13.13</text>
+<line x1="779.6" y1="498.0" x2="794.2" y2="498.0" stroke="#0072B2" stroke-opacity="0.35" stroke-width="3"/>
+<circle cx="794.2" cy="498.0" r="7" fill="#0072B2" stroke="#ffffff" stroke-width="1.5"/>
+<text x="805.2" y="502.5" font-size="12.5" text-anchor="start" fill="#0072B2" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >0.36%</text>
+<text x="254.7" y="564.0" font-size="12.5" text-anchor="start" fill="#D55E00" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >← 概率过高：平淡、易循环</text>
+<text x="640.0" y="564.0" font-size="12.5" text-anchor="end" fill="#CC79A7" font-weight="bold" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >概率过低：不连贯 →</text>
+<text x="720.0" y="564.0" font-size="12" text-anchor="start" fill="#555" font-weight="normal" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >重复 = 长度 ≥ 2 的短语在生成末尾重复至少三次（论文 Figure 9 图注）</text>
+<text x="24.0" y="586.0" font-size="11.5" text-anchor="start" fill="#777" font-weight="normal" stroke="#ffffff" stroke-width="3" paint-order="stroke" stroke-linejoin="round" >颜色：橙红 = 最大化解码，橙 = 低温 top-k，紫 = 不截断的纯采样，蓝 = top-p，灰 = 其他。各点与人写参考线之间的浅色线段表示差距。结论只适用于该模型与任务。</text>
+</svg>

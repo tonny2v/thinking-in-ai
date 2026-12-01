@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" width="1000" height="640" role="img" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>同一份码长的几种读法：nat、bit、PPL 与 bpb</title>
+  <desc>Σ NLL=2.773 nat，除以 ln2 得 4 bit（算术编码码长不超过 5 bit）。除以有效 token 数得 bit/token 与 PPL；除以 UTF-8 字节数得 bpb。教学假设两种切分总码长同为 4 bit：切分甲 3 个目标，PPL 2.52；切分乙 5 个目标，PPL 1.74；两者 bpb 都是 4/12=0.333。协议卡片：GPT-2 large 在 WikiText-2 上不重叠 1024 块 PPL 19.44，步长 512 为 16.44；不计结束符 bpb 0.25；GBK 8 字节时 0.5。</desc>
+  <defs>
+    <marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#444444"/></marker>
+    <marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9a9a9a"/></marker>
+    <marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+    <marker id="a-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+  </defs>
+  <rect width="1000" height="640" fill="#ffffff"/>
+  <text x="20" y="32" font-size="17" fill="#222222" text-anchor="start" font-weight="bold">同一份码长，几种读法</text>
+  <text x="20" y="54" font-size="12.5" fill="#555555" text-anchor="start">教学设定：“明天下雨”三步概率 0.5、0.25、0.5（6.7.1 节）</text>
+  <rect x="20" y="104" width="180" height="56" rx="10" fill="#f3eef7" stroke="#CC79A7" stroke-width="1.5"/>
+  <text x="110" y="128" font-size="13" fill="#7a3a68" text-anchor="middle" font-weight="bold">Σ NLL</text>
+  <text x="110" y="148" font-size="14" fill="#222222" text-anchor="middle">= 2.773 nat</text>
+  <line x1="200" y1="132" x2="262" y2="132" stroke="#444444" stroke-width="1.6" marker-end="url(#a-ink)"/>
+  <text x="231" y="124" font-size="12.5" fill="#555555" text-anchor="middle">÷ ln 2</text>
+  <rect x="264" y="94" width="210" height="76" rx="10" fill="#fff7e6" stroke="#E69F00" stroke-width="1.5"/>
+  <text x="369" y="119" font-size="15" fill="#8a5a00" text-anchor="middle" font-weight="bold">总码长 4 bit</text>
+  <text x="369" y="140" font-size="12" fill="#555555" text-anchor="middle">理想码长 = −log₂p(y₁:T)</text>
+  <text x="369" y="159" font-size="12" fill="#555555" text-anchor="middle">算术编码实际码长 ≤ ⌈4⌉+1 = 5 bit</text>
+  <path d="M474,122 C500,122 500,100 528,100" fill="none" stroke="#D55E00" stroke-width="1.6" marker-end="url(#a-red)"/>
+  <path d="M474,144 C500,144 500,166 528,166" fill="none" stroke="#009E73" stroke-width="1.6" marker-end="url(#a-green)"/>
+  <rect x="530" y="80" width="450" height="40" rx="8" fill="#fdecea" stroke="#D55E00" stroke-width="1.3"/>
+  <text x="546" y="105" font-size="13.5" fill="#D55E00" text-anchor="start" font-weight="bold">÷ 有效 token 数 → bit/token → PPL = 2^(bit/token)</text>
+  <rect x="530" y="146" width="450" height="40" rx="8" fill="#e8f6f1" stroke="#009E73" stroke-width="1.3"/>
+  <text x="546" y="171" font-size="13.5" fill="#009E73" text-anchor="start" font-weight="bold">÷ 原文 UTF-8 字节数 → bpb（bits per byte）</text>
+  <text x="20" y="214" font-size="14" fill="#222222" text-anchor="start" font-weight="bold">两种切分，同一段文本</text>
+  <text x="200" y="214" font-size="12.5" fill="#8a5a00" text-anchor="start">教学假设：两种切分给整段文本的总码长同为 4 bit</text>
+  <rect x="20" y="236" width="960" height="34" rx="4" fill="#f1f1f1" stroke="none" stroke-width="1.2"/>
+  <text x="32" y="258" font-size="13" fill="#222222" text-anchor="start" font-weight="bold">切分</text>
+  <text x="342" y="258" font-size="13" fill="#222222" text-anchor="start" font-weight="bold">有效目标数</text>
+  <text x="462" y="258" font-size="13" fill="#222222" text-anchor="start" font-weight="bold">bit/token</text>
+  <text x="592" y="258" font-size="13" fill="#222222" text-anchor="start" font-weight="bold">PPL</text>
+  <text x="712" y="258" font-size="13" fill="#222222" text-anchor="start" font-weight="bold">bpb</text>
+  <text x="832" y="258" font-size="13" fill="#222222" text-anchor="start" font-weight="bold"></text>
+  <text x="32" y="302" font-size="14" fill="#222222" text-anchor="start" font-weight="bold">甲</text>
+  <rect x="58" y="284" width="48" height="28" rx="4" fill="#eaf3fa" stroke="#0072B2" stroke-width="1.1"/>
+  <text x="82.0" y="303" font-size="13" fill="#222222" text-anchor="middle">明天</text>
+  <rect x="112" y="284" width="48" height="28" rx="4" fill="#eaf3fa" stroke="#0072B2" stroke-width="1.1"/>
+  <text x="136.0" y="303" font-size="13" fill="#222222" text-anchor="middle">下雨</text>
+  <rect x="166" y="284" width="48" height="28" rx="4" fill="#eaf3fa" stroke="#0072B2" stroke-width="1.1"/>
+  <text x="190.0" y="303" font-size="13" fill="#222222" text-anchor="middle">结束</text>
+  <text x="342" y="303" font-size="14" fill="#222222" text-anchor="start">3</text>
+  <text x="462" y="303" font-size="14" fill="#222222" text-anchor="start">1.33</text>
+  <text x="592" y="303" font-size="16" fill="#D55E00" text-anchor="start" font-weight="bold">2.52</text>
+  <text x="712" y="303" font-size="16" fill="#009E73" text-anchor="start" font-weight="bold">0.333</text>
+  <line x1="20" y1="320" x2="980" y2="320" stroke="#e6e6e6" stroke-width="1"/>
+  <text x="32" y="350" font-size="14" fill="#222222" text-anchor="start" font-weight="bold">乙</text>
+  <rect x="58" y="332" width="33" height="28" rx="4" fill="#eaf3fa" stroke="#0072B2" stroke-width="1.1"/>
+  <text x="74.5" y="351" font-size="13" fill="#222222" text-anchor="middle">明</text>
+  <rect x="97" y="332" width="33" height="28" rx="4" fill="#eaf3fa" stroke="#0072B2" stroke-width="1.1"/>
+  <text x="113.5" y="351" font-size="13" fill="#222222" text-anchor="middle">天</text>
+  <rect x="136" y="332" width="33" height="28" rx="4" fill="#eaf3fa" stroke="#0072B2" stroke-width="1.1"/>
+  <text x="152.5" y="351" font-size="13" fill="#222222" text-anchor="middle">下</text>
+  <rect x="175" y="332" width="33" height="28" rx="4" fill="#eaf3fa" stroke="#0072B2" stroke-width="1.1"/>
+  <text x="191.5" y="351" font-size="13" fill="#222222" text-anchor="middle">雨</text>
+  <rect x="214" y="332" width="48" height="28" rx="4" fill="#eaf3fa" stroke="#0072B2" stroke-width="1.1"/>
+  <text x="238.0" y="351" font-size="13" fill="#222222" text-anchor="middle">结束</text>
+  <text x="342" y="351" font-size="14" fill="#222222" text-anchor="start">5</text>
+  <text x="462" y="351" font-size="14" fill="#222222" text-anchor="start">0.80</text>
+  <text x="592" y="351" font-size="16" fill="#D55E00" text-anchor="start" font-weight="bold">1.74</text>
+  <text x="712" y="351" font-size="16" fill="#009E73" text-anchor="start" font-weight="bold">0.333</text>
+  <line x1="20" y1="368" x2="980" y2="368" stroke="#e6e6e6" stroke-width="1"/>
+  <text x="592" y="390" font-size="12" fill="#D55E00" text-anchor="start">分母随切分改变</text>
+  <text x="712" y="390" font-size="12" fill="#009E73" text-anchor="start">分母是字节数，</text>
+  <text x="712" y="406" font-size="12" fill="#009E73" text-anchor="start">可跨分词器比较</text>
+  <text x="818" y="302" font-size="12" fill="#555555" text-anchor="start">UTF-8 12 字节：4 / 12</text>
+  <text x="818" y="344" font-size="12" fill="#555555" text-anchor="start">两行相等只因假设</text>
+  <text x="818" y="360" font-size="12" fill="#555555" text-anchor="start">总码长相同</text>
+  <text x="818" y="390" font-size="12" fill="#8a5a00" text-anchor="start">不同模型的总码长</text>
+  <text x="818" y="406" font-size="12" fill="#8a5a00" text-anchor="start">本身仍会不同</text>
+  <text x="20" y="446" font-size="14" fill="#222222" text-anchor="start" font-weight="bold">协议必须写明</text>
+  <rect x="20" y="460" width="312" height="168" rx="10" fill="#ffffff" stroke="#0072B2" stroke-width="1.5"/>
+  <rect x="20" y="460" width="312" height="34" rx="10" fill="#0072B2" stroke="none" stroke-width="1.2" fill-opacity="0.14"/>
+  <text x="36" y="483" font-size="14" fill="#222222" text-anchor="start" font-weight="bold">① 上下文</text>
+  <text x="36" y="520" font-size="13.5" fill="#222222" text-anchor="start">GPT-2 large，WikiText-2 测试集</text>
+  <text x="36" y="544" font-size="13.5" fill="#222222" text-anchor="start">1024 块互不重叠：PPL 19.44</text>
+  <text x="36" y="568" font-size="13.5" fill="#222222" text-anchor="start">步长 512 滑动窗口：PPL 16.44</text>
+  <text x="36" y="592" font-size="13.5" fill="#222222" text-anchor="start">模型、数据、分词都没变</text>
+  <text x="36" y="616" font-size="12" fill="#555555" text-anchor="start">（Transformers 文档）</text>
+  <rect x="344" y="460" width="312" height="168" rx="10" fill="#ffffff" stroke="#E69F00" stroke-width="1.5"/>
+  <rect x="344" y="460" width="312" height="34" rx="10" fill="#E69F00" stroke="none" stroke-width="1.2" fill-opacity="0.14"/>
+  <text x="360" y="483" font-size="14" fill="#222222" text-anchor="start" font-weight="bold">② 边界：结束符计不计入</text>
+  <text x="360" y="520" font-size="13.5" fill="#222222" text-anchor="start">计入“结束”：4 bit / 12 = 0.333</text>
+  <text x="360" y="544" font-size="13.5" fill="#222222" text-anchor="start">不计入（它不对应字节）：</text>
+  <text x="360" y="568" font-size="13.5" fill="#222222" text-anchor="start">3 bit / 12 = 0.25</text>
+  <text x="360" y="616" font-size="12" fill="#555555" text-anchor="start">（教学设定）</text>
+  <rect x="668" y="460" width="312" height="168" rx="10" fill="#ffffff" stroke="#CC79A7" stroke-width="1.5"/>
+  <rect x="668" y="460" width="312" height="34" rx="10" fill="#CC79A7" stroke="none" stroke-width="1.2" fill-opacity="0.14"/>
+  <text x="684" y="483" font-size="14" fill="#222222" text-anchor="start" font-weight="bold">③ 字节编码</text>
+  <text x="684" y="520" font-size="13.5" fill="#222222" text-anchor="start">UTF-8：“明天下雨” 12 字节</text>
+  <text x="684" y="544" font-size="13.5" fill="#222222" text-anchor="start">bpb = 4 / 12 = 0.333</text>
+  <text x="684" y="568" font-size="13.5" fill="#222222" text-anchor="start">误用 GBK：8 字节</text>
+  <text x="684" y="592" font-size="13.5" fill="#222222" text-anchor="start">bpb = 4 / 8 = 0.5</text>
+  <text x="684" y="616" font-size="12" fill="#555555" text-anchor="start">（教学设定）</text>
+</svg>

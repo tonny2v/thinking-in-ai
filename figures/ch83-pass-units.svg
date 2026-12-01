@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>三种归约单位</title>
+  <desc>左：clamp 题四个用例下甲全部通过、乙在 −5 处失败，按断言 7/8、按候选 1/2。中：n=10、c=3 时 pass@3 = 1 − C(7,3)/C(10,3) ≈ 0.708；本章 n=2、c=1 时 pass@2 = 1，代入法 0.75。右：k=1..5 的无偏估计 0.300/0.533/0.708/0.833/0.917 与代入法 0.300/0.510/0.657/0.760/0.832。</desc>
+  <defs></defs>
+  <rect width="960" height="540" fill="#ffffff"/>
+  <text x="20" y="30" text-anchor="start" font-size="17" fill="#222" font-weight="bold">同一批运行，三种归约单位</text>
+  <text x="20" y="64" text-anchor="start" font-size="14" fill="#222" font-weight="bold">① 断言矩阵：clamp 题的 4 个用例</text>
+  <rect x="159" y="82" width="98" height="158" rx="6" fill="#f3f3f3" stroke="#999" stroke-dasharray="4 3"/>
+  <text x="139.0" y="102" text-anchor="middle" font-size="13" fill="#222" font-weight="bold">-5</text>
+  <text x="139.0" y="122" text-anchor="middle" font-size="12.5" fill="#666">0</text>
+  <text x="185.0" y="102" text-anchor="middle" font-size="13" fill="#222" font-weight="bold">0</text>
+  <text x="185.0" y="122" text-anchor="middle" font-size="12.5" fill="#666">0</text>
+  <text x="231.0" y="102" text-anchor="middle" font-size="13" fill="#222" font-weight="bold">42</text>
+  <text x="231.0" y="122" text-anchor="middle" font-size="12.5" fill="#666">42</text>
+  <text x="277.0" y="102" text-anchor="middle" font-size="13" fill="#222" font-weight="bold">120</text>
+  <text x="277.0" y="122" text-anchor="middle" font-size="12.5" fill="#666">100</text>
+  <text x="108" y="102" text-anchor="end" font-size="12" fill="#666">输入</text>
+  <text x="108" y="122" text-anchor="end" font-size="12" fill="#666">期望</text>
+  <text x="108" y="154" text-anchor="end" font-size="13" fill="#222" font-weight="bold">甲</text>
+  <text x="108" y="170" text-anchor="end" font-size="11" fill="#666">clamp_both</text>
+  <rect x="118" y="134" width="42" height="46" rx="5" fill="#dcf1e8" stroke="#009E73" stroke-width="1.5"/>
+  <text x="139.0" y="156" text-anchor="middle" font-size="17" fill="#009E73" font-weight="bold">✓</text>
+  <text x="139.0" y="172" text-anchor="middle" font-size="11" fill="#444">得 0</text>
+  <rect x="164" y="134" width="42" height="46" rx="5" fill="#dcf1e8" stroke="#009E73" stroke-width="1.5"/>
+  <text x="185.0" y="156" text-anchor="middle" font-size="17" fill="#009E73" font-weight="bold">✓</text>
+  <text x="185.0" y="172" text-anchor="middle" font-size="11" fill="#444">得 0</text>
+  <rect x="210" y="134" width="42" height="46" rx="5" fill="#dcf1e8" stroke="#009E73" stroke-width="1.5"/>
+  <text x="231.0" y="156" text-anchor="middle" font-size="17" fill="#009E73" font-weight="bold">✓</text>
+  <text x="231.0" y="172" text-anchor="middle" font-size="11" fill="#444">得 42</text>
+  <rect x="256" y="134" width="42" height="46" rx="5" fill="#dcf1e8" stroke="#009E73" stroke-width="1.5"/>
+  <text x="277.0" y="156" text-anchor="middle" font-size="17" fill="#009E73" font-weight="bold">✓</text>
+  <text x="277.0" y="172" text-anchor="middle" font-size="11" fill="#444">得 100</text>
+  <text x="108" y="204" text-anchor="end" font-size="13" fill="#222" font-weight="bold">乙</text>
+  <text x="108" y="220" text-anchor="end" font-size="11" fill="#666">clamp_upper</text>
+  <rect x="118" y="184" width="42" height="46" rx="5" fill="#f8dccf" stroke="#D55E00" stroke-width="1.5"/>
+  <text x="139.0" y="206" text-anchor="middle" font-size="17" fill="#D55E00" font-weight="bold">✗</text>
+  <text x="139.0" y="222" text-anchor="middle" font-size="11" fill="#444">得 -5</text>
+  <rect x="164" y="184" width="42" height="46" rx="5" fill="#dcf1e8" stroke="#009E73" stroke-width="1.5"/>
+  <text x="185.0" y="206" text-anchor="middle" font-size="17" fill="#009E73" font-weight="bold">✓</text>
+  <text x="185.0" y="222" text-anchor="middle" font-size="11" fill="#444">得 0</text>
+  <rect x="210" y="184" width="42" height="46" rx="5" fill="#dcf1e8" stroke="#009E73" stroke-width="1.5"/>
+  <text x="231.0" y="206" text-anchor="middle" font-size="17" fill="#009E73" font-weight="bold">✓</text>
+  <text x="231.0" y="222" text-anchor="middle" font-size="11" fill="#444">得 42</text>
+  <rect x="256" y="184" width="42" height="46" rx="5" fill="#dcf1e8" stroke="#009E73" stroke-width="1.5"/>
+  <text x="277.0" y="206" text-anchor="middle" font-size="17" fill="#009E73" font-weight="bold">✓</text>
+  <text x="277.0" y="222" text-anchor="middle" font-size="11" fill="#444">得 100</text>
+  <text x="170" y="254" text-anchor="middle" font-size="12" fill="#555">虚线框：只测合法输入 0、42，两份都过</text>
+  <rect x="20" y="280" width="290" height="40" rx="6" fill="#eef5fb" stroke="#0072B2" stroke-width="1.3"/>
+  <text x="32" y="306" text-anchor="start" font-size="13.5" fill="#0072B2" font-weight="bold">按断言：7 / 8 次调用符合预期</text>
+  <rect x="20" y="330" width="290" height="40" rx="6" fill="#eef7f3" stroke="#009E73" stroke-width="1.3"/>
+  <text x="32" y="356" text-anchor="start" font-size="13.5" fill="#006b4f" font-weight="bold">按候选整题：1 / 2（只有甲全过）</text>
+  <text x="20" y="392" text-anchor="start" font-size="12" fill="#D55E00">乙在输入 −5 时返回 −5，漏了下界</text>
+  <line x1="321" y1="50" x2="321" y2="470" stroke="#e5e5e5" stroke-width="1"/>
+  <text x="335" y="64" text-anchor="start" font-size="14" fill="#222" font-weight="bold">② pass@k：每题内不放回抽 k 份</text>
+  <text x="335" y="86" text-anchor="start" font-size="12" fill="#555">某题采 n = 10 份，c = 3 份通过（教学设定）</text>
+  <rect x="341" y="104" width="40" height="40" rx="6" fill="#ffffff" stroke="#999" stroke-width="1.8"/>
+  <text x="361" y="130" text-anchor="middle" font-size="13" fill="#888" font-weight="bold">败</text>
+  <rect x="391" y="104" width="40" height="40" rx="6" fill="#009E73" stroke="#009E73" stroke-width="1.8"/>
+  <text x="411" y="130" text-anchor="middle" font-size="13" fill="#fff" font-weight="bold">过</text>
+  <rect x="441" y="104" width="40" height="40" rx="6" fill="#ffffff" stroke="#999" stroke-width="1.8"/>
+  <text x="461" y="130" text-anchor="middle" font-size="13" fill="#888" font-weight="bold">败</text>
+  <rect x="491" y="104" width="40" height="40" rx="6" fill="#ffffff" stroke="#999" stroke-width="1.8"/>
+  <text x="511" y="130" text-anchor="middle" font-size="13" fill="#888" font-weight="bold">败</text>
+  <rect x="541" y="104" width="40" height="40" rx="6" fill="#009E73" stroke="#009E73" stroke-width="1.8"/>
+  <text x="561" y="130" text-anchor="middle" font-size="13" fill="#fff" font-weight="bold">过</text>
+  <rect x="341" y="154" width="40" height="40" rx="6" fill="#ffffff" stroke="#999" stroke-width="1.8"/>
+  <text x="361" y="180" text-anchor="middle" font-size="13" fill="#888" font-weight="bold">败</text>
+  <rect x="391" y="154" width="40" height="40" rx="6" fill="#ffffff" stroke="#999" stroke-width="1.8"/>
+  <text x="411" y="180" text-anchor="middle" font-size="13" fill="#888" font-weight="bold">败</text>
+  <rect x="441" y="154" width="40" height="40" rx="6" fill="#009E73" stroke="#009E73" stroke-width="1.8"/>
+  <text x="461" y="180" text-anchor="middle" font-size="13" fill="#fff" font-weight="bold">过</text>
+  <rect x="491" y="154" width="40" height="40" rx="6" fill="#ffffff" stroke="#999" stroke-width="1.8"/>
+  <text x="511" y="180" text-anchor="middle" font-size="13" fill="#888" font-weight="bold">败</text>
+  <rect x="541" y="154" width="40" height="40" rx="6" fill="#ffffff" stroke="#999" stroke-width="1.8"/>
+  <text x="561" y="180" text-anchor="middle" font-size="13" fill="#888" font-weight="bold">败</text>
+  <text x="335" y="230" text-anchor="start" font-size="12.5" fill="#333">k = 3 时，三份全是失败候选的概率：</text>
+  <text x="335" y="254" text-anchor="start" font-size="13.5" fill="#333" font-weight="bold">C(7,3) / C(10,3) = 35 / 120 ≈ 0.292</text>
+  <rect x="335" y="268" width="256" height="40" rx="6" fill="#eef5fb" stroke="#0072B2" stroke-width="1.3"/>
+  <text x="347" y="294" text-anchor="start" font-size="14" fill="#0072B2" font-weight="bold">pass@3 = 1 − 35/120 ≈ 0.708</text>
+  <text x="335" y="334" text-anchor="start" font-size="12.5" fill="#333">再在所有题之间取平均。</text>
+  <text x="335" y="354" text-anchor="start" font-size="12.5" fill="#333">失败候选少于 k 份时（n − c &lt; k），</text>
+  <text x="335" y="372" text-anchor="start" font-size="12.5" fill="#333">抽不到 k 份全败，pass@k = 1。</text>
+  <rect x="335" y="392" width="256" height="66" rx="6" fill="#fafafa" stroke="#bbb" stroke-width="1"/>
+  <text x="345" y="414" text-anchor="start" font-size="12.5" fill="#222" font-weight="bold">本章两份手写候选：n = 2，c = 1</text>
+  <text x="345" y="434" text-anchor="start" font-size="12.5" fill="#0072B2">pass@1 = 0.5，pass@2 = 1</text>
+  <text x="345" y="452" text-anchor="start" font-size="12.5" fill="#777">代入法 1 − (1 − 0.5)² 给出 0.75</text>
+  <line x1="608" y1="50" x2="608" y2="470" stroke="#e5e5e5" stroke-width="1"/>
+  <text x="622" y="64" text-anchor="start" font-size="14" fill="#222" font-weight="bold">③ 同一组样本的两种估计</text>
+  <text x="622" y="86" text-anchor="start" font-size="12" fill="#555">n = 10，c = 3（教学设定）</text>
+  <line x1="656" y1="400" x2="940" y2="400" stroke="#eee" stroke-width="1"/>
+  <text x="650" y="404" text-anchor="end" font-size="11.5" fill="#555">0.0</text>
+  <line x1="656" y1="344.0" x2="940" y2="344.0" stroke="#eee" stroke-width="1"/>
+  <text x="650" y="348.0" text-anchor="end" font-size="11.5" fill="#555">0.2</text>
+  <line x1="656" y1="288.0" x2="940" y2="288.0" stroke="#eee" stroke-width="1"/>
+  <text x="650" y="292.0" text-anchor="end" font-size="11.5" fill="#555">0.4</text>
+  <line x1="656" y1="232.0" x2="940" y2="232.0" stroke="#eee" stroke-width="1"/>
+  <text x="650" y="236.0" text-anchor="end" font-size="11.5" fill="#555">0.6</text>
+  <line x1="656" y1="176.0" x2="940" y2="176.0" stroke="#eee" stroke-width="1"/>
+  <text x="650" y="180.0" text-anchor="end" font-size="11.5" fill="#555">0.8</text>
+  <line x1="656" y1="120.0" x2="940" y2="120.0" stroke="#eee" stroke-width="1"/>
+  <text x="650" y="124.0" text-anchor="end" font-size="11.5" fill="#555">1.0</text>
+  <line x1="656" y1="400" x2="940" y2="400" stroke="#333" stroke-width="1.2"/>
+  <rect x="659.4" y="316.0" width="24" height="84.0" fill="#0072B2"/>
+  <text x="671.4" y="311.0" text-anchor="middle" font-size="11" fill="#0072B2" font-weight="bold">0.30</text>
+  <rect x="685.4" y="316.0" width="24" height="84.0" fill="#9a9a9a"/>
+  <text x="697.4" y="311.0" text-anchor="middle" font-size="11" fill="#666">0.30</text>
+  <text x="684.4" y="418" text-anchor="middle" font-size="12" fill="#333">k = 1</text>
+  <rect x="716.2" y="250.7" width="24" height="149.3" fill="#0072B2"/>
+  <text x="728.1999999999999" y="245.66666666666666" text-anchor="middle" font-size="11" fill="#0072B2" font-weight="bold">0.53</text>
+  <rect x="742.2" y="257.2" width="24" height="142.8" fill="#9a9a9a"/>
+  <text x="754.1999999999999" y="252.2" text-anchor="middle" font-size="11" fill="#666">0.51</text>
+  <text x="741.1999999999999" y="418" text-anchor="middle" font-size="12" fill="#333">k = 2</text>
+  <rect x="773.0" y="201.7" width="24" height="198.3" fill="#0072B2"/>
+  <text x="785.0" y="196.66666666666669" text-anchor="middle" font-size="11" fill="#0072B2" font-weight="bold">0.71</text>
+  <rect x="799.0" y="216.0" width="24" height="184.0" fill="#9a9a9a"/>
+  <text x="811.0" y="211.04" text-anchor="middle" font-size="11" fill="#666">0.66</text>
+  <text x="798.0" y="418" text-anchor="middle" font-size="12" fill="#333">k = 3</text>
+  <rect x="829.8" y="166.7" width="24" height="233.3" fill="#0072B2"/>
+  <text x="841.8" y="161.66666666666666" text-anchor="middle" font-size="11" fill="#0072B2" font-weight="bold">0.83</text>
+  <rect x="855.8" y="187.2" width="24" height="212.8" fill="#9a9a9a"/>
+  <text x="867.8" y="182.228" text-anchor="middle" font-size="11" fill="#666">0.76</text>
+  <text x="854.8" y="418" text-anchor="middle" font-size="12" fill="#333">k = 4</text>
+  <rect x="886.6" y="143.3" width="24" height="256.7" fill="#0072B2"/>
+  <text x="898.6" y="138.33333333333337" text-anchor="middle" font-size="11" fill="#0072B2" font-weight="bold">0.92</text>
+  <rect x="912.6" y="167.1" width="24" height="232.9" fill="#9a9a9a"/>
+  <text x="924.6" y="162.0596" text-anchor="middle" font-size="11" fill="#666">0.83</text>
+  <text x="911.6" y="418" text-anchor="middle" font-size="12" fill="#333">k = 5</text>
+  <text x="798.0" y="440" text-anchor="middle" font-size="12.5" fill="#333" font-weight="bold">每题抽取份数 k</text>
+  <rect x="632" y="448" width="14" height="12" fill="#0072B2"/>
+  <text x="652" y="459" text-anchor="start" font-size="12" fill="#333">无偏估计 1 − C(n−c,k)/C(n,k)</text>
+  <rect x="632" y="468" width="14" height="12" fill="#9a9a9a"/>
+  <text x="652" y="479" text-anchor="start" font-size="12" fill="#333">代入法 1 − (1 − c/n)^k（期望上偏低）</text>
+  <line x1="20" y1="490" x2="940" y2="490" stroke="#e5e5e5" stroke-width="1"/>
+  <text x="20" y="514" text-anchor="start" font-size="12" fill="#555">数值为教学设定；HumanEval 原文 164 题、平均每题 7.7 个测试，每题采 n = 200 份，报告 k ≤ 100（Chen 等 §2.1–2.2）。</text>
+</svg>

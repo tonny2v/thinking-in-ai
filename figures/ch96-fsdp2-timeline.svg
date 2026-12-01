@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 780" width="1400" height="780" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>FSDP2 一步训练的计算与通信时序</title>
+<desc>三个分片单元示意，时长非实测。U0 为根模块（embedding 与输出 head，前向后不重新分片），U1、U2 为 block。计算依次为 FWD0(emb)、FWD1、FWD2、FWD0(head)、BWD0(head)、BWD2、BWD1、BWD0(emb)、OPT。通信：AG0 单独暴露；AG1 与 FWD0(emb) 重叠，AG2 与 FWD1 重叠；反向中 AG2 与 BWD0(head) 重叠，AG1 与 BWD2 重叠；RS2 与 BWD1 重叠，RS1 与 BWD0(emb) 重叠，RS0 在最后暴露。下方阶梯图显示每 rank 参数显存：全部分片常驻，完整参数随 all-gather 出现、随 free 消失，峰值为根加当前与预取单元。</desc>
+<defs>
+<pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#ffffff"/><line x1="0" y1="0" x2="0" y2="8" stroke="#D55E00" stroke-width="3"/></pattern>
+<marker id="ga" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker>
+</defs>
+<rect width="1400" height="780" fill="#ffffff"/>
+<text x="700.0" y="32.0" font-size="23" fill="#111" text-anchor="middle" font-weight="bold" >FSDP2 一步训练：计算与通信的先后</text>
+<text x="700.0" y="56.0" font-size="13.5" fill="#555" text-anchor="middle" font-weight="normal" >3 个分片单元示意，时长非实测。U0 = 根模块（embedding + 输出 head，reshard_after_forward 默认 None → False）；U1 = block1，U2 = block2（默认 True）</text>
+<path d="M183.0,92 L183.0,84 L598.2,84 L598.2,92" fill="none" stroke="#888" stroke-width="1.4"/>
+<text x="390.6" y="78.0" font-size="14" fill="#444" text-anchor="middle" font-weight="bold" >前向</text>
+<path d="M604.2,92 L604.2,84 L1293.3,84 L1293.3,92" fill="none" stroke="#888" stroke-width="1.4"/>
+<text x="948.8" y="78.0" font-size="14" fill="#444" text-anchor="middle" font-weight="bold" >反向</text>
+<path d="M1299.3,92 L1299.3,84 L1367.0,84 L1367.0,92" fill="none" stroke="#888" stroke-width="1.4"/>
+<text x="1333.1" y="78.0" font-size="14" fill="#444" text-anchor="middle" font-weight="bold" >更新</text>
+<rect x="20.0" y="104.0" width="1360.0" height="50.0" rx="6" fill="#fafafa" stroke="none" stroke-width="1.5" />
+<rect x="20.0" y="176.0" width="1360.0" height="50.0" rx="6" fill="#fafafa" stroke="none" stroke-width="1.5" />
+<text x="30.0" y="126.0" font-size="15" fill="#222" text-anchor="start" font-weight="bold" >计算 stream</text>
+<text x="30.0" y="144.0" font-size="12" fill="#666" text-anchor="start" font-weight="normal" >（默认 stream）</text>
+<text x="30.0" y="196.0" font-size="15" fill="#222" text-anchor="start" font-weight="bold" >通信</text>
+<text x="30.0" y="211.0" font-size="11" fill="#666" text-anchor="start" font-weight="normal" >AG、RS 各有 stream，</text>
+<text x="30.0" y="223.0" font-size="11" fill="#666" text-anchor="start" font-weight="normal" >同一进程组内依次执行</text>
+<rect x="244.2" y="108.0" width="71.7" height="42.0" rx="4" fill="#d9d9d9" stroke="none" stroke-width="1.5" />
+<text x="280.0" y="127.0" font-size="13.5" fill="#222" text-anchor="middle" font-weight="bold" >FWD0</text>
+<text x="280.0" y="143.0" font-size="11.5" fill="#222" text-anchor="middle" font-weight="normal" >emb</text>
+<rect x="317.9" y="108.0" width="103.3" height="42.0" rx="4" fill="#d9d9d9" stroke="none" stroke-width="1.5" />
+<text x="369.6" y="134.0" font-size="14" fill="#222" text-anchor="middle" font-weight="bold" >FWD1</text>
+<rect x="423.2" y="108.0" width="103.3" height="42.0" rx="4" fill="#d9d9d9" stroke="none" stroke-width="1.5" />
+<text x="474.9" y="134.0" font-size="14" fill="#222" text-anchor="middle" font-weight="bold" >FWD2</text>
+<rect x="528.5" y="108.0" width="71.7" height="42.0" rx="4" fill="#d9d9d9" stroke="none" stroke-width="1.5" />
+<text x="564.4" y="127.0" font-size="13.5" fill="#222" text-anchor="middle" font-weight="bold" >FWD0</text>
+<text x="564.4" y="143.0" font-size="11.5" fill="#222" text-anchor="middle" font-weight="normal" >head</text>
+<rect x="602.2" y="108.0" width="103.3" height="42.0" rx="4" fill="#6b6b6b" stroke="none" stroke-width="1.5" />
+<text x="653.9" y="127.0" font-size="13.5" fill="#fff" text-anchor="middle" font-weight="bold" >BWD0</text>
+<text x="653.9" y="143.0" font-size="11.5" fill="#fff" text-anchor="middle" font-weight="normal" >head</text>
+<rect x="707.5" y="108.0" width="208.6" height="42.0" rx="4" fill="#6b6b6b" stroke="none" stroke-width="1.5" />
+<text x="811.9" y="134.0" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold" >BWD2</text>
+<rect x="918.2" y="108.0" width="208.6" height="42.0" rx="4" fill="#6b6b6b" stroke="none" stroke-width="1.5" />
+<text x="1022.5" y="134.0" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold" >BWD1</text>
+<rect x="1128.8" y="108.0" width="103.3" height="42.0" rx="4" fill="#6b6b6b" stroke="none" stroke-width="1.5" />
+<text x="1180.4" y="127.0" font-size="13.5" fill="#fff" text-anchor="middle" font-weight="bold" >BWD0</text>
+<text x="1180.4" y="143.0" font-size="11.5" fill="#fff" text-anchor="middle" font-weight="normal" >emb</text>
+<rect x="1297.3" y="108.0" width="71.7" height="42.0" rx="4" fill="#009E73" stroke="none" stroke-width="1.5" />
+<text x="1333.1" y="127.0" font-size="13.5" fill="#fff" text-anchor="middle" font-weight="bold" >OPT</text>
+<text x="1333.1" y="143.0" font-size="11.5" fill="#fff" text-anchor="middle" font-weight="normal" >本地分片</text>
+<rect x="599.2" y="104" width="109.3" height="50" rx="6" fill="none" stroke="#CC79A7" stroke-width="2.2" stroke-dasharray="6 4"/>
+<rect x="181.0" y="180.0" width="61.2" height="42.0" rx="4" fill="#0072B2" stroke="none" stroke-width="1.5" />
+<text x="211.6" y="206.0" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold" >AG0</text>
+<rect x="244.2" y="180.0" width="61.2" height="42.0" rx="4" fill="#0072B2" stroke="none" stroke-width="1.5" />
+<text x="274.8" y="206.0" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold" >AG1</text>
+<rect x="317.9" y="180.0" width="61.2" height="42.0" rx="4" fill="#0072B2" stroke="none" stroke-width="1.5" />
+<text x="348.5" y="206.0" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold" >AG2</text>
+<rect x="602.2" y="180.0" width="61.2" height="42.0" rx="4" fill="#0072B2" stroke="none" stroke-width="1.5" />
+<text x="632.8" y="206.0" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold" >AG2</text>
+<rect x="707.5" y="180.0" width="61.2" height="42.0" rx="4" fill="#0072B2" stroke="none" stroke-width="1.5" />
+<text x="738.1" y="206.0" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold" >AG1</text>
+<rect x="918.2" y="180.0" width="61.2" height="42.0" rx="4" fill="#E69F00" stroke="none" stroke-width="1.5" />
+<text x="948.8" y="206.0" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold" >RS2</text>
+<rect x="1128.8" y="180.0" width="61.2" height="42.0" rx="4" fill="#E69F00" stroke="none" stroke-width="1.5" />
+<text x="1159.4" y="206.0" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold" >RS1</text>
+<rect x="1234.1" y="180.0" width="61.2" height="42.0" rx="4" fill="#E69F00" stroke="none" stroke-width="1.5" />
+<text x="1264.7" y="206.0" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold" >RS0</text>
+<rect x="179.0" y="177" width="65.2" height="48" rx="5" fill="none" stroke="#D55E00" stroke-width="2.4"/>
+<rect x="1232.1" y="177" width="65.2" height="48" rx="5" fill="none" stroke="#D55E00" stroke-width="2.4"/>
+<text x="180.0" y="246.0" font-size="12.5" fill="#D55E00" text-anchor="start" font-weight="normal" >① 首个 all-gather 暴露</text>
+<text x="180.0" y="262.0" font-size="12.5" fill="#D55E00" text-anchor="start" font-weight="normal" >可提前调用 unshard()</text>
+<line x1="211.6" y1="226.0" x2="211.6" y2="234.0" stroke="#D55E00" stroke-width="1.2"/>
+<text x="324.8" y="246.0" font-size="12.5" fill="#0072B2" text-anchor="start" font-weight="normal" >② 前向预取：AG 下一单元，</text>
+<text x="324.8" y="262.0" font-size="12.5" fill="#0072B2" text-anchor="start" font-weight="normal" >与当前单元计算重叠</text>
+<line x1="348.5" y1="226.0" x2="348.5" y2="234.0" stroke="#0072B2" stroke-width="1.2"/>
+<text x="501.2" y="246.0" font-size="12.5" fill="#0072B2" text-anchor="start" font-weight="normal" >③ 反向预取：按前向逆序</text>
+<text x="501.2" y="262.0" font-size="12.5" fill="#0072B2" text-anchor="start" font-weight="normal" >重新聚合 U2、U1</text>
+<line x1="632.8" y1="226.0" x2="632.8" y2="234.0" stroke="#0072B2" stroke-width="1.2"/>
+<text x="775.0" y="246.0" font-size="12.5" fill="#9a6400" text-anchor="start" font-weight="normal" >④ 单元梯度算完立即 RS，</text>
+<text x="775.0" y="262.0" font-size="12.5" fill="#9a6400" text-anchor="start" font-weight="normal" >与下一单元反向重叠</text>
+<line x1="948.8" y1="226.0" x2="948.8" y2="234.0" stroke="#9a6400" stroke-width="1.2"/>
+<text x="1106.7" y="246.0" font-size="12.5" fill="#D55E00" text-anchor="start" font-weight="normal" >⑤ 最后的 RS0 暴露，</text>
+<text x="1106.7" y="262.0" font-size="12.5" fill="#D55E00" text-anchor="start" font-weight="normal" >之后才能 step</text>
+<line x1="1264.7" y1="226.0" x2="1264.7" y2="234.0" stroke="#D55E00" stroke-width="1.2"/>
+<text x="511.7" y="298.0" font-size="12.5" fill="#CC79A7" text-anchor="start" font-weight="bold" >▲ 虚线框：根模块前向后不重新分片，反向第一个就要用 head，省一次 all-gather</text>
+<rect x="20.0" y="316.0" width="1360.0" height="342.0" rx="6" fill="#ffffff" stroke="#e3e3e3" stroke-width="1" />
+<text x="30.0" y="342.0" font-size="15" fill="#222" text-anchor="start" font-weight="bold" >每 rank 参数显存</text>
+<text x="30.0" y="360.0" font-size="12" fill="#666" text-anchor="start" font-weight="normal" >（示意，只画参数；</text>
+<text x="30.0" y="376.0" font-size="12" fill="#666" text-anchor="start" font-weight="normal" >梯度、激活另计）</text>
+<line x1="180.0" y1="320" x2="180.0" y2="620" stroke="#eeeeee" stroke-width="1"/>
+<line x1="422.2" y1="320" x2="422.2" y2="620" stroke="#eeeeee" stroke-width="1"/>
+<line x1="601.2" y1="320" x2="601.2" y2="620" stroke="#eeeeee" stroke-width="1"/>
+<line x1="917.2" y1="320" x2="917.2" y2="620" stroke="#eeeeee" stroke-width="1"/>
+<line x1="1127.8" y1="320" x2="1127.8" y2="620" stroke="#eeeeee" stroke-width="1"/>
+<line x1="1233.1" y1="320" x2="1233.1" y2="620" stroke="#eeeeee" stroke-width="1"/>
+<line x1="1296.3" y1="320" x2="1296.3" y2="620" stroke="#eeeeee" stroke-width="1"/>
+<rect x="180.0" y="581.6" width="1190.0" height="38.4" rx="0" fill="#bdbdbd" stroke="none" stroke-width="1.5" />
+<text x="1333.1" y="605.8" font-size="13" fill="#222" text-anchor="middle" font-weight="bold" >Σψᵢ/F</text>
+<text x="188.0" y="605.8" font-size="12.5" fill="#222" text-anchor="start" font-weight="normal" >全部单元的分片常驻（Σψᵢ/F）</text>
+<rect x="180.0" y="533.6" width="63.2" height="48.0" rx="0" fill="#CC79A7" stroke="#ffffff" stroke-width="0.8" fill-opacity="0.85"/>
+<rect x="243.2" y="533.6" width="73.7" height="48.0" rx="0" fill="#CC79A7" stroke="#ffffff" stroke-width="0.8" fill-opacity="0.85"/>
+<rect x="243.2" y="461.6" width="73.7" height="72.0" rx="0" fill="#56B4E9" stroke="#ffffff" stroke-width="0.8" fill-opacity="0.85"/>
+<rect x="316.9" y="533.6" width="105.3" height="48.0" rx="0" fill="#CC79A7" stroke="#ffffff" stroke-width="0.8" fill-opacity="0.85"/>
+<rect x="316.9" y="461.6" width="105.3" height="72.0" rx="0" fill="#56B4E9" stroke="#ffffff" stroke-width="0.8" fill-opacity="0.85"/>
+<rect x="316.9" y="389.6" width="105.3" height="72.0" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="0.8" fill-opacity="0.85"/>
+<rect x="422.2" y="533.6" width="105.3" height="48.0" rx="0" fill="#CC79A7" stroke="#ffffff" stroke-width="0.8" fill-opacity="0.85"/>
+<rect x="422.2" y="461.6" width="105.3" height="72.0" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="0.8" fill-opacity="0.85"/>
+<rect x="527.5" y="533.6" width="73.7" height="48.0" rx="0" fill="#CC79A7" stroke="#ffffff" stroke-width="0.8" fill-opacity="0.85"/>
+<rect x="601.2" y="533.6" width="105.3" height="48.0" rx="0" fill="#CC79A7" stroke="#ffffff" stroke-width="0.8" fill-opacity="0.85"/>
+<rect x="601.2" y="461.6" width="105.3" height="72.0" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="0.8" fill-opacity="0.85"/>
+<rect x="706.5" y="533.6" width="210.6" height="48.0" rx="0" fill="#CC79A7" stroke="#ffffff" stroke-width="0.8" fill-opacity="0.85"/>
+<rect x="706.5" y="461.6" width="210.6" height="72.0" rx="0" fill="#56B4E9" stroke="#ffffff" stroke-width="0.8" fill-opacity="0.85"/>
+<rect x="706.5" y="389.6" width="210.6" height="72.0" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="0.8" fill-opacity="0.85"/>
+<rect x="917.2" y="533.6" width="210.6" height="48.0" rx="0" fill="#CC79A7" stroke="#ffffff" stroke-width="0.8" fill-opacity="0.85"/>
+<rect x="917.2" y="461.6" width="210.6" height="72.0" rx="0" fill="#56B4E9" stroke="#ffffff" stroke-width="0.8" fill-opacity="0.85"/>
+<rect x="1127.8" y="533.6" width="105.3" height="48.0" rx="0" fill="#CC79A7" stroke="#ffffff" stroke-width="0.8" fill-opacity="0.85"/>
+<text x="759.2" y="562.6" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold" stroke="#D48DB4" stroke-width="5" stroke-linejoin="round" paint-order="stroke" >ψ₀ 根：从 AG0 一直留到 BWD0(emb) 结束</text>
+<text x="369.6" y="502.6" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold" >ψ₁</text>
+<text x="474.9" y="502.6" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold" >ψ₂</text>
+<text x="369.6" y="430.6" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold" >ψ₂</text>
+<text x="653.9" y="502.6" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold" >ψ₂</text>
+<text x="811.9" y="430.6" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold" >ψ₂</text>
+<text x="811.9" y="502.6" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold" >ψ₁</text>
+<text x="1022.5" y="502.6" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold" >ψ₁</text>
+<line x1="422.2" y1="626" x2="422.2" y2="389.6" stroke="#D55E00" stroke-width="1.4" stroke-dasharray="4 3"/>
+<rect x="391.2" y="626" width="62" height="19" rx="3" fill="url(#hatch)" stroke="#D55E00" stroke-width="1"/>
+<rect x="395.2" y="629" width="54" height="13" rx="2" fill="#ffffff" fill-opacity="0.85"/>
+<text x="422.2" y="640.0" font-size="12" fill="#7a2a00" text-anchor="middle" font-weight="bold" >free U1</text>
+<line x1="527.5" y1="626" x2="527.5" y2="461.6" stroke="#D55E00" stroke-width="1.4" stroke-dasharray="4 3"/>
+<rect x="496.5" y="626" width="62" height="19" rx="3" fill="url(#hatch)" stroke="#D55E00" stroke-width="1"/>
+<rect x="500.5" y="629" width="54" height="13" rx="2" fill="#ffffff" fill-opacity="0.85"/>
+<text x="527.5" y="640.0" font-size="12" fill="#7a2a00" text-anchor="middle" font-weight="bold" >free U2</text>
+<line x1="917.2" y1="626" x2="917.2" y2="389.6" stroke="#D55E00" stroke-width="1.4" stroke-dasharray="4 3"/>
+<rect x="886.2" y="626" width="62" height="19" rx="3" fill="url(#hatch)" stroke="#D55E00" stroke-width="1"/>
+<rect x="890.2" y="629" width="54" height="13" rx="2" fill="#ffffff" fill-opacity="0.85"/>
+<text x="917.2" y="640.0" font-size="12" fill="#7a2a00" text-anchor="middle" font-weight="bold" >free U2</text>
+<line x1="1127.8" y1="626" x2="1127.8" y2="461.6" stroke="#D55E00" stroke-width="1.4" stroke-dasharray="4 3"/>
+<rect x="1096.8" y="626" width="62" height="19" rx="3" fill="url(#hatch)" stroke="#D55E00" stroke-width="1"/>
+<rect x="1100.8" y="629" width="54" height="13" rx="2" fill="#ffffff" fill-opacity="0.85"/>
+<text x="1127.8" y="640.0" font-size="12" fill="#7a2a00" text-anchor="middle" font-weight="bold" >free U1</text>
+<line x1="1233.1" y1="626" x2="1233.1" y2="533.6" stroke="#D55E00" stroke-width="1.4" stroke-dasharray="4 3"/>
+<rect x="1202.1" y="626" width="62" height="19" rx="3" fill="url(#hatch)" stroke="#D55E00" stroke-width="1"/>
+<rect x="1206.1" y="629" width="54" height="13" rx="2" fill="#ffffff" fill-opacity="0.85"/>
+<text x="1233.1" y="640.0" font-size="12" fill="#7a2a00" text-anchor="middle" font-weight="bold" >free U0</text>
+<line x1="316.9" y1="389.6" x2="917.2" y2="389.6" stroke="#333" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="617.0" y="381.6" font-size="13" fill="#111" text-anchor="middle" font-weight="bold" >峰值 = 分片 + 根 + 当前 + 预取单元；量级 O(Σψᵢ/F + max ψᵢ)</text>
+<line x1="180.0" y1="620" x2="1376.0" y2="620" stroke="#444" stroke-width="1.4" marker-end="url(#ga)"/>
+<text x="1370.0" y="642.0" font-size="12.5" fill="#444" text-anchor="end" font-weight="normal" >时间 →</text>
+<rect x="30.0" y="677.0" width="22.0" height="16.0" rx="3" fill="#d9d9d9" stroke="#888" stroke-width="1" />
+<text x="60.0" y="690.0" font-size="13" fill="#333" text-anchor="start" font-weight="normal" >前向计算 FWD</text>
+<rect x="171.6" y="677.0" width="22.0" height="16.0" rx="3" fill="#6b6b6b" stroke="none" stroke-width="1" />
+<text x="201.6" y="690.0" font-size="13" fill="#333" text-anchor="start" font-weight="normal" >反向计算 BWD</text>
+<rect x="313.2" y="677.0" width="22.0" height="16.0" rx="3" fill="#0072B2" stroke="none" stroke-width="1" />
+<text x="343.2" y="690.0" font-size="13" fill="#333" text-anchor="start" font-weight="normal" >all-gather 参数</text>
+<rect x="480.6" y="677.0" width="22.0" height="16.0" rx="3" fill="#E69F00" stroke="none" stroke-width="1" />
+<text x="510.6" y="690.0" font-size="13" fill="#333" text-anchor="start" font-weight="normal" >reduce-scatter 梯度</text>
+<rect x="677.6" y="677.0" width="22.0" height="16.0" rx="3" fill="url(#hatch)" stroke="#888" stroke-width="1" />
+<text x="707.6" y="690.0" font-size="13" fill="#333" text-anchor="start" font-weight="normal" >free 完整参数</text>
+<rect x="826.6" y="677.0" width="22.0" height="16.0" rx="3" fill="#CC79A7" stroke="none" stroke-width="1" />
+<text x="856.6" y="690.0" font-size="13" fill="#333" text-anchor="start" font-weight="normal" >ψ₀ 根的完整参数</text>
+<rect x="992.4" y="677.0" width="22.0" height="16.0" rx="3" fill="#56B4E9" stroke="none" stroke-width="1" />
+<text x="1022.4" y="690.0" font-size="13" fill="#333" text-anchor="start" font-weight="normal" >ψ₁</text>
+<rect x="1072.8" y="677.0" width="22.0" height="16.0" rx="3" fill="#009E73" stroke="none" stroke-width="1" />
+<text x="1102.8" y="690.0" font-size="13" fill="#333" text-anchor="start" font-weight="normal" >ψ₂</text>
+<rect x="30.0" y="714.0" width="1340.0" height="48.0" rx="8" fill="#f5f9fc" stroke="#cfe0ec" stroke-width="1" />
+<text x="50.0" y="744.0" font-size="13.5" fill="#234" text-anchor="start" font-weight="bold" >每个单元三步：all-gather → 计算 → free（反向再加 reduce-scatter）。依据：FSDP 论文 Figure 5 与 §3.3；PyTorch 2.9.1 fully_shard 说明；FSDP2 教程（隐式预取）。</text>
+</svg>

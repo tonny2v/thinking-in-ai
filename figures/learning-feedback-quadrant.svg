@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" role="img" aria-labelledby="t d" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title id="t">评测反馈到达更新器时的形态 × 被改变的对象</title>
+<desc id="d">二乘二象限。横轴：评测反馈只是标量，或还带文字诊断。纵轴：改文本参数（提示、指令、示范），或改权重。左上 MIPRO：搜索前一次性生成候选指令池，再用 TPE 按小批量分数挑选指令与示范组合，分数不回流给提议者。右上 GEPA：按 Pareto 采样候选，跑小批量收集轨迹与评测文字，反思模型改写一个模块的指令，在同一小批量上胜过父代才入池。左下 REINFORCE 与 GRPO：回报经 (r−b)∇ln π 改权重。Goel 等人 2026：评分条目和通用准则只给评审看，冻结的初始策略副本逐条找违规，文字被压成满足比例减格式罚分这个标量，再经 GRPO 改权重。</desc>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker>
+<marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#999"/></marker>
+</defs>
+<rect width="960" height="600" fill="#ffffff"/>
+<text x="530" y="30" text-anchor="middle" font-size="20" font-weight="bold" fill="#222">评测反馈到达更新器时的形态 × 被改变的对象</text>
+<text x="320" y="66" text-anchor="middle" font-size="16" font-weight="bold" fill="#333">评测反馈只是标量</text>
+<text x="740" y="66" text-anchor="middle" font-size="16" font-weight="bold" fill="#333">评测反馈还带文字诊断</text>
+<rect x="120" y="80" width="400" height="220" rx="8" fill="#EEF7F3"/>
+<rect x="540" y="80" width="400" height="220" rx="8" fill="#EEF7F3"/>
+<rect x="120" y="320" width="400" height="220" rx="8" fill="#EEF3FA"/>
+<rect x="540" y="320" width="400" height="220" rx="8" fill="#EEF3FA"/>
+<g text-anchor="middle">
+<text x="62" y="180" font-size="16" font-weight="bold" fill="#009E73">改文本参数</text>
+<text x="62" y="202" font-size="12" fill="#555">提示 / 指令</text>
+<text x="62" y="218" font-size="12" fill="#555">/ 示范</text>
+<text x="62" y="428" font-size="16" font-weight="bold" fill="#0072B2">改权重 θ</text>
+<text x="62" y="450" font-size="12" fill="#555">模型参数</text>
+</g>
+
+<text x="135" y="102" font-size="14" font-weight="bold" fill="#007A57">C　MIPRO（DSPy 中为 MIPROv2）</text>
+<rect x="135" y="112" width="370" height="62" rx="6" fill="#fff" stroke="#009E73" stroke-width="1.5"/>
+<text x="145" y="139.0" text-anchor="start" font-size="14" fill="#222">① 搜索前一次性生成候选指令池</text>
+<text x="145" y="156.3" text-anchor="start" font-size="12" fill="#555">读：数据摘要、程序摘要、自举示范、随机写作提示</text>
+<rect x="135" y="214" width="370" height="48" rx="6" fill="#fff" stroke="#009E73" stroke-width="1.5"/>
+<text x="145" y="243.0" text-anchor="start" font-size="14" fill="#222">② TPE 按小批量分数挑“指令 × 示范”组合</text>
+<path d="M180 174 L180 210" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M470 214 L470 178" fill="none" stroke="#999" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#g)"/>
+<path d="M464 189 l12 12 M476 189 l-12 12" stroke="#D55E00" stroke-width="2.2" stroke-linecap="round"/>
+<text x="455" y="191" text-anchor="end" font-size="12" fill="#555">分数不回流给提议者</text>
+<text x="455" y="207" text-anchor="end" font-size="11.5" fill="#666" font-family="Menlo, monospace">use_instruct_history=False</text>
+<text x="135" y="285" font-size="12" fill="#666">提议者读的是背景文字，不读评测反馈；分数只决定“选哪份”</text>
+<text x="555" y="102" font-size="14" font-weight="bold" fill="#007A57">D　GEPA（ICLR 2026）</text>
+<rect x="555" y="114" width="176" height="56" rx="6" fill="#fff" stroke="#009E73" stroke-width="1.5"/>
+<text x="643.0" y="138.0" text-anchor="middle" font-size="14" fill="#222">① 按 Pareto 采样候选</text>
+<text x="643.0" y="155.3" text-anchor="middle" font-size="12" fill="#555">各样例上的最优者</text>
+<rect x="752" y="114" width="176" height="56" rx="6" fill="#fff" stroke="#009E73" stroke-width="1.5"/>
+<text x="840.0" y="138.0" text-anchor="middle" font-size="14" fill="#222">② 跑小批量</text>
+<text x="840.0" y="155.3" text-anchor="middle" font-size="12" fill="#555">收集轨迹 + μ<tspan font-size="9" dy="3">f</tspan><tspan dy="-3"> 文字</tspan></text>
+<rect x="752" y="198" width="176" height="62" rx="6" fill="#fff" stroke="#009E73" stroke-width="1.5"/>
+<text x="840.0" y="225.0" text-anchor="middle" font-size="14" fill="#222">③ 反思 LM</text>
+<text x="840.0" y="242.3" text-anchor="middle" font-size="12" fill="#555">改写一个模块的指令</text>
+<rect x="555" y="198" width="176" height="62" rx="6" fill="#fff" stroke="#009E73" stroke-width="1.5"/>
+<text x="643.0" y="225.0" text-anchor="middle" font-size="14" fill="#222">④ 胜过父代才入池</text>
+<text x="643.0" y="242.3" text-anchor="middle" font-size="12" fill="#555">同一小批量上比较</text>
+<path d="M731 142 L748 142" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M840 170 L840 194" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M752 229 L735 229" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M643 198 L643 174" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="555" y="285" font-size="12" fill="#666">μ<tspan font-size="9" dy="3">f</tspan><tspan dy="-3"> 文字：编译错误、未满足的评分条目等；成功与失败都做归因</tspan></text>
+<text x="135" y="342" font-size="14" font-weight="bold" fill="#0072B2">A　REINFORCE / GRPO</text>
+<rect x="135" y="354" width="92" height="40" rx="6" fill="#fff" stroke="#0072B2" stroke-width="1.5"/>
+<text x="181.0" y="379.0" text-anchor="middle" font-size="14" fill="#222">回报 r</text>
+<rect x="262" y="354" width="150" height="40" rx="6" fill="#fff" stroke="#0072B2" stroke-width="1.5"/>
+<text x="337.0" y="379.0" text-anchor="middle" font-size="14" fill="#222">(r − b)∇ln π</text>
+<rect x="447" y="354" width="58" height="40" rx="6" fill="#DCEBF7" stroke="#0072B2" stroke-width="1.5"/>
+<text x="476.0" y="379.0" text-anchor="middle" font-size="14" fill="#222">θ</text>
+<path d="M227 374 L258 374" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M412 374 L443 374" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="925" y="342" text-anchor="end" font-size="12" fill="#666">（本象限的“文字直接改权重”本章未展开）</text>
+<text x="753" y="432" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#B37A00">↓ 评审的输入（不是更新器的输入）</text>
+<text x="135" y="420" font-size="14" font-weight="bold" fill="#0072B2">B　Goel 等 2026 评分条目 RL</text>
+<text x="135" y="438" font-size="12" fill="#666">从右往左读 ←</text>
+<rect x="764" y="442" width="164" height="72" rx="6" fill="#FFF6E0" stroke="#E69F00" stroke-width="1.5"/>
+<text x="846.0" y="464.9" text-anchor="middle" font-size="13.5" fill="#222">10 条评分条目</text>
+<text x="846.0" y="482.3" text-anchor="middle" font-size="12" fill="#555">+ 7 条通用准则</text>
+<text x="846.0" y="500.3" text-anchor="middle" font-size="12" fill="#555">（只给评审看）</text>
+<rect x="578" y="442" width="160" height="72" rx="6" fill="#fff" stroke="#E69F00" stroke-width="1.5"/>
+<text x="658.0" y="464.9" text-anchor="middle" font-size="13.5" fill="#222">冻结的初始策略</text>
+<text x="658.0" y="482.3" text-anchor="middle" font-size="12" fill="#555">副本作评审</text>
+<text x="658.0" y="500.3" text-anchor="middle" font-size="12" fill="#555">逐条找违规</text>
+<path d="M764 478 L742 478" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M578 448 L578 508 L522 486 L522 470 Z" fill="#D55E00" fill-opacity="0.18" stroke="#D55E00" stroke-width="1.2"/>
+<line x1="530" y1="84" x2="530" y2="512" stroke="#bbb" stroke-width="1" stroke-dasharray="3 4"/>
+<rect x="316" y="460" width="204" height="36" rx="6" fill="#fff" stroke="#D55E00" stroke-width="1.5"/>
+<text x="418.0" y="482.5" text-anchor="middle" font-size="12.5" fill="#222">满足比例 − 1{超 750 词或缺标签}</text>
+<rect x="135" y="460" width="150" height="36" rx="6" fill="#DCEBF7" stroke="#0072B2" stroke-width="1.5"/>
+<text x="210.0" y="482.7" text-anchor="middle" font-size="13" fill="#222">GRPO（G = 8）→ θ</text>
+<path d="M316 478 L289 478" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="550" y="530" text-anchor="middle" font-size="13" font-weight="bold" fill="#C0392B">文字在这里被压成一个数</text>
+<text x="420" y="514" text-anchor="middle" font-size="12" fill="#666">策略只收到这个标量</text>
+<text x="530" y="566" text-anchor="middle" font-size="12.5" fill="#555">横轴看更新器收到的评测反馈，纵轴看留下了什么。“用了文字”不等于“改了文字”。</text>
+<text x="530" y="586" text-anchor="middle" font-size="12" fill="#666">据 MIPRO §3.1–3.2、§4.3，DSPy 固定提交 bba9445（L482），GEPA v2 §3，Goel 等 §2.2–2.3、§3.2 整理；图中不含性能数字</text>
+</svg>

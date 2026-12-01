@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 680" width="960" height="680" role="img" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>同一窗口 10 个有效 token 的三种归约与多卡缩放</title>
+  <desc>A 批 2 个 token（NLL=1），B 批 8 个 token（NLL=3）。先各自平均再平均：A 每 token 权重 0.25，B 为 0.0625，结果 2.0。窗口内有效 token 平均：每 token 权重 0.1，结果 2.6。分母误计位置 0（每微批一行、首标签未屏蔽）：权重 1/12，结果 2.17。两卡 DDP：GPU0 2/10=0.2，GPU1 24/10=2.4，梯度取平均等效 1.3，乘以卡数 2 得 2.6。</desc>
+  <defs>
+    <marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#444444"/></marker>
+    <marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9a9a9a"/></marker>
+    <marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+    <marker id="a-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+  </defs>
+  <rect width="960" height="680" fill="#ffffff"/>
+  <text x="20" y="32" font-size="17" fill="#222222" text-anchor="start" font-weight="bold">两个微批，10 个有效 token：每个 token 在一次更新里占多少权重</text>
+  <text x="20" y="54" font-size="12.5" fill="#555555" text-anchor="start">教学设定：A 批 2 个有效 token，平均 NLL = 1；B 批 8 个有效 token，平均 NLL = 3。柱高与权重成正比。</text>
+  <rect x="268" y="74" width="40" height="34" rx="4" fill="#cfe7f7" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="288.0" y="96" font-size="13" fill="#222222" text-anchor="middle" font-weight="bold">1</text>
+  <rect x="316" y="74" width="40" height="34" rx="4" fill="#cfe7f7" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="336.0" y="96" font-size="13" fill="#222222" text-anchor="middle" font-weight="bold">1</text>
+  <rect x="374" y="74" width="40" height="34" rx="4" fill="#7fb2d9" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="394.0" y="96" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="bold">3</text>
+  <rect x="422" y="74" width="40" height="34" rx="4" fill="#7fb2d9" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="442.0" y="96" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="bold">3</text>
+  <rect x="470" y="74" width="40" height="34" rx="4" fill="#7fb2d9" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="490.0" y="96" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="bold">3</text>
+  <rect x="518" y="74" width="40" height="34" rx="4" fill="#7fb2d9" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="538.0" y="96" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="bold">3</text>
+  <rect x="566" y="74" width="40" height="34" rx="4" fill="#7fb2d9" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="586.0" y="96" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="bold">3</text>
+  <rect x="614" y="74" width="40" height="34" rx="4" fill="#7fb2d9" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="634.0" y="96" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="bold">3</text>
+  <rect x="662" y="74" width="40" height="34" rx="4" fill="#7fb2d9" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="682.0" y="96" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="bold">3</text>
+  <rect x="710" y="74" width="40" height="34" rx="4" fill="#7fb2d9" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="730.0" y="96" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="bold">3</text>
+  <text x="312" y="124" font-size="12.5" fill="#0072B2" text-anchor="middle" font-weight="bold">A 批</text>
+  <text x="562.0" y="124" font-size="12.5" fill="#0072B2" text-anchor="middle" font-weight="bold">B 批</text>
+  <text x="250" y="96" font-size="12.5" fill="#555555" text-anchor="end">每个 token 的 NLL</text>
+  <line x1="262" y1="210" x2="756" y2="210" stroke="#999999" stroke-width="1"/>
+  <text x="20" y="168" font-size="14" fill="#222222" text-anchor="start" font-weight="bold">先各自平均，再平均两批</text>
+  <text x="20" y="188" font-size="12.5" fill="#555555" text-anchor="start">(1 + 3) / 2</text>
+  <rect x="272" y="155.0" width="32" height="55.0" rx="2" fill="#D55E00" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <text x="288.0" y="150.0" font-size="11" fill="#D55E00" text-anchor="middle">0.25</text>
+  <rect x="320" y="155.0" width="32" height="55.0" rx="2" fill="#D55E00" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <text x="336.0" y="150.0" font-size="11" fill="#D55E00" text-anchor="middle">0.25</text>
+  <rect x="378" y="196.25" width="32" height="13.75" rx="2" fill="#D55E00" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <text x="394.0" y="191.25" font-size="11" fill="#D55E00" text-anchor="middle">0.0625</text>
+  <rect x="426" y="196.25" width="32" height="13.75" rx="2" fill="#D55E00" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <text x="442.0" y="191.25" font-size="11" fill="#D55E00" text-anchor="middle">0.0625</text>
+  <rect x="474" y="196.25" width="32" height="13.75" rx="2" fill="#D55E00" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <text x="490.0" y="191.25" font-size="11" fill="#D55E00" text-anchor="middle">0.0625</text>
+  <rect x="522" y="196.25" width="32" height="13.75" rx="2" fill="#D55E00" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <text x="538.0" y="191.25" font-size="11" fill="#D55E00" text-anchor="middle">0.0625</text>
+  <rect x="570" y="196.25" width="32" height="13.75" rx="2" fill="#D55E00" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <text x="586.0" y="191.25" font-size="11" fill="#D55E00" text-anchor="middle">0.0625</text>
+  <rect x="618" y="196.25" width="32" height="13.75" rx="2" fill="#D55E00" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <text x="634.0" y="191.25" font-size="11" fill="#D55E00" text-anchor="middle">0.0625</text>
+  <rect x="666" y="196.25" width="32" height="13.75" rx="2" fill="#D55E00" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <text x="682.0" y="191.25" font-size="11" fill="#D55E00" text-anchor="middle">0.0625</text>
+  <rect x="714" y="196.25" width="32" height="13.75" rx="2" fill="#D55E00" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <text x="730.0" y="191.25" font-size="11" fill="#D55E00" text-anchor="middle">0.0625</text>
+  <text x="800" y="184" font-size="20" fill="#D55E00" text-anchor="start" font-weight="bold">= 2.0</text>
+  <text x="800" y="202" font-size="11.5" fill="#D55E00" text-anchor="start">短批每个 token 的权重</text>
+  <text x="800" y="218" font-size="11.5" fill="#D55E00" text-anchor="start">是长批的 4 倍</text>
+  <line x1="262" y1="302" x2="756" y2="302" stroke="#999999" stroke-width="1"/>
+  <text x="20" y="260" font-size="14" fill="#222222" text-anchor="start" font-weight="bold">窗口内有效 token 平均</text>
+  <text x="20" y="280" font-size="12.5" fill="#555555" text-anchor="start">(2×1 + 8×3) / 10</text>
+  <rect x="272" y="280.0" width="32" height="22.0" rx="2" fill="#009E73" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <text x="288.0" y="275.0" font-size="11" fill="#009E73" text-anchor="middle">0.1</text>
+  <rect x="320" y="280.0" width="32" height="22.0" rx="2" fill="#009E73" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <rect x="378" y="280.0" width="32" height="22.0" rx="2" fill="#009E73" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <text x="394.0" y="275.0" font-size="11" fill="#009E73" text-anchor="middle">0.1</text>
+  <rect x="426" y="280.0" width="32" height="22.0" rx="2" fill="#009E73" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <rect x="474" y="280.0" width="32" height="22.0" rx="2" fill="#009E73" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <rect x="522" y="280.0" width="32" height="22.0" rx="2" fill="#009E73" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <rect x="570" y="280.0" width="32" height="22.0" rx="2" fill="#009E73" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <rect x="618" y="280.0" width="32" height="22.0" rx="2" fill="#009E73" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <rect x="666" y="280.0" width="32" height="22.0" rx="2" fill="#009E73" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <rect x="714" y="280.0" width="32" height="22.0" rx="2" fill="#009E73" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <text x="730.0" y="275.0" font-size="11" fill="#009E73" text-anchor="middle">0.1</text>
+  <text x="800" y="276" font-size="20" fill="#009E73" text-anchor="start" font-weight="bold">= 2.6 ✓</text>
+  <text x="800" y="294" font-size="11.5" fill="#009E73" text-anchor="start">每个 token 权重相等</text>
+  <line x1="262" y1="394" x2="756" y2="394" stroke="#999999" stroke-width="1"/>
+  <text x="20" y="352" font-size="14" fill="#222222" text-anchor="start" font-weight="bold">分母误计位置 0</text>
+  <text x="20" y="372" font-size="12.5" fill="#555555" text-anchor="start">26 / (3 + 9)</text>
+  <text x="20" y="390" font-size="11.5" fill="#555555" text-anchor="start">设每微批一行、首标签未屏蔽</text>
+  <rect x="272" y="375.6666666666667" width="32" height="18.333333333333332" rx="2" fill="#E69F00" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <text x="288.0" y="370.6666666666667" font-size="11" fill="#a06800" text-anchor="middle">1/12</text>
+  <rect x="320" y="375.6666666666667" width="32" height="18.333333333333332" rx="2" fill="#E69F00" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <rect x="378" y="375.6666666666667" width="32" height="18.333333333333332" rx="2" fill="#E69F00" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <text x="394.0" y="370.6666666666667" font-size="11" fill="#a06800" text-anchor="middle">1/12</text>
+  <rect x="426" y="375.6666666666667" width="32" height="18.333333333333332" rx="2" fill="#E69F00" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <rect x="474" y="375.6666666666667" width="32" height="18.333333333333332" rx="2" fill="#E69F00" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <rect x="522" y="375.6666666666667" width="32" height="18.333333333333332" rx="2" fill="#E69F00" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <rect x="570" y="375.6666666666667" width="32" height="18.333333333333332" rx="2" fill="#E69F00" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <rect x="618" y="375.6666666666667" width="32" height="18.333333333333332" rx="2" fill="#E69F00" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <rect x="666" y="375.6666666666667" width="32" height="18.333333333333332" rx="2" fill="#E69F00" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <rect x="714" y="375.6666666666667" width="32" height="18.333333333333332" rx="2" fill="#E69F00" stroke="none" stroke-width="0" fill-opacity="0.85"/>
+  <text x="730.0" y="370.6666666666667" font-size="11" fill="#a06800" text-anchor="middle">1/12</text>
+  <text x="800" y="368" font-size="20" fill="#a06800" text-anchor="start" font-weight="bold">≈ 2.17</text>
+  <text x="800" y="386" font-size="11.5" fill="#a06800" text-anchor="start">Transformers v5.10.1</text>
+  <text x="800" y="402" font-size="11.5" fill="#a06800" text-anchor="start">之前的 Trainer</text>
+  <line x1="20" y1="458" x2="940" y2="458" stroke="#e2e2e2" stroke-width="1"/>
+  <text x="20" y="478" font-size="14" fill="#222222" text-anchor="start" font-weight="bold">两张卡上的同一窗口（DDP）</text>
+  <rect x="20" y="492" width="230" height="70" rx="8" fill="#eaf3fa" stroke="#0072B2" stroke-width="1.4"/>
+  <text x="36" y="516" font-size="13" fill="#0072B2" text-anchor="start" font-weight="bold">GPU0：A 批（2 token）</text>
+  <text x="36" y="542" font-size="13.5" fill="#222222" text-anchor="start">Σ = 2，÷ 全局 10 → 0.2</text>
+  <rect x="20" y="576" width="230" height="70" rx="8" fill="#eaf3fa" stroke="#0072B2" stroke-width="1.4"/>
+  <text x="36" y="600" font-size="13" fill="#0072B2" text-anchor="start" font-weight="bold">GPU1：B 批（8 token）</text>
+  <text x="36" y="626" font-size="13.5" fill="#222222" text-anchor="start">Σ = 24，÷ 全局 10 → 2.4</text>
+  <path d="M250,527 C290,527 290,569 330,569" fill="none" stroke="#0072B2" stroke-width="1.6" marker-end="url(#a-blue)"/>
+  <path d="M250,611 C290,611 290,569 330,569" fill="none" stroke="#0072B2" stroke-width="1.6" marker-end="url(#a-blue)"/>
+  <rect x="332" y="540" width="230" height="58" rx="8" fill="#fdecea" stroke="#D55E00" stroke-width="1.4"/>
+  <text x="447" y="564" font-size="12.5" fill="#D55E00" text-anchor="middle" font-weight="bold">all-reduce：DDP 对梯度取平均</text>
+  <text x="447" y="586" font-size="13.5" fill="#222222" text-anchor="middle">(0.2 + 2.4) / 2 → 等效 1.3</text>
+  <line x1="562" y1="569" x2="606" y2="569" stroke="#009E73" stroke-width="1.8" marker-end="url(#a-green)"/>
+  <rect x="608" y="540" width="172" height="58" rx="8" fill="#e8f6f1" stroke="#009E73" stroke-width="1.6"/>
+  <text x="694" y="564" font-size="13" fill="#009E73" text-anchor="middle" font-weight="bold">× world_size 2</text>
+  <text x="694" y="586" font-size="15" fill="#009E73" text-anchor="middle" font-weight="bold">→ 2.6 ✓</text>
+  <text x="332" y="626" font-size="12" fill="#555555" text-anchor="start">average_tokens_across_devices=True（默认）时，Transformers 先跨进程求和有效 token 数，</text>
+  <text x="332" y="644" font-size="12" fill="#555555" text-anchor="start">再把 loss 乘以进程数，抵消 DDP 的平均。全局有效数为 0 时 sum/0 = NaN，建议各卡一致跳过。</text>
+</svg>

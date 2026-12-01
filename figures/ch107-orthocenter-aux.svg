@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 420" width="820" height="420" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>垂心例题：语言模型提议辅助点，符号引擎逐步检查</title>
+<desc>左：锐角三角形 ABC，B、C 两条高交于垂心 D。候选 2 在 AC 与 BD 的交点添 E（B 的垂足，对数概率 −1.102，先试）；候选 1 取以 C 为圆心、|AB| 为半径与以 B 为圆心、|AC| 为半径两圆的交点（−1.186）。中：两张候选卡片与演示设置。右：符号引擎 DDAR 用两组相似三角形分五步推出 AD⊥BC，对应原运行记录步骤 001–009。据 AlphaGeometry 开源说明（提交 6777cb5）。</desc>
+<rect width="820" height="420" fill="#ffffff"/>
+<style>.t{font-size:13px;font-weight:600;fill:#222}.s{font-size:11.5px;fill:#555}.p{font-size:13px;font-weight:600;fill:#222}.n{font-size:11.5px;fill:#333}.f{font-size:11px;fill:#777}.h{paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}</style>
+<defs><clipPath id="geo"><rect x="14" y="36" width="292" height="360"/></clipPath><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#777"/></marker></defs>
+<text x="16" y="22" class="t">题目与两种辅助作图</text>
+<g clip-path="url(#geo)">
+<circle cx="262.0" cy="215.0" r="177.3" fill="none" stroke="#E69F00" stroke-opacity="0.55" stroke-width="1.2" stroke-dasharray="5 4"/>
+<circle cx="46.0" cy="215.0" r="216.7" fill="none" stroke="#E69F00" stroke-opacity="0.55" stroke-width="1.2" stroke-dasharray="5 4"/>
+</g>
+<polygon points="118,53.0 46,215 262,215" fill="#f3f7fb" stroke="#222" stroke-width="1.8"/>
+<line x1="46.0" y1="215.0" x2="166.7" y2="107.7" stroke="#0072B2" stroke-width="2.2"/>
+<line x1="262.0" y1="215.0" x2="81.6" y2="134.8" stroke="#555" stroke-width="1.4"/>
+<line x1="118.0" y1="53.0" x2="118.0" y2="215.0" stroke="#009E73" stroke-width="2" stroke-dasharray="6 4"/>
+<polyline points="159.1,114.4 165.8,122.0 173.4,115.3" fill="none" stroke="#0072B2" stroke-width="1.2"/>
+<polyline points="90.8,138.9 86.7,148.1 77.5,144.0" fill="none" stroke="#555" stroke-width="1.2"/>
+<polyline points="118.0,204.9 128.1,204.9 128.1,215.0" fill="none" stroke="#009E73" stroke-width="1.2"/>
+<circle cx="118.0" cy="53.0" r="3.2" fill="#222"/><text x="114.0" y="45.0" class="p">A</text>
+<circle cx="46.0" cy="215.0" r="3.2" fill="#222"/><text x="32.0" y="219.0" class="p">B</text>
+<circle cx="262.0" cy="215.0" r="3.2" fill="#222"/><text x="268.0" y="219.0" class="p">C</text>
+<circle cx="118.0" cy="151.0" r="3.2" fill="#222"/><text x="123.0" y="171.0" class="p">D</text>
+<circle cx="81.6" cy="134.8" r="2.6" fill="#aaa"/><text x="75.6" y="128.8" text-anchor="end" class="f h">F（非候选）</text>
+<circle cx="166.7" cy="107.7" r="5" fill="#0072B2" stroke="#fff" stroke-width="1.5"/>
+<text x="174.7" y="105.7" class="p h" style="fill:#0072B2">E</text><text x="188.7" y="105.7" class="n h" style="fill:#0072B2">候选 2（−1.102）</text>
+<circle cx="190.0" cy="53.0" r="4.5" fill="#fff" stroke="#E69F00" stroke-width="2"/>
+<rect x="196.0" y="36.0" width="122" height="17" rx="3" fill="#fff" fill-opacity="0.92"/>
+<text x="199.0" y="49.0" class="n h" style="fill:#B36B00;font-weight:600">E′　候选 1（−1.186）</text>
+<circle cx="190.0" cy="377.0" r="4.5" fill="#fff" stroke="#E69F00" stroke-width="2"/>
+<rect x="196.0" y="378.0" width="122" height="17" rx="3" fill="#fff" fill-opacity="0.92"/>
+<text x="199.0" y="391.0" class="n h" style="fill:#B36B00;font-weight:600">E″　候选 1（−1.186）</text>
+<text x="196.0" y="330.2" class="f h" style="fill:#B36B00">⊙(C,|AB|) 与 ⊙(B,|AC|)</text>
+<text x="124.0" y="229.0" class="n h" style="fill:#00704F;font-weight:600">目标 AD⊥BC</text>
+<text x="16" y="408" class="f">坐标为示意：B(0,0)、C(6,0)、A(2,4.5)；垂心原名 H，开源实现自动改名为 D</text>
+<text x="322" y="22" class="t">语言模型提议</text>
+<text x="322" y="40" class="f">分数会漂移（Issue #14），只定先试哪个</text>
+<rect x="322" y="58" width="196" height="92" rx="6" fill="#fff" stroke="#E69F00" stroke-width="1.4"/>
+<text x="334" y="78" class="n" style="font-weight:600;fill:#B36B00">候选 1：两圆交点</text>
+<text x="334" y="95" class="f" style="fill:#555">e = eqdistance e c a b,</text>
+<text x="334" y="112" class="f" style="fill:#555">　　eqdistance e b a c</text>
+<text x="334" y="129" class="n" style="">对数概率 −1.186</text>
+<rect x="322" y="166" width="196" height="92" rx="6" fill="#fff" stroke="#0072B2" stroke-width="2.6"/>
+<text x="334" y="186" class="n" style="font-weight:600;fill:#0072B2">候选 2：AC 与 BD 的交点</text>
+<text x="334" y="203" class="f" style="fill:#555">e = on_line e a c,</text>
+<text x="334" y="220" class="f" style="fill:#555">　　on_line e b d</text>
+<text x="334" y="237" class="n" style="font-weight:600">对数概率 −1.102 → 先试</text>
+<text x="334" y="166" class="f" style="fill:#777"></text>
+<rect x="322" y="276" width="196" height="76" rx="6" fill="#f5f5f5" stroke="none"/>
+<text x="332" y="294" class="n" style="font-weight:600">运行设置</text>
+<text x="332" y="311" class="f" style="fill:#555">演示：每轮 2 候选、束宽 2、深度 2</text>
+<text x="332" y="328" class="f" style="fill:#555">论文：批 32、束宽 512、深度 16</text>
+<text x="332" y="345" class="f" style="fill:#555">符号引擎先单独试过，未推出目标</text>
+<line x1="518" y1="212" x2="537" y2="212" stroke="#0072B2" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M546,40 H541 V386 H546" fill="none" stroke="#0072B2" stroke-width="1.6"/>
+<text x="552" y="22" class="t">符号引擎 DDAR 逐步检查（规则确定）</text>
+<rect x="552" y="36" width="256" height="58" rx="6" fill="#fff" stroke="#888" stroke-width="1"/>
+<text x="560" y="56" class="p" style="font-size:12px;fill:#0072B2">①</text>
+<text x="578" y="56" class="n">E、B、D 共线；E、C、A 共线；</text>
+<text x="578" y="71" class="n">BD⊥AC ⇒ EC⊥EB</text>
+<text x="802" y="88" text-anchor="end" class="f">原记录 003</text>
+<line x1="680" y1="94" x2="680" y2="106" stroke="#777" marker-end="url(#ar)"/>
+<rect x="552" y="108" width="256" height="58" rx="6" fill="#fff" stroke="#888" stroke-width="1"/>
+<text x="560" y="128" class="p" style="font-size:12px;fill:#0072B2">②</text>
+<text x="578" y="128" class="n">EC⊥EB，CD⊥AB</text>
+<text x="578" y="143" class="n">⇒ ∠BAE = ∠CDE</text>
+<text x="802" y="160" text-anchor="end" class="f">原记录 004–005</text>
+<line x1="680" y1="166" x2="680" y2="178" stroke="#777" marker-end="url(#ar)"/>
+<rect x="552" y="180" width="256" height="58" rx="6" fill="#fff" stroke="#888" stroke-width="1"/>
+<text x="560" y="200" class="p" style="font-size:12px;fill:#0072B2">③</text>
+<text x="578" y="200" class="n">∠BEA = ∠CED（001），∠BAE = ∠CDE</text>
+<text x="578" y="215" class="n">⇒ △EBA∽△ECD，EB:EC = EA:ED</text>
+<text x="802" y="232" text-anchor="end" class="f">原记录 006</text>
+<line x1="680" y1="238" x2="680" y2="250" stroke="#777" marker-end="url(#ar)"/>
+<rect x="552" y="252" width="256" height="73" rx="6" fill="#fff" stroke="#888" stroke-width="1"/>
+<text x="560" y="272" class="p" style="font-size:12px;fill:#0072B2">④</text>
+<text x="578" y="272" class="n">EB:EC = EA:ED，∠BEC = ∠AED（002）</text>
+<text x="578" y="287" class="n">⇒ △EBC∽△EAD</text>
+<text x="578" y="302" class="n">得 ∠BCE = ∠ADE、∠EBC = ∠EAD</text>
+<text x="802" y="319" text-anchor="end" class="f">原记录 007–008</text>
+<line x1="680" y1="325" x2="680" y2="337" stroke="#777" marker-end="url(#ar)"/>
+<rect x="552" y="339" width="256" height="58" rx="6" fill="#eaf6f1" stroke="#009E73" stroke-width="1.8"/>
+<text x="560" y="359" class="p" style="font-size:12px;fill:#0072B2">⑤</text>
+<text x="578" y="359" class="n">∠BCE = ∠ADE，∠EBC = ∠EAD</text>
+<text x="578" y="374" class="n">⇒ AD⊥BC</text>
+<text x="802" y="391" text-anchor="end" class="f">原记录 009</text>
+<text x="552" y="415" class="f">每一步只用已登记的前提与规则，可逐行复查</text>
+</svg>

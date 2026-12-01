@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 756" width="960" height="756" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>autoresearch 固定版本的一轮实验：外层改程序，内层改权重</title>
+  <desc>左侧外层循环：当前最好提交 a，代理修改 train.py 并提交为 a′，运行训练，读取 val_bpb，按 keep、discard、crash 三路分支前进、回退或记录失败。右侧放大内层训练：按微批前向反向、累积两次梯度、MuonAdamW 更新（块内矩阵用 Muon，嵌入、输出头与标量用 AdamW），前 11 步不计时，累计训练时间达到 300 秒后调用 evaluate_bpb。下方标出可改的 train.py 与只读的 prepare.py，并指出评估的调用、逐 token 损失和打印分数都经过可改代码；最底部是 results.tsv 的五列格式与示例行。</desc>
+  <defs>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker>
+    <marker id="agr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B37A00"/></marker>
+  </defs>
+  <rect width="960" height="756" fill="#ffffff"/>
+
+  <text x="480" y="30" text-anchor="middle" font-size="18" font-weight="bold" fill="#222">autoresearch 固定版本（提交 228791f）：外层改程序 a，内层改权重 θ</text>
+
+  <!-- ===== 外层 ===== -->
+  <rect x="12" y="48" width="550" height="378" rx="14" fill="#0072B2" fill-opacity="0.04" stroke="#0072B2" stroke-width="2" stroke-dasharray="8 5"/>
+  <text x="26" y="72" font-size="14" font-weight="bold" fill="#0072B2">外层：程序版本 a（git 分支 autoresearch/&lt;tag&gt;）</text>
+
+  <!-- N1 -->
+  <rect x="40" y="92" width="210" height="48" rx="8" fill="#ffffff" stroke="#0072B2" stroke-width="2"/>
+  <text x="145" y="113" text-anchor="middle" font-size="14" font-weight="bold" fill="#0072B2">当前最好提交 a</text>
+  <text x="145" y="131" text-anchor="middle" font-size="11.5" fill="#555">分支头；第一轮先跑基线</text>
+  <line x1="250" y1="116" x2="318" y2="116" stroke="#888888" stroke-width="2" marker-end="url(#ag)"/>
+
+  <!-- N2 -->
+  <rect x="320" y="92" width="222" height="48" rx="8" fill="#ffffff" stroke="#B37A00" stroke-width="2"/>
+  <text x="431" y="112" text-anchor="middle" font-size="13" fill="#222">代理按想法改 train.py</text>
+  <text x="431" y="131" text-anchor="middle" font-size="13" fill="#222">git commit → 候选 a′</text>
+  <line x1="431" y1="140" x2="431" y2="160" stroke="#888888" stroke-width="2" marker-end="url(#ag)"/>
+
+  <!-- N3 -->
+  <rect x="320" y="162" width="222" height="40" rx="8" fill="#E69F00" fill-opacity="0.10" stroke="#B37A00" stroke-width="2"/>
+  <text x="431" y="187" text-anchor="middle" font-size="13" font-family="Menlo, Consolas, monospace" fill="#222">uv run train.py &gt; run.log</text>
+  <line x1="431" y1="202" x2="431" y2="224" stroke="#888888" stroke-width="2" marker-end="url(#ag)"/>
+
+  <!-- N4 -->
+  <rect x="320" y="226" width="222" height="40" rx="8" fill="#ffffff" stroke="#009E73" stroke-width="2"/>
+  <text x="431" y="251" text-anchor="middle" font-size="12.5" font-family="Menlo, Consolas, monospace" fill="#222">grep "^val_bpb:" run.log</text>
+  <line x1="431" y1="266" x2="431" y2="292" stroke="#888888" stroke-width="2" marker-end="url(#ag)"/>
+
+  <!-- diamond -->
+  <polygon points="431,294 515,332 431,370 347,332" fill="#ffffff" stroke="#555" stroke-width="2"/>
+  <text x="431" y="328" text-anchor="middle" font-size="13" fill="#222">比较 val_bpb</text>
+  <text x="431" y="346" text-anchor="middle" font-size="13" fill="#222">与当前最好</text>
+
+  <!-- outcome boxes -->
+  <rect x="30" y="160" width="262" height="66" rx="8" fill="#009E73" fill-opacity="0.08" stroke="#009E73" stroke-width="2"/>
+  <text x="42" y="180" font-size="13.5" font-weight="bold" fill="#00745A">keep：val_bpb 严格更低</text>
+  <text x="42" y="198" font-size="12.5" fill="#222">分支前进，a ← a′</text>
+  <text x="42" y="217" font-size="11" fill="#555">简洁性准则可改判：几乎无改进但更简单也可保留</text>
+
+  <rect x="30" y="236" width="262" height="64" rx="8" fill="#ffffff" stroke="#888888" stroke-width="2"/>
+  <text x="42" y="256" font-size="13.5" font-weight="bold" fill="#555">discard：相等或更差</text>
+  <text x="42" y="275" font-size="12.5" fill="#222">git reset 回到 a，候选作废</text>
+  <text x="42" y="292" font-size="11" fill="#555">单次超过 10 分钟：kill，同样按失败丢弃并回退</text>
+
+  <rect x="30" y="310" width="262" height="70" rx="8" fill="#D55E00" fill-opacity="0.06" stroke="#D55E00" stroke-width="2"/>
+  <text x="42" y="330" font-size="13.5" font-weight="bold" fill="#B34A00">crash：run.log 里没有 val_bpb</text>
+  <text x="42" y="349" font-size="12" fill="#222">读 tail -n 50，小错修好后重跑；</text>
+  <text x="42" y="367" font-size="12" fill="#222">修不好就记 crash（val_bpb 记 0.000000）</text>
+
+  <line x1="349" y1="331" x2="294" y2="195" stroke="#009E73" stroke-width="2" marker-end="url(#agr)"/>
+  <line x1="349" y1="332" x2="294" y2="268" stroke="#888888" stroke-width="2" marker-end="url(#ag)"/>
+  <line x1="349" y1="334" x2="294" y2="345" stroke="#D55E00" stroke-width="2" marker-end="url(#ar)"/>
+
+  <!-- return bus -->
+  <path d="M30,193 H22 M30,268 H22 M30,345 H22 M22,345 V116 H38" fill="none" stroke="#0072B2" stroke-width="1.6" marker-end="url(#ab)"/>
+
+  <!-- a badge -->
+  <rect x="30" y="392" width="300" height="24" rx="12" fill="#0072B2"/>
+  <text x="180" y="409" text-anchor="middle" font-size="12.5" fill="#ffffff">a：按接受 / 回退规则更新（外层更新对象）</text>
+  <text x="548" y="409" text-anchor="end" font-size="11" fill="#555">一夜约 100 轮（约 12 轮/小时）</text>
+
+  <!-- zoom lines -->
+  <line x1="542" y1="162" x2="582" y2="48" stroke="#B37A00" stroke-width="1.2" stroke-dasharray="4 4"/>
+  <line x1="542" y1="202" x2="582" y2="426" stroke="#B37A00" stroke-width="1.2" stroke-dasharray="4 4"/>
+
+  <!-- ===== 内层 ===== -->
+  <rect x="582" y="48" width="366" height="378" rx="14" fill="#E69F00" fill-opacity="0.05" stroke="#B37A00" stroke-width="2"/>
+  <text x="596" y="72" font-size="14" font-weight="bold" fill="#B37A00">内层：一次训练（train.py 内），更新 θ</text>
+
+  <rect x="604" y="84" width="328" height="44" rx="8" fill="#ffffff" stroke="#B37A00" stroke-width="1.6"/>
+  <text x="768" y="102" text-anchor="middle" font-size="13" fill="#222">取一个微批：128 条序列 × 2048 token</text>
+  <text x="768" y="120" text-anchor="middle" font-size="11" font-family="Menlo, Consolas, monospace" fill="#555">DEVICE_BATCH_SIZE × MAX_SEQ_LEN</text>
+  <line x1="768" y1="128" x2="768" y2="138" stroke="#888888" stroke-width="2" marker-end="url(#ag)"/>
+
+  <rect x="604" y="140" width="328" height="44" rx="8" fill="#ffffff" stroke="#B37A00" stroke-width="1.6"/>
+  <text x="768" y="158" text-anchor="middle" font-size="13" fill="#222">前向 / 反向，梯度累积 2 次</text>
+  <text x="768" y="176" text-anchor="middle" font-size="11" fill="#555">2^19 ÷ (128 × 2048) = 2；每次更新约 52.4 万 token</text>
+  <line x1="768" y1="184" x2="768" y2="194" stroke="#888888" stroke-width="2" marker-end="url(#ag)"/>
+
+  <rect x="604" y="196" width="328" height="44" rx="8" fill="#ffffff" stroke="#B37A00" stroke-width="1.6"/>
+  <text x="768" y="214" text-anchor="middle" font-size="13" font-family="Menlo, Consolas, monospace" fill="#222">optimizer.step()</text>
+  <text x="768" y="232" text-anchor="middle" font-size="11" fill="#555">MuonAdamW：块内矩阵走 Muon，其余走 AdamW</text>
+  <line x1="768" y1="240" x2="768" y2="250" stroke="#888888" stroke-width="2" marker-end="url(#ag)"/>
+
+  <rect x="604" y="252" width="328" height="44" rx="8" fill="#ffffff" stroke="#B37A00" stroke-width="1.6"/>
+  <text x="768" y="270" text-anchor="middle" font-size="13" fill="#222">计时：前 11 步（含编译）不计</text>
+  <text x="768" y="288" text-anchor="middle" font-size="11" fill="#555">之后逐步累计墙钟时间；未满 300 s 回到取批次</text>
+
+  <path d="M604,274 H594 V106 H602" fill="none" stroke="#B37A00" stroke-width="1.6" marker-end="url(#ao)"/>
+
+  <line x1="768" y1="296" x2="768" y2="328" stroke="#009E73" stroke-width="2" marker-end="url(#agr)"/>
+  <text x="778" y="317" font-size="12" fill="#00745A">累计训练时间 ≥ 300 s 时退出</text>
+
+  <rect x="604" y="330" width="328" height="50" rx="8" fill="#009E73" fill-opacity="0.10" stroke="#009E73" stroke-width="2"/>
+  <text x="768" y="350" text-anchor="middle" font-size="13" font-weight="bold" fill="#00745A">evaluate_bpb（定义在只读的 prepare.py）</text>
+  <text x="768" y="369" text-anchor="middle" font-size="11" fill="#333">shard_06542，默认约 2,097 万 token，nats → bits / 字节</text>
+
+  <rect x="604" y="392" width="260" height="24" rx="12" fill="#B37A00"/>
+  <text x="734" y="409" text-anchor="middle" font-size="12.5" fill="#ffffff">θ：梯度更新（内层更新对象）</text>
+
+  <!-- ===== 文件边界 ===== -->
+  <text x="12" y="452" font-size="13" font-weight="bold" fill="#333">文件边界：代理能改什么，不能改什么</text>
+  <rect x="12" y="462" width="456" height="92" rx="10" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.6"/>
+  <text x="26" y="484" font-size="14" font-weight="bold" fill="#0072B2">可改：train.py</text>
+  <text x="26" y="504" font-size="12" fill="#222">模型结构 · 优化器 · TOTAL_BATCH_SIZE = 2^19 · 学习率日程 · 种子 42</text>
+  <text x="26" y="523" font-size="12" fill="#222">GPT.forward：逐 token 交叉熵；注意力 causal=True</text>
+  <text x="26" y="542" font-size="12" fill="#222">evaluate_bpb(model, tokenizer, DEVICE_BATCH_SIZE)，并打印 val_bpb</text>
+
+  <rect x="492" y="462" width="456" height="92" rx="10" fill="#eeeeee" stroke="#777777" stroke-width="1.6"/>
+  <g fill="none" stroke="#555" stroke-width="1.8">
+    <path d="M509,478 V472 a6,6 0 0 1 12,0 V478"/>
+  </g>
+  <rect x="505" y="477" width="20" height="14" rx="2" fill="#555"/>
+  <text x="534" y="490" font-size="14" font-weight="bold" fill="#444">只读：prepare.py</text>
+  <text x="506" y="510" font-size="12" fill="#222">TIME_BUDGET = 300 s · MAX_SEQ_LEN = 2048</text>
+  <text x="506" y="528" font-size="12" fill="#222">EVAL_TOKENS = 40 × 524,288 · 验证分片 shard_06542 · 分词器</text>
+  <text x="506" y="546" font-size="12" fill="#222">evaluate_bpb 的定义：分母为目标 token 的字节数</text>
+
+  <path d="M640,556 C640,590 330,590 330,558" fill="none" stroke="#D55E00" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+  <text x="480" y="606" text-anchor="middle" font-size="12.5" fill="#B34A00">调用 evaluate_bpb、传入批量并打印 val_bpb 的是 train.py；逐 token 交叉熵由可改的 GPT.forward 计算，</text>
+  <text x="480" y="624" text-anchor="middle" font-size="12.5" fill="#B34A00">causal=True 也在这里。只读部分只固定了数据与分母；审阅被保留的 diff 时，要专门检查这三处。</text>
+
+  <!-- ===== results.tsv ===== -->
+  <text x="12" y="652" font-size="13" font-weight="bold" fill="#333">results.tsv（制表符分隔，5 列；program.md 中的示例）</text>
+  <g font-size="11.5" font-family="Menlo, Consolas, monospace" fill="#222">
+    <rect x="12" y="660" width="660" height="16" fill="#e8e8e8"/>
+    <rect x="12" y="660" width="660" height="80" fill="none" stroke="#999" stroke-width="1"/>
+    <line x1="12" y1="676" x2="672" y2="676" stroke="#999"/>
+    <line x1="92" y1="660" x2="92" y2="740" stroke="#ccc"/>
+    <line x1="176" y1="660" x2="176" y2="740" stroke="#ccc"/>
+    <line x1="256" y1="660" x2="256" y2="740" stroke="#ccc"/>
+    <line x1="326" y1="660" x2="326" y2="740" stroke="#ccc"/>
+    <text x="18" y="672" font-weight="bold">commit</text><text x="98" y="672" font-weight="bold">val_bpb</text><text x="182" y="672" font-weight="bold">memory_gb</text><text x="262" y="672" font-weight="bold">status</text><text x="332" y="672" font-weight="bold">description</text>
+    <text x="18" y="690">a1b2c3d</text><text x="98" y="690">0.997900</text><text x="182" y="690">44.0</text><text x="262" y="690" fill="#00745A">keep</text><text x="332" y="690">baseline</text>
+    <text x="18" y="706">b2c3d4e</text><text x="98" y="706">0.993200</text><text x="182" y="706">44.2</text><text x="262" y="706" fill="#00745A">keep</text><text x="332" y="706">increase LR to 0.04</text>
+    <text x="18" y="722">c3d4e5f</text><text x="98" y="722">1.005000</text><text x="182" y="722">44.0</text><text x="262" y="722" fill="#555">discard</text><text x="332" y="722">switch to GeLU activation</text>
+    <text x="18" y="737">d4e5f6g</text><text x="98" y="737" fill="#B34A00" font-weight="bold">0.000000</text><text x="182" y="737">0.0</text><text x="262" y="737" fill="#B34A00">crash</text><text x="332" y="737">double model width (OOM)</text>
+  </g>
+  <rect x="94" y="725" width="80" height="15" fill="none" stroke="#D55E00" stroke-width="2"/>
+  <rect x="688" y="660" width="260" height="80" rx="8" fill="#D55E00" fill-opacity="0.06" stroke="#D55E00" stroke-width="1.4"/>
+  <text x="700" y="680" font-size="12" fill="#B34A00" font-weight="bold">崩溃行的 val_bpb 记 0.000000</text>
+  <text x="700" y="698" font-size="12" fill="#222">指标越低越好，直接取整列最小值</text>
+  <text x="700" y="715" font-size="12" fill="#222">会把崩溃当成“最优”；先按 status</text>
+  <text x="700" y="732" font-size="12" fill="#222">过滤再取最小值。该文件不入 git。</text>
+</svg>

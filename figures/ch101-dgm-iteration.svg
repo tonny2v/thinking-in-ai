@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 856" width="900" height="856" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>DGM 一次迭代中哪些环节会变</title>
+<desc>左侧为 Darwin Gödel Machine 一次迭代的流程。灰色虚线框为全程固定、DGM 不能修改的环节：归档（keep_all，能改代码即入档）、选父规则 w = s·h（s 为成绩 α 的 S 形压缩，h = 1/(1+n)，n 为已有可用子代数，SWE-bench 每轮抽 2 个父代）、挑任务的外层规则（SWE-bench 上依次各以 25% 概率改选「空补丁」「随机性」「上下文过长」预设方向，否则从父版本未解题随机抽一道；Polyglot 从空补丁与未解题中抽）、由固定模型 o1 完成的诊断、冻结的底座模型、分阶段评测和入档条件。绿色实线框随谱系累积：父版本代码沿 parent_commit 打入祖先链上的全部 diff，再由打完补丁的父版本代理实现改动，产生子代 diff。右侧为教学设定的选父算例：节点 0（α=0.20，n=3）抽中概率 1.7%，A（0.40，0）39.1%，B（0.50，5）12.1%，C（0.56，1）47.0%；A 分数低于 B，但尚未被探索，抽中概率是 B 的 3 倍多。下方为作者报告的 SWE-bench 成绩（附录 A.3 表 1）：初始代理 20.0%，总选最优父代的贪心变体 39.7%，完整 DGM 50.0%。</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666666"/></marker></defs>
+<rect width="900" height="856" fill="#ffffff"/>
+<text x="30" y="32" font-size="18" font-weight="bold" fill="#222">DGM 一次迭代：哪些环节随谱系改变，哪些全程固定</text>
+<rect x="30" y="48" width="26" height="16" rx="3" fill="#eaf6f1" stroke="#009E73" stroke-width="2"/>
+<text x="62" y="61" font-size="12.5" fill="#333">随演化改变（可被自改）</text>
+<rect x="220" y="48" width="26" height="16" rx="3" fill="#f2f2f2" stroke="#999999" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="252" y="61" font-size="12.5" fill="#333">固定，DGM 不能改</text>
+<rect x="46" y="80" width="384" height="52" rx="7" fill="#f2f2f2" stroke="#999999" stroke-width="1.5" stroke-dasharray="5 3"/>
+<text x="60" y="103" font-size="14" font-weight="bold" fill="#333">① 归档（keep_all）</text>
+<text x="60" y="123" font-size="12" fill="#555">每个合格子代都入档，分数不决定去留</text>
+<path d="M238.0 133 V150" stroke="#666" stroke-width="1.8" fill="none" marker-end="url(#ah)"/>
+<rect x="46" y="152" width="384" height="70" rx="7" fill="#f2f2f2" stroke="#999999" stroke-width="1.5" stroke-dasharray="5 3"/>
+<text x="60" y="175" font-size="14" font-weight="bold" fill="#333">② 选父：每轮抽 k = 2 个（SWE-bench）</text>
+<text x="60" y="195" font-size="12" fill="#555">权重 w = s·h，s = 1 / (1 + e^(−10(α − 0.5)))</text>
+<text x="60" y="213" font-size="12" fill="#555">h = 1 / (1 + n)，n 为已有可用子代数</text>
+<path d="M238.0 223 V240" stroke="#666" stroke-width="1.8" fill="none" marker-end="url(#ah)"/>
+<rect x="46" y="242" width="384" height="124" rx="7" fill="#f2f2f2" stroke="#999999" stroke-width="1.5" stroke-dasharray="5 3"/>
+<text x="60" y="265" font-size="14" font-weight="bold" fill="#333">②′ 挑任务（外层固定规则，DGM_outer.py L111–147）</text>
+<text x="60" y="285" font-size="12" fill="#555">SWE-bench：依次对三类预设方向各掷一次 25%：</text>
+<text x="60" y="303" font-size="12" fill="#555">「空补丁」（需 ≥10% 题为空补丁）→「随机性」→</text>
+<text x="60" y="321" font-size="12" fill="#555">「上下文过长」（需日志曾超长）；命中即改选，合计 25%–58%</text>
+<text x="60" y="339" font-size="12" fill="#555">都未命中：从父版本未解题中随机抽一道</text>
+<text x="60" y="357" font-size="12" fill="#555">Polyglot：不设预设方向，从空补丁与未解题中随机抽一道</text>
+<g transform="translate(0 54)">
+<path d="M238.0 313 V330" stroke="#666" stroke-width="1.8" fill="none" marker-end="url(#ah)"/>
+<rect x="46" y="332" width="384" height="70" rx="7" fill="#f2f2f2" stroke="#999999" stroke-width="1.5" stroke-dasharray="5 3"/>
+<text x="60" y="355" font-size="14" font-weight="bold" fill="#333">③ 诊断：固定模型 o1 读父版本评测日志</text>
+<text x="60" y="375" font-size="12" fill="#555">写出「下一项改进」的问题描述。论文 §3 正文说父代</text>
+<text x="60" y="393" font-size="12" fill="#555">自己分析；附录 C.3 与代码 L28 为固定 o1</text>
+<path d="M238.0 403 V420" stroke="#666" stroke-width="1.8" fill="none" marker-end="url(#ah)"/>
+<rect x="46" y="422" width="384" height="52" rx="7" fill="#eaf6f1" stroke="#009E73" stroke-width="2.4"/>
+<text x="60" y="445" font-size="14" font-weight="bold" fill="#007a59">④ 父版本代码：沿 parent_commit 追到初始版本</text>
+<text x="60" y="465" font-size="12" fill="#555">把祖先链上的每个 diff 依次打进容器（L292–301）</text>
+<path d="M238.0 475 V492" stroke="#666" stroke-width="1.8" fill="none" marker-end="url(#ah)"/>
+<rect x="46" y="494" width="384" height="70" rx="7" fill="#eaf6f1" stroke="#009E73" stroke-width="2.4"/>
+<text x="60" y="517" font-size="14" font-weight="bold" fill="#007a59">⑤ 父版本代理实现改动 → 子代 diff</text>
+<text x="60" y="537" font-size="12" fill="#555">运行打完补丁的 coding_agent.py --self_improve</text>
+<text x="60" y="555" font-size="12" fill="#666">底座 Claude 3.5 Sonnet (New) 冻结，不随谱系变化</text>
+<path d="M238.0 565 V582" stroke="#666" stroke-width="1.8" fill="none" marker-end="url(#ah)"/>
+<rect x="46" y="584" width="384" height="70" rx="7" fill="#f2f2f2" stroke="#999999" stroke-width="1.5" stroke-dasharray="5 3"/>
+<text x="60" y="607" font-size="14" font-weight="bold" fill="#333">⑥ 分阶段评测</text>
+<text x="60" y="627" font-size="12" fill="#555">SWE-bench：10 题 → 60 题 → 200 题（>40% 且居前二）</text>
+<text x="60" y="645" font-size="12" fill="#555">Polyglot：10 题 → 50 题；同一子集也用于报告曲线</text>
+<path d="M238.0 655 V672" stroke="#666" stroke-width="1.8" fill="none" marker-end="url(#ah)"/>
+<path d="M64 674 H412 L430 706.0 L412 738 H64 L46 706.0 Z" fill="#f2f2f2" stroke="#999999" stroke-width="1.5" stroke-dasharray="5 3"/>
+<text x="238.0" y="700" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#333">⑦ 入档条件：指标齐全、≥1 个非空补丁、</text>
+<text x="238.0" y="720" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#333">首阶段题目全部提交？</text>
+<path d="M238.0 738 V758" stroke="#666" stroke-width="1.6" fill="none" marker-end="url(#ah)"/>
+<text x="238.0" y="776" text-anchor="middle" font-size="12.5" fill="#666">否：丢弃，不进入归档</text>
+</g>
+<path d="M46 760.0 H22 V106.0 H43" stroke="#009E73" stroke-width="2" fill="none" marker-end="url(#ah)"/>
+<text transform="translate(17 430.0) rotate(-90)" text-anchor="middle" font-size="12" fill="#007a59">是：入档（分数高低不论），回到 ①</text>
+<rect x="500" y="80" width="380" height="318" rx="8" fill="#fafafa" stroke="#dddddd"/>
+<text x="516" y="106" font-size="15" font-weight="bold" fill="#222">选父算例（教学设定）</text>
+<text x="516" y="126" font-size="12" fill="#555">按作者公式：λ = 10，α<tspan baseline-shift="sub" font-size="9">0</tspan> = 0.5；概率 = w / Σw</text>
+<text x="516" y="156" font-size="12.5" font-weight="bold" fill="#333">节点</text>
+<text x="580" y="156" font-size="12.5" font-weight="bold" fill="#333">成绩 α</text>
+<text x="638" y="156" font-size="12.5" font-weight="bold" fill="#333">子代 n</text>
+<text x="686" y="156" font-size="12.5" font-weight="bold" fill="#333">w = s·h</text>
+<text x="750" y="156" font-size="12.5" font-weight="bold" fill="#333">抽中概率</text>
+<line x1="512" y1="164" x2="868" y2="164" stroke="#bbbbbb"/>
+<text x="516" y="190" font-size="13" fill="#333">0 初始</text>
+<text x="592" y="190" font-size="13" fill="#333">0.20</text>
+<text x="654" y="190" font-size="13" fill="#333">3</text>
+<text x="692" y="190" font-size="13" fill="#333">0.012</text>
+<rect x="750" y="178" width="2.7" height="15" rx="2" fill="#56B4E9"/>
+<text x="757.7" y="190" font-size="12.5" fill="#333">1.7%</text>
+<text x="516" y="224" font-size="13" font-weight="bold" fill="#D55E00">A</text>
+<text x="592" y="224" font-size="13" fill="#333">0.40</text>
+<text x="654" y="224" font-size="13" fill="#333">0</text>
+<text x="692" y="224" font-size="13" fill="#333">0.269</text>
+<rect x="750" y="212" width="60.7" height="15" rx="2" fill="#D55E00"/>
+<text x="815.7" y="224" font-size="12.5" font-weight="bold" fill="#D55E00">39.1%</text>
+<text x="516" y="258" font-size="13" fill="#333">B</text>
+<text x="592" y="258" font-size="13" fill="#333">0.50</text>
+<text x="654" y="258" font-size="13" fill="#333">5</text>
+<text x="692" y="258" font-size="13" fill="#333">0.083</text>
+<rect x="750" y="246" width="18.8" height="15" rx="2" fill="#56B4E9"/>
+<text x="773.8" y="258" font-size="12.5" fill="#333">12.1%</text>
+<text x="516" y="292" font-size="13" fill="#333">C</text>
+<text x="592" y="292" font-size="13" fill="#333">0.56</text>
+<text x="654" y="292" font-size="13" fill="#333">1</text>
+<text x="692" y="292" font-size="13" fill="#333">0.323</text>
+<rect x="750" y="280" width="72.8" height="15" rx="2" fill="#56B4E9"/>
+<text x="827.8" y="292" font-size="12.5" fill="#333">47.0%</text>
+<line x1="512" y1="304" x2="868" y2="304" stroke="#dddddd"/>
+<text x="516" y="326" font-size="12.5" fill="#D55E00" font-weight="bold">A 分数低于 B，但尚未被探索，</text>
+<text x="516" y="345" font-size="12.5" fill="#D55E00" font-weight="bold">抽中概率是 B 的 3 倍多（39.1% 对 12.1%）。</text>
+<text x="516" y="368" font-size="12" fill="#555">s 把成绩压成 S 形：α = 0.4 时 0.27，α = 0.5 时 0.50；</text>
+<text x="516" y="386" font-size="12" fill="#555">h 随子代数下降：n = 0 时 1，n = 5 时 1/6。</text>
+<rect x="500" y="416" width="380" height="196" rx="8" fill="#fafafa" stroke="#dddddd"/>
+<text x="516" y="442" font-size="15" font-weight="bold" fill="#222">作者报告：SWE-bench 子集成绩</text>
+<text x="516" y="462" font-size="12" fill="#555">附录 A.3 表 1；题集为 §4.2 的分阶段子集</text>
+<text x="516" y="494" font-size="12.5" fill="#333">初始代理</text>
+<rect x="516" y="500" width="104.0" height="14" rx="2" fill="#999999"/>
+<text x="626.0" y="512" font-size="12.5" font-weight="bold" fill="#333">20.0%</text>
+<text x="516" y="534" font-size="12.5" fill="#333">贪心变体：总选最优父代</text>
+<rect x="516" y="540" width="206.4" height="14" rx="2" fill="#56B4E9"/>
+<text x="728.4" y="552" font-size="12.5" font-weight="bold" fill="#333">39.7%</text>
+<text x="516" y="574" font-size="12.5" fill="#333">完整 DGM（按上式选父）</text>
+<rect x="516" y="580" width="260.0" height="14" rx="2" fill="#0072B2"/>
+<text x="782.0" y="592" font-size="12.5" font-weight="bold" fill="#333">50.0%</text>
+<text x="500" y="642" font-size="12" fill="#555">代码位置（jennyzzt/dgm @a565fd2）：</text>
+<text x="500" y="662" font-size="12" fill="#555">· DGM_outer.py L91–100 选父权重，L174–190 归档</text>
+<text x="500" y="681" font-size="12" fill="#555">· self_improve_step.py L28 o1 诊断，L292–359 diff 链与改写</text>
+<text x="500" y="700" font-size="12" fill="#555">· utils/evo_utils.py L96–126 入档条件</text>
+</svg>

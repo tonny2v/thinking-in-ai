@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>逐步屏蔽会扭曲合法输出的分布</title>
+  <desc>左：Grammar-Aligned Decoding 论文的例子。文法只接受 00000 或以 1 开头的五位串，提示要求以 1 结尾。按论文示意分布，首 token 取 0 或 1 各约 0.45；选 0 后只能写出联合概率约 1.8e-10 的 00000。右上：目标分布 Q 中 00000 约占 0%，逐步屏蔽的理想化计算约占 50%。右下：论文例 2 报告 Mixtral-8x7B-Instruct（温度 1）无约束时约 90% 的二进制串以 1 结尾；例 3 报告逐步屏蔽（GCD）下只有 30%，未注明模型。</desc>
+  <rect width="960" height="500" fill="#ffffff"/>
+  <text x="30" y="28" font-size="13" fill="#666666" text-anchor="start">提示：生成一个以 1 结尾的二进制串</text>
+  <text x="30" y="48" font-size="13" fill="#666666" text-anchor="start">文法：只接受 00000，或以 1 开头的五位 0/1 串</text>
+  <text x="30" y="68" font-size="12" fill="#666666" text-anchor="start">边上数字：论文图 2 的示意条件概率</text>
+  <circle cx="50" cy="270" r="9" fill="#222222"/>
+  <text x="50" y="296" font-size="12" fill="#666666" text-anchor="middle">根</text>
+  <line x1="56" y1="263" x2="113" y2="157" stroke="#D55E00" stroke-width="2.4"/>
+  <text x="68" y="205" font-size="15" fill="#D55E00" text-anchor="start" font-weight="bold" font-family="Menlo, Consolas, monospace">0</text>
+  <text x="92" y="222" font-size="12" fill="#D55E00" text-anchor="start">0.45</text>
+  <circle cx="120" cy="150" r="7" fill="#ffffff" stroke="#D55E00" stroke-width="2"/>
+  <line x1="127" y1="150" x2="178" y2="150" stroke="#D55E00" stroke-width="2.4"/>
+  <text x="152.5" y="142" font-size="14" fill="#D55E00" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, monospace">0</text>
+  <text x="152.5" y="170" font-size="11.5" fill="#D55E00" text-anchor="middle">0.45</text>
+  <line x1="125" y1="144" x2="146" y2="110" stroke="#AAAAAA" stroke-width="1.4" stroke-dasharray="3 3"/>
+  <text x="150" y="108" font-size="12" fill="#999999" text-anchor="start" font-family="Menlo, Consolas, monospace">1</text>
+  <path d="M138.5,116.5 L145.5,123.5 M145.5,116.5 L138.5,123.5" stroke="#AAAAAA" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="185" cy="150" r="7" fill="#ffffff" stroke="#D55E00" stroke-width="2"/>
+  <line x1="192" y1="150" x2="243" y2="150" stroke="#D55E00" stroke-width="2.4"/>
+  <text x="217.5" y="142" font-size="14" fill="#D55E00" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, monospace">0</text>
+  <text x="217.5" y="170" font-size="11.5" fill="#D55E00" text-anchor="middle">0.45</text>
+  <line x1="190" y1="144" x2="211" y2="110" stroke="#AAAAAA" stroke-width="1.4" stroke-dasharray="3 3"/>
+  <text x="215" y="108" font-size="12" fill="#999999" text-anchor="start" font-family="Menlo, Consolas, monospace">1</text>
+  <path d="M203.5,116.5 L210.5,123.5 M210.5,116.5 L203.5,123.5" stroke="#AAAAAA" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="250" cy="150" r="7" fill="#ffffff" stroke="#D55E00" stroke-width="2"/>
+  <line x1="257" y1="150" x2="308" y2="150" stroke="#D55E00" stroke-width="2.4"/>
+  <text x="282.5" y="142" font-size="14" fill="#D55E00" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, monospace">0</text>
+  <text x="282.5" y="170" font-size="11.5" fill="#D55E00" text-anchor="middle">0.45</text>
+  <line x1="255" y1="144" x2="276" y2="110" stroke="#AAAAAA" stroke-width="1.4" stroke-dasharray="3 3"/>
+  <text x="280" y="108" font-size="12" fill="#999999" text-anchor="start" font-family="Menlo, Consolas, monospace">1</text>
+  <path d="M268.5,116.5 L275.5,123.5 M275.5,116.5 L268.5,123.5" stroke="#AAAAAA" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="315" cy="150" r="7" fill="#ffffff" stroke="#D55E00" stroke-width="2"/>
+  <line x1="322" y1="150" x2="373" y2="150" stroke="#D55E00" stroke-width="2.4"/>
+  <text x="347.5" y="142" font-size="14" fill="#D55E00" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, monospace">0</text>
+  <text x="347.5" y="170" font-size="11.5" fill="#D55E00" text-anchor="middle">0.45</text>
+  <line x1="320" y1="144" x2="341" y2="110" stroke="#AAAAAA" stroke-width="1.4" stroke-dasharray="3 3"/>
+  <text x="345" y="108" font-size="12" fill="#999999" text-anchor="start" font-family="Menlo, Consolas, monospace">1</text>
+  <path d="M333.5,116.5 L340.5,123.5 M340.5,116.5 L333.5,123.5" stroke="#AAAAAA" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="380" cy="150" r="7" fill="#ffffff" stroke="#D55E00" stroke-width="2"/>
+  <text x="140" y="94" font-size="11.5" fill="#888888" text-anchor="start">后续的 1 分支：文法不允许</text>
+  <line x1="387" y1="150" x2="419" y2="150" stroke="#D55E00" stroke-width="2.4"/>
+  <text x="399.5" y="142" font-size="14" fill="#D55E00" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, monospace">$</text>
+  <text x="399.5" y="170" font-size="11.5" fill="#D55E00" text-anchor="middle">10<tspan font-size="9" baseline-shift="super">−8</tspan></text>
+  <rect x="419" y="135" width="82" height="30" rx="5" fill="#FBE3D6" stroke="#D55E00" stroke-width="1.6"/>
+  <text x="460" y="155" font-size="14" fill="#D55E00" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, monospace">00000</text>
+  <text x="280" y="198" font-size="12.5" fill="#D55E00" text-anchor="middle">模型联合概率 0.45<tspan font-size="9" baseline-shift="super">5</tspan> × 10<tspan font-size="9" baseline-shift="super">−8</tspan> ≈ 1.8 × 10<tspan font-size="9" baseline-shift="super">−10</tspan></text>
+  <text x="280" y="216" font-size="12" fill="#666666" text-anchor="middle">模型几乎不会写出这个串</text>
+  <line x1="56" y1="277" x2="113" y2="373" stroke="#0072B2" stroke-width="2.4"/>
+  <text x="68" y="340" font-size="15" fill="#0072B2" text-anchor="start" font-weight="bold" font-family="Menlo, Consolas, monospace">1</text>
+  <text x="92" y="330" font-size="12" fill="#0072B2" text-anchor="start">0.45</text>
+  <circle cx="120" cy="380" r="7" fill="#ffffff" stroke="#0072B2" stroke-width="2"/>
+  <line x1="127" y1="380" x2="210" y2="332" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.6"/>
+  <line x1="127" y1="380" x2="210" y2="364" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.6"/>
+  <line x1="127" y1="380" x2="210" y2="396" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.6"/>
+  <line x1="127" y1="380" x2="210" y2="428" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.6"/>
+  <rect x="210" y="318" width="300" height="110" rx="6" fill="#DCEBF7" stroke="#0072B2" stroke-width="1.6"/>
+  <text x="226" y="344" font-size="15" fill="#0072B2" text-anchor="start" font-weight="bold" font-family="Menlo, Consolas, monospace">1 _ _ _ _</text>
+  <text x="226" y="368" font-size="12.5" fill="#222222" text-anchor="start">共 16 条五位串，全部合法</text>
+  <text x="226" y="390" font-size="12.5" fill="#222222" text-anchor="start">其中 8 条以 1 结尾，符合提示</text>
+  <text x="226" y="412" font-size="12" fill="#666666" text-anchor="start">例：10001、10111、11011 …</text>
+  <line x1="540" y1="20" x2="540" y2="480" stroke="#DDDDDD" stroke-width="1"/>
+  <text x="565" y="28" font-size="14" fill="#222222" text-anchor="start" font-weight="bold">两种分布下，输出落在哪一类合法串上</text>
+  <rect x="565" y="40" width="12" height="12" rx="0" fill="#D55E00"/>
+  <text x="582" y="51" font-size="12" fill="#222222" text-anchor="start" font-family="Menlo, Consolas, monospace">00000</text>
+  <rect x="640" y="40" width="12" height="12" rx="0" fill="#0072B2"/>
+  <text x="657" y="51" font-size="12" fill="#222222" text-anchor="start">以 1 开头的合法串</text>
+  <line x1="600" y1="250.0" x2="930" y2="250.0" stroke="#888888" stroke-width="1"/>
+  <text x="594" y="254.0" font-size="11" fill="#666666" text-anchor="end">0%</text>
+  <line x1="600" y1="210.0" x2="930" y2="210.0" stroke="#E6E6E6" stroke-width="1"/>
+  <text x="594" y="214.0" font-size="11" fill="#666666" text-anchor="end">25%</text>
+  <line x1="600" y1="170.0" x2="930" y2="170.0" stroke="#E6E6E6" stroke-width="1"/>
+  <text x="594" y="174.0" font-size="11" fill="#666666" text-anchor="end">50%</text>
+  <line x1="600" y1="130.0" x2="930" y2="130.0" stroke="#E6E6E6" stroke-width="1"/>
+  <text x="594" y="134.0" font-size="11" fill="#666666" text-anchor="end">75%</text>
+  <line x1="600" y1="90.0" x2="930" y2="90.0" stroke="#E6E6E6" stroke-width="1"/>
+  <text x="594" y="94.0" font-size="11" fill="#666666" text-anchor="end">100%</text>
+  <rect x="640" y="250.0" width="44" height="0.001" rx="0" fill="#D55E00"/>
+  <text x="662" y="244.0" font-size="12.5" fill="#D55E00" text-anchor="middle" font-weight="bold">≈0%</text>
+  <rect x="694" y="90.0" width="44" height="160.0" rx="0" fill="#0072B2"/>
+  <text x="716" y="84.0" font-size="12.5" fill="#0072B2" text-anchor="middle" font-weight="bold">≈100%</text>
+  <text x="689" y="270" font-size="13" fill="#222222" text-anchor="middle" font-weight="bold">目标分布 Q</text>
+  <text x="689" y="287" font-size="11" fill="#666666" text-anchor="middle">模型分布限制在合法串上</text>
+  <rect x="800" y="170.0" width="44" height="80.0" rx="0" fill="#D55E00"/>
+  <text x="822" y="164.0" font-size="12.5" fill="#D55E00" text-anchor="middle" font-weight="bold">≈50%</text>
+  <rect x="854" y="170.0" width="44" height="80.0" rx="0" fill="#0072B2"/>
+  <text x="876" y="164.0" font-size="12.5" fill="#0072B2" text-anchor="middle" font-weight="bold">≈50%</text>
+  <text x="849" y="270" font-size="13" fill="#222222" text-anchor="middle" font-weight="bold">逐步屏蔽 GCD</text>
+  <text x="849" y="287" font-size="11" fill="#666666" text-anchor="middle">首步 0.45 : 0.45 归一化（理想化）</text>
+  <rect x="560" y="312" width="380" height="168" rx="8" fill="#F7F7F7"/>
+  <text x="576" y="338" font-size="13.5" fill="#222222" text-anchor="start" font-weight="bold">论文实测：输出以 1 结尾的比例</text>
+  <text x="576" y="356" font-size="11.5" fill="#666666" text-anchor="start">无约束（例 2）：Mixtral-8x7B-Instruct，温度 1，</text>
+  <text x="576" y="372" font-size="11.5" fill="#666666" text-anchor="start">统计任意长度的二进制串；逐步屏蔽（例 3）：未注明模型</text>
+  <text x="650" y="401" font-size="12.5" fill="#222222" text-anchor="end">无约束</text>
+  <rect x="660" y="384" width="220" height="24" rx="0" fill="#ffffff" stroke="#CCCCCC" stroke-width="1"/>
+  <rect x="660" y="384" width="198.0" height="24" rx="0" fill="#009E73"/>
+  <text x="888" y="401" font-size="13" fill="#009E73" text-anchor="start" font-weight="bold">约 90%</text>
+  <text x="650" y="439" font-size="12.5" fill="#222222" text-anchor="end">逐步屏蔽</text>
+  <rect x="660" y="422" width="220" height="24" rx="0" fill="#ffffff" stroke="#CCCCCC" stroke-width="1"/>
+  <rect x="660" y="422" width="66.0" height="24" rx="0" fill="#D55E00"/>
+  <text x="888" y="439" font-size="13" fill="#D55E00" text-anchor="start" font-weight="bold">30%</text>
+  <text x="576" y="470" font-size="12" fill="#222222" text-anchor="start">约束后输出全部合法，符合提示的比例却降到 30%</text>
+</svg>

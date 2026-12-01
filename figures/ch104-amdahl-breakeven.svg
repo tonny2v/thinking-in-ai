@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>局部加速的上限与搜索成本的回本</title>
+  <desc>左栏：端到端加速比 S(s)=1/(1−f+f/s) 随内核加速比 s 变化（对数横轴）。f=0.2 的本章算例在 s=1.5、2、4、8、16 时分别为 1.071、1.111、1.176、1.212、1.231 倍，s→∞ 时趋于 1.25 倍（剩 80 秒）；s=2 对应 100→90 秒。f=0.053 的浅色曲线上限约 1.056 倍，其上 s=1.23 处的空心点为 1.010 倍，即 AlphaEvolve 报告分块规则内核平均加速 23%、Gemini 训练时间缩短 1% 的反推点，f≈4.3%–5.3% 为本书推算。右栏：搜索与验收花 180 设备秒、每次执行省 10 秒时，累计净节省 10n−180 设备秒，第 18 次持平、第 19 次净省 10 秒；若节省被通信重叠吞掉，累计账停在 −180。</desc>
+  <defs>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#777777"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="agr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="av" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+    <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker>
+  </defs>
+  <rect width="960" height="440" fill="#ffffff"/>
+  <text x="24.0" y="30.0" font-size="17" fill="#222222" font-weight="bold">① 局部加速的上限</text>
+  <text x="196.0" y="30.0" font-size="13.5" fill="#555555">端到端加速比 S = 1 / (1 − f + f / s)</text>
+  <line x1="78.0" y1="368.0" x2="556.0" y2="368.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="70.0" y="372.0" font-size="11.5" fill="#444" text-anchor="end">1.00</text>
+  <line x1="78.0" y1="317.3" x2="556.0" y2="317.3" stroke="#eeeeee" stroke-width="1"/>
+  <text x="70.0" y="321.3" font-size="11.5" fill="#444" text-anchor="end">1.05</text>
+  <line x1="78.0" y1="266.7" x2="556.0" y2="266.7" stroke="#eeeeee" stroke-width="1"/>
+  <text x="70.0" y="270.7" font-size="11.5" fill="#444" text-anchor="end">1.10</text>
+  <line x1="78.0" y1="216.0" x2="556.0" y2="216.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="70.0" y="220.0" font-size="11.5" fill="#444" text-anchor="end">1.15</text>
+  <line x1="78.0" y1="165.3" x2="556.0" y2="165.3" stroke="#eeeeee" stroke-width="1"/>
+  <text x="70.0" y="169.3" font-size="11.5" fill="#444" text-anchor="end">1.20</text>
+  <line x1="78.0" y1="114.7" x2="556.0" y2="114.7" stroke="#eeeeee" stroke-width="1"/>
+  <text x="70.0" y="118.7" font-size="11.5" fill="#444" text-anchor="end">1.25</text>
+  <line x1="78.0" y1="64.0" x2="556.0" y2="64.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="70.0" y="68.0" font-size="11.5" fill="#444" text-anchor="end">1.30</text>
+  <line x1="78.0" y1="64.0" x2="78.0" y2="368.0" stroke="#f1f1f1" stroke-width="1"/>
+  <text x="78.0" y="386.0" font-size="11.5" fill="#444" text-anchor="middle">1</text>
+  <line x1="135.0" y1="64.0" x2="135.0" y2="368.0" stroke="#f1f1f1" stroke-width="1"/>
+  <text x="135.0" y="386.0" font-size="11.5" fill="#444" text-anchor="middle">1.5</text>
+  <line x1="175.4" y1="64.0" x2="175.4" y2="368.0" stroke="#f1f1f1" stroke-width="1"/>
+  <text x="175.4" y="386.0" font-size="11.5" fill="#444" text-anchor="middle">2</text>
+  <line x1="272.8" y1="64.0" x2="272.8" y2="368.0" stroke="#f1f1f1" stroke-width="1"/>
+  <text x="272.8" y="386.0" font-size="11.5" fill="#444" text-anchor="middle">4</text>
+  <line x1="370.2" y1="64.0" x2="370.2" y2="368.0" stroke="#f1f1f1" stroke-width="1"/>
+  <text x="370.2" y="386.0" font-size="11.5" fill="#444" text-anchor="middle">8</text>
+  <line x1="467.7" y1="64.0" x2="467.7" y2="368.0" stroke="#f1f1f1" stroke-width="1"/>
+  <text x="467.7" y="386.0" font-size="11.5" fill="#444" text-anchor="middle">16</text>
+  <line x1="78.0" y1="368.0" x2="562.0" y2="368.0" stroke="#444" stroke-width="1.2"/>
+  <line x1="78.0" y1="368.0" x2="78.0" y2="60.0" stroke="#444" stroke-width="1.2"/>
+  <text x="317.0" y="408.0" font-size="12.5" fill="#555555" text-anchor="middle">目标内核自身的加速比 s（对数刻度）</text>
+  <text x="26" y="216.0" font-size="12.5" fill="#555555" text-anchor="middle" transform="rotate(-90 26 216.0)">端到端加速比（倍）</text>
+  <line x1="516.0" y1="398.0" x2="560.0" y2="398.0" stroke="#777" stroke-width="1.2" marker-end="url(#ag)"/>
+  <text x="562.0" y="386.0" font-size="12" fill="#555555" text-anchor="end">s→∞</text>
+  <line x1="78.0" y1="114.7" x2="556.0" y2="114.7" stroke="#009E73" stroke-width="1.3" stroke-dasharray="6 4"/>
+  <text x="552.0" y="107.7" font-size="12" fill="#007a59" text-anchor="end" font-weight="bold">f=0.2 上限 1.25 倍（剩 80 秒）</text>
+  <line x1="78.0" y1="311.3" x2="556.0" y2="311.3" stroke="#E69F00" stroke-width="1.2" stroke-dasharray="4 4"/>
+  <text x="552.0" y="305.3" font-size="11.5" fill="#a86f00" text-anchor="end">f=0.053 上限约 1.056 倍</text>
+  <path d="M78.0,368.0 L80.4,367.1 L82.8,366.2 L85.2,365.3 L87.6,364.5 L90.0,363.6 L92.3,362.8 L94.7,361.9 L97.1,361.1 L99.5,360.3 L101.9,359.5 L104.3,358.8 L106.7,358.0 L109.1,357.2 L111.5,356.5 L113.8,355.8 L116.2,355.0 L118.6,354.3 L121.0,353.6 L123.4,353.0 L125.8,352.3 L128.2,351.6 L130.6,351.0 L133.0,350.3 L135.4,349.7 L137.8,349.1 L140.1,348.4 L142.5,347.8 L144.9,347.2 L147.3,346.7 L149.7,346.1 L152.1,345.5 L154.5,344.9 L156.9,344.4 L159.3,343.9 L161.6,343.3 L164.0,342.8 L166.4,342.3 L168.8,341.8 L171.2,341.3 L173.6,340.8 L176.0,340.3 L178.4,339.8 L180.8,339.4 L183.2,338.9 L185.5,338.4 L187.9,338.0 L190.3,337.6 L192.7,337.1 L195.1,336.7 L197.5,336.3 L199.9,335.9 L202.3,335.5 L204.7,335.1 L207.1,334.7 L209.5,334.3 L211.8,333.9 L214.2,333.5 L216.6,333.2 L219.0,332.8 L221.4,332.4 L223.8,332.1 L226.2,331.8 L228.6,331.4 L231.0,331.1 L233.3,330.8 L235.7,330.4 L238.1,330.1 L240.5,329.8 L242.9,329.5 L245.3,329.2 L247.7,328.9 L250.1,328.6 L252.5,328.3 L254.9,328.0 L257.2,327.8 L259.6,327.5 L262.0,327.2 L264.4,326.9 L266.8,326.7 L269.2,326.4 L271.6,326.2 L274.0,325.9 L276.4,325.7 L278.8,325.5 L281.1,325.2 L283.5,325.0 L285.9,324.8 L288.3,324.5 L290.7,324.3 L293.1,324.1 L295.5,323.9 L297.9,323.7 L300.3,323.5 L302.7,323.3 L305.0,323.1 L307.4,322.9 L309.8,322.7 L312.2,322.5 L314.6,322.3 L317.0,322.1 L319.4,321.9 L321.8,321.8 L324.2,321.6 L326.6,321.4 L329.0,321.2 L331.3,321.1 L333.7,320.9 L336.1,320.7 L338.5,320.6 L340.9,320.4 L343.3,320.3 L345.7,320.1 L348.1,320.0 L350.5,319.8 L352.8,319.7 L355.2,319.6 L357.6,319.4 L360.0,319.3 L362.4,319.1 L364.8,319.0 L367.2,318.9 L369.6,318.8 L372.0,318.6 L374.4,318.5 L376.8,318.4 L379.1,318.3 L381.5,318.2 L383.9,318.0 L386.3,317.9 L388.7,317.8 L391.1,317.7 L393.5,317.6 L395.9,317.5 L398.3,317.4 L400.7,317.3 L403.0,317.2 L405.4,317.1 L407.8,317.0 L410.2,316.9 L412.6,316.8 L415.0,316.7 L417.4,316.6 L419.8,316.5 L422.2,316.4 L424.6,316.3 L426.9,316.3 L429.3,316.2 L431.7,316.1 L434.1,316.0 L436.5,315.9 L438.9,315.9 L441.3,315.8 L443.7,315.7 L446.1,315.6 L448.4,315.6 L450.8,315.5 L453.2,315.4 L455.6,315.3 L458.0,315.3 L460.4,315.2 L462.8,315.1 L465.2,315.1 L467.6,315.0 L470.0,315.0 L472.4,314.9 L474.7,314.8 L477.1,314.8 L479.5,314.7 L481.9,314.7 L484.3,314.6 L486.7,314.5 L489.1,314.5 L491.5,314.4 L493.9,314.4 L496.2,314.3 L498.6,314.3 L501.0,314.2 L503.4,314.2 L505.8,314.1 L508.2,314.1 L510.6,314.0 L513.0,314.0 L515.4,313.9 L517.8,313.9 L520.2,313.9 L522.5,313.8 L524.9,313.8 L527.3,313.7 L529.7,313.7 L532.1,313.6 L534.5,313.6 L536.9,313.6 L539.3,313.5 L541.7,313.5 L544.0,313.5 L546.4,313.4 L548.8,313.4 L551.2,313.3 L553.6,313.3 L556.0,313.3" fill="none" stroke="#E69F00" stroke-width="2.2"/>
+  <path d="M78.0,368.0 L80.4,364.6 L82.8,361.2 L85.2,357.8 L87.6,354.5 L90.0,351.2 L92.3,348.0 L94.7,344.7 L97.1,341.5 L99.5,338.4 L101.9,335.3 L104.3,332.2 L106.7,329.2 L109.1,326.1 L111.5,323.2 L113.8,320.2 L116.2,317.3 L118.6,314.4 L121.0,311.6 L123.4,308.8 L125.8,306.0 L128.2,303.2 L130.6,300.5 L133.0,297.9 L135.4,295.2 L137.8,292.6 L140.1,290.0 L142.5,287.4 L144.9,284.9 L147.3,282.4 L149.7,280.0 L152.1,277.5 L154.5,275.1 L156.9,272.8 L159.3,270.4 L161.6,268.1 L164.0,265.9 L166.4,263.6 L168.8,261.4 L171.2,259.2 L173.6,257.0 L176.0,254.9 L178.4,252.8 L180.8,250.7 L183.2,248.7 L185.5,246.6 L187.9,244.6 L190.3,242.7 L192.7,240.7 L195.1,238.8 L197.5,236.9 L199.9,235.0 L202.3,233.2 L204.7,231.4 L207.1,229.6 L209.5,227.8 L211.8,226.1 L214.2,224.4 L216.6,222.7 L219.0,221.0 L221.4,219.4 L223.8,217.8 L226.2,216.2 L228.6,214.6 L231.0,213.0 L233.3,211.5 L235.7,210.0 L238.1,208.5 L240.5,207.0 L242.9,205.6 L245.3,204.2 L247.7,202.8 L250.1,201.4 L252.5,200.0 L254.9,198.7 L257.2,197.3 L259.6,196.0 L262.0,194.8 L264.4,193.5 L266.8,192.2 L269.2,191.0 L271.6,189.8 L274.0,188.6 L276.4,187.4 L278.8,186.3 L281.1,185.1 L283.5,184.0 L285.9,182.9 L288.3,181.8 L290.7,180.7 L293.1,179.7 L295.5,178.6 L297.9,177.6 L300.3,176.6 L302.7,175.6 L305.0,174.6 L307.4,173.7 L309.8,172.7 L312.2,171.8 L314.6,170.9 L317.0,170.0 L319.4,169.1 L321.8,168.2 L324.2,167.3 L326.6,166.5 L329.0,165.6 L331.3,164.8 L333.7,164.0 L336.1,163.2 L338.5,162.4 L340.9,161.6 L343.3,160.9 L345.7,160.1 L348.1,159.4 L350.5,158.7 L352.8,157.9 L355.2,157.2 L357.6,156.5 L360.0,155.9 L362.4,155.2 L364.8,154.5 L367.2,153.9 L369.6,153.2 L372.0,152.6 L374.4,152.0 L376.8,151.4 L379.1,150.8 L381.5,150.2 L383.9,149.6 L386.3,149.0 L388.7,148.5 L391.1,147.9 L393.5,147.4 L395.9,146.8 L398.3,146.3 L400.7,145.8 L403.0,145.3 L405.4,144.8 L407.8,144.3 L410.2,143.8 L412.6,143.3 L415.0,142.8 L417.4,142.4 L419.8,141.9 L422.2,141.4 L424.6,141.0 L426.9,140.6 L429.3,140.1 L431.7,139.7 L434.1,139.3 L436.5,138.9 L438.9,138.5 L441.3,138.1 L443.7,137.7 L446.1,137.3 L448.4,137.0 L450.8,136.6 L453.2,136.2 L455.6,135.9 L458.0,135.5 L460.4,135.2 L462.8,134.8 L465.2,134.5 L467.6,134.2 L470.0,133.8 L472.4,133.5 L474.7,133.2 L477.1,132.9 L479.5,132.6 L481.9,132.3 L484.3,132.0 L486.7,131.7 L489.1,131.4 L491.5,131.2 L493.9,130.9 L496.2,130.6 L498.6,130.3 L501.0,130.1 L503.4,129.8 L505.8,129.6 L508.2,129.3 L510.6,129.1 L513.0,128.8 L515.4,128.6 L517.8,128.4 L520.2,128.1 L522.5,127.9 L524.9,127.7 L527.3,127.5 L529.7,127.3 L532.1,127.1 L534.5,126.8 L536.9,126.6 L539.3,126.4 L541.7,126.2 L544.0,126.1 L546.4,125.9 L548.8,125.7 L551.2,125.5 L553.6,125.3 L556.0,125.1" fill="none" stroke="#009E73" stroke-width="3"/>
+  <circle cx="135.0" cy="295.6" r="4" fill="#009E73" stroke="#ffffff" stroke-width="1"/>
+  <text x="129.0" y="285.6" font-size="11.5" fill="#007a59" text-anchor="end">1.071</text>
+  <circle cx="175.4" cy="255.4" r="6.5" fill="#009E73" stroke="#ffffff" stroke-width="1.5"/>
+  <circle cx="272.8" cy="189.2" r="4" fill="#009E73" stroke="#ffffff" stroke-width="1"/>
+  <text x="268.8" y="177.2" font-size="11.5" fill="#007a59" text-anchor="end">1.176</text>
+  <circle cx="370.2" cy="153.1" r="4" fill="#009E73" stroke="#ffffff" stroke-width="1"/>
+  <text x="370.2" y="171.1" font-size="11.5" fill="#007a59" text-anchor="middle">1.212</text>
+  <circle cx="467.7" cy="134.2" r="4" fill="#009E73" stroke="#ffffff" stroke-width="1"/>
+  <text x="467.7" y="152.2" font-size="11.5" fill="#007a59" text-anchor="middle">1.231</text>
+  <line x1="173.4" y1="248.4" x2="163.4" y2="111.0" stroke="#007a59" stroke-width="1"/>
+  <rect x="92.0" y="67.0" width="196.0" height="44.0" rx="6" fill="#eaf6f1" stroke="#009E73" stroke-width="1.2"/>
+  <text x="102.0" y="85.0" font-size="12" fill="#007a59" font-weight="bold">本章算例：s=2 → 1.111 倍</text>
+  <text x="102.0" y="103.0" font-size="11.5" fill="#555555">100 秒 → 90 秒（f = 20/100）</text>
+  <circle cx="107.1" cy="357.9" r="6" fill="#ffffff" stroke="#D55E00" stroke-width="2.2"/>
+  <line x1="112.1" y1="353.9" x2="217.6" y2="278.3" stroke="#D55E00" stroke-width="1"/>
+  <rect x="217.6" y="238.3" width="330.0" height="52.0" rx="6" fill="#fdf0e8" stroke="#D55E00" stroke-width="1.2"/>
+  <text x="227.6" y="257.3" font-size="12" fill="#D55E00" font-weight="bold">AlphaEvolve 分块：内核 +23% → 训练 −1%（S≈1.010）</text>
+  <text x="227.6" y="277.3" font-size="11.5" fill="#555555">反推 f≈4.3%–5.3%（本书推算，非报告数字）</text>
+  <text x="600.0" y="30.0" font-size="17" fill="#222222" font-weight="bold">② 搜索成本何时收回（教学设定）</text>
+  <line x1="650.0" y1="368.0" x2="930.0" y2="368.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="642.0" y="372.0" font-size="11.5" fill="#444" text-anchor="end">-200</text>
+  <line x1="650.0" y1="323.3" x2="930.0" y2="323.3" stroke="#eeeeee" stroke-width="1"/>
+  <text x="642.0" y="327.3" font-size="11.5" fill="#444" text-anchor="end">-150</text>
+  <line x1="650.0" y1="278.6" x2="930.0" y2="278.6" stroke="#eeeeee" stroke-width="1"/>
+  <text x="642.0" y="282.6" font-size="11.5" fill="#444" text-anchor="end">-100</text>
+  <line x1="650.0" y1="233.9" x2="930.0" y2="233.9" stroke="#eeeeee" stroke-width="1"/>
+  <text x="642.0" y="237.9" font-size="11.5" fill="#444" text-anchor="end">-50</text>
+  <line x1="650.0" y1="189.2" x2="930.0" y2="189.2" stroke="#eeeeee" stroke-width="1"/>
+  <text x="642.0" y="193.2" font-size="11.5" fill="#444" text-anchor="end">0</text>
+  <line x1="650.0" y1="144.5" x2="930.0" y2="144.5" stroke="#eeeeee" stroke-width="1"/>
+  <text x="642.0" y="148.5" font-size="11.5" fill="#444" text-anchor="end">+50</text>
+  <line x1="650.0" y1="99.8" x2="930.0" y2="99.8" stroke="#eeeeee" stroke-width="1"/>
+  <text x="642.0" y="103.8" font-size="11.5" fill="#444" text-anchor="end">+100</text>
+  <text x="650.0" y="386.0" font-size="11.5" fill="#444" text-anchor="middle">0</text>
+  <text x="706.0" y="386.0" font-size="11.5" fill="#444" text-anchor="middle">6</text>
+  <text x="762.0" y="386.0" font-size="11.5" fill="#444" text-anchor="middle">12</text>
+  <text x="818.0" y="386.0" font-size="11.5" fill="#444" text-anchor="middle">18</text>
+  <text x="874.0" y="386.0" font-size="11.5" fill="#444" text-anchor="middle">24</text>
+  <text x="930.0" y="386.0" font-size="11.5" fill="#444" text-anchor="middle">30</text>
+  <line x1="650.0" y1="368.0" x2="930.0" y2="368.0" stroke="#444" stroke-width="1.2"/>
+  <line x1="650.0" y1="368.0" x2="650.0" y2="60.0" stroke="#444" stroke-width="1.2"/>
+  <text x="790.0" y="408.0" font-size="12.5" fill="#555555" text-anchor="middle">部署后执行次数 n</text>
+  <text x="602" y="216.0" font-size="12.5" fill="#555555" text-anchor="middle" transform="rotate(-90 602 216.0)">累计净节省（设备秒）</text>
+  <path d="M650.0,189.2 L650.0,350.1 L818.0,189.2 Z" fill="#D55E00" fill-opacity="0.13" stroke="none" stroke-width="1.6"/>
+  <path d="M818.0,189.2 L930.0,81.9 L930.0,189.2 Z" fill="#009E73" fill-opacity="0.16" stroke="none" stroke-width="1.6"/>
+  <line x1="650.0" y1="189.2" x2="930.0" y2="189.2" stroke="#555" stroke-width="1.2"/>
+  <line x1="650.0" y1="350.1" x2="930.0" y2="350.1" stroke="#999999" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <text x="672.4" y="339.4" font-size="11.5" fill="#666">重叠吞掉节省：永不回本</text>
+  <line x1="650.0" y1="350.1" x2="930.0" y2="81.9" stroke="#0072B2" stroke-width="2.8"/>
+  <text x="920.7" y="251.8" font-size="13" fill="#0072B2" text-anchor="end" font-weight="bold" font-family="Menlo, SF Mono, Consolas, monospace">10n − 180</text>
+  <line x1="818.0" y1="68.0" x2="818.0" y2="368.0" stroke="#444" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <circle cx="818.0" cy="189.2" r="4.5" fill="#333"/>
+  <text x="812.0" y="82.0" font-size="12" fill="#333" text-anchor="end" font-weight="bold">第 18 次持平</text>
+  <circle cx="827.3" cy="180.2" r="4" fill="#009E73"/>
+  <text x="832.9" y="207.1" font-size="11.5" fill="#007a59">第 19 次 +10</text>
+  <circle cx="650.0" cy="350.1" r="4" fill="#0072B2"/>
+  <text x="658.0" y="367.1" font-size="11.5" fill="#0072B2">先付 180</text>
+  <text x="24.0" y="428.0" font-size="11.5" fill="#666">左栏曲线假定目标工作位于串行关键路径、其余工作不变；右栏每次执行省 10 秒，墙钟秒数需乘设备数后再做成本比较。</text>
+</svg>

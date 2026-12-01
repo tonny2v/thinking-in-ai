@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 470" width="860" height="470" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>InstructGPT 的三步训练</title>
+  <desc>示范微调、奖励模型、PPO 强化学习三栏流程，标出各步提示集规模、奖励模型结构与损失、逐词 KL 惩罚和 PPO-ptx 预训练梯度，底部为 1.3B PPO-ptx 胜过 175B GPT-3 的人工偏好结果。数字取自 Ouyang 等 2022 §3.3、§3.5 与图 1。</desc>
+  <defs>
+    <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker>
+  </defs>
+  <rect width="860" height="470" fill="#ffffff"/>
+  <rect x="470.0" y="10.0" width="14.0" height="10.0" rx="2" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2" stroke-width="1"/>
+  <text x="488.0" y="19.0" text-anchor="start" font-size="11" fill="#555">人工数据</text>
+  <rect x="550.0" y="10.0" width="14.0" height="10.0" rx="2" fill="#009E73" fill-opacity="0.12" stroke="#009E73" stroke-width="2"/>
+  <text x="568.0" y="19.0" text-anchor="start" font-size="11" fill="#555">本步训练的模型</text>
+  <rect x="666.0" y="10.0" width="14.0" height="10.0" rx="2" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
+  <text x="684.0" y="19.0" text-anchor="start" font-size="11" fill="#555">冻结的模型</text>
+  <line x1="760.0" y1="15.0" x2="782.0" y2="15.0" stroke="#D55E00" stroke-width="2"/>
+  <text x="786.0" y="19.0" text-anchor="start" font-size="11" fill="#555">惩罚项</text>
+  <line x1="255.0" y1="34.0" x2="255.0" y2="400.0" stroke="#dddddd" stroke-width="1"/>
+  <line x1="530.0" y1="34.0" x2="530.0" y2="400.0" stroke="#dddddd" stroke-width="1"/>
+  <text x="130.0" y="50.0" text-anchor="middle" font-size="15" fill="#333" font-weight="bold">① 示范微调（SFT）</text>
+  <rect x="25.0" y="66.0" width="210.0" height="74.0" rx="8" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1"/>
+  <text x="130.0" y="88.0" text-anchor="middle" font-size="13" fill="#0072B2">约 13k 条训练提示</text>
+  <text x="130.0" y="107.0" text-anchor="middle" font-size="12" fill="#555">（来自 API 与标注员撰写）</text>
+  <text x="130.0" y="127.0" text-anchor="middle" font-size="12" fill="#333">标注员为每条写示范回答</text>
+  <line x1="130.0" y1="142.0" x2="130.0" y2="168.0" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
+  <rect x="25.0" y="172.0" width="210.0" height="56.0" rx="8" fill="#009E73" fill-opacity="0.08" stroke="#009E73" stroke-width="2"/>
+  <text x="130.0" y="196.0" text-anchor="middle" font-size="14" fill="#009E73" font-weight="bold">GPT-3 → SFT 模型</text>
+  <text x="130.0" y="216.0" text-anchor="middle" font-size="12" fill="#333">监督学习：拟合示范回答</text>
+  <text x="130.0" y="262.0" text-anchor="middle" font-size="12" fill="#666">SFT 模型同时是</text>
+  <text x="130.0" y="280.0" text-anchor="middle" font-size="12" fill="#666">奖励模型、策略和 KL 参照</text>
+  <text x="130.0" y="298.0" text-anchor="middle" font-size="12" fill="#666">三者的起点</text>
+  <text x="392.0" y="50.0" text-anchor="middle" font-size="15" fill="#333" font-weight="bold">② 奖励模型（RM）</text>
+  <rect x="270.0" y="66.0" width="245.0" height="92.0" rx="8" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1"/>
+  <text x="392.0" y="88.0" text-anchor="middle" font-size="13" fill="#0072B2">约 33k 条训练提示</text>
+  <text x="392.0" y="107.0" text-anchor="middle" font-size="12" fill="#333">每条 K = 4–9 个回答，由标注员排序</text>
+  <text x="392.0" y="126.0" text-anchor="middle" font-size="12" fill="#333">→ C(K, 2) 对两两比较</text>
+  <text x="392.0" y="145.0" text-anchor="middle" font-size="11" fill="#555">同一提示的所有对作为一个批元素</text>
+  <line x1="392.0" y1="160.0" x2="392.0" y2="180.0" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
+  <rect x="270.0" y="184.0" width="245.0" height="56.0" rx="8" fill="#009E73" fill-opacity="0.08" stroke="#009E73" stroke-width="2"/>
+  <text x="392.0" y="207.0" text-anchor="middle" font-size="13" fill="#009E73" font-weight="bold">6B SFT 模型去掉词表输出层</text>
+  <text x="392.0" y="228.0" text-anchor="middle" font-size="12" fill="#333">→ 输出标量分数 r(x, y)</text>
+  <text x="392.0" y="266.0" text-anchor="middle" font-size="12.5" fill="#222">loss = −log σ( r(x, y_w) − r(x, y_l) )</text>
+  <text x="392.0" y="285.0" text-anchor="middle" font-size="11" fill="#666">y_w：标注员更偏好的回答；y_l：较差的回答</text>
+  <text x="392.0" y="306.0" text-anchor="middle" font-size="11" fill="#666">训练后加一个偏置，使示范回答平均得 0 分</text>
+  <line x1="237.0" y1="200.0" x2="268.0" y2="205.0" stroke="#888888" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#flow)"/>
+  <text x="252.0" y="245.0" text-anchor="middle" font-size="11" fill="#666">初始化</text>
+  <text x="695.0" y="50.0" text-anchor="middle" font-size="15" fill="#333" font-weight="bold">③ PPO 强化学习（单步回合）</text>
+  <rect x="545.0" y="66.0" width="175.0" height="40.0" rx="8" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1"/>
+  <text x="632.5" y="84.0" text-anchor="middle" font-size="12.5" fill="#0072B2">随机抽一条 API 提示</text>
+  <text x="632.5" y="100.0" text-anchor="middle" font-size="11" fill="#555">（共约 31k 条，只来自 API）</text>
+  <line x1="632.5" y1="108.0" x2="632.5" y2="124.0" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
+  <rect x="545.0" y="128.0" width="175.0" height="44.0" rx="8" fill="#009E73" fill-opacity="0.08" stroke="#009E73" stroke-width="2"/>
+  <text x="632.5" y="147.0" text-anchor="middle" font-size="12.5" fill="#009E73" font-weight="bold">策略 π_RL 生成完整回答</text>
+  <text x="632.5" y="164.0" text-anchor="middle" font-size="11" fill="#555">从 SFT 初始化，训练中</text>
+  <line x1="632.5" y1="174.0" x2="632.5" y2="190.0" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
+  <rect x="545.0" y="194.0" width="175.0" height="36.0" rx="8" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
+  <text x="632.5" y="217.0" text-anchor="middle" font-size="12.5" fill="#333">冻结的 RM 打分 r(x, y)</text>
+  <line x1="517.0" y1="212.0" x2="543.0" y2="212.0" stroke="#888888" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#flow)"/>
+  <rect x="732.0" y="128.0" width="116.0" height="44.0" rx="8" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
+  <text x="790.0" y="147.0" text-anchor="middle" font-size="12" fill="#333">冻结的 SFT</text>
+  <text x="790.0" y="164.0" text-anchor="middle" font-size="12" fill="#333">参照 π_SFT</text>
+  <path d="M842,174 V263 H724" fill="none" stroke="#D55E00" stroke-width="2" marker-end="url(#o)"/>
+  <text x="836.0" y="196.0" text-anchor="end" font-size="11.5" fill="#D55E00" font-weight="bold">逐词 KL 惩罚</text>
+  <text x="836.0" y="213.0" text-anchor="end" font-size="11" fill="#D55E00">−β log(π_RL/π_SFT)</text>
+  <text x="836.0" y="230.0" text-anchor="end" font-size="11" fill="#D55E00">加在奖励里</text>
+  <line x1="632.5" y1="232.0" x2="632.5" y2="244.0" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
+  <rect x="545.0" y="248.0" width="175.0" height="30.0" rx="8" fill="#ffffff" stroke="#333" stroke-width="1.2"/>
+  <text x="632.5" y="268.0" text-anchor="middle" font-size="12.5" fill="#222" font-weight="bold">回合奖励 = r − β·KL</text>
+  <line x1="632.5" y1="280.0" x2="632.5" y2="294.0" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
+  <rect x="545.0" y="298.0" width="175.0" height="30.0" rx="8" fill="#ffffff" stroke="#888888" stroke-width="1"/>
+  <text x="632.5" y="318.0" text-anchor="middle" font-size="12" fill="#333">PPO 更新策略，回合结束</text>
+  <path d="M545,313 H535 V86 H543" fill="none" stroke="#888888" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#flow)"/>
+  <text x="548.0" y="346.0" text-anchor="start" font-size="11" fill="#666">↺ 下一条提示</text>
+  <text x="848.0" y="300.0" text-anchor="end" font-size="10.5" fill="#666">价值网络：由 RM 初始化</text>
+  <text x="848.0" y="317.0" text-anchor="end" font-size="10.5" fill="#666">策略：1.3B / 6B / 175B</text>
+  <rect x="545.0" y="356.0" width="300.0" height="42.0" rx="8" fill="#CC79A7" fill-opacity="0.06" stroke="#CC79A7" stroke-width="1.5" stroke-dasharray="6,4"/>
+  <text x="695.0" y="374.0" text-anchor="middle" font-size="12" fill="#7a3b63" font-weight="bold">PPO-ptx：再加 γ·预训练语言模型梯度</text>
+  <text x="695.0" y="391.0" text-anchor="middle" font-size="11" fill="#7a3b63">减小 SQuAD、DROP 等公开基准上的退步</text>
+  <rect x="25.0" y="414.0" width="820.0" height="40.0" rx="8" fill="#222" fill-opacity="0.05" stroke="#333" stroke-width="1"/>
+  <text x="435.0" y="439.0" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">结果（API 提示分布上的人工偏好，图 1）：1.3B PPO-ptx 的回答胜过 175B GPT-3</text>
+</svg>

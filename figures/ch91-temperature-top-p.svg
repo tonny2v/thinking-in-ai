@@ -1,0 +1,223 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 856" width="1200" height="856" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>温度与 top-p 的相互作用</title>
+<desc>logits (2,1,0)，top-p=0.8。T=0.5 概率 (0.867,0.117,0.016)，保留 1 个，(1.000)；T=1 (0.665,0.245,0.090)，保留 2 个，(0.731,0.269)；T=2 (0.506,0.307,0.186)，保留 2 个，(0.622,0.378)；T=3 (0.448,0.321,0.230)，前两项累计 0.770，保留 3 个。下半部分：T=0.5、p=0.8 时，先温度后截断得 (1.000,0,0)；llama.cpp 默认链先截断后温度得 (0.881,0.119,0)。</desc>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666"/></marker></defs>
+<rect width="1200" height="856" fill="#ffffff"/>
+<text x="30.0" y="36.0" font-size="17" text-anchor="start" fill="#222" font-weight="bold" >(a) 温度改变形状，top-p 决定留几个</text>
+<text x="30.0" y="60.0" font-size="13" text-anchor="start" fill="#555" font-weight="normal" >logits = (2, 1, 0)，top-p = 0.8；按概率从高到低排序后，若“该项之前的累计概率” &lt; 0.8 就保留该项（与程序中 before &lt; top_p 一致）</text>
+<rect x="30" y="76" width="270" height="352" rx="10" fill="#ffffff" stroke="#d6d6d6" stroke-width="1.3"/>
+<text x="44.0" y="100.0" font-size="15" text-anchor="start" fill="#222" font-weight="bold" >T = 0.5</text>
+<rect x="196" y="360" width="92" height="22" rx="11" fill="#FDF0D9" stroke="#E69F00"/>
+<text x="242.0" y="376.0" font-size="12.5" text-anchor="middle" fill="#9a5b00" font-weight="bold" >等同贪心</text>
+<line x1="76" y1="330.0" x2="284" y2="330.0" stroke="#eeeeee"/>
+<text x="70.0" y="334.0" font-size="11" text-anchor="end" fill="#777" font-weight="normal" >0.0</text>
+<line x1="76" y1="286.0" x2="284" y2="286.0" stroke="#eeeeee"/>
+<text x="70.0" y="290.0" font-size="11" text-anchor="end" fill="#777" font-weight="normal" >0.2</text>
+<line x1="76" y1="242.0" x2="284" y2="242.0" stroke="#eeeeee"/>
+<text x="70.0" y="246.0" font-size="11" text-anchor="end" fill="#777" font-weight="normal" >0.4</text>
+<line x1="76" y1="198.0" x2="284" y2="198.0" stroke="#eeeeee"/>
+<text x="70.0" y="202.0" font-size="11" text-anchor="end" fill="#777" font-weight="normal" >0.6</text>
+<line x1="76" y1="154.0" x2="284" y2="154.0" stroke="#eeeeee"/>
+<text x="70.0" y="158.0" font-size="11" text-anchor="end" fill="#777" font-weight="normal" >0.8</text>
+<line x1="76" y1="110.0" x2="284" y2="110.0" stroke="#eeeeee"/>
+<text x="70.0" y="114.0" font-size="11" text-anchor="end" fill="#777" font-weight="normal" >1.0</text>
+<line x1="76" y1="110" x2="76" y2="330" stroke="#999"/>
+<line x1="76" y1="330" x2="284" y2="330" stroke="#999"/>
+<text x="44.0" y="220.0" font-size="11.5" text-anchor="middle" fill="#555" font-weight="normal" transform="rotate(-90 44 220.0)">概率</text>
+<rect x="90.7" y="139.3" width="40" height="190.7" fill="#0072B2"/>
+<text x="110.7" y="133.3" font-size="12" text-anchor="middle" fill="#0072B2" font-weight="bold"  stroke="#ffffff" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">0.867</text>
+<text x="110.7" y="348.0" font-size="11.5" text-anchor="middle" fill="#555" font-weight="normal" >编号 0</text>
+<rect x="160.0" y="304.2" width="40" height="25.8" fill="#f4f4f4" stroke="#999" stroke-dasharray="3 2"/>
+<text x="180.0" y="298.2" font-size="12" text-anchor="middle" fill="#888" font-weight="bold"  stroke="#ffffff" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">0.117</text>
+<text x="180.0" y="348.0" font-size="11.5" text-anchor="middle" fill="#555" font-weight="normal" >编号 1</text>
+<rect x="229.3" y="326.5" width="40" height="3.5" fill="#f4f4f4" stroke="#999" stroke-dasharray="3 2"/>
+<text x="249.3" y="320.5" font-size="12" text-anchor="middle" fill="#888" font-weight="bold"  stroke="#ffffff" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">0.016</text>
+<text x="249.3" y="348.0" font-size="11.5" text-anchor="middle" fill="#555" font-weight="normal" >编号 2</text>
+<line x1="76" y1="154.0" x2="284" y2="154.0" stroke="#D55E00" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="282.0" y="170.0" font-size="11.5" text-anchor="end" fill="#D55E00" font-weight="bold" >p = 0.8</text>
+<path d="M90.7,330.0 H145.3 V139.3 H214.7 V113.5 H269.3" fill="none" stroke="#E69F00" stroke-width="2"/>
+<circle cx="110.7" cy="330.0" r="4.2" fill="#E69F00" stroke="#E69F00" stroke-width="2"/>
+<circle cx="180.0" cy="139.3" r="4.2" fill="#ffffff" stroke="#D55E00" stroke-width="2"/>
+<text x="180.0" y="130.3" font-size="11.5" text-anchor="middle" fill="#D55E00" font-weight="bold"  stroke="#ffffff" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">0.867</text>
+<circle cx="249.3" cy="113.5" r="4.2" fill="#ffffff" stroke="#D55E00" stroke-width="2"/>
+<text x="249.3" y="104.5" font-size="11.5" text-anchor="middle" fill="#D55E00" font-weight="bold"  stroke="#ffffff" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">0.984</text>
+<text x="44.0" y="376.0" font-size="13.5" text-anchor="start" fill="#0072B2" font-weight="bold" >保留 1 个候选</text>
+<text x="44.0" y="398.0" font-size="12.5" text-anchor="start" fill="#333" font-weight="normal" >重归一化：(1.000)</text>
+<text x="44.0" y="418.0" font-size="11.5" text-anchor="start" fill="#666" font-weight="normal" >0 &lt; 0.8 留编号 0；0.867 ≥ 0.8 截断</text>
+<rect x="320" y="76" width="270" height="352" rx="10" fill="#ffffff" stroke="#d6d6d6" stroke-width="1.3"/>
+<text x="334.0" y="100.0" font-size="15" text-anchor="start" fill="#222" font-weight="bold" >T = 1</text>
+<line x1="366" y1="330.0" x2="574" y2="330.0" stroke="#eeeeee"/>
+<text x="360.0" y="334.0" font-size="11" text-anchor="end" fill="#777" font-weight="normal" >0.0</text>
+<line x1="366" y1="286.0" x2="574" y2="286.0" stroke="#eeeeee"/>
+<text x="360.0" y="290.0" font-size="11" text-anchor="end" fill="#777" font-weight="normal" >0.2</text>
+<line x1="366" y1="242.0" x2="574" y2="242.0" stroke="#eeeeee"/>
+<text x="360.0" y="246.0" font-size="11" text-anchor="end" fill="#777" font-weight="normal" >0.4</text>
+<line x1="366" y1="198.0" x2="574" y2="198.0" stroke="#eeeeee"/>
+<text x="360.0" y="202.0" font-size="11" text-anchor="end" fill="#777" font-weight="normal" >0.6</text>
+<line x1="366" y1="154.0" x2="574" y2="154.0" stroke="#eeeeee"/>
+<text x="360.0" y="158.0" font-size="11" text-anchor="end" fill="#777" font-weight="normal" >0.8</text>
+<line x1="366" y1="110.0" x2="574" y2="110.0" stroke="#eeeeee"/>
+<text x="360.0" y="114.0" font-size="11" text-anchor="end" fill="#777" font-weight="normal" >1.0</text>
+<line x1="366" y1="110" x2="366" y2="330" stroke="#999"/>
+<line x1="366" y1="330" x2="574" y2="330" stroke="#999"/>
+<rect x="380.7" y="183.6" width="40" height="146.4" fill="#0072B2"/>
+<text x="400.7" y="177.6" font-size="12" text-anchor="middle" fill="#0072B2" font-weight="bold"  stroke="#ffffff" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">0.665</text>
+<text x="400.7" y="348.0" font-size="11.5" text-anchor="middle" fill="#555" font-weight="normal" >编号 0</text>
+<rect x="450.0" y="276.2" width="40" height="53.8" fill="#0072B2"/>
+<text x="470.0" y="270.2" font-size="12" text-anchor="middle" fill="#0072B2" font-weight="bold"  stroke="#ffffff" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">0.245</text>
+<text x="470.0" y="348.0" font-size="11.5" text-anchor="middle" fill="#555" font-weight="normal" >编号 1</text>
+<rect x="519.3" y="310.2" width="40" height="19.8" fill="#f4f4f4" stroke="#999" stroke-dasharray="3 2"/>
+<text x="539.3" y="304.2" font-size="12" text-anchor="middle" fill="#888" font-weight="bold"  stroke="#ffffff" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">0.090</text>
+<text x="539.3" y="348.0" font-size="11.5" text-anchor="middle" fill="#555" font-weight="normal" >编号 2</text>
+<line x1="366" y1="154.0" x2="574" y2="154.0" stroke="#D55E00" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M380.7,330.0 H435.4 V183.7 H504.6 V129.8 H559.3" fill="none" stroke="#E69F00" stroke-width="2"/>
+<circle cx="400.7" cy="330.0" r="4.2" fill="#E69F00" stroke="#E69F00" stroke-width="2"/>
+<circle cx="470.0" cy="183.7" r="4.2" fill="#E69F00" stroke="#E69F00" stroke-width="2"/>
+<text x="470.0" y="174.7" font-size="11.5" text-anchor="middle" fill="#9a5b00" font-weight="bold"  stroke="#ffffff" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">0.665</text>
+<circle cx="539.3" cy="129.8" r="4.2" fill="#ffffff" stroke="#D55E00" stroke-width="2"/>
+<text x="539.3" y="120.8" font-size="11.5" text-anchor="middle" fill="#D55E00" font-weight="bold"  stroke="#ffffff" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">0.910</text>
+<text x="334.0" y="376.0" font-size="13.5" text-anchor="start" fill="#0072B2" font-weight="bold" >保留 2 个候选</text>
+<text x="334.0" y="398.0" font-size="12.5" text-anchor="start" fill="#333" font-weight="normal" >重归一化：(0.731, 0.269)</text>
+<text x="334.0" y="418.0" font-size="11.5" text-anchor="start" fill="#666" font-weight="normal" >0.665 &lt; 0.8 仍留编号 1；0.910 截断</text>
+<rect x="610" y="76" width="270" height="352" rx="10" fill="#ffffff" stroke="#d6d6d6" stroke-width="1.3"/>
+<text x="624.0" y="100.0" font-size="15" text-anchor="start" fill="#222" font-weight="bold" >T = 2</text>
+<line x1="656" y1="330.0" x2="864" y2="330.0" stroke="#eeeeee"/>
+<text x="650.0" y="334.0" font-size="11" text-anchor="end" fill="#777" font-weight="normal" >0.0</text>
+<line x1="656" y1="286.0" x2="864" y2="286.0" stroke="#eeeeee"/>
+<text x="650.0" y="290.0" font-size="11" text-anchor="end" fill="#777" font-weight="normal" >0.2</text>
+<line x1="656" y1="242.0" x2="864" y2="242.0" stroke="#eeeeee"/>
+<text x="650.0" y="246.0" font-size="11" text-anchor="end" fill="#777" font-weight="normal" >0.4</text>
+<line x1="656" y1="198.0" x2="864" y2="198.0" stroke="#eeeeee"/>
+<text x="650.0" y="202.0" font-size="11" text-anchor="end" fill="#777" font-weight="normal" >0.6</text>
+<line x1="656" y1="154.0" x2="864" y2="154.0" stroke="#eeeeee"/>
+<text x="650.0" y="158.0" font-size="11" text-anchor="end" fill="#777" font-weight="normal" >0.8</text>
+<line x1="656" y1="110.0" x2="864" y2="110.0" stroke="#eeeeee"/>
+<text x="650.0" y="114.0" font-size="11" text-anchor="end" fill="#777" font-weight="normal" >1.0</text>
+<line x1="656" y1="110" x2="656" y2="330" stroke="#999"/>
+<line x1="656" y1="330" x2="864" y2="330" stroke="#999"/>
+<rect x="670.7" y="218.6" width="40" height="111.4" fill="#0072B2"/>
+<text x="690.7" y="212.6" font-size="12" text-anchor="middle" fill="#0072B2" font-weight="bold"  stroke="#ffffff" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">0.506</text>
+<text x="690.7" y="348.0" font-size="11.5" text-anchor="middle" fill="#555" font-weight="normal" >编号 0</text>
+<rect x="740.0" y="262.4" width="40" height="67.6" fill="#0072B2"/>
+<text x="760.0" y="256.4" font-size="12" text-anchor="middle" fill="#0072B2" font-weight="bold"  stroke="#ffffff" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">0.307</text>
+<text x="760.0" y="348.0" font-size="11.5" text-anchor="middle" fill="#555" font-weight="normal" >编号 1</text>
+<rect x="809.3" y="289.0" width="40" height="41.0" fill="#f4f4f4" stroke="#999" stroke-dasharray="3 2"/>
+<text x="829.3" y="283.0" font-size="12" text-anchor="middle" fill="#888" font-weight="bold"  stroke="#ffffff" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">0.186</text>
+<text x="829.3" y="348.0" font-size="11.5" text-anchor="middle" fill="#555" font-weight="normal" >编号 2</text>
+<line x1="656" y1="154.0" x2="864" y2="154.0" stroke="#D55E00" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M670.7,330.0 H725.4 V218.7 H794.6 V150.9 H849.3" fill="none" stroke="#E69F00" stroke-width="2"/>
+<circle cx="690.7" cy="330.0" r="4.2" fill="#E69F00" stroke="#E69F00" stroke-width="2"/>
+<circle cx="760.0" cy="218.7" r="4.2" fill="#E69F00" stroke="#E69F00" stroke-width="2"/>
+<text x="760.0" y="209.7" font-size="11.5" text-anchor="middle" fill="#9a5b00" font-weight="bold"  stroke="#ffffff" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">0.506</text>
+<circle cx="829.3" cy="150.9" r="4.2" fill="#ffffff" stroke="#D55E00" stroke-width="2"/>
+<text x="829.3" y="141.9" font-size="11.5" text-anchor="middle" fill="#D55E00" font-weight="bold"  stroke="#ffffff" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">0.814</text>
+<text x="624.0" y="376.0" font-size="13.5" text-anchor="start" fill="#0072B2" font-weight="bold" >保留 2 个候选</text>
+<text x="624.0" y="398.0" font-size="12.5" text-anchor="start" fill="#333" font-weight="normal" >重归一化：(0.622, 0.378)</text>
+<text x="624.0" y="418.0" font-size="11.5" text-anchor="start" fill="#666" font-weight="normal" >0.506 &lt; 0.8 留编号 1；0.814 截断</text>
+<rect x="900" y="76" width="270" height="352" rx="10" fill="#ffffff" stroke="#d6d6d6" stroke-width="1.3"/>
+<text x="914.0" y="100.0" font-size="15" text-anchor="start" fill="#222" font-weight="bold" >T = 3</text>
+<line x1="946" y1="330.0" x2="1154" y2="330.0" stroke="#eeeeee"/>
+<text x="940.0" y="334.0" font-size="11" text-anchor="end" fill="#777" font-weight="normal" >0.0</text>
+<line x1="946" y1="286.0" x2="1154" y2="286.0" stroke="#eeeeee"/>
+<text x="940.0" y="290.0" font-size="11" text-anchor="end" fill="#777" font-weight="normal" >0.2</text>
+<line x1="946" y1="242.0" x2="1154" y2="242.0" stroke="#eeeeee"/>
+<text x="940.0" y="246.0" font-size="11" text-anchor="end" fill="#777" font-weight="normal" >0.4</text>
+<line x1="946" y1="198.0" x2="1154" y2="198.0" stroke="#eeeeee"/>
+<text x="940.0" y="202.0" font-size="11" text-anchor="end" fill="#777" font-weight="normal" >0.6</text>
+<line x1="946" y1="154.0" x2="1154" y2="154.0" stroke="#eeeeee"/>
+<text x="940.0" y="158.0" font-size="11" text-anchor="end" fill="#777" font-weight="normal" >0.8</text>
+<line x1="946" y1="110.0" x2="1154" y2="110.0" stroke="#eeeeee"/>
+<text x="940.0" y="114.0" font-size="11" text-anchor="end" fill="#777" font-weight="normal" >1.0</text>
+<line x1="946" y1="110" x2="946" y2="330" stroke="#999"/>
+<line x1="946" y1="330" x2="1154" y2="330" stroke="#999"/>
+<rect x="960.7" y="231.3" width="40" height="98.7" fill="#0072B2"/>
+<text x="980.7" y="225.3" font-size="12" text-anchor="middle" fill="#0072B2" font-weight="bold"  stroke="#ffffff" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">0.448</text>
+<text x="980.7" y="348.0" font-size="11.5" text-anchor="middle" fill="#555" font-weight="normal" >编号 0</text>
+<rect x="1030.0" y="259.3" width="40" height="70.7" fill="#0072B2"/>
+<text x="1050.0" y="253.3" font-size="12" text-anchor="middle" fill="#0072B2" font-weight="bold"  stroke="#ffffff" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">0.321</text>
+<text x="1050.0" y="348.0" font-size="11.5" text-anchor="middle" fill="#555" font-weight="normal" >编号 1</text>
+<rect x="1099.3" y="279.3" width="40" height="50.7" fill="#0072B2"/>
+<text x="1119.3" y="273.3" font-size="12" text-anchor="middle" fill="#0072B2" font-weight="bold"  stroke="#ffffff" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">0.230</text>
+<text x="1119.3" y="348.0" font-size="11.5" text-anchor="middle" fill="#555" font-weight="normal" >编号 2</text>
+<line x1="946" y1="154.0" x2="1154" y2="154.0" stroke="#D55E00" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M960.7,330.0 H1015.4 V231.4 H1084.7 V160.6 H1139.3" fill="none" stroke="#E69F00" stroke-width="2"/>
+<circle cx="980.7" cy="330.0" r="4.2" fill="#E69F00" stroke="#E69F00" stroke-width="2"/>
+<circle cx="1050.0" cy="231.4" r="4.2" fill="#E69F00" stroke="#E69F00" stroke-width="2"/>
+<text x="1050.0" y="222.4" font-size="11.5" text-anchor="middle" fill="#9a5b00" font-weight="bold"  stroke="#ffffff" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">0.448</text>
+<circle cx="1119.3" cy="160.6" r="4.2" fill="#E69F00" stroke="#E69F00" stroke-width="2"/>
+<text x="1119.3" y="178.0" font-size="11.5" text-anchor="middle" fill="#9a5b00" font-weight="bold"  stroke="#ffffff" stroke-width="3.5" paint-order="stroke" stroke-linejoin="round">0.770</text>
+<text x="914.0" y="376.0" font-size="13.5" text-anchor="start" fill="#0072B2" font-weight="bold" >保留 3 个候选</text>
+<text x="914.0" y="398.0" font-size="12.5" text-anchor="start" fill="#333" font-weight="normal" >重归一化：(0.448, 0.321, 0.230)</text>
+<text x="914.0" y="418.0" font-size="11.5" text-anchor="start" fill="#666" font-weight="normal" >0.770 &lt; 0.8，三项都留下</text>
+<rect x="30" y="435" width="14" height="14" fill="#0072B2"/>
+<text x="50.0" y="447.0" font-size="12.5" text-anchor="start" fill="#222" font-weight="normal" >保留</text>
+<rect x="100" y="435" width="14" height="14" fill="#f4f4f4" stroke="#999" stroke-dasharray="3 2"/>
+<text x="120.0" y="447.0" font-size="12.5" text-anchor="start" fill="#222" font-weight="normal" >截掉</text>
+<path d="M172,446 H186 V438 H200" fill="none" stroke="#E69F00" stroke-width="2"/><circle cx="186" cy="438" r="4" fill="#E69F00"/>
+<text x="206.0" y="447.0" font-size="12.5" text-anchor="start" fill="#222" font-weight="normal" >实心点：该项之前的累计概率（画在该柱上方）</text>
+<circle cx="487" cy="442" r="4.2" fill="#ffffff" stroke="#D55E00" stroke-width="2"/>
+<text x="497.0" y="447.0" font-size="12.5" text-anchor="start" fill="#222" font-weight="normal" >空心点：累计已 ≥ 0.8，该项截掉</text>
+<line x1="700" y1="442" x2="730" y2="442" stroke="#D55E00" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="736.0" y="447.0" font-size="12.5" text-anchor="start" fill="#222" font-weight="normal" >阈值 p = 0.8</text>
+<text x="1170.0" y="447.0" font-size="12" text-anchor="end" fill="#777" font-weight="normal" >教学设定，数值由本章程序同一逻辑复算</text>
+<line x1="30" y1="478" x2="1170" y2="478" stroke="#e0e0e0"/>
+<text x="30.0" y="508.0" font-size="17" text-anchor="start" fill="#222" font-weight="bold" >(b) 同样写 T = 0.5、top-p = 0.8，顺序不同，分布不同</text>
+<rect x="30" y="522" width="555" height="282" rx="10" fill="#ffffff" stroke="#0072B2" stroke-width="1.6"/>
+<text x="46.0" y="548.0" font-size="15" text-anchor="start" fill="#0072B2" font-weight="bold" >Transformers / vLLM：先温度，后截断</text>
+<text x="46.0" y="568.0" font-size="12" text-anchor="start" fill="#666" font-weight="normal" >温度 → top-k → top-p（vLLM：温度 → min-p → top-k/top-p）</text>
+<rect x="46" y="582" width="523" height="30" rx="6" fill="#f4f4f4" stroke="#d6d6d6"/>
+<text x="58.0" y="602.0" font-size="12.5" text-anchor="start" fill="#0072B2" font-weight="bold" >1</text>
+<text x="76.0" y="602.0" font-size="13" text-anchor="start" fill="#222" font-weight="bold" >logits (2, 1, 0)</text>
+<text x="559.0" y="602.0" font-size="12.5" text-anchor="end" fill="#555" font-weight="normal" ></text>
+<line x1="70" y1="612" x2="70" y2="621" stroke="#666" marker-end="url(#ar)"/>
+<rect x="46" y="622" width="523" height="30" rx="6" fill="#f4f4f4" stroke="#d6d6d6"/>
+<text x="58.0" y="642.0" font-size="12.5" text-anchor="start" fill="#0072B2" font-weight="bold" >2</text>
+<text x="76.0" y="642.0" font-size="13" text-anchor="start" fill="#222" font-weight="bold" >÷ 0.5 → (4, 2, 0)</text>
+<text x="559.0" y="642.0" font-size="12.5" text-anchor="end" fill="#555" font-weight="normal" >softmax → (0.867, 0.117, 0.016)</text>
+<line x1="70" y1="652" x2="70" y2="661" stroke="#666" marker-end="url(#ar)"/>
+<rect x="46" y="662" width="523" height="30" rx="6" fill="#f4f4f4" stroke="#d6d6d6"/>
+<text x="58.0" y="682.0" font-size="12.5" text-anchor="start" fill="#0072B2" font-weight="bold" >3</text>
+<text x="76.0" y="682.0" font-size="13" text-anchor="start" fill="#222" font-weight="bold" >top-p 0.8：只留编号 0</text>
+<text x="559.0" y="682.0" font-size="12.5" text-anchor="end" fill="#555" font-weight="normal" >第一项 0.867 已 ≥ 0.8</text>
+<line x1="70" y1="692" x2="70" y2="701" stroke="#666" marker-end="url(#ar)"/>
+<rect x="46" y="702" width="523" height="30" rx="6" fill="#f4f4f4" stroke="#d6d6d6"/>
+<text x="58.0" y="722.0" font-size="12.5" text-anchor="start" fill="#0072B2" font-weight="bold" >4</text>
+<text x="76.0" y="722.0" font-size="13" text-anchor="start" fill="#222" font-weight="bold" >重归一化</text>
+<text x="559.0" y="722.0" font-size="12.5" text-anchor="end" fill="#555" font-weight="normal" >(1.000, 0, 0)</text>
+<text x="46.0" y="752.0" font-size="12.5" text-anchor="start" fill="#333" font-weight="bold" >输出分布</text>
+<rect x="46.0" y="760" width="360.0" height="26" fill="#0072B2"/>
+<text x="226.0" y="778.0" font-size="12" text-anchor="middle" fill="#ffffff" font-weight="bold" >编号0 1.000</text>
+<rect x="46" y="760" width="360" height="26" fill="none" stroke="#999"/>
+<text x="420.0" y="778.0" font-size="13.5" text-anchor="start" fill="#0072B2" font-weight="bold" >等同贪心</text>
+<rect x="615" y="522" width="555" height="282" rx="10" fill="#ffffff" stroke="#D55E00" stroke-width="1.6"/>
+<text x="631.0" y="548.0" font-size="15" text-anchor="start" fill="#D55E00" font-weight="bold" >llama.cpp 默认采样链：先截断，后温度</text>
+<text x="631.0" y="568.0" font-size="12" text-anchor="start" fill="#666" font-weight="normal" >… top-k → typical → top-p → min-p → XTC → 温度</text>
+<rect x="631" y="582" width="523" height="30" rx="6" fill="#f4f4f4" stroke="#d6d6d6"/>
+<text x="643.0" y="602.0" font-size="12.5" text-anchor="start" fill="#D55E00" font-weight="bold" >1</text>
+<text x="661.0" y="602.0" font-size="13" text-anchor="start" fill="#222" font-weight="bold" >logits (2, 1, 0)</text>
+<text x="1144.0" y="602.0" font-size="12.5" text-anchor="end" fill="#555" font-weight="normal" ></text>
+<line x1="655" y1="612" x2="655" y2="621" stroke="#666" marker-end="url(#ar)"/>
+<rect x="631" y="622" width="523" height="30" rx="6" fill="#f4f4f4" stroke="#d6d6d6"/>
+<text x="643.0" y="642.0" font-size="12.5" text-anchor="start" fill="#D55E00" font-weight="bold" >2</text>
+<text x="661.0" y="642.0" font-size="13" text-anchor="start" fill="#222" font-weight="bold" >原分布 T=1 → top-p 0.8</text>
+<text x="1144.0" y="642.0" font-size="12.5" text-anchor="end" fill="#555" font-weight="normal" >(0.665, 0.245, 0.090)：留 {0, 1}</text>
+<line x1="655" y1="652" x2="655" y2="661" stroke="#666" marker-end="url(#ar)"/>
+<rect x="631" y="662" width="523" height="30" rx="6" fill="#f4f4f4" stroke="#d6d6d6"/>
+<text x="643.0" y="682.0" font-size="12.5" text-anchor="start" fill="#D55E00" font-weight="bold" >3</text>
+<text x="661.0" y="682.0" font-size="13" text-anchor="start" fill="#222" font-weight="bold" >对留下的 (2, 1) ÷ 0.5 → (4, 2)</text>
+<text x="1144.0" y="682.0" font-size="12.5" text-anchor="end" fill="#555" font-weight="normal" >softmax(4, 2)</text>
+<line x1="655" y1="692" x2="655" y2="701" stroke="#666" marker-end="url(#ar)"/>
+<rect x="631" y="702" width="523" height="30" rx="6" fill="#f4f4f4" stroke="#d6d6d6"/>
+<text x="643.0" y="722.0" font-size="12.5" text-anchor="start" fill="#D55E00" font-weight="bold" >4</text>
+<text x="661.0" y="722.0" font-size="13" text-anchor="start" fill="#222" font-weight="bold" >输出</text>
+<text x="1144.0" y="722.0" font-size="12.5" text-anchor="end" fill="#555" font-weight="normal" >(0.881, 0.119, 0)</text>
+<text x="631.0" y="752.0" font-size="12.5" text-anchor="start" fill="#333" font-weight="bold" >输出分布</text>
+<rect x="631.0" y="760" width="317.2" height="26" fill="#0072B2"/>
+<text x="789.6" y="778.0" font-size="12" text-anchor="middle" fill="#ffffff" font-weight="bold" >编号0 0.881</text>
+<rect x="948.2" y="760" width="42.8" height="26" fill="#E69F00"/>
+<text x="969.6" y="778.0" font-size="11" text-anchor="middle" fill="#ffffff" font-weight="bold" >0.119</text>
+<rect x="631" y="760" width="360" height="26" fill="none" stroke="#999"/>
+<text x="1005.0" y="778.0" font-size="13.5" text-anchor="start" fill="#D55E00" font-weight="bold" >仍会抽到编号 1</text>
+<text x="30.0" y="824.0" font-size="11.5" text-anchor="start" fill="#777" font-weight="normal" >注：top-k=40、min-p=0.05 在这三项上不起作用，下半部分只改变温度与 top-p 的先后。</text>
+<text x="30.0" y="842.0" font-size="11.5" text-anchor="start" fill="#777" font-weight="normal" >来源：Transformers generation/utils.py（提交 04497fc）、vLLM sampler.py（提交 e0e5193）、llama.cpp common.h（提交 9a278b0）。</text>
+</svg>

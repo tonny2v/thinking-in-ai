@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" width="900" height="520" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>同样 120 个生成 token 的三本账</title>
+<desc>教学设定：8B 稠密模型，提示 200 个 token。1 条乘 120：解码 1.944e12 FLOPs，总 5.166e12，KV 320 个位置，顺序解码 120 步。3 条乘 40 共享前缀：解码 1.941e12，总 5.164e12，KV 320，40 步。3 条乘 40 各自预填充：解码 1.941e12，总 1.161e13，是串行的 2.25 倍，KV 720，40 步。短路径可能在给出答案前被截断，投票分母应为可解析答案数。</desc>
+<rect width="900" height="520" fill="#ffffff"/>
+<rect x="158.0" y="50.0" width="104.0" height="242.0" rx="4" fill="#eeeeee" fill-opacity="1" stroke="none" stroke-width="0"/>
+<text x="210.0" y="42.0" font-size="11.5" fill="#555" text-anchor="middle" font-weight="bold">预填充（不按比例）</text>
+<text x="576.0" y="42.0" font-size="11.5" fill="#555" text-anchor="middle" font-weight="bold">顺序解码步（按比例）</text>
+<line x1="276.0" y1="32" x2="276.0" y2="296" stroke="#999" stroke-dasharray="4 4"/>
+<text x="20.0" y="26.0" font-size="15" fill="#222" text-anchor="start" font-weight="bold">同样 120 个生成 token，三种跑法</text>
+<line x1="290.0" y1="52" x2="290.0" y2="292" stroke="#f0f0f0"/>
+<line x1="290.0" y1="292" x2="290.0" y2="297" stroke="#444"/>
+<text x="290.0" y="311.0" font-size="11.5" fill="#444" text-anchor="middle">0</text>
+<line x1="385.3" y1="52" x2="385.3" y2="292" stroke="#f0f0f0"/>
+<line x1="385.3" y1="292" x2="385.3" y2="297" stroke="#444"/>
+<text x="385.3" y="311.0" font-size="11.5" fill="#444" text-anchor="middle">20</text>
+<line x1="480.7" y1="52" x2="480.7" y2="292" stroke="#f0f0f0"/>
+<line x1="480.7" y1="292" x2="480.7" y2="297" stroke="#444"/>
+<text x="480.7" y="311.0" font-size="11.5" fill="#444" text-anchor="middle">40</text>
+<line x1="576.0" y1="52" x2="576.0" y2="292" stroke="#f0f0f0"/>
+<line x1="576.0" y1="292" x2="576.0" y2="297" stroke="#444"/>
+<text x="576.0" y="311.0" font-size="11.5" fill="#444" text-anchor="middle">60</text>
+<line x1="671.3" y1="52" x2="671.3" y2="292" stroke="#f0f0f0"/>
+<line x1="671.3" y1="292" x2="671.3" y2="297" stroke="#444"/>
+<text x="671.3" y="311.0" font-size="11.5" fill="#444" text-anchor="middle">80</text>
+<line x1="766.7" y1="52" x2="766.7" y2="292" stroke="#f0f0f0"/>
+<line x1="766.7" y1="292" x2="766.7" y2="297" stroke="#444"/>
+<text x="766.7" y="311.0" font-size="11.5" fill="#444" text-anchor="middle">100</text>
+<line x1="862.0" y1="52" x2="862.0" y2="292" stroke="#f0f0f0"/>
+<line x1="862.0" y1="292" x2="862.0" y2="297" stroke="#444"/>
+<text x="862.0" y="311.0" font-size="11.5" fill="#444" text-anchor="middle">120</text>
+<line x1="290" y1="292" x2="862" y2="292" stroke="#444"/>
+<text x="20.0" y="82.0" font-size="13" fill="#222" text-anchor="start" font-weight="bold">① 1 条 × 120</text>
+<rect x="172.0" y="66.0" width="76.0" height="24.0" rx="3" fill="#0072B2" fill-opacity="0.85" stroke="none" stroke-width="1"/>
+<text x="210.0" y="82.5" font-size="11.5" fill="#fff" text-anchor="middle" font-weight="bold">提示 200</text>
+<line x1="248" y1="78" x2="290" y2="78" stroke="#888" stroke-width="1.2"/>
+<rect x="290.0" y="66.0" width="572.0" height="24.0" rx="3" fill="#009E73" fill-opacity="0.8" stroke="none" stroke-width="1"/>
+<text x="854.0" y="82.5" font-size="12" fill="#fff" text-anchor="end" font-weight="bold">120 步</text>
+<text x="20.0" y="142.0" font-size="13" fill="#222" text-anchor="start" font-weight="bold">② 3 条 × 40</text>
+<text x="20.0" y="160.0" font-size="11.5" fill="#555" text-anchor="start">共享前缀</text>
+<rect x="172.0" y="128.0" width="76.0" height="24.0" rx="3" fill="#0072B2" fill-opacity="0.85" stroke="none" stroke-width="1"/>
+<text x="210.0" y="144.5" font-size="11.5" fill="#fff" text-anchor="middle" font-weight="bold">提示 200</text>
+<path d="M248 140 C268 140 272 124 290 124" fill="none" stroke="#888" stroke-width="1.2"/>
+<rect x="290.0" y="118.0" width="190.7" height="12.0" rx="2" fill="#009E73" fill-opacity="0.8" stroke="none" stroke-width="0"/>
+<path d="M248 140 C268 140 272 140 290 140" fill="none" stroke="#888" stroke-width="1.2"/>
+<rect x="290.0" y="134.0" width="190.7" height="12.0" rx="2" fill="#009E73" fill-opacity="0.8" stroke="none" stroke-width="0"/>
+<path d="M248 140 C268 140 272 156 290 156" fill="none" stroke="#888" stroke-width="1.2"/>
+<rect x="290.0" y="150.0" width="190.7" height="12.0" rx="2" fill="#009E73" fill-opacity="0.8" stroke="none" stroke-width="0"/>
+<rect x="477.7" y="148.0" width="8.0" height="16.0" rx="1" fill="#D55E00" fill-opacity="1" stroke="none" stroke-width="0"/>
+<path d="M486.66666666666663 156 H510.66666666666663" stroke="#D55E00" stroke-width="1.2"/>
+<rect x="510.7" y="142.0" width="170.0" height="30.0" rx="4" fill="#D55E00" fill-opacity="0.1" stroke="#D55E00" stroke-width="1.2"/>
+<text x="595.7" y="161.0" font-size="11.5" fill="#B5450B" text-anchor="middle" font-weight="bold">截断：未给出答案</text>
+<text x="692.7" y="153.0" font-size="11.5" fill="#B5450B" text-anchor="start">投票分母 = 可解析答案数，</text>
+<text x="692.7" y="169.0" font-size="11.5" fill="#B5450B" text-anchor="start">可能少于 3</text>
+<path d="M484.66666666666663 118 h4 v44 h-4" fill="none" stroke="#555" stroke-width="1"/>
+<text x="492.7" y="128.0" font-size="11.5" fill="#333" text-anchor="start" font-weight="bold">40 步，同批解码</text>
+<text x="20.0" y="218.0" font-size="13" fill="#222" text-anchor="start" font-weight="bold">③ 3 条 × 40</text>
+<text x="20.0" y="236.0" font-size="11.5" fill="#555" text-anchor="start">各自预填充</text>
+<rect x="172.0" y="194.0" width="76.0" height="15.0" rx="2" fill="#0072B2" fill-opacity="0.85" stroke="#D55E00" stroke-width="1.6" stroke-dasharray="4 3"/>
+<line x1="248" y1="201.5" x2="290" y2="201.5" stroke="#888" stroke-width="1.2"/>
+<rect x="290.0" y="195.5" width="190.7" height="12.0" rx="2" fill="#009E73" fill-opacity="0.8" stroke="none" stroke-width="0"/>
+<rect x="172.0" y="214.0" width="76.0" height="15.0" rx="2" fill="#0072B2" fill-opacity="0.85" stroke="#D55E00" stroke-width="1.6" stroke-dasharray="4 3"/>
+<line x1="248" y1="221.5" x2="290" y2="221.5" stroke="#888" stroke-width="1.2"/>
+<rect x="290.0" y="215.5" width="190.7" height="12.0" rx="2" fill="#009E73" fill-opacity="0.8" stroke="none" stroke-width="0"/>
+<rect x="172.0" y="234.0" width="76.0" height="15.0" rx="2" fill="#0072B2" fill-opacity="0.85" stroke="#D55E00" stroke-width="1.6" stroke-dasharray="4 3"/>
+<line x1="248" y1="241.5" x2="290" y2="241.5" stroke="#888" stroke-width="1.2"/>
+<rect x="290.0" y="235.5" width="190.7" height="12.0" rx="2" fill="#009E73" fill-opacity="0.8" stroke="none" stroke-width="0"/>
+<text x="210.0" y="268.0" font-size="11.5" fill="#B5450B" text-anchor="middle" font-weight="bold">重复预填充 ×3</text>
+<path d="M484.66666666666663 194 h4 v55 h-4" fill="none" stroke="#555" stroke-width="1"/>
+<text x="492.7" y="225.0" font-size="11.5" fill="#333" text-anchor="start" font-weight="bold">40 步</text>
+<rect x="614.1" y="198.0" width="16.0" height="11.0" rx="3" fill="#0072B2" fill-opacity="0.85" stroke="none" stroke-width="1"/>
+<text x="636.1" y="208.0" font-size="11.5" fill="#333" text-anchor="start">提示的预填充</text>
+<rect x="614.1" y="218.0" width="16.0" height="11.0" rx="3" fill="#009E73" fill-opacity="0.8" stroke="none" stroke-width="1"/>
+<text x="636.1" y="228.0" font-size="11.5" fill="#333" text-anchor="start">生成的 token（长度 = 解码步数）</text>
+<rect x="614.1" y="238.0" width="16.0" height="11.0" rx="2" fill="#0072B2" fill-opacity="0.85" stroke="#D55E00" stroke-width="1.6" stroke-dasharray="4 3"/>
+<text x="636.1" y="248.0" font-size="11.5" fill="#333" text-anchor="start">重复计算的提示</text>
+<rect x="14.0" y="320.0" width="872.0" height="28.0" rx="4" fill="#f2f2f2" fill-opacity="1" stroke="none" stroke-width="0"/>
+<text x="20.0" y="339.0" font-size="12.5" fill="#222" text-anchor="start" font-weight="bold">策略</text>
+<text x="330.0" y="339.0" font-size="12.5" fill="#222" text-anchor="middle" font-weight="bold">解码 FLOPs</text>
+<text x="480.0" y="339.0" font-size="12.5" fill="#222" text-anchor="middle" font-weight="bold">总 FLOPs</text>
+<text x="640.0" y="339.0" font-size="12.5" fill="#222" text-anchor="middle" font-weight="bold">KV 位置</text>
+<text x="790.0" y="339.0" font-size="12.5" fill="#222" text-anchor="middle" font-weight="bold">顺序解码步</text>
+<line x1="14" y1="349" x2="886" y2="349" stroke="#e2e2e2"/>
+<text x="20.0" y="368.0" font-size="12.5" fill="#333" text-anchor="start">① 1 条 × 120</text>
+<text x="330.0" y="368.0" font-size="12.5" fill="#333" text-anchor="middle">1.944 × 10<tspan dy='-6' font-size='9.5'>12</tspan></text>
+<text x="480.0" y="368.0" font-size="12.5" fill="#333" text-anchor="middle">5.166 × 10<tspan dy='-6' font-size='9.5'>12</tspan></text>
+<text x="640.0" y="368.0" font-size="12.5" fill="#333" text-anchor="middle">320</text>
+<text x="790.0" y="368.0" font-size="12.5" fill="#333" text-anchor="middle">120</text>
+<line x1="14" y1="377" x2="886" y2="377" stroke="#e2e2e2"/>
+<text x="20.0" y="396.0" font-size="12.5" fill="#333" text-anchor="start">② 3 条 × 40，共享前缀</text>
+<text x="330.0" y="396.0" font-size="12.5" fill="#333" text-anchor="middle">1.941 × 10<tspan dy='-6' font-size='9.5'>12</tspan></text>
+<text x="480.0" y="396.0" font-size="12.5" fill="#333" text-anchor="middle">5.164 × 10<tspan dy='-6' font-size='9.5'>12</tspan></text>
+<text x="640.0" y="396.0" font-size="12.5" fill="#333" text-anchor="middle">320</text>
+<text x="790.0" y="396.0" font-size="12.5" fill="#333" text-anchor="middle">40</text>
+<line x1="14" y1="405" x2="886" y2="405" stroke="#e2e2e2"/>
+<text x="20.0" y="424.0" font-size="12.5" fill="#333" text-anchor="start">③ 3 条 × 40，各自预填充</text>
+<text x="330.0" y="424.0" font-size="12.5" fill="#333" text-anchor="middle">1.941 × 10<tspan dy='-6' font-size='9.5'>12</tspan></text>
+<text x="480.0" y="424.0" font-size="12.5" fill="#B5450B" text-anchor="middle" font-weight="bold">1.161 × 10<tspan dy='-6' font-size='9.5'>13</tspan><tspan dy='6'>（×2.25）</tspan></text>
+<text x="640.0" y="424.0" font-size="12.5" fill="#B5450B" text-anchor="middle" font-weight="bold">720</text>
+<text x="790.0" y="424.0" font-size="12.5" fill="#333" text-anchor="middle">40</text>
+<line x1="14" y1="434" x2="886" y2="434" stroke="#bbbbbb"/>
+<text x="20.0" y="458.0" font-size="11" fill="#777" text-anchor="start">教学设定：8B 稠密模型（N = 8.03×10⁹，L = 32，d = 4096），提示 200 个 token，FLOPs 按 2(N + 2·L·d·c)/token 近似（Brown 等人 §2.3）。</text>
+<text x="20.0" y="476.0" font-size="11" fill="#777" text-anchor="start">两种分法的注意力项相差约 15%，但它不到解码 FLOPs 的 1%，总量只差 0.13%；KV 位置不计块对齐。</text>
+<text x="20.0" y="494.0" font-size="11" fill="#777" text-anchor="start">共享前缀取决于服务端前缀缓存命中多少完整块（见 9.5.3）；墙钟时间还取决于批大小与显存带宽（见 9.3）。</text>
+</svg>

@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 490" width="960" height="490" role="img" aria-labelledby="t d" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title id="t">三个时间尺度：什么被留下</title>
+<desc id="d">三条泳道。单次请求：读入邮件，KV 缓存逐 token 增长，输出判断，请求结束时缓存与上下文丢弃。训练：参数按 optimizer.step 从 θ0 更新到 θT，留下检查点，留存到下次训练。外层实验：每次固定训练 5 分钟、约每小时 12 次，四个示例实验为 baseline 0.997900 保留，学习率改为 0.04 得 0.993200 保留，GeLU 得 1.005000 丢弃并 git reset，宽度加倍显存不足崩溃；留下的是被接受的 train.py 提交，权重不跨实验保留。</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#777"/></marker>
+<marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker></defs>
+<rect width="960" height="490" fill="#ffffff"/>
+<text x="480" y="30" text-anchor="middle" font-size="21" font-weight="bold" fill="#222">三个时间尺度：什么被留下</text>
+<g font-size="13" fill="#777"><text x="80" y="58" text-anchor="middle">尺度</text><text x="445" y="58" text-anchor="middle">发生了什么（时间 →）</text><text x="845" y="58" text-anchor="middle">留存</text></g>
+
+<rect x="20" y="70" width="920" height="96" rx="10" fill="#666666" fill-opacity="0.05" stroke="#666666" stroke-opacity="0.4"/>
+<rect x="20" y="70" width="120" height="96" rx="10" fill="#666666" fill-opacity="0.14"/>
+<text x="80" y="114.0" text-anchor="middle" font-size="16" font-weight="bold" fill="#666666">单次请求</text>
+<text x="80" y="134.0" text-anchor="middle" font-size="12" fill="#555">毫秒到秒</text>
+<rect x="156" y="101" width="92" height="34" rx="6" fill="#fff" stroke="#999"/><text x="202" y="123" text-anchor="middle" font-size="14" fill="#333">读入邮件</text>
+<path d="M250 118 L282 118" stroke="#999" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="290" y="130" width="30" height="7" rx="1.5" fill="#56B4E9" fill-opacity="0.45"/>
+<text x="305" y="150" text-anchor="middle" font-size="10" fill="#777">t1</text>
+<rect x="332" y="130" width="30" height="7" rx="1.5" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="332" y="121" width="30" height="7" rx="1.5" fill="#56B4E9" fill-opacity="0.54"/>
+<text x="347" y="150" text-anchor="middle" font-size="10" fill="#777">t2</text>
+<rect x="374" y="130" width="30" height="7" rx="1.5" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="374" y="121" width="30" height="7" rx="1.5" fill="#56B4E9" fill-opacity="0.54"/>
+<rect x="374" y="112" width="30" height="7" rx="1.5" fill="#56B4E9" fill-opacity="0.63"/>
+<text x="389" y="150" text-anchor="middle" font-size="10" fill="#777">t3</text>
+<rect x="416" y="130" width="30" height="7" rx="1.5" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="416" y="121" width="30" height="7" rx="1.5" fill="#56B4E9" fill-opacity="0.54"/>
+<rect x="416" y="112" width="30" height="7" rx="1.5" fill="#56B4E9" fill-opacity="0.63"/>
+<rect x="416" y="103" width="30" height="7" rx="1.5" fill="#56B4E9" fill-opacity="0.72"/>
+<text x="431" y="150" text-anchor="middle" font-size="10" fill="#777">t4</text>
+<rect x="458" y="130" width="30" height="7" rx="1.5" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="458" y="121" width="30" height="7" rx="1.5" fill="#56B4E9" fill-opacity="0.54"/>
+<rect x="458" y="112" width="30" height="7" rx="1.5" fill="#56B4E9" fill-opacity="0.63"/>
+<rect x="458" y="103" width="30" height="7" rx="1.5" fill="#56B4E9" fill-opacity="0.72"/>
+<rect x="458" y="94" width="30" height="7" rx="1.5" fill="#56B4E9" fill-opacity="0.81"/>
+<text x="473" y="150" text-anchor="middle" font-size="10" fill="#777">t5</text>
+<rect x="500" y="130" width="30" height="7" rx="1.5" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="500" y="121" width="30" height="7" rx="1.5" fill="#56B4E9" fill-opacity="0.54"/>
+<rect x="500" y="112" width="30" height="7" rx="1.5" fill="#56B4E9" fill-opacity="0.63"/>
+<rect x="500" y="103" width="30" height="7" rx="1.5" fill="#56B4E9" fill-opacity="0.72"/>
+<rect x="500" y="94" width="30" height="7" rx="1.5" fill="#56B4E9" fill-opacity="0.81"/>
+<rect x="500" y="85" width="30" height="7" rx="1.5" fill="#56B4E9" fill-opacity="0.8999999999999999"/>
+<text x="515" y="150" text-anchor="middle" font-size="10" fill="#777">t6</text>
+<text x="395" y="90" text-anchor="middle" font-size="12" fill="#555">KV 缓存逐 token 增长</text>
+<path d="M546 118 L566 118" stroke="#999" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="570" y="101" width="92" height="34" rx="6" fill="#fff" stroke="#999"/><text x="616" y="123" text-anchor="middle" font-size="14" fill="#333">输出判断</text>
+<path d="M682 104 L698 120 M698 104 L682 120" stroke="#D55E00" stroke-width="3" stroke-linecap="round"/>
+<text x="690" y="136" text-anchor="middle" font-size="11" fill="#D55E00">请求结束</text><text x="690" y="151" text-anchor="middle" font-size="11" fill="#D55E00">缓存与上下文丢弃</text>
+<rect x="752" y="96" width="176" height="44" rx="10" fill="#666666"/>
+<text x="840" y="114.0" text-anchor="middle" font-size="13" fill="#fff">无</text>
+<text x="840" y="132.0" text-anchor="middle" font-size="13" fill="#fff">（除非写入外部存储）</text>
+<rect x="20" y="176" width="920" height="92" rx="10" fill="#B37A00" fill-opacity="0.05" stroke="#B37A00" stroke-opacity="0.4"/>
+<rect x="20" y="176" width="120" height="92" rx="10" fill="#B37A00" fill-opacity="0.14"/>
+<text x="80" y="218.0" text-anchor="middle" font-size="16" font-weight="bold" fill="#B37A00">训练</text>
+<text x="80" y="238.0" text-anchor="middle" font-size="12" fill="#555">按步</text>
+<line x1="170" y1="214" x2="600" y2="214" stroke="#B37A00" stroke-width="2"/>
+<circle cx="185" cy="214" r="9" fill="#fff" stroke="#B37A00" stroke-width="2"/><text x="185" y="244" text-anchor="middle" font-size="14" fill="#333">θ₀</text>
+<circle cx="265" cy="214" r="9" fill="#fff" stroke="#B37A00" stroke-width="2"/><text x="265" y="244" text-anchor="middle" font-size="14" fill="#333">θ₁</text>
+<circle cx="345" cy="214" r="9" fill="#fff" stroke="#B37A00" stroke-width="2"/><text x="345" y="244" text-anchor="middle" font-size="14" fill="#333">θ₂</text>
+<circle cx="425" cy="214" r="9" fill="#fff" stroke="#B37A00" stroke-width="2"/><text x="425" y="244" text-anchor="middle" font-size="14" fill="#333">θ₃</text>
+<path d="M219 202 L231 202 L225 211 z" fill="#E69F00"/>
+<path d="M299 202 L311 202 L305 211 z" fill="#E69F00"/>
+<path d="M379 202 L391 202 L385 211 z" fill="#E69F00"/>
+<path d="M459 202 L471 202 L465 211 z" fill="#E69F00"/>
+<text x="225" y="196" text-anchor="middle" font-size="11" fill="#8a5d00">optimizer.step</text>
+<text x="500" y="219" text-anchor="middle" font-size="16" fill="#B37A00">…</text>
+<circle cx="545" cy="214" r="9" fill="#B37A00"/><text x="545" y="244" text-anchor="middle" font-size="14" fill="#333">θ<tspan font-size="10" dy="3">T</tspan></text>
+<path d="M556 214 L606 214" stroke="#B37A00" stroke-width="2" marker-end="url(#a)"/>
+<rect x="610" y="194" width="112" height="40" rx="6" fill="#fff" stroke="#B37A00" stroke-width="1.8"/><text x="666" y="219" text-anchor="middle" font-size="14" fill="#333">检查点 θ<tspan font-size="10" dy="3">T</tspan></text>
+<rect x="752" y="196" width="176" height="52" rx="10" fill="#009E73"/>
+<text x="840" y="218.0" text-anchor="middle" font-size="13" fill="#fff">新参数</text>
+<text x="840" y="236.0" text-anchor="middle" font-size="13" fill="#fff">直到下次训练</text>
+<rect x="20" y="278" width="920" height="168" rx="10" fill="#0072B2" fill-opacity="0.05" stroke="#0072B2" stroke-opacity="0.4"/>
+<rect x="20" y="278" width="120" height="168" rx="10" fill="#0072B2" fill-opacity="0.14"/>
+<text x="80" y="358.0" text-anchor="middle" font-size="16" font-weight="bold" fill="#0072B2">外层实验</text>
+<text x="80" y="378.0" text-anchor="middle" font-size="12" fill="#555">每次固定训练</text>
+<text x="80" y="394.0" text-anchor="middle" font-size="12" fill="#555">5 分钟</text>
+<text x="80" y="410.0" text-anchor="middle" font-size="12" fill="#555">约 12 次/小时</text>
+<rect x="160" y="290" width="130" height="86" rx="7" fill="#fff" stroke="#0072B2" stroke-width="1.6"/>
+<text x="170" y="309" font-size="13" font-weight="bold" fill="#222">① baseline</text>
+<line x1="172" y1="324" x2="278" y2="324" stroke="#B37A00" stroke-width="1.5"/>
+<circle cx="174.0" cy="324" r="3" fill="#B37A00"/>
+<circle cx="199.5" cy="324" r="3" fill="#B37A00"/>
+<circle cx="225.0" cy="324" r="3" fill="#B37A00"/>
+<circle cx="250.5" cy="324" r="3" fill="#B37A00"/>
+<circle cx="276.0" cy="324" r="3" fill="#B37A00"/>
+<text x="225.0" y="341" text-anchor="middle" font-size="10.5" fill="#8a5d00">从头训练 5 分钟</text>
+<text x="170" y="366" font-size="12.5" fill="#333">val_bpb 0.997900</text>
+<path d="M267 305 l4 5 l9 -10" fill="none" stroke="#009E73" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="305" y="290" width="130" height="86" rx="7" fill="#fff" stroke="#0072B2" stroke-width="1.6"/>
+<text x="315" y="309" font-size="13" font-weight="bold" fill="#222">② LR → 0.04</text>
+<line x1="317" y1="324" x2="423" y2="324" stroke="#B37A00" stroke-width="1.5"/>
+<circle cx="319.0" cy="324" r="3" fill="#B37A00"/>
+<circle cx="344.5" cy="324" r="3" fill="#B37A00"/>
+<circle cx="370.0" cy="324" r="3" fill="#B37A00"/>
+<circle cx="395.5" cy="324" r="3" fill="#B37A00"/>
+<circle cx="421.0" cy="324" r="3" fill="#B37A00"/>
+<text x="370.0" y="341" text-anchor="middle" font-size="10.5" fill="#8a5d00">从头训练 5 分钟</text>
+<text x="315" y="366" font-size="12.5" fill="#333">val_bpb 0.993200</text>
+<path d="M412 305 l4 5 l9 -10" fill="none" stroke="#009E73" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="450" y="290" width="130" height="86" rx="7" fill="#fff" stroke="#999" stroke-width="1.6"/>
+<text x="460" y="309" font-size="13" font-weight="bold" fill="#222">③ GeLU 激活</text>
+<line x1="462" y1="324" x2="568" y2="324" stroke="#B37A00" stroke-width="1.5"/>
+<circle cx="464.0" cy="324" r="3" fill="#B37A00"/>
+<circle cx="489.5" cy="324" r="3" fill="#B37A00"/>
+<circle cx="515.0" cy="324" r="3" fill="#B37A00"/>
+<circle cx="540.5" cy="324" r="3" fill="#B37A00"/>
+<circle cx="566.0" cy="324" r="3" fill="#B37A00"/>
+<text x="515.0" y="341" text-anchor="middle" font-size="10.5" fill="#8a5d00">从头训练 5 分钟</text>
+<text x="460" y="366" font-size="12.5" fill="#333">val_bpb 1.005000</text>
+<path d="M561 299 L571 309 M571 299 L561 309" stroke="#999" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="595" y="290" width="130" height="86" rx="7" fill="#fff" stroke="#D55E00" stroke-width="1.6"/>
+<text x="605" y="309" font-size="13" font-weight="bold" fill="#222">④ 宽度 × 2</text>
+<line x1="607" y1="324" x2="713" y2="324" stroke="#B37A00" stroke-width="1.5"/>
+<circle cx="609.0" cy="324" r="3" fill="#B37A00"/>
+<circle cx="634.5" cy="324" r="3" fill="#B37A00"/>
+<circle cx="660.0" cy="324" r="3" fill="#B37A00"/>
+<circle cx="685.5" cy="324" r="3" fill="#B37A00"/>
+<circle cx="711.0" cy="324" r="3" fill="#B37A00"/>
+<text x="660.0" y="341" text-anchor="middle" font-size="10.5" fill="#8a5d00">从头训练 5 分钟</text>
+<text x="605" y="366" font-size="12.5" fill="#333">val_bpb 0.000000</text>
+<path d="M706 299 L716 309 M716 299 L706 309" stroke="#D55E00" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="170" y1="412" x2="640" y2="412" stroke="#0072B2" stroke-width="1" stroke-opacity="0.25" stroke-dasharray="2 4"/>
+<path d="M225 412 L370 412" stroke="#0072B2" stroke-width="3"/>
+<path d="M370 412 L640 412" stroke="#0072B2" stroke-width="1.6" stroke-dasharray="6 4"/>
+<circle cx="225" cy="412" r="7" fill="#0072B2"/>
+<circle cx="370" cy="412" r="7" fill="#0072B2"/>
+<circle cx="640" cy="412" r="5" fill="#0072B2"/>
+<text x="652" y="416" font-size="11.5" fill="#0072B2">分支仍停在 ②</text>
+<line x1="225" y1="376" x2="225" y2="405" stroke="#0072B2" stroke-width="1.4"/>
+<line x1="370" y1="376" x2="370" y2="405" stroke="#0072B2" stroke-width="1.4"/>
+<path d="M515 376 L515 396" stroke="#999" stroke-width="1.4" stroke-dasharray="4 3"/>
+<circle cx="515" cy="400" r="5" fill="#fff" stroke="#999" stroke-width="1.5"/>
+<path d="M509 403 C 470 420, 420 420, 378 414" fill="none" stroke="#999" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#a)"/>
+<text x="452" y="436" text-anchor="middle" font-size="11" fill="#777">git reset 回到 ②</text>
+<path d="M660 376 L660 392" stroke="#D55E00" stroke-width="1.4" stroke-dasharray="4 3"/>
+<path d="M656 394 L664 402 M664 394 L656 402" stroke="#D55E00" stroke-width="2" stroke-linecap="round"/>
+<text x="560" y="436" text-anchor="middle" font-size="11" fill="#D55E00">④ OOM，记 crash</text>
+<text x="298" y="436" text-anchor="middle" font-size="11" fill="#0072B2">val_bpb 下降才前进</text>
+<rect x="752" y="300" width="176" height="80" rx="10" fill="#0072B2"/>
+<text x="840" y="327.0" text-anchor="middle" font-size="13" fill="#fff">被接受的 train.py 提交</text>
+<text x="840" y="345.0" text-anchor="middle" font-size="13" fill="#fff">= 新系统版本</text>
+<text x="840" y="363.0" text-anchor="middle" font-size="13" fill="#fff">权重不跨实验保留</text>
+<text x="20" y="474" font-size="12" fill="#666">外层示例行取自 program.md 的日志格式说明（固定提交 228791f），不是实测结果；val_bpb 越低越好。</text>
+<text x="940" y="474" text-anchor="end" font-size="12" fill="#666">一夜约 100 次实验（program.md L114）</text>
+</svg>

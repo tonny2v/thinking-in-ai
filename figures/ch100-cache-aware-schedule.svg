@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>请求顺序决定前缀缓存命中率</title>
+  <desc>教学设定：四条请求 a1=Sa+q1、b1=Sb+q2、a2=Sa+q3、b2=Sb+q4，Sa、Sb 各 100 token，q 各 10 token，缓存 120 token，每次运行一条，忽略输出 token，按 LRU 回收。先来先服务顺序 a1,b1,a2,b2 每次都整条回收另一组路径，命中 0/440；最长前缀优先顺序 a1,a2,b1,b2，a2 与 b2 各命中 100，共 200/440≈45.5%，等于每条边只算一次的上界 1-240/440。</desc>
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker>
+  </defs>
+  <rect width="960" height="540" fill="#ffffff"/>
+  <text x="20" y="26" font-size="12.5" fill="#666666" text-anchor="start">教学设定：四条请求依次到达 a1 = Sa+q1，b1 = Sb+q2，a2 = Sa+q3，b2 = Sb+q4；Sa、Sb 各 100 token，q 各 10 token。</text>
+  <text x="20" y="46" font-size="12.5" fill="#666666" text-anchor="start">缓存容量 120 token（≥ 最长请求 110）；每次运行一条；忽略输出 token；回收按 LRU，只回收无引用的叶子。</text>
+  <text x="20" y="68" font-size="12.5" fill="#666666" text-anchor="start">图例：蓝框 = a 组，粉框 = b 组；方块内绿色宽度 = 命中的 token；缓存条深色为系统提示 S、浅色为问题 q，1 像素 = 1 token。</text>
+  <text x="20" y="100" font-size="15" fill="#222222" text-anchor="start" font-weight="bold">先来先服务（v0.5.23 默认 fcfs）：a1 → b1 → a2 → b2</text>
+  <text x="118" y="144" font-size="12" fill="#666666" text-anchor="end">运行</text>
+  <text x="118" y="184" font-size="12" fill="#666666" text-anchor="end">命中/提示</text>
+  <text x="118" y="203" font-size="12" fill="#666666" text-anchor="end">运行后缓存</text>
+  <rect x="130" y="114" width="120" height="50" rx="4" fill="#DCEBF7"/>
+  <rect x="130" y="114" width="120" height="50" rx="4" fill="none" stroke="#0072B2" stroke-width="2"/>
+  <text x="190.0" y="137" font-size="17" fill="#222222" text-anchor="middle" font-weight="bold">a1</text>
+  <text x="190.0" y="155" font-size="12" fill="#222222" text-anchor="middle">Sa + q1</text>
+  <text x="190.0" y="188" font-size="14" fill="#D55E00" text-anchor="middle" font-weight="bold">0/110</text>
+  <rect x="130" y="194" width="120" height="14" rx="0" fill="#ffffff" stroke="#BBBBBB" stroke-width="1"/>
+  <rect x="130" y="194" width="100" height="14" rx="0" fill="#0072B2" fill-opacity="0.85" stroke="#ffffff" stroke-width="0.8"/>
+  <rect x="230" y="194" width="10" height="14" rx="0" fill="#0072B2" fill-opacity="0.45" stroke="#ffffff" stroke-width="0.8"/>
+  <text x="190" y="224" font-size="11.5" fill="#666666" text-anchor="middle">Sa + q1（110）</text>
+  <polyline points="280.0,120 268.0,140 278.0,140 270.0,160" fill="none" stroke="#D55E00" stroke-width="2.4" stroke-linejoin="round"/>
+  <rect x="300" y="114" width="120" height="50" rx="4" fill="#F6E6EF"/>
+  <rect x="300" y="114" width="120" height="50" rx="4" fill="none" stroke="#CC79A7" stroke-width="2"/>
+  <text x="360.0" y="137" font-size="17" fill="#222222" text-anchor="middle" font-weight="bold">b1</text>
+  <text x="360.0" y="155" font-size="12" fill="#222222" text-anchor="middle">Sb + q2</text>
+  <text x="360.0" y="188" font-size="14" fill="#D55E00" text-anchor="middle" font-weight="bold">0/110</text>
+  <rect x="300" y="194" width="120" height="14" rx="0" fill="#ffffff" stroke="#BBBBBB" stroke-width="1"/>
+  <rect x="300" y="194" width="100" height="14" rx="0" fill="#CC79A7" fill-opacity="0.85" stroke="#ffffff" stroke-width="0.8"/>
+  <rect x="400" y="194" width="10" height="14" rx="0" fill="#CC79A7" fill-opacity="0.45" stroke="#ffffff" stroke-width="0.8"/>
+  <text x="360" y="224" font-size="11.5" fill="#666666" text-anchor="middle">Sb + q2（110）</text>
+  <polyline points="450.0,120 438.0,140 448.0,140 440.0,160" fill="none" stroke="#D55E00" stroke-width="2.4" stroke-linejoin="round"/>
+  <rect x="470" y="114" width="120" height="50" rx="4" fill="#DCEBF7"/>
+  <rect x="470" y="114" width="120" height="50" rx="4" fill="none" stroke="#0072B2" stroke-width="2"/>
+  <text x="530.0" y="137" font-size="17" fill="#222222" text-anchor="middle" font-weight="bold">a2</text>
+  <text x="530.0" y="155" font-size="12" fill="#222222" text-anchor="middle">Sa + q3</text>
+  <text x="530.0" y="188" font-size="14" fill="#D55E00" text-anchor="middle" font-weight="bold">0/110</text>
+  <rect x="470" y="194" width="120" height="14" rx="0" fill="#ffffff" stroke="#BBBBBB" stroke-width="1"/>
+  <rect x="470" y="194" width="100" height="14" rx="0" fill="#0072B2" fill-opacity="0.85" stroke="#ffffff" stroke-width="0.8"/>
+  <rect x="570" y="194" width="10" height="14" rx="0" fill="#0072B2" fill-opacity="0.45" stroke="#ffffff" stroke-width="0.8"/>
+  <text x="530" y="224" font-size="11.5" fill="#666666" text-anchor="middle">Sa + q3（110）</text>
+  <polyline points="620.0,120 608.0,140 618.0,140 610.0,160" fill="none" stroke="#D55E00" stroke-width="2.4" stroke-linejoin="round"/>
+  <rect x="640" y="114" width="120" height="50" rx="4" fill="#F6E6EF"/>
+  <rect x="640" y="114" width="120" height="50" rx="4" fill="none" stroke="#CC79A7" stroke-width="2"/>
+  <text x="700.0" y="137" font-size="17" fill="#222222" text-anchor="middle" font-weight="bold">b2</text>
+  <text x="700.0" y="155" font-size="12" fill="#222222" text-anchor="middle">Sb + q4</text>
+  <text x="700.0" y="188" font-size="14" fill="#D55E00" text-anchor="middle" font-weight="bold">0/110</text>
+  <rect x="640" y="194" width="120" height="14" rx="0" fill="#ffffff" stroke="#BBBBBB" stroke-width="1"/>
+  <rect x="640" y="194" width="100" height="14" rx="0" fill="#CC79A7" fill-opacity="0.85" stroke="#ffffff" stroke-width="0.8"/>
+  <rect x="740" y="194" width="10" height="14" rx="0" fill="#CC79A7" fill-opacity="0.45" stroke="#ffffff" stroke-width="0.8"/>
+  <text x="700" y="224" font-size="11.5" fill="#666666" text-anchor="middle">Sb + q4（110）</text>
+  <text x="130" y="244" font-size="12" fill="#D55E00" text-anchor="start">闪电处：新请求要 110 个空位，缓存只剩 10 个；上一组的整条路径是唯一无引用的叶子，被整条回收</text>
+  <rect x="790" y="114" width="150" height="90" rx="8" fill="#FFF4EE" stroke="#D55E00" stroke-width="1.5"/>
+  <text x="865" y="140" font-size="13" fill="#666666" text-anchor="middle">命中率</text>
+  <text x="865" y="170" font-size="22" fill="#D55E00" text-anchor="middle" font-weight="bold">0 / 440</text>
+  <text x="865" y="192" font-size="14" fill="#D55E00" text-anchor="middle">= 0%</text>
+  <text x="20" y="286" font-size="15" fill="#222222" text-anchor="start" font-weight="bold">最长前缀优先（--schedule-policy lpm，每运行完一条重排）：a1 → a2 → b1 → b2</text>
+  <text x="118" y="330" font-size="12" fill="#666666" text-anchor="end">运行</text>
+  <text x="118" y="370" font-size="12" fill="#666666" text-anchor="end">命中/提示</text>
+  <text x="118" y="389" font-size="12" fill="#666666" text-anchor="end">运行后缓存</text>
+  <rect x="130" y="300" width="120" height="50" rx="4" fill="#DCEBF7"/>
+  <rect x="130" y="300" width="120" height="50" rx="4" fill="none" stroke="#0072B2" stroke-width="2"/>
+  <text x="190.0" y="323" font-size="17" fill="#222222" text-anchor="middle" font-weight="bold">a1</text>
+  <text x="190.0" y="341" font-size="12" fill="#222222" text-anchor="middle">Sa + q1</text>
+  <text x="190.0" y="374" font-size="14" fill="#D55E00" text-anchor="middle" font-weight="bold">0/110</text>
+  <rect x="130" y="380" width="120" height="14" rx="0" fill="#ffffff" stroke="#BBBBBB" stroke-width="1"/>
+  <rect x="130" y="380" width="100" height="14" rx="0" fill="#0072B2" fill-opacity="0.85" stroke="#ffffff" stroke-width="0.8"/>
+  <rect x="230" y="380" width="10" height="14" rx="0" fill="#0072B2" fill-opacity="0.45" stroke="#ffffff" stroke-width="0.8"/>
+  <text x="190" y="410" font-size="11.5" fill="#666666" text-anchor="middle">Sa + q1（110）</text>
+  <line x1="258" y1="325" x2="292" y2="325" stroke="#888888" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="300" y="300" width="120" height="50" rx="4" fill="#DCEBF7"/>
+  <rect x="300" y="300" width="109.09090909090908" height="50" rx="4" fill="#009E73" fill-opacity="0.85"/>
+  <rect x="300" y="300" width="120" height="50" rx="4" fill="none" stroke="#0072B2" stroke-width="2"/>
+  <text x="360.0" y="323" font-size="17" fill="#ffffff" text-anchor="middle" font-weight="bold">a2</text>
+  <text x="360.0" y="341" font-size="12" fill="#ffffff" text-anchor="middle">Sa + q3</text>
+  <text x="360.0" y="374" font-size="14" fill="#009E73" text-anchor="middle" font-weight="bold">100/110</text>
+  <rect x="300" y="380" width="120" height="14" rx="0" fill="#ffffff" stroke="#BBBBBB" stroke-width="1"/>
+  <rect x="300" y="380" width="100" height="14" rx="0" fill="#0072B2" fill-opacity="0.85" stroke="#ffffff" stroke-width="0.8"/>
+  <rect x="400" y="380" width="10" height="14" rx="0" fill="#0072B2" fill-opacity="0.45" stroke="#ffffff" stroke-width="0.8"/>
+  <rect x="410" y="380" width="10" height="14" rx="0" fill="#0072B2" fill-opacity="0.45" stroke="#ffffff" stroke-width="0.8"/>
+  <text x="360" y="410" font-size="11.5" fill="#666666" text-anchor="middle">Sa + q1 + q3（120）</text>
+  <line x1="428" y1="325" x2="462" y2="325" stroke="#888888" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="470" y="300" width="120" height="50" rx="4" fill="#F6E6EF"/>
+  <rect x="470" y="300" width="120" height="50" rx="4" fill="none" stroke="#CC79A7" stroke-width="2"/>
+  <text x="530.0" y="323" font-size="17" fill="#222222" text-anchor="middle" font-weight="bold">b1</text>
+  <text x="530.0" y="341" font-size="12" fill="#222222" text-anchor="middle">Sb + q2</text>
+  <text x="530.0" y="374" font-size="14" fill="#D55E00" text-anchor="middle" font-weight="bold">0/110</text>
+  <rect x="470" y="380" width="120" height="14" rx="0" fill="#ffffff" stroke="#BBBBBB" stroke-width="1"/>
+  <rect x="470" y="380" width="100" height="14" rx="0" fill="#CC79A7" fill-opacity="0.85" stroke="#ffffff" stroke-width="0.8"/>
+  <rect x="570" y="380" width="10" height="14" rx="0" fill="#CC79A7" fill-opacity="0.45" stroke="#ffffff" stroke-width="0.8"/>
+  <text x="530" y="410" font-size="11.5" fill="#666666" text-anchor="middle">Sb + q2（110）</text>
+  <line x1="598" y1="325" x2="632" y2="325" stroke="#888888" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="640" y="300" width="120" height="50" rx="4" fill="#F6E6EF"/>
+  <rect x="640" y="300" width="109.09090909090908" height="50" rx="4" fill="#009E73" fill-opacity="0.85"/>
+  <rect x="640" y="300" width="120" height="50" rx="4" fill="none" stroke="#CC79A7" stroke-width="2"/>
+  <text x="700.0" y="323" font-size="17" fill="#ffffff" text-anchor="middle" font-weight="bold">b2</text>
+  <text x="700.0" y="341" font-size="12" fill="#ffffff" text-anchor="middle">Sb + q4</text>
+  <text x="700.0" y="374" font-size="14" fill="#009E73" text-anchor="middle" font-weight="bold">100/110</text>
+  <rect x="640" y="380" width="120" height="14" rx="0" fill="#ffffff" stroke="#BBBBBB" stroke-width="1"/>
+  <rect x="640" y="380" width="100" height="14" rx="0" fill="#CC79A7" fill-opacity="0.85" stroke="#ffffff" stroke-width="0.8"/>
+  <rect x="740" y="380" width="10" height="14" rx="0" fill="#CC79A7" fill-opacity="0.45" stroke="#ffffff" stroke-width="0.8"/>
+  <rect x="750" y="380" width="10" height="14" rx="0" fill="#CC79A7" fill-opacity="0.45" stroke="#ffffff" stroke-width="0.8"/>
+  <text x="700" y="410" font-size="11.5" fill="#666666" text-anchor="middle">Sb + q2 + q4（120）</text>
+  <text x="530.0" y="428" font-size="11.5" fill="#D55E00" text-anchor="middle">运行前先回收 q1、q3，再回收 Sa</text>
+  <rect x="790" y="300" width="150" height="90" rx="8" fill="#EAF7F2" stroke="#009E73" stroke-width="1.5"/>
+  <text x="865" y="326" font-size="13" fill="#666666" text-anchor="middle">命中率</text>
+  <text x="865" y="356" font-size="22" fill="#009E73" text-anchor="middle" font-weight="bold">200 / 440</text>
+  <text x="865" y="378" font-size="14" fill="#009E73" text-anchor="middle">≈ 45.5% = 上界</text>
+  <rect x="20" y="450" width="920" height="80" rx="6" fill="#F3F5F7"/>
+  <text x="36" y="474" font-size="12.5" fill="#222222" text-anchor="start">上界：每条边至少算一次，Sa + q1 + q3 + Sb + q2 + q4 = 240 个 token；命中率 ≤ 1 − 240/440 = 200/440，LPM 正好达到（论文定理 3.1）。</text>
+  <text x="36" y="496" font-size="12.5" fill="#666666" text-anchor="start">在线到达与不可预知的输出长度会打乱这一顺序；论文各基准上，缓存感知调度平均达到最优命中率的 96%（§6.2）。</text>
+  <text x="36" y="517" font-size="12.5" fill="#666666" text-anchor="start">v0.5.23：LPM 需显式开启；等待队列超过 128 条时退回先来先服务，以控制每轮匹配与排序的开销。</text>
+</svg>

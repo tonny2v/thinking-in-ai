@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 700" width="960" height="700" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>RouteLLM 的阈值路由与分布外表现</title>
+  <desc>左：请求 q 进入胜率预测器，估计强模型胜出的概率；不低于阈值 α 时交给强模型 gpt-4-1106-preview，否则交给弱模型 Mixtral 8x7B。α = 0.11593 时，在 Arena 问题上约一半请求走强模型。右：横轴是交给强模型的请求比例，纵轴是找回的分数差 PGR。矩阵分解路由器只用 Arena 数据训练时，在 MT Bench 上 CPT50 为 25.32%、CPT80 为 74.26%；在 MMLU 上为 45.00%、76.86%，贴近随机分派的对角线；加入约 1,500 道 MMLU 验证集标准答案后为 35.46%、71.40%。GSM8K 上四种只用 Arena 数据的路由器 APGR 为 0.438–0.475，随机分派 0.497；加入约 12 万条 GPT-4 判官标注的 Nectar 对话偏好后为 0.531–0.622，这批标注不含 GSM8K 标准答案。数据来自 RouteLLM 论文表 1–3 与第 4.1.1 节。</desc>
+  <defs>
+    <marker id="aG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555555"/></marker>
+  </defs>
+  <rect width="960" height="700" fill="#ffffff"/>
+  <text x="20.0" y="32.0" font-size="17" fill="#222" text-anchor="start" font-weight="bold">阈值路由：按预测胜率分派</text>
+  <rect x="96.0" y="56.0" width="160.0" height="42.0" rx="8" fill="#eeeeee" stroke="#999" stroke-width="1.5"/>
+  <text x="176.0" y="83.0" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">请求 q</text>
+  <line x1="176.0" y1="98.0" x2="176.0" y2="122.0" stroke="#555" stroke-width="1.6" marker-end="url(#aG)"/>
+  <rect x="31.0" y="124.0" width="290.0" height="72.0" rx="8" fill="#e1eef7" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="176.0" y="146.0" font-size="15" fill="#0072B2" text-anchor="middle" font-weight="bold">胜率预测器</text>
+  <text x="176.0" y="166.0" font-size="13" fill="#0072B2" text-anchor="middle">P(强模型胜 | q)</text>
+  <text x="176.0" y="185.0" font-size="13" fill="#0072B2" text-anchor="middle">矩阵分解，用 Arena 偏好数据训练</text>
+  <line x1="176.0" y1="196.0" x2="176.0" y2="220.0" stroke="#555" stroke-width="1.6" marker-end="url(#aG)"/>
+  <path d="M176,222 L246,260 L176,298 L106,260 Z" fill="#fff7e6" stroke="#E69F00" stroke-width="1.8"/>
+  <text x="176.0" y="266.0" font-size="16" fill="#8a5a00" text-anchor="middle" font-weight="bold">≥ α ?</text>
+  <path d="M106,260 L85,260 L85,318" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#aG)"/>
+  <path d="M246,260 L267,260 L267,318" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#aG)"/>
+  <text x="94.0" y="251.0" font-size="14" fill="#333" text-anchor="middle" font-weight="bold">是</text>
+  <text x="258.0" y="251.0" font-size="14" fill="#333" text-anchor="middle" font-weight="bold">否</text>
+  <rect x="12.0" y="320.0" width="146.0" height="58.0" rx="8" fill="#0072B2" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="85.0" y="344.0" font-size="15" fill="#fff" text-anchor="middle" font-weight="bold">强模型</text>
+  <text x="85.0" y="364.0" font-size="13" fill="#fff" text-anchor="middle">gpt-4-1106-preview</text>
+  <rect x="194.0" y="320.0" width="146.0" height="58.0" rx="8" fill="#ffffff" stroke="#888" stroke-width="1.5"/>
+  <text x="267.0" y="344.0" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">弱模型</text>
+  <text x="267.0" y="364.0" font-size="13" fill="#222" text-anchor="middle">Mixtral 8x7B</text>
+  <rect x="14.0" y="398.0" width="316.0" height="186.0" rx="8" fill="#f7f7f7" stroke="#ddd" stroke-width="1"/>
+  <text x="26.0" y="420.0" font-size="13" fill="#444" text-anchor="start">α = 0.11593：Arena 问题上约一半请求</text>
+  <text x="26.0" y="439.0" font-size="13" fill="#444" text-anchor="start">走强模型（作者 README，提交 0b64fdaf）。</text>
+  <text x="26.0" y="458.0" font-size="13" fill="#444" text-anchor="start">换一批问题，同一个 α 对应的比例会变。</text>
+  <text x="26.0" y="484.0" font-size="13" fill="#8a3a00" text-anchor="start">按账目对错分派，要有能反映对错、</text>
+  <text x="26.0" y="503.0" font-size="13" fill="#8a3a00" text-anchor="start">分布接近新月报的标注样本：</text>
+  <text x="26.0" y="522.0" font-size="13" fill="#8a3a00" text-anchor="start">标准答案最直接；论文在 GSM8K 上</text>
+  <text x="26.0" y="541.0" font-size="13" fill="#8a3a00" text-anchor="start">用 GPT-4 判官标注也把路由器拉回</text>
+  <text x="26.0" y="560.0" font-size="13" fill="#8a3a00" text-anchor="start">随机之上（§4.1.1，表 3）。</text>
+  <text x="14.0" y="612.0" font-size="13" fill="#666" text-anchor="start">CPT(x%)：要找回强弱模型分数差的 x%，</text>
+  <text x="14.0" y="631.0" font-size="13" fill="#666" text-anchor="start">需要交给强模型的最小请求比例。</text>
+  <text x="14.0" y="650.0" font-size="13" fill="#666" text-anchor="start">PGR：找回的分数差占强弱模型分数差的比例。</text>
+  <line x1="346.0" y1="20.0" x2="346.0" y2="680.0" stroke="#e3e3e3" stroke-width="1"/>
+  <text x="366.0" y="32.0" font-size="17" fill="#222" text-anchor="start" font-weight="bold">只用 Arena 偏好训练：换到 MMLU 后接近随机分派</text>
+  <line x1="424.0" y1="64.0" x2="424.0" y2="500.0" stroke="#efefef" stroke-width="1"/>
+  <text x="424.0" y="520.0" font-size="13" fill="#666" text-anchor="middle">0</text>
+  <line x1="474.6" y1="64.0" x2="474.6" y2="500.0" stroke="#efefef" stroke-width="1"/>
+  <text x="474.6" y="520.0" font-size="13" fill="#666" text-anchor="middle">10</text>
+  <line x1="525.2" y1="64.0" x2="525.2" y2="500.0" stroke="#efefef" stroke-width="1"/>
+  <text x="525.2" y="520.0" font-size="13" fill="#666" text-anchor="middle">20</text>
+  <line x1="575.8" y1="64.0" x2="575.8" y2="500.0" stroke="#efefef" stroke-width="1"/>
+  <text x="575.8" y="520.0" font-size="13" fill="#666" text-anchor="middle">30</text>
+  <line x1="626.4" y1="64.0" x2="626.4" y2="500.0" stroke="#efefef" stroke-width="1"/>
+  <text x="626.4" y="520.0" font-size="13" fill="#666" text-anchor="middle">40</text>
+  <line x1="677.0" y1="64.0" x2="677.0" y2="500.0" stroke="#efefef" stroke-width="1"/>
+  <text x="677.0" y="520.0" font-size="13" fill="#666" text-anchor="middle">50</text>
+  <line x1="727.6" y1="64.0" x2="727.6" y2="500.0" stroke="#efefef" stroke-width="1"/>
+  <text x="727.6" y="520.0" font-size="13" fill="#666" text-anchor="middle">60</text>
+  <line x1="778.2" y1="64.0" x2="778.2" y2="500.0" stroke="#efefef" stroke-width="1"/>
+  <text x="778.2" y="520.0" font-size="13" fill="#666" text-anchor="middle">70</text>
+  <line x1="828.8" y1="64.0" x2="828.8" y2="500.0" stroke="#efefef" stroke-width="1"/>
+  <text x="828.8" y="520.0" font-size="13" fill="#666" text-anchor="middle">80</text>
+  <line x1="879.4" y1="64.0" x2="879.4" y2="500.0" stroke="#efefef" stroke-width="1"/>
+  <text x="879.4" y="520.0" font-size="13" fill="#666" text-anchor="middle">90</text>
+  <line x1="930.0" y1="64.0" x2="930.0" y2="500.0" stroke="#efefef" stroke-width="1"/>
+  <text x="930.0" y="520.0" font-size="13" fill="#666" text-anchor="middle">100</text>
+  <line x1="424.0" y1="500.0" x2="930.0" y2="500.0" stroke="#efefef" stroke-width="1"/>
+  <text x="416.0" y="505.0" font-size="13" fill="#666" text-anchor="end">0.0</text>
+  <line x1="424.0" y1="456.4" x2="930.0" y2="456.4" stroke="#efefef" stroke-width="1"/>
+  <text x="416.0" y="461.4" font-size="13" fill="#666" text-anchor="end">0.1</text>
+  <line x1="424.0" y1="412.8" x2="930.0" y2="412.8" stroke="#efefef" stroke-width="1"/>
+  <text x="416.0" y="417.8" font-size="13" fill="#666" text-anchor="end">0.2</text>
+  <line x1="424.0" y1="369.2" x2="930.0" y2="369.2" stroke="#efefef" stroke-width="1"/>
+  <text x="416.0" y="374.2" font-size="13" fill="#666" text-anchor="end">0.3</text>
+  <line x1="424.0" y1="325.6" x2="930.0" y2="325.6" stroke="#efefef" stroke-width="1"/>
+  <text x="416.0" y="330.6" font-size="13" fill="#666" text-anchor="end">0.4</text>
+  <line x1="424.0" y1="282.0" x2="930.0" y2="282.0" stroke="#efefef" stroke-width="1"/>
+  <text x="416.0" y="287.0" font-size="13" fill="#666" text-anchor="end">0.5</text>
+  <line x1="424.0" y1="238.4" x2="930.0" y2="238.4" stroke="#efefef" stroke-width="1"/>
+  <text x="416.0" y="243.4" font-size="13" fill="#666" text-anchor="end">0.6</text>
+  <line x1="424.0" y1="194.8" x2="930.0" y2="194.8" stroke="#efefef" stroke-width="1"/>
+  <text x="416.0" y="199.8" font-size="13" fill="#666" text-anchor="end">0.7</text>
+  <line x1="424.0" y1="151.2" x2="930.0" y2="151.2" stroke="#efefef" stroke-width="1"/>
+  <text x="416.0" y="156.2" font-size="13" fill="#666" text-anchor="end">0.8</text>
+  <line x1="424.0" y1="107.6" x2="930.0" y2="107.6" stroke="#efefef" stroke-width="1"/>
+  <text x="416.0" y="112.6" font-size="13" fill="#666" text-anchor="end">0.9</text>
+  <line x1="424.0" y1="64.0" x2="930.0" y2="64.0" stroke="#efefef" stroke-width="1"/>
+  <text x="416.0" y="69.0" font-size="13" fill="#666" text-anchor="end">1.0</text>
+  <line x1="424.0" y1="64.0" x2="424.0" y2="500.0" stroke="#888" stroke-width="1"/>
+  <line x1="424.0" y1="500.0" x2="930.0" y2="500.0" stroke="#888" stroke-width="1"/>
+  <text x="677.0" y="544.0" font-size="14" fill="#444" text-anchor="middle">交给强模型的请求比例（%）</text>
+  <text x="380.0" y="282.0" font-size="13" fill="#444" text-anchor="middle" transform="rotate(-90 380.0 282.0)">找回的分数差 PGR（按各基准强弱模型分差归一化）</text>
+  <line x1="424.0" y1="500.0" x2="930.0" y2="64.0" stroke="#9a9a9a" stroke-width="2" stroke-dasharray="2 4"/>
+  <text x="737.7" y="251.7" font-size="13" fill="#777" text-anchor="middle" transform="rotate(-40.8 737.7 251.7)">随机分派</text>
+  <line x1="424.0" y1="282.0" x2="930.0" y2="282.0" stroke="#c8c8c8" stroke-width="1" stroke-dasharray="5 4"/>
+  <text x="926.0" y="276.0" font-size="13" fill="#999" text-anchor="end">PGR = 0.5</text>
+  <line x1="424.0" y1="151.2" x2="930.0" y2="151.2" stroke="#c8c8c8" stroke-width="1" stroke-dasharray="5 4"/>
+  <text x="926.0" y="145.2" font-size="13" fill="#999" text-anchor="end">PGR = 0.8</text>
+  <path d="M424.0,500.0 L552.1,282.0 L799.8,151.2 L930.0,64.0" fill="none" stroke="#0072B2" stroke-width="1.8" stroke-dasharray="6 4" stroke-opacity="0.85"/>
+  <path d="M424.0,500.0 L651.7,282.0 L812.9,151.2 L930.0,64.0" fill="none" stroke="#D55E00" stroke-width="1.8" stroke-dasharray="6 4" stroke-opacity="0.85"/>
+  <path d="M424.0,500.0 L603.4,282.0 L785.3,151.2 L930.0,64.0" fill="none" stroke="#009E73" stroke-width="1.8" stroke-dasharray="6 4" stroke-opacity="0.85"/>
+  <circle cx="552.1" cy="282.0" r="6" fill="#0072B2" stroke="#fff" stroke-width="1.5"/>
+  <circle cx="799.8" cy="151.2" r="6" fill="#0072B2" stroke="#fff" stroke-width="1.5"/>
+  <circle cx="651.7" cy="282.0" r="6" fill="#D55E00" stroke="#fff" stroke-width="1.5"/>
+  <circle cx="812.9" cy="151.2" r="6" fill="#D55E00" stroke="#fff" stroke-width="1.5"/>
+  <circle cx="603.4" cy="282.0" r="6" fill="#009E73" stroke="#fff" stroke-width="1.5"/>
+  <circle cx="785.3" cy="151.2" r="6" fill="#009E73" stroke="#fff" stroke-width="1.5"/>
+  <text x="548.1" y="306.0" font-size="13" fill="#0072B2" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="4" paint-order="stroke">25.32%</text>
+  <text x="603.4" y="306.0" font-size="13" fill="#009E73" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="4" paint-order="stroke">35.46%</text>
+  <text x="657.7" y="306.0" font-size="13" fill="#D55E00" text-anchor="middle" font-weight="bold" stroke="#ffffff" stroke-width="4" paint-order="stroke">45.00%</text>
+  <rect x="436.0" y="70.0" width="288.0" height="112.0" rx="6" fill="#ffffff" stroke="#bbb" stroke-width="1"/>
+  <text x="448.0" y="92.0" font-size="14" fill="#222" text-anchor="start" font-weight="bold">GSM8K（8-shot）的平均找回 APGR</text>
+  <text x="448.0" y="116.0" font-size="13" fill="#D55E00" text-anchor="start">Arena 训练，四种路由器 0.438–0.475</text>
+  <text x="448.0" y="136.0" font-size="13" fill="#D55E00" text-anchor="start">随机分派 0.497±0.01：都不如随机</text>
+  <text x="448.0" y="156.0" font-size="13" fill="#009E73" text-anchor="start" font-weight="bold">加约 12 万条 GPT-4 判官标注：0.531–0.622</text>
+  <text x="448.0" y="174.0" font-size="13" fill="#009E73" text-anchor="start">（Nectar 对话，约 700 美元）</text>
+  <rect x="660.0" y="330.0" width="266.0" height="156.0" rx="6" fill="#ffffff" stroke="#ddd" stroke-width="1"/>
+  <line x1="670.0" y1="352.0" x2="696.0" y2="352.0" stroke="#0072B2" stroke-width="2" stroke-dasharray="6 4"/>
+  <circle cx="683.0" cy="352.0" r="5" fill="#0072B2" stroke="#fff" stroke-width="1.2"/>
+  <text x="704.0" y="357.0" font-size="13" fill="#222" text-anchor="start" font-weight="bold">MT Bench，Arena 训练</text>
+  <text x="704.0" y="375.0" font-size="13" fill="#0072B2" text-anchor="start">CPT50 25.32%，CPT80 74.26%</text>
+  <line x1="670.0" y1="396.0" x2="696.0" y2="396.0" stroke="#D55E00" stroke-width="2" stroke-dasharray="6 4"/>
+  <circle cx="683.0" cy="396.0" r="5" fill="#D55E00" stroke="#fff" stroke-width="1.2"/>
+  <text x="704.0" y="401.0" font-size="13" fill="#222" text-anchor="start" font-weight="bold">MMLU，Arena 训练</text>
+  <text x="704.0" y="419.0" font-size="13" fill="#D55E00" text-anchor="start">CPT50 45.00%，CPT80 76.86%</text>
+  <line x1="670.0" y1="440.0" x2="696.0" y2="440.0" stroke="#009E73" stroke-width="2" stroke-dasharray="6 4"/>
+  <circle cx="683.0" cy="440.0" r="5" fill="#009E73" stroke="#fff" stroke-width="1.2"/>
+  <text x="704.0" y="445.0" font-size="13" fill="#222" text-anchor="start" font-weight="bold">MMLU，加约 1,500 道验证集答案</text>
+  <text x="704.0" y="463.0" font-size="13" fill="#009E73" text-anchor="start">CPT50 35.46%，CPT80 71.40%</text>
+  <text x="366.0" y="580.0" font-size="13" fill="#666" text-anchor="start">点为论文报告的 CPT50、CPT80；虚线只连接这些点，中间不代表实测曲线。</text>
+  <text x="366.0" y="600.0" font-size="13" fill="#666" text-anchor="start">随机分派在各基准实测 CPT50 为 49–50%。作者把 MMLU 与 GSM8K 上的失效</text>
+  <text x="366.0" y="620.0" font-size="13" fill="#666" text-anchor="start">归于题目落在 Arena 分布之外（§5.3）；两种补充数据（判官标注、标准答案）</text>
+  <text x="366.0" y="640.0" font-size="13" fill="#666" text-anchor="start">都让训练分布更接近基准。判官标注不含 GSM8K 标准答案。</text>
+  <text x="366.0" y="660.0" font-size="13" fill="#666" text-anchor="start">数据：RouteLLM（ICLR 2025）表 1–3、§4.1.1。</text>
+</svg>

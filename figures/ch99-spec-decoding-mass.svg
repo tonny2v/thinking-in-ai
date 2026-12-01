@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 492" width="960" height="492" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>投机采样的概率质量与收益</title>
+<desc>左：草稿 q=(0.9,0.1)，目标 p=(0.6,0.4)。A 以 0.6/0.9 接受，接受质量 A 0.6、B 0.1，接受率 0.7；拒绝的 0.3 按 norm(max(0,p−q)) 全给 B，合成后为 p。右：α=0.7、c=ĉ=0.05（教学设定）时，γ=1..8 的期望 token 数 1.70,2.19,2.53,2.77,2.94,3.06,3.14,3.20（上限 3.33），墙钟改进 1.62,1.99,2.20,2.31,2.35,2.35,2.33,2.28，总运算量倍数 1.21,1.42,1.64,1.88,2.13,2.39,2.66,2.94（Leviathan 等 2023 式 (1)、定理 3.8、3.11）。</desc>
+<defs><pattern id="hb" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)"><rect width="7" height="7" fill="#FBE7C2"/><line x1="0" y1="0" x2="0" y2="7" stroke="#E69F00" stroke-width="3"/></pattern>
+<marker id="ka" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>
+<rect width="960" height="492" fill="#ffffff"/>
+<text x="20" y="32" font-size="16" text-anchor="start" fill="#222" font-weight="bold">① 单个位置的概率质量</text>
+<rect x="60" y="122.0" width="70" height="216.0" fill="#9DCBEA" stroke="#fff" stroke-width="1.4"/>
+<rect x="60" y="98.0" width="70" height="24.0" fill="#F6D58E" stroke="#fff" stroke-width="1.4"/>
+<text x="95" y="235.0" font-size="13.5" text-anchor="middle" fill="#1d4d6e" font-weight="bold">A 0.9</text>
+<text x="95" y="115.0" font-size="12" text-anchor="middle" fill="#7a5200" font-weight="bold">B 0.1</text>
+<rect x="195" y="194.0" width="70" height="144.0" fill="#0072B2" stroke="#fff" stroke-width="1.4"/>
+<rect x="195" y="170.0" width="70" height="24.0" fill="#E69F00" stroke="#fff" stroke-width="1.4"/>
+<rect x="196" y="98.0" width="68" height="72.0" fill="#fff" stroke="#777" stroke-width="1.4" stroke-dasharray="5,3"/>
+<text x="230" y="262.0" font-size="13.5" text-anchor="middle" fill="#fff" font-weight="bold">A 0.6</text>
+<text x="230" y="280.0" font-size="10.5" text-anchor="middle" fill="#fff" font-weight="normal">0.9×0.6/0.9</text>
+<text x="230" y="187.0" font-size="12" text-anchor="middle" fill="#fff" font-weight="bold">B 0.1</text>
+<text x="230" y="132.0" font-size="12.5" text-anchor="middle" fill="#555" font-weight="bold">拒绝</text>
+<text x="230" y="149.0" font-size="12.5" text-anchor="middle" fill="#555" font-weight="bold">0.3</text>
+<rect x="330" y="194.0" width="70" height="144.0" fill="#0072B2" stroke="#fff" stroke-width="1.4"/>
+<rect x="330" y="170.0" width="70" height="24.0" fill="#E69F00" stroke="#fff" stroke-width="1.4"/>
+<rect x="330" y="98.0" width="70" height="72.0" fill="url(#hb)" stroke="#fff" stroke-width="1.4"/>
+<text x="365" y="271.0" font-size="13.5" text-anchor="middle" fill="#fff" font-weight="bold">A 0.6</text>
+<text x="365" y="187.0" font-size="12" text-anchor="middle" fill="#fff" font-weight="bold">B 0.1</text>
+<rect x="341" y="123.0" width="48" height="20" rx="3" fill="#fff" fill-opacity="0.92"/>
+<text x="365" y="139.0" font-size="12.5" text-anchor="middle" fill="#7a5200" font-weight="bold">B +0.3</text>
+<path d="M265,124.0 C290,94.0 305,94.0 328,124.0" fill="none" stroke="#555" stroke-width="1.8" marker-end="url(#ka)"/>
+<text x="297.5" y="56" font-size="11.5" text-anchor="middle" fill="#555" font-weight="normal">残差 norm(max(0, p−q))</text>
+<text x="297.5" y="72" font-size="11.5" text-anchor="middle" fill="#555" font-weight="normal">= (A 0, B 1)：全给 B</text>
+<line x1="44" y1="338" x2="410" y2="338" stroke="#555"/>
+<line x1="40" y1="338" x2="44" y2="338" stroke="#555"/>
+<text x="36" y="342" font-size="11" text-anchor="end" fill="#555" font-weight="normal">0.0</text>
+<line x1="40" y1="218.0" x2="44" y2="218.0" stroke="#555"/>
+<text x="36" y="222.0" font-size="11" text-anchor="end" fill="#555" font-weight="normal">0.5</text>
+<line x1="40" y1="98.0" x2="44" y2="98.0" stroke="#555"/>
+<text x="36" y="102.0" font-size="11" text-anchor="end" fill="#555" font-weight="normal">1.0</text>
+<line x1="44" y1="98" x2="44" y2="338" stroke="#555"/>
+<text x="95" y="358" font-size="13" text-anchor="middle" fill="#222" font-weight="bold">草稿 q</text>
+<text x="230" y="358" font-size="13" text-anchor="middle" fill="#222" font-weight="bold">接受后</text>
+<text x="365" y="358" font-size="13" text-anchor="middle" fill="#222" font-weight="bold">目标 p（合成）</text>
+<text x="20" y="390" font-size="13.5" text-anchor="start" fill="#222" font-weight="bold">接受率 α = Σ min(p, q) = 0.6 + 0.1 = 0.7</text>
+<text x="20" y="412" font-size="12.5" text-anchor="start" fill="#444" font-weight="normal">合成：A 0.6，B 0.1 + 0.3 = 0.4，恰好等于 p</text>
+<line x1="430" y1="20" x2="430" y2="420" stroke="#ddd" stroke-width="1.2"/>
+<text x="450" y="32" font-size="16" text-anchor="start" fill="#222" font-weight="bold">② 接受率怎样变成步数、时间和运算量（α = 0.7）</text>
+<rect x="450" y="44" width="490" height="24" fill="#F1F5F8"/>
+<text x="462" y="61" font-size="12" text-anchor="start" fill="#222" font-weight="bold">γ</text>
+<text x="512" y="61" font-size="12" text-anchor="start" fill="#222" font-weight="bold">期望 token / 次目标调用</text>
+<text x="690" y="61" font-size="12" text-anchor="start" fill="#222" font-weight="bold">墙钟改进（c = 0.05）</text>
+<text x="840" y="61" font-size="12" text-anchor="start" fill="#222" font-weight="bold">总运算量倍数</text>
+<text x="462" y="86" font-size="12.5" text-anchor="start" fill="#222" font-weight="normal">1</text>
+<text x="512" y="86" font-size="12.5" text-anchor="start" fill="#0072B2" font-weight="normal">1.70</text>
+<text x="690" y="86" font-size="12.5" text-anchor="start" fill="#009E73" font-weight="normal">1.62×</text>
+<text x="840" y="86" font-size="12.5" text-anchor="start" fill="#D55E00" font-weight="normal">1.21×</text>
+<text x="462" y="108" font-size="12.5" text-anchor="start" fill="#222" font-weight="normal">2</text>
+<text x="512" y="108" font-size="12.5" text-anchor="start" fill="#0072B2" font-weight="normal">2.19</text>
+<text x="690" y="108" font-size="12.5" text-anchor="start" fill="#009E73" font-weight="normal">1.99×</text>
+<text x="840" y="108" font-size="12.5" text-anchor="start" fill="#D55E00" font-weight="normal">1.42×</text>
+<text x="462" y="130" font-size="12.5" text-anchor="start" fill="#222" font-weight="normal">3</text>
+<text x="512" y="130" font-size="12.5" text-anchor="start" fill="#0072B2" font-weight="normal">2.53</text>
+<text x="690" y="130" font-size="12.5" text-anchor="start" fill="#009E73" font-weight="normal">2.20×</text>
+<text x="840" y="130" font-size="12.5" text-anchor="start" fill="#D55E00" font-weight="normal">1.64×</text>
+<rect x="450" y="136" width="490" height="22" fill="#FFF7E6"/>
+<text x="462" y="152" font-size="12.5" text-anchor="start" fill="#222" font-weight="bold">4</text>
+<text x="512" y="152" font-size="12.5" text-anchor="start" fill="#0072B2" font-weight="bold">2.77</text>
+<text x="690" y="152" font-size="12.5" text-anchor="start" fill="#009E73" font-weight="bold">2.31×</text>
+<text x="840" y="152" font-size="12.5" text-anchor="start" fill="#D55E00" font-weight="bold">1.88×</text>
+<line x1="450" y1="158" x2="940" y2="158" stroke="#ccc"/>
+<line x1="500" y1="388.0" x2="830" y2="388.0" stroke="#EEE"/>
+<text x="494" y="392.0" font-size="11" text-anchor="end" fill="#555" font-weight="normal">1.0</text>
+<line x1="500" y1="348.4" x2="830" y2="348.4" stroke="#EEE"/>
+<text x="494" y="352.4" font-size="11" text-anchor="end" fill="#555" font-weight="normal">1.5</text>
+<line x1="500" y1="308.8" x2="830" y2="308.8" stroke="#EEE"/>
+<text x="494" y="312.8" font-size="11" text-anchor="end" fill="#555" font-weight="normal">2.0</text>
+<line x1="500" y1="269.2" x2="830" y2="269.2" stroke="#EEE"/>
+<text x="494" y="273.2" font-size="11" text-anchor="end" fill="#555" font-weight="normal">2.5</text>
+<line x1="500" y1="229.6" x2="830" y2="229.6" stroke="#EEE"/>
+<text x="494" y="233.6" font-size="11" text-anchor="end" fill="#555" font-weight="normal">3.0</text>
+<line x1="500" y1="190.0" x2="830" y2="190.0" stroke="#EEE"/>
+<text x="494" y="194.0" font-size="11" text-anchor="end" fill="#555" font-weight="normal">3.5</text>
+<line x1="500" y1="388" x2="830" y2="388" stroke="#555"/><line x1="500" y1="190" x2="500" y2="388" stroke="#555"/>
+<text x="500.0" y="404" font-size="11" text-anchor="middle" fill="#555" font-weight="normal">1</text>
+<text x="547.1428571428571" y="404" font-size="11" text-anchor="middle" fill="#555" font-weight="normal">2</text>
+<text x="594.2857142857143" y="404" font-size="11" text-anchor="middle" fill="#555" font-weight="normal">3</text>
+<text x="641.4285714285714" y="404" font-size="11" text-anchor="middle" fill="#555" font-weight="normal">4</text>
+<text x="688.5714285714286" y="404" font-size="11" text-anchor="middle" fill="#555" font-weight="normal">5</text>
+<text x="735.7142857142858" y="404" font-size="11" text-anchor="middle" fill="#555" font-weight="normal">6</text>
+<text x="782.8571428571429" y="404" font-size="11" text-anchor="middle" fill="#555" font-weight="normal">7</text>
+<text x="830.0" y="404" font-size="11" text-anchor="middle" fill="#555" font-weight="normal">8</text>
+<text x="665.0" y="420" font-size="12" text-anchor="middle" fill="#333" font-weight="normal">草稿长度 γ</text>
+<text x="466" y="182" font-size="11" text-anchor="start" fill="#555" font-weight="normal">倍数 / 个数</text>
+<line x1="500" y1="203.2" x2="830" y2="203.2" stroke="#0072B2" stroke-dasharray="6,4" stroke-width="1.4"/>
+<text x="836" y="207.2" font-size="11" text-anchor="start" fill="#0072B2" font-weight="normal">上限 1/(1−α) = 3.33</text>
+<polyline points="500.0,332.6 547.1,293.8 594.3,266.8 641.4,247.8 688.6,234.4 735.7,224.8 782.9,218.5 830.0,213.8" fill="none" stroke="#0072B2" stroke-width="2.4"/>
+<circle cx="500.0" cy="332.6" r="3.2" fill="#0072B2"/>
+<circle cx="547.1" cy="293.8" r="3.2" fill="#0072B2"/>
+<circle cx="594.3" cy="266.8" r="3.2" fill="#0072B2"/>
+<circle cx="641.4" cy="247.8" r="3.2" fill="#0072B2"/>
+<circle cx="688.6" cy="234.4" r="3.2" fill="#0072B2"/>
+<circle cx="735.7" cy="224.8" r="3.2" fill="#0072B2"/>
+<circle cx="782.9" cy="218.5" r="3.2" fill="#0072B2"/>
+<circle cx="830.0" cy="213.8" r="3.2" fill="#0072B2"/>
+<polyline points="500.0,338.9 547.1,309.6 594.3,293.0 641.4,284.2 688.6,281.1 735.7,281.1 782.9,282.7 830.0,286.6" fill="none" stroke="#009E73" stroke-width="2.4"/>
+<circle cx="500.0" cy="338.9" r="3.2" fill="#009E73"/>
+<circle cx="547.1" cy="309.6" r="3.2" fill="#009E73"/>
+<circle cx="594.3" cy="293.0" r="3.2" fill="#009E73"/>
+<circle cx="641.4" cy="284.2" r="3.2" fill="#009E73"/>
+<circle cx="688.6" cy="281.1" r="3.2" fill="#009E73"/>
+<circle cx="735.7" cy="281.1" r="3.2" fill="#009E73"/>
+<circle cx="782.9" cy="282.7" r="3.2" fill="#009E73"/>
+<circle cx="830.0" cy="286.6" r="3.2" fill="#009E73"/>
+<polyline points="500.0,371.4 547.1,354.7 594.3,337.3 641.4,318.3 688.6,298.5 735.7,277.9 782.9,256.5 830.0,234.4" fill="none" stroke="#D55E00" stroke-width="2.4"/>
+<circle cx="500.0" cy="371.4" r="3.2" fill="#D55E00"/>
+<circle cx="547.1" cy="354.7" r="3.2" fill="#D55E00"/>
+<circle cx="594.3" cy="337.3" r="3.2" fill="#D55E00"/>
+<circle cx="641.4" cy="318.3" r="3.2" fill="#D55E00"/>
+<circle cx="688.6" cy="298.5" r="3.2" fill="#D55E00"/>
+<circle cx="735.7" cy="277.9" r="3.2" fill="#D55E00"/>
+<circle cx="782.9" cy="256.5" r="3.2" fill="#D55E00"/>
+<circle cx="830.0" cy="234.4" r="3.2" fill="#D55E00"/>
+<text x="836" y="227.76" font-size="11.5" text-anchor="start" fill="#0072B2" font-weight="bold">期望 token 3.20</text>
+<text x="836" y="246.352" font-size="11.5" text-anchor="start" fill="#D55E00" font-weight="bold">总运算量 2.94×</text>
+<text x="836" y="290.624" font-size="11.5" text-anchor="start" fill="#009E73" font-weight="bold">墙钟改进 2.28×</text>
+<line x1="712.1428571428571" y1="287.08" x2="712.1428571428571" y2="328.6" stroke="#009E73" stroke-width="1.2" stroke-dasharray="3,2"/>
+<text x="712.1428571428571" y="342.6" font-size="11.5" text-anchor="middle" fill="#009E73" font-weight="bold">γ = 5–6 处见顶约 2.35×，之后回落</text>
+<text x="20" y="438" font-size="12.5" text-anchor="start" fill="#D55E00" font-weight="bold">定理 3.8 假设 γ+1 个位置并行计算不增加耗时；批次占满算力时不成立。</text>
+<text x="20" y="460" font-size="12.5" text-anchor="start" fill="#D55E00" font-weight="normal">TurboSpec 实测（单张 L40S，Vicuna-7B + 在 ShareGPT 上微调的 Llama-160M 草稿，接受率 0.62，贪心解码，ShareGPT 请求）：</text>
+<text x="20" y="482" font-size="12.5" text-anchor="start" fill="#D55E00" font-weight="normal">QPS = 16 时 k = 1 也让平均时延从 13.7 s 升到 15.9 s（附录 A 表 4；接受率见表 3）。</text>
+</svg>

@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 430" width="820" height="430" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>两个槽位上的固定批次与逐轮补位</title>
+<desc>A、B、C 分别在第 1、2、3 轮准备完毕，需要 3、1、2 个 token。固定批次：槽位 1 为 A、A、A、B、空，槽位 2 为空、空、空、C、C，B 等待 2 轮、C 等待 1 轮，完成轮次 3、4、5，时延各 3 轮，占用 6/10。逐轮补位：槽位 1 为 A、A、A、空，槽位 2 为空、B、C、C，完成轮次 3、2、4，时延 3、1、2 轮，占用 6/8。</desc>
+<rect width="820" height="430" fill="#ffffff"/>
+<defs><pattern id="idle" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#fafafa"/><line x1="0" y1="0" x2="0" y2="8" stroke="#dddddd" stroke-width="3"/></pattern></defs>
+<text x="175.0" y="24.0" font-size="12" fill="#444" text-anchor="middle" font-weight="bold">第 1 轮</text>
+<text x="265.0" y="24.0" font-size="12" fill="#444" text-anchor="middle" font-weight="bold">第 2 轮</text>
+<text x="355.0" y="24.0" font-size="12" fill="#444" text-anchor="middle" font-weight="bold">第 3 轮</text>
+<text x="445.0" y="24.0" font-size="12" fill="#444" text-anchor="middle" font-weight="bold">第 4 轮</text>
+<text x="535.0" y="24.0" font-size="12" fill="#444" text-anchor="middle" font-weight="bold">第 5 轮</text>
+<text x="20.0" y="50.0" font-size="12" fill="#444" text-anchor="start" font-weight="bold">准备完毕</text>
+<path d="M167.0,38 L183.0,38 L175.0,50 z" fill="#0072B2"/>
+<text x="187.0" y="49.0" font-size="11" fill="#0072B2" text-anchor="start" font-weight="bold">A（需 3 个）</text>
+<path d="M257.0,38 L273.0,38 L265.0,50 z" fill="#E69F00"/>
+<text x="277.0" y="49.0" font-size="11" fill="#E69F00" text-anchor="start" font-weight="bold">B（需 1 个）</text>
+<path d="M347.0,38 L363.0,38 L355.0,50 z" fill="#009E73"/>
+<text x="367.0" y="49.0" font-size="11" fill="#009E73" text-anchor="start" font-weight="bold">C（需 2 个）</text>
+<text x="20.0" y="84.0" font-size="13.5" fill="#222" text-anchor="start" font-weight="bold">固定批次：整批结束才接新请求</text>
+<text x="20.0" y="116.0" font-size="12" fill="#444" text-anchor="start" font-weight="normal">槽位 1</text>
+<rect x="132" y="92" width="86" height="38" rx="4" fill="#0072B2"/>
+<text x="175.0" y="117.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">A</text>
+<rect x="222" y="92" width="86" height="38" rx="4" fill="#0072B2"/>
+<text x="265.0" y="117.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">A</text>
+<rect x="312" y="92" width="86" height="38" rx="4" fill="#0072B2"/>
+<text x="355.0" y="117.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">A</text>
+<rect x="402" y="92" width="86" height="38" rx="4" fill="#E69F00"/>
+<text x="445.0" y="117.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">B</text>
+<rect x="492" y="92" width="86" height="38" rx="4" fill="url(#idle)" stroke="#dddddd"/>
+<text x="535.0" y="116.0" font-size="12" fill="#999" text-anchor="middle" font-weight="normal">空</text>
+<text x="20.0" y="158.0" font-size="12" fill="#444" text-anchor="start" font-weight="normal">槽位 2</text>
+<rect x="132" y="134" width="86" height="38" rx="4" fill="url(#idle)" stroke="#dddddd"/>
+<text x="175.0" y="158.0" font-size="12" fill="#999" text-anchor="middle" font-weight="normal">空</text>
+<rect x="222" y="134" width="86" height="38" rx="4" fill="url(#idle)" stroke="#dddddd"/>
+<text x="265.0" y="158.0" font-size="12" fill="#999" text-anchor="middle" font-weight="normal">空</text>
+<rect x="312" y="134" width="86" height="38" rx="4" fill="url(#idle)" stroke="#dddddd"/>
+<text x="355.0" y="158.0" font-size="12" fill="#999" text-anchor="middle" font-weight="normal">空</text>
+<rect x="402" y="134" width="86" height="38" rx="4" fill="#009E73"/>
+<text x="445.0" y="159.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">C</text>
+<rect x="492" y="134" width="86" height="38" rx="4" fill="#009E73"/>
+<text x="535.0" y="159.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">C</text>
+<rect x="222" y="180" width="176" height="18" rx="3" fill="#FFF6E5" stroke="#E69F00" stroke-dasharray="4 3"/>
+<text x="310.0" y="193.0" font-size="11" fill="#9A6A00" text-anchor="middle" font-weight="bold">B 等待 2 轮</text>
+<rect x="312" y="202" width="86" height="18" rx="3" fill="#E8F5EF" stroke="#009E73" stroke-dasharray="4 3"/>
+<text x="355.0" y="215.0" font-size="11" fill="#0b6b50" text-anchor="middle" font-weight="bold">C 等待 1 轮</text>
+<text x="20.0" y="193.0" font-size="11" fill="#888" text-anchor="start" font-weight="normal">已就绪未入槽</text>
+<text x="20.0" y="262.0" font-size="13.5" fill="#222" text-anchor="start" font-weight="bold">逐轮补位：每轮把就绪请求补进空槽</text>
+<text x="20.0" y="294.0" font-size="12" fill="#444" text-anchor="start" font-weight="normal">槽位 1</text>
+<rect x="132" y="270" width="86" height="38" rx="4" fill="#0072B2"/>
+<text x="175.0" y="295.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">A</text>
+<rect x="222" y="270" width="86" height="38" rx="4" fill="#0072B2"/>
+<text x="265.0" y="295.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">A</text>
+<rect x="312" y="270" width="86" height="38" rx="4" fill="#0072B2"/>
+<text x="355.0" y="295.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">A</text>
+<rect x="402" y="270" width="86" height="38" rx="4" fill="url(#idle)" stroke="#dddddd"/>
+<text x="445.0" y="294.0" font-size="12" fill="#999" text-anchor="middle" font-weight="normal">空</text>
+<text x="20.0" y="336.0" font-size="12" fill="#444" text-anchor="start" font-weight="normal">槽位 2</text>
+<rect x="132" y="312" width="86" height="38" rx="4" fill="url(#idle)" stroke="#dddddd"/>
+<text x="175.0" y="336.0" font-size="12" fill="#999" text-anchor="middle" font-weight="normal">空</text>
+<rect x="222" y="312" width="86" height="38" rx="4" fill="#E69F00"/>
+<text x="265.0" y="337.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">B</text>
+<rect x="312" y="312" width="86" height="38" rx="4" fill="#009E73"/>
+<text x="355.0" y="337.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">C</text>
+<rect x="402" y="312" width="86" height="38" rx="4" fill="#009E73"/>
+<text x="445.0" y="337.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">C</text>
+<rect x="492" y="270" width="86" height="80" rx="4" fill="#f0f0f0" stroke="#dddddd"/>
+<text x="535.0" y="315.0" font-size="12" fill="#888" text-anchor="middle" font-weight="normal">已结束</text>
+<text x="20.0" y="368.0" font-size="11" fill="#888" text-anchor="start" font-weight="normal">无请求等待：B、C 就绪当轮即入槽</text>
+<rect x="600" y="92" width="208" height="92" rx="6" fill="#F7F7F7" stroke="#cccccc" stroke-width="1"/>
+<text x="612.0" y="114.0" font-size="11.5" fill="#555" text-anchor="start" font-weight="normal">完成轮次 A / B / C</text>
+<text x="798.0" y="114.0" font-size="12" fill="#222" text-anchor="end" font-weight="bold">3 / 4 / 5</text>
+<text x="612.0" y="138.0" font-size="11.5" fill="#555" text-anchor="start" font-weight="normal">时延（轮）A / B / C</text>
+<text x="798.0" y="138.0" font-size="12" fill="#222" text-anchor="end" font-weight="bold">3 / 3 / 3</text>
+<text x="612.0" y="162.0" font-size="11.5" fill="#555" text-anchor="start" font-weight="normal">槽位占用</text>
+<text x="798.0" y="162.0" font-size="12" fill="#222" text-anchor="end" font-weight="bold">6/10 = 60%</text>
+<rect x="600" y="270" width="208" height="92" rx="6" fill="#E8F5EF" stroke="#009E73" stroke-width="1.8"/>
+<text x="612.0" y="292.0" font-size="11.5" fill="#555" text-anchor="start" font-weight="normal">完成轮次 A / B / C</text>
+<text x="798.0" y="292.0" font-size="12" fill="#222" text-anchor="end" font-weight="bold">3 / 2 / 4</text>
+<text x="612.0" y="316.0" font-size="11.5" fill="#555" text-anchor="start" font-weight="normal">时延（轮）A / B / C</text>
+<text x="798.0" y="316.0" font-size="12" fill="#222" text-anchor="end" font-weight="bold">3 / 1 / 2</text>
+<text x="612.0" y="340.0" font-size="11.5" fill="#555" text-anchor="start" font-weight="normal">槽位占用</text>
+<text x="798.0" y="340.0" font-size="12" fill="#222" text-anchor="end" font-weight="bold">6/8 = 75%</text>
+<text x="20.0" y="400.0" font-size="11" fill="#888" text-anchor="start" font-weight="normal">教学设定：两个槽位，每轮等时，每条在跑请求每轮生成 1 个 token；时延 = 完成轮次 − 准备完毕轮次 + 1。</text>
+<text x="20.0" y="418.0" font-size="11" fill="#888" text-anchor="start" font-weight="normal">格子由 examples/inference/scheduling.py 的 schedule() 输出复核；两种方式都生成 6 个 token。</text>
+</svg>

@@ -1,86 +1,136 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 470" width="820" height="470" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>计算路径决定梯度能流到哪里</title>
+  <desc>从“领取”位置预测“名额”的损失出发。左：各位置独立计算，梯度只沿“领取”一列向下。右：因果注意力让每个位置直接连向它之前的所有位置，梯度从“领取”一步回到“立即”“免费”；“名额”一列的向量收不到梯度，但输出层里“名额”那一行作为正确答案被推高。</desc>
   <defs>
     <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
     </marker>
+    <marker id="mixfaint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00" fill-opacity="0.45"/>
+    </marker>
     <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
     </marker>
+    <marker id="fwd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#555555"/>
+    </marker>
+    <marker id="gm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#009E73"/>
+    </marker>
   </defs>
   <rect width="820" height="470" fill="#ffffff"/>
-  <text x="180" y="28" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">各位置独立计算</text>
-  <text x="180" y="48" text-anchor="middle" font-size="12" fill="#666">每个单元各算各的</text>
-  <text x="70" y="360" text-anchor="end" font-size="12" fill="#666">词向量</text>
-  <rect x="73.0" y="330" width="34" height="50" rx="4" fill="#ffffff" fill-opacity="1" stroke="#0072B2" stroke-width="1.5"/>
-  <rect x="148.0" y="330" width="34" height="50" rx="4" fill="#ffffff" fill-opacity="1" stroke="#0072B2" stroke-width="1.5"/>
-  <rect x="223.0" y="330" width="34" height="50" rx="4" fill="#888888" fill-opacity="0.45" stroke="#0072B2" stroke-width="1.5"/>
-  <rect x="298.0" y="330" width="34" height="50" rx="4" fill="#ffffff" fill-opacity="1" stroke="#0072B2" stroke-width="1.5"/>
-  <text x="70" y="255" text-anchor="end" font-size="12" fill="#666">第 1 层后</text>
-  <rect x="73.0" y="225" width="34" height="50" rx="4" fill="#ffffff" fill-opacity="1" stroke="#E69F00" stroke-width="1.5"/>
-  <rect x="148.0" y="225" width="34" height="50" rx="4" fill="#ffffff" fill-opacity="1" stroke="#E69F00" stroke-width="1.5"/>
-  <rect x="223.0" y="225" width="34" height="50" rx="4" fill="#888888" fill-opacity="0.45" stroke="#E69F00" stroke-width="1.5"/>
-  <rect x="298.0" y="225" width="34" height="50" rx="4" fill="#ffffff" fill-opacity="1" stroke="#E69F00" stroke-width="1.5"/>
-  <text x="70" y="150" text-anchor="end" font-size="12" fill="#666">第 2 层后</text>
-  <rect x="73.0" y="120" width="34" height="50" rx="4" fill="#ffffff" fill-opacity="1" stroke="#E69F00" stroke-width="1.5"/>
-  <rect x="148.0" y="120" width="34" height="50" rx="4" fill="#ffffff" fill-opacity="1" stroke="#E69F00" stroke-width="1.5"/>
-  <rect x="223.0" y="120" width="34" height="50" rx="4" fill="#888888" fill-opacity="0.45" stroke="#E69F00" stroke-width="1.5"/>
-  <rect x="298.0" y="120" width="34" height="50" rx="4" fill="#ffffff" fill-opacity="1" stroke="#E69F00" stroke-width="1.5"/>
-  <line x1="90" y1="328" x2="90" y2="279" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <line x1="165" y1="328" x2="165" y2="279" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <line x1="240" y1="328" x2="240" y2="279" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <line x1="315" y1="328" x2="315" y2="279" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <line x1="90" y1="223" x2="90" y2="174" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <line x1="165" y1="223" x2="165" y2="174" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <line x1="240" y1="223" x2="240" y2="174" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <line x1="315" y1="223" x2="315" y2="174" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <text x="90" y="402" text-anchor="middle" font-size="13" fill="#222">立即</text>
-  <text x="165" y="402" text-anchor="middle" font-size="13" fill="#222">免费</text>
-  <text x="240" y="402" text-anchor="middle" font-size="13" fill="#222">领取</text>
-  <text x="315" y="402" text-anchor="middle" font-size="13" fill="#222">名额</text>
-  <rect x="178.0" y="62" width="124" height="34" rx="6" fill="#009E73" fill-opacity="0.08" stroke="#009E73" stroke-width="2"/>
-  <text x="240" y="84" text-anchor="middle" font-size="12" fill="#009E73">预测下一个词</text>
-  <line x1="240" y1="118" x2="240" y2="100" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
-  <text x="590" y="28" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">加入因果注意力</text>
-  <text x="590" y="48" text-anchor="middle" font-size="12" fill="#666">后面的单元能看到前面的单元</text>
-  <text x="480" y="360" text-anchor="end" font-size="12" fill="#666">词向量</text>
-  <rect x="483.0" y="330" width="34" height="50" rx="4" fill="#888888" fill-opacity="0.45" stroke="#0072B2" stroke-width="1.5"/>
-  <rect x="558.0" y="330" width="34" height="50" rx="4" fill="#888888" fill-opacity="0.45" stroke="#0072B2" stroke-width="1.5"/>
-  <rect x="633.0" y="330" width="34" height="50" rx="4" fill="#888888" fill-opacity="0.45" stroke="#0072B2" stroke-width="1.5"/>
-  <rect x="708.0" y="330" width="34" height="50" rx="4" fill="#ffffff" fill-opacity="1" stroke="#0072B2" stroke-width="1.5"/>
-  <text x="480" y="255" text-anchor="end" font-size="12" fill="#666">第 1 层后</text>
-  <rect x="483.0" y="225" width="34" height="50" rx="4" fill="#888888" fill-opacity="0.45" stroke="#E69F00" stroke-width="1.5"/>
-  <rect x="558.0" y="225" width="34" height="50" rx="4" fill="#888888" fill-opacity="0.45" stroke="#E69F00" stroke-width="1.5"/>
-  <rect x="633.0" y="225" width="34" height="50" rx="4" fill="#888888" fill-opacity="0.45" stroke="#E69F00" stroke-width="1.5"/>
-  <rect x="708.0" y="225" width="34" height="50" rx="4" fill="#ffffff" fill-opacity="1" stroke="#E69F00" stroke-width="1.5"/>
-  <text x="480" y="150" text-anchor="end" font-size="12" fill="#666">第 2 层后</text>
-  <rect x="483.0" y="120" width="34" height="50" rx="4" fill="#ffffff" fill-opacity="1" stroke="#E69F00" stroke-width="1.5"/>
-  <rect x="558.0" y="120" width="34" height="50" rx="4" fill="#ffffff" fill-opacity="1" stroke="#E69F00" stroke-width="1.5"/>
-  <rect x="633.0" y="120" width="34" height="50" rx="4" fill="#888888" fill-opacity="0.45" stroke="#E69F00" stroke-width="1.5"/>
-  <rect x="708.0" y="120" width="34" height="50" rx="4" fill="#ffffff" fill-opacity="1" stroke="#E69F00" stroke-width="1.5"/>
-  <line x1="500" y1="328" x2="500" y2="279" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <line x1="575" y1="328" x2="575" y2="279" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <line x1="650" y1="328" x2="650" y2="279" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <line x1="725" y1="328" x2="725" y2="279" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <line x1="504" y1="302.5" x2="569" y2="302.5" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <line x1="579" y1="302.5" x2="644" y2="302.5" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <line x1="654" y1="302.5" x2="719" y2="302.5" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <line x1="500" y1="223" x2="500" y2="174" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <line x1="575" y1="223" x2="575" y2="174" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <line x1="650" y1="223" x2="650" y2="174" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <line x1="725" y1="223" x2="725" y2="174" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <line x1="504" y1="197.5" x2="569" y2="197.5" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <line x1="579" y1="197.5" x2="644" y2="197.5" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <line x1="654" y1="197.5" x2="719" y2="197.5" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <text x="500" y="402" text-anchor="middle" font-size="13" fill="#222">立即</text>
-  <text x="575" y="402" text-anchor="middle" font-size="13" fill="#222">免费</text>
-  <text x="650" y="402" text-anchor="middle" font-size="13" fill="#222">领取</text>
-  <text x="725" y="402" text-anchor="middle" font-size="13" fill="#222">名额</text>
-  <rect x="588.0" y="62" width="124" height="34" rx="6" fill="#009E73" fill-opacity="0.08" stroke="#009E73" stroke-width="2"/>
-  <text x="650" y="84" text-anchor="middle" font-size="12" fill="#009E73">预测下一个词</text>
-  <line x1="650" y1="118" x2="650" y2="100" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
-  <line x1="405" y1="20" x2="405" y2="420" stroke="#dddddd"/>
-  <rect x="150" y="430" width="22" height="16" rx="3" fill="#888888" fill-opacity="0.45" stroke="#888888"/>
-  <text x="180" y="443" font-size="13" fill="#333">从“领取”位置的损失出发，梯度能到达的向量</text>
-  <rect x="500" y="430" width="22" height="16" rx="3" fill="#ffffff" stroke="#888888"/>
-  <text x="530" y="443" font-size="13" fill="#333">梯度到不了</text>
+  <text x="192.5" y="28" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">各位置独立计算</text>
+  <text x="192.5" y="47" text-anchor="middle" font-size="12" fill="#666">每个单元各算各的</text>
+  <text x="66" y="360" text-anchor="end" font-size="12" fill="#666">词向量</text>
+  <text x="66" y="255" text-anchor="end" font-size="12" fill="#666">第 1 层后</text>
+  <text x="66" y="150" text-anchor="end" font-size="12" fill="#666">第 2 层后</text>
+  <line x1="95" y1="328" x2="95" y2="279" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <line x1="160" y1="328" x2="160" y2="279" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <line x1="225" y1="328" x2="225" y2="279" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <line x1="290" y1="328" x2="290" y2="279" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <line x1="95" y1="223" x2="95" y2="174" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <line x1="160" y1="223" x2="160" y2="174" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <line x1="225" y1="223" x2="225" y2="174" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <line x1="290" y1="223" x2="290" y2="174" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <line x1="234.0" y1="174.0" x2="234.0" y2="223.0" stroke="#888888" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#flow)"/>
+  <line x1="234.0" y1="279.0" x2="234.0" y2="328.0" stroke="#888888" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#flow)"/>
+  <rect x="78.0" y="330" width="34" height="50" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.5"/>
+  <rect x="143.0" y="330" width="34" height="50" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.5"/>
+  <rect x="208.0" y="330" width="34" height="50" rx="4" fill="#888888" fill-opacity="0.45" stroke="#0072B2" stroke-width="1.5"/>
+  <rect x="273.0" y="330" width="34" height="50" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.5"/>
+  <rect x="78.0" y="225" width="34" height="50" rx="4" fill="#ffffff" stroke="#E69F00" stroke-width="1.5"/>
+  <rect x="143.0" y="225" width="34" height="50" rx="4" fill="#ffffff" stroke="#E69F00" stroke-width="1.5"/>
+  <rect x="208.0" y="225" width="34" height="50" rx="4" fill="#888888" fill-opacity="0.45" stroke="#E69F00" stroke-width="1.5"/>
+  <rect x="273.0" y="225" width="34" height="50" rx="4" fill="#ffffff" stroke="#E69F00" stroke-width="1.5"/>
+  <rect x="78.0" y="120" width="34" height="50" rx="4" fill="#ffffff" stroke="#E69F00" stroke-width="1.5"/>
+  <rect x="143.0" y="120" width="34" height="50" rx="4" fill="#ffffff" stroke="#E69F00" stroke-width="1.5"/>
+  <rect x="208.0" y="120" width="34" height="50" rx="4" fill="#888888" fill-opacity="0.45" stroke="#E69F00" stroke-width="1.5"/>
+  <rect x="273.0" y="120" width="34" height="50" rx="4" fill="#ffffff" stroke="#E69F00" stroke-width="1.5"/>
+  <text x="95" y="402" text-anchor="middle" font-size="13" fill="#222">立即</text>
+  <text x="160" y="402" text-anchor="middle" font-size="13" fill="#222">免费</text>
+  <text x="225" y="402" text-anchor="middle" font-size="13" fill="#222">领取</text>
+  <text x="290" y="402" text-anchor="middle" font-size="13" fill="#222">名额</text>
+  <rect x="137" y="62" width="176" height="34" rx="6" fill="#009E73" fill-opacity="0.08" stroke="#009E73" stroke-width="2"/>
+  <text x="225" y="84" text-anchor="middle" font-size="12" fill="#009E73">预测下一个词 → 目标：<tspan font-weight="bold">名额</tspan></text>
+  <line x1="220" y1="118" x2="220" y2="100" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <line x1="231" y1="98" x2="231" y2="117" stroke="#888888" stroke-width="1.6" stroke-dasharray="4 2" marker-end="url(#flow)"/>
+  <line x1="345" y1="18" x2="345" y2="420" stroke="#dddddd"/>
+  <text x="550.0" y="28" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">加入因果注意力</text>
+  <text x="550.0" y="47" text-anchor="middle" font-size="12" fill="#666">每个位置直接连向它之前的所有位置</text>
+  <text x="418" y="360" text-anchor="end" font-size="12" fill="#666">词向量</text>
+  <text x="418" y="255" text-anchor="end" font-size="12" fill="#666">第 1 层后</text>
+  <text x="418" y="150" text-anchor="end" font-size="12" fill="#666">第 2 层后</text>
+  <line x1="445" y1="328" x2="445" y2="279" stroke="#E69F00" stroke-width="1" stroke-opacity="0.35" marker-end="url(#mixfaint)"/>
+  <line x1="452" y1="328" x2="508" y2="279" stroke="#E69F00" stroke-width="1" stroke-opacity="0.35" marker-end="url(#mixfaint)"/>
+  <line x1="515" y1="328" x2="515" y2="279" stroke="#E69F00" stroke-width="1" stroke-opacity="0.35" marker-end="url(#mixfaint)"/>
+  <line x1="456" y1="328" x2="574" y2="279" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <line x1="522" y1="328" x2="578" y2="279" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <line x1="585" y1="328" x2="585" y2="279" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <line x1="460" y1="328" x2="640" y2="279" stroke="#E69F00" stroke-width="1" stroke-opacity="0.35" marker-end="url(#mixfaint)"/>
+  <line x1="526" y1="328" x2="644" y2="279" stroke="#E69F00" stroke-width="1" stroke-opacity="0.35" marker-end="url(#mixfaint)"/>
+  <line x1="592" y1="328" x2="648" y2="279" stroke="#E69F00" stroke-width="1" stroke-opacity="0.35" marker-end="url(#mixfaint)"/>
+  <line x1="655" y1="328" x2="655" y2="279" stroke="#E69F00" stroke-width="1" stroke-opacity="0.35" marker-end="url(#mixfaint)"/>
+  <line x1="445" y1="223" x2="445" y2="174" stroke="#E69F00" stroke-width="1" stroke-opacity="0.35" marker-end="url(#mixfaint)"/>
+  <line x1="452" y1="223" x2="508" y2="174" stroke="#E69F00" stroke-width="1" stroke-opacity="0.35" marker-end="url(#mixfaint)"/>
+  <line x1="515" y1="223" x2="515" y2="174" stroke="#E69F00" stroke-width="1" stroke-opacity="0.35" marker-end="url(#mixfaint)"/>
+  <line x1="456" y1="223" x2="574" y2="174" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <line x1="522" y1="223" x2="578" y2="174" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <line x1="585" y1="223" x2="585" y2="174" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <line x1="460" y1="223" x2="640" y2="174" stroke="#E69F00" stroke-width="1" stroke-opacity="0.35" marker-end="url(#mixfaint)"/>
+  <line x1="526" y1="223" x2="644" y2="174" stroke="#E69F00" stroke-width="1" stroke-opacity="0.35" marker-end="url(#mixfaint)"/>
+  <line x1="592" y1="223" x2="648" y2="174" stroke="#E69F00" stroke-width="1" stroke-opacity="0.35" marker-end="url(#mixfaint)"/>
+  <line x1="655" y1="223" x2="655" y2="174" stroke="#E69F00" stroke-width="1" stroke-opacity="0.35" marker-end="url(#mixfaint)"/>
+  <line x1="576.3" y1="179.5" x2="458.3" y2="228.5" stroke="#888888" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#flow)"/>
+  <line x1="582.0" y1="178.5" x2="526.0" y2="227.5" stroke="#888888" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#flow)"/>
+  <line x1="594.0" y1="174.0" x2="594.0" y2="223.0" stroke="#888888" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#flow)"/>
+  <line x1="454.0" y1="279.0" x2="454.0" y2="328.0" stroke="#888888" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#flow)"/>
+  <line x1="512.0" y1="283.5" x2="456.0" y2="332.5" stroke="#888888" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#flow)"/>
+  <line x1="524.0" y1="279.0" x2="524.0" y2="328.0" stroke="#888888" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#flow)"/>
+  <line x1="576.3" y1="284.5" x2="458.3" y2="333.5" stroke="#888888" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#flow)"/>
+  <line x1="582.0" y1="283.5" x2="526.0" y2="332.5" stroke="#888888" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#flow)"/>
+  <line x1="594.0" y1="279.0" x2="594.0" y2="328.0" stroke="#888888" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#flow)"/>
+  <rect x="428.0" y="330" width="34" height="50" rx="4" fill="#888888" fill-opacity="0.45" stroke="#0072B2" stroke-width="1.5"/>
+  <rect x="498.0" y="330" width="34" height="50" rx="4" fill="#888888" fill-opacity="0.45" stroke="#0072B2" stroke-width="1.5"/>
+  <rect x="568.0" y="330" width="34" height="50" rx="4" fill="#888888" fill-opacity="0.45" stroke="#0072B2" stroke-width="1.5"/>
+  <rect x="638.0" y="330" width="34" height="50" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.5"/>
+  <rect x="428.0" y="225" width="34" height="50" rx="4" fill="#888888" fill-opacity="0.45" stroke="#E69F00" stroke-width="1.5"/>
+  <rect x="498.0" y="225" width="34" height="50" rx="4" fill="#888888" fill-opacity="0.45" stroke="#E69F00" stroke-width="1.5"/>
+  <rect x="568.0" y="225" width="34" height="50" rx="4" fill="#888888" fill-opacity="0.45" stroke="#E69F00" stroke-width="1.5"/>
+  <rect x="638.0" y="225" width="34" height="50" rx="4" fill="#ffffff" stroke="#E69F00" stroke-width="1.5"/>
+  <rect x="428.0" y="120" width="34" height="50" rx="4" fill="#ffffff" stroke="#E69F00" stroke-width="1.5"/>
+  <rect x="498.0" y="120" width="34" height="50" rx="4" fill="#ffffff" stroke="#E69F00" stroke-width="1.5"/>
+  <rect x="568.0" y="120" width="34" height="50" rx="4" fill="#888888" fill-opacity="0.45" stroke="#E69F00" stroke-width="1.5"/>
+  <rect x="638.0" y="120" width="34" height="50" rx="4" fill="#ffffff" stroke="#E69F00" stroke-width="1.5"/>
+  <text x="445" y="402" text-anchor="middle" font-size="13" fill="#222">立即</text>
+  <text x="515" y="402" text-anchor="middle" font-size="13" fill="#222">免费</text>
+  <text x="585" y="402" text-anchor="middle" font-size="13" fill="#222">领取</text>
+  <text x="655" y="402" text-anchor="middle" font-size="13" fill="#222">名额</text>
+  <rect x="497" y="62" width="176" height="34" rx="6" fill="#009E73" fill-opacity="0.08" stroke="#009E73" stroke-width="2"/>
+  <text x="585" y="84" text-anchor="middle" font-size="12" fill="#009E73">预测下一个词 → 目标：<tspan font-weight="bold">名额</tspan></text>
+  <line x1="580" y1="118" x2="580" y2="100" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <line x1="591" y1="98" x2="591" y2="117" stroke="#888888" stroke-width="1.6" stroke-dasharray="4 2" marker-end="url(#flow)"/>
+  <text x="753.0" y="98" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#009E73">输出层（词表）</text>
+  <text x="753.0" y="113" text-anchor="middle" font-size="10.5" fill="#666">每个词一行</text>
+  <path d="M673,79 H698 V197.0 H709" fill="none" stroke="#009E73" stroke-width="1.3" marker-end="url(#gm)"/>
+  <rect x="712" y="120" width="74" height="22" fill="#F4F4F4" stroke="#bbbbbb"/>
+  <text x="749.0" y="135.5" text-anchor="middle" font-size="12" fill="#666">立即 ↓</text>
+  <rect x="712" y="142" width="74" height="22" fill="#F4F4F4" stroke="#bbbbbb"/>
+  <text x="749.0" y="157.5" text-anchor="middle" font-size="12" fill="#666">免费 ↓</text>
+  <rect x="712" y="164" width="74" height="22" fill="#F4F4F4" stroke="#bbbbbb"/>
+  <text x="749.0" y="179.5" text-anchor="middle" font-size="12" fill="#666">领取 ↓</text>
+  <rect x="712" y="186" width="74" height="22" fill="#009E73" stroke="#009E73"/>
+  <text x="749.0" y="201.5" text-anchor="middle" font-size="12" font-weight="bold" fill="#ffffff">名额 ↑</text>
+  <text x="706" y="226" font-size="11" fill="#009E73">名额行＝正确答案</text>
+  <text x="706" y="241" font-size="11" fill="#009E73">收到梯度、被推高</text>
+  <text x="706" y="259" font-size="11" fill="#666">其他行：被压低</text>
+  <text x="681" y="350" font-size="11" fill="#666">← 名额这一列的向量：</text>
+  <text x="693" y="365" font-size="11" fill="#666">收不到这个位置的梯度</text>
+  <rect x="60" y="438" width="22" height="16" rx="3" fill="#888888" fill-opacity="0.45" stroke="#888888"/>
+  <text x="90" y="451" font-size="12.5" fill="#333">梯度能到达的向量</text>
+  <line x1="210" y1="446" x2="244" y2="446" stroke="#888888" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#flow)"/>
+  <text x="252" y="451" font-size="12.5" fill="#333">梯度回流</text>
+  <rect x="330" y="438" width="22" height="16" rx="3" fill="#ffffff" stroke="#888888"/>
+  <text x="360" y="451" font-size="12.5" fill="#333">梯度到不了</text>
+  <line x1="450" y1="446" x2="484" y2="446" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <text x="492" y="451" font-size="12.5" fill="#333">前向混合（细线：其他位置的连接）</text>
 </svg>

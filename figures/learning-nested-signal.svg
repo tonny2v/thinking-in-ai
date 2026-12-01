@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" width="960" height="480" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">外层信号从哪里来</title><desc id="d">三列对照：精确或隐式超梯度要求训练过程可微；DARTS 只展开一步近似内层，一阶 3.00%、1.5 GPU 天，二阶 2.76%、4 GPU 天；黑箱方法真实运行候选后读分数，NASNet-A 2000 GPU 天、AmoebaNet-B 3150 GPU 天，随机搜索基线 3.29%、4 GPU 天。</desc>
+<rect width="960" height="480" fill="#ffffff"/>
+<defs>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#777777"/></marker>
+<marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B37A00"/></marker>
+<marker id="agr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+</defs>
+<text x="480.0" y="32.0" font-size="22" fill="#222222" text-anchor="middle" font-weight="bold">外层信号从哪里来</text>
+<defs><linearGradient id="gb" x1="0" x2="1"><stop offset="0" stop-color="#0072B2" stop-opacity="0.55"/><stop offset="0.5" stop-color="#B37A00" stop-opacity="0.45"/><stop offset="1" stop-color="#009E73" stop-opacity="0.55"/></linearGradient></defs>
+<rect x="30.0" y="52.0" width="900.0" height="14.0" rx="7" fill="url(#gb)" stroke="none" stroke-width="0"/>
+<text x="30.0" y="84.0" font-size="12" fill="#555555" text-anchor="start">← 对内层可微性要求高</text>
+<text x="930.0" y="84.0" font-size="12" fill="#555555" text-anchor="end">只要能运行和打分 →</text>
+<rect x="30.0" y="96.0" width="290.0" height="350.0" rx="12" fill="#ffffff" stroke="#0072B2" stroke-width="2"/>
+<path d="M42 96 H308 a12 12 0 0 1 12 12 V136 H30 V108 a12 12 0 0 1 12 -12 z" fill="#eef5fb" stroke="none"/>
+<rect x="30.0" y="96.0" width="290.0" height="350.0" rx="12" fill="none" stroke="#0072B2" stroke-width="2"/>
+<text x="175.0" y="122.0" font-size="16" fill="#0072B2" text-anchor="middle" font-weight="bold">精确或隐式超梯度</text>
+<rect x="335.0" y="96.0" width="290.0" height="350.0" rx="12" fill="#ffffff" stroke="#B37A00" stroke-width="2"/>
+<path d="M347 96 H613 a12 12 0 0 1 12 12 V136 H335 V108 a12 12 0 0 1 12 -12 z" fill="#fbf5e6" stroke="none"/>
+<rect x="335.0" y="96.0" width="290.0" height="350.0" rx="12" fill="none" stroke="#B37A00" stroke-width="2"/>
+<text x="480.0" y="122.0" font-size="16" fill="#B37A00" text-anchor="middle" font-weight="bold">DARTS：一步展开近似</text>
+<rect x="640.0" y="96.0" width="290.0" height="350.0" rx="12" fill="#ffffff" stroke="#009E73" stroke-width="2"/>
+<path d="M652 96 H918 a12 12 0 0 1 12 12 V136 H640 V108 a12 12 0 0 1 12 -12 z" fill="#e9f6f1" stroke="none"/>
+<rect x="640.0" y="96.0" width="290.0" height="350.0" rx="12" fill="none" stroke="#009E73" stroke-width="2"/>
+<text x="785.0" y="122.0" font-size="16" fill="#009E73" text-anchor="middle" font-weight="bold">黑箱：运行后读分数</text>
+<circle cx="60" cy="176" r="17" fill="#fff" stroke="#0072B2" stroke-width="1.6"/>
+<text x="60" y="181" font-size="14" text-anchor="middle" fill="#222222">θ<tspan dy="3" font-size="10">0</tspan></text>
+<circle cx="125" cy="176" r="17" fill="#fff" stroke="#0072B2" stroke-width="1.6"/>
+<text x="125" y="181" font-size="14" text-anchor="middle" fill="#222222">θ<tspan dy="3" font-size="10">1</tspan></text>
+<text x="190.0" y="181.0" font-size="16" fill="#222222" text-anchor="middle">…</text>
+<circle cx="280" cy="176" r="17" fill="#fff" stroke="#0072B2" stroke-width="1.6"/>
+<text x="280" y="181" font-size="14" text-anchor="middle" fill="#222222">θ<tspan dy="3" font-size="10">T</tspan></text>
+<path d="M78 176 H106" fill="none" stroke="#777777" stroke-width="1.4" marker-end="url(#ag)"/>
+<path d="M143 176 H176" fill="none" stroke="#777777" stroke-width="1.4" marker-end="url(#ag)"/>
+<path d="M204 176 H261" fill="none" stroke="#777777" stroke-width="1.4" marker-end="url(#ag)"/>
+<path d="M280 200 C280 224 60 224 60 200" fill="none" stroke="#D55E00" stroke-width="1.8" marker-end="url(#ar)"/>
+<text x="175.0" y="238.0" font-size="12" fill="#D55E00" text-anchor="middle">反向穿过整段训练，得到 ∂L_val/∂a</text>
+<text x="46.0" y="271.0" font-size="12.5" fill="#0072B2" text-anchor="start" font-weight="bold">· Maclaurin 等 2015：</text>
+<text x="60.0" y="291.0" font-size="12.5" fill="#222222" text-anchor="start">精确反转带动量的 SGD 动力学，</text>
+<text x="60.0" y="311.0" font-size="12.5" fill="#222222" text-anchor="start">求验证损失对超参数的精确梯度</text>
+<text x="46.0" y="331.0" font-size="12.5" fill="#0072B2" text-anchor="start" font-weight="bold">· Lorraine 等 2020：</text>
+<text x="60.0" y="351.0" font-size="12.5" fill="#222222" text-anchor="start">隐函数定理 + 逆 Hessian-向量积近似，</text>
+<text x="60.0" y="371.0" font-size="12.5" fill="#222222" text-anchor="start">作者称只比标准训练贵数倍</text>
+<text x="46.0" y="391.0" font-size="12.5" fill="#D55E00" text-anchor="start" font-weight="bold">· 要求：</text>
+<text x="60.0" y="411.0" font-size="12.5" fill="#222222" text-anchor="start">训练过程连续、可微，超参数是实数</text>
+<rect x="349.0" y="162.0" width="72.0" height="32.0" rx="6" fill="#fff" stroke="#B37A00" stroke-width="1.4"/>
+<text x="385.0" y="183.0" font-size="13" fill="#222222" text-anchor="middle">w, α</text>
+<path d="M423 178 H439" fill="none" stroke="#777777" stroke-width="1.4" marker-end="url(#ag)"/>
+<rect x="441.0" y="162.0" width="170.0" height="32.0" rx="6" fill="#fff" stroke="#B37A00" stroke-width="1.4"/>
+<text x="526.0" y="183.0" font-size="12.5" fill="#222222" text-anchor="middle">w′ = w − ξ∇w L_train</text>
+<path d="M526 196 V212" fill="none" stroke="#777777" stroke-width="1.4" marker-end="url(#ag)"/>
+<rect x="441.0" y="214.0" width="170.0" height="32.0" rx="6" fill="#fff" stroke="#B37A00" stroke-width="1.4"/>
+<text x="526.0" y="235.0" font-size="12.5" fill="#222222" text-anchor="middle">∇α L_val(w′, α)</text>
+<text x="349.0" y="235.0" font-size="12" fill="#B37A00" text-anchor="start">只展开 1 步</text>
+<text x="351.0" y="271.0" font-size="12.5" fill="#222222" text-anchor="start">· 离散算子选择松弛成连续权重 α</text>
+<text x="351.0" y="291.0" font-size="12.5" fill="#222222" text-anchor="start">· 有限差分估计 Hessian-向量积：</text>
+<text x="365.0" y="311.0" font-size="12.5" fill="#222222" text-anchor="start">额外 2 次前向 + 2 次反向，O(|α|+|w|)</text>
+<text x="351.0" y="331.0" font-size="12.5" fill="#222222" text-anchor="start">· ξ=0 一阶：3.00%，1.5 GPU 天</text>
+<text x="351.0" y="351.0" font-size="12.5" fill="#222222" text-anchor="start">· 二阶：2.76%，4 GPU 天（CIFAR-10，表 1）</text>
+<text x="351.0" y="371.0" font-size="12.5" fill="#B37A00" text-anchor="start" font-weight="bold">· 作者：尚不知道收敛保证（§2.3）</text>
+<text x="351.0" y="391.0" font-size="12.5" fill="#D55E00" text-anchor="start">· Zela 等 2020：在不少搜索空间里</text>
+<text x="365.0" y="411.0" font-size="12.5" fill="#D55E00" text-anchor="start">退化成泛化很差的结构</text>
+<rect x="654.0" y="182.0" width="70.0" height="34.0" rx="6" fill="#fff" stroke="#009E73" stroke-width="1.4"/>
+<text x="689.0" y="204.0" font-size="13" fill="#222222" text-anchor="middle">候选 a</text>
+<path d="M726 199 H744" fill="none" stroke="#777777" stroke-width="1.4" marker-end="url(#ag)"/>
+<rect x="746.0" y="182.0" width="100.0" height="34.0" rx="6" fill="#fff" stroke="#009E73" stroke-width="1.4"/>
+<text x="796.0" y="198.0" font-size="13" fill="#222222" text-anchor="middle">真实训练</text>
+<text x="796.0" y="212.0" font-size="10.5" fill="#555555" text-anchor="middle">（可早停）</text>
+<path d="M848 199 H866" fill="none" stroke="#777777" stroke-width="1.4" marker-end="url(#ag)"/>
+<rect x="868.0" y="182.0" width="50.0" height="34.0" rx="6" fill="#fff" stroke="#009E73" stroke-width="1.4"/>
+<text x="893.0" y="204.0" font-size="13" fill="#222222" text-anchor="middle">分数</text>
+<text x="656.0" y="271.0" font-size="12.5" fill="#222222" text-anchor="start">· 离散选择、代码修改、编译失败都可接受</text>
+<text x="656.0" y="291.0" font-size="12.5" fill="#222222" text-anchor="start">· 代价：每个候选至少一次真实运行</text>
+<text x="656.0" y="311.0" font-size="12.5" fill="#009E73" text-anchor="start" font-weight="bold">· DARTS 表 1：误差，搜索 GPU 天</text>
+<text x="670.0" y="331.0" font-size="12.5" fill="#222222" text-anchor="start">NASNet-A（RL）2.65%，2000</text>
+<text x="670.0" y="351.0" font-size="12.5" fill="#222222" text-anchor="start">AmoebaNet-B（演化）2.55%，3150</text>
+<text x="670.0" y="371.0" font-size="12.5" fill="#222222" text-anchor="start">随机搜索基线 3.29%，4</text>
+<text x="656.0" y="391.0" font-size="12.5" fill="#222222" text-anchor="start">· DARTS 作者：随机搜索有竞争力，</text>
+<text x="670.0" y="411.0" font-size="12.5" fill="#222222" text-anchor="start">说明搜索空间设计很关键（§3.3）</text>
+<text x="480.0" y="468.0" font-size="12" fill="#555555" text-anchor="middle">误差均为 CIFAR-10 测试误差；数字取自 DARTS 表 1、§2.3、§3.3 与各论文摘要。</text>
+</svg>

@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 500" width="760" height="500" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>关键步与总步</title>
+<desc>甘特图，横轴为步数 0 到 12。单代理串行：A 档案 3 步、B 档案 8 步，关键步 11，总步 11。Agent Swarm 并行：主代理 1 步派出子代理，子代理 1 做 3 步后空闲等待到第 9 步，子代理 2 做 8 步；关键路径 1+max(3,8)=9，总步 1+3+8=12。公式 CriticalSteps = Σ_t (S_main^(t) + max_i S_sub,i^(t))。右下示意奖励权重：任务结果 r_perf 权重恒为 1，分派奖励与完成率奖励的系数 λ1、λ2 退火到 0，报告未给初值与曲线形状。</desc>
+<defs><marker id="av" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#EEEEEE"/><line x1="0" y1="0" x2="0" y2="6" stroke="#C8C8C8" stroke-width="2"/></pattern></defs>
+<rect width="760" height="500" fill="#ffffff"/>
+<text x="380" y="26" text-anchor="middle" font-size="17" font-weight="bold" fill="#222">关键步缩短了，总步数却增加了</text>
+<line x1="104" y1="44" x2="104" y2="282" stroke="#bbbbbb"/>
+<text x="104" y="298" text-anchor="middle" font-size="11" fill="#666">0</text>
+<line x1="149" y1="44" x2="149" y2="282" stroke="#eeeeee"/>
+<text x="149" y="298" text-anchor="middle" font-size="11" fill="#666">1</text>
+<line x1="194" y1="44" x2="194" y2="282" stroke="#eeeeee"/>
+<text x="194" y="298" text-anchor="middle" font-size="11" fill="#666">2</text>
+<line x1="239" y1="44" x2="239" y2="282" stroke="#eeeeee"/>
+<text x="239" y="298" text-anchor="middle" font-size="11" fill="#666">3</text>
+<line x1="284" y1="44" x2="284" y2="282" stroke="#eeeeee"/>
+<text x="284" y="298" text-anchor="middle" font-size="11" fill="#666">4</text>
+<line x1="329" y1="44" x2="329" y2="282" stroke="#eeeeee"/>
+<text x="329" y="298" text-anchor="middle" font-size="11" fill="#666">5</text>
+<line x1="374" y1="44" x2="374" y2="282" stroke="#eeeeee"/>
+<text x="374" y="298" text-anchor="middle" font-size="11" fill="#666">6</text>
+<line x1="419" y1="44" x2="419" y2="282" stroke="#eeeeee"/>
+<text x="419" y="298" text-anchor="middle" font-size="11" fill="#666">7</text>
+<line x1="464" y1="44" x2="464" y2="282" stroke="#eeeeee"/>
+<text x="464" y="298" text-anchor="middle" font-size="11" fill="#666">8</text>
+<line x1="509" y1="44" x2="509" y2="282" stroke="#eeeeee"/>
+<text x="509" y="298" text-anchor="middle" font-size="11" fill="#666">9</text>
+<line x1="554" y1="44" x2="554" y2="282" stroke="#eeeeee"/>
+<text x="554" y="298" text-anchor="middle" font-size="11" fill="#666">10</text>
+<line x1="599" y1="44" x2="599" y2="282" stroke="#eeeeee"/>
+<text x="599" y="298" text-anchor="middle" font-size="11" fill="#666">11</text>
+<line x1="644" y1="44" x2="644" y2="282" stroke="#eeeeee"/>
+<text x="644" y="298" text-anchor="middle" font-size="11" fill="#666">12</text>
+<text x="652" y="298" font-size="11" fill="#666">步</text>
+<text x="14" y="60" font-size="12.5" font-weight="bold" fill="#222">单代理串行</text>
+<text x="96" y="88" text-anchor="end" font-size="11.5" fill="#444">main</text>
+<rect x="104" y="70" width="135" height="26" rx="4" fill="#0072B2" stroke="none"/>
+<text x="171.5" y="87.5" text-anchor="middle" font-size="12" fill="#fff" font-weight="bold">A 档案 3 步</text>
+<rect x="239" y="70" width="360" height="26" rx="4" fill="#56B4E9" stroke="none"/>
+<text x="419.0" y="87.5" text-anchor="middle" font-size="12" fill="#08385C" font-weight="bold">B 档案 8 步</text>
+<text x="672" y="80" font-size="12" fill="#222" font-weight="bold" text-anchor="middle">关键步 11</text><text x="672" y="96" font-size="12" fill="#555" text-anchor="middle">总步 11</text>
+<line x1="14" y1="112" x2="746" y2="112" stroke="#e3e3e3"/>
+<text x="14" y="132" font-size="12.5" font-weight="bold" fill="#222">Agent Swarm 并行</text>
+<text x="96" y="160" text-anchor="end" font-size="11.5" fill="#444">main</text>
+<text x="96" y="194" text-anchor="end" font-size="11.5" fill="#444">sub-1</text>
+<text x="96" y="228" text-anchor="end" font-size="11.5" fill="#444">sub-2</text>
+<rect x="104" y="142" width="45" height="26" rx="4" fill="#08385C" stroke="none"/>
+<text x="126.5" y="159.5" text-anchor="middle" font-size="12" fill="#fff" font-weight="bold"></text>
+<text x="157" y="159" font-size="11.5" fill="#08385C">派出两个子代理（S_main = 1）</text>
+<rect x="149" y="176" width="135" height="26" rx="4" fill="#E69F00" stroke="none"/>
+<text x="216.5" y="193.5" text-anchor="middle" font-size="12" fill="#fff" font-weight="bold">3 步</text>
+<rect x="284" y="176" width="225" height="26" rx="4" fill="url(#hatch)" stroke="#BBBBBB"/>
+<text x="396.5" y="193.5" text-anchor="middle" font-size="12" fill="#777" font-weight="bold">空闲等待</text>
+<rect x="149" y="210" width="360" height="26" rx="4" fill="#E69F00" stroke="none"/>
+<text x="329.0" y="227.5" text-anchor="middle" font-size="12" fill="#fff" font-weight="bold">8 步</text>
+<line x1="104" y1="252" x2="509" y2="252" stroke="#009E73" stroke-width="5" stroke-linecap="round"/>
+<text x="306.5" y="270" text-anchor="middle" font-size="12" font-weight="bold" fill="#007A58">关键路径 = 1 + max(3, 8) = 9</text>
+<line x1="509" y1="138" x2="509" y2="258" stroke="#009E73" stroke-width="1.4" stroke-dasharray="4 3"/>
+<line x1="599" y1="66" x2="599" y2="258" stroke="#D55E00" stroke-width="1.2" stroke-dasharray="4 3"/>
+<line x1="511" y1="236" x2="597" y2="236" stroke="#D55E00" stroke-width="1.4" marker-start="url(#av)" marker-end="url(#av)"/>
+<text x="554" y="252" text-anchor="middle" font-size="11" font-weight="bold" fill="#D55E00">关键步 −2</text>
+<text x="672" y="186" font-size="12" fill="#222" font-weight="bold" text-anchor="middle">关键步 9</text><text x="672" y="202" font-size="12" fill="#555" text-anchor="middle">总步 12</text><text x="672" y="218" font-size="10.5" fill="#888" text-anchor="middle">1+3+8</text>
+<rect x="14" y="310" width="732" height="40" rx="6" fill="#F3F3F3"/>
+<text x="380" y="335" text-anchor="middle" font-size="14" fill="#222">CriticalSteps = Σ<tspan baseline-shift="sub" font-size="10">t</tspan> ( S<tspan baseline-shift="sub" font-size="10">main</tspan><tspan baseline-shift="super" font-size="10">(t)</tspan> + max<tspan baseline-shift="sub" font-size="10">i</tspan> S<tspan baseline-shift="sub" font-size="10">sub,i</tspan><tspan baseline-shift="super" font-size="10">(t)</tspan> )　　<tspan font-size="11.5" fill="#555">每阶段主代理 1 步 + 最慢子代理</tspan></text>
+<text x="14" y="376" font-size="12.5" font-weight="bold" fill="#222">怎样读这张图（步数为教学设定）</text>
+<text x="22" y="398" font-size="11.5" fill="#444">关键步近似墙钟时间：并行省下 2 步。</text>
+<text x="22" y="417" font-size="11.5" fill="#444">总步近似总用量：并行多花 1 步（主代理派发）。</text>
+<text x="22" y="436" font-size="11.5" fill="#444">sub-1 的空闲不计入关键步，也不计入总步；</text>
+<text x="22" y="455" font-size="11.5" fill="#444">只要不拉长最慢的分支，多派子代理几乎不增加关键步。</text>
+<text x="22" y="474" font-size="11.5" fill="#444">训练和评测都按关键步而非总步约束（§3）。</text>
+<rect x="432" y="362" width="314" height="126" rx="6" fill="#ffffff" stroke="#BBBBBB"/>
+<text x="442" y="380" font-size="11.5" font-weight="bold" fill="#222">奖励权重（示意）</text>
+<text x="736" y="380" text-anchor="end" font-size="10" fill="#888">报告未给初值与退火曲线</text>
+<line x1="462" y1="466" x2="602" y2="466" stroke="#888"/><line x1="462" y1="466" x2="462" y2="392" stroke="#888"/>
+<text x="457" y="400" text-anchor="end" font-size="10" fill="#666">1</text><text x="457" y="470" text-anchor="end" font-size="10" fill="#666">0</text>
+<text x="532.0" y="481" text-anchor="middle" font-size="10" fill="#666">训练进程 →</text>
+<line x1="462" y1="396" x2="602" y2="396" stroke="#009E73" stroke-width="2.5"/>
+<path d="M462 410 L562 465 L602 465" fill="none" stroke="#0072B2" stroke-width="2.2"/>
+<path d="M462 426 L542 465 L602 465" fill="none" stroke="#CC79A7" stroke-width="2.2" stroke-dasharray="5 3"/>
+<line x1="614" y1="402" x2="630" y2="402" stroke="#009E73" stroke-width="2.5"/><text x="634" y="406" font-size="10.5" fill="#333">r_perf 任务结果</text>
+<line x1="614" y1="426" x2="630" y2="426" stroke="#0072B2" stroke-width="2.2"/><text x="634" y="424" font-size="10.5" fill="#333">λ₁·r_parallel</text><text x="634" y="437" font-size="10" fill="#666">防串行坍缩</text>
+<line x1="614" y1="456" x2="630" y2="456" stroke="#CC79A7" stroke-width="2.2" stroke-dasharray="5 3"/><text x="634" y="454" font-size="10.5" fill="#333">λ₂·r_finish</text><text x="634" y="467" font-size="10" fill="#666">防虚假并行</text>
+</svg>

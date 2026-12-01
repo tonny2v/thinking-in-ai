@@ -19,7 +19,7 @@ def check_parallel_mlp():
     up = ColumnParallelLinear(2, 4, config=config, init_method=torch.nn.init.zeros_,
                               bias=False, gather_output=False)
     down = RowParallelLinear(4, 2, config=config, init_method=torch.nn.init.zeros_,
-                             bias=False, input_is_parallel=True)
+                             bias=False, input_is_parallel=True, skip_bias_add=False)
     # 接口权重按 [输出维, 输入维] 存储。依照 TP rank 写入已知矩阵的本地部分。
     rank = parallel_state.get_tensor_model_parallel_rank()
     up_weight = torch.tensor([[1., 0.], [0., 1.], [2., 1.], [-1., 1.]])

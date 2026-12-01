@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" width="960" height="640" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>同一目标量的几种估计</title>
+  <desc>左：本章日志上的点估计，直接用日志 65.9%、分组加权 58.0%、自归一化 56.6%、预测加残差 57.3%、逆倾向 53.6%、只用预测 52.9%。右：按 exposure_log.py 机制重复 20000 份日志的 5–95% 分位与均值。直接用日志均值 61.5（SD 7.2），分组加权 53.6（7.2），自归一化 53.8（7.8），预测加残差 53.6（7.0），逆倾向 53.6（9.2），只用预测恒为 52.86。真值 53.57%。</desc>
+  <rect width="960" height="640" fill="#ffffff"/>
+  <text x="30.0" y="34.0" font-size="19" fill="#222" text-anchor="start" font-weight="bold">比较估计量要看偏差和离散程度，而不是单份日志离真值多近</text>
+  <text x="30.0" y="56.0" font-size="12.5" fill="#666" text-anchor="start">目标：一律展示小众商品时这 112 次请求的即时点击率。右栏为同机制 20000 份日志（种子 policy=1000+s、click=500000+s）</text>
+  <text x="310.0" y="92.0" font-size="14" fill="#222" text-anchor="middle" font-weight="bold">这一份日志</text>
+  <text x="640.0" y="92.0" font-size="14" fill="#222" text-anchor="middle" font-weight="bold">同机制重复 20000 份日志</text>
+  <text x="872.0" y="92.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">均值 · SD</text>
+  <line x1="190.0" y1="128.0" x2="190.0" y2="528.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="190.0" y="544.0" font-size="10.5" fill="#666" text-anchor="middle">35</text>
+  <line x1="216.7" y1="128.0" x2="216.7" y2="528.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="216.7" y="544.0" font-size="10.5" fill="#666" text-anchor="middle">40</text>
+  <line x1="243.3" y1="128.0" x2="243.3" y2="528.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="243.3" y="544.0" font-size="10.5" fill="#666" text-anchor="middle">45</text>
+  <line x1="270.0" y1="128.0" x2="270.0" y2="528.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="270.0" y="544.0" font-size="10.5" fill="#666" text-anchor="middle">50</text>
+  <line x1="296.7" y1="128.0" x2="296.7" y2="528.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="296.7" y="544.0" font-size="10.5" fill="#666" text-anchor="middle">55</text>
+  <line x1="323.3" y1="128.0" x2="323.3" y2="528.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="323.3" y="544.0" font-size="10.5" fill="#666" text-anchor="middle">60</text>
+  <line x1="350.0" y1="128.0" x2="350.0" y2="528.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="350.0" y="544.0" font-size="10.5" fill="#666" text-anchor="middle">65</text>
+  <line x1="376.7" y1="128.0" x2="376.7" y2="528.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="376.7" y="544.0" font-size="10.5" fill="#666" text-anchor="middle">70</text>
+  <line x1="403.3" y1="128.0" x2="403.3" y2="528.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="403.3" y="544.0" font-size="10.5" fill="#666" text-anchor="middle">75</text>
+  <line x1="430.0" y1="128.0" x2="430.0" y2="528.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="430.0" y="544.0" font-size="10.5" fill="#666" text-anchor="middle">80</text>
+  <line x1="190.0" y1="528.0" x2="430.0" y2="528.0" stroke="#888888" stroke-width="1"/>
+  <line x1="490.0" y1="128.0" x2="490.0" y2="528.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="490.0" y="544.0" font-size="10.5" fill="#666" text-anchor="middle">35</text>
+  <line x1="523.3" y1="128.0" x2="523.3" y2="528.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="523.3" y="544.0" font-size="10.5" fill="#666" text-anchor="middle">40</text>
+  <line x1="556.7" y1="128.0" x2="556.7" y2="528.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="556.7" y="544.0" font-size="10.5" fill="#666" text-anchor="middle">45</text>
+  <line x1="590.0" y1="128.0" x2="590.0" y2="528.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="590.0" y="544.0" font-size="10.5" fill="#666" text-anchor="middle">50</text>
+  <line x1="623.3" y1="128.0" x2="623.3" y2="528.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="623.3" y="544.0" font-size="10.5" fill="#666" text-anchor="middle">55</text>
+  <line x1="656.7" y1="128.0" x2="656.7" y2="528.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="656.7" y="544.0" font-size="10.5" fill="#666" text-anchor="middle">60</text>
+  <line x1="690.0" y1="128.0" x2="690.0" y2="528.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="690.0" y="544.0" font-size="10.5" fill="#666" text-anchor="middle">65</text>
+  <line x1="723.3" y1="128.0" x2="723.3" y2="528.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="723.3" y="544.0" font-size="10.5" fill="#666" text-anchor="middle">70</text>
+  <line x1="756.7" y1="128.0" x2="756.7" y2="528.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="756.7" y="544.0" font-size="10.5" fill="#666" text-anchor="middle">75</text>
+  <line x1="790.0" y1="128.0" x2="790.0" y2="528.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="790.0" y="544.0" font-size="10.5" fill="#666" text-anchor="middle">80</text>
+  <line x1="490.0" y1="528.0" x2="790.0" y2="528.0" stroke="#888888" stroke-width="1"/>
+  <text x="310.0" y="560.0" font-size="11.5" fill="#555" text-anchor="middle">点击率（%）</text>
+  <text x="640.0" y="560.0" font-size="11.5" fill="#555" text-anchor="middle">点击率（%）</text>
+  <rect x="20.0" y="134.0" width="920.0" height="66.0" fill="#f8f8f8"/>
+  <text x="30.0" y="158.0" font-size="14" fill="#222" text-anchor="start" font-weight="bold">直接用日志</text>
+  <text x="30.0" y="176.0" font-size="11.5" fill="#666" text-anchor="start">27/41</text>
+  <circle cx="354.6" cy="160" r="6.5" fill="#E69F00"/>
+  <text x="344.6" y="150.0" font-size="12" fill="#9A6A00" text-anchor="end" font-weight="bold">65.9%</text>
+  <rect x="590.0" y="154.0" width="154.5" height="12.0" fill="#E69F00" fill-opacity="0.30" rx="3"/>
+  <rect x="634.4" y="154.0" width="66.7" height="12.0" fill="#E69F00" fill-opacity="0.55"/>
+  <circle cx="666.5" cy="160" r="5.5" fill="#E69F00" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="584.0" y="164.0" font-size="10" fill="#777" text-anchor="end">50.0</text>
+  <text x="750.5" y="164.0" font-size="10" fill="#777" text-anchor="start">73.2</text>
+  <text x="872.0" y="164.0" font-size="12.5" fill="#9A6A00" text-anchor="middle" font-weight="bold">61.5 · 7.2</text>
+  <text x="872.0" y="180.0" font-size="11" fill="#A84300" text-anchor="middle" font-weight="bold">偏差 +7.9pp</text>
+  <text x="30.0" y="224.0" font-size="14" fill="#222" text-anchor="start" font-weight="bold">分组加权</text>
+  <text x="30.0" y="242.0" font-size="11.5" fill="#666" text-anchor="start">分层估计</text>
+  <circle cx="312.7" cy="226" r="6.5" fill="#0072B2"/>
+  <text x="322.7" y="216.0" font-size="12" fill="#005A8C" text-anchor="start" font-weight="bold">58.0%</text>
+  <rect x="537.2" y="220.0" width="156.7" height="12.0" fill="#0072B2" fill-opacity="0.30" rx="3"/>
+  <rect x="581.6" y="220.0" width="63.5" height="12.0" fill="#0072B2" fill-opacity="0.55"/>
+  <circle cx="613.9" cy="226" r="5.5" fill="#0072B2" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="531.2" y="230.0" font-size="10" fill="#777" text-anchor="end">42.1</text>
+  <text x="700.0" y="230.0" font-size="10" fill="#777" text-anchor="start">65.6</text>
+  <text x="872.0" y="230.0" font-size="12.5" fill="#005A8C" text-anchor="middle" font-weight="bold">53.6 · 7.2</text>
+  <text x="872.0" y="246.0" font-size="10" fill="#777" text-anchor="middle">每格至少一次展示 *</text>
+  <rect x="20.0" y="266.0" width="920.0" height="66.0" fill="#f8f8f8"/>
+  <text x="30.0" y="290.0" font-size="14" fill="#222" text-anchor="start" font-weight="bold">自归一化</text>
+  <text x="30.0" y="308.0" font-size="11.5" fill="#666" text-anchor="start">SNIPS 60/106</text>
+  <circle cx="305.2" cy="292" r="6.5" fill="#0072B2"/>
+  <text x="315.2" y="282.0" font-size="12" fill="#005A8C" text-anchor="start" font-weight="bold">56.6%</text>
+  <rect x="531.8" y="286.0" width="169.3" height="12.0" fill="#0072B2" fill-opacity="0.30" rx="3"/>
+  <rect x="579.6" y="286.0" width="70.5" height="12.0" fill="#0072B2" fill-opacity="0.55"/>
+  <circle cx="615.6" cy="292" r="5.5" fill="#0072B2" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="525.8" y="296.0" font-size="10" fill="#777" text-anchor="end">41.3</text>
+  <text x="707.1" y="296.0" font-size="10" fill="#777" text-anchor="start">66.7</text>
+  <text x="872.0" y="296.0" font-size="12.5" fill="#005A8C" text-anchor="middle" font-weight="bold">53.8 · 7.8</text>
+  <text x="30.0" y="356.0" font-size="14" fill="#222" text-anchor="start" font-weight="bold">预测加残差</text>
+  <text x="30.0" y="374.0" font-size="11.5" fill="#666" text-anchor="start">双重稳健 DR</text>
+  <circle cx="309.0" cy="358" r="6.5" fill="#009E73"/>
+  <text x="319.0" y="348.0" font-size="12" fill="#00785A" text-anchor="start" font-weight="bold">57.3%</text>
+  <rect x="538.8" y="352.0" width="153.6" height="12.0" fill="#009E73" fill-opacity="0.30" rx="3"/>
+  <rect x="582.9" y="352.0" width="61.9" height="12.0" fill="#009E73" fill-opacity="0.55"/>
+  <circle cx="614.0" cy="358" r="5.5" fill="#009E73" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="532.8" y="362.0" font-size="10" fill="#777" text-anchor="end">42.3</text>
+  <text x="698.4" y="362.0" font-size="10" fill="#777" text-anchor="start">65.4</text>
+  <text x="872.0" y="362.0" font-size="12.5" fill="#00785A" text-anchor="middle" font-weight="bold">53.6 · 7.0</text>
+  <rect x="20.0" y="398.0" width="920.0" height="66.0" fill="#f8f8f8"/>
+  <text x="30.0" y="422.0" font-size="14" fill="#222" text-anchor="start" font-weight="bold">逆倾向</text>
+  <text x="30.0" y="440.0" font-size="11.5" fill="#666" text-anchor="start">IPS 60/112</text>
+  <circle cx="289.0" cy="424" r="6.5" fill="#0072B2"/>
+  <text x="299.0" y="414.0" font-size="12" fill="#005A8C" text-anchor="start" font-weight="bold">53.6%</text>
+  <rect x="518.6" y="418.0" width="202.4" height="12.0" fill="#0072B2" fill-opacity="0.30" rx="3"/>
+  <rect x="566.2" y="418.0" width="83.3" height="12.0" fill="#0072B2" fill-opacity="0.55"/>
+  <circle cx="614.1" cy="424" r="5.5" fill="#0072B2" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="512.6" y="428.0" font-size="10" fill="#777" text-anchor="end">39.3</text>
+  <text x="727.0" y="428.0" font-size="10" fill="#777" text-anchor="start">69.6</text>
+  <text x="872.0" y="428.0" font-size="12.5" fill="#005A8C" text-anchor="middle" font-weight="bold">53.6 · 9.2</text>
+  <text x="30.0" y="488.0" font-size="14" fill="#222" text-anchor="start" font-weight="bold">只用预测</text>
+  <text x="30.0" y="506.0" font-size="11.5" fill="#666" text-anchor="start">DM</text>
+  <circle cx="285.2" cy="490" r="6.5" fill="#CC79A7"/>
+  <text x="295.2" y="480.0" font-size="12" fill="#8a3d6c" text-anchor="start" font-weight="bold">52.9%</text>
+  <circle cx="609.1" cy="490" r="6.5" fill="#CC79A7"/>
+  <text x="621.1" y="494.0" font-size="11.5" fill="#8a3d6c" text-anchor="start">单点：零方差，偏差 −0.7pp</text>
+  <text x="872.0" y="494.0" font-size="12.5" fill="#8a3d6c" text-anchor="middle" font-weight="bold">52.86 · 0</text>
+  <text x="872.0" y="510.0" font-size="9.5" fill="#777" text-anchor="middle">预测 0.70/0.30 对真值 0.75/0.25</text>
+  <line x1="289.0" y1="124.0" x2="289.0" y2="528.0" stroke="#D55E00" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <line x1="613.8" y1="124.0" x2="613.8" y2="528.0" stroke="#D55E00" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <text x="289.0" y="118.0" font-size="11" fill="#A84300" text-anchor="middle" font-weight="bold">真值 53.57%（日志看不到）</text>
+  <text x="613.8" y="118.0" font-size="11" fill="#A84300" text-anchor="middle" font-weight="bold">真值 53.57%</text>
+  <rect x="490.0" y="570.0" width="40.0" height="12.0" fill="#0072B2" fill-opacity="0.30" rx="3"/>
+  <rect x="498.0" y="570.0" width="24.0" height="12.0" fill="#0072B2" fill-opacity="0.55"/>
+  <text x="538.0" y="580.0" font-size="11.5" fill="#444" text-anchor="start">浅色 5–95% 分位，深色 25–75% 分位，圆点为均值</text>
+  <text x="30.0" y="580.0" font-size="12" fill="#333" text-anchor="start" font-weight="bold">逆倾向与预测加残差都无偏；后者 SD 从 9.2 降到 7.0，方差小约 42%。</text>
+  <text x="30.0" y="602.0" font-size="11" fill="#666" text-anchor="start">* 分组加权以每格至少一次展示为条件，本机制下出现空格的概率约 10⁻⁶。自归一化有小偏差（均值 53.8）。</text>
+</svg>

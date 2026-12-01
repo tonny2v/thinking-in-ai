@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 592" width="760" height="592" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>Toolformer 的自监督筛选</title>
+<desc>上：五步流程，选位置、采样调用、执行、三份损失筛选、写回位置 i 并微调。中：三种前缀（无前缀、调用但结果为空、调用加结果 408）共用同一段文本，只对位置 i 起的 5 个 token 计加权损失，归一化权重 0.33、0.27、0.20、0.13、0.07，之后权重为 0；教学损失分别为 2.4、1.8、0.9。下：L<tspan baseline-shift="super" font-size="75%">−</tspan>=min(2.4,1.8)=1.8 对 L<tspan baseline-shift="super" font-size="75%">+</tspan>=0.9，改善 0.9 不小于门槛 0.5，保留；若 L<tspan baseline-shift="super" font-size="75%">+</tspan>=1.6，改善 0.2，丢弃。论文默认 τ_f=1.0，计算器与翻译用 0.5；计算器在 τ_f=0.5、1.0、2.0 下留下 3,680、994、138 条示例。</desc>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>
+<rect width="760" height="592" fill="#ffffff"/>
+<text x="380" y="26" text-anchor="middle" font-size="17" font-weight="bold" fill="#222">Toolformer 怎样决定留下一次调用</text>
+<text x="14" y="52" font-size="12" font-weight="bold" fill="#0072B2">A　数据构造流程</text>
+<rect x="13" y="62" width="138" height="74" rx="8" fill="#f6f7f9" stroke="#0072B2" stroke-width="1.4"/>
+<text x="82.0" y="84" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#222">① 选位置</text>
+<text x="82.0" y="106" text-anchor="middle" font-size="11.2" fill="#444">p_i = P(&lt;API&gt;) &gt; τ_s</text>
+<text x="82.0" y="123" text-anchor="middle" font-size="11.2" fill="#444">取概率最高的 k 处</text>
+<line x1="152" y1="99.0" x2="163" y2="99.0" stroke="#555" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="164" y="62" width="138" height="74" rx="8" fill="#f6f7f9" stroke="#0072B2" stroke-width="1.4"/>
+<text x="233.0" y="84" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#222">② 采样调用</text>
+<text x="233.0" y="106" text-anchor="middle" font-size="11.2" fill="#444">每处由 M 自己</text>
+<text x="233.0" y="123" text-anchor="middle" font-size="11.2" fill="#444">采样 ≤ m 个调用</text>
+<line x1="303" y1="99.0" x2="314" y2="99.0" stroke="#555" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="315" y="62" width="138" height="74" rx="8" fill="#f6f7f9" stroke="#0072B2" stroke-width="1.4"/>
+<text x="384.0" y="84" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#222">③ 执行</text>
+<text x="384.0" y="106" text-anchor="middle" font-size="11.2" fill="#444">调用计算器等 API</text>
+<text x="384.0" y="123" text-anchor="middle" font-size="11.2" fill="#444">得到结果 r</text>
+<line x1="454" y1="99.0" x2="465" y2="99.0" stroke="#555" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="466" y="62" width="138" height="74" rx="8" fill="#FFF6E5" stroke="#E69F00" stroke-width="3"/>
+<text x="535.0" y="84" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#222">④ 三份损失筛选</text>
+<text x="535.0" y="106" text-anchor="middle" font-size="11.2" fill="#444">L<tspan baseline-shift="super" font-size="75%">−</tspan> − L<tspan baseline-shift="super" font-size="75%">+</tspan> ≥ τ_f</text>
+<text x="535.0" y="123" text-anchor="middle" font-size="11.2" fill="#444">才保留</text>
+<line x1="605" y1="99.0" x2="616" y2="99.0" stroke="#555" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="617" y="62" width="138" height="74" rx="8" fill="#E6F5F0" stroke="#009E73" stroke-width="1.8"/>
+<text x="686.0" y="84" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#222">⑤ 写回并微调</text>
+<text x="686.0" y="106" text-anchor="middle" font-size="11.2" fill="#444">调用与结果写回位置 i</text>
+<text x="686.0" y="123" text-anchor="middle" font-size="11.2" fill="#444">按语言模型目标微调 M</text>
+<text x="14" y="156" font-size="11" fill="#666">默认 τ_s = 0.05，k = 5，m = 5；计算器：τ_s = 0，k = 20，m = 10（附录 A）。第 ①–④ 步不改参数，只构造数据。</text>
+<line x1="14" y1="170" x2="746" y2="170" stroke="#e3e3e3"/>
+<text x="14" y="192" font-size="12" font-weight="bold" fill="#0072B2">B　三种前缀，同一段文本，只看位置 i 起的 5 个 token</text>
+<text x="746" y="192" text-anchor="end" font-size="10.5" fill="#B04A00">筛选时调用作前缀放在全文之前，不插入句中（脚注 3）</text>
+<text x="14" y="214" font-size="10.5" fill="#888">前缀 z</text><text x="244" y="214" font-size="10.5" fill="#888">原文 x（按词切分为教学简化）</text><text x="746" y="214" text-anchor="end" font-size="10.5" fill="#888">加权损失（教学设定）</text>
+<rect x="14" y="222" width="218" height="40" rx="5" fill="#EEEEEE" stroke="#BBBBBB"/>
+<text x="22" y="239" font-size="10.2" font-family="Menlo, Consolas, monospace" fill="#333">ε</text>
+<text x="22" y="255" font-size="10.5" fill="#777">无前缀</text>
+<rect x="244" y="222" width="32" height="40" rx="3" fill="#ffffff" fill-opacity="1.00" stroke="#CCCCCC"/>
+<text x="260.0" y="247" text-anchor="middle" font-size="12.5" fill="#333">17</text>
+<rect x="278" y="222" width="32" height="40" rx="3" fill="#ffffff" fill-opacity="1.00" stroke="#CCCCCC"/>
+<text x="294.0" y="247" text-anchor="middle" font-size="12.5" fill="#333">×</text>
+<rect x="312" y="222" width="32" height="40" rx="3" fill="#ffffff" fill-opacity="1.00" stroke="#CCCCCC"/>
+<text x="328.0" y="247" text-anchor="middle" font-size="12.5" fill="#333">24</text>
+<rect x="346" y="222" width="32" height="40" rx="3" fill="#ffffff" fill-opacity="1.00" stroke="#CCCCCC"/>
+<text x="362.0" y="247" text-anchor="middle" font-size="12.5" fill="#333">等于</text>
+<rect x="380" y="222" width="32" height="40" rx="3" fill="#0072B2" fill-opacity="0.87" stroke="#CCCCCC"/>
+<text x="396.0" y="247" text-anchor="middle" font-size="12.5" fill="#ffffff">408</text>
+<rect x="414" y="222" width="32" height="40" rx="3" fill="#0072B2" fill-opacity="0.72" stroke="#CCCCCC"/>
+<text x="430.0" y="247" text-anchor="middle" font-size="12.5" fill="#ffffff">。</text>
+<rect x="448" y="222" width="32" height="40" rx="3" fill="#0072B2" fill-opacity="0.57" stroke="#CCCCCC"/>
+<text x="464.0" y="247" text-anchor="middle" font-size="12.5" fill="#333">这</text>
+<rect x="482" y="222" width="32" height="40" rx="3" fill="#0072B2" fill-opacity="0.42" stroke="#CCCCCC"/>
+<text x="498.0" y="247" text-anchor="middle" font-size="12.5" fill="#333">个</text>
+<rect x="516" y="222" width="32" height="40" rx="3" fill="#0072B2" fill-opacity="0.27" stroke="#CCCCCC"/>
+<text x="532.0" y="247" text-anchor="middle" font-size="12.5" fill="#333">结</text>
+<rect x="550" y="222" width="32" height="40" rx="3" fill="#E5E5E5" fill-opacity="1.00" stroke="#CCCCCC"/>
+<text x="566.0" y="247" text-anchor="middle" font-size="12.5" fill="#333">果</text>
+<rect x="584" y="222" width="32" height="40" rx="3" fill="#E5E5E5" fill-opacity="1.00" stroke="#CCCCCC"/>
+<text x="600.0" y="247" text-anchor="middle" font-size="12.5" fill="#333">…</text>
+<text x="746" y="247" text-anchor="end" font-size="12.5" font-weight="bold" fill="#555">L(ε) = 2.4</text>
+<rect x="14" y="270" width="218" height="40" rx="5" fill="#F3F3F3" stroke="#BBBBBB"/>
+<text x="22" y="287" font-size="10.2" font-family="Menlo, Consolas, monospace" fill="#333">&lt;API&gt;Calculator(17*24) → &lt;/API&gt;</text>
+<text x="22" y="303" font-size="10.5" fill="#777">调用，结果为空 e(c, ε)</text>
+<rect x="244" y="270" width="32" height="40" rx="3" fill="#ffffff" fill-opacity="1.00" stroke="#CCCCCC"/>
+<text x="260.0" y="295" text-anchor="middle" font-size="12.5" fill="#333">17</text>
+<rect x="278" y="270" width="32" height="40" rx="3" fill="#ffffff" fill-opacity="1.00" stroke="#CCCCCC"/>
+<text x="294.0" y="295" text-anchor="middle" font-size="12.5" fill="#333">×</text>
+<rect x="312" y="270" width="32" height="40" rx="3" fill="#ffffff" fill-opacity="1.00" stroke="#CCCCCC"/>
+<text x="328.0" y="295" text-anchor="middle" font-size="12.5" fill="#333">24</text>
+<rect x="346" y="270" width="32" height="40" rx="3" fill="#ffffff" fill-opacity="1.00" stroke="#CCCCCC"/>
+<text x="362.0" y="295" text-anchor="middle" font-size="12.5" fill="#333">等于</text>
+<rect x="380" y="270" width="32" height="40" rx="3" fill="#0072B2" fill-opacity="0.87" stroke="#CCCCCC"/>
+<text x="396.0" y="295" text-anchor="middle" font-size="12.5" fill="#ffffff">408</text>
+<rect x="414" y="270" width="32" height="40" rx="3" fill="#0072B2" fill-opacity="0.72" stroke="#CCCCCC"/>
+<text x="430.0" y="295" text-anchor="middle" font-size="12.5" fill="#ffffff">。</text>
+<rect x="448" y="270" width="32" height="40" rx="3" fill="#0072B2" fill-opacity="0.57" stroke="#CCCCCC"/>
+<text x="464.0" y="295" text-anchor="middle" font-size="12.5" fill="#333">这</text>
+<rect x="482" y="270" width="32" height="40" rx="3" fill="#0072B2" fill-opacity="0.42" stroke="#CCCCCC"/>
+<text x="498.0" y="295" text-anchor="middle" font-size="12.5" fill="#333">个</text>
+<rect x="516" y="270" width="32" height="40" rx="3" fill="#0072B2" fill-opacity="0.27" stroke="#CCCCCC"/>
+<text x="532.0" y="295" text-anchor="middle" font-size="12.5" fill="#333">结</text>
+<rect x="550" y="270" width="32" height="40" rx="3" fill="#E5E5E5" fill-opacity="1.00" stroke="#CCCCCC"/>
+<text x="566.0" y="295" text-anchor="middle" font-size="12.5" fill="#333">果</text>
+<rect x="584" y="270" width="32" height="40" rx="3" fill="#E5E5E5" fill-opacity="1.00" stroke="#CCCCCC"/>
+<text x="600.0" y="295" text-anchor="middle" font-size="12.5" fill="#333">…</text>
+<text x="746" y="295" text-anchor="end" font-size="12.5" font-weight="bold" fill="#555">L(e(c,ε)) = 1.8</text>
+<rect x="14" y="318" width="218" height="40" rx="5" fill="#E8F1F8" stroke="#BBBBBB"/>
+<text x="22" y="335" font-size="10.2" font-family="Menlo, Consolas, monospace" fill="#333">&lt;API&gt;Calculator(17*24) → 408&lt;/API&gt;</text>
+<text x="22" y="351" font-size="10.5" fill="#777">调用加结果 e(c, r)</text>
+<rect x="244" y="318" width="32" height="40" rx="3" fill="#ffffff" fill-opacity="1.00" stroke="#CCCCCC"/>
+<text x="260.0" y="343" text-anchor="middle" font-size="12.5" fill="#333">17</text>
+<rect x="278" y="318" width="32" height="40" rx="3" fill="#ffffff" fill-opacity="1.00" stroke="#CCCCCC"/>
+<text x="294.0" y="343" text-anchor="middle" font-size="12.5" fill="#333">×</text>
+<rect x="312" y="318" width="32" height="40" rx="3" fill="#ffffff" fill-opacity="1.00" stroke="#CCCCCC"/>
+<text x="328.0" y="343" text-anchor="middle" font-size="12.5" fill="#333">24</text>
+<rect x="346" y="318" width="32" height="40" rx="3" fill="#ffffff" fill-opacity="1.00" stroke="#CCCCCC"/>
+<text x="362.0" y="343" text-anchor="middle" font-size="12.5" fill="#333">等于</text>
+<rect x="380" y="318" width="32" height="40" rx="3" fill="#0072B2" fill-opacity="0.87" stroke="#CCCCCC"/>
+<text x="396.0" y="343" text-anchor="middle" font-size="12.5" fill="#ffffff">408</text>
+<rect x="414" y="318" width="32" height="40" rx="3" fill="#0072B2" fill-opacity="0.72" stroke="#CCCCCC"/>
+<text x="430.0" y="343" text-anchor="middle" font-size="12.5" fill="#ffffff">。</text>
+<rect x="448" y="318" width="32" height="40" rx="3" fill="#0072B2" fill-opacity="0.57" stroke="#CCCCCC"/>
+<text x="464.0" y="343" text-anchor="middle" font-size="12.5" fill="#333">这</text>
+<rect x="482" y="318" width="32" height="40" rx="3" fill="#0072B2" fill-opacity="0.42" stroke="#CCCCCC"/>
+<text x="498.0" y="343" text-anchor="middle" font-size="12.5" fill="#333">个</text>
+<rect x="516" y="318" width="32" height="40" rx="3" fill="#0072B2" fill-opacity="0.27" stroke="#CCCCCC"/>
+<text x="532.0" y="343" text-anchor="middle" font-size="12.5" fill="#333">结</text>
+<rect x="550" y="318" width="32" height="40" rx="3" fill="#E5E5E5" fill-opacity="1.00" stroke="#CCCCCC"/>
+<text x="566.0" y="343" text-anchor="middle" font-size="12.5" fill="#333">果</text>
+<rect x="584" y="318" width="32" height="40" rx="3" fill="#E5E5E5" fill-opacity="1.00" stroke="#CCCCCC"/>
+<text x="600.0" y="343" text-anchor="middle" font-size="12.5" fill="#333">…</text>
+<text x="746" y="343" text-anchor="end" font-size="12.5" font-weight="bold" fill="#0072B2">L(e(c,r)) = 0.9</text>
+<line x1="379" y1="216" x2="379" y2="366" stroke="#D55E00" stroke-width="1.6" stroke-dasharray="5 3"/>
+<text x="373" y="378" text-anchor="end" font-size="12" font-weight="bold" fill="#D55E00">位置 i</text>
+<text x="396.0" y="378" text-anchor="middle" font-size="10.5" fill="#0072B2">0.33</text>
+<text x="430.0" y="378" text-anchor="middle" font-size="10.5" fill="#0072B2">0.27</text>
+<text x="464.0" y="378" text-anchor="middle" font-size="10.5" fill="#0072B2">0.20</text>
+<text x="498.0" y="378" text-anchor="middle" font-size="10.5" fill="#0072B2">0.13</text>
+<text x="532.0" y="378" text-anchor="middle" font-size="10.5" fill="#0072B2">0.07</text>
+<text x="566.0" y="378" text-anchor="middle" font-size="10.5" fill="#999">0</text>
+<text x="600.0" y="378" text-anchor="middle" font-size="10.5" fill="#999">0</text>
+<text x="622" y="378" font-size="10.5" fill="#666">← 权重 w</text>
+<text x="14" y="398" font-size="11" fill="#555">L_i(z) = −Σ_j w_(j−i) · log p_M(x_j | z, x_1…x_(j−1))；未归一化权重 max(0, 1 − 0.2t)，t ≥ 5 为 0，再归一化（§2、§4.1）</text>
+<line x1="14" y1="410" x2="746" y2="410" stroke="#e3e3e3"/>
+<text x="14" y="432" font-size="12" font-weight="bold" fill="#0072B2">C　比较 L<tspan baseline-shift="super" font-size="75%">−</tspan> = min(L(ε), L(e(c,ε))) 与 L<tspan baseline-shift="super" font-size="75%">+</tspan> = L(e(c,r))，门槛 τ_f = 0.5</text>
+<text x="14" y="456" font-size="11.5" fill="#444">本例：返回值 408 让后文更好预测</text>
+<line x1="94" y1="462" x2="94" y2="528" stroke="#eeeeee"/>
+<text x="94" y="542" text-anchor="middle" font-size="10" fill="#888">0</text>
+<line x1="133.0" y1="462" x2="133.0" y2="528" stroke="#eeeeee"/>
+<text x="133.0" y="542" text-anchor="middle" font-size="10" fill="#888">0.5</text>
+<line x1="172.0" y1="462" x2="172.0" y2="528" stroke="#eeeeee"/>
+<text x="172.0" y="542" text-anchor="middle" font-size="10" fill="#888">1</text>
+<line x1="211.0" y1="462" x2="211.0" y2="528" stroke="#eeeeee"/>
+<text x="211.0" y="542" text-anchor="middle" font-size="10" fill="#888">1.5</text>
+<line x1="250.0" y1="462" x2="250.0" y2="528" stroke="#eeeeee"/>
+<text x="250.0" y="542" text-anchor="middle" font-size="10" fill="#888">2</text>
+<text x="14" y="481" font-size="12" fill="#555">L<tspan baseline-shift="super" font-size="75%">−</tspan> = 1.8</text>
+<rect x="94" y="468" width="140.4" height="20" fill="#999999"/>
+<text x="14" y="513" font-size="12" fill="#0072B2">L<tspan baseline-shift="super" font-size="75%">+</tspan> = 0.9</text>
+<rect x="94" y="500" width="70.2" height="20" fill="#0072B2" fill-opacity="1"/>
+<line x1="164.2" y1="492" x2="164.2" y2="496" stroke="#222"/><line x1="234.4" y1="492" x2="234.4" y2="496" stroke="#222"/><line x1="164.2" y1="494" x2="234.4" y2="494" stroke="#222"/>
+<text x="264.0" y="492" font-size="12.5" font-weight="bold" fill="#007A58">Δ = 0.9 ≥ 0.5</text><text x="264.0" y="510" font-size="12.5" font-weight="bold" fill="#007A58">→ 保留这次调用</text>
+<text x="394" y="456" font-size="11.5" fill="#444">对照：若 L<tspan baseline-shift="super" font-size="75%">+</tspan> 只降到 1.6</text>
+<line x1="474" y1="462" x2="474" y2="528" stroke="#eeeeee"/>
+<text x="474" y="542" text-anchor="middle" font-size="10" fill="#888">0</text>
+<line x1="513.0" y1="462" x2="513.0" y2="528" stroke="#eeeeee"/>
+<text x="513.0" y="542" text-anchor="middle" font-size="10" fill="#888">0.5</text>
+<line x1="552.0" y1="462" x2="552.0" y2="528" stroke="#eeeeee"/>
+<text x="552.0" y="542" text-anchor="middle" font-size="10" fill="#888">1</text>
+<line x1="591.0" y1="462" x2="591.0" y2="528" stroke="#eeeeee"/>
+<text x="591.0" y="542" text-anchor="middle" font-size="10" fill="#888">1.5</text>
+<line x1="630.0" y1="462" x2="630.0" y2="528" stroke="#eeeeee"/>
+<text x="630.0" y="542" text-anchor="middle" font-size="10" fill="#888">2</text>
+<text x="394" y="481" font-size="12" fill="#555">L<tspan baseline-shift="super" font-size="75%">−</tspan> = 1.8</text>
+<rect x="474" y="468" width="140.4" height="20" fill="#999999"/>
+<text x="394" y="513" font-size="12" fill="#D55E00">L<tspan baseline-shift="super" font-size="75%">+</tspan> = 1.6</text>
+<rect x="474" y="500" width="124.80000000000001" height="20" fill="#D55E00" fill-opacity="0.55"/>
+<line x1="598.8" y1="492" x2="598.8" y2="496" stroke="#222"/><line x1="614.4" y1="492" x2="614.4" y2="496" stroke="#222"/><line x1="598.8" y1="494" x2="614.4" y2="494" stroke="#222"/>
+<text x="644.0" y="492" font-size="12.5" font-weight="bold" fill="#D55E00">Δ = 0.2 &lt; 0.5</text><text x="644.0" y="510" font-size="12.5" font-weight="bold" fill="#D55E00">→ 丢弃这次调用</text>
+<rect x="14" y="548" width="732" height="26" rx="5" fill="#FFF6E5"/>
+<text x="22" y="565" font-size="11.2" fill="#7A5300">论文默认 τ_f = 1.0；计算器、翻译用 0.5。计算器在 τ_f = 0.5 / 1.0 / 2.0 下分别留下 3,680 / 994 / 138 条示例（表 2）</text>
+</svg>

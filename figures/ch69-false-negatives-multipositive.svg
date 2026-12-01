@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 440" width="920" height="440" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>假负例与多正例聚合</title>
+  <desc>左：教学设定，类别均匀、SimCLR 式每个锚点 2(N−1) 个负例，同类负例期望数 2(N−1)/C。CIFAR-10、N=256 约 51 个；CIFAR-100、N=256 约 5.1 个；ImageNet-1k、N=4096 约 8.2 个；批内至少一个同类负例的概率 1−(1−1/C)^(N−1) 约 100%、92.3%、98.3%（其余 N−1 张图各自的两个视图同类，按图计）。右：SupCon 表 1，ResNet-50、批量 6144、ImageNet top-1，求和在 log 外的 L_out 为 78.7%，在 log 内的 L_in 为 67.4%，相差 11.3 个百分点。</desc>
+  <rect width="920" height="440" fill="#ffffff"/>
+  <text x="20.0" y="28.0" font-size="17" text-anchor="start" fill="#222222" font-weight="bold" >负例规则与正例规则都要写清楚</text>
+  <line x1="468.0" y1="46.0" x2="468.0" y2="420.0" stroke="#E6E6E6" stroke-width="1" />
+  <text x="20.0" y="58.0" font-size="14" text-anchor="start" fill="#D55E00" font-weight="bold" >假负例几乎必然出现</text>
+  <line x1="40.0" y1="76.0" x2="40.0" y2="318.0" stroke="#dddddd" stroke-width="1" />
+  <text x="40.0" y="334.0" font-size="10.5" text-anchor="middle" fill="#555555" >1</text>
+  <line x1="94.2" y1="76.0" x2="94.2" y2="318.0" stroke="#eeeeee" stroke-width="1" />
+  <text x="94.2" y="334.0" font-size="10.5" text-anchor="middle" fill="#555555" >2</text>
+  <line x1="165.8" y1="76.0" x2="165.8" y2="318.0" stroke="#eeeeee" stroke-width="1" />
+  <text x="165.8" y="334.0" font-size="10.5" text-anchor="middle" fill="#555555" >5</text>
+  <line x1="220.0" y1="76.0" x2="220.0" y2="318.0" stroke="#dddddd" stroke-width="1" />
+  <text x="220.0" y="334.0" font-size="10.5" text-anchor="middle" fill="#555555" >10</text>
+  <line x1="274.2" y1="76.0" x2="274.2" y2="318.0" stroke="#eeeeee" stroke-width="1" />
+  <text x="274.2" y="334.0" font-size="10.5" text-anchor="middle" fill="#555555" >20</text>
+  <line x1="345.8" y1="76.0" x2="345.8" y2="318.0" stroke="#eeeeee" stroke-width="1" />
+  <text x="345.8" y="334.0" font-size="10.5" text-anchor="middle" fill="#555555" >50</text>
+  <line x1="400.0" y1="76.0" x2="400.0" y2="318.0" stroke="#dddddd" stroke-width="1" />
+  <text x="400.0" y="334.0" font-size="10.5" text-anchor="middle" fill="#555555" >100</text>
+  <line x1="40.0" y1="318.0" x2="400.0" y2="318.0" stroke="#888" stroke-width="1" />
+  <text x="220.0" y="352.0" font-size="11.5" text-anchor="middle" fill="#555555" >每个锚点的同类负例期望数（对数刻度）</text>
+  <text x="40.0" y="92.0" font-size="12.5" text-anchor="start" fill="#222222" font-weight="bold" >CIFAR-10，N = 256</text>
+  <text x="200.0" y="92.0" font-size="12.5" text-anchor="start" fill="#D55E00" font-weight="bold" >约 51 个</text>
+  <rect x="40.0" y="102.0" width="307.4" height="22.0" rx="0" fill="#D55E00" stroke="none" stroke-width="1" fill-opacity="0.85"/>
+  <text x="339.4" y="118.0" font-size="11" text-anchor="end" fill="#ffffff" font-weight="bold" >≥1 个同类负例：≈100%</text>
+  <text x="40.0" y="142.0" font-size="10.5" text-anchor="start" fill="#555555" >共 510 个负例；同类占比 = 1/C = 10%</text>
+  <text x="40.0" y="172.0" font-size="12.5" text-anchor="start" fill="#222222" font-weight="bold" >CIFAR-100，N = 256</text>
+  <text x="200.0" y="172.0" font-size="12.5" text-anchor="start" fill="#D55E00" font-weight="bold" >约 5.1 个</text>
+  <rect x="40.0" y="182.0" width="127.4" height="22.0" rx="0" fill="#D55E00" stroke="none" stroke-width="1" fill-opacity="0.85"/>
+  <text x="173.4" y="198.0" font-size="11" text-anchor="start" fill="#222222" >≥1 个同类负例：92.3%</text>
+  <text x="40.0" y="222.0" font-size="10.5" text-anchor="start" fill="#555555" >共 510 个负例；同类占比 = 1/C = 1%</text>
+  <text x="40.0" y="252.0" font-size="12.5" text-anchor="start" fill="#222222" font-weight="bold" >ImageNet-1k，N = 4096</text>
+  <text x="200.0" y="252.0" font-size="12.5" text-anchor="start" fill="#D55E00" font-weight="bold" >约 8.2 个</text>
+  <rect x="40.0" y="262.0" width="164.4" height="22.0" rx="0" fill="#D55E00" stroke="none" stroke-width="1" fill-opacity="0.85"/>
+  <text x="210.4" y="278.0" font-size="11" text-anchor="start" fill="#222222" >≥1 个同类负例：98.3%</text>
+  <text x="40.0" y="302.0" font-size="10.5" text-anchor="start" fill="#555555" >共 8190 个负例；同类占比 = 1/C = 0.1%</text>
+  <text x="20.0" y="384.0" font-size="10.5" text-anchor="start" fill="#555555" >教学设定：类别均匀、各图类别独立抽样，SimCLR 式每个锚点 2(N−1) 个负例；</text>
+  <text x="20.0" y="400.0" font-size="10.5" text-anchor="start" fill="#555555" >期望数 = 2(N−1)/C；同一图的两视图同类，故概率 = 1 − (1 − 1/C)<tspan baseline-shift="super" font-size="72%">N−1</tspan>。</text>
+  <text x="20.0" y="416.0" font-size="10.5" text-anchor="start" fill="#555555" >同类即视为假负例；它是否真“不该推远”，取决于下游任务。</text>
+  <text x="490.0" y="58.0" font-size="14" text-anchor="start" fill="#0072B2" font-weight="bold" >多正例：求和放在 log 外还是 log 内</text>
+  <rect x="490.0" y="72.0" width="410.0" height="44.0" rx="5" fill="#F2F8FC" stroke="#0072B2" stroke-width="1.2" />
+  <text x="502.0" y="99.0" font-size="14" text-anchor="start" fill="#222222" >ℒ<tspan baseline-shift="sub" font-size="72%">out</tspan> = − (1/|P|) Σ<tspan baseline-shift="sub" font-size="72%">p∈P</tspan> <tspan fill="#D55E00" font-weight="bold">log</tspan> p<tspan baseline-shift="sub" font-size="72%">ip</tspan></text>
+  <text x="888.0" y="99.0" font-size="11" text-anchor="end" fill="#555555" >log 在求和里</text>
+  <rect x="490.0" y="124.0" width="410.0" height="44.0" rx="5" fill="#F5F5F5" stroke="#999999" stroke-width="1.2" />
+  <text x="502.0" y="151.0" font-size="14" text-anchor="start" fill="#222222" >ℒ<tspan baseline-shift="sub" font-size="72%">in</tspan> = − <tspan fill="#D55E00" font-weight="bold">log</tspan> [ (1/|P|) Σ<tspan baseline-shift="sub" font-size="72%">p∈P</tspan> p<tspan baseline-shift="sub" font-size="72%">ip</tspan> ]</text>
+  <text x="888.0" y="151.0" font-size="11" text-anchor="end" fill="#555555" >log 在求和外</text>
+  <text x="490.0" y="186.0" font-size="11" text-anchor="start" fill="#555555" >p<tspan baseline-shift="sub" font-size="72%">ip</tspan>：锚点 i 对正例 p 的 softmax 概率；P：同类样本集合。</text>
+  <line x1="520.0" y1="220.0" x2="520.0" y2="300.0" stroke="#eeeeee" stroke-width="1" />
+  <text x="520.0" y="316.0" font-size="10.5" text-anchor="middle" fill="#555555" >60</text>
+  <line x1="610.0" y1="220.0" x2="610.0" y2="300.0" stroke="#eeeeee" stroke-width="1" />
+  <text x="610.0" y="316.0" font-size="10.5" text-anchor="middle" fill="#555555" >65</text>
+  <line x1="700.0" y1="220.0" x2="700.0" y2="300.0" stroke="#eeeeee" stroke-width="1" />
+  <text x="700.0" y="316.0" font-size="10.5" text-anchor="middle" fill="#555555" >70</text>
+  <line x1="790.0" y1="220.0" x2="790.0" y2="300.0" stroke="#eeeeee" stroke-width="1" />
+  <text x="790.0" y="316.0" font-size="10.5" text-anchor="middle" fill="#555555" >75</text>
+  <line x1="880.0" y1="220.0" x2="880.0" y2="300.0" stroke="#eeeeee" stroke-width="1" />
+  <text x="880.0" y="316.0" font-size="10.5" text-anchor="middle" fill="#555555" >80</text>
+  <line x1="520.0" y1="300.0" x2="880.0" y2="300.0" stroke="#888" stroke-width="1" />
+  <text x="700.0" y="334.0" font-size="11.5" text-anchor="middle" fill="#555555" >ImageNet top-1 (%)，坐标轴不从 0 开始</text>
+  <line x1="653.2" y1="262.0" x2="856.6" y2="262.0" stroke="#BBBBBB" stroke-width="3" />
+  <circle cx="653.2" cy="262.0" r="8" fill="#999999" stroke="none" stroke-width="1"/>
+  <circle cx="856.6" cy="262.0" r="8" fill="#0072B2" stroke="none" stroke-width="1"/>
+  <text x="653.2" y="246.0" font-size="13" text-anchor="middle" fill="#555" font-weight="bold" >ℒ<tspan baseline-shift="sub" font-size="72%">in</tspan>  67.4</text>
+  <text x="856.6" y="246.0" font-size="13" text-anchor="middle" fill="#0072B2" font-weight="bold" >ℒ<tspan baseline-shift="sub" font-size="72%">out</tspan>  78.7</text>
+  <text x="754.9" y="286.0" font-size="12.5" text-anchor="middle" fill="#D55E00" font-weight="bold" >差 11.3 个百分点</text>
+  <text x="490.0" y="384.0" font-size="10.5" text-anchor="start" fill="#555555" >SupCon 表 1：ResNet-50，批量 6144，ImageNet top-1。</text>
+  <text x="490.0" y="400.0" font-size="10.5" text-anchor="start" fill="#555555" >由 Jensen 不等式 ℒ<tspan baseline-shift="sub" font-size="72%">in</tspan> ≤ ℒ<tspan baseline-shift="sub" font-size="72%">out</tspan>；数值更小的 ℒ<tspan baseline-shift="sub" font-size="72%">in</tspan> 对应的表示反而更差。</text>
+</svg>

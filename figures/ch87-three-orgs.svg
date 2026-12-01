@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 770" width="960" height="770" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>同一份退款月报的三种组织方式</title>
+  <desc>三栏对比（教学设定，数据和程序同 10.4.2 的 monthly_audit.py）。一次模型调用：两行汇总 → 模型算出相差 1,000 → 证据不足。固定查重工作流：读交易明细 → 按编号查重 → 本例没有重复，仍差 1,000，流程结束；另一份月报 T02 两条各 1,000 时查重能解释差额。按观察选择工具：读取预算 2 次。提议读交易明细，核对后执行（1/2），观察无重复仍差 1,000，下一轮提议读退款明细，核对后执行（2/2）。三种观察：已读取 R01 1,000 → 退款合计抵掉差额，带证据结束；已读取空表（假设分支，按 reconcile 逻辑推出，脚本用例未覆盖）→ 仍差 1,000，预算用完；不可用 → 保留已有证据，报告缺少退款明细。</desc>
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555555"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+    <marker id="agr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker>
+    <marker id="af" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#BBBBBB"/></marker>
+  </defs>
+  <rect width="960" height="770" fill="#ffffff"/>
+  <text x="20.0" y="30.0" text-anchor="start" font-size="16" fill="#222" font-weight="bold">同一份退款月报的三种组织方式</text>
+  <text x="20.0" y="50.0" text-anchor="start" font-size="12" fill="#666">教学设定：净收入 6,000，交易总额 7,000；数据和程序同 10.4.2 的 monthly_audit.py</text>
+  <rect x="560.0" y="20.0" width="20.0" height="14.0" rx="3" fill="#E6F0F8" stroke="#0072B2" stroke-width="1.3"/>
+  <text x="586.0" y="32.0" text-anchor="start" font-size="11.5" fill="#333">输入</text>
+  <rect x="658.0" y="20.0" width="20.0" height="14.0" rx="3" fill="#FDF5E6" stroke="#E69F00" stroke-width="1.3"/>
+  <text x="684.0" y="32.0" text-anchor="start" font-size="11.5" fill="#333">模型输出</text>
+  <rect x="756.0" y="20.0" width="20.0" height="14.0" rx="3" fill="#E8F5F0" stroke="#009E73" stroke-width="1.3"/>
+  <text x="782.0" y="32.0" text-anchor="start" font-size="11.5" fill="#333">程序执行</text>
+  <rect x="854.0" y="20.0" width="20.0" height="14.0" rx="3" fill="#F4F4F4" stroke="#888888" stroke-width="1.3"/>
+  <text x="880.0" y="32.0" text-anchor="start" font-size="11.5" fill="#333">停止</text>
+  <rect x="16" y="66" width="220" height="640" rx="10" fill="#FCFCFC" stroke="#dddddd" stroke-width="1"/>
+  <text x="126.0" y="92.0" text-anchor="middle" font-size="15" fill="#222" font-weight="bold">一次模型调用</text>
+  <text x="126.0" y="111.0" text-anchor="middle" font-size="12" fill="#666">输入给定，生成一次</text>
+  <rect x="252" y="66" width="268" height="640" rx="10" fill="#FCFCFC" stroke="#dddddd" stroke-width="1"/>
+  <text x="386.0" y="92.0" text-anchor="middle" font-size="15" fill="#222" font-weight="bold">固定查重工作流</text>
+  <text x="386.0" y="111.0" text-anchor="middle" font-size="12" fill="#666">步骤由程序写定</text>
+  <rect x="536" y="66" width="408" height="640" rx="10" fill="#FCFCFC" stroke="#dddddd" stroke-width="1"/>
+  <text x="740.0" y="92.0" text-anchor="middle" font-size="15" fill="#222" font-weight="bold">按观察选择工具</text>
+  <text x="740.0" y="111.0" text-anchor="middle" font-size="12" fill="#666">依据目录、读到的证据、剩余预算</text>
+  <rect x="36.0" y="128.0" width="180.0" height="56.0" rx="6" fill="#E6F0F8" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="126.0" y="142.9" text-anchor="middle" font-size="12.5" fill="#222" font-weight="bold">两行汇总</text>
+  <text x="126.0" y="160.3" text-anchor="middle" font-size="12" fill="#333">净收入 6,000</text>
+  <text x="126.0" y="177.7" text-anchor="middle" font-size="12" fill="#333">交易总额 7,000</text>
+  <line x1="126.0" y1="184.0" x2="126.0" y2="220.0" stroke="#555555" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="36.0" y="222.0" width="180.0" height="52.0" rx="6" fill="#FDF5E6" stroke="#E69F00" stroke-width="1.5"/>
+  <text x="126.0" y="243.4" text-anchor="middle" font-size="13.0" fill="#222" font-weight="bold">模型</text>
+  <text x="126.0" y="261.6" text-anchor="middle" font-size="12.5" fill="#333">“相差 1,000 元”</text>
+  <line x1="126.0" y1="274.0" x2="126.0" y2="310.0" stroke="#555555" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="36.0" y="312.0" width="180.0" height="76.0" rx="6" fill="#F4F4F4" stroke="#888888" stroke-width="1.5"/>
+  <text x="126.0" y="336.9" text-anchor="middle" font-size="12.5" fill="#222" font-weight="bold">证据不足</text>
+  <text x="126.0" y="354.3" text-anchor="middle" font-size="12" fill="#333">三种解释都还成立</text>
+  <text x="126.0" y="371.7" text-anchor="middle" font-size="12" fill="#333">（退款？重复？口径？）</text>
+  <text x="126.0" y="418.0" text-anchor="middle" font-size="12" fill="#666">调用 0 次工具</text>
+  <text x="126.0" y="438.0" text-anchor="middle" font-size="12" fill="#666">能算出差额，拿不到新证据</text>
+  <rect x="286.0" y="128.0" width="200.0" height="44.0" rx="6" fill="#E6F0F8" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="386.0" y="154.3" text-anchor="middle" font-size="12.5" fill="#222" font-weight="bold">两行汇总</text>
+  <line x1="386.0" y1="172.0" x2="386.0" y2="198.0" stroke="#555555" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="286.0" y="200.0" width="200.0" height="52.0" rx="6" fill="#E8F5F0" stroke="#009E73" stroke-width="1.5"/>
+  <text x="386.0" y="221.6" text-anchor="middle" font-size="12.5" fill="#222" font-weight="bold">程序：读交易明细</text>
+  <text x="386.0" y="239.0" text-anchor="middle" font-size="12" fill="#333">明细合计 7,000 ✓</text>
+  <line x1="386.0" y1="252.0" x2="386.0" y2="278.0" stroke="#555555" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="286.0" y="280.0" width="200.0" height="44.0" rx="6" fill="#E8F5F0" stroke="#009E73" stroke-width="1.5"/>
+  <text x="386.0" y="306.3" text-anchor="middle" font-size="12.5" fill="#222" font-weight="bold">程序：按编号查重</text>
+  <line x1="386.0" y1="324.0" x2="386.0" y2="346.0" stroke="#555555" stroke-width="1.6" marker-end="url(#ar)"/>
+  <polygon points="386.0,350.0 456.0,386 386.0,422.0 316.0,386" fill="#F4F4F4" stroke="#888888" stroke-width="1.5"/>
+  <text x="386.0" y="390.5" text-anchor="middle" font-size="12.5" fill="#222">有重复编号？</text>
+  <path d="M456.0,386 L460,386 L460,470" fill="none" stroke="#BBBBBB" stroke-width="1.6" marker-end="url(#af)"/>
+  <text x="468.0" y="378.0" text-anchor="start" font-size="12" fill="#999">是</text>
+  <rect x="408.0" y="472.0" width="104.0" height="92.0" rx="6" fill="#F7F7F7" stroke="#BBBBBB" stroke-width="1.3" stroke-dasharray="4 3"/>
+  <text x="418.0" y="494.0" text-anchor="start" font-size="11.5" fill="#999">另一份月报：</text>
+  <text x="418.0" y="511.0" text-anchor="start" font-size="11.5" fill="#999">T02 两条</text>
+  <text x="418.0" y="528.0" text-anchor="start" font-size="11.5" fill="#999">各 1,000 →</text>
+  <text x="418.0" y="545.0" text-anchor="start" font-size="11.5" fill="#999">差额解释</text>
+  <path d="M386.0,422 L386.0,438 L331,438 L331,470" fill="none" stroke="#555555" stroke-width="1.6" marker-end="url(#ar)"/>
+  <text x="394.0" y="436.0" text-anchor="start" font-size="12" fill="#333" font-weight="bold">否（本例）</text>
+  <rect x="266.0" y="472.0" width="130.0" height="76.0" rx="6" fill="#F4F4F4" stroke="#888888" stroke-width="1.5"/>
+  <text x="331.0" y="496.9" text-anchor="middle" font-size="12.5" fill="#222" font-weight="bold">证据不足</text>
+  <text x="331.0" y="514.3" text-anchor="middle" font-size="12" fill="#333">仍差 1,000 元</text>
+  <text x="331.0" y="531.7" text-anchor="middle" font-size="12" fill="#333">流程到此结束</text>
+  <text x="266.0" y="576.0" text-anchor="start" font-size="12" fill="#666">能定位重复行，</text>
+  <text x="266.0" y="594.0" text-anchor="start" font-size="12" fill="#666">但不会想到去读退款表</text>
+  <text x="554.0" y="140.0" text-anchor="start" font-size="12" fill="#333" font-weight="bold">读取预算</text>
+  <rect x="616.0" y="128.0" width="20.0" height="16.0" rx="3" fill="#ffffff" stroke="#009E73" stroke-width="1.3"/>
+  <rect x="642.0" y="128.0" width="20.0" height="16.0" rx="3" fill="#ffffff" stroke="#009E73" stroke-width="1.3"/>
+  <text x="676.0" y="140.0" text-anchor="start" font-size="12" fill="#666">上限 2 次</text>
+  <rect x="568.0" y="156.0" width="236.0" height="34.0" rx="6" fill="#E6F0F8" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="686.0" y="177.3" text-anchor="middle" font-size="12.5" fill="#222" font-weight="bold">两行汇总：差 1,000</text>
+  <line x1="686.0" y1="190.0" x2="686.0" y2="206.0" stroke="#555555" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="568.0" y="208.0" width="236.0" height="34.0" rx="6" fill="#FDF5E6" stroke="#E69F00" stroke-width="1.5"/>
+  <text x="686.0" y="229.3" text-anchor="middle" font-size="12.5" fill="#222" font-weight="bold">提议：读交易明细</text>
+  <line x1="686.0" y1="242.0" x2="686.0" y2="256.0" stroke="#555555" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="568.0" y="258.0" width="236.0" height="34.0" rx="6" fill="#E8F5F0" stroke="#009E73" stroke-width="1.5"/>
+  <text x="686.0" y="279.3" text-anchor="middle" font-size="12.5" fill="#222" font-weight="bold">宿主核对目录、权限后执行</text>
+  <rect x="816.0" y="269" width="14" height="12" rx="2" fill="#009E73" stroke="#009E73" stroke-width="1.2"/>
+  <rect x="834.0" y="269" width="14" height="12" rx="2" fill="#ffffff" stroke="#009E73" stroke-width="1.2"/>
+  <text x="856.0" y="279.5" text-anchor="start" font-size="12" fill="#009E73" font-weight="bold">1/2</text>
+  <line x1="686.0" y1="292.0" x2="686.0" y2="306.0" stroke="#555555" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="568.0" y="308.0" width="236.0" height="50.0" rx="6" fill="#ffffff" stroke="#555555" stroke-width="1.5"/>
+  <text x="686.0" y="328.8" text-anchor="middle" font-size="12.0" fill="#222" font-weight="bold">观察</text>
+  <text x="686.0" y="345.5" text-anchor="middle" font-size="11.5" fill="#333">合计 7,000，无重复，仍差 1,000</text>
+  <line x1="686.0" y1="358.0" x2="686.0" y2="374.0" stroke="#555555" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="568.0" y="376.0" width="236.0" height="34.0" rx="6" fill="#FDF5E6" stroke="#E69F00" stroke-width="1.5"/>
+  <text x="686.0" y="397.3" text-anchor="middle" font-size="12.5" fill="#222" font-weight="bold">提议：读退款明细</text>
+  <line x1="686.0" y1="410.0" x2="686.0" y2="424.0" stroke="#555555" stroke-width="1.6" marker-end="url(#ar)"/>
+  <rect x="568.0" y="426.0" width="236.0" height="34.0" rx="6" fill="#E8F5F0" stroke="#009E73" stroke-width="1.5"/>
+  <text x="686.0" y="447.3" text-anchor="middle" font-size="12.5" fill="#222" font-weight="bold">宿主核对后执行</text>
+  <rect x="816.0" y="437" width="14" height="12" rx="2" fill="#009E73" stroke="#009E73" stroke-width="1.2"/>
+  <rect x="834.0" y="437" width="14" height="12" rx="2" fill="#009E73" stroke="#009E73" stroke-width="1.2"/>
+  <text x="856.0" y="447.5" text-anchor="start" font-size="12" fill="#009E73" font-weight="bold">2/2</text>
+  <path d="M806.0,333 L878.0,333 L878.0,393 L808.0,393" fill="none" stroke="#E69F00" stroke-width="1.6" marker-end="url(#ao)"/>
+  <text x="886.0" y="346.0" text-anchor="start" font-size="11.5" fill="#8a5a00">观察 →</text>
+  <text x="886.0" y="362.0" text-anchor="start" font-size="11.5" fill="#8a5a00">选择 →</text>
+  <text x="886.0" y="378.0" text-anchor="start" font-size="11.5" fill="#8a5a00">执行 →</text>
+  <text x="886.0" y="394.0" text-anchor="start" font-size="11.5" fill="#8a5a00">再观察</text>
+  <text x="886.0" y="326.0" text-anchor="start" font-size="11.5" fill="#8a5a00" font-weight="bold">下一轮</text>
+  <line x1="686.0" y1="460.0" x2="686.0" y2="476.0" stroke="#555555" stroke-width="1.6" marker-end="url(#ar)"/>
+  <polygon points="686,478.0 771.0,506 686,534.0 601.0,506" fill="#fff" stroke="#555555" stroke-width="1.5"/>
+  <text x="686.0" y="510.5" text-anchor="middle" font-size="12.5" fill="#222">这次读到什么？</text>
+  <path d="M686,534 L686,548 L610.0,548 L610.0,586" fill="none" stroke="#555555" stroke-width="1.4" marker-end="url(#ar)"/>
+  <rect x="548.0" y="588.0" width="124.0" height="104.0" rx="6" fill="#E8F5F0" stroke="#009E73" stroke-width="1.6"/>
+  <text x="610.0" y="607.0" text-anchor="middle" font-size="11" fill="#009E73" font-weight="bold">已读取：R01 1,000</text>
+  <line x1="558.0" y1="615.0" x2="662.0" y2="615.0" stroke="#009E73" stroke-width="0.8" stroke-opacity="0.6"/>
+  <text x="610.0" y="634.0" text-anchor="middle" font-size="12.5" fill="#222" font-weight="bold">差额已对上</text>
+  <text x="610.0" y="656.0" text-anchor="middle" font-size="11" fill="#333">退款合计抵掉 1,000</text>
+  <text x="610.0" y="673.0" text-anchor="middle" font-size="11" fill="#333">→ 结束，证据 R01</text>
+  <path d="M686,534 L686,548 L740.0,548 L740.0,586" fill="none" stroke="#555555" stroke-width="1.4" marker-end="url(#ar)"/>
+  <rect x="678.0" y="588.0" width="124.0" height="104.0" rx="6" fill="#F4F4F4" stroke="#888888" stroke-width="1.6"/>
+  <text x="740.0" y="607.0" text-anchor="middle" font-size="11" fill="#555" font-weight="bold">已读取：空表（假设）</text>
+  <line x1="688.0" y1="615.0" x2="792.0" y2="615.0" stroke="#888888" stroke-width="0.8" stroke-opacity="0.6"/>
+  <text x="740.0" y="634.0" text-anchor="middle" font-size="12.5" fill="#222" font-weight="bold">证据不足</text>
+  <text x="740.0" y="656.0" text-anchor="middle" font-size="11" fill="#333">退款为 0，仍差 1,000</text>
+  <text x="740.0" y="673.0" text-anchor="middle" font-size="11" fill="#333">预算已用完 → 停</text>
+  <path d="M686,534 L686,548 L870.0,548 L870.0,586" fill="none" stroke="#555555" stroke-width="1.4" marker-end="url(#ar)"/>
+  <rect x="808.0" y="588.0" width="124.0" height="104.0" rx="6" fill="#FBEDE6" stroke="#D55E00" stroke-width="1.6"/>
+  <text x="870.0" y="607.0" text-anchor="middle" font-size="11" fill="#D55E00" font-weight="bold">不可用（取不到）</text>
+  <line x1="818.0" y1="615.0" x2="922.0" y2="615.0" stroke="#D55E00" stroke-width="0.8" stroke-opacity="0.6"/>
+  <text x="870.0" y="634.0" text-anchor="middle" font-size="12.5" fill="#222" font-weight="bold">证据不足</text>
+  <text x="870.0" y="656.0" text-anchor="middle" font-size="11" fill="#333">保留已有证据</text>
+  <text x="870.0" y="673.0" text-anchor="middle" font-size="11" fill="#333">报告缺少退款明细</text>
+  <text x="20.0" y="734.0" text-anchor="start" font-size="11.5" fill="#555">教学代码里“提议”这一步由规则代替；真实系统中由模型提出、宿主核验。“空表”和“取不到”是两种不同的观察（见 10.2.1）。两次读取的预算用完必须停下。</text>
+  <text x="20.0" y="752.0" text-anchor="start" font-size="11.5" fill="#555">“空表”分支是按 reconcile 逻辑推出的假设情形，monthly_audit.py 的四个用例里没有“差 1,000 且退款表为空”这一组。</text>
+</svg>

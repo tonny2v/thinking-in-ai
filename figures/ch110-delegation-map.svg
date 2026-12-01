@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 780" width="1260" height="780" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>委托边界图</title>
+  <desc>二维矩阵，横轴是结果能否被独立核对，纵轴是动作能否撤回。可重来且可判定：放手（找调用点、草拟补丁、跑对账测试）；可重来但要问使用者：助手做、人抽查（发现未知下游）；难撤回但可判定：助手准备、人批准（模块上线，先做回退演练）；难撤回且要问使用者：人负责（删除旧字段）。缺少调用日志或发现未知下游时，把证据、未确认的使用者和可回退版本交还负责人。插图：顾问随机实验的越界任务，不用 AI 正确率 84.5%，GPT-4 组 70%，GPT-4+提示概览组 60%。</desc>
+  <defs>
+    <marker id="ah-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222222"/></marker>
+    <marker id="ah-verm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+    <marker id="ah-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#999999"/></marker>
+    <marker id="ah-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+  </defs>
+  <rect width="1260" height="780" fill="#FFFFFF"/>
+  <text x="40.0" y="40.0" font-size="28" fill="#222222" text-anchor="start" font-weight="bold">按能否撤回、能否独立核对来安排委托（迁移例子的教学划分）</text>
+  <rect x="466.0" y="116.0" width="318.0" height="238.0" rx="10" fill="#DCEEF7" stroke="none" stroke-width="0"/>
+  <text x="488.0" y="160.0" font-size="24" fill="#0072B2" text-anchor="start" font-weight="bold">放手</text>
+  <text x="488.0" y="206.0" font-size="20" fill="#222222" text-anchor="start" font-weight="normal">找调用点</text>
+  <text x="488.0" y="238.0" font-size="20" fill="#222222" text-anchor="start" font-weight="normal">草拟补丁</text>
+  <text x="488.0" y="270.0" font-size="20" fill="#222222" text-anchor="start" font-weight="normal">跑对账测试</text>
+  <rect x="136.0" y="116.0" width="318.0" height="238.0" rx="10" fill="#EEEEEE" stroke="none" stroke-width="0"/>
+  <text x="158.0" y="160.0" font-size="24" fill="#555555" text-anchor="start" font-weight="bold">助手做，人抽查</text>
+  <text x="158.0" y="206.0" font-size="20" fill="#222222" text-anchor="start" font-weight="normal">发现未知下游；</text>
+  <text x="158.0" y="238.0" font-size="20" fill="#222222" text-anchor="start" font-weight="normal">另行独立抽查</text>
+  <text x="158.0" y="270.0" font-size="20" fill="#222222" text-anchor="start" font-weight="normal">「没有求助」的模块</text>
+  <rect x="466.0" y="366.0" width="318.0" height="238.0" rx="10" fill="#EEEEEE" stroke="none" stroke-width="0"/>
+  <text x="488.0" y="410.0" font-size="24" fill="#555555" text-anchor="start" font-weight="bold">助手准备，人批准</text>
+  <text x="488.0" y="456.0" font-size="20" fill="#222222" text-anchor="start" font-weight="normal">模块上线</text>
+  <text x="488.0" y="488.0" font-size="20" fill="#222222" text-anchor="start" font-weight="normal">（先做回退演练）</text>
+  <rect x="136.0" y="366.0" width="318.0" height="238.0" rx="10" fill="#F8E1D4" stroke="none" stroke-width="0"/>
+  <text x="158.0" y="410.0" font-size="24" fill="#D55E00" text-anchor="start" font-weight="bold">人负责</text>
+  <text x="158.0" y="456.0" font-size="20" fill="#222222" text-anchor="start" font-weight="normal">删除旧字段：改变其他</text>
+  <text x="158.0" y="488.0" font-size="20" fill="#222222" text-anchor="start" font-weight="normal">团队能读什么；谁批准、</text>
+  <text x="158.0" y="520.0" font-size="20" fill="#222222" text-anchor="start" font-weight="normal">何时可回退先谈妥</text>
+  <line x1="130.0" y1="614.0" x2="800.0" y2="614.0" stroke="#222222" stroke-width="2.5" marker-end="url(#ah-ink)"/>
+  <line x1="126.0" y1="610.0" x2="126.0" y2="100.0" stroke="#222222" stroke-width="2.5" marker-end="url(#ah-ink)"/>
+  <text x="130.0" y="646.0" font-size="19" fill="#555555" text-anchor="start" font-weight="normal">要去问使用者</text>
+  <text x="790.0" y="646.0" font-size="19" fill="#555555" text-anchor="end" font-weight="normal">对账 / 测试可判定</text>
+  <text x="460.0" y="680.0" font-size="21" fill="#222222" text-anchor="middle" font-weight="bold">结果能否被独立核对 →</text>
+  <text x="108.0" y="610.0" font-size="19" fill="#555555" text-anchor="end" font-weight="normal">难以撤回</text>
+  <text x="108.0" y="128.0" font-size="19" fill="#555555" text-anchor="end" font-weight="normal">可重来</text>
+  <text x="48" y="360.0" font-size="21" fill="#222222" font-weight="bold" text-anchor="middle" transform="rotate(-90 48 360.0)">动作能否撤回 →</text>
+  <path d="M295.0,116 V78 H1050.0 V146" fill="none" stroke="#D55E00" stroke-width="3" stroke-dasharray="9 6" marker-end="url(#ah-verm)"/>
+  <rect x="335.0" y="60.0" width="345.0" height="34.0" rx="0" fill="#FFFFFF" stroke="none" stroke-width="0"/>
+  <text x="345.0" y="86.0" font-size="20" fill="#D55E00" text-anchor="start" font-weight="bold">触发：缺少调用日志／发现未知下游</text>
+  <rect x="870.0" y="150.0" width="360.0" height="196.0" rx="10" fill="#FFFFFF" stroke="#D55E00" stroke-width="3"/>
+  <text x="892.0" y="192.0" font-size="22" fill="#D55E00" text-anchor="start" font-weight="bold">交还负责人的「交还包」</text>
+  <text x="900.0" y="240.0" font-size="20" fill="#222222" text-anchor="start" font-weight="normal">① 已有证据</text>
+  <text x="900.0" y="276.0" font-size="20" fill="#222222" text-anchor="start" font-weight="normal">② 尚未确认的使用者</text>
+  <text x="900.0" y="312.0" font-size="20" fill="#222222" text-anchor="start" font-weight="normal">③ 可回退的版本</text>
+  <text x="870.0" y="400.0" font-size="22" fill="#222222" text-anchor="start" font-weight="bold">越界委托：更快地错</text>
+  <text x="870.0" y="428.0" font-size="18" fill="#555555" text-anchor="start" font-weight="normal">顾问随机实验，工作论文 2023；正确率</text>
+  <rect x="890.0" y="495.6" width="84.0" height="194.3" rx="3" fill="#999999" stroke="none" stroke-width="0"/>
+  <text x="932.0" y="485.6" font-size="20" fill="#222222" text-anchor="middle" font-weight="bold">84.5%</text>
+  <text x="932.0" y="716.0" font-size="18" fill="#222222" text-anchor="middle" font-weight="normal">不用 AI</text>
+  <rect x="1008.0" y="529.0" width="84.0" height="161.0" rx="3" fill="#0072B2" stroke="none" stroke-width="0"/>
+  <text x="1050.0" y="519.0" font-size="20" fill="#222222" text-anchor="middle" font-weight="bold">70%</text>
+  <text x="1050.0" y="716.0" font-size="18" fill="#222222" text-anchor="middle" font-weight="normal">GPT-4</text>
+  <rect x="1126.0" y="552.0" width="84.0" height="138.0" rx="3" fill="#0072B2" stroke="none" stroke-width="0"/>
+  <text x="1168.0" y="542.0" font-size="20" fill="#222222" text-anchor="middle" font-weight="bold">60%</text>
+  <text x="1168.0" y="716.0" font-size="17" fill="#222222" text-anchor="middle" font-weight="normal">GPT-4+提示概览</text>
+  <line x1="878.0" y1="690.0" x2="1240.0" y2="690.0" stroke="#222222" stroke-width="2"/>
+  <text x="870.0" y="750.0" font-size="18" fill="#555555" text-anchor="start" font-weight="normal">373 名顾问作答；两组 AI 用时少 18%–30%</text>
+</svg>

@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 724" width="760" height="724" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>SayCan 的两路分数各看到什么</title>
+<desc>上：语言模型只接收指令和已选技能描述，价值函数只接收相机观测 s_n；两者相乘后取最大并执行，执行只更新观测，技能描述不论成败接入历史，成功与否不回到语言模型（Inner Monologue 补上）。中：教学设定的三组分数。第 1 轮（指令提到书）：拿杯子 0.6×0.1=0.06，移开书 0.3×0.9=0.27，选移开书。第 2 轮：拿杯子 0.8×0.9=0.72。对照（指令未提书）：拿杯子 0.6×0.1=0.06 被选中但会失败，移开书 0.02×0.9=0.018。下：论文实测，SayCan 101 条指令在实验厨房（仿照办公室厨房搭建、真机、技能训练所在）规划 84%、执行 74%，在未用于训练技能的办公室厨房为 81%、60%，去掉价值函数规划 67%；作者对出错案例的归因为 65% 来自语言模型、35% 来自可行性判断。Inner Monologue 真实厨房 120 次总成功率 30.8% 到 60.4%，总计平均了无干扰与人为干扰两种设置，任务集不同于 101 条指令；无干扰时 SayCan 已有 50%、50%、83.3%。</desc>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker><marker id="arv" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker></defs>
+<rect width="760" height="724" fill="#ffffff"/>
+<text x="380" y="26" text-anchor="middle" font-size="17" font-weight="bold" fill="#222">SayCan：语言分 × 可行分，各自看不到什么</text>
+<rect x="14" y="62" width="160" height="44" rx="8" fill="#F3F3F3" stroke="#999" stroke-width="1.6"/>
+<text x="94.0" y="80.0" text-anchor="middle" font-size="12.5" fill="#222" font-weight="bold">指令 i</text>
+<text x="94.0" y="97.0" text-anchor="middle" font-size="11.0" fill="#222" font-weight="normal">+ 已选技能描述</text>
+<rect x="14" y="130" width="160" height="44" rx="8" fill="#F3F3F3" stroke="#999" stroke-width="1.6"/>
+<text x="94.0" y="156.5" text-anchor="middle" font-size="12.5" fill="#222" font-weight="bold">相机观测 s_n</text>
+<rect x="214" y="62" width="220" height="44" rx="8" fill="#E8F1F8" stroke="#0072B2" stroke-width="1.6"/>
+<text x="324.0" y="80.0" text-anchor="middle" font-size="12.5" fill="#222" font-weight="bold">语言模型</text>
+<text x="324.0" y="97.0" text-anchor="middle" font-size="11.0" fill="#222" font-weight="normal">p(ℓ | i, ℓ_π0 … ℓ_π(n−1))</text>
+<rect x="214" y="130" width="220" height="44" rx="8" fill="#FFF6E5" stroke="#E69F00" stroke-width="1.6"/>
+<text x="324.0" y="148.0" text-anchor="middle" font-size="12.5" fill="#222" font-weight="bold">价值函数</text>
+<text x="324.0" y="165.0" text-anchor="middle" font-size="11.0" fill="#222" font-weight="normal">p(c | s_n, ℓ)</text>
+<line x1="174" y1="84" x2="212" y2="84" stroke="#555" stroke-width="1.4" marker-end="url(#ar)"/>
+<line x1="174" y1="152" x2="212" y2="152" stroke="#555" stroke-width="1.4" marker-end="url(#ar)"/>
+<circle cx="478" cy="118" r="16" fill="#fff" stroke="#222" stroke-width="1.5"/><text x="478" y="124" text-anchor="middle" font-size="18" fill="#222">×</text>
+<path d="M434 84 L460 84 L468 106" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M434 152 L460 152 L468 130" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#ar)"/>
+<rect x="520" y="96" width="226" height="44" rx="8" fill="#E6F5F0" stroke="#009E73" stroke-width="1.6"/>
+<text x="633.0" y="114.0" text-anchor="middle" font-size="12.5" fill="#222" font-weight="bold">argmax → 执行技能</text>
+<text x="633.0" y="131.0" text-anchor="middle" font-size="11.0" fill="#222" font-weight="normal">描述接入历史（不论成败）</text>
+<line x1="494" y1="118" x2="518" y2="118" stroke="#555" stroke-width="1.4" marker-end="url(#ar)"/>
+<path d="M633 140 L633 192 L94 192 L94 176" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#ar)"/>
+<text x="360" y="187" text-anchor="middle" font-size="10.5" fill="#555">执行改变环境 → 新观测 s_(n+1)（唯一的环境反馈通道）</text>
+<path d="M736 96 L736 50 L94 50 L94 60" fill="none" stroke="#555" stroke-width="1.4" marker-end="url(#ar)"/>
+<text x="250" y="45" font-size="10.5" fill="#555">选中技能的文字描述接到历史末尾</text>
+<path d="M600 96 L600 72 L438 72" fill="none" stroke="#D55E00" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arv)"/>
+<g stroke="#D55E00" stroke-width="2.4"><line x1="513" y1="66" x2="525" y2="78"/><line x1="525" y1="66" x2="513" y2="78"/></g>
+<text x="444" y="62" font-size="10.5" fill="#D55E00">成败不回传：SayCan 无此回路</text>
+<text x="606" y="88" font-size="10.5" fill="#D55E00">Inner Monologue 补上</text>
+<line x1="14" y1="206" x2="746" y2="206" stroke="#e3e3e3"/>
+<text x="14" y="226" font-size="12.5" font-weight="bold" fill="#0072B2">三组分数（教学设定）</text>
+<rect x="200" y="216" width="12" height="12" fill="#0072B2"/><text x="217" y="227" font-size="11.5" fill="#333">语言分</text>
+<rect x="278" y="216" width="12" height="12" fill="#E69F00"/><text x="295" y="227" font-size="11.5" fill="#333">可行分</text>
+<rect x="356" y="216" width="12" height="12" fill="#009E73"/><text x="373" y="227" font-size="11.5" fill="#333">乘积</text>
+<rect x="666" y="213" width="80" height="20" rx="4" fill="#FFF6E5" stroke="#E69F00"/><text x="706" y="227" text-anchor="middle" font-size="11" fill="#7A5300">教学设定</text>
+<rect x="14" y="240" width="236" height="218" rx="8" fill="#FAFAFA" stroke="#DDDDDD" stroke-width="1"/>
+<text x="132.0" y="260" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#222">第 1 轮（指令：书挡着了…）</text>
+<line x1="44" y1="420" x2="240" y2="420" stroke="#bbb"/>
+<text x="40" y="424" text-anchor="end" font-size="10" fill="#888">0</text>
+<line x1="44" y1="345.0" x2="240" y2="345.0" stroke="#eee"/>
+<text x="40" y="349.0" text-anchor="end" font-size="10" fill="#888">0.5</text>
+<line x1="44" y1="270.0" x2="240" y2="270.0" stroke="#eee"/>
+<text x="40" y="274.0" text-anchor="end" font-size="10" fill="#888">1</text>
+<rect x="63.5" y="330.0" width="20" height="90.0" fill="#0072B2"/>
+<text x="73.5" y="326.0" text-anchor="middle" font-size="10" fill="#222" font-weight="normal">0.6</text>
+<rect x="87.5" y="405.0" width="20" height="15.0" fill="#E69F00"/>
+<text x="97.5" y="401.0" text-anchor="middle" font-size="10" fill="#222" font-weight="normal">0.1</text>
+<rect x="111.5" y="411.0" width="20" height="9.0" fill="#009E73"/>
+<text x="121.5" y="407.0" text-anchor="middle" font-size="10" fill="#222" font-weight="bold">0.06</text>
+<text x="97.5" y="437" text-anchor="middle" font-size="12" fill="#333" font-weight="normal">拿杯子</text>
+<rect x="158.5" y="375.0" width="20" height="45.0" fill="#0072B2"/>
+<text x="168.5" y="371.0" text-anchor="middle" font-size="10" fill="#222" font-weight="normal">0.3</text>
+<rect x="182.5" y="285.0" width="20" height="135.0" fill="#E69F00"/>
+<text x="192.5" y="281.0" text-anchor="middle" font-size="10" fill="#222" font-weight="normal">0.9</text>
+<rect x="206.5" y="379.5" width="20" height="40.5" fill="#009E73"/>
+<text x="216.5" y="375.5" text-anchor="middle" font-size="10" fill="#222" font-weight="bold">0.27</text>
+<text x="192.5" y="437" text-anchor="middle" font-size="12" fill="#007A58" font-weight="bold">移开书 ★</text>
+<text x="132.0" y="453" text-anchor="middle" font-size="10.5" fill="#555">0.06 &lt; 0.27 → 先移书</text>
+<rect x="262" y="240" width="236" height="218" rx="8" fill="#FAFAFA" stroke="#DDDDDD" stroke-width="1"/>
+<text x="380.0" y="260" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#222">第 2 轮（历史含“移开书”）</text>
+<line x1="292" y1="420" x2="488" y2="420" stroke="#bbb"/>
+<text x="288" y="424" text-anchor="end" font-size="10" fill="#888">0</text>
+<line x1="292" y1="345.0" x2="488" y2="345.0" stroke="#eee"/>
+<text x="288" y="349.0" text-anchor="end" font-size="10" fill="#888">0.5</text>
+<line x1="292" y1="270.0" x2="488" y2="270.0" stroke="#eee"/>
+<text x="288" y="274.0" text-anchor="end" font-size="10" fill="#888">1</text>
+<rect x="359.0" y="300.0" width="20" height="120.0" fill="#0072B2"/>
+<text x="369.0" y="296.0" text-anchor="middle" font-size="10" fill="#222" font-weight="normal">0.8</text>
+<rect x="383.0" y="285.0" width="20" height="135.0" fill="#E69F00"/>
+<text x="393.0" y="281.0" text-anchor="middle" font-size="10" fill="#222" font-weight="normal">0.9</text>
+<rect x="407.0" y="312.0" width="20" height="108.0" fill="#009E73"/>
+<text x="417.0" y="308.0" text-anchor="middle" font-size="10" fill="#222" font-weight="bold">0.72</text>
+<text x="393.0" y="437" text-anchor="middle" font-size="12" fill="#007A58" font-weight="bold">拿杯子 ★</text>
+<text x="380.0" y="453" text-anchor="middle" font-size="10.5" fill="#555">书已移开，可行分 0.1 → 0.9</text>
+<rect x="510" y="240" width="236" height="218" rx="8" fill="#FDF3EE" stroke="#D55E00" stroke-width="1.8"/>
+<text x="628.0" y="260" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#D55E00">对照：指令未提书</text>
+<line x1="540" y1="420" x2="736" y2="420" stroke="#bbb"/>
+<text x="536" y="424" text-anchor="end" font-size="10" fill="#888">0</text>
+<line x1="540" y1="345.0" x2="736" y2="345.0" stroke="#eee"/>
+<text x="536" y="349.0" text-anchor="end" font-size="10" fill="#888">0.5</text>
+<line x1="540" y1="270.0" x2="736" y2="270.0" stroke="#eee"/>
+<text x="536" y="274.0" text-anchor="end" font-size="10" fill="#888">1</text>
+<rect x="559.5" y="330.0" width="20" height="90.0" fill="#0072B2"/>
+<text x="569.5" y="326.0" text-anchor="middle" font-size="10" fill="#222" font-weight="normal">0.6</text>
+<rect x="583.5" y="405.0" width="20" height="15.0" fill="#E69F00"/>
+<text x="593.5" y="401.0" text-anchor="middle" font-size="10" fill="#222" font-weight="normal">0.1</text>
+<rect x="607.5" y="411.0" width="20" height="9.0" fill="#009E73"/>
+<text x="617.5" y="407.0" text-anchor="middle" font-size="10" fill="#222" font-weight="bold">0.06</text>
+<text x="593.5" y="437" text-anchor="middle" font-size="12" fill="#D55E00" font-weight="bold">拿杯子 ★</text>
+<rect x="654.5" y="417.0" width="20" height="3.0" fill="#0072B2"/>
+<text x="664.5" y="413.0" text-anchor="middle" font-size="10" fill="#222" font-weight="normal">0.02</text>
+<rect x="678.5" y="285.0" width="20" height="135.0" fill="#E69F00"/>
+<text x="688.5" y="281.0" text-anchor="middle" font-size="10" fill="#222" font-weight="normal">0.9</text>
+<rect x="702.5" y="417.3" width="20" height="2.7" fill="#009E73"/>
+<text x="712.5" y="413.3" text-anchor="middle" font-size="10" fill="#222" font-weight="bold">0.018</text>
+<text x="688.5" y="437" text-anchor="middle" font-size="12" fill="#333" font-weight="normal">移开书</text>
+<text x="628.0" y="453" text-anchor="middle" font-size="10.5" fill="#D55E00">选中但会失败，语言一侧不知失败</text>
+<rect x="14" y="474" width="732" height="238" rx="8" fill="#ffffff" stroke="#555" stroke-width="1"/>
+<rect x="14" y="474" width="92" height="26" rx="8" fill="#555"/><text x="60" y="492" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#fff">论文实测</text>
+<text x="120" y="492" font-size="11.5" fill="#555">与上方教学分数无关，单独列出</text>
+<text x="28" y="520" font-size="12" font-weight="bold" fill="#222">SayCan（PaLM，101 条指令；表 2）</text>
+<text x="138" y="541" text-anchor="end" font-size="10.5" fill="#444">实验厨房 规划</text>
+<rect x="144" y="531" width="159.6" height="12" fill="#0072B2"/>
+<text x="307.6" y="541" font-size="10.5" fill="#222">84%</text>
+<text x="138" y="558" text-anchor="end" font-size="10.5" fill="#444">实验厨房 执行</text>
+<rect x="144" y="548" width="140.6" height="12" fill="#0072B2"/>
+<text x="288.6" y="558" font-size="10.5" fill="#222">74%</text>
+<text x="138" y="575" text-anchor="end" font-size="10.5" fill="#444">办公室厨房 规划</text>
+<rect x="144" y="565" width="153.9" height="12" fill="#009E73"/>
+<text x="301.9" y="575" font-size="10.5" fill="#222">81%</text>
+<text x="138" y="592" text-anchor="end" font-size="10.5" fill="#444">办公室厨房 执行</text>
+<rect x="144" y="582" width="114.0" height="12" fill="#009E73"/>
+<text x="262.0" y="592" font-size="10.5" fill="#222">60%</text>
+<text x="138" y="609" text-anchor="end" font-size="10.5" fill="#444">去掉价值函数 规划</text>
+<rect x="144" y="599" width="127.3" height="12" fill="#777777"/>
+<text x="275.3" y="609" font-size="10.5" fill="#222">67%</text>
+<text x="28" y="634" font-size="10.5" fill="#555">两处都在真机上运行。实验厨房仿照办公室厨房搭建，</text><text x="28" y="650" font-size="10.5" fill="#555">也是技能训练所在；办公室厨房未用于训练技能（§5）。</text><text x="28" y="674" font-size="10.5" fill="#555">作者对出错案例的归因：65% 来自语言模型</text><text x="28" y="690" font-size="10.5" fill="#555">（如长任务中过早选 done），35% 来自可行性判断（§5）。</text>
+<line x1="406" y1="508" x2="406" y2="700" stroke="#ddd"/>
+<text x="420" y="520" font-size="12" font-weight="bold" fill="#222">Inner Monologue 真实厨房移动操作（120 次；表 3）</text>
+<text x="548" y="544" text-anchor="end" font-size="10.5" fill="#444">SayCan*</text>
+<rect x="554" y="533" width="73.9" height="15" fill="#777777"/>
+<text x="631.9" y="545" font-size="10.5" fill="#222">30.8%</text>
+<text x="548" y="566" text-anchor="end" font-size="10.5" fill="#444">+ 成功检测</text>
+<rect x="554" y="555" width="116.9" height="15" fill="#0072B2"/>
+<text x="674.9" y="567" font-size="10.5" fill="#222">48.7%</text>
+<text x="548" y="588" text-anchor="end" font-size="10.5" fill="#444">+ 物体反馈 + 成功检测</text>
+<rect x="554" y="577" width="145.0" height="15" fill="#009E73"/>
+<text x="703.0" y="589" font-size="10.5" fill="#222">60.4%</text>
+<text x="420" y="618" font-size="10.5" fill="#555" xml:space="preserve">* 总计是无干扰与人为干扰两种设置的平均，</text><text x="420" y="634" font-size="10.5" fill="#555" xml:space="preserve">  覆盖 3 类共 8 项任务，与左侧 101 条指令不同。</text><text x="420" y="650" font-size="10.5" fill="#555" xml:space="preserve">  无干扰时 SayCan 在操作 / 移动操作 / 抽屉上</text><text x="420" y="666" font-size="10.5" fill="#555" xml:space="preserve">  已有 50% / 50% / 83.3%；人为干扰迫使技能</text><text x="420" y="682" font-size="10.5" fill="#555" xml:space="preserve">  失败时只剩 12.5% / 0 / 0。</text><text x="420" y="698" font-size="10.5" fill="#555" xml:space="preserve">物体反馈在该实验中由人提供。</text>
+</svg>
