@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 680" width="960" height="680" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>跨轮收益的三组对照</title>
+  <desc>实验设计示意，不含数据。固定起始模型、每轮训练步数、每轮轨迹数、验证器或外部评分标准和留出验收题。A 组每轮由最新学生生成材料；B 组生成器冻结为初始模型 G0、每轮重新采样；C 组只重放首轮材料。数据替换或累积、学生每轮从 S0 重训或续训，三组须取相同设置。下方两张坐标图分别记录学生在留出题上的成绩和该轮材料交给同一参考学生的收益；A−B 为新版生成器带来的增益，B−C 为重新采样带来的增益。</desc>
+  <defs>
+    <marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555555"/></marker>
+    <marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="a-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="a-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker>
+    <marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="a-verm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+    <pattern id="hatchgrey" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><rect width="6" height="6" fill="#eeeeee"/><line x1="0" y1="0" x2="0" y2="6" stroke="#bbbbbb" stroke-width="2"/></pattern>
+  </defs>
+  <rect width="960" height="680" fill="#ffffff"/>
+  <rect x="20.0" y="14.0" width="920.0" height="36.0" rx="6" fill="#eeeeee" stroke="none" stroke-width="1"/>
+  <text x="34.0" y="37.0" font-size="12.5" fill="#333333" text-anchor="start" font-weight="bold">三组都固定：</text>
+  <text x="122.0" y="37.0" font-size="12.5" fill="#333333" text-anchor="start">起始模型 S<tspan baseline-shift="sub" font-size="72%">0</tspan> = G<tspan baseline-shift="sub" font-size="72%">0</tspan> · 每轮训练步数 · 每轮轨迹数 · 验证器 / 外部评分标准 · 留出验收题</text>
+  <rect x="20.0" y="86.0" width="662.0" height="112.0" rx="8" fill="#eaf3fa" stroke="none" stroke-width="1"/>
+  <text x="34.0" y="116.0" font-size="14" fill="#0072B2" text-anchor="start" font-weight="bold">A 实验组</text>
+  <text x="34.0" y="138.0" font-size="11.5" fill="#444" text-anchor="start">生成器 = 最新学生</text>
+  <rect x="190.0" y="100.0" width="56.0" height="30.0" rx="8" fill="#ffffff" stroke="#555" stroke-width="1.3"/>
+  <text x="218.0" y="119.5" font-size="12.5" fill="#333333" text-anchor="middle">G<tspan baseline-shift="sub" font-size="72%">0</tspan></text>
+  <rect x="266.0" y="100.0" width="68.0" height="30.0" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.3"/>
+  <text x="300.0" y="119.5" font-size="12.5" fill="#333333" text-anchor="middle">D<tspan baseline-shift="sub" font-size="72%">1</tspan></text>
+  <rect x="272.0" y="158.0" width="56.0" height="30.0" rx="8" fill="#ffffff" stroke="#555" stroke-width="1.3"/>
+  <text x="300.0" y="177.5" font-size="12.5" fill="#333333" text-anchor="middle">S<tspan baseline-shift="sub" font-size="72%">1</tspan></text>
+  <line x1="300.0" y1="130.0" x2="300.0" y2="156.0" stroke="#555" stroke-width="1.3" marker-end="url(#a-ink)"/>
+  <line x1="328.0" y1="173.0" x2="420.0" y2="173.0" stroke="#bbbbbb" stroke-width="1.2" stroke-dasharray="3 3" marker-end="url(#a-grey)"/>
+  <rect x="416.0" y="100.0" width="68.0" height="30.0" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.3"/>
+  <text x="450.0" y="119.5" font-size="12.5" fill="#333333" text-anchor="middle">D<tspan baseline-shift="sub" font-size="72%">2</tspan></text>
+  <rect x="422.0" y="158.0" width="56.0" height="30.0" rx="8" fill="#ffffff" stroke="#555" stroke-width="1.3"/>
+  <text x="450.0" y="177.5" font-size="12.5" fill="#333333" text-anchor="middle">S<tspan baseline-shift="sub" font-size="72%">2</tspan></text>
+  <line x1="450.0" y1="130.0" x2="450.0" y2="156.0" stroke="#555" stroke-width="1.3" marker-end="url(#a-ink)"/>
+  <line x1="478.0" y1="173.0" x2="570.0" y2="173.0" stroke="#bbbbbb" stroke-width="1.2" stroke-dasharray="3 3" marker-end="url(#a-grey)"/>
+  <rect x="566.0" y="100.0" width="68.0" height="30.0" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.3"/>
+  <text x="600.0" y="119.5" font-size="12.5" fill="#333333" text-anchor="middle">D<tspan baseline-shift="sub" font-size="72%">3</tspan></text>
+  <rect x="572.0" y="158.0" width="56.0" height="30.0" rx="8" fill="#ffffff" stroke="#555" stroke-width="1.3"/>
+  <text x="600.0" y="177.5" font-size="12.5" fill="#333333" text-anchor="middle">S<tspan baseline-shift="sub" font-size="72%">3</tspan></text>
+  <line x1="600.0" y1="130.0" x2="600.0" y2="156.0" stroke="#555" stroke-width="1.3" marker-end="url(#a-ink)"/>
+  <line x1="246.0" y1="115.0" x2="264.0" y2="115.0" stroke="#0072B2" stroke-width="1.8" marker-end="url(#a-blue)"/>
+  <line x1="328.0" y1="164.0" x2="414.0" y2="124.0" stroke="#0072B2" stroke-width="1.8" marker-end="url(#a-blue)"/>
+  <line x1="478.0" y1="164.0" x2="564.0" y2="124.0" stroke="#0072B2" stroke-width="1.8" marker-end="url(#a-blue)"/>
+  <rect x="20.0" y="206.0" width="662.0" height="112.0" rx="8" fill="#fff6e0" stroke="none" stroke-width="1"/>
+  <text x="34.0" y="236.0" font-size="14" fill="#E69F00" text-anchor="start" font-weight="bold">B 对照组</text>
+  <text x="34.0" y="258.0" font-size="11.5" fill="#444" text-anchor="start">生成器冻结为 G<tspan baseline-shift="sub" font-size="72%">0</tspan>，</text>
+  <text x="34.0" y="274.0" font-size="11.5" fill="#444" text-anchor="start">每轮新采样</text>
+  <rect x="190.0" y="220.0" width="56.0" height="30.0" rx="8" fill="#ffffff" stroke="#555" stroke-width="1.3"/>
+  <text x="218.0" y="239.5" font-size="12.5" fill="#333333" text-anchor="middle">G<tspan baseline-shift="sub" font-size="72%">0</tspan></text>
+  <rect x="266.0" y="220.0" width="68.0" height="30.0" rx="4" fill="#ffffff" stroke="#E69F00" stroke-width="1.3"/>
+  <text x="300.0" y="239.5" font-size="12.5" fill="#333333" text-anchor="middle">D<tspan baseline-shift="sub" font-size="72%">1</tspan></text>
+  <rect x="272.0" y="278.0" width="56.0" height="30.0" rx="8" fill="#ffffff" stroke="#555" stroke-width="1.3"/>
+  <text x="300.0" y="297.5" font-size="12.5" fill="#333333" text-anchor="middle">S<tspan baseline-shift="sub" font-size="72%">1</tspan></text>
+  <line x1="300.0" y1="250.0" x2="300.0" y2="276.0" stroke="#555" stroke-width="1.3" marker-end="url(#a-ink)"/>
+  <line x1="328.0" y1="293.0" x2="420.0" y2="293.0" stroke="#bbbbbb" stroke-width="1.2" stroke-dasharray="3 3" marker-end="url(#a-grey)"/>
+  <rect x="416.0" y="220.0" width="68.0" height="30.0" rx="4" fill="#ffffff" stroke="#E69F00" stroke-width="1.3"/>
+  <text x="450.0" y="239.5" font-size="12.5" fill="#333333" text-anchor="middle">D<tspan baseline-shift="sub" font-size="72%">2</tspan></text>
+  <rect x="422.0" y="278.0" width="56.0" height="30.0" rx="8" fill="#ffffff" stroke="#555" stroke-width="1.3"/>
+  <text x="450.0" y="297.5" font-size="12.5" fill="#333333" text-anchor="middle">S<tspan baseline-shift="sub" font-size="72%">2</tspan></text>
+  <line x1="450.0" y1="250.0" x2="450.0" y2="276.0" stroke="#555" stroke-width="1.3" marker-end="url(#a-ink)"/>
+  <line x1="478.0" y1="293.0" x2="570.0" y2="293.0" stroke="#bbbbbb" stroke-width="1.2" stroke-dasharray="3 3" marker-end="url(#a-grey)"/>
+  <rect x="566.0" y="220.0" width="68.0" height="30.0" rx="4" fill="#ffffff" stroke="#E69F00" stroke-width="1.3"/>
+  <text x="600.0" y="239.5" font-size="12.5" fill="#333333" text-anchor="middle">D<tspan baseline-shift="sub" font-size="72%">3</tspan></text>
+  <rect x="572.0" y="278.0" width="56.0" height="30.0" rx="8" fill="#ffffff" stroke="#555" stroke-width="1.3"/>
+  <text x="600.0" y="297.5" font-size="12.5" fill="#333333" text-anchor="middle">S<tspan baseline-shift="sub" font-size="72%">3</tspan></text>
+  <line x1="600.0" y1="250.0" x2="600.0" y2="276.0" stroke="#555" stroke-width="1.3" marker-end="url(#a-ink)"/>
+  <line x1="246.0" y1="235.0" x2="264.0" y2="235.0" stroke="#E69F00" stroke-width="1.8" marker-end="url(#a-orange)"/>
+  <path d="M 206 220 C 208 210, 420 210, 440 219" fill="none" stroke="#E69F00" stroke-width="1.6" marker-end="url(#a-orange)"/>
+  <path d="M 230 220 C 232 192, 578 192, 594 219" fill="none" stroke="#E69F00" stroke-width="1.6" marker-end="url(#a-orange)"/>
+  <rect x="20.0" y="326.0" width="662.0" height="112.0" rx="8" fill="#f4f4f4" stroke="none" stroke-width="1"/>
+  <text x="34.0" y="356.0" font-size="14" fill="#555" text-anchor="start" font-weight="bold">C 重放组</text>
+  <text x="34.0" y="378.0" font-size="11.5" fill="#444" text-anchor="start">只重放首轮材料</text>
+  <rect x="190.0" y="340.0" width="56.0" height="30.0" rx="8" fill="#ffffff" stroke="#555" stroke-width="1.3"/>
+  <text x="218.0" y="359.5" font-size="12.5" fill="#333333" text-anchor="middle">G<tspan baseline-shift="sub" font-size="72%">0</tspan></text>
+  <rect x="266.0" y="340.0" width="68.0" height="30.0" rx="4" fill="#ffffff" stroke="#888888" stroke-width="1.3"/>
+  <text x="300.0" y="359.5" font-size="12.5" fill="#333333" text-anchor="middle">D<tspan baseline-shift="sub" font-size="72%">1</tspan></text>
+  <rect x="272.0" y="398.0" width="56.0" height="30.0" rx="8" fill="#ffffff" stroke="#555" stroke-width="1.3"/>
+  <text x="300.0" y="417.5" font-size="12.5" fill="#333333" text-anchor="middle">S<tspan baseline-shift="sub" font-size="72%">1</tspan></text>
+  <line x1="300.0" y1="370.0" x2="300.0" y2="396.0" stroke="#555" stroke-width="1.3" marker-end="url(#a-ink)"/>
+  <line x1="328.0" y1="413.0" x2="420.0" y2="413.0" stroke="#bbbbbb" stroke-width="1.2" stroke-dasharray="3 3" marker-end="url(#a-grey)"/>
+  <rect x="416.0" y="340.0" width="68" height="30" rx="4" fill="url(#hatchgrey)" stroke="#888888" stroke-width="1.2"/>
+  <text x="450.0" y="360.0" font-size="11.5" fill="#333" text-anchor="middle" font-weight="bold">D<tspan baseline-shift="sub" font-size="72%">1</tspan> 重放</text>
+  <rect x="422.0" y="398.0" width="56.0" height="30.0" rx="8" fill="#ffffff" stroke="#555" stroke-width="1.3"/>
+  <text x="450.0" y="417.5" font-size="12.5" fill="#333333" text-anchor="middle">S<tspan baseline-shift="sub" font-size="72%">2</tspan></text>
+  <line x1="450.0" y1="370.0" x2="450.0" y2="396.0" stroke="#555" stroke-width="1.3" marker-end="url(#a-ink)"/>
+  <line x1="478.0" y1="413.0" x2="570.0" y2="413.0" stroke="#bbbbbb" stroke-width="1.2" stroke-dasharray="3 3" marker-end="url(#a-grey)"/>
+  <rect x="566.0" y="340.0" width="68" height="30" rx="4" fill="url(#hatchgrey)" stroke="#888888" stroke-width="1.2"/>
+  <text x="600.0" y="360.0" font-size="11.5" fill="#333" text-anchor="middle" font-weight="bold">D<tspan baseline-shift="sub" font-size="72%">1</tspan> 重放</text>
+  <rect x="572.0" y="398.0" width="56.0" height="30.0" rx="8" fill="#ffffff" stroke="#555" stroke-width="1.3"/>
+  <text x="600.0" y="417.5" font-size="12.5" fill="#333333" text-anchor="middle">S<tspan baseline-shift="sub" font-size="72%">3</tspan></text>
+  <line x1="600.0" y1="370.0" x2="600.0" y2="396.0" stroke="#555" stroke-width="1.3" marker-end="url(#a-ink)"/>
+  <line x1="246.0" y1="355.0" x2="264.0" y2="355.0" stroke="#888888" stroke-width="1.8" marker-end="url(#a-grey)"/>
+  <line x1="334.0" y1="355.0" x2="414.0" y2="355.0" stroke="#888888" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#a-grey)"/>
+  <line x1="484.0" y1="355.0" x2="564.0" y2="355.0" stroke="#888888" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#a-grey)"/>
+  <text x="300.0" y="76.0" font-size="12.5" fill="#555" text-anchor="middle" font-weight="bold">第 1 轮</text>
+  <text x="450.0" y="76.0" font-size="12.5" fill="#555" text-anchor="middle" font-weight="bold">第 2 轮</text>
+  <text x="600.0" y="76.0" font-size="12.5" fill="#555" text-anchor="middle" font-weight="bold">第 3 轮</text>
+  <text x="482.0" y="462.0" font-size="11" fill="#888" text-anchor="middle">灰虚线：学生之间的衔接方式由右侧开关决定</text>
+  <rect x="700.0" y="86.0" width="240.0" height="352.0" rx="8" fill="#ffffff" stroke="#bbbbbb" stroke-width="1.2"/>
+  <text x="714.0" y="110.0" font-size="12.5" fill="#333333" text-anchor="start" font-weight="bold">两个开关：三组必须取相同设置</text>
+  <text x="714.0" y="128.0" font-size="12.5" fill="#333333" text-anchor="start" font-weight="bold">并在报告中写明</text>
+  <text x="714.0" y="162.0" font-size="12.5" fill="#333333" text-anchor="start" font-weight="bold">① 新材料怎样进入训练集</text>
+  <rect x="714.0" y="172.0" width="94.0" height="28.0" rx="14" fill="#ffffff" stroke="#888888" stroke-width="1.2"/>
+  <rect x="832.0" y="172.0" width="94.0" height="28.0" rx="14" fill="#ffffff" stroke="#888888" stroke-width="1.2"/>
+  <text x="761.0" y="191.0" font-size="11.5" fill="#333333" text-anchor="middle">替换旧材料</text>
+  <text x="820.0" y="191.0" font-size="11.5" fill="#888" text-anchor="middle">或</text>
+  <text x="879.0" y="191.0" font-size="11.5" fill="#333333" text-anchor="middle">与旧材料累积</text>
+  <text x="714.0" y="222.0" font-size="11" fill="#666" text-anchor="start">无筛选的递归预训练中，只用新一代</text>
+  <text x="714.0" y="238.0" font-size="11" fill="#666" text-anchor="start">数据替换会逐步退化，累积可避免；</text>
+  <text x="714.0" y="254.0" font-size="11" fill="#666" text-anchor="start">有验证器过滤时影响多大，需要实测</text>
+  <text x="714.0" y="304.0" font-size="12.5" fill="#333333" text-anchor="start" font-weight="bold">② 学生每轮从哪里开始</text>
+  <rect x="714.0" y="314.0" width="94.0" height="28.0" rx="14" fill="#ffffff" stroke="#888888" stroke-width="1.2"/>
+  <rect x="832.0" y="314.0" width="94.0" height="28.0" rx="14" fill="#ffffff" stroke="#888888" stroke-width="1.2"/>
+  <text x="761.0" y="333.0" font-size="11.5" fill="#333333" text-anchor="middle">从 S<tspan baseline-shift="sub" font-size="72%">0</tspan> 重训</text>
+  <text x="820.0" y="333.0" font-size="11.5" fill="#888" text-anchor="middle">或</text>
+  <text x="879.0" y="333.0" font-size="11.5" fill="#333333" text-anchor="middle">在上一轮续训</text>
+  <text x="714.0" y="364.0" font-size="11" fill="#666" text-anchor="start">STaR：每轮从原始模型重训</text>
+  <text x="714.0" y="380.0" font-size="11" fill="#666" text-anchor="start">AlphaZero：同一网络连续更新</text>
+  <text x="714.0" y="396.0" font-size="11" fill="#666" text-anchor="start">任一开关不同，都可能单独</text>
+  <text x="714.0" y="412.0" font-size="11" fill="#666" text-anchor="start">造成曲线差异</text>
+  <text x="40.0" y="494.0" font-size="12.5" fill="#333333" text-anchor="start" font-weight="bold">曲线 1：学生在固定留出题上的成绩</text>
+  <line x1="70.0" y1="506.0" x2="70.0" y2="626.0" stroke="#444" stroke-width="1"/>
+  <line x1="70.0" y1="626.0" x2="370.0" y2="626.0" stroke="#444" stroke-width="1"/>
+  <line x1="86.0" y1="626.0" x2="86.0" y2="630.0" stroke="#444" stroke-width="1"/>
+  <text x="86.0" y="643.0" font-size="11" fill="#444" text-anchor="middle">0</text>
+  <line x1="176.0" y1="626.0" x2="176.0" y2="630.0" stroke="#444" stroke-width="1"/>
+  <text x="176.0" y="643.0" font-size="11" fill="#444" text-anchor="middle">1</text>
+  <line x1="266.0" y1="626.0" x2="266.0" y2="630.0" stroke="#444" stroke-width="1"/>
+  <text x="266.0" y="643.0" font-size="11" fill="#444" text-anchor="middle">2</text>
+  <line x1="356.0" y1="626.0" x2="356.0" y2="630.0" stroke="#444" stroke-width="1"/>
+  <text x="356.0" y="643.0" font-size="11" fill="#444" text-anchor="middle">3</text>
+  <text x="220.0" y="660.0" font-size="11.5" fill="#444" text-anchor="middle">轮次</text>
+  <text x="56" y="566.0" font-size="11.5" fill="#444" text-anchor="middle" transform="rotate(-90 56 566.0)">留出题成绩</text>
+  <line x1="86.0" y1="524.0" x2="112.0" y2="524.0" stroke="#0072B2" stroke-width="2.2"/>
+  <text x="118.0" y="528.0" font-size="11" fill="#333333" text-anchor="start">A 最新生成器</text>
+  <line x1="86.0" y1="543.0" x2="112.0" y2="543.0" stroke="#E69F00" stroke-width="2.2" stroke-dasharray="6 4"/>
+  <text x="118.0" y="547.0" font-size="11" fill="#333333" text-anchor="start">B 冻结 G<tspan baseline-shift="sub" font-size="72%">0</tspan></text>
+  <line x1="86.0" y1="562.0" x2="112.0" y2="562.0" stroke="#888888" stroke-width="2.2" stroke-dasharray="2 3"/>
+  <text x="118.0" y="566.0" font-size="11" fill="#333333" text-anchor="start">C 只重放</text>
+  <text x="364.0" y="618.0" font-size="10.5" fill="#999" text-anchor="end">示意坐标，未画数据</text>
+  <text x="420.0" y="494.0" font-size="12.5" fill="#333333" text-anchor="start" font-weight="bold">曲线 2：该轮材料交给同一参考学生的收益</text>
+  <line x1="450.0" y1="506.0" x2="450.0" y2="626.0" stroke="#444" stroke-width="1"/>
+  <line x1="450.0" y1="626.0" x2="750.0" y2="626.0" stroke="#444" stroke-width="1"/>
+  <line x1="466.0" y1="626.0" x2="466.0" y2="630.0" stroke="#444" stroke-width="1"/>
+  <text x="466.0" y="643.0" font-size="11" fill="#444" text-anchor="middle">0</text>
+  <line x1="556.0" y1="626.0" x2="556.0" y2="630.0" stroke="#444" stroke-width="1"/>
+  <text x="556.0" y="643.0" font-size="11" fill="#444" text-anchor="middle">1</text>
+  <line x1="646.0" y1="626.0" x2="646.0" y2="630.0" stroke="#444" stroke-width="1"/>
+  <text x="646.0" y="643.0" font-size="11" fill="#444" text-anchor="middle">2</text>
+  <line x1="736.0" y1="626.0" x2="736.0" y2="630.0" stroke="#444" stroke-width="1"/>
+  <text x="736.0" y="643.0" font-size="11" fill="#444" text-anchor="middle">3</text>
+  <text x="600.0" y="660.0" font-size="11.5" fill="#444" text-anchor="middle">轮次</text>
+  <text x="436" y="566.0" font-size="11.5" fill="#444" text-anchor="middle" transform="rotate(-90 436 566.0)">参考学生的收益</text>
+  <line x1="466.0" y1="524.0" x2="492.0" y2="524.0" stroke="#0072B2" stroke-width="2.2"/>
+  <text x="498.0" y="528.0" font-size="11" fill="#333333" text-anchor="start">A 最新生成器</text>
+  <line x1="466.0" y1="543.0" x2="492.0" y2="543.0" stroke="#E69F00" stroke-width="2.2" stroke-dasharray="6 4"/>
+  <text x="498.0" y="547.0" font-size="11" fill="#333333" text-anchor="start">B 冻结 G<tspan baseline-shift="sub" font-size="72%">0</tspan></text>
+  <line x1="466.0" y1="562.0" x2="492.0" y2="562.0" stroke="#888888" stroke-width="2.2" stroke-dasharray="2 3"/>
+  <text x="498.0" y="566.0" font-size="11" fill="#333333" text-anchor="start">C 只重放</text>
+  <text x="744.0" y="618.0" font-size="10.5" fill="#999" text-anchor="end">示意坐标，未画数据</text>
+  <rect x="780.0" y="494.0" width="160.0" height="92.0" rx="6" fill="#f7f7f7" stroke="#cccccc" stroke-width="1"/>
+  <text x="790.0" y="516.0" font-size="12" fill="#333333" text-anchor="start">A − B：新版生成器</text>
+  <text x="790.0" y="534.0" font-size="12" fill="#333333" text-anchor="start">带来的增益</text>
+  <text x="790.0" y="552.0" font-size="12" fill="#333333" text-anchor="start">B − C：重新采样</text>
+  <text x="790.0" y="570.0" font-size="12" fill="#333333" text-anchor="start">带来的增益</text>
+  <rect x="780.0" y="596.0" width="160.0" height="66.0" rx="6" fill="#fff6e0" stroke="#E69F00" stroke-width="1"/>
+  <text x="790.0" y="616.0" font-size="11.5" fill="#333333" text-anchor="start">模型兼任裁判时：</text>
+  <text x="790.0" y="633.0" font-size="11.5" fill="#333333" text-anchor="start">保存新旧裁判对同一</text>
+  <text x="790.0" y="650.0" font-size="11.5" fill="#333333" text-anchor="start">答案集的分歧率</text>
+</svg>

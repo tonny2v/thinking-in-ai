@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>翻转噪声下的观测奖励与校正</title>
+  <desc>观测奖励期望 = ρ+ + (1−ρ+−ρ−)p。无噪声斜率 1；合成 0.1/0.2 斜率 0.7；AceMath-7B-RM 0.020/0.392 斜率 0.59；Llama3.1-8B-ORM（RLHFlow）0.216/0.324 斜率 0.46；代码任务 RM-Mistral-7B 0.53/0.233 斜率 0.24；合成 0.45/0.45 斜率 0.1。右侧：只做线性去偏会被 GRPO 标准化抵消，需同时用估计的真实方差定标；Dr. GRPO 下噪声在期望上把梯度缩小 1−ρ+−ρ− 倍。</desc>
+  <defs>
+    <marker id="aGray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666666"/></marker>
+    <marker id="aBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="aVerm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+    <marker id="aGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="aOrange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="aInk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222222"/></marker>
+  </defs>
+  <rect width="960" height="470" fill="#ffffff"/>
+  <text x="24.0" y="30.0" font-size="15" fill="#222222" text-anchor="start" font-weight="bold">二值奖励被翻转后，观测期望 = ρ<tspan baseline-shift="sub" font-size="72%">+</tspan> + (1−ρ<tspan baseline-shift="sub" font-size="72%">+</tspan>−ρ<tspan baseline-shift="sub" font-size="72%">−</tspan>)·p</text>
+  <line x1="80.0" y1="385.0" x2="420.0" y2="385.0" stroke="#ececec" stroke-width="1"/>
+  <text x="73.0" y="389.0" font-size="11.5" fill="#444" text-anchor="end">0</text>
+  <line x1="80.0" y1="302.5" x2="420.0" y2="302.5" stroke="#ececec" stroke-width="1"/>
+  <text x="73.0" y="306.5" font-size="11.5" fill="#444" text-anchor="end">0.25</text>
+  <line x1="80.0" y1="220.0" x2="420.0" y2="220.0" stroke="#ececec" stroke-width="1"/>
+  <text x="73.0" y="224.0" font-size="11.5" fill="#444" text-anchor="end">0.5</text>
+  <line x1="80.0" y1="137.5" x2="420.0" y2="137.5" stroke="#ececec" stroke-width="1"/>
+  <text x="73.0" y="141.5" font-size="11.5" fill="#444" text-anchor="end">0.75</text>
+  <line x1="80.0" y1="55.0" x2="420.0" y2="55.0" stroke="#ececec" stroke-width="1"/>
+  <text x="73.0" y="59.0" font-size="11.5" fill="#444" text-anchor="end">1</text>
+  <line x1="80.0" y1="385.0" x2="80.0" y2="390.0" stroke="#444" stroke-width="1"/>
+  <text x="80.0" y="403.0" font-size="11.5" fill="#444" text-anchor="middle">0</text>
+  <line x1="165.0" y1="385.0" x2="165.0" y2="390.0" stroke="#444" stroke-width="1"/>
+  <text x="165.0" y="403.0" font-size="11.5" fill="#444" text-anchor="middle">0.25</text>
+  <line x1="250.0" y1="385.0" x2="250.0" y2="390.0" stroke="#444" stroke-width="1"/>
+  <text x="250.0" y="403.0" font-size="11.5" fill="#444" text-anchor="middle">0.5</text>
+  <line x1="335.0" y1="385.0" x2="335.0" y2="390.0" stroke="#444" stroke-width="1"/>
+  <text x="335.0" y="403.0" font-size="11.5" fill="#444" text-anchor="middle">0.75</text>
+  <line x1="420.0" y1="385.0" x2="420.0" y2="390.0" stroke="#444" stroke-width="1"/>
+  <text x="420.0" y="403.0" font-size="11.5" fill="#444" text-anchor="middle">1</text>
+  <line x1="80.0" y1="385.0" x2="420.0" y2="385.0" stroke="#444" stroke-width="1"/>
+  <line x1="80.0" y1="55.0" x2="80.0" y2="385.0" stroke="#444" stroke-width="1"/>
+  <text x="250.0" y="423.0" font-size="12.5" fill="#333" text-anchor="middle">真实通过率 p</text>
+  <text x="36.0" y="220.0" font-size="12.5" fill="#333" text-anchor="middle" transform="rotate(-90 36 220.0)">观测奖励期望 E[r<tspan baseline-shift="sub" font-size="72%">obs</tspan>]</text>
+  <polyline points="80.0,385.0 420.0,55.0" fill="none" stroke="#000000" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 4"/>
+  <circle cx="80.0" cy="385.0" r="3.5" fill="#000000" stroke="none" stroke-width="1.5"/>
+  <polyline points="80.0,352.0 420.0,121.0" fill="none" stroke="#0072B2" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="80.0" cy="352.0" r="3.5" fill="#0072B2" stroke="none" stroke-width="1.5"/>
+  <polyline points="80.0,378.4 420.0,184.4" fill="none" stroke="#009E73" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="80.0" cy="378.4" r="3.5" fill="#009E73" stroke="none" stroke-width="1.5"/>
+  <polyline points="80.0,313.7 420.0,161.9" fill="none" stroke="#E69F00" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="80.0" cy="313.7" r="3.5" fill="#E69F00" stroke="none" stroke-width="1.5"/>
+  <polyline points="80.0,210.1 420.0,131.9" fill="none" stroke="#D55E00" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="80.0" cy="210.1" r="3.5" fill="#D55E00" stroke="none" stroke-width="1.5"/>
+  <polyline points="80.0,236.5 420.0,203.5" fill="none" stroke="#999999" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="3 3"/>
+  <circle cx="80.0" cy="236.5" r="3.5" fill="#999999" stroke="none" stroke-width="1.5"/>
+  <text x="445.0" y="62.0" font-size="12" fill="#555555" text-anchor="start" font-weight="bold">奖励模型（ρ<tspan baseline-shift="sub" font-size="72%">+</tspan> / ρ<tspan baseline-shift="sub" font-size="72%">−</tspan>）</text>
+  <text x="645.0" y="62.0" font-size="12" fill="#555555" text-anchor="end" font-weight="bold">斜率</text>
+  <line x1="445.0" y1="88.0" x2="471.0" y2="88.0" stroke="#000000" stroke-width="1.8" stroke-dasharray="6 4"/>
+  <text x="479.0" y="92.0" font-size="12" fill="#222222" text-anchor="start">无噪声</text>
+  <text x="479.0" y="110.0" font-size="11.5" fill="#555555" text-anchor="start">0 / 0</text>
+  <text x="645.0" y="110.0" font-size="12.5" fill="#222222" text-anchor="end" font-weight="bold">1</text>
+  <line x1="445.0" y1="134.0" x2="471.0" y2="134.0" stroke="#0072B2" stroke-width="2.6"/>
+  <text x="479.0" y="138.0" font-size="12" fill="#222222" text-anchor="start">合成示例</text>
+  <text x="479.0" y="156.0" font-size="11.5" fill="#555555" text-anchor="start">0.10 / 0.20</text>
+  <text x="645.0" y="156.0" font-size="12.5" fill="#0072B2" text-anchor="end" font-weight="bold">0.7</text>
+  <line x1="445.0" y1="180.0" x2="471.0" y2="180.0" stroke="#009E73" stroke-width="2.6"/>
+  <text x="479.0" y="184.0" font-size="12" fill="#222222" text-anchor="start">AceMath-7B-RM（数学）</text>
+  <text x="479.0" y="202.0" font-size="11.5" fill="#555555" text-anchor="start">0.02 / 0.39</text>
+  <text x="645.0" y="202.0" font-size="12.5" fill="#009E73" text-anchor="end" font-weight="bold">0.59</text>
+  <line x1="445.0" y1="226.0" x2="471.0" y2="226.0" stroke="#E69F00" stroke-width="2.6"/>
+  <text x="479.0" y="230.0" font-size="12" fill="#222222" text-anchor="start">Llama3.1-8B-ORM（数学）</text>
+  <text x="479.0" y="248.0" font-size="11.5" fill="#555555" text-anchor="start">0.22 / 0.32</text>
+  <text x="645.0" y="248.0" font-size="12.5" fill="#E69F00" text-anchor="end" font-weight="bold">0.46</text>
+  <line x1="445.0" y1="272.0" x2="471.0" y2="272.0" stroke="#D55E00" stroke-width="2.6"/>
+  <text x="479.0" y="276.0" font-size="12" fill="#222222" text-anchor="start">RM-Mistral-7B（代码）</text>
+  <text x="479.0" y="294.0" font-size="11.5" fill="#555555" text-anchor="start">0.53 / 0.23</text>
+  <text x="645.0" y="294.0" font-size="12.5" fill="#D55E00" text-anchor="end" font-weight="bold">0.24</text>
+  <line x1="445.0" y1="318.0" x2="471.0" y2="318.0" stroke="#999999" stroke-width="2.2" stroke-dasharray="3 3"/>
+  <text x="479.0" y="322.0" font-size="12" fill="#222222" text-anchor="start">合成：几乎不可辨</text>
+  <text x="479.0" y="340.0" font-size="11.5" fill="#555555" text-anchor="start">0.45 / 0.45</text>
+  <text x="645.0" y="340.0" font-size="12.5" fill="#999999" text-anchor="end" font-weight="bold">0.1</text>
+  <text x="445.0" y="374.0" font-size="10.5" fill="#999" text-anchor="start">三个真实奖励模型的翻转率取自</text>
+  <text x="445.0" y="389.0" font-size="10.5" fill="#999" text-anchor="start">Noise-corrected GRPO 的校准集估计</text>
+  <line x1="660.0" y1="50.0" x2="660.0" y2="450.0" stroke="#e5e5e5" stroke-width="1"/>
+  <text x="680.0" y="62.0" font-size="13.5" fill="#222222" text-anchor="start" font-weight="bold">在 GRPO 里怎样校正？</text>
+  <rect x="680.0" y="76.0" width="260.0" height="36.0" rx="8" fill="#ffffff" stroke="#777" stroke-width="1.6"/>
+  <text x="810.0" y="98.3" font-size="12" fill="#222222" text-anchor="middle">观测奖励 r<tspan baseline-shift="sub" font-size="72%">obs</tspan> ∈ {0, 1}</text>
+  <line x1="810.0" y1="112.0" x2="810.0" y2="130.0" stroke="#777" stroke-width="1" marker-end="url(#aGray)"/>
+  <rect x="680.0" y="132.0" width="260.0" height="42.0" rx="8" fill="#ffffff" stroke="#0072B2" stroke-width="1.6"/>
+  <text x="810.0" y="157.3" font-size="12" fill="#222222" text-anchor="middle">线性去偏 (r<tspan baseline-shift="sub" font-size="72%">obs</tspan>−ρ<tspan baseline-shift="sub" font-size="72%">+</tspan>)/(1−ρ<tspan baseline-shift="sub" font-size="72%">+</tspan>−ρ<tspan baseline-shift="sub" font-size="72%">−</tspan>)</text>
+  <line x1="810.0" y1="174.0" x2="810.0" y2="192.0" stroke="#777" stroke-width="1" marker-end="url(#aGray)"/>
+  <rect x="680.0" y="194.0" width="260.0" height="42.0" rx="8" fill="#ffffff" stroke="#D55E00" stroke-width="1.6"/>
+  <text x="810.0" y="219.3" font-size="12" fill="#222222" text-anchor="middle">GRPO：减组均值、除组内 std</text>
+  <text x="928.0" y="222.0" font-size="22" fill="#D55E00" text-anchor="end" font-weight="bold">✗</text>
+  <text x="680.0" y="256.0" font-size="11.5" fill="#D55E00" text-anchor="start">任何正线性变换都被标准化抵消，Â 不变；</text>
+  <text x="680.0" y="274.0" font-size="11.5" fill="#D55E00" text-anchor="start">论文表 3、5：只校正均值无稳定收益</text>
+  <rect x="680.0" y="292.0" width="260.0" height="52.0" rx="8" fill="#eef8f3" stroke="#009E73" stroke-width="1.6"/>
+  <text x="810.0" y="313.8" font-size="11.5" fill="#222222" text-anchor="middle">去偏 + 用估计的真实方差定标</text>
+  <text x="810.0" y="330.5" font-size="11.5" fill="#222222" text-anchor="middle">（校正后方差减去翻转噪声方差）</text>
+  <text x="932.0" y="324.0" font-size="22" fill="#009E73" text-anchor="end" font-weight="bold">✓</text>
+  <rect x="680.0" y="360.0" width="260.0" height="70.0" rx="8" fill="#f7f7f7" stroke="#dddddd" stroke-width="1"/>
+  <text x="690.0" y="382.0" font-size="12" fill="#222222" text-anchor="start" font-weight="bold">Dr. GRPO（不除 std）：</text>
+  <text x="690.0" y="401.0" font-size="11.5" fill="#333" text-anchor="start">噪声在期望上只把梯度缩小</text>
+  <text x="690.0" y="419.0" font-size="11.5" fill="#333" text-anchor="start">1−ρ<tspan baseline-shift="sub" font-size="72%">+</tspan>−ρ<tspan baseline-shift="sub" font-size="72%">−</tspan> 倍，方向不变</text>
+</svg>

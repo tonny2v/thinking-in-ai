@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 566" width="860" height="566" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>RAGEN 推箱子轨迹的损失掩码与奖励位置</title>
+  <desc>教学设定：6×6 单箱推箱子，两轮共三步。上半部分比较两种损失掩码：论文同期固定提交 f92df5d 默认（作者注释：论文实验未开启响应掩码）把系统提示之后的全部 token 计入损失，包括环境写入的两段棋盘；后续提交 e848d14 默认只训练两段模型回复。下半部分比较奖励位置：默认把两轮奖励总和 10.7 写到最后一个 token，教学对照把 −0.2 和 10.9 分别写到两轮末尾；在 γ=λ=1 时第 1 轮 token 的回报都是 10.7，只有第 2 轮从 10.7 变为 10.9。</desc>
+  <defs>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#777777"/></marker>
+    <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="av" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+    <marker id="agr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#F2F2F2"/><line x1="0" y1="0" x2="0" y2="6" stroke="#BBBBBB" stroke-width="2.2"/></pattern>
+  </defs>
+  <rect width="860" height="566" fill="#ffffff"/>
+  <text x="20.0" y="24.0" font-size="15" fill="#333" font-weight="bold">RAGEN 推箱子：哪些 token 进入损失，奖励写在哪里</text>
+  <text x="840.0" y="24.0" font-size="11" fill="#888" text-anchor="end">教学设定：6×6、单箱、两轮、三步</text>
+  <rect x="161.0" y="46.0" width="94.0" height="48.0" rx="6" fill="#888888" stroke="#888888" stroke-width="1.5" fill-opacity="0.10"/>
+  <text x="208.0" y="65.0" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">system</text>
+  <text x="208.0" y="83.0" font-size="10" fill="#555" text-anchor="middle">游戏规则、格式</text>
+  <rect x="257.0" y="46.0" width="136.0" height="48.0" rx="6" fill="#0072B2" stroke="#0072B2" stroke-width="1.5" fill-opacity="0.10"/>
+  <text x="325.0" y="65.0" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">user：局面 1</text>
+  <text x="325.0" y="83.0" font-size="10" fill="#555" text-anchor="middle">6×6 字符棋盘</text>
+  <rect x="395.0" y="46.0" width="204.0" height="48.0" rx="6" fill="#009E73" stroke="#009E73" stroke-width="1.5" fill-opacity="0.14"/>
+  <text x="497.0" y="65.0" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">assistant 1</text>
+  <text x="497.0" y="83.0" font-size="9" fill="#555" text-anchor="middle" font-family="Menlo, Consolas, monospace">&lt;answer&gt;Right || Right&lt;/answer&gt;</text>
+  <rect x="601.0" y="46.0" width="116.0" height="48.0" rx="6" fill="#0072B2" stroke="#0072B2" stroke-width="1.5" fill-opacity="0.10"/>
+  <text x="659.0" y="65.0" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">user：局面 2</text>
+  <text x="659.0" y="83.0" font-size="10" fill="#555" text-anchor="middle">两步后的棋盘</text>
+  <rect x="719.0" y="46.0" width="120.0" height="48.0" rx="6" fill="#009E73" stroke="#009E73" stroke-width="1.5" fill-opacity="0.14"/>
+  <text x="779.0" y="65.0" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">assistant 2</text>
+  <text x="779.0" y="83.0" font-size="9" fill="#555" text-anchor="middle" font-family="Menlo, Consolas, monospace">&lt;answer&gt;Down&lt;/answer&gt;</text>
+  <text x="150.0" y="66.0" font-size="12" fill="#333" text-anchor="end" font-weight="bold">轨迹</text>
+  <text x="150.0" y="83.0" font-size="9.5" fill="#666" text-anchor="end">灰=系统 蓝=环境 绿=模型</text>
+  <text x="20.0" y="110.0" font-size="12.5" fill="#0072B2" font-weight="bold">损失掩码</text>
+  <text x="150.0" y="131.0" font-size="11.5" fill="#222" text-anchor="end" font-weight="bold">A　同期提交</text>
+  <text x="150.0" y="144.0" font-size="9.5" fill="#777" text-anchor="end" font-family="Menlo, Consolas, monospace">f92df5d 默认</text>
+  <rect x="162.0" y="120.0" width="92.0" height="22.0" rx="2" fill="url(#hatch)" stroke="#BBBBBB" stroke-width="0.8" />
+  <text x="208.0" y="135.0" font-size="10.5" fill="#666" text-anchor="middle">0</text>
+  <rect x="258.0" y="120.0" width="134.0" height="22.0" rx="2" fill="#009E73" stroke="#D55E00" stroke-width="2" fill-opacity="0.22"/>
+  <text x="325.0" y="135.0" font-size="11" fill="#00664a" text-anchor="middle" font-weight="bold">1</text>
+  <rect x="396.0" y="120.0" width="202.0" height="22.0" rx="2" fill="#009E73" stroke="#009E73" stroke-width="0.8" fill-opacity="0.22"/>
+  <text x="497.0" y="135.0" font-size="11" fill="#00664a" text-anchor="middle" font-weight="bold">1</text>
+  <rect x="602.0" y="120.0" width="114.0" height="22.0" rx="2" fill="#009E73" stroke="#D55E00" stroke-width="2" fill-opacity="0.22"/>
+  <text x="659.0" y="135.0" font-size="11" fill="#00664a" text-anchor="middle" font-weight="bold">1</text>
+  <rect x="720.0" y="120.0" width="118.0" height="22.0" rx="2" fill="#009E73" stroke="#009E73" stroke-width="0.8" fill-opacity="0.22"/>
+  <text x="779.0" y="135.0" font-size="11" fill="#00664a" text-anchor="middle" font-weight="bold">1</text>
+  <text x="162.0" y="158.0" font-size="10" fill="#444">enable_response_mask: False → loss_mask = turn_indicators &gt; 1：系统提示之后全部计入，</text>
+  <text x="162.0" y="172.0" font-size="10" fill="#D55E00">红框的两段棋盘由环境写入，却也按策略输出训练（代码注释：learns everything after system prompt）</text>
+  <text x="150.0" y="197.0" font-size="11.5" fill="#222" text-anchor="end" font-weight="bold">B　后续默认</text>
+  <text x="150.0" y="210.0" font-size="9.5" fill="#777" text-anchor="end" font-family="Menlo, Consolas, monospace">e848d14 起</text>
+  <rect x="162.0" y="186.0" width="92.0" height="22.0" rx="2" fill="url(#hatch)" stroke="#BBBBBB" stroke-width="0.8" />
+  <text x="208.0" y="201.0" font-size="10.5" fill="#666" text-anchor="middle">0</text>
+  <rect x="258.0" y="186.0" width="134.0" height="22.0" rx="2" fill="url(#hatch)" stroke="#BBBBBB" stroke-width="0.8" />
+  <text x="325.0" y="201.0" font-size="10.5" fill="#666" text-anchor="middle">0</text>
+  <rect x="396.0" y="186.0" width="202.0" height="22.0" rx="2" fill="#009E73" stroke="#009E73" stroke-width="0.8" fill-opacity="0.22"/>
+  <text x="497.0" y="201.0" font-size="11" fill="#00664a" text-anchor="middle" font-weight="bold">1</text>
+  <rect x="602.0" y="186.0" width="114.0" height="22.0" rx="2" fill="url(#hatch)" stroke="#BBBBBB" stroke-width="0.8" />
+  <text x="659.0" y="201.0" font-size="10.5" fill="#666" text-anchor="middle">0</text>
+  <rect x="720.0" y="186.0" width="118.0" height="22.0" rx="2" fill="#009E73" stroke="#009E73" stroke-width="0.8" fill-opacity="0.22"/>
+  <text x="779.0" y="201.0" font-size="11" fill="#00664a" text-anchor="middle" font-weight="bold">1</text>
+  <text x="162.0" y="224.0" font-size="10" fill="#444">enable_response_mask: True → 只训练模型回复。附录 D 图 12：推箱子上开启后成功率更高；</text>
+  <text x="162.0" y="238.0" font-size="10" fill="#444">作者注释：论文实验没有开启它，开启后 rollout / old_log_prob 更稳定</text>
+  <line x1="20.0" y1="252.0" x2="840.0" y2="252.0" stroke="#dddddd" stroke-width="1" />
+  <text x="20.0" y="274.0" font-size="12.5" fill="#E69F00" font-weight="bold">奖励位置</text>
+  <text x="86.0" y="274.0" font-size="11" fill="#333">第 1 轮：Right、Right 各 −0.1，合计 −0.2；第 2 轮：Down 把箱子推上目标并完成，−0.1 + 1 + 10 = 10.9</text>
+  <rect x="20.0" y="286.0" width="400.0" height="176.0" rx="8" fill="#fafafa" stroke="#d6d6d6" stroke-width="1" />
+  <text x="32.0" y="306.0" font-size="12.5" fill="#222" font-weight="bold">默认：各轮总和写到最后一个 token</text>
+  <text x="32.0" y="322.0" font-size="9.5" fill="#777">use_turn_scores: False（f92df5d）</text>
+  <rect x="40.0" y="334.0" width="67.0" height="24.0" rx="4" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.10"/>
+  <text x="73.5" y="350.0" font-size="10.5" fill="#222" text-anchor="middle">局面 1</text>
+  <rect x="110.0" y="334.0" width="117.0" height="24.0" rx="4" fill="#009E73" stroke="#009E73" stroke-width="1.2" fill-opacity="0.14"/>
+  <text x="168.5" y="350.0" font-size="10.5" fill="#222" text-anchor="middle">回复 1</text>
+  <rect x="230.0" y="334.0" width="67.0" height="24.0" rx="4" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.10"/>
+  <text x="263.5" y="350.0" font-size="10.5" fill="#222" text-anchor="middle">局面 2</text>
+  <rect x="300.0" y="334.0" width="97.0" height="24.0" rx="4" fill="#009E73" stroke="#009E73" stroke-width="1.2" fill-opacity="0.14"/>
+  <text x="348.5" y="350.0" font-size="10.5" fill="#222" text-anchor="middle">回复 2</text>
+  <rect x="40.0" y="366.0" width="67.0" height="18.0" rx="2" fill="#ffffff" stroke="#cfcfcf" stroke-width="0.8" />
+  <text x="65.5" y="379.0" font-size="10" fill="#999" text-anchor="middle">0</text>
+  <rect x="110.0" y="366.0" width="117.0" height="18.0" rx="2" fill="#ffffff" stroke="#cfcfcf" stroke-width="0.8" />
+  <text x="160.5" y="379.0" font-size="10" fill="#999" text-anchor="middle">0</text>
+  <rect x="230.0" y="366.0" width="67.0" height="18.0" rx="2" fill="#ffffff" stroke="#cfcfcf" stroke-width="0.8" />
+  <text x="255.5" y="379.0" font-size="10" fill="#999" text-anchor="middle">0</text>
+  <rect x="300.0" y="366.0" width="97.0" height="18.0" rx="2" fill="#ffffff" stroke="#cfcfcf" stroke-width="0.8" />
+  <text x="340.5" y="379.0" font-size="10" fill="#999" text-anchor="middle">0</text>
+  <path d="M389.0,363 L397.0,375 L389.0,387 L381.0,375 z" fill="#E69F00" stroke="#a36f00" stroke-width="1"/>
+  <text x="389.0" y="402.0" font-size="11.5" fill="#a36f00" text-anchor="middle" font-weight="bold">10.7</text>
+  <text x="397.0" y="416.0" font-size="9" fill="#777" text-anchor="end">最后一个 token</text>
+  <text x="40.0" y="442.0" font-size="11" fill="#333" font-weight="bold">γ = λ = 1 时的回报：</text>
+  <text x="160.0" y="442.0" font-size="11" fill="#222">第 1 轮 token = 10.7</text>
+  <text x="160.0" y="458.0" font-size="11" fill="#222">第 2 轮 token = 10.7</text>
+  <rect x="440.0" y="286.0" width="400.0" height="176.0" rx="8" fill="#fafafa" stroke="#d6d6d6" stroke-width="1" />
+  <text x="452.0" y="306.0" font-size="12.5" fill="#222" font-weight="bold">教学对照：按轮写分</text>
+  <text x="452.0" y="322.0" font-size="9.5" fill="#D55E00">该提交的奖励归一化断言 use_turn_scores = False，不能直接运行</text>
+  <rect x="460.0" y="334.0" width="67.0" height="24.0" rx="4" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.10"/>
+  <text x="493.5" y="350.0" font-size="10.5" fill="#222" text-anchor="middle">局面 1</text>
+  <rect x="530.0" y="334.0" width="117.0" height="24.0" rx="4" fill="#009E73" stroke="#009E73" stroke-width="1.2" fill-opacity="0.14"/>
+  <text x="588.5" y="350.0" font-size="10.5" fill="#222" text-anchor="middle">回复 1</text>
+  <rect x="650.0" y="334.0" width="67.0" height="24.0" rx="4" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.10"/>
+  <text x="683.5" y="350.0" font-size="10.5" fill="#222" text-anchor="middle">局面 2</text>
+  <rect x="720.0" y="334.0" width="97.0" height="24.0" rx="4" fill="#009E73" stroke="#009E73" stroke-width="1.2" fill-opacity="0.14"/>
+  <text x="768.5" y="350.0" font-size="10.5" fill="#222" text-anchor="middle">回复 2</text>
+  <rect x="460.0" y="366.0" width="67.0" height="18.0" rx="2" fill="#ffffff" stroke="#cfcfcf" stroke-width="0.8" />
+  <text x="485.5" y="379.0" font-size="10" fill="#999" text-anchor="middle">0</text>
+  <rect x="530.0" y="366.0" width="117.0" height="18.0" rx="2" fill="#ffffff" stroke="#cfcfcf" stroke-width="0.8" />
+  <text x="580.5" y="379.0" font-size="10" fill="#999" text-anchor="middle">0</text>
+  <rect x="650.0" y="366.0" width="67.0" height="18.0" rx="2" fill="#ffffff" stroke="#cfcfcf" stroke-width="0.8" />
+  <text x="675.5" y="379.0" font-size="10" fill="#999" text-anchor="middle">0</text>
+  <rect x="720.0" y="366.0" width="97.0" height="18.0" rx="2" fill="#ffffff" stroke="#cfcfcf" stroke-width="0.8" />
+  <text x="760.5" y="379.0" font-size="10" fill="#999" text-anchor="middle">0</text>
+  <path d="M639.0,363 L647.0,375 L639.0,387 L631.0,375 z" fill="#E69F00" stroke="#a36f00" stroke-width="1"/>
+  <text x="639.0" y="402.0" font-size="11.5" fill="#a36f00" text-anchor="middle" font-weight="bold">−0.2</text>
+  <path d="M809.0,363 L817.0,375 L809.0,387 L801.0,375 z" fill="#E69F00" stroke="#a36f00" stroke-width="1"/>
+  <text x="809.0" y="402.0" font-size="11.5" fill="#a36f00" text-anchor="middle" font-weight="bold">10.9</text>
+  <text x="647.0" y="416.0" font-size="9" fill="#777" text-anchor="end">第 1 轮末尾 &lt;|im_end|&gt;</text>
+  <text x="817.0" y="416.0" font-size="9" fill="#777" text-anchor="end">第 2 轮末尾 &lt;|im_end|&gt;</text>
+  <text x="460.0" y="442.0" font-size="11" fill="#333" font-weight="bold">γ = λ = 1 时的回报：</text>
+  <text x="580.0" y="442.0" font-size="11" fill="#222">第 1 轮 token = −0.2 + 10.9 = 10.7</text>
+  <text x="580.0" y="458.0" font-size="11" fill="#D55E00" font-weight="bold">第 2 轮 token = 10.9</text>
+  <rect x="20.0" y="472.0" width="820.0" height="34.0" rx="6" fill="#E69F00" stroke="#E69F00" stroke-width="1.2" fill-opacity="0.10"/>
+  <text x="430.0" y="494.0" font-size="12" fill="#6b4a00" text-anchor="middle" font-weight="bold">γ = 1 时，前面各轮 token 的回报在两种写法下相同；区别只在后面的轮次不再分摊前面轮次的得失</text>
+  <text x="20.0" y="528.0" font-size="10.5" fill="#333" font-weight="bold">奖励常数（gym-sokoban）：</text>
+  <text x="170.0" y="528.0" font-size="10.5" fill="#444">每步 −0.1　｜　推上目标 +1　｜　推离目标 −1　｜　全部到位 +10　｜　格式错误每次 −0.1，累加后加到最后一个 token 的总分</text>
+  <text x="20.0" y="548.0" font-size="9.5" fill="#777">随后按组做奖励归一化（默认 identity）。数据来源：RAGEN f92df5d 的 ctx_manager.py、es_manager.py、base.yaml；e848d14 的 base.yaml；论文附录 D 图 12。</text>
+</svg>

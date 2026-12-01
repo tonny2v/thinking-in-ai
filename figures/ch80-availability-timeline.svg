@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" role="img">
+  <title>同一批记录的三个时间</title>
+  <desc>教学设定，数值取自 examples/part_g/split_design.py。五条记录（站, 所属日, 特征可读日, 标签核定日）：甲1(1,1,2)、甲2(2,2,4)、乙2(2,2,3)、乙3(3,3,4)、乙4(4,5,5)。切点为第 2 天结束，乙站整站留出。训练只有甲1；甲2 标签第 4 天才核定被排除；乙2 整站留出且早于切点；乙3 按时出分，预报 18、实测 20、误差 2；乙4 特征第 5 天才到，记为缺失。覆盖率 1/2，已出分 MAE 2 度，分母 1。</desc>
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker>
+    <pattern id="miss" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="#B37A00" stroke-width="1.6" stroke-opacity="0.45"/></pattern>
+  </defs>
+  <rect width="960" height="560" fill="#ffffff"/>
+  <text x="20.0" y="28.0" font-size="17" fill="#222" text-anchor="start" font-weight="bold">同一批记录的三个时间：记录所属日 ● · 特征可读日 ▲ · 标签核定日 ■（教学设定）</text>
+  <rect x="122.0" y="104.0" width="190.5" height="334.0" rx="0" fill="#0072B2" stroke="none" stroke-width="1" fill-opacity="0.07"/>
+  <rect x="312.5" y="104.0" width="285.5" height="334.0" rx="0" fill="#E69F00" stroke="none" stroke-width="1" fill-opacity="0.10"/>
+  <text x="217.2" y="70.0" font-size="13" fill="#0072B2" text-anchor="middle" font-weight="bold">拟合时可见：标签 ≤ 第 2 天</text>
+  <text x="455.2" y="70.0" font-size="13" fill="#9A6A00" text-anchor="middle" font-weight="bold">服务窗口：第 3 天起</text>
+  <line x1="312.5" y1="40.0" x2="312.5" y2="438.0" stroke="#D55E00" stroke-width="2" stroke-dasharray="6 4"/>
+  <rect x="200.5" y="36.0" width="224.0" height="22.0" rx="11" fill="#fff" stroke="#D55E00" stroke-width="1.2"/>
+  <text x="312.5" y="52.0" font-size="12.5" fill="#D55E00" text-anchor="middle" font-weight="bold">切点：第 2 天结束，模型冻结</text>
+  <text x="170.0" y="96.0" font-size="13" fill="#333" text-anchor="middle" font-weight="bold">第 1 天</text>
+  <line x1="170.0" y1="104.0" x2="170.0" y2="438.0" stroke="#dddddd" stroke-width="1"/>
+  <text x="265.0" y="96.0" font-size="13" fill="#333" text-anchor="middle" font-weight="bold">第 2 天</text>
+  <line x1="265.0" y1="104.0" x2="265.0" y2="438.0" stroke="#dddddd" stroke-width="1"/>
+  <text x="360.0" y="96.0" font-size="13" fill="#333" text-anchor="middle" font-weight="bold">第 3 天</text>
+  <line x1="360.0" y1="104.0" x2="360.0" y2="438.0" stroke="#dddddd" stroke-width="1"/>
+  <text x="455.0" y="96.0" font-size="13" fill="#333" text-anchor="middle" font-weight="bold">第 4 天</text>
+  <line x1="455.0" y1="104.0" x2="455.0" y2="438.0" stroke="#dddddd" stroke-width="1"/>
+  <text x="550.0" y="96.0" font-size="13" fill="#333" text-anchor="middle" font-weight="bold">第 5 天</text>
+  <line x1="550.0" y1="104.0" x2="550.0" y2="438.0" stroke="#dddddd" stroke-width="1"/>
+  <text x="775.0" y="96.0" font-size="13" fill="#333" text-anchor="middle" font-weight="bold">在评测中的去向</text>
+  <text x="22" y="180.0" font-size="12" fill="#0072B2" text-anchor="middle" font-weight="bold" transform="rotate(-90 22 180.0)">已接入站点</text>
+  <text x="22" y="347.0" font-size="12" fill="#B37A00" text-anchor="middle" font-weight="bold" transform="rotate(-90 22 347.0)">新接入站点（整站留出）</text>
+  <line x1="32.0" y1="127.0" x2="32.0" y2="233.0" stroke="#0072B2" stroke-width="2"/>
+  <line x1="32.0" y1="265.0" x2="32.0" y2="429.0" stroke="#B37A00" stroke-width="2"/>
+  <text x="48.0" y="156.0" font-size="14" fill="#222" text-anchor="start" font-weight="bold">甲站 · 第 1 天</text>
+  <line x1="158.0" y1="151.0" x2="265.0" y2="151.0" stroke="#9a9a9a" stroke-width="2.2"/>
+  <circle cx="158.0" cy="151.0" r="7" fill="#333"/>
+  <path d="M182.0,143.0 L190.0,157.0 L174.0,157.0 z" fill="#333"/>
+  <rect x="258.5" y="144.5" width="13.0" height="13.0" rx="0" fill="#333" stroke="none" stroke-width="1"/>
+  <rect x="614.0" y="129.0" width="326.0" height="44.0" rx="8" fill="#0072B2" stroke="none" stroke-width="1"/>
+  <text x="628.0" y="148.0" font-size="13.5" fill="#fff" text-anchor="start" font-weight="bold">训练</text>
+  <text x="628.0" y="165.0" font-size="11.5" fill="#e6f1f8" text-anchor="start">标签第 2 天核定，切点时已可用</text>
+  <text x="48.0" y="214.0" font-size="14" fill="#222" text-anchor="start" font-weight="bold">甲站 · 第 2 天</text>
+  <line x1="253.0" y1="209.0" x2="455.0" y2="209.0" stroke="#9a9a9a" stroke-width="2.2"/>
+  <circle cx="253.0" cy="209.0" r="7" fill="#333"/>
+  <path d="M277.0,201.0 L285.0,215.0 L269.0,215.0 z" fill="#333"/>
+  <rect x="448.5" y="202.5" width="13.0" height="13.0" rx="0" fill="#333" stroke="none" stroke-width="1"/>
+  <text x="455.0" y="232.0" font-size="11.5" fill="#666" text-anchor="middle">标签晚于切点</text>
+  <rect x="614.0" y="187.0" width="326.0" height="44.0" rx="8" fill="#eeeeee" stroke="#999999" stroke-width="1.2"/>
+  <text x="628.0" y="206.0" font-size="13.5" fill="#555" text-anchor="start" font-weight="bold">排除：标签第 4 天才核定</text>
+  <text x="628.0" y="223.0" font-size="11.5" fill="#777" text-anchor="start">切点时还看不到结果</text>
+  <text x="48.0" y="294.0" font-size="14" fill="#222" text-anchor="start" font-weight="bold">乙站 · 第 2 天</text>
+  <line x1="253.0" y1="289.0" x2="360.0" y2="289.0" stroke="#9a9a9a" stroke-width="2.2"/>
+  <circle cx="253.0" cy="289.0" r="7" fill="#333"/>
+  <path d="M277.0,281.0 L285.0,295.0 L269.0,295.0 z" fill="#333"/>
+  <rect x="353.5" y="282.5" width="13.0" height="13.0" rx="0" fill="#333" stroke="none" stroke-width="1"/>
+  <rect x="614.0" y="267.0" width="326.0" height="44.0" rx="8" fill="#eeeeee" stroke="#999999" stroke-width="1.2"/>
+  <text x="628.0" y="286.0" font-size="13.5" fill="#555" text-anchor="start" font-weight="bold">排除：整站留出，且早于切点</text>
+  <text x="628.0" y="303.0" font-size="11.5" fill="#777" text-anchor="start">不进训练，也不在服务窗口</text>
+  <text x="48.0" y="352.0" font-size="14" fill="#222" text-anchor="start" font-weight="bold">乙站 · 第 3 天</text>
+  <line x1="348.0" y1="347.0" x2="455.0" y2="347.0" stroke="#9a9a9a" stroke-width="2.2"/>
+  <circle cx="348.0" cy="347.0" r="7" fill="#333"/>
+  <path d="M372.0,339.0 L380.0,353.0 L364.0,353.0 z" fill="#333"/>
+  <rect x="448.5" y="340.5" width="13.0" height="13.0" rx="0" fill="#333" stroke="none" stroke-width="1"/>
+  <rect x="614.0" y="325.0" width="326.0" height="44.0" rx="8" fill="#E69F00" stroke="none" stroke-width="1" fill-opacity="0.9"/>
+  <text x="628.0" y="344.0" font-size="13.5" fill="#3d2a00" text-anchor="start" font-weight="bold">按时出分：预报 18，实测 20</text>
+  <text x="628.0" y="361.0" font-size="11.5" fill="#3d2a00" text-anchor="start">|误差| = 2 度</text>
+  <text x="48.0" y="410.0" font-size="14" fill="#222" text-anchor="start" font-weight="bold">乙站 · 第 4 天</text>
+  <line x1="455.0" y1="405.0" x2="562.0" y2="405.0" stroke="#9a9a9a" stroke-width="2.2"/>
+  <circle cx="455.0" cy="405.0" r="7" fill="#333"/>
+  <path d="M538.0,397.0 L546.0,411.0 L530.0,411.0 z" fill="#D55E00"/>
+  <rect x="555.5" y="398.5" width="13.0" height="13.0" rx="0" fill="#333" stroke="none" stroke-width="1"/>
+  <text x="538.0" y="428.0" font-size="11.5" fill="#D55E00" text-anchor="middle" font-weight="bold">特征迟到 1 天</text>
+  <rect x="614.0" y="383.0" width="326.0" height="44.0" rx="8" fill="url(#miss)" stroke="#B37A00" stroke-width="1.6" stroke-dasharray="5 3"/>
+  <rect x="620.0" y="387.0" width="314.0" height="36.0" rx="5" fill="#fff" stroke="none" stroke-width="1" fill-opacity="0.82"/>
+  <text x="628.0" y="402.0" font-size="13.5" fill="#7a5200" text-anchor="start" font-weight="bold">应出分但缺失：特征第 5 天才到</text>
+  <text x="628.0" y="419.0" font-size="11.5" fill="#7a5200" text-anchor="start">实测 19，当天无预测，不算零误差</text>
+  <circle cx="30.0" cy="456.0" r="7" fill="#333"/>
+  <text x="42.0" y="460.0" font-size="12" fill="#333" text-anchor="start">记录所属日</text>
+  <path d="M130.0,448.0 L138.0,462.0 L122.0,462.0 z" fill="#333"/>
+  <text x="142.0" y="460.0" font-size="12" fill="#333" text-anchor="start">特征可读日（红色 = 晚于所属日）</text>
+  <rect x="345.5" y="449.5" width="13.0" height="13.0" rx="0" fill="#333" stroke="none" stroke-width="1"/>
+  <text x="364.0" y="460.0" font-size="12" fill="#333" text-anchor="start">标签核定日</text>
+  <line x1="446.0" y1="456.0" x2="486.0" y2="456.0" stroke="#9a9a9a" stroke-width="2.2"/>
+  <text x="494.0" y="460.0" font-size="12" fill="#333" text-anchor="start">等待结算</text>
+  <text x="940.0" y="460.0" font-size="11.5" fill="#777" text-anchor="end">教学设定：数值取自 examples/part_g/split_design.py</text>
+  <rect x="20.0" y="476.0" width="276.0" height="58.0" rx="8" fill="#f4f6f8" stroke="#888" stroke-width="1.2"/>
+  <text x="158.0" y="500.0" font-size="14" fill="#222" text-anchor="middle" font-weight="bold">服务范围 2 条</text>
+  <text x="158.0" y="520.0" font-size="12" fill="#555" text-anchor="middle">乙3、乙4：新站点、切点之后</text>
+  <line x1="302.0" y1="505.0" x2="336.0" y2="505.0" stroke="#555" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="342.0" y="476.0" width="276.0" height="58.0" rx="8" fill="#f4f6f8" stroke="#888" stroke-width="1.2"/>
+  <text x="480.0" y="500.0" font-size="14" fill="#222" text-anchor="middle" font-weight="bold">按时出分 1 条，覆盖率 1/2</text>
+  <text x="480.0" y="520.0" font-size="12" fill="#555" text-anchor="middle">乙4 记为当时无法出分，留在分母里</text>
+  <line x1="624.0" y1="505.0" x2="658.0" y2="505.0" stroke="#555" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="664.0" y="476.0" width="276.0" height="58.0" rx="8" fill="#f4f6f8" stroke="#888" stroke-width="1.2"/>
+  <text x="802.0" y="500.0" font-size="14" fill="#222" text-anchor="middle" font-weight="bold">已出分 MAE = |18−20| = 2 度</text>
+  <text x="802.0" y="520.0" font-size="12" fill="#555" text-anchor="middle">分母 1；覆盖率与误差一起报告</text>
+</svg>

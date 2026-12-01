@@ -1,0 +1,227 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 690" width="1200" height="690" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>一次生成的回路</title>
+<desc>左：Qwen2.5-7B-Instruct 聊天模板把一条用户消息 1+1=? 渲染为含自动系统提示、用户轮次和助手轮次开头的前缀，再分词为 L 个编号。中：解码器为每个位置输出一行 logits（V=152,064），generate() 默认只算末行。右：重复惩罚（Qwen2.5 配置 1.05）、温度、top-k、top-p、抽样选出编号，接到序列末尾后检查结束编号 151645/151643、停止字符串和 max_new_tokens；未停止则 t←t+1 回到前向。底部：提示 L 加新增 n 不超过上下文上限，另一个参数 max_length（总长度）计 L+n。</desc>
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666"/></marker>
+<marker id="arb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+<marker id="arg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+</defs>
+<rect width="1200" height="690" fill="#ffffff"/>
+<text x="20.0" y="34.0" font-size="18" text-anchor="start" fill="#222" font-weight="bold" >一次生成的回路：排成前缀 → 一次前向 → 选编号 → 判断停止</text>
+<text x="20.0" y="58.0" font-size="12.5" text-anchor="start" fill="#555" font-weight="normal" >以 Qwen2.5-7B-Instruct 的聊天模板、分词器与生成配置（提交 a09a354）为例；流程顺序按 Transformers generate()</text>
+<text x="20.0" y="92.0" font-size="15.5" text-anchor="start" fill="#E69F00" font-weight="bold" >① 排成前缀</text>
+<text x="470.0" y="92.0" font-size="15.5" text-anchor="start" fill="#0072B2" font-weight="bold" >② 一次前向</text>
+<text x="840.0" y="92.0" font-size="15.5" text-anchor="start" fill="#0072B2" font-weight="bold" >③ 选编号</text>
+<rect x="20" y="104" width="170" height="32" rx="16" fill="#EAF3FA" stroke="#56B4E9" stroke-width="1.3" />
+<text x="36.0" y="125.0" font-size="14" text-anchor="start" fill="#0b4f7a" font-weight="bold" >user：1+1=?</text>
+<text x="200.0" y="125.0" font-size="12" text-anchor="start" fill="#666" font-weight="normal" >只给一条用户消息，不给系统提示</text>
+<rect x="20" y="146" width="420" height="178" rx="6" fill="#fbfbfb" stroke="#bdbdbd" stroke-width="1.3" />
+<rect x="26" y="156" width="408" height="24" fill="#ececec"/>
+<text x="34.0" y="173.0" font-size="12.5" text-anchor="start" fill="#222" font-weight="normal" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">&lt;|im_start|&gt;system</text>
+<rect x="26" y="182" width="408" height="24" fill="#ececec"/>
+<text x="34.0" y="199.0" font-size="12.5" text-anchor="start" fill="#222" font-weight="normal" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">You are Qwen, created by Alibaba Cloud.</text>
+<rect x="26" y="208" width="408" height="24" fill="#ececec"/>
+<text x="34.0" y="225.0" font-size="12.5" text-anchor="start" fill="#222" font-weight="normal" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">  You are a helpful assistant.&lt;|im_end|&gt;</text>
+<text x="34.0" y="251.0" font-size="12.5" text-anchor="start" fill="#222" font-weight="normal" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">&lt;|im_start|&gt;user</text>
+<text x="34.0" y="277.0" font-size="12.5" text-anchor="start" fill="#222" font-weight="normal" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">1+1=?&lt;|im_end|&gt;</text>
+<rect x="26" y="286" width="408" height="24" fill="#FDF0D9" stroke="#E69F00" stroke-width="1.4"/>
+<text x="34.0" y="303.0" font-size="12.5" text-anchor="start" fill="#9a5b00" font-weight="bold" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">&lt;|im_start|&gt;assistant↵</text>
+<text x="20.0" y="342.0" font-size="12" text-anchor="start" fill="#555" font-weight="normal" >灰底：未给系统提示时模板自动插入（第 3 行为排版折行）</text>
+<text x="20.0" y="361.0" font-size="12" text-anchor="start" fill="#9a5b00" font-weight="normal" >橙底：add_generation_prompt=True 追加的助手轮次开头；</text>
+<text x="20.0" y="378.0" font-size="12" text-anchor="start" fill="#9a5b00" font-weight="normal" >　　　缺了它，模型可能续写用户的话</text>
+<text x="20.0" y="410.0" font-size="12.5" text-anchor="start" fill="#333" font-weight="normal" >分词：提示共 L 个编号（结尾 x<tspan dy="4" font-size="0.72em">t</tspan><tspan dy="-4">​</tspan> 为助手轮次开头的最后一个编号）</text>
+<rect x="20" y="422" width="30" height="28" rx="3" fill="#f4f4f4" stroke="#bbb" stroke-width="1" />
+<text x="35.0" y="441.0" font-size="11" text-anchor="middle" fill="#555" font-weight="normal" >x<tspan dy="4" font-size="0.72em">1</tspan><tspan dy="-4">​</tspan></text>
+<rect x="54" y="422" width="30" height="28" rx="3" fill="#f4f4f4" stroke="#bbb" stroke-width="1" />
+<text x="69.0" y="441.0" font-size="11" text-anchor="middle" fill="#555" font-weight="normal" >x<tspan dy="4" font-size="0.72em">2</tspan><tspan dy="-4">​</tspan></text>
+<rect x="88" y="422" width="30" height="28" rx="3" fill="#f4f4f4" stroke="#bbb" stroke-width="1" />
+<text x="103.0" y="441.0" font-size="11" text-anchor="middle" fill="#555" font-weight="normal" >x<tspan dy="4" font-size="0.72em">3</tspan><tspan dy="-4">​</tspan></text>
+<rect x="122" y="422" width="30" height="28" rx="3" fill="#f4f4f4" stroke="#bbb" stroke-width="1" />
+<rect x="156" y="422" width="30" height="28" rx="3" fill="#f4f4f4" stroke="#bbb" stroke-width="1" />
+<rect x="190" y="422" width="30" height="28" rx="3" fill="#f4f4f4" stroke="#bbb" stroke-width="1" />
+<rect x="224" y="422" width="30" height="28" rx="3" fill="#f4f4f4" stroke="#bbb" stroke-width="1" />
+<rect x="258" y="422" width="30" height="28" rx="3" fill="#f4f4f4" stroke="#bbb" stroke-width="1" />
+<text x="306.0" y="441.0" font-size="14" text-anchor="middle" fill="#666" font-weight="normal" >…</text>
+<rect x="320" y="422" width="30" height="28" rx="3" fill="#f4f4f4" stroke="#bbb" stroke-width="1" />
+<rect x="354" y="422" width="30" height="28" rx="3" fill="#EAF3FA" stroke="#0072B2" stroke-width="1.8" />
+<text x="369.0" y="441.0" font-size="11" text-anchor="middle" fill="#0072B2" font-weight="bold" >x<tspan dy="4" font-size="0.72em">t</tspan><tspan dy="-4">​</tspan></text>
+<rect x="470" y="104" width="300" height="46" rx="8" fill="#EAF3FA" stroke="#0072B2" stroke-width="1.6" />
+<text x="620.0" y="133.0" font-size="15" text-anchor="middle" fill="#0b4f7a" font-weight="bold" >解码器（参数固定）</text>
+<path d="M620,150 L620,176" fill="none" stroke="#666" stroke-width="1.6" marker-end="url(#ar)" />
+<text x="640.0" y="190.0" font-size="12.5" text-anchor="middle" fill="#333" font-weight="normal" >每个位置一行 logits，V = 152,064 列</text>
+<rect x="520" y="196" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="536" y="196" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="552" y="196" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="568" y="196" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="584" y="196" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="600" y="196" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="616" y="196" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="632" y="196" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="648" y="196" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="664" y="196" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="680" y="196" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="696" y="196" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="712" y="196" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="728" y="196" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="744" y="196" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<text x="512.0" y="208.5" font-size="11" text-anchor="end" fill="#888" font-weight="normal" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">x<tspan dy="4" font-size="0.72em">1</tspan><tspan dy="-4">​</tspan></text>
+<rect x="520" y="214" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="536" y="214" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="552" y="214" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="568" y="214" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="584" y="214" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="600" y="214" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="616" y="214" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="632" y="214" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="648" y="214" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="664" y="214" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="680" y="214" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="696" y="214" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="712" y="214" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="728" y="214" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="744" y="214" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<text x="512.0" y="226.5" font-size="11" text-anchor="end" fill="#888" font-weight="normal" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">x<tspan dy="4" font-size="0.72em">2</tspan><tspan dy="-4">​</tspan></text>
+<rect x="520" y="232" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="536" y="232" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="552" y="232" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="568" y="232" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="584" y="232" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="600" y="232" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="616" y="232" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="632" y="232" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="648" y="232" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="664" y="232" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="680" y="232" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="696" y="232" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="712" y="232" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="728" y="232" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="744" y="232" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<text x="512.0" y="244.5" font-size="11" text-anchor="end" fill="#888" font-weight="normal" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">x<tspan dy="4" font-size="0.72em">3</tspan><tspan dy="-4">​</tspan></text>
+<rect x="520" y="250" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="536" y="250" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="552" y="250" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="568" y="250" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="584" y="250" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="600" y="250" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="616" y="250" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="632" y="250" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="648" y="250" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="664" y="250" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="680" y="250" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="696" y="250" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="712" y="250" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="728" y="250" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="744" y="250" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<text x="512.0" y="262.5" font-size="11" text-anchor="end" fill="#888" font-weight="normal" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">⋮</text>
+<rect x="520" y="268" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="536" y="268" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="552" y="268" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="568" y="268" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="584" y="268" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="600" y="268" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="616" y="268" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="632" y="268" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="648" y="268" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="664" y="268" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="680" y="268" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="696" y="268" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="712" y="268" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="728" y="268" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="744" y="268" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<text x="512.0" y="280.5" font-size="11" text-anchor="end" fill="#888" font-weight="normal" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace"></text>
+<rect x="520" y="286" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="536" y="286" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="552" y="286" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="568" y="286" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="584" y="286" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="600" y="286" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="616" y="286" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="632" y="286" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="648" y="286" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="664" y="286" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="680" y="286" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="696" y="286" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="712" y="286" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="728" y="286" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<rect x="744" y="286" width="14" height="15" fill="#f6f6f6" stroke="#c4c4c4" stroke-dasharray="2 2" stroke-width="0.8"/>
+<text x="512.0" y="298.5" font-size="11" text-anchor="end" fill="#888" font-weight="normal" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">x<tspan dy="4" font-size="0.72em">t−1</tspan><tspan dy="-4">​</tspan></text>
+<rect x="520" y="304" width="14" height="15" fill="#0072B2"/>
+<rect x="536" y="304" width="14" height="15" fill="#7fb5d8"/>
+<rect x="552" y="304" width="14" height="15" fill="#cfe3f1"/>
+<rect x="568" y="304" width="14" height="15" fill="#3a8fc4"/>
+<rect x="584" y="304" width="14" height="15" fill="#a9cde5"/>
+<rect x="600" y="304" width="14" height="15" fill="#0072B2"/>
+<rect x="616" y="304" width="14" height="15" fill="#7fb5d8"/>
+<rect x="632" y="304" width="14" height="15" fill="#cfe3f1"/>
+<rect x="648" y="304" width="14" height="15" fill="#3a8fc4"/>
+<rect x="664" y="304" width="14" height="15" fill="#a9cde5"/>
+<rect x="680" y="304" width="14" height="15" fill="#0072B2"/>
+<rect x="696" y="304" width="14" height="15" fill="#7fb5d8"/>
+<rect x="712" y="304" width="14" height="15" fill="#cfe3f1"/>
+<rect x="728" y="304" width="14" height="15" fill="#3a8fc4"/>
+<rect x="744" y="304" width="14" height="15" fill="#a9cde5"/>
+<text x="512.0" y="316.5" font-size="11" text-anchor="end" fill="#0072B2" font-weight="bold" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">x<tspan dy="4" font-size="0.72em">t</tspan><tspan dy="-4">​</tspan></text>
+<rect x="518" y="302" width="242" height="19" fill="none" stroke="#0072B2" stroke-width="2"/>
+<text x="770.0" y="317.0" font-size="12.5" text-anchor="start" fill="#0072B2" font-weight="bold" >末行</text>
+<text x="470.0" y="350.0" font-size="12" text-anchor="start" fill="#666" font-weight="normal" >虚线行：训练、给整句打分时才需要</text>
+<text x="470.0" y="368.0" font-size="12" text-anchor="start" fill="#0b4f7a" font-weight="normal" >generate() 默认只算末行（logits_to_keep=1）：</text>
+<text x="470.0" y="386.0" font-size="12" text-anchor="start" fill="#0b4f7a" font-weight="normal" >8,192 个编号的提示，全部行 bf16 约 2.49 GB，末行约 0.3 MB</text>
+<path d="M806,312 L815,312 L815,120 L836,120" fill="none" stroke="#0072B2" stroke-width="1.8" marker-end="url(#arb)" />
+<path d="M386,436 L458,436 L458,118 L466,118" fill="none" stroke="#666" stroke-width="1.6" marker-end="url(#ar)" />
+<text x="20.0" y="476.0" font-size="12" text-anchor="start" fill="#555" font-weight="normal" >首步把整段提示送入前向（灰箭头）；之后每步只追加一个新编号（绿箭头）</text>
+<rect x="840" y="106" width="200" height="28" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.4" />
+<text x="940.0" y="125" font-size="13" text-anchor="middle" fill="#0b4f7a" font-weight="bold" >重复惩罚（1.05）</text>
+<path d="M940,134 L940,144" fill="none" stroke="#666" stroke-width="1.3" marker-end="url(#ar)" />
+<rect x="840" y="146" width="200" height="28" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.4" />
+<text x="940.0" y="165" font-size="13" text-anchor="middle" fill="#0b4f7a" font-weight="bold" >温度：z / T</text>
+<path d="M940,174 L940,184" fill="none" stroke="#666" stroke-width="1.3" marker-end="url(#ar)" />
+<rect x="840" y="186" width="200" height="28" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.4" />
+<text x="940.0" y="205" font-size="13" text-anchor="middle" fill="#0b4f7a" font-weight="bold" >截断：top-k → top-p</text>
+<path d="M940,214 L940,224" fill="none" stroke="#666" stroke-width="1.3" marker-end="url(#ar)" />
+<rect x="840" y="226" width="200" height="28" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.4" />
+<text x="940.0" y="245" font-size="13" text-anchor="middle" fill="#0b4f7a" font-weight="bold" >argmax 或按概率抽样</text>
+<text x="950.0" y="268.0" font-size="11" text-anchor="start" fill="#777" font-weight="normal" >Transformers 顺序；</text>
+<text x="950.0" y="282.0" font-size="11" text-anchor="start" fill="#777" font-weight="normal" >其他引擎见图 9.1-3</text>
+<rect x="1052" y="104" width="140" height="150" rx="6" fill="#fbfbfb" stroke="#ddd" stroke-width="1.3" />
+<text x="1122.0" y="122.0" font-size="11.5" text-anchor="middle" fill="#333" font-weight="normal" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">logits (2,1,0)</text>
+<text x="1122.0" y="138.0" font-size="11.5" text-anchor="middle" fill="#333" font-weight="normal" >T=1，p=0.8</text>
+<rect x="1062" y="176.6" width="30" height="69.4" fill="#0072B2"/>
+<text x="1077.0" y="170.6" font-size="11" text-anchor="middle" fill="#0072B2" font-weight="bold" >0.731</text>
+<rect x="1104" y="220.4" width="30" height="25.6" fill="#0072B2"/>
+<text x="1119.0" y="214.4" font-size="11" text-anchor="middle" fill="#0072B2" font-weight="bold" >0.269</text>
+<rect x="1146" y="237.4" width="30" height="8.5" fill="#ffffff" stroke="#999" stroke-dasharray="3 2"/>
+<text x="1161.0" y="231.4" font-size="11" text-anchor="middle" fill="#888" font-weight="normal" >截掉</text>
+<line x1="1058" y1="246" x2="1186" y2="246" stroke="#999"/>
+<path d="M940,254 L940,286" fill="none" stroke="#666" stroke-width="1.4" marker-end="url(#ar)" />
+<rect x="840" y="290" width="352" height="44" rx="8" fill="#E6F5EF" stroke="#009E73" stroke-width="1.6" />
+<text x="1016.0" y="309.0" font-size="13.5" text-anchor="middle" fill="#00664a" font-weight="bold" >把 x<tspan dy="4" font-size="0.72em">t+1</tspan><tspan dy="-4">​</tspan> 接到序列末尾</text>
+<text x="1016.0" y="326.0" font-size="11.5" text-anchor="middle" fill="#00664a" font-weight="normal" >结束编号也写入输出，然后才检查停止</text>
+<path d="M940,334 L940,354" fill="none" stroke="#666" stroke-width="1.4" marker-end="url(#ar)" />
+<polygon points="940,356 1010,396 940,436 870,396" fill="#ffffff" stroke="#D55E00" stroke-width="1.8"/>
+<text x="940.0" y="401.0" font-size="14" text-anchor="middle" fill="#D55E00" font-weight="bold" >④ 停止？</text>
+<rect x="1024" y="358" width="168" height="112" rx="6" fill="#FBEDE6" stroke="#D55E00" stroke-width="1.2" />
+<text x="1034.0" y="377.0" font-size="12" text-anchor="start" fill="#D55E00" font-weight="bold" >任一成立即停：</text>
+<text x="1034.0" y="395.0" font-size="12" text-anchor="start" fill="#333" font-weight="normal" >· 选中结束编号</text>
+<text x="1044.0" y="411.0" font-size="11" text-anchor="start" fill="#333" font-weight="normal" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">151645 &lt;|im_end|&gt;</text>
+<text x="1044.0" y="426.0" font-size="11" text-anchor="start" fill="#333" font-weight="normal" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">151643 &lt;|endoftext|&gt;</text>
+<text x="1034.0" y="444.0" font-size="12" text-anchor="start" fill="#333" font-weight="normal" >· 输出停止字符串</text>
+<text x="1034.0" y="461.0" font-size="12" text-anchor="start" fill="#333" font-weight="normal" >· 新增 n = max_new_tokens</text>
+<path d="M940,436 L940,466" fill="none" stroke="#D55E00" stroke-width="1.8" marker-end="url(#arr)" />
+<text x="948.0" y="456.0" font-size="12.5" text-anchor="start" fill="#D55E00" font-weight="bold" >是</text>
+<rect x="880" y="470" width="120" height="32" rx="16" fill="#D55E00" stroke="#D55E00" stroke-width="1.3" />
+<text x="940.0" y="491.0" font-size="14" text-anchor="middle" fill="#ffffff" font-weight="bold" >结束请求</text>
+<path d="M870,396 L850,396 L850,540 L444,540 L444,140 L466,140" fill="none" stroke="#009E73" stroke-width="4" marker-end="url(#arg)" />
+<text x="862.0" y="388.0" font-size="12.5" text-anchor="start" fill="#009E73" font-weight="bold" >否</text>
+<text x="650.0" y="530.0" font-size="13" text-anchor="middle" fill="#00664a" font-weight="bold" >否：t ← t+1，回到前向；下一步只需处理新编号（KV 缓存，见 9.2）</text>
+<text x="20.0" y="582.0" font-size="13.5" text-anchor="start" fill="#222" font-weight="bold" >长度预算（单条请求）</text>
+<rect x="20" y="590" width="700" height="30" rx="4" fill="#EAF3FA" stroke="#0072B2" stroke-width="1.3" />
+<text x="370.0" y="610.0" font-size="13" text-anchor="middle" fill="#0b4f7a" font-weight="bold" >提示：L 个编号（含模板与系统提示）</text>
+<rect x="720" y="590" width="300" height="30" rx="4" fill="#E6F5EF" stroke="#009E73" stroke-width="1.3" />
+<text x="870.0" y="610.0" font-size="13" text-anchor="middle" fill="#00664a" font-weight="bold" >新增：n ≤ max_new_tokens</text>
+<rect x="1020" y="590" width="160" height="30" rx="4" fill="#ffffff" stroke="#bbb" stroke-width="1.3" stroke-dasharray="4 3"/>
+<text x="1100.0" y="610.0" font-size="12.5" text-anchor="middle" fill="#888" font-weight="normal" >上下文余量</text>
+<path d="M20,630 L20,638 L1020,638 L1020,630" fill="none" stroke="#D55E00" stroke-width="1.4"/>
+<text x="520.0" y="656.0" font-size="12.5" text-anchor="middle" fill="#D55E00" font-weight="normal" >另一个参数 max_length 计总长度 L + n（含提示）；L + n ≤ 上下文上限（vLLM 的 max_tokens 也只计新增 n，默认 16）</text>
+<text x="1180.0" y="680.0" font-size="11" text-anchor="end" fill="#888" font-weight="normal" >教学示意；常量取自 Qwen2.5 配置与 Transformers 源码（提交 04497fc）</text>
+</svg>

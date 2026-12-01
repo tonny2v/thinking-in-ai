@@ -1,0 +1,161 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 560" width="860" height="560" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>PPO 裁剪代理与梯度</title>
+  <desc>ε=0.2。左列 A=+1：r≤1.2 时 L=r、梯度 1，r&gt;1.2 时 L=1.2、梯度 0；右列 A=−1：r&lt;0.8 时 L=−0.8、梯度 0，r≥0.8 时 L=−r、梯度 −1。样本 (1.5,+1) 与 (0.5,−1) 梯度为 0；(0.5,+1) 梯度 +1、(1.5,−1) 梯度 −1，越界但仍有梯度。左上橙色虚线为 DAPO 上界 1.28。</desc>
+  <defs>
+    <marker id="aGray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666666"/></marker>
+    <marker id="aBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="aVerm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+    <marker id="aGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="aOrange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="aInk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222222"/></marker>
+  </defs>
+  <rect width="860" height="560" fill="#ffffff"/>
+  <text x="235.0" y="30.0" font-size="15" fill="#0072B2" text-anchor="middle" font-weight="bold">优势 Â = +1（好动作）</text>
+  <rect x="290.0" y="50.0" width="110.0" height="175.0" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
+  <rect x="290.0" y="290.0" width="110.0" height="100.0" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
+  <line x1="70.0" y1="211.5" x2="400.0" y2="211.5" stroke="#ececec" stroke-width="1"/>
+  <text x="63.0" y="215.5" font-size="11.5" fill="#444" text-anchor="end">0.4</text>
+  <line x1="70.0" y1="157.7" x2="400.0" y2="157.7" stroke="#ececec" stroke-width="1"/>
+  <text x="63.0" y="161.7" font-size="11.5" fill="#444" text-anchor="end">0.8</text>
+  <line x1="70.0" y1="103.8" x2="400.0" y2="103.8" stroke="#ececec" stroke-width="1"/>
+  <text x="63.0" y="107.8" font-size="11.5" fill="#444" text-anchor="end">1.2</text>
+  <line x1="70.0" y1="225.0" x2="70.0" y2="230.0" stroke="#444" stroke-width="1"/>
+  <text x="70.0" y="243.0" font-size="11.5" fill="#444" text-anchor="middle">0.4</text>
+  <line x1="180.0" y1="225.0" x2="180.0" y2="230.0" stroke="#444" stroke-width="1"/>
+  <text x="180.0" y="243.0" font-size="11.5" fill="#444" text-anchor="middle">0.8</text>
+  <line x1="235.0" y1="225.0" x2="235.0" y2="230.0" stroke="#444" stroke-width="1"/>
+  <text x="235.0" y="243.0" font-size="11.5" fill="#444" text-anchor="middle">1</text>
+  <line x1="290.0" y1="225.0" x2="290.0" y2="230.0" stroke="#444" stroke-width="1"/>
+  <text x="290.0" y="243.0" font-size="11.5" fill="#444" text-anchor="middle">1.2</text>
+  <line x1="400.0" y1="225.0" x2="400.0" y2="230.0" stroke="#444" stroke-width="1"/>
+  <text x="400.0" y="243.0" font-size="11.5" fill="#444" text-anchor="middle">1.6</text>
+  <line x1="70.0" y1="225.0" x2="400.0" y2="225.0" stroke="#444" stroke-width="1"/>
+  <line x1="70.0" y1="50.0" x2="70.0" y2="225.0" stroke="#444" stroke-width="1"/>
+  <line x1="70.0" y1="377.0" x2="400.0" y2="377.0" stroke="#ececec" stroke-width="1"/>
+  <text x="63.0" y="381.0" font-size="11.5" fill="#444" text-anchor="end">−1</text>
+  <line x1="70.0" y1="340.0" x2="400.0" y2="340.0" stroke="#ececec" stroke-width="1"/>
+  <text x="63.0" y="344.0" font-size="11.5" fill="#444" text-anchor="end">0</text>
+  <line x1="70.0" y1="303.0" x2="400.0" y2="303.0" stroke="#ececec" stroke-width="1"/>
+  <text x="63.0" y="307.0" font-size="11.5" fill="#444" text-anchor="end">1</text>
+  <line x1="70.0" y1="390.0" x2="70.0" y2="395.0" stroke="#444" stroke-width="1"/>
+  <text x="70.0" y="408.0" font-size="11.5" fill="#444" text-anchor="middle">0.4</text>
+  <line x1="180.0" y1="390.0" x2="180.0" y2="395.0" stroke="#444" stroke-width="1"/>
+  <text x="180.0" y="408.0" font-size="11.5" fill="#444" text-anchor="middle">0.8</text>
+  <line x1="235.0" y1="390.0" x2="235.0" y2="395.0" stroke="#444" stroke-width="1"/>
+  <text x="235.0" y="408.0" font-size="11.5" fill="#444" text-anchor="middle">1</text>
+  <line x1="290.0" y1="390.0" x2="290.0" y2="395.0" stroke="#444" stroke-width="1"/>
+  <text x="290.0" y="408.0" font-size="11.5" fill="#444" text-anchor="middle">1.2</text>
+  <line x1="400.0" y1="390.0" x2="400.0" y2="395.0" stroke="#444" stroke-width="1"/>
+  <text x="400.0" y="408.0" font-size="11.5" fill="#444" text-anchor="middle">1.6</text>
+  <line x1="70.0" y1="390.0" x2="400.0" y2="390.0" stroke="#444" stroke-width="1"/>
+  <line x1="70.0" y1="290.0" x2="70.0" y2="390.0" stroke="#444" stroke-width="1"/>
+  <line x1="70.0" y1="340.0" x2="400.0" y2="340.0" stroke="#aaa" stroke-width="1"/>
+  <line x1="180.0" y1="50.0" x2="180.0" y2="225.0" stroke="#888888" stroke-width="1" stroke-dasharray="5 4"/>
+  <line x1="290.0" y1="50.0" x2="290.0" y2="225.0" stroke="#888888" stroke-width="1" stroke-dasharray="5 4"/>
+  <line x1="180.0" y1="290.0" x2="180.0" y2="390.0" stroke="#888888" stroke-width="1" stroke-dasharray="5 4"/>
+  <line x1="290.0" y1="290.0" x2="290.0" y2="390.0" stroke="#888888" stroke-width="1" stroke-dasharray="5 4"/>
+  <text x="345.0" y="215.0" font-size="12" fill="#777" text-anchor="middle" font-weight="bold">梯度截断</text>
+  <text x="345.0" y="304.0" font-size="12" fill="#777" text-anchor="middle" font-weight="bold">梯度截断</text>
+  <polyline points="70.0,211.5 72.8,210.2 75.5,208.8 78.2,207.5 81.0,206.2 83.8,204.8 86.5,203.5 89.2,202.1 92.0,200.8 94.7,199.4 97.5,198.1 100.2,196.7 103.0,195.4 105.8,194.0 108.5,192.7 111.2,191.3 114.0,190.0 116.8,188.7 119.5,187.3 122.2,186.0 125.0,184.6 127.7,183.3 130.5,181.9 133.2,180.6 136.0,179.2 138.8,177.9 141.5,176.5 144.2,175.2 147.0,173.8 149.7,172.5 152.5,171.2 155.2,169.8 158.0,168.5 160.7,167.1 163.5,165.8 166.2,164.4 169.0,163.1 171.8,161.7 174.5,160.4 177.2,159.0 180.0,157.7 182.8,156.3 185.5,155.0 188.2,153.7 191.0,152.3 193.8,151.0 196.5,149.6 199.2,148.3 202.0,146.9 204.7,145.6 207.5,144.2 210.2,142.9 213.0,141.5 215.7,140.2 218.5,138.8 221.2,137.5 224.0,136.2 226.8,134.8 229.5,133.5 232.2,132.1 235.0,130.8 237.7,129.4 240.5,128.1 243.2,126.7 246.0,125.4 248.8,124.0 251.5,122.7 254.2,121.3 257.0,120.0 259.8,118.7 262.5,117.3 265.2,116.0 268.0,114.6 270.7,113.3 273.5,111.9 276.2,110.6 279.0,109.2 281.7,107.9 284.5,106.5 287.2,105.2 290.0,103.8 292.7,102.5 295.5,101.2 298.2,99.8 301.0,98.5 303.8,97.1 306.5,95.8 309.2,94.4 312.0,93.1 314.8,91.7 317.5,90.4 320.2,89.0 323.0,87.7 325.8,86.3 328.5,85.0 331.2,83.7 334.0,82.3 336.7,81.0 339.5,79.6 342.2,78.3 345.0,76.9 347.8,75.6 350.5,74.2 353.2,72.9 356.0,71.5 358.8,70.2 361.5,68.8 364.2,67.5 367.0,66.2 369.8,64.8 372.5,63.5 375.3,62.1 378.0,60.8 380.8,59.4 383.5,58.1 386.3,56.7 389.0,55.4 391.7,54.0 394.5,52.7 397.2,51.3 400.0,50.0" fill="none" stroke="#9fbfd8" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="2 3"/>
+  <polyline points="70.0,211.5 72.8,210.2 75.5,208.8 78.2,207.5 81.0,206.2 83.8,204.8 86.5,203.5 89.2,202.1 92.0,200.8 94.7,199.4 97.5,198.1 100.2,196.7 103.0,195.4 105.8,194.0 108.5,192.7 111.2,191.3 114.0,190.0 116.8,188.7 119.5,187.3 122.2,186.0 125.0,184.6 127.7,183.3 130.5,181.9 133.2,180.6 136.0,179.2 138.8,177.9 141.5,176.5 144.2,175.2 147.0,173.8 149.7,172.5 152.5,171.2 155.2,169.8 158.0,168.5 160.7,167.1 163.5,165.8 166.2,164.4 169.0,163.1 171.8,161.7 174.5,160.4 177.2,159.0 180.0,157.7 182.8,156.3 185.5,155.0 188.2,153.7 191.0,152.3 193.8,151.0 196.5,149.6 199.2,148.3 202.0,146.9 204.7,145.6 207.5,144.2 210.2,142.9 213.0,141.5 215.7,140.2 218.5,138.8 221.2,137.5 224.0,136.2 226.8,134.8 229.5,133.5 232.2,132.1 235.0,130.8 237.7,129.4 240.5,128.1 243.2,126.7 246.0,125.4 248.8,124.0 251.5,122.7 254.2,121.3 257.0,120.0 259.8,118.7 262.5,117.3 265.2,116.0 268.0,114.6 270.7,113.3 273.5,111.9 276.2,110.6 279.0,109.2 281.7,107.9 284.5,106.5 287.2,105.2 290.0,103.8 292.7,103.8 295.5,103.8 298.2,103.8 301.0,103.8 303.8,103.8 306.5,103.8 309.2,103.8 312.0,103.8 314.8,103.8 317.5,103.8 320.2,103.8 323.0,103.8 325.8,103.8 328.5,103.8 331.2,103.8 334.0,103.8 336.7,103.8 339.5,103.8 342.2,103.8 345.0,103.8 347.8,103.8 350.5,103.8 353.2,103.8 356.0,103.8 358.8,103.8 361.5,103.8 364.2,103.8 367.0,103.8 369.8,103.8 372.5,103.8 375.3,103.8 378.0,103.8 380.8,103.8 383.5,103.8 386.3,103.8 389.0,103.8 391.7,103.8 394.5,103.8 397.2,103.8 400.0,103.8" fill="none" stroke="#0072B2" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <polyline points="70.0,303.0 290.0,303.0" fill="none" stroke="#0072B2" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <polyline points="290.0,340.0 400.0,340.0" fill="none" stroke="#0072B2" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <line x1="290.0" y1="303.0" x2="290.0" y2="340.0" stroke="#0072B2" stroke-width="1" stroke-dasharray="2 3"/>
+  <circle cx="235.0" cy="130.8" r="8" fill="none" stroke="#C00000" stroke-width="2"/>
+  <circle cx="235.0" cy="303.0" r="8" fill="none" stroke="#C00000" stroke-width="2"/>
+  <text x="26.0" y="137.5" font-size="12" fill="#333" text-anchor="middle" transform="rotate(-90 26 137.5)">代理 L(r)</text>
+  <text x="26.0" y="340.0" font-size="12" fill="#333" text-anchor="middle" transform="rotate(-90 26 340.0)">∂L/∂r</text>
+  <text x="235.0" y="261.0" font-size="12" fill="#333" text-anchor="middle">比率 r = π<tspan baseline-shift="sub" font-size="72%">θ</tspan>/π<tspan baseline-shift="sub" font-size="72%">old</tspan></text>
+  <text x="235.0" y="426.0" font-size="12" fill="#333" text-anchor="middle">比率 r</text>
+  <circle cx="372.5" cy="103.8" r="6.5" fill="#555" stroke="#fff" stroke-width="1.5"/>
+  <circle cx="372.5" cy="340.0" r="6.5" fill="#555" stroke="#fff" stroke-width="1.5"/>
+  <text x="345.0" y="127.8" font-size="11.5" fill="#444" text-anchor="middle">(1.5, +1)：梯度 0</text>
+  <text x="362.5" y="330.0" font-size="11.5" fill="#444" text-anchor="end">∂L/∂r = 0</text>
+  <circle cx="97.5" cy="198.1" r="6.5" fill="#D55E00" stroke="#fff" stroke-width="1.5"/>
+  <circle cx="97.5" cy="303.0" r="6.5" fill="#D55E00" stroke="#fff" stroke-width="1.5"/>
+  <text x="107.5" y="216.1" font-size="11.5" fill="#D55E00" text-anchor="start" font-weight="bold">(0.5, +1)：越界但仍有梯度</text>
+  <text x="107.5" y="293.0" font-size="11.5" fill="#D55E00" text-anchor="start">∂L/∂r = 1</text>
+  <text x="223.0" y="120.8" font-size="11.5" fill="#C00000" text-anchor="end">起点 r=1</text>
+  <polyline points="290.0,103.8 312.0,93.1 400.0,93.1" fill="none" stroke="#E69F00" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 4"/>
+  <text x="353.2" y="85.1" font-size="11.5" fill="#9A6A00" text-anchor="middle" font-weight="bold">DAPO 上界 1.28</text>
+  <text x="655.0" y="30.0" font-size="15" fill="#D55E00" text-anchor="middle" font-weight="bold">优势 Â = −1（坏动作）</text>
+  <rect x="490.0" y="50.0" width="110.0" height="175.0" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
+  <rect x="490.0" y="290.0" width="110.0" height="100.0" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
+  <line x1="490.0" y1="204.8" x2="820.0" y2="204.8" stroke="#ececec" stroke-width="1"/>
+  <text x="483.0" y="208.8" font-size="11.5" fill="#444" text-anchor="end">−1.6</text>
+  <line x1="490.0" y1="151.0" x2="820.0" y2="151.0" stroke="#ececec" stroke-width="1"/>
+  <text x="483.0" y="155.0" font-size="11.5" fill="#444" text-anchor="end">−1.2</text>
+  <line x1="490.0" y1="97.1" x2="820.0" y2="97.1" stroke="#ececec" stroke-width="1"/>
+  <text x="483.0" y="101.1" font-size="11.5" fill="#444" text-anchor="end">−0.8</text>
+  <line x1="490.0" y1="225.0" x2="490.0" y2="230.0" stroke="#444" stroke-width="1"/>
+  <text x="490.0" y="243.0" font-size="11.5" fill="#444" text-anchor="middle">0.4</text>
+  <line x1="600.0" y1="225.0" x2="600.0" y2="230.0" stroke="#444" stroke-width="1"/>
+  <text x="600.0" y="243.0" font-size="11.5" fill="#444" text-anchor="middle">0.8</text>
+  <line x1="655.0" y1="225.0" x2="655.0" y2="230.0" stroke="#444" stroke-width="1"/>
+  <text x="655.0" y="243.0" font-size="11.5" fill="#444" text-anchor="middle">1</text>
+  <line x1="710.0" y1="225.0" x2="710.0" y2="230.0" stroke="#444" stroke-width="1"/>
+  <text x="710.0" y="243.0" font-size="11.5" fill="#444" text-anchor="middle">1.2</text>
+  <line x1="820.0" y1="225.0" x2="820.0" y2="230.0" stroke="#444" stroke-width="1"/>
+  <text x="820.0" y="243.0" font-size="11.5" fill="#444" text-anchor="middle">1.6</text>
+  <line x1="490.0" y1="225.0" x2="820.0" y2="225.0" stroke="#444" stroke-width="1"/>
+  <line x1="490.0" y1="50.0" x2="490.0" y2="225.0" stroke="#444" stroke-width="1"/>
+  <line x1="490.0" y1="377.0" x2="820.0" y2="377.0" stroke="#ececec" stroke-width="1"/>
+  <text x="483.0" y="381.0" font-size="11.5" fill="#444" text-anchor="end">−1</text>
+  <line x1="490.0" y1="340.0" x2="820.0" y2="340.0" stroke="#ececec" stroke-width="1"/>
+  <text x="483.0" y="344.0" font-size="11.5" fill="#444" text-anchor="end">0</text>
+  <line x1="490.0" y1="303.0" x2="820.0" y2="303.0" stroke="#ececec" stroke-width="1"/>
+  <text x="483.0" y="307.0" font-size="11.5" fill="#444" text-anchor="end">1</text>
+  <line x1="490.0" y1="390.0" x2="490.0" y2="395.0" stroke="#444" stroke-width="1"/>
+  <text x="490.0" y="408.0" font-size="11.5" fill="#444" text-anchor="middle">0.4</text>
+  <line x1="600.0" y1="390.0" x2="600.0" y2="395.0" stroke="#444" stroke-width="1"/>
+  <text x="600.0" y="408.0" font-size="11.5" fill="#444" text-anchor="middle">0.8</text>
+  <line x1="655.0" y1="390.0" x2="655.0" y2="395.0" stroke="#444" stroke-width="1"/>
+  <text x="655.0" y="408.0" font-size="11.5" fill="#444" text-anchor="middle">1</text>
+  <line x1="710.0" y1="390.0" x2="710.0" y2="395.0" stroke="#444" stroke-width="1"/>
+  <text x="710.0" y="408.0" font-size="11.5" fill="#444" text-anchor="middle">1.2</text>
+  <line x1="820.0" y1="390.0" x2="820.0" y2="395.0" stroke="#444" stroke-width="1"/>
+  <text x="820.0" y="408.0" font-size="11.5" fill="#444" text-anchor="middle">1.6</text>
+  <line x1="490.0" y1="390.0" x2="820.0" y2="390.0" stroke="#444" stroke-width="1"/>
+  <line x1="490.0" y1="290.0" x2="490.0" y2="390.0" stroke="#444" stroke-width="1"/>
+  <line x1="490.0" y1="340.0" x2="820.0" y2="340.0" stroke="#aaa" stroke-width="1"/>
+  <line x1="600.0" y1="50.0" x2="600.0" y2="225.0" stroke="#888888" stroke-width="1" stroke-dasharray="5 4"/>
+  <line x1="710.0" y1="50.0" x2="710.0" y2="225.0" stroke="#888888" stroke-width="1" stroke-dasharray="5 4"/>
+  <line x1="600.0" y1="290.0" x2="600.0" y2="390.0" stroke="#888888" stroke-width="1" stroke-dasharray="5 4"/>
+  <line x1="710.0" y1="290.0" x2="710.0" y2="390.0" stroke="#888888" stroke-width="1" stroke-dasharray="5 4"/>
+  <text x="545.0" y="215.0" font-size="12" fill="#777" text-anchor="middle" font-weight="bold">梯度截断</text>
+  <text x="545.0" y="304.0" font-size="12" fill="#777" text-anchor="middle" font-weight="bold">梯度截断</text>
+  <polyline points="503.8,50.0 506.5,51.3 509.2,52.7 512.0,54.0 514.8,55.4 517.5,56.7 520.2,58.1 523.0,59.4 525.8,60.8 528.5,62.1 531.2,63.5 534.0,64.8 536.8,66.2 539.5,67.5 542.2,68.8 545.0,70.2 547.8,71.5 550.5,72.9 553.2,74.2 556.0,75.6 558.8,76.9 561.5,78.3 564.2,79.6 567.0,81.0 569.8,82.3 572.5,83.7 575.2,85.0 578.0,86.3 580.8,87.7 583.5,89.0 586.2,90.4 589.0,91.7 591.8,93.1 594.5,94.4 597.2,95.8 600.0,97.1 602.8,98.5 605.5,99.8 608.2,101.2 611.0,102.5 613.8,103.8 616.5,105.2 619.2,106.5 622.0,107.9 624.8,109.2 627.5,110.6 630.2,111.9 633.0,113.3 635.8,114.6 638.5,116.0 641.2,117.3 644.0,118.7 646.8,120.0 649.5,121.3 652.2,122.7 655.0,124.0 657.8,125.4 660.5,126.7 663.2,128.1 666.0,129.4 668.8,130.8 671.5,132.1 674.2,133.5 677.0,134.8 679.8,136.2 682.5,137.5 685.2,138.8 688.0,140.2 690.8,141.5 693.5,142.9 696.2,144.2 699.0,145.6 701.8,146.9 704.5,148.3 707.2,149.6 710.0,151.0 712.8,152.3 715.5,153.7 718.2,155.0 721.0,156.3 723.8,157.7 726.5,159.0 729.2,160.4 732.0,161.7 734.8,163.1 737.5,164.4 740.2,165.8 743.0,167.1 745.8,168.5 748.5,169.8 751.2,171.2 754.0,172.5 756.8,173.8 759.5,175.2 762.2,176.5 765.0,177.9 767.8,179.2 770.5,180.6 773.2,181.9 776.0,183.3 778.8,184.6 781.5,186.0 784.2,187.3 787.0,188.7 789.8,190.0 792.5,191.3 795.2,192.7 798.0,194.0 800.8,195.4 803.5,196.7 806.2,198.1 809.0,199.4 811.8,200.8 814.5,202.1 817.2,203.5 820.0,204.8" fill="none" stroke="#9fbfd8" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="2 3"/>
+  <polyline points="490.0,97.1 492.8,97.1 495.5,97.1 498.2,97.1 501.0,97.1 503.8,97.1 506.5,97.1 509.2,97.1 512.0,97.1 514.8,97.1 517.5,97.1 520.2,97.1 523.0,97.1 525.8,97.1 528.5,97.1 531.2,97.1 534.0,97.1 536.8,97.1 539.5,97.1 542.2,97.1 545.0,97.1 547.8,97.1 550.5,97.1 553.2,97.1 556.0,97.1 558.8,97.1 561.5,97.1 564.2,97.1 567.0,97.1 569.8,97.1 572.5,97.1 575.2,97.1 578.0,97.1 580.8,97.1 583.5,97.1 586.2,97.1 589.0,97.1 591.8,97.1 594.5,97.1 597.2,97.1 600.0,97.1 602.8,98.5 605.5,99.8 608.2,101.2 611.0,102.5 613.8,103.8 616.5,105.2 619.2,106.5 622.0,107.9 624.8,109.2 627.5,110.6 630.2,111.9 633.0,113.3 635.8,114.6 638.5,116.0 641.2,117.3 644.0,118.7 646.8,120.0 649.5,121.3 652.2,122.7 655.0,124.0 657.8,125.4 660.5,126.7 663.2,128.1 666.0,129.4 668.8,130.8 671.5,132.1 674.2,133.5 677.0,134.8 679.8,136.2 682.5,137.5 685.2,138.8 688.0,140.2 690.8,141.5 693.5,142.9 696.2,144.2 699.0,145.6 701.8,146.9 704.5,148.3 707.2,149.6 710.0,151.0 712.8,152.3 715.5,153.7 718.2,155.0 721.0,156.3 723.8,157.7 726.5,159.0 729.2,160.4 732.0,161.7 734.8,163.1 737.5,164.4 740.2,165.8 743.0,167.1 745.8,168.5 748.5,169.8 751.2,171.2 754.0,172.5 756.8,173.8 759.5,175.2 762.2,176.5 765.0,177.9 767.8,179.2 770.5,180.6 773.2,181.9 776.0,183.3 778.8,184.6 781.5,186.0 784.2,187.3 787.0,188.7 789.8,190.0 792.5,191.3 795.2,192.7 798.0,194.0 800.8,195.4 803.5,196.7 806.2,198.1 809.0,199.4 811.8,200.8 814.5,202.1 817.2,203.5 820.0,204.8" fill="none" stroke="#0072B2" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <polyline points="490.0,340.0 600.0,340.0" fill="none" stroke="#0072B2" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <polyline points="600.0,377.0 820.0,377.0" fill="none" stroke="#0072B2" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <line x1="600.0" y1="340.0" x2="600.0" y2="377.0" stroke="#0072B2" stroke-width="1" stroke-dasharray="2 3"/>
+  <circle cx="655.0" cy="124.0" r="8" fill="none" stroke="#C00000" stroke-width="2"/>
+  <circle cx="655.0" cy="377.0" r="8" fill="none" stroke="#C00000" stroke-width="2"/>
+  <text x="446.0" y="137.5" font-size="12" fill="#333" text-anchor="middle" transform="rotate(-90 446 137.5)">代理 L(r)</text>
+  <text x="446.0" y="340.0" font-size="12" fill="#333" text-anchor="middle" transform="rotate(-90 446 340.0)">∂L/∂r</text>
+  <text x="655.0" y="261.0" font-size="12" fill="#333" text-anchor="middle">比率 r = π<tspan baseline-shift="sub" font-size="72%">θ</tspan>/π<tspan baseline-shift="sub" font-size="72%">old</tspan></text>
+  <text x="655.0" y="426.0" font-size="12" fill="#333" text-anchor="middle">比率 r</text>
+  <circle cx="517.5" cy="97.1" r="6.5" fill="#555" stroke="#fff" stroke-width="1.5"/>
+  <circle cx="517.5" cy="340.0" r="6.5" fill="#555" stroke="#fff" stroke-width="1.5"/>
+  <text x="545.0" y="121.1" font-size="11.5" fill="#444" text-anchor="middle">(0.5, −1)：梯度 0</text>
+  <text x="527.5" y="358.0" font-size="11.5" fill="#444" text-anchor="start">∂L/∂r = 0</text>
+  <circle cx="792.5" cy="191.3" r="6.5" fill="#D55E00" stroke="#fff" stroke-width="1.5"/>
+  <circle cx="792.5" cy="377.0" r="6.5" fill="#D55E00" stroke="#fff" stroke-width="1.5"/>
+  <text x="782.5" y="211.3" font-size="11.5" fill="#D55E00" text-anchor="end" font-weight="bold">(1.5, −1)：越界但仍有梯度</text>
+  <text x="782.5" y="367.0" font-size="11.5" fill="#D55E00" text-anchor="end">∂L/∂r = −1</text>
+  <text x="667.0" y="114.0" font-size="11.5" fill="#C00000" text-anchor="start">起点 r=1</text>
+  <line x1="70.0" y1="452.0" x2="100.0" y2="452.0" stroke="#0072B2" stroke-width="3"/>
+  <text x="106.0" y="456.0" font-size="11.5" fill="#333" text-anchor="start">裁剪代理 min(rÂ, clip(r,0.8,1.2)Â)</text>
+  <line x1="335.0" y1="452.0" x2="365.0" y2="452.0" stroke="#9fbfd8" stroke-width="1.4" stroke-dasharray="2 3"/>
+  <text x="371.0" y="456.0" font-size="11.5" fill="#333" text-anchor="start">未裁剪 rÂ</text>
+  <rect x="450.0" y="444.0" width="22.0" height="14.0" rx="0" fill="#f0f0f0" stroke="#ccc" stroke-width="1"/>
+  <text x="478.0" y="456.0" font-size="11.5" fill="#333" text-anchor="start">梯度为零的区间</text>
+  <circle cx="590.0" cy="452.0" r="6" fill="#D55E00" stroke="none" stroke-width="1.5"/>
+  <text x="600.0" y="456.0" font-size="11.5" fill="#333" text-anchor="start">越界仍有梯度</text>
+  <circle cx="700.0" cy="452.0" r="8" fill="none" stroke="#C00000" stroke-width="2"/>
+  <text x="714.0" y="456.0" font-size="11.5" fill="#333" text-anchor="start">每轮起点 r=1</text>
+  <rect x="40.0" y="472.0" width="790.0" height="76.0" rx="8" fill="#f7f7f7" stroke="#e0e0e0" stroke-width="1"/>
+  <text x="56.0" y="496.0" font-size="12" fill="#333" text-anchor="start">· 每轮第一个梯度步 r≡1，裁剪不起作用；从第二步起才可能截断（Engstrom 等 2020 实测最大比率持续越过 1+ε）。</text>
+  <text x="56.0" y="520.0" font-size="12" fill="#333" text-anchor="start">· DAPO：π<tspan baseline-shift="sub" font-size="72%">old</tspan>=0.01 时，ε=0.2 的上限只到 0.012；放宽到 ε<tspan baseline-shift="sub" font-size="72%">high</tspan>=0.28，给低概率 token 留出提升空间。</text>
+  <text x="68.0" y="540.0" font-size="12" fill="#666" text-anchor="start">下界 ε<tspan baseline-shift="sub" font-size="72%">low</tspan> 仍为 0.2，即 1−0.2=0.8。</text>
+</svg>

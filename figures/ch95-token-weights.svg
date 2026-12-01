@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" width="1120" height="560" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">同一窗口 3 个有效 token 的实际权重</title>
+  <desc id="d">左：microbatch A 的标签为 0 与 −100（屏蔽），损失 0.6；microbatch B 的标签为 1 与 2，损失 0.9 与 1.2（教学设定）。中：按全窗分母 3 求和时每个 token 权重 1/3，平均损失 0.900；先在每份内平均再等权平均时，权重为 1/2、1/4、1/4，结果 0.825，差 0.075。右：InfoNCE 两对样本相似度全为 0 时，整批每行 2 个候选，p=1/2，损失 log2≈0.693；拆成两个只含一对的微批后 p=1，损失 0，改分母补不回批内负例。</desc>
+  <defs><marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555555"/></marker><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#F2F2F2"/><line x1="0" y1="0" x2="0" y2="8" stroke="#AAAAAA" stroke-width="3"/></pattern></defs>
+  <rect width="1120" height="560" fill="#ffffff"/>
+  <text x="20.0" y="34.0" font-size="16" fill="#222222" font-weight="bold">① 窗口内的 3 个有效 token</text>
+  <text x="20.0" y="54.0" font-size="12" fill="#555555">标签与片段 1 相同；损失值为教学设定</text>
+  <text x="330.0" y="34.0" font-size="16" fill="#222222" font-weight="bold">② 每个 token 在这次更新里的实际权重</text>
+  <text x="330.0" y="54.0" font-size="12" fill="#555555">梯度权重与损失权重相同：∂L/∂θ = Σ wᵢ ∂ℓᵢ/∂θ</text>
+  <text x="800.0" y="34.0" font-size="16" fill="#222222" font-weight="bold">③ 改分母补不回的情形：InfoNCE</text>
+  <text x="800.0" y="54.0" font-size="12" fill="#555555">负例来自批内其他样本</text>
+  <line x1="310.0" y1="20.0" x2="310.0" y2="540.0" stroke="#E5E5E5" stroke-width="1"/>
+  <line x1="782.0" y1="20.0" x2="782.0" y2="540.0" stroke="#E5E5E5" stroke-width="1"/>
+  <rect x="20.0" y="80.0" width="274.0" height="128.0" rx="8" fill="#FAFAFA" stroke="#555555" stroke-width="1.2"/>
+  <text x="32.0" y="102.0" font-size="14" fill="#222222" font-weight="bold">microbatch A</text>
+  <text x="282.0" y="102.0" font-size="12.5" fill="#B37A00" text-anchor="end">有效数 n_A = 1</text>
+  <rect x="32.0" y="112.0" width="120.0" height="64.0" rx="5" fill="#E5F1F8" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="42.0" y="134.0" font-size="12.5" fill="#0072B2" font-weight="bold">token a</text>
+  <text x="42.0" y="152.0" font-size="12" fill="#555555">标签 0</text>
+  <text x="42.0" y="169.0" font-size="13.5" fill="#222222" font-weight="bold">ℓ = 0.6</text>
+  <rect x="162.0" y="112.0" width="120.0" height="64.0" rx="5" fill="url(#hatch)" stroke="#888888" stroke-width="1.5"/>
+  <rect x="184.0" y="126.0" width="76.0" height="36.0" rx="4" fill="#FFFFFF" fill-opacity="0.9"/>
+  <text x="222.0" y="142.0" font-size="12.5" fill="#555555" text-anchor="middle">标签 −100</text>
+  <text x="222.0" y="157.0" font-size="12" fill="#555555" text-anchor="middle">被屏蔽</text>
+  <rect x="20.0" y="228.0" width="274.0" height="128.0" rx="8" fill="#FAFAFA" stroke="#555555" stroke-width="1.2"/>
+  <text x="32.0" y="250.0" font-size="14" fill="#222222" font-weight="bold">microbatch B</text>
+  <text x="282.0" y="250.0" font-size="12.5" fill="#B37A00" text-anchor="end">有效数 n_B = 2</text>
+  <rect x="32.0" y="260.0" width="120.0" height="64.0" rx="5" fill="#E5F1F8" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="42.0" y="282.0" font-size="12.5" fill="#0072B2" font-weight="bold">token b</text>
+  <text x="42.0" y="300.0" font-size="12" fill="#555555">标签 1</text>
+  <text x="42.0" y="317.0" font-size="13.5" fill="#222222" font-weight="bold">ℓ = 0.9</text>
+  <rect x="162.0" y="260.0" width="120.0" height="64.0" rx="5" fill="#E5F1F8" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="172.0" y="282.0" font-size="12.5" fill="#0072B2" font-weight="bold">token c</text>
+  <text x="172.0" y="300.0" font-size="12" fill="#555555">标签 2</text>
+  <text x="172.0" y="317.0" font-size="13.5" fill="#222222" font-weight="bold">ℓ = 1.2</text>
+  <rect x="20.0" y="380.0" width="274.0" height="64.0" rx="8" fill="#E5F1F8" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="32.0" y="405.0" font-size="13.5" fill="#222222" xml:space="preserve"><tspan font-weight="bold">整个窗口：</tspan><tspan>K = 2 份，</tspan><tspan fill="#0072B2" font-weight="bold">N_window = 3</tspan></text>
+  <text x="32.0" y="428.0" font-size="12.5" fill="#555555">屏蔽位置不进损失，也不进分母</text>
+  <text x="20.0" y="474.0" font-size="12" fill="#555555">程序：每份 cross_entropy(reduction="sum")</text>
+  <text x="20.0" y="492.0" font-size="12" fill="#555555">再统一除以 N_window = 3 后反向</text>
+  <line x1="400.0" y1="82.0" x2="400.0" y2="330.0" stroke="#555555" stroke-width="1"/>
+  <text x="400.0" y="347.0" font-size="12.5" fill="#555555" text-anchor="middle">0</text>
+  <line x1="560.0" y1="82.0" x2="560.0" y2="330.0" stroke="#E3E3E3" stroke-width="1" stroke-dasharray="3 3"/>
+  <text x="560.0" y="347.0" font-size="12.5" fill="#555555" text-anchor="middle">1/4</text>
+  <line x1="613.3" y1="82.0" x2="613.3" y2="330.0" stroke="#E3E3E3" stroke-width="1" stroke-dasharray="3 3"/>
+  <text x="613.3" y="347.0" font-size="12.5" fill="#555555" text-anchor="middle">1/3</text>
+  <line x1="720.0" y1="82.0" x2="720.0" y2="330.0" stroke="#E3E3E3" stroke-width="1" stroke-dasharray="3 3"/>
+  <text x="720.0" y="347.0" font-size="12.5" fill="#555555" text-anchor="middle">1/2</text>
+  <text x="560.0" y="366.0" font-size="12.5" fill="#555555" text-anchor="middle">token 权重 wᵢ（三者之和为 1）</text>
+  <text x="388.0" y="118.0" font-size="13" fill="#222222" text-anchor="end" font-weight="bold">token a</text>
+  <text x="388.0" y="136.0" font-size="12" fill="#555555" text-anchor="end">ℓ = 0.6</text>
+  <rect x="400.0" y="96.0" width="213.3" height="22.0" rx="3" fill="#0072B2"/>
+  <text x="619.3" y="112.0" font-size="12.5" fill="#0072B2" font-weight="bold">1/3</text>
+  <rect x="400.0" y="122.0" width="320.0" height="22.0" rx="3" fill="#E69F00"/>
+  <text x="726.0" y="138.0" font-size="12.5" fill="#B37A00" font-weight="bold">1/2</text>
+  <text x="388.0" y="196.0" font-size="13" fill="#222222" text-anchor="end" font-weight="bold">token b</text>
+  <text x="388.0" y="214.0" font-size="12" fill="#555555" text-anchor="end">ℓ = 0.9</text>
+  <rect x="400.0" y="174.0" width="213.3" height="22.0" rx="3" fill="#0072B2"/>
+  <text x="619.3" y="190.0" font-size="12.5" fill="#0072B2" font-weight="bold">1/3</text>
+  <rect x="400.0" y="200.0" width="160.0" height="22.0" rx="3" fill="#E69F00"/>
+  <text x="566.0" y="216.0" font-size="12.5" fill="#B37A00" font-weight="bold">1/4</text>
+  <text x="388.0" y="274.0" font-size="13" fill="#222222" text-anchor="end" font-weight="bold">token c</text>
+  <text x="388.0" y="292.0" font-size="12" fill="#555555" text-anchor="end">ℓ = 1.2</text>
+  <rect x="400.0" y="252.0" width="213.3" height="22.0" rx="3" fill="#0072B2"/>
+  <text x="619.3" y="268.0" font-size="12.5" fill="#0072B2" font-weight="bold">1/3</text>
+  <rect x="400.0" y="278.0" width="160.0" height="22.0" rx="3" fill="#E69F00"/>
+  <text x="566.0" y="294.0" font-size="12.5" fill="#B37A00" font-weight="bold">1/4</text>
+  <rect x="332.0" y="66.0" width="14.0" height="12.0" rx="2" fill="#0072B2"/>
+  <text x="352.0" y="77.0" font-size="12" fill="#222222">正确：全窗求和 ÷ 3</text>
+  <rect x="512.0" y="66.0" width="14.0" height="12.0" rx="2" fill="#E69F00"/>
+  <text x="532.0" y="77.0" font-size="12" fill="#222222">错误：份内均值再平均</text>
+  <rect x="330.0" y="392.0" width="436.0" height="148.0" rx="6" fill="#FFFFFF" stroke="#DDDDDD" stroke-width="1"/>
+  <text x="344.0" y="418.0" font-size="13.5" fill="#222222" xml:space="preserve"><tspan fill="#0072B2" font-weight="bold">正确  </tspan><tspan>wᵢ = 1 / N_window</tspan></text>
+  <text x="344.0" y="442.0" font-size="13.5" fill="#222222" xml:space="preserve"><tspan>(0.6 + 0.9 + 1.2) / 3 = </tspan><tspan fill="#0072B2" font-weight="bold">0.900</tspan></text>
+  <text x="344.0" y="474.0" font-size="13.5" fill="#222222" xml:space="preserve"><tspan fill="#B37A00" font-weight="bold">错误  </tspan><tspan>wᵢ = 1 / (K · n_k)，K = 2，n_A = 1，n_B = 2</tspan></text>
+  <text x="344.0" y="498.0" font-size="13.5" fill="#222222" xml:space="preserve"><tspan>(0.6 + (0.9 + 1.2) / 2) / 2 = (0.6 + 1.05) / 2 = </tspan><tspan fill="#B37A00" font-weight="bold">0.825</tspan></text>
+  <text x="344.0" y="526.0" font-size="13" fill="#222222" xml:space="preserve"><tspan fill="#D55E00" font-weight="bold">差 0.075：</tspan><tspan>token a 被放大 1.5 倍，b、c 各被压到 3/4</tspan></text>
+  <text x="800.0" y="92.0" font-size="14" fill="#222222" font-weight="bold">整批：2 对样本</text>
+  <rect x="850.0" y="118.0" width="48.0" height="48.0" rx="0" fill="#E0F3ED" stroke="#009E73" stroke-width="2"/>
+  <text x="874.0" y="148.0" font-size="16" fill="#009E73" text-anchor="middle" font-weight="bold">0</text>
+  <rect x="898.0" y="118.0" width="48.0" height="48.0" rx="0" fill="#FFFFFF" stroke="#888888" stroke-width="1"/>
+  <text x="922.0" y="148.0" font-size="16" fill="#222222" text-anchor="middle">0</text>
+  <rect x="850.0" y="166.0" width="48.0" height="48.0" rx="0" fill="#FFFFFF" stroke="#888888" stroke-width="1"/>
+  <text x="874.0" y="196.0" font-size="16" fill="#222222" text-anchor="middle">0</text>
+  <rect x="898.0" y="166.0" width="48.0" height="48.0" rx="0" fill="#E0F3ED" stroke="#009E73" stroke-width="2"/>
+  <text x="922.0" y="196.0" font-size="16" fill="#009E73" text-anchor="middle" font-weight="bold">0</text>
+  <text x="842.0" y="147.0" font-size="12.5" fill="#555555" text-anchor="end">q₁</text>
+  <text x="842.0" y="195.0" font-size="12.5" fill="#555555" text-anchor="end">q₂</text>
+  <text x="874.0" y="111.0" font-size="12.5" fill="#555555" text-anchor="middle">k₁</text>
+  <text x="922.0" y="111.0" font-size="12.5" fill="#555555" text-anchor="middle">k₂</text>
+  <text x="966.0" y="132.0" font-size="12.5" fill="#555555">相似度全为 0</text>
+  <text x="966.0" y="152.0" font-size="12.5" fill="#222222">每行 2 个候选</text>
+  <text x="966.0" y="174.0" font-size="13" fill="#222222" xml:space="preserve"><tspan font-weight="bold">p(正例) = 1/2</tspan></text>
+  <text x="966.0" y="196.0" font-size="13" fill="#222222" xml:space="preserve"><tspan fill="#0072B2" font-weight="bold">ℓ = log 2 ≈ 0.693</tspan></text>
+  <rect x="800.0" y="238.0" width="300.0" height="1.0" rx="0" fill="#E5E5E5"/>
+  <text x="800.0" y="270.0" font-size="14" fill="#222222" font-weight="bold">拆成 2 个微批，各 1 对</text>
+  <rect x="850.0" y="296.0" width="48.0" height="48.0" rx="0" fill="#E0F3ED" stroke="#009E73" stroke-width="2"/>
+  <text x="874.0" y="326.0" font-size="16" fill="#009E73" text-anchor="middle" font-weight="bold">0</text>
+  <text x="842.0" y="325.0" font-size="12.5" fill="#555555" text-anchor="end">q₁</text>
+  <text x="874.0" y="289.0" font-size="12.5" fill="#555555" text-anchor="middle">k₁</text>
+  <rect x="940.0" y="296.0" width="48.0" height="48.0" rx="0" fill="#E0F3ED" stroke="#009E73" stroke-width="2"/>
+  <text x="964.0" y="326.0" font-size="16" fill="#009E73" text-anchor="middle" font-weight="bold">0</text>
+  <text x="932.0" y="325.0" font-size="12.5" fill="#555555" text-anchor="end">q₂</text>
+  <text x="964.0" y="289.0" font-size="12.5" fill="#555555" text-anchor="middle">k₂</text>
+  <text x="1000.0" y="312.0" font-size="12.5" fill="#222222">每行只剩 1 个候选</text>
+  <text x="1000.0" y="334.0" font-size="13" fill="#222222" xml:space="preserve"><tspan fill="#B37A00" font-weight="bold">p = 1，ℓ = 0</tspan></text>
+  <text x="800.0" y="380.0" font-size="12" fill="#555555">绿色格为正例，白格为批内负例。</text>
+  <text x="800.0" y="398.0" font-size="12" fill="#555555">拆批后负例消失，损失函数本身变了。</text>
+  <rect x="800.0" y="418.0" width="300.0" height="56.0" rx="6" fill="#FBE7DD" stroke="#D55E00" stroke-width="1.5"/>
+  <text x="950.0" y="442.0" font-size="14.5" fill="#D55E00" text-anchor="middle" font-weight="bold">缺的是批内负例，不是分母</text>
+  <text x="950.0" y="462.0" font-size="12" fill="#D55E00" text-anchor="middle">除以多少都无法让 0 变回 0.693</text>
+  <text x="800.0" y="500.0" font-size="12" fill="#555555">训练态 BatchNorm 同理：统计量随微批改变。</text>
+</svg>

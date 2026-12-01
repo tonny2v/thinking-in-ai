@@ -1,0 +1,161 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 680" width="960" height="680" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>文法状态决定词表掩码</title>
+  <desc>(a) 教学文法 {"amount": JSON 数字}，教学词表 10 个 token，在三个已生成前缀下逐个判断能否保留：前缀 {"amount": 时 9、900、0、- 可留；{"amount":9 时 9、900、00、0、}、. 可留；{"amount":0 时只有 } 和 . 可留。00 与 9 同一 token 在不同状态下去留不同。(b) 论文的压缩有限状态机把 {"summary": " 从 4 次前向压成 1 次。</desc>
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker>
+  </defs>
+  <rect width="960" height="680" fill="#ffffff"/>
+  <text x="30" y="30" font-size="16" fill="#222222" text-anchor="start" font-weight="bold">(a) 同一个 token 在不同状态下的去留</text>
+  <text x="30" y="52" font-size="12.5" fill="#666666" text-anchor="start">教学文法：<tspan font-family="Menlo, Consolas, monospace" fill="#222222">{"amount": &lt;数字&gt;}</tspan>，无空白；教学词表 10 个 token；数字文法依据 RFC 8259 §6（无前导零，负号只在开头）。</text>
+  <rect x="30" y="64" width="80" height="38" rx="0" fill="#F3F5F7"/>
+  <text x="70.0" y="88" font-size="12.5" fill="#222222" text-anchor="middle" font-weight="bold">词表 token</text>
+  <rect x="120" y="64" width="150" height="38" rx="0" fill="#F3F5F7" stroke="#ffffff" stroke-width="2"/>
+  <circle cx="136" cy="83" r="9" fill="#222222"/>
+  <text x="136" y="87.5" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="bold">1</text>
+  <text x="152" y="88" font-size="13" fill="#0072B2" text-anchor="start" font-weight="bold" font-family="Menlo, Consolas, monospace">{"amount":</text>
+  <rect x="270" y="64" width="150" height="38" rx="0" fill="#F3F5F7" stroke="#ffffff" stroke-width="2"/>
+  <circle cx="286" cy="83" r="9" fill="#222222"/>
+  <text x="286" y="87.5" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="bold">2</text>
+  <text x="302" y="88" font-size="13" fill="#0072B2" text-anchor="start" font-weight="bold" font-family="Menlo, Consolas, monospace">{"amount":9</text>
+  <rect x="420" y="64" width="150" height="38" rx="0" fill="#F3F5F7" stroke="#ffffff" stroke-width="2"/>
+  <circle cx="436" cy="83" r="9" fill="#222222"/>
+  <text x="436" y="87.5" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="bold">3</text>
+  <text x="452" y="88" font-size="13" fill="#0072B2" text-anchor="start" font-weight="bold" font-family="Menlo, Consolas, monospace">{"amount":0</text>
+  <rect x="30" y="106" width="540" height="26" rx="0" fill="#FAFAFA"/>
+  <rect x="48" y="110" width="44" height="18" rx="3" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+  <text x="70" y="124" font-size="13.5" fill="#222222" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, monospace">9</text>
+  <polyline points="131,119.0 135.7,123.9 145,113.4" fill="none" stroke="#009E73" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="281,119.0 285.7,123.9 295,113.4" fill="none" stroke="#009E73" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M432,113.0 L444,125.0 M444,113.0 L432,125.0" stroke="#D55E00" stroke-width="2.6" stroke-linecap="round"/>
+  <text x="454" y="123.5" font-size="11.5" fill="#9A3A00" text-anchor="start">0 后不能接数字</text>
+  <rect x="48" y="136" width="44" height="18" rx="3" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+  <text x="70" y="150" font-size="13.5" fill="#222222" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, monospace">900</text>
+  <polyline points="131,145.0 135.7,149.9 145,139.4" fill="none" stroke="#009E73" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="281,145.0 285.7,149.9 295,139.4" fill="none" stroke="#009E73" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M432,139.0 L444,151.0 M444,139.0 L432,151.0" stroke="#D55E00" stroke-width="2.6" stroke-linecap="round"/>
+  <text x="454" y="149.5" font-size="11.5" fill="#9A3A00" text-anchor="start">同上</text>
+  <rect x="30" y="158" width="540" height="26" rx="0" fill="#FAFAFA"/>
+  <rect x="48" y="162" width="44" height="18" rx="3" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+  <text x="70" y="176" font-size="13.5" fill="#222222" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, monospace">00</text>
+  <path d="M132,165.0 L144,177.0 M144,165.0 L132,177.0" stroke="#D55E00" stroke-width="2.6" stroke-linecap="round"/>
+  <text x="154" y="175.5" font-size="11.5" fill="#9A3A00" text-anchor="start">前导零</text>
+  <polyline points="281,171.0 285.7,175.9 295,165.4" fill="none" stroke="#009E73" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M432,165.0 L444,177.0 M444,165.0 L432,177.0" stroke="#D55E00" stroke-width="2.6" stroke-linecap="round"/>
+  <text x="454" y="175.5" font-size="11.5" fill="#9A3A00" text-anchor="start">同上</text>
+  <rect x="48" y="188" width="44" height="18" rx="3" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+  <text x="70" y="202" font-size="13.5" fill="#222222" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, monospace">0</text>
+  <polyline points="131,197.0 135.7,201.9 145,191.4" fill="none" stroke="#009E73" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="281,197.0 285.7,201.9 295,191.4" fill="none" stroke="#009E73" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M432,191.0 L444,203.0 M444,191.0 L432,203.0" stroke="#D55E00" stroke-width="2.6" stroke-linecap="round"/>
+  <text x="454" y="201.5" font-size="11.5" fill="#9A3A00" text-anchor="start">同上</text>
+  <rect x="30" y="210" width="540" height="26" rx="0" fill="#FAFAFA"/>
+  <rect x="48" y="214" width="44" height="18" rx="3" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+  <text x="70" y="228" font-size="13.5" fill="#222222" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, monospace">-</text>
+  <polyline points="131,223.0 135.7,227.9 145,217.4" fill="none" stroke="#009E73" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M282,217.0 L294,229.0 M294,217.0 L282,229.0" stroke="#D55E00" stroke-width="2.6" stroke-linecap="round"/>
+  <text x="304" y="227.5" font-size="11.5" fill="#9A3A00" text-anchor="start">负号只在开头</text>
+  <path d="M432,217.0 L444,229.0 M444,217.0 L432,229.0" stroke="#D55E00" stroke-width="2.6" stroke-linecap="round"/>
+  <text x="454" y="227.5" font-size="11.5" fill="#9A3A00" text-anchor="start">负号只在开头</text>
+  <rect x="48" y="240" width="44" height="18" rx="3" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+  <text x="70" y="254" font-size="13.5" fill="#222222" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, monospace">1,</text>
+  <path d="M132,243.0 L144,255.0 M144,243.0 L132,255.0" stroke="#D55E00" stroke-width="2.6" stroke-linecap="round"/>
+  <text x="154" y="253.5" font-size="11.5" fill="#9A3A00" text-anchor="start">无第二个字段</text>
+  <path d="M282,243.0 L294,255.0 M294,243.0 L282,255.0" stroke="#D55E00" stroke-width="2.6" stroke-linecap="round"/>
+  <text x="304" y="253.5" font-size="11.5" fill="#9A3A00" text-anchor="start">无第二个字段</text>
+  <path d="M432,243.0 L444,255.0 M444,243.0 L432,255.0" stroke="#D55E00" stroke-width="2.6" stroke-linecap="round"/>
+  <text x="454" y="253.5" font-size="11.5" fill="#9A3A00" text-anchor="start">0 后不能接数字</text>
+  <rect x="30" y="262" width="540" height="26" rx="0" fill="#FAFAFA"/>
+  <rect x="48" y="266" width="44" height="18" rx="3" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+  <text x="70" y="280" font-size="13.5" fill="#222222" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, monospace">}</text>
+  <path d="M132,269.0 L144,281.0 M144,269.0 L132,281.0" stroke="#D55E00" stroke-width="2.6" stroke-linecap="round"/>
+  <text x="154" y="279.5" font-size="11.5" fill="#9A3A00" text-anchor="start">还没有值</text>
+  <polyline points="281,275.0 285.7,279.9 295,269.4" fill="none" stroke="#009E73" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="304" y="279.5" font-size="11.5" fill="#009E73" text-anchor="start">对象结束</text>
+  <polyline points="431,275.0 435.7,279.9 445,269.4" fill="none" stroke="#009E73" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="454" y="279.5" font-size="11.5" fill="#009E73" text-anchor="start">对象结束</text>
+  <rect x="48" y="292" width="44" height="18" rx="3" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+  <text x="70" y="306" font-size="13.5" fill="#222222" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, monospace">"</text>
+  <path d="M132,295.0 L144,307.0 M144,295.0 L132,307.0" stroke="#D55E00" stroke-width="2.6" stroke-linecap="round"/>
+  <text x="154" y="305.5" font-size="11.5" fill="#9A3A00" text-anchor="start">类型是数字</text>
+  <path d="M282,295.0 L294,307.0 M294,295.0 L282,307.0" stroke="#D55E00" stroke-width="2.6" stroke-linecap="round"/>
+  <text x="304" y="305.5" font-size="11.5" fill="#9A3A00" text-anchor="start">类型是数字</text>
+  <path d="M432,295.0 L444,307.0 M444,295.0 L432,307.0" stroke="#D55E00" stroke-width="2.6" stroke-linecap="round"/>
+  <text x="454" y="305.5" font-size="11.5" fill="#9A3A00" text-anchor="start">类型是数字</text>
+  <rect x="30" y="314" width="540" height="26" rx="0" fill="#FAFAFA"/>
+  <rect x="48" y="318" width="44" height="18" rx="3" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+  <text x="70" y="332" font-size="13.5" fill="#222222" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, monospace">.</text>
+  <path d="M132,321.0 L144,333.0 M144,321.0 L132,333.0" stroke="#D55E00" stroke-width="2.6" stroke-linecap="round"/>
+  <text x="154" y="331.5" font-size="11.5" fill="#9A3A00" text-anchor="start">整数部分为空</text>
+  <polyline points="281,327.0 285.7,331.9 295,321.4" fill="none" stroke="#009E73" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="304" y="331.5" font-size="11.5" fill="#009E73" text-anchor="start">9. 待接数字</text>
+  <polyline points="431,327.0 435.7,331.9 445,321.4" fill="none" stroke="#009E73" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="454" y="331.5" font-size="11.5" fill="#009E73" text-anchor="start">0. 待接数字</text>
+  <rect x="48" y="344" width="44" height="18" rx="3" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+  <text x="70" y="358" font-size="13.5" fill="#222222" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, monospace">a</text>
+  <path d="M132,347.0 L144,359.0 M144,347.0 L132,359.0" stroke="#D55E00" stroke-width="2.6" stroke-linecap="round"/>
+  <text x="154" y="357.5" font-size="11.5" fill="#9A3A00" text-anchor="start">不是数字</text>
+  <path d="M282,347.0 L294,359.0 M294,347.0 L282,359.0" stroke="#D55E00" stroke-width="2.6" stroke-linecap="round"/>
+  <text x="304" y="357.5" font-size="11.5" fill="#9A3A00" text-anchor="start">不是数字</text>
+  <path d="M432,347.0 L444,359.0 M444,347.0 L432,359.0" stroke="#D55E00" stroke-width="2.6" stroke-linecap="round"/>
+  <text x="454" y="357.5" font-size="11.5" fill="#9A3A00" text-anchor="start">不是数字</text>
+  <line x1="30" y1="366" x2="570" y2="366" stroke="#BBBBBB" stroke-width="1"/>
+  <rect x="42" y="107" width="528" height="24" rx="8" fill="none" stroke="#E69F00" stroke-width="2.2"/>
+  <rect x="42" y="159" width="528" height="24" rx="8" fill="none" stroke="#E69F00" stroke-width="2.2"/>
+  <rect x="42" y="237" width="528" height="24" rx="8" fill="none" stroke="#E69F00" stroke-width="2.2" stroke-dasharray="5 3"/>
+  <line x1="570" y1="119" x2="640" y2="136" stroke="#E69F00" stroke-width="1.4"/>
+  <line x1="570" y1="171" x2="640" y2="146" stroke="#E69F00" stroke-width="1.4"/>
+  <text x="648" y="134" font-size="12.5" fill="#9A6200" text-anchor="start" font-weight="bold">同一 token，状态不同，去留不同：</text>
+  <text x="648" y="153" font-size="12" fill="#222222" text-anchor="start">00 在 ① 前导零非法，在 ② 接在 9 后合法；</text>
+  <text x="648" y="170" font-size="12" fill="#222222" text-anchor="start">9 在 ① ② 合法，在 ③ 跟在 0 后非法。</text>
+  <line x1="570" y1="249" x2="640" y2="249" stroke="#E69F00" stroke-width="1.4" stroke-dasharray="5 3"/>
+  <text x="648" y="246" font-size="12.5" fill="#9A6200" text-anchor="start" font-weight="bold">多字符 token 要整体判断：</text>
+  <text x="648" y="264" font-size="12" fill="#222222" text-anchor="start">“1,000” 是人写的格式，JSON 里只能写 1000；</text>
+  <text x="648" y="281" font-size="12" fill="#222222" text-anchor="start">本文法也没有第二个字段，逗号无处可接。</text>
+  <rect x="640" y="294" width="300" height="74" rx="8" fill="#FFF4EE" stroke="#D55E00" stroke-width="1.6"/>
+  <text x="656" y="318" font-size="13.5" fill="#D55E00" text-anchor="start" font-weight="bold" font-family="Menlo, Consolas, monospace">{"amount":900}</text>
+  <text x="778" y="318" font-size="12.5" fill="#D55E00" text-anchor="start"> 能通过文法；</text>
+  <text x="656" y="340" font-size="12.5" fill="#D55E00" text-anchor="start">真实退款若是 1,000，金额对不对</text>
+  <text x="656" y="358" font-size="12.5" fill="#D55E00" text-anchor="start">文法管不到，要另外查表核对。</text>
+  <path d="M33,381 L43,391 M43,381 L33,391" stroke="#D55E00" stroke-width="2.6" stroke-linecap="round"/>
+  <text x="50" y="390" font-size="12.5" fill="#222222" text-anchor="start">：logit 原地置为 −∞</text>
+  <polyline points="184,386 188.0,390.2 196,381.2" fill="none" stroke="#009E73" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="202" y="390" font-size="12.5" fill="#222222" text-anchor="start">：在剩下的 token 中按原分数采样。SGLang 由 XGrammar 按当前匹配状态生成这张 bitmask，采纳 token 后推进状态。</text>
+  <line x1="20" y1="412" x2="940" y2="412" stroke="#DDDDDD" stroke-width="1"/>
+  <text x="30" y="442" font-size="16" fill="#222222" text-anchor="start" font-weight="bold">(b) 跳跃前进：唯一合法的固定片段一次写完</text>
+  <text x="366" y="442" font-size="12" fill="#666666" text-anchor="start">（论文机制，按 SGLang 论文图 4 重绘；v0.5.23 的调度器已不再调用这一路径）</text>
+  <text x="30" y="494" font-size="13.5" fill="#222222" text-anchor="start" font-weight="bold">普通有限状态机</text>
+  <text x="30" y="514" font-size="11.5" fill="#666666" text-anchor="start">逐 token 解码，每步一次前向</text>
+  <rect x="250" y="474" width="54" height="32" rx="4" fill="#DCEBF7" stroke="#0072B2" stroke-width="1.6"/>
+  <text x="277.0" y="495" font-size="14" fill="#222222" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, monospace">{"</text>
+  <rect x="318" y="474" width="110" height="32" rx="4" fill="#DCEBF7" stroke="#0072B2" stroke-width="1.6"/>
+  <text x="373.0" y="495" font-size="14" fill="#222222" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, monospace">summary</text>
+  <rect x="442" y="474" width="54" height="32" rx="4" fill="#DCEBF7" stroke="#0072B2" stroke-width="1.6"/>
+  <text x="469.0" y="495" font-size="14" fill="#222222" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, monospace">":</text>
+  <rect x="510" y="474" width="54" height="32" rx="4" fill="#DCEBF7" stroke="#0072B2" stroke-width="1.6"/>
+  <text x="537.0" y="495" font-size="14" fill="#222222" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, monospace">·"</text>
+  <line x1="277.0" y1="507" x2="277.0" y2="524" stroke="#888888" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="251.0" y="526" width="52" height="22" rx="3" fill="#ffffff" stroke="#222222" stroke-width="1.2"/>
+  <text x="277.0" y="541" font-size="12" fill="#222222" text-anchor="middle">前向</text>
+  <line x1="373.0" y1="507" x2="373.0" y2="524" stroke="#888888" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="347.0" y="526" width="52" height="22" rx="3" fill="#ffffff" stroke="#222222" stroke-width="1.2"/>
+  <text x="373.0" y="541" font-size="12" fill="#222222" text-anchor="middle">前向</text>
+  <line x1="469.0" y1="507" x2="469.0" y2="524" stroke="#888888" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="443.0" y="526" width="52" height="22" rx="3" fill="#ffffff" stroke="#222222" stroke-width="1.2"/>
+  <text x="469.0" y="541" font-size="12" fill="#222222" text-anchor="middle">前向</text>
+  <line x1="537.0" y1="507" x2="537.0" y2="524" stroke="#888888" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="511.0" y="526" width="52" height="22" rx="3" fill="#ffffff" stroke="#222222" stroke-width="1.2"/>
+  <text x="537.0" y="541" font-size="12" fill="#222222" text-anchor="middle">前向</text>
+  <text x="584" y="495" font-size="15" fill="#0072B2" text-anchor="start" font-weight="bold">4 次前向</text>
+  <text x="250" y="562" font-size="11" fill="#666666" text-anchor="start">· 表示空格；分段为示意的 token 边界</text>
+  <text x="30" y="608" font-size="13.5" fill="#222222" text-anchor="start" font-weight="bold">压缩有限状态机</text>
+  <text x="30" y="628" font-size="11.5" fill="#666666" text-anchor="start">唯一后继的边压成一条</text>
+  <rect x="250" y="588" width="314" height="32" rx="4" fill="#DDF2EA" stroke="#009E73" stroke-width="1.6"/>
+  <text x="407.0" y="609" font-size="14" fill="#222222" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, monospace">{"summary": "</text>
+  <line x1="407.0" y1="621" x2="407.0" y2="638" stroke="#888888" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="381.0" y="640" width="52" height="22" rx="3" fill="#ffffff" stroke="#222222" stroke-width="1.2"/>
+  <text x="407.0" y="655" font-size="12" fill="#222222" text-anchor="middle">前向</text>
+  <text x="584" y="609" font-size="15" fill="#009E73" text-anchor="start" font-weight="bold">1 次前向</text>
+  <text x="584" y="630" font-size="12" fill="#666666" text-anchor="start">一次写入，再按原分词器重新分词，</text>
+  <text x="584" y="648" font-size="12" fill="#666666" text-anchor="start">避免切出训练时少见的 token 边界</text>
+  <text x="30" y="672" font-size="12" fill="#666666" text-anchor="start">论文 JSON 解码基准：压缩状态机使吞吐提高 1.6 倍（§6.3）。</text>
+</svg>

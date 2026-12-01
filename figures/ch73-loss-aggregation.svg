@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 515" width="960" height="515" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>三种 token 归约的每 token 权重</title>
+  <desc>G=2，批 1 两条回答长 2 与 6，批 2 长 2 与 10，L_max=16。按回答平均：1/4、1/12 与 1/4、1/20，长回答占 1/2；按批 token 平均：全部 1/8 与全部 1/12，长回答占 3/4 与 5/6；常数分母 G·L_max=32：两批都是 1/32，长回答占 3/4 与 5/6。</desc>
+  <defs>
+    <marker id="aGray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666666"/></marker>
+    <marker id="aBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="aVerm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+    <marker id="aGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="aOrange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="aInk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222222"/></marker>
+  </defs>
+  <rect width="960" height="515" fill="#ffffff"/>
+  <text x="24.0" y="30.0" font-size="15" fill="#222222" text-anchor="start" font-weight="bold">同一组两条回答，每个 token 在损失里占多少权重？（教学设定：G=2，L<tspan baseline-shift="sub" font-size="72%">max</tspan>=16）</text>
+  <text x="410.0" y="62.0" font-size="13.5" fill="#333" text-anchor="middle" font-weight="bold">批 1：回答长 2 与 6 个 token</text>
+  <text x="770.0" y="62.0" font-size="13.5" fill="#333" text-anchor="middle" font-weight="bold">批 2：回答长 2 与 10 个 token</text>
+  <rect x="14.0" y="80.0" width="932.0" height="110.0" rx="8" fill="#fafafa" stroke="#e6e6e6" stroke-width="1"/>
+  <text x="26.0" y="110.0" font-size="14" fill="#0072B2" text-anchor="start" font-weight="bold">① 按回答平均</text>
+  <text x="26.0" y="132.0" font-size="12" fill="#333" text-anchor="start">原始 GRPO</text>
+  <text x="26.0" y="152.0" font-size="11" fill="#555555" text-anchor="start">verl: seq-mean-token-mean</text>
+  <rect x="250.0" y="98.0" width="63.8" height="24.0" rx="0" fill="#009E73" stroke="#fff" stroke-width="0.8" fill-opacity="0.78"/>
+  <rect x="315.0" y="98.0" width="63.8" height="24.0" rx="0" fill="#009E73" stroke="#fff" stroke-width="0.8" fill-opacity="0.78"/>
+  <text x="282.5" y="114.5" font-size="11" fill="#fff" text-anchor="middle" font-weight="bold">1/4</text>
+  <text x="347.5" y="114.5" font-size="11" fill="#fff" text-anchor="middle" font-weight="bold">1/4</text>
+  <text x="386.0" y="115.0" font-size="11.5" fill="#333" text-anchor="start">1/4 × 2 = 1/2</text>
+  <rect x="250.0" y="138.0" width="20.5" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="271.7" y="138.0" width="20.5" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="293.3" y="138.0" width="20.5" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="315.0" y="138.0" width="20.5" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="336.7" y="138.0" width="20.5" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="358.3" y="138.0" width="20.5" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <text x="386.0" y="155.0" font-size="11.5" fill="#333" text-anchor="start">1/12 × 6 = 1/2</text>
+  <text x="580.0" y="182.0" font-size="12" fill="#D55E00" text-anchor="end" font-weight="bold">长回答占比 1/2</text>
+  <rect x="610.0" y="98.0" width="63.8" height="24.0" rx="0" fill="#009E73" stroke="#fff" stroke-width="0.8" fill-opacity="0.78"/>
+  <rect x="675.0" y="98.0" width="63.8" height="24.0" rx="0" fill="#009E73" stroke="#fff" stroke-width="0.8" fill-opacity="0.78"/>
+  <text x="642.5" y="114.5" font-size="11" fill="#fff" text-anchor="middle" font-weight="bold">1/4</text>
+  <text x="707.5" y="114.5" font-size="11" fill="#fff" text-anchor="middle" font-weight="bold">1/4</text>
+  <text x="746.0" y="115.0" font-size="11.5" fill="#333" text-anchor="start">1/4 × 2 = 1/2</text>
+  <rect x="610.0" y="138.0" width="11.8" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="623.0" y="138.0" width="11.8" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="636.0" y="138.0" width="11.8" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="649.0" y="138.0" width="11.8" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="662.0" y="138.0" width="11.8" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="675.0" y="138.0" width="11.8" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="688.0" y="138.0" width="11.8" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="701.0" y="138.0" width="11.8" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="714.0" y="138.0" width="11.8" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="727.0" y="138.0" width="11.8" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <text x="746.0" y="155.0" font-size="11.5" fill="#333" text-anchor="start">1/20 × 10 = 1/2</text>
+  <text x="940.0" y="182.0" font-size="12" fill="#D55E00" text-anchor="end" font-weight="bold">长回答占比 1/2</text>
+  <rect x="14.0" y="198.0" width="932.0" height="110.0" rx="8" fill="#ffffff" stroke="#e6e6e6" stroke-width="1"/>
+  <text x="26.0" y="228.0" font-size="14" fill="#0072B2" text-anchor="start" font-weight="bold">② 按批 token 平均</text>
+  <text x="26.0" y="250.0" font-size="12" fill="#333" text-anchor="start">DAPO</text>
+  <text x="26.0" y="270.0" font-size="11" fill="#555555" text-anchor="start">verl: token-mean</text>
+  <rect x="250.0" y="216.0" width="31.3" height="24.0" rx="0" fill="#009E73" stroke="#fff" stroke-width="0.8" fill-opacity="0.78"/>
+  <rect x="282.5" y="216.0" width="31.3" height="24.0" rx="0" fill="#009E73" stroke="#fff" stroke-width="0.8" fill-opacity="0.78"/>
+  <text x="266.2" y="232.5" font-size="11" fill="#fff" text-anchor="middle" font-weight="bold">1/8</text>
+  <text x="298.8" y="232.5" font-size="11" fill="#fff" text-anchor="middle" font-weight="bold">1/8</text>
+  <text x="321.0" y="233.0" font-size="11.5" fill="#333" text-anchor="start">1/8 × 2 = 1/4</text>
+  <rect x="250.0" y="256.0" width="31.3" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="282.5" y="256.0" width="31.3" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="315.0" y="256.0" width="31.3" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="347.5" y="256.0" width="31.3" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="380.0" y="256.0" width="31.3" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="412.5" y="256.0" width="31.3" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <text x="266.2" y="272.5" font-size="11" fill="#fff" text-anchor="middle" font-weight="bold">1/8</text>
+  <text x="298.8" y="272.5" font-size="11" fill="#fff" text-anchor="middle" font-weight="bold">1/8</text>
+  <text x="331.2" y="272.5" font-size="11" fill="#fff" text-anchor="middle" font-weight="bold">1/8</text>
+  <text x="363.8" y="272.5" font-size="11" fill="#fff" text-anchor="middle" font-weight="bold">1/8</text>
+  <text x="396.2" y="272.5" font-size="11" fill="#fff" text-anchor="middle" font-weight="bold">1/8</text>
+  <text x="428.8" y="272.5" font-size="11" fill="#fff" text-anchor="middle" font-weight="bold">1/8</text>
+  <text x="451.0" y="273.0" font-size="11.5" fill="#333" text-anchor="start">1/8 × 6 = 3/4</text>
+  <text x="580.0" y="300.0" font-size="12" fill="#D55E00" text-anchor="end" font-weight="bold">长回答占比 3/4</text>
+  <rect x="610.0" y="216.0" width="20.5" height="24.0" rx="0" fill="#009E73" stroke="#fff" stroke-width="0.8" fill-opacity="0.78"/>
+  <rect x="631.7" y="216.0" width="20.5" height="24.0" rx="0" fill="#009E73" stroke="#fff" stroke-width="0.8" fill-opacity="0.78"/>
+  <text x="659.3" y="233.0" font-size="11.5" fill="#333" text-anchor="start">1/12 × 2 = 1/6</text>
+  <rect x="610.0" y="256.0" width="20.5" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="631.7" y="256.0" width="20.5" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="653.3" y="256.0" width="20.5" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="675.0" y="256.0" width="20.5" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="696.7" y="256.0" width="20.5" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="718.3" y="256.0" width="20.5" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="740.0" y="256.0" width="20.5" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="761.7" y="256.0" width="20.5" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="783.3" y="256.0" width="20.5" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="805.0" y="256.0" width="20.5" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <text x="832.7" y="273.0" font-size="11.5" fill="#333" text-anchor="start">1/12 × 10 = 5/6</text>
+  <text x="940.0" y="300.0" font-size="12" fill="#D55E00" text-anchor="end" font-weight="bold">长回答占比 5/6</text>
+  <rect x="14.0" y="316.0" width="932.0" height="110.0" rx="8" fill="#fafafa" stroke="#e6e6e6" stroke-width="1"/>
+  <text x="26.0" y="346.0" font-size="14" fill="#0072B2" text-anchor="start" font-weight="bold">③ 常数分母</text>
+  <text x="26.0" y="368.0" font-size="12" fill="#333" text-anchor="start">Dr. GRPO（分母 G·L<tspan baseline-shift="sub" font-size="72%">max</tspan>=32）</text>
+  <text x="26.0" y="388.0" font-size="11" fill="#555555" text-anchor="start">verl: seq-mean-token-sum-norm</text>
+  <rect x="250.0" y="334.0" width="6.9" height="24.0" rx="0" fill="#009E73" stroke="#fff" stroke-width="0.8" fill-opacity="0.78"/>
+  <rect x="258.1" y="334.0" width="6.9" height="24.0" rx="0" fill="#009E73" stroke="#fff" stroke-width="0.8" fill-opacity="0.78"/>
+  <text x="272.2" y="351.0" font-size="11.5" fill="#333" text-anchor="start">1/32 × 2 = 1/16</text>
+  <rect x="250.0" y="374.0" width="6.9" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="258.1" y="374.0" width="6.9" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="266.2" y="374.0" width="6.9" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="274.4" y="374.0" width="6.9" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="282.5" y="374.0" width="6.9" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="290.6" y="374.0" width="6.9" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <text x="304.8" y="391.0" font-size="11.5" fill="#333" text-anchor="start">1/32 × 6 = 3/16</text>
+  <text x="580.0" y="418.0" font-size="12" fill="#D55E00" text-anchor="end" font-weight="bold">长回答占比 3/4</text>
+  <rect x="610.0" y="334.0" width="6.9" height="24.0" rx="0" fill="#009E73" stroke="#fff" stroke-width="0.8" fill-opacity="0.78"/>
+  <rect x="618.1" y="334.0" width="6.9" height="24.0" rx="0" fill="#009E73" stroke="#fff" stroke-width="0.8" fill-opacity="0.78"/>
+  <text x="632.2" y="351.0" font-size="11.5" fill="#333" text-anchor="start">1/32 × 2 = 1/16</text>
+  <rect x="610.0" y="374.0" width="6.9" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="618.1" y="374.0" width="6.9" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="626.2" y="374.0" width="6.9" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="634.4" y="374.0" width="6.9" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="642.5" y="374.0" width="6.9" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="650.6" y="374.0" width="6.9" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="658.8" y="374.0" width="6.9" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="666.9" y="374.0" width="6.9" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="675.0" y="374.0" width="6.9" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <rect x="683.1" y="374.0" width="6.9" height="24.0" rx="0" fill="#D55E00" stroke="#fff" stroke-width="0.8" fill-opacity="0.7"/>
+  <text x="697.2" y="391.0" font-size="11.5" fill="#333" text-anchor="start">1/32 × 10 = 5/16</text>
+  <text x="940.0" y="418.0" font-size="12" fill="#D55E00" text-anchor="end" font-weight="bold">长回答占比 5/6</text>
+  <text x="26.0" y="448.0" font-size="12" fill="#333" text-anchor="start">① 中，正确的短回答每个 token 更新更大，错误的长回答每个 token 罚得更轻（Dr. GRPO 指出的长度偏向）。</text>
+  <text x="26.0" y="468.0" font-size="12" fill="#333" text-anchor="start">② 中长短回答按 token 等权，但分母 Σ|o<tspan baseline-shift="sub" font-size="72%">i</tspan>| 随采样长度变化：批 2 每个 token 从 1/8 降到 1/12。③ 的分母在整个训练期间固定。</text>
+  <rect x="26.0" y="484.0" width="16.0" height="12.0" rx="0" fill="#009E73" stroke="none" stroke-width="1" fill-opacity="0.78"/>
+  <text x="48.0" y="495.0" font-size="11.5" fill="#333" text-anchor="start">短回答（假设正确，优势为正）</text>
+  <rect x="260.0" y="484.0" width="16.0" height="12.0" rx="0" fill="#D55E00" stroke="none" stroke-width="1" fill-opacity="0.7"/>
+  <text x="282.0" y="495.0" font-size="11.5" fill="#333" text-anchor="start">长回答（假设错误，优势为负）</text>
+  <text x="520.0" y="495.0" font-size="11.5" fill="#555555" text-anchor="start">方块宽度 ∝ 该 token 的权重，标注为“每 token 权重 × token 数 = 该回答合计”</text>
+</svg>

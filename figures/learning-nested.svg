@@ -1,24 +1,78 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" role="img" aria-labelledby="t d">
-<title id="t">两个时间尺度的改进循环</title><desc id="d">外层更新程序或配置；内层更新参数；验证与成本供外层使用</desc>
-<rect width="800" height="480" fill="white"/>
-<defs><marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#777"/></marker></defs>
-<g font-family="sans-serif">
-<text x="400" y="32" text-anchor="middle" font-size="22" fill="#222">两个时间尺度的改进循环</text>
-<rect x="25" y="65" width="750" height="350" rx="15" fill="#edf5fa" stroke="#0072B2" stroke-width="2"/>
-<text x="400" y="95" text-anchor="middle" font-size="20" fill="#222">外层：更新架构、提示、代码 a</text>
-<rect x="60" y="135" width="220" height="60" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
-<text x="170.0" y="171.0" text-anchor="middle" font-size="17" fill="#222">提议与候选选择</text>
-<rect x="525" y="135" width="210" height="60" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
-<text x="630.0" y="171.0" text-anchor="middle" font-size="17" fill="#222">验证表现 + 成本</text>
-<path d="M520 165L285 165" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arr)"/>
-<rect x="175" y="230" width="450" height="140" rx="12" fill="white" stroke="#B37A00" stroke-width="2"/>
-<text x="400" y="258" text-anchor="middle" font-size="18" fill="#222">内层：更新模型参数 θ</text>
-<rect x="195" y="285" width="175" height="50" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
-<text x="282.5" y="316.0" text-anchor="middle" font-size="17" fill="#222">训练目标 / 奖励</text>
-<rect x="430" y="285" width="175" height="50" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
-<text x="517.5" y="316.0" text-anchor="middle" font-size="17" fill="#222">梯度与优化器</text>
-<path d="M375 310L425 310" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arr)"/>
-<path d="M170 200L220 225" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arr)"/>
-<path d="M580 225L620 200" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arr)"/>
-<text x="400" y="450" text-anchor="middle" font-size="17" fill="#222">区分数据角色、更新对象、预算与时间尺度。</text>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 650" width="900" height="650" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">三层嵌套：谁改什么，读哪份数据</title><desc id="d">系统设计层冻结评价协议、搜索范围和预算；实验外层由提议、训练内层、验证指标与成本、接受或拒绝组成回环；训练内层只读训练集，更新参数 θ；验证集只给外层；交付物冻结后在测试集或新任务上读一次，测试结果不回流。</desc>
+<rect width="900" height="650" fill="#ffffff"/>
+<defs>
+<marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#CC79A7"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#777777"/></marker>
+<marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B37A00"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+<marker id="agr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+</defs>
+<text x="450.0" y="34.0" font-size="22" fill="#222222" text-anchor="middle" font-weight="bold">三层嵌套：谁改什么，读哪份数据</text>
+<rect x="16.0" y="54.0" width="868.0" height="546.0" rx="16" fill="#faf3f7" stroke="#CC79A7" stroke-width="2"/>
+<text x="34.0" y="82.0" font-size="16" fill="#CC79A7" text-anchor="start" font-weight="bold">系统设计层</text>
+<text x="122.0" y="82.0" font-size="13" fill="#555555" text-anchor="start">评价协议、搜索范围、预算 B · 每轮研究方案更新一次</text>
+<text x="866.0" y="82.0" font-size="12" fill="#555555" text-anchor="end">人，或另一个受约束过程</text>
+<rect x="34.0" y="100.0" width="600.0" height="466.0" rx="14" fill="#edf5fa" stroke="#0072B2" stroke-width="2"/>
+<text x="52.0" y="126.0" font-size="16" fill="#0072B2" text-anchor="start" font-weight="bold">实验外层</text>
+<text x="122.0" y="126.0" font-size="13" fill="#555555" text-anchor="start">更新程序 / 配置 a · 每个候选更新一次</text>
+<rect x="54.0" y="150.0" width="170.0" height="52.0" rx="8" fill="#ffffff" stroke="#0072B2" stroke-width="2"/>
+<text x="139.0" y="172.0" font-size="15" fill="#222222" text-anchor="middle" font-weight="bold">提议 a′</text>
+<text x="139.0" y="192.0" font-size="12" fill="#555555" text-anchor="middle">人 / LLM / 搜索算法</text>
+<rect x="244.0" y="160.0" width="180.0" height="30.0" rx="15" fill="#e6f5ef" stroke="#009E73" stroke-width="1.5"/>
+<text x="334.0" y="180.0" font-size="12" fill="#00704f" text-anchor="middle">验证集 D_val：只给外层</text>
+<path d="M424 175 H438" fill="none" stroke="#009E73" stroke-width="1.5" stroke-dasharray="3 3"/>
+<rect x="440.0" y="150.0" width="180.0" height="52.0" rx="8" fill="#ffffff" stroke="#009E73" stroke-width="2"/>
+<text x="530.0" y="172.0" font-size="14" fill="#222222" text-anchor="middle" font-weight="bold">验证指标 + 成本记录</text>
+<text x="530.0" y="192.0" font-size="12" fill="#555555" text-anchor="middle">误差、token、GPU 时间</text>
+<path d="M600 90 V148" fill="none" stroke="#CC79A7" stroke-width="2.2" marker-end="url(#ap)"/>
+<g transform="translate(593,104)"><rect x="0" y="6" width="14" height="11" rx="2" fill="#CC79A7"/><path d="M3 6 V3.5 a4 4 0 0 1 8 0 V6" fill="none" stroke="#CC79A7" stroke-width="2"/></g>
+<text x="586.0" y="144.0" font-size="11.5" fill="#a3577f" text-anchor="end">评价器由设计层冻结，外层不可改</text>
+<rect x="54.0" y="240.0" width="430.0" height="190.0" rx="12" fill="#ffffff" stroke="#B37A00" stroke-width="2"/>
+<text x="70.0" y="264.0" font-size="16" fill="#B37A00" text-anchor="start" font-weight="bold">训练内层</text>
+<text x="140.0" y="264.0" font-size="13" fill="#555555" text-anchor="start">更新参数 θ · 每个训练步更新一次</text>
+<text x="70.0" y="284.0" font-size="12" fill="#555555" text-anchor="start">预算 T：时间 / token / 步数</text>
+<rect x="70.0" y="306.0" width="50.0" height="44.0" rx="7" fill="#fbf5e6" stroke="#B37A00" stroke-width="1.5"/>
+<text x="95.0" y="333" font-size="14" fill="#222222" text-anchor="middle">θ<tspan dy="4" font-size="10">0</tspan></text>
+<rect x="144.0" y="306.0" width="100.0" height="44.0" rx="7" fill="#fbf5e6" stroke="#B37A00" stroke-width="1.5"/>
+<text x="194.0" y="333.0" font-size="14" fill="#222222" text-anchor="middle">损失 / 奖励</text>
+<rect x="268.0" y="306.0" width="110.0" height="44.0" rx="7" fill="#fbf5e6" stroke="#B37A00" stroke-width="1.5"/>
+<text x="323.0" y="333.0" font-size="14" fill="#222222" text-anchor="middle">梯度 + 优化器</text>
+<rect x="402.0" y="306.0" width="70.0" height="44.0" rx="7" fill="#fbf5e6" stroke="#B37A00" stroke-width="1.5"/>
+<text x="437.0" y="333" font-size="14" fill="#222222" text-anchor="middle">θ<tspan dy="4" font-size="10">T</tspan><tspan dy="-4">(a)</tspan></text>
+<path d="M122 328 H141" fill="none" stroke="#B37A00" stroke-width="1.6" marker-end="url(#ao)"/>
+<path d="M246 328 H265" fill="none" stroke="#B37A00" stroke-width="1.6" marker-end="url(#ao)"/>
+<path d="M380 328 H399" fill="none" stroke="#B37A00" stroke-width="1.6" marker-end="url(#ao)"/>
+<path d="M323 352 C323 382 194 382 194 355" fill="none" stroke="#B37A00" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ao)"/>
+<text x="258.0" y="394.0" font-size="11.5" fill="#B37A00" text-anchor="middle">重复 T 步</text>
+<rect x="300.0" y="382.0" width="170.0" height="30.0" rx="15" fill="#fdf1dc" stroke="#E69F00" stroke-width="1.5"/>
+<text x="385.0" y="402.0" font-size="12" fill="#8a5a00" text-anchor="middle">训练集 D_train：只给内层</text>
+<path d="M100 204 V238" fill="none" stroke="#0072B2" stroke-width="2" marker-end="url(#ab)"/>
+<text x="110.0" y="226.0" font-size="12" fill="#0072B2" text-anchor="start">a 决定架构、超参、代码</text>
+<path d="M472 328 H530 V205" fill="none" stroke="#009E73" stroke-width="2" marker-end="url(#agr)"/>
+<text x="538.0" y="300.0" font-size="12" fill="#00704f" text-anchor="start">模型送去</text>
+<text x="538.0" y="316.0" font-size="12" fill="#00704f" text-anchor="start">验证集打分</text>
+<path d="M610 204 V458" fill="none" stroke="#777777" stroke-width="2" marker-end="url(#ag)"/>
+<rect x="440.0" y="460.0" width="180.0" height="50.0" rx="8" fill="#ffffff" stroke="#0072B2" stroke-width="2"/>
+<text x="530.0" y="482.0" font-size="14" fill="#222222" text-anchor="middle" font-weight="bold">接受 / 拒绝 / 晋级</text>
+<text x="530.0" y="500.0" font-size="12" fill="#555555" text-anchor="middle">比较分数与成本</text>
+<path d="M438 490 H44 V176 H51" fill="none" stroke="#0072B2" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ab)"/>
+<text x="240.0" y="482.0" font-size="12" fill="#0072B2" text-anchor="middle">下一轮：保留、回退或换方向后再提议</text>
+<text x="52.0" y="550.0" font-size="12" fill="#555555" text-anchor="start">外层的一步：例如 autoresearch 每个候选训练 5 分钟，再读回验证分数</text>
+<rect x="684.0" y="150.0" width="186.0" height="84.0" rx="10" fill="#fff5f0" stroke="#D55E00" stroke-width="2" stroke-dasharray="7 4"/>
+<text x="777.0" y="180.0" font-size="15" fill="#D55E00" text-anchor="middle" font-weight="bold">测试集 / 新任务</text>
+<text x="777.0" y="202.0" font-size="12" fill="#555555" text-anchor="middle">交付后只读一次</text>
+<text x="777.0" y="220.0" font-size="12" fill="#555555" text-anchor="middle">估计泛化误差</text>
+<path d="M684 176 H623" fill="none" stroke="#D55E00" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+<g stroke="#D55E00" stroke-width="2.6"><line x1="646" y1="168" x2="660" y2="184"/><line x1="660" y1="168" x2="646" y2="184"/></g>
+<text x="653.0" y="202.0" font-size="12" fill="#D55E00" text-anchor="middle" font-weight="bold">不回流</text>
+<rect x="684.0" y="460.0" width="186.0" height="54.0" rx="10" fill="#ffffff" stroke="#CC79A7" stroke-width="2"/>
+<text x="777.0" y="483.0" font-size="14" fill="#222222" text-anchor="middle" font-weight="bold">交付物</text>
+<text x="777.0" y="502.0" font-size="12" fill="#555555" text-anchor="middle">冻结的模型或训练配方</text>
+<path d="M622 487 H681" fill="none" stroke="#777777" stroke-width="2" marker-end="url(#ag)"/>
+<path d="M777 458 V237" fill="none" stroke="#777777" stroke-width="2" marker-end="url(#ag)"/>
+<text x="787.0" y="340.0" font-size="12" fill="#555555" text-anchor="start">冻结后</text>
+<text x="787.0" y="356.0" font-size="12" fill="#555555" text-anchor="start">评估一次</text>
+<text x="450.0" y="630.0" font-size="14" fill="#555555" text-anchor="middle">三层的更新对象、反馈与数据角色；锁线表示外层不可修改，× 虚线表示禁止回流。</text>
+</svg>

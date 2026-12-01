@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 662" width="820" height="662" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>权重式与约束式写法</title>
+  <desc>左：教学设定的非凸前沿 L2=1−L1²（L2 作为 L1 的函数是凹的，前沿向右上方鼓出），经过 (0,1)、(0.5,0.75)、(1,0)。等权 L1+L2=1 同时经过两个端点；2:1 的等值线 L2=1−2L1 贴着 (0,1)；1:2 的等值线 L2=0.5(1−L1) 贴着 (1,0)；任何正权重的加权和只选端点。约束 L2≤0.75 下直接最小化 L1 得到 (0.5,0.75)。右：MOPO 的循环：估计当前策略在次要目标上期望偏好概率 G 的保守下界 LB，未达标时乘子增大，按 p+λᵀq 加权的偏好在 KL 正则下更新策略；阈值 b=β·G(上一轮)，用点估计 G 而非 LB，0&lt;β&lt;1，每 t0 步更新，参考策略每 t0 步换成滞后的当前策略。底部：左栏问题的对偶函数 g(λ)=min(0.25λ, 1−0.75λ) 最大 0.25（λ=1），低于原问题最优 0.5，存在对偶间隙；MOPO 的问题在策略上严格凹，对偶无间隙。</desc>
+  <defs>
+    <marker id="mk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker>
+    <marker id="mgr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#777777"/></marker>
+  <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="#D55E00" stroke-width="1.4" stroke-opacity="0.35"/></pattern>
+  <clipPath id="cp"><rect x="70" y="70" width="300" height="300"/></clipPath>
+  <marker id="mpk" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#CC79A7"/></marker>
+  </defs>
+  <rect x="0.0" y="0.0" width="820.0" height="662.0" rx="0" fill="#ffffff" stroke="none" stroke-width="1"/>
+  <text x="30.0" y="28.0" font-size="14" fill="#333333" text-anchor="start" font-weight="bold">左　非凸前沿：加权和只选端点</text>
+  <text x="30.0" y="48.0" font-size="11" fill="#555" text-anchor="start">教学设定：前沿 L₂=1−L₁² 向右上方鼓出，可达集（灰）在其右上方</text>
+  <polygon points="70.0,97.3 71.4,97.3 72.7,97.3 74.1,97.3 75.5,97.4 76.8,97.4 78.2,97.5 79.5,97.6 80.9,97.7 82.3,97.8 83.6,98.0 85.0,98.1 86.4,98.3 87.7,98.4 89.1,98.6 90.5,98.8 91.8,99.0 93.2,99.2 94.5,99.5 95.9,99.7 97.3,100.0 98.6,100.3 100.0,100.6 101.4,100.9 102.7,101.2 104.1,101.5 105.5,101.9 106.8,102.2 108.2,102.6 109.5,103.0 110.9,103.4 112.3,103.8 113.6,104.3 115.0,104.7 116.4,105.2 117.7,105.6 119.1,106.1 120.5,106.6 121.8,107.1 123.2,107.6 124.5,108.2 125.9,108.7 127.3,109.3 128.6,109.9 130.0,110.5 131.4,111.1 132.7,111.7 134.1,112.3 135.5,113.0 136.8,113.6 138.2,114.3 139.5,115.0 140.9,115.7 142.3,116.4 143.6,117.2 145.0,117.9 146.4,118.7 147.7,119.4 149.1,120.2 150.5,121.0 151.8,121.8 153.2,122.6 154.5,123.5 155.9,124.3 157.3,125.2 158.6,126.1 160.0,127.0 161.4,127.9 162.7,128.8 164.1,129.7 165.5,130.7 166.8,131.6 168.2,132.6 169.5,133.6 170.9,134.6 172.3,135.6 173.6,136.7 175.0,137.7 176.4,138.8 177.7,139.8 179.1,140.9 180.5,142.0 181.8,143.1 183.2,144.2 184.5,145.4 185.9,146.5 187.3,147.7 188.6,148.9 190.0,150.1 191.4,151.3 192.7,152.5 194.1,153.7 195.5,155.0 196.8,156.2 198.2,157.5 199.5,158.8 200.9,160.1 202.3,161.4 203.6,162.8 205.0,164.1 206.4,165.5 207.7,166.8 209.1,168.2 210.5,169.6 211.8,171.0 213.2,172.4 214.5,173.9 215.9,175.3 217.3,176.8 218.6,178.3 220.0,179.8 221.4,181.3 222.7,182.8 224.1,184.3 225.5,185.9 226.8,187.4 228.2,189.0 229.5,190.6 230.9,192.2 232.3,193.8 233.6,195.5 235.0,197.1 236.4,198.8 237.7,200.4 239.1,202.1 240.5,203.8 241.8,205.5 243.2,207.2 244.5,209.0 245.9,210.7 247.3,212.5 248.6,214.3 250.0,216.1 251.4,217.9 252.7,219.7 254.1,221.5 255.5,223.4 256.8,225.2 258.2,227.1 259.5,229.0 260.9,230.9 262.3,232.8 263.6,234.8 265.0,236.7 266.4,238.7 267.7,240.6 269.1,242.6 270.5,244.6 271.8,246.6 273.2,248.6 274.5,250.7 275.9,252.7 277.3,254.8 278.6,256.9 280.0,259.0 281.4,261.1 282.7,263.2 284.1,265.3 285.5,267.5 286.8,269.6 288.2,271.8 289.5,274.0 290.9,276.2 292.3,278.4 293.6,280.7 295.0,282.9 296.4,285.2 297.7,287.4 299.1,289.7 300.5,292.0 301.8,294.3 303.2,296.6 304.5,299.0 305.9,301.3 307.3,303.7 308.6,306.1 310.0,308.5 311.4,310.9 312.7,313.3 314.1,315.7 315.5,318.2 316.8,320.6 318.2,323.1 319.5,325.6 320.9,328.1 322.3,330.6 323.6,333.2 325.0,335.7 326.4,338.3 327.7,340.8 329.1,343.4 330.5,346.0 331.8,348.6 333.2,351.2 334.5,353.9 335.9,356.5 337.3,359.2 338.6,361.9 340.0,364.6 341.4,367.3 342.7,370.0 370.0,370.0 370.0,70.0 70.0,70.0" fill="#e9e9e9" fill-opacity="0.8"/>
+  <polygon points="70.0,70.0 70.0,97.3 71.4,97.3 72.7,97.3 74.1,97.3 75.5,97.4 76.8,97.4 78.2,97.5 79.5,97.6 80.9,97.7 82.3,97.8 83.6,98.0 85.0,98.1 86.4,98.3 87.7,98.4 89.1,98.6 90.5,98.8 91.8,99.0 93.2,99.2 94.5,99.5 95.9,99.7 97.3,100.0 98.6,100.3 100.0,100.6 101.4,100.9 102.7,101.2 104.1,101.5 105.5,101.9 106.8,102.2 108.2,102.6 109.5,103.0 110.9,103.4 112.3,103.8 113.6,104.3 115.0,104.7 116.4,105.2 117.7,105.6 119.1,106.1 120.5,106.6 121.8,107.1 123.2,107.6 124.5,108.2 125.9,108.7 127.3,109.3 128.6,109.9 130.0,110.5 131.4,111.1 132.7,111.7 134.1,112.3 135.5,113.0 136.8,113.6 138.2,114.3 139.5,115.0 140.9,115.7 142.3,116.4 143.6,117.2 145.0,117.9 146.4,118.7 147.7,119.4 149.1,120.2 150.5,121.0 151.8,121.8 153.2,122.6 154.5,123.5 155.9,124.3 157.3,125.2 158.6,126.1 160.0,127.0 161.4,127.9 162.7,128.8 164.1,129.7 165.5,130.7 166.8,131.6 168.2,132.6 169.5,133.6 170.9,134.6 172.3,135.6 173.6,136.7 175.0,137.7 176.4,138.8 177.7,139.8 179.1,140.9 180.5,142.0 181.8,143.1 183.2,144.2 184.5,145.4 185.9,146.5 187.3,147.7 188.6,148.9 190.0,150.1 191.4,151.3 192.7,152.5 194.1,153.7 195.5,155.0 196.8,156.2 198.2,157.5 199.5,158.8 200.9,160.1 202.3,161.4 203.6,162.8 205.0,164.1 206.4,165.5 206.4,165.5 370.0,165.5 370.0,70.0" fill="url(#hatch)" stroke="none"/>
+  <line x1="70.0" y1="370.0" x2="70.0" y2="70.0" stroke="#ffffff" stroke-width="0.8" stroke-opacity="0.0"/>
+  <line x1="70.0" y1="370.0" x2="70.0" y2="374.0" stroke="#444" stroke-width="1"/>
+  <text x="70.0" y="387.0" font-size="11" fill="#444" text-anchor="middle">0</text>
+  <line x1="66.0" y1="370.0" x2="70.0" y2="370.0" stroke="#444" stroke-width="1"/>
+  <text x="63.0" y="374.0" font-size="11" fill="#444" text-anchor="end">0</text>
+  <line x1="138.2" y1="370.0" x2="138.2" y2="70.0" stroke="#ffffff" stroke-width="0.8" stroke-opacity="0.0"/>
+  <line x1="138.2" y1="370.0" x2="138.2" y2="374.0" stroke="#444" stroke-width="1"/>
+  <text x="138.2" y="387.0" font-size="11" fill="#444" text-anchor="middle">0.25</text>
+  <line x1="66.0" y1="301.8" x2="70.0" y2="301.8" stroke="#444" stroke-width="1"/>
+  <text x="63.0" y="305.8" font-size="11" fill="#444" text-anchor="end">0.25</text>
+  <line x1="206.4" y1="370.0" x2="206.4" y2="70.0" stroke="#ffffff" stroke-width="0.8" stroke-opacity="0.0"/>
+  <line x1="206.4" y1="370.0" x2="206.4" y2="374.0" stroke="#444" stroke-width="1"/>
+  <text x="206.4" y="387.0" font-size="11" fill="#444" text-anchor="middle">0.5</text>
+  <line x1="66.0" y1="233.6" x2="70.0" y2="233.6" stroke="#444" stroke-width="1"/>
+  <text x="63.0" y="237.6" font-size="11" fill="#444" text-anchor="end">0.5</text>
+  <line x1="274.5" y1="370.0" x2="274.5" y2="70.0" stroke="#ffffff" stroke-width="0.8" stroke-opacity="0.0"/>
+  <line x1="274.5" y1="370.0" x2="274.5" y2="374.0" stroke="#444" stroke-width="1"/>
+  <text x="274.5" y="387.0" font-size="11" fill="#444" text-anchor="middle">0.75</text>
+  <line x1="66.0" y1="165.5" x2="70.0" y2="165.5" stroke="#444" stroke-width="1"/>
+  <text x="63.0" y="169.5" font-size="11" fill="#444" text-anchor="end">0.75</text>
+  <line x1="342.7" y1="370.0" x2="342.7" y2="70.0" stroke="#ffffff" stroke-width="0.8" stroke-opacity="0.0"/>
+  <line x1="342.7" y1="370.0" x2="342.7" y2="374.0" stroke="#444" stroke-width="1"/>
+  <text x="342.7" y="387.0" font-size="11" fill="#444" text-anchor="middle">1</text>
+  <line x1="66.0" y1="97.3" x2="70.0" y2="97.3" stroke="#444" stroke-width="1"/>
+  <text x="63.0" y="101.3" font-size="11" fill="#444" text-anchor="end">1</text>
+  <line x1="70.0" y1="370.0" x2="370.0" y2="370.0" stroke="#444" stroke-width="1"/>
+  <line x1="70.0" y1="370.0" x2="70.0" y2="70.0" stroke="#444" stroke-width="1"/>
+  <text x="378.0" y="374.0" font-size="12" fill="#444" text-anchor="start">L₁</text>
+  <text x="60.0" y="64.0" font-size="12" fill="#444" text-anchor="middle">L₂</text>
+  <polyline points="70.0,97.3 342.7,370.0" fill="none" stroke="#D55E00" stroke-width="1.6" stroke-dasharray="7 4" clip-path="url(#cp)"/>
+  <polyline points="70.0,97.3 206.4,370.0" fill="none" stroke="#0072B2" stroke-width="1.6" stroke-dasharray="4 3" clip-path="url(#cp)"/>
+  <polyline points="70.0,233.6 342.7,370.0" fill="none" stroke="#009E73" stroke-width="1.6" stroke-dasharray="9 3 2 3" clip-path="url(#cp)"/>
+  <polyline points="70.0,97.3 71.4,97.3 72.7,97.3 74.1,97.3 75.5,97.4 76.8,97.4 78.2,97.5 79.5,97.6 80.9,97.7 82.3,97.8 83.6,98.0 85.0,98.1 86.4,98.3 87.7,98.4 89.1,98.6 90.5,98.8 91.8,99.0 93.2,99.2 94.5,99.5 95.9,99.7 97.3,100.0 98.6,100.3 100.0,100.6 101.4,100.9 102.7,101.2 104.1,101.5 105.5,101.9 106.8,102.2 108.2,102.6 109.5,103.0 110.9,103.4 112.3,103.8 113.6,104.3 115.0,104.7 116.4,105.2 117.7,105.6 119.1,106.1 120.5,106.6 121.8,107.1 123.2,107.6 124.5,108.2 125.9,108.7 127.3,109.3 128.6,109.9 130.0,110.5 131.4,111.1 132.7,111.7 134.1,112.3 135.5,113.0 136.8,113.6 138.2,114.3 139.5,115.0 140.9,115.7 142.3,116.4 143.6,117.2 145.0,117.9 146.4,118.7 147.7,119.4 149.1,120.2 150.5,121.0 151.8,121.8 153.2,122.6 154.5,123.5 155.9,124.3 157.3,125.2 158.6,126.1 160.0,127.0 161.4,127.9 162.7,128.8 164.1,129.7 165.5,130.7 166.8,131.6 168.2,132.6 169.5,133.6 170.9,134.6 172.3,135.6 173.6,136.7 175.0,137.7 176.4,138.8 177.7,139.8 179.1,140.9 180.5,142.0 181.8,143.1 183.2,144.2 184.5,145.4 185.9,146.5 187.3,147.7 188.6,148.9 190.0,150.1 191.4,151.3 192.7,152.5 194.1,153.7 195.5,155.0 196.8,156.2 198.2,157.5 199.5,158.8 200.9,160.1 202.3,161.4 203.6,162.8 205.0,164.1 206.4,165.5 207.7,166.8 209.1,168.2 210.5,169.6 211.8,171.0 213.2,172.4 214.5,173.9 215.9,175.3 217.3,176.8 218.6,178.3 220.0,179.8 221.4,181.3 222.7,182.8 224.1,184.3 225.5,185.9 226.8,187.4 228.2,189.0 229.5,190.6 230.9,192.2 232.3,193.8 233.6,195.5 235.0,197.1 236.4,198.8 237.7,200.4 239.1,202.1 240.5,203.8 241.8,205.5 243.2,207.2 244.5,209.0 245.9,210.7 247.3,212.5 248.6,214.3 250.0,216.1 251.4,217.9 252.7,219.7 254.1,221.5 255.5,223.4 256.8,225.2 258.2,227.1 259.5,229.0 260.9,230.9 262.3,232.8 263.6,234.8 265.0,236.7 266.4,238.7 267.7,240.6 269.1,242.6 270.5,244.6 271.8,246.6 273.2,248.6 274.5,250.7 275.9,252.7 277.3,254.8 278.6,256.9 280.0,259.0 281.4,261.1 282.7,263.2 284.1,265.3 285.5,267.5 286.8,269.6 288.2,271.8 289.5,274.0 290.9,276.2 292.3,278.4 293.6,280.7 295.0,282.9 296.4,285.2 297.7,287.4 299.1,289.7 300.5,292.0 301.8,294.3 303.2,296.6 304.5,299.0 305.9,301.3 307.3,303.7 308.6,306.1 310.0,308.5 311.4,310.9 312.7,313.3 314.1,315.7 315.5,318.2 316.8,320.6 318.2,323.1 319.5,325.6 320.9,328.1 322.3,330.6 323.6,333.2 325.0,335.7 326.4,338.3 327.7,340.8 329.1,343.4 330.5,346.0 331.8,348.6 333.2,351.2 334.5,353.9 335.9,356.5 337.3,359.2 338.6,361.9 340.0,364.6 341.4,367.3 342.7,370.0" fill="none" stroke="#E69F00" stroke-width="4"/>
+  <text x="288.2" y="228.2" font-size="12" fill="#9A6A00" text-anchor="start" font-weight="bold">前沿 L₂=1−L₁²</text>
+  <text x="304.5" y="206.4" font-size="11.5" fill="#666" text-anchor="start" font-weight="bold">可达</text>
+  <text x="250.0" y="89.1" font-size="11" fill="#D55E00" text-anchor="start" font-weight="bold" paint-order="stroke" stroke="#ffffff" stroke-width="4">L₂&gt;0.75：违反约束</text>
+  <line x1="70.0" y1="165.5" x2="370.0" y2="165.5" stroke="#D55E00" stroke-width="1.4" stroke-dasharray="6 3"/>
+  <text x="368.0" y="179.5" font-size="11" fill="#D55E00" text-anchor="end">L₂ = 0.75</text>
+  <circle cx="70.0" cy="97.3" r="5.5" fill="#333333" stroke="#fff" stroke-width="1.2"/>
+  <circle cx="342.7" cy="370.0" r="5.5" fill="#333333" stroke="#fff" stroke-width="1.2"/>
+  <text x="80.9" y="73.3" font-size="11" fill="#333333" text-anchor="start" font-weight="bold">加权和的最优点只在两端点</text>
+  <line x1="78.2" y1="77.3" x2="71.6" y2="91.3" stroke="#333333" stroke-width="0.8"/>
+  <text x="350.0" y="346.0" font-size="11" fill="#333333" text-anchor="start" font-weight="bold">加权和</text>
+  <text x="350.0" y="360.0" font-size="11" fill="#333333" text-anchor="start" font-weight="bold">最优点</text>
+  <circle cx="206.4" cy="165.5" r="6.5" fill="#D55E00" stroke="#fff" stroke-width="1.4"/>
+  <text x="211.8" y="135.5" font-size="11.5" fill="#D55E00" text-anchor="start" font-weight="bold" paint-order="stroke" stroke="#ffffff" stroke-width="4">约束式：min L₁ s.t. L₂≤0.75</text>
+  <text x="211.8" y="151.5" font-size="11.5" fill="#D55E00" text-anchor="start" font-weight="bold" paint-order="stroke" stroke="#ffffff" stroke-width="4">→ (0.5, 0.75)</text>
+  <line x1="30.0" y1="406.0" x2="58.0" y2="406.0" stroke="#D55E00" stroke-width="1.8" stroke-dasharray="7 4"/>
+  <text x="64.0" y="410.0" font-size="11" fill="#333333" text-anchor="start">1:1　L₁+L₂=1：两端打平（值 1），中间更差（0.5 处 1.25）</text>
+  <line x1="30.0" y1="425.0" x2="58.0" y2="425.0" stroke="#0072B2" stroke-width="1.8" stroke-dasharray="4 3"/>
+  <text x="64.0" y="429.0" font-size="11" fill="#333333" text-anchor="start">2:1　L₂=1−2L₁：贴着 (0, 1)</text>
+  <line x1="30.0" y1="444.0" x2="58.0" y2="444.0" stroke="#009E73" stroke-width="1.8" stroke-dasharray="9 3 2 3"/>
+  <text x="64.0" y="448.0" font-size="11" fill="#333333" text-anchor="start">1:2　L₂=0.5(1−L₁)：贴着 (1, 0)</text>
+  <line x1="415.0" y1="20.0" x2="415.0" y2="458.0" stroke="#e3e3e3" stroke-width="1"/>
+  <text x="440.0" y="28.0" font-size="14" fill="#333333" text-anchor="start" font-weight="bold">右　MOPO：严格凹问题上，对偶等价于自调权重</text>
+  <text x="440.0" y="50.0" font-size="11.5" fill="#333" text-anchor="start">max  E[p] − τ·KL(π ‖ π<tspan dy='3' font-size='8.5'>ref</tspan><tspan dy='-3'>&#8203;</tspan>)　s.t.　LB(G<tspan dy='3' font-size='8.5'>k</tspan><tspan dy='-3'>&#8203;</tspan>) ≥ b<tspan dy='3' font-size='8.5'>k</tspan><tspan dy='-3'>&#8203;</tspan></text>
+  <text x="440.0" y="68.0" font-size="10.5" fill="#666" text-anchor="start">p：主要目标偏好概率；q<tspan dy='3' font-size='8.5'>k</tspan><tspan dy='-3'>&#8203;</tspan>：次要目标相对行为策略回答的偏好概率</text>
+  <text x="440.0" y="84.0" font-size="10.5" fill="#666" text-anchor="start">G<tspan dy='3' font-size='8.5'>k</tspan><tspan dy='-3'>&#8203;</tspan>=E[q<tspan dy='3' font-size='8.5'>k</tspan><tspan dy='-3'>&#8203;</tspan>]：期望偏好概率（点估计）；LB：其保守下界</text>
+  <rect x="450.0" y="100.0" width="300.0" height="56.0" rx="8" fill="#ffffff" stroke="#0072B2" stroke-width="1.6"/>
+  <rect x="450.0" y="100.0" width="6.0" height="56.0" rx="2" fill="#0072B2" stroke="none" stroke-width="1"/>
+  <text x="470.0" y="134.0" font-size="18" fill="#0072B2" text-anchor="middle" font-weight="bold">①</text>
+  <text x="490.0" y="124.0" font-size="12" fill="#333333" text-anchor="start">估计当前策略在各次要目标上</text>
+  <text x="490.0" y="143.0" font-size="12" fill="#333333" text-anchor="start">期望偏好概率的保守下界 LB<tspan dy='3' font-size='8.5'>k</tspan><tspan dy='-3'>&#8203;</tspan></text>
+  <rect x="450.0" y="186.0" width="300.0" height="56.0" rx="8" fill="#ffffff" stroke="#D55E00" stroke-width="1.6"/>
+  <rect x="450.0" y="186.0" width="6.0" height="56.0" rx="2" fill="#D55E00" stroke="none" stroke-width="1"/>
+  <text x="470.0" y="220.0" font-size="18" fill="#D55E00" text-anchor="middle" font-weight="bold">②</text>
+  <text x="490.0" y="210.0" font-size="12" fill="#333333" text-anchor="start">LB<tspan dy='3' font-size='8.5'>k</tspan><tspan dy='-3'>&#8203;</tspan> &lt; b<tspan dy='3' font-size='8.5'>k</tspan><tspan dy='-3'>&#8203;</tspan> 时乘子 λ<tspan dy='3' font-size='8.5'>k</tspan><tspan dy='-3'>&#8203;</tspan> 增大；</text>
+  <text x="490.0" y="229.0" font-size="12" fill="#333333" text-anchor="start">LB<tspan dy='3' font-size='8.5'>k</tspan><tspan dy='-3'>&#8203;</tspan> &gt; b<tspan dy='3' font-size='8.5'>k</tspan><tspan dy='-3'>&#8203;</tspan> 时 λ<tspan dy='3' font-size='8.5'>k</tspan><tspan dy='-3'>&#8203;</tspan> 减小</text>
+  <rect x="450.0" y="272.0" width="300.0" height="56.0" rx="8" fill="#ffffff" stroke="#009E73" stroke-width="1.6"/>
+  <rect x="450.0" y="272.0" width="6.0" height="56.0" rx="2" fill="#009E73" stroke="none" stroke-width="1"/>
+  <text x="470.0" y="306.0" font-size="18" fill="#009E73" text-anchor="middle" font-weight="bold">③</text>
+  <text x="490.0" y="296.0" font-size="12" fill="#333333" text-anchor="start">按 p+λᵀq 加权的偏好，在相对</text>
+  <text x="490.0" y="315.0" font-size="12" fill="#333333" text-anchor="start">参考策略的 KL 正则下更新策略</text>
+  <line x1="600.0" y1="158.0" x2="600.0" y2="182.0" stroke="#777" stroke-width="1.6" marker-end="url(#mgr)"/>
+  <line x1="600.0" y1="244.0" x2="600.0" y2="268.0" stroke="#777" stroke-width="1.6" marker-end="url(#mgr)"/>
+  <polyline points="752.0,300.0 772.0,300.0 772.0,128.0" fill="none" stroke="#777" stroke-width="1.6"/>
+  <line x1="772.0" y1="128.0" x2="754.0" y2="128.0" stroke="#777" stroke-width="1.6" marker-end="url(#mgr)"/>
+  <text x="778.0" y="214.0" font-size="11" fill="#666" text-anchor="start" transform="rotate(90 778 214.0)">每步</text>
+  <text x="608.0" y="178.0" font-size="10.5" fill="#666" text-anchor="start">未达标的目标权重变大</text>
+  <text x="608.0" y="264.0" font-size="10.5" fill="#666" text-anchor="start">内层仍是加权偏好最大化</text>
+  <text x="440.0" y="362.0" font-size="12" fill="#333333" text-anchor="start" font-weight="bold">每隔 t₀ 步更新两样东西：</text>
+  <text x="440.0" y="382.0" font-size="11.5" fill="#333333" text-anchor="start">· 阈值 b = β·G(上一轮策略)，0 &lt; β &lt; 1，非事先给定的绝对下限</text>
+  <text x="440.0" y="402.0" font-size="11.5" fill="#333333" text-anchor="start">· 参考策略换成滞后 t₀ 步的当前策略</text>
+  <text x="440.0" y="422.0" font-size="11.5" fill="#333333" text-anchor="start">约束作用在下界 LB 上以吸收估计误差；阈值基准用点估计 G</text>
+  <text x="440.0" y="448.0" font-size="10.5" fill="#888" text-anchor="start">出处：Agnihotri 等，ICML 2026，§2 式(1)、§3 命题 3.1、§3.1</text>
+  <rect x="14.0" y="472.0" width="792.0" height="178.0" rx="8" fill="#f7f9fb" stroke="#cfd8e0" stroke-width="1"/>
+  <text x="30.0" y="495.0" font-size="12.5" fill="#333333" font-weight="bold">为什么右栏可以用对偶，左栏不行：对偶间隙（左栏教学设定）</text>
+  <line x1="62" y1="626" x2="268" y2="626" stroke="#444" stroke-width="1"/>
+  <line x1="62" y1="626" x2="62" y2="522" stroke="#444" stroke-width="1"/>
+  <line x1="62" y1="626" x2="62" y2="629" stroke="#444" stroke-width="1"/>
+  <text x="62" y="640" font-size="9.5" fill="#555" text-anchor="middle">0</text>
+  <line x1="112.0" y1="626" x2="112.0" y2="629" stroke="#444" stroke-width="1"/>
+  <text x="112.0" y="640" font-size="9.5" fill="#555" text-anchor="middle">0.5</text>
+  <line x1="162" y1="626" x2="162" y2="629" stroke="#444" stroke-width="1"/>
+  <text x="162" y="640" font-size="9.5" fill="#555" text-anchor="middle">1</text>
+  <line x1="212.0" y1="626" x2="212.0" y2="629" stroke="#444" stroke-width="1"/>
+  <text x="212.0" y="640" font-size="9.5" fill="#555" text-anchor="middle">1.5</text>
+  <line x1="262" y1="626" x2="262" y2="629" stroke="#444" stroke-width="1"/>
+  <text x="262" y="640" font-size="9.5" fill="#555" text-anchor="middle">2</text>
+  <line x1="59" y1="626" x2="62" y2="626" stroke="#444" stroke-width="1"/>
+  <text x="57" y="629.5" font-size="9.5" fill="#555" text-anchor="end">0</text>
+  <line x1="59" y1="601.0" x2="62" y2="601.0" stroke="#444" stroke-width="1"/>
+  <text x="57" y="604.5" font-size="9.5" fill="#555" text-anchor="end">0.25</text>
+  <line x1="59" y1="576.0" x2="62" y2="576.0" stroke="#444" stroke-width="1"/>
+  <text x="57" y="579.5" font-size="9.5" fill="#555" text-anchor="end">0.5</text>
+  <line x1="59" y1="551.0" x2="62" y2="551.0" stroke="#444" stroke-width="1"/>
+  <text x="57" y="554.5" font-size="9.5" fill="#555" text-anchor="end">0.75</text>
+  <line x1="59" y1="526" x2="62" y2="526" stroke="#444" stroke-width="1"/>
+  <text x="57" y="529.5" font-size="9.5" fill="#555" text-anchor="end">1</text>
+  <text x="272" y="630" font-size="10.5" fill="#444">λ</text>
+  <text x="72" y="530" font-size="10.5" fill="#444">g(λ)</text>
+  <line x1="62" y1="626" x2="262" y2="576.0" stroke="#999" stroke-width="1" stroke-dasharray="3 3"/>
+  <line x1="62" y1="526" x2="195.3" y2="626" stroke="#999" stroke-width="1" stroke-dasharray="3 3"/>
+  <polyline points="62,626 162,601.0 195.3,626" fill="none" stroke="#0072B2" stroke-width="2.4"/>
+  <line x1="62" y1="576.0" x2="262" y2="576.0" stroke="#D55E00" stroke-width="1.4" stroke-dasharray="6 3"/>
+  <text x="262" y="571.0" font-size="10" fill="#D55E00" text-anchor="end" font-weight="bold">原问题最优 0.5</text>
+  <line x1="162" y1="578.0" x2="162" y2="595.0" stroke="#CC79A7" stroke-width="1.4" marker-start="url(#mpk)" marker-end="url(#mpk)"/>
+  <circle cx="162" cy="601.0" r="4" fill="#0072B2" stroke="#fff" stroke-width="1"/>
+  <rect x="107.9" y="582.3" width="49.1" height="14.5" rx="3" fill="#f7f9fb" fill-opacity="0.95" stroke="none"/>
+  <text x="155.0" y="592.5" font-size="10" fill="#CC79A7" text-anchor="end" font-weight="bold">间隙 0.25</text>
+  <line x1="166" y1="604.0" x2="200.0" y2="616.0" stroke="#0072B2" stroke-width="0.8"/>
+  <text x="202.0" y="620.0" font-size="10" fill="#0072B2" font-weight="bold">峰值 0.25（λ=1）</text>
+  <text x="104.0" y="606.0" font-size="9" fill="#777">0.25λ</text>
+  <text x="100.0" y="548.0" font-size="9" fill="#777">1−0.75λ</text>
+  <text x="308" y="526" font-size="11" fill="#333333">左栏：拉格朗日函数 L₁+λ(L₂−0.75) 在前沿上的极小总落在端点，</text>
+  <text x="308" y="545" font-size="11" fill="#333333">于是对偶函数 g(λ)=min(0.25λ, 1−0.75λ)，最大只有 0.25（λ=1），低于原问题最优 0.5。</text>
+  <text x="308" y="564" font-size="11" fill="#333333">对偶上升时，λ&lt;1 选 (0, 1)、λ&gt;1 选 (1, 0)，乘子在 1 附近振荡，回不到 (0.5, 0.75)。</text>
+  <text x="308" y="583" font-size="11" fill="#D55E00" font-weight="bold">要取非凸段中间的点，须直接求解约束问题（如 ε-约束法）。</text>
+  <text x="308" y="602" font-size="11" fill="#009E73">MOPO 的问题(2)在策略 ρ 上严格凹（论文 §3），可达的偏好概率集合是凸的，对偶无此间隙；</text>
+  <text x="308" y="621" font-size="11" fill="#009E73">约束写法的价值在于用阈值直接表达需求、不必事先定折算率，而非取到凹段。</text>
+</svg>

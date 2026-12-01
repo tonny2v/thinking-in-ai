@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 660" width="960" height="660" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>前缀缓存的哈希链与 LRU 空闲队列</title>
+<desc>教学设定块大小 4。A=(1..8) 完成后缓存 h1=H(∅,(1,2,3,4),extra)、h2=H(h1,(5,6,7,8),extra)。B=(1,2,3,4,5,9)：命中 h1，(5,9) 不满一块，匹配 4、可跳过 4。C=(9,9,9,9,5,6,7,8)：首块键不等于 h1 即停止，第二块 token 相同但父哈希不同，匹配 0、可跳过 0。A 再次到达：匹配 8，末位要出 logits，查找上限 7，按块对齐为 4，第二块整块重算，可跳过 4。A 释放后块逆序加到空闲队列尾部，队首先被逐出；在同一次释放的块里，h1 最后被逐出。对应 examples/inference/block_cache.py 的输出。</desc>
+<defs><pattern id="rc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)"><rect width="7" height="7" fill="#FBE7C2"/><line x1="0" y1="0" x2="0" y2="7" stroke="#E69F00" stroke-width="3"/></pattern>
+<marker id="ba" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+<marker id="ka" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>
+<rect width="960" height="660" fill="#ffffff"/>
+<text x="20" y="30" font-size="16" text-anchor="start" fill="#222" font-weight="bold">① 缓存中的键（A 完成后；教学设定：块大小 4）</text>
+<rect x="60" y="48" width="38" height="32" fill="#009E73" stroke="#fff" stroke-width="1.3"/>
+<text x="79.0" y="69" font-size="14" text-anchor="middle" fill="#fff" font-weight="bold">1</text>
+<rect x="98" y="48" width="38" height="32" fill="#009E73" stroke="#fff" stroke-width="1.3"/>
+<text x="117.0" y="69" font-size="14" text-anchor="middle" fill="#fff" font-weight="bold">2</text>
+<rect x="136" y="48" width="38" height="32" fill="#009E73" stroke="#fff" stroke-width="1.3"/>
+<text x="155.0" y="69" font-size="14" text-anchor="middle" fill="#fff" font-weight="bold">3</text>
+<rect x="174" y="48" width="38" height="32" fill="#009E73" stroke="#fff" stroke-width="1.3"/>
+<text x="193.0" y="69" font-size="14" text-anchor="middle" fill="#fff" font-weight="bold">4</text>
+<rect x="60" y="48" width="152" height="32" fill="none" stroke="#00664A" stroke-width="2.2"/>
+<rect x="330" y="48" width="38" height="32" fill="#009E73" stroke="#fff" stroke-width="1.3"/>
+<text x="349.0" y="69" font-size="14" text-anchor="middle" fill="#fff" font-weight="bold">5</text>
+<rect x="368" y="48" width="38" height="32" fill="#009E73" stroke="#fff" stroke-width="1.3"/>
+<text x="387.0" y="69" font-size="14" text-anchor="middle" fill="#fff" font-weight="bold">6</text>
+<rect x="406" y="48" width="38" height="32" fill="#009E73" stroke="#fff" stroke-width="1.3"/>
+<text x="425.0" y="69" font-size="14" text-anchor="middle" fill="#fff" font-weight="bold">7</text>
+<rect x="444" y="48" width="38" height="32" fill="#009E73" stroke="#fff" stroke-width="1.3"/>
+<text x="463.0" y="69" font-size="14" text-anchor="middle" fill="#fff" font-weight="bold">8</text>
+<rect x="330" y="48" width="152" height="32" fill="none" stroke="#00664A" stroke-width="2.2"/>
+<path d="M212,64 H326" stroke="#0072B2" stroke-width="2.4" marker-end="url(#ba)"/>
+<text x="270" y="58" font-size="12" text-anchor="middle" fill="#0072B2" font-weight="bold">父块哈希</text>
+<text x="136" y="102" font-size="13" text-anchor="middle" fill="#222" font-weight="normal">h1 = H(∅, (1,2,3,4), extra)</text>
+<text x="406" y="102" font-size="13" text-anchor="middle" fill="#222" font-weight="normal">h2 = H(h1, (5,6,7,8), extra)</text>
+<text x="560" y="60" font-size="12" text-anchor="start" fill="#555" font-weight="normal">extra：LoRA 适配器、多模态输入摘要、</text>
+<text x="560" y="80" font-size="12" text-anchor="start" fill="#555" font-weight="normal">提示嵌入摘要、cache_salt（只混入首块，</text>
+<text x="560" y="100" font-size="12" text-anchor="start" fill="#555" font-weight="normal">后续块经父哈希继承）；哈希默认 sha256</text>
+<line x1="20" y1="122" x2="940" y2="122" stroke="#ddd" stroke-width="1.2"/>
+<text x="20" y="148" font-size="16" text-anchor="start" fill="#222" font-weight="bold">② 三条查询</text>
+<text x="810" y="148" font-size="13" text-anchor="middle" fill="#222" font-weight="bold">缓存匹配</text>
+<text x="895" y="148" font-size="13" text-anchor="middle" fill="#222" font-weight="bold">本次可跳过</text>
+<text x="96" y="191" font-size="15" text-anchor="end" fill="#222" font-weight="bold">B</text>
+<rect x="110" y="170" width="38" height="32" fill="#009E73" stroke="#fff" stroke-width="1.3"/>
+<text x="129.0" y="191" font-size="14" text-anchor="middle" fill="#fff" font-weight="bold">1</text>
+<rect x="148" y="170" width="38" height="32" fill="#009E73" stroke="#fff" stroke-width="1.3"/>
+<text x="167.0" y="191" font-size="14" text-anchor="middle" fill="#fff" font-weight="bold">2</text>
+<rect x="186" y="170" width="38" height="32" fill="#009E73" stroke="#fff" stroke-width="1.3"/>
+<text x="205.0" y="191" font-size="14" text-anchor="middle" fill="#fff" font-weight="bold">3</text>
+<rect x="224" y="170" width="38" height="32" fill="#009E73" stroke="#fff" stroke-width="1.3"/>
+<text x="243.0" y="191" font-size="14" text-anchor="middle" fill="#fff" font-weight="bold">4</text>
+<rect x="110" y="170" width="152" height="32" fill="none" stroke="#00664A" stroke-width="2.2"/>
+<rect x="262" y="170" width="38" height="32" fill="#F2F2F2" stroke="#999" stroke-width="1.3" stroke-dasharray="4,3"/>
+<text x="281.0" y="191" font-size="14" text-anchor="middle" fill="#777" font-weight="bold">5</text>
+<rect x="300" y="170" width="38" height="32" fill="#F2F2F2" stroke="#999" stroke-width="1.3" stroke-dasharray="4,3"/>
+<text x="319.0" y="191" font-size="14" text-anchor="middle" fill="#777" font-weight="bold">9</text>
+<text x="186" y="220" font-size="12.5" text-anchor="middle" fill="#009E73" font-weight="bold">✓ 命中 h1</text>
+<text x="300" y="220" font-size="12" text-anchor="middle" fill="#777" font-weight="normal">不满一块，无键</text>
+<text x="432" y="184" font-size="12.5" text-anchor="start" fill="#333" font-weight="normal">查找上限 6 − 1 = 5，</text>
+<text x="432" y="202" font-size="12.5" text-anchor="start" fill="#333" font-weight="normal">按块向下对齐到 4</text>
+<text x="810" y="192" font-size="16" text-anchor="middle" fill="#009E73" font-weight="bold">4</text>
+<text x="895" y="192" font-size="16" text-anchor="middle" fill="#009E73" font-weight="bold">4</text>
+<text x="96" y="271" font-size="15" text-anchor="end" fill="#222" font-weight="bold">C</text>
+<rect x="110" y="250" width="38" height="32" fill="#D55E00" stroke="#fff" stroke-width="1.3"/>
+<text x="129.0" y="271" font-size="14" text-anchor="middle" fill="#fff" font-weight="bold">9</text>
+<rect x="148" y="250" width="38" height="32" fill="#D55E00" stroke="#fff" stroke-width="1.3"/>
+<text x="167.0" y="271" font-size="14" text-anchor="middle" fill="#fff" font-weight="bold">9</text>
+<rect x="186" y="250" width="38" height="32" fill="#D55E00" stroke="#fff" stroke-width="1.3"/>
+<text x="205.0" y="271" font-size="14" text-anchor="middle" fill="#fff" font-weight="bold">9</text>
+<rect x="224" y="250" width="38" height="32" fill="#D55E00" stroke="#fff" stroke-width="1.3"/>
+<text x="243.0" y="271" font-size="14" text-anchor="middle" fill="#fff" font-weight="bold">9</text>
+<rect x="110" y="250" width="152" height="32" fill="none" stroke="#9E4500" stroke-width="2.2"/>
+<rect x="262" y="250" width="38" height="32" fill="#FBE3D6" stroke="#D55E00" stroke-width="1.3" stroke-dasharray="4,3"/>
+<text x="281.0" y="271" font-size="14" text-anchor="middle" fill="#9E4500" font-weight="bold">5</text>
+<rect x="300" y="250" width="38" height="32" fill="#FBE3D6" stroke="#D55E00" stroke-width="1.3" stroke-dasharray="4,3"/>
+<text x="319.0" y="271" font-size="14" text-anchor="middle" fill="#9E4500" font-weight="bold">6</text>
+<rect x="338" y="250" width="38" height="32" fill="#FBE3D6" stroke="#D55E00" stroke-width="1.3" stroke-dasharray="4,3"/>
+<text x="357.0" y="271" font-size="14" text-anchor="middle" fill="#9E4500" font-weight="bold">7</text>
+<rect x="376" y="250" width="38" height="32" fill="#FBE3D6" stroke="#D55E00" stroke-width="1.3" stroke-dasharray="4,3"/>
+<text x="395.0" y="271" font-size="14" text-anchor="middle" fill="#9E4500" font-weight="bold">8</text>
+<text x="186" y="300" font-size="12" text-anchor="middle" fill="#D55E00" font-weight="bold">✗ H(∅,(9,9,9,9)) ≠ h1，停止</text>
+<text x="338" y="300" font-size="12" text-anchor="middle" fill="#9E4500" font-weight="normal">H(h1′,(5,6,7,8)) ≠ h2</text>
+<text x="432" y="264" font-size="12.5" text-anchor="start" fill="#333" font-weight="normal">后缀 token 与 A 相同，</text>
+<text x="432" y="282" font-size="12.5" text-anchor="start" fill="#333" font-weight="normal">父哈希不同：第 2 层起 K、V 已不同</text>
+<text x="810" y="272" font-size="16" text-anchor="middle" fill="#D55E00" font-weight="bold">0</text>
+<text x="895" y="272" font-size="16" text-anchor="middle" fill="#D55E00" font-weight="bold">0</text>
+<text x="96" y="389" font-size="15" text-anchor="end" fill="#222" font-weight="bold">A</text>
+<text x="96" y="406" font-size="10.5" text-anchor="end" fill="#555" font-weight="normal">再次</text>
+<rect x="110" y="368" width="38" height="32" fill="#009E73" stroke="#fff" stroke-width="1.3"/>
+<text x="129.0" y="389" font-size="14" text-anchor="middle" fill="#fff" font-weight="bold">1</text>
+<rect x="148" y="368" width="38" height="32" fill="#009E73" stroke="#fff" stroke-width="1.3"/>
+<text x="167.0" y="389" font-size="14" text-anchor="middle" fill="#fff" font-weight="bold">2</text>
+<rect x="186" y="368" width="38" height="32" fill="#009E73" stroke="#fff" stroke-width="1.3"/>
+<text x="205.0" y="389" font-size="14" text-anchor="middle" fill="#fff" font-weight="bold">3</text>
+<rect x="224" y="368" width="38" height="32" fill="#009E73" stroke="#fff" stroke-width="1.3"/>
+<text x="243.0" y="389" font-size="14" text-anchor="middle" fill="#fff" font-weight="bold">4</text>
+<rect x="110" y="368" width="152" height="32" fill="none" stroke="#00664A" stroke-width="2.2"/>
+<rect x="262" y="368" width="38" height="32" fill="url(#rc)" stroke="#E69F00" stroke-width="1.3"/>
+<text x="281.0" y="389" font-size="14" text-anchor="middle" fill="#7a5200" font-weight="bold">5</text>
+<rect x="300" y="368" width="38" height="32" fill="url(#rc)" stroke="#E69F00" stroke-width="1.3"/>
+<text x="319.0" y="389" font-size="14" text-anchor="middle" fill="#7a5200" font-weight="bold">6</text>
+<rect x="338" y="368" width="38" height="32" fill="url(#rc)" stroke="#E69F00" stroke-width="1.3"/>
+<text x="357.0" y="389" font-size="14" text-anchor="middle" fill="#7a5200" font-weight="bold">7</text>
+<rect x="376" y="368" width="38" height="32" fill="url(#rc)" stroke="#E69F00" stroke-width="1.3"/>
+<text x="395.0" y="389" font-size="14" text-anchor="middle" fill="#7a5200" font-weight="bold">8</text>
+<rect x="262" y="368" width="152" height="32" fill="none" stroke="#E69F00" stroke-width="2.2"/>
+<line x1="376" y1="348" x2="376" y2="408" stroke="#D55E00" stroke-width="2" stroke-dasharray="4,2"/>
+<text x="372" y="344" font-size="11.5" text-anchor="end" fill="#D55E00" font-weight="bold">上限 8 − 1 = 7</text>
+<line x1="410" y1="368" x2="410" y2="346" stroke="#D55E00" stroke-width="2"/>
+<path d="M410,346 l14,4 l-14,4 z" fill="#D55E00"/>
+<text x="428" y="356" font-size="11.5" text-anchor="start" fill="#D55E00" font-weight="bold">末位要出 logits</text>
+<text x="186" y="418" font-size="12.5" text-anchor="middle" fill="#009E73" font-weight="bold">✓ 命中 h1，跳过</text>
+<text x="338" y="418" font-size="12.5" text-anchor="middle" fill="#7a5200" font-weight="bold">h2 也匹配，但整块重算</text>
+<text x="432" y="382" font-size="12.5" text-anchor="start" fill="#333" font-weight="normal">匹配 8；上限 7 按块对齐到 4，</text>
+<text x="432" y="400" font-size="12.5" text-anchor="start" fill="#333" font-weight="normal">后 4 个位置仍进前向</text>
+<text x="810" y="390" font-size="16" text-anchor="middle" fill="#009E73" font-weight="bold">8</text>
+<text x="895" y="390" font-size="16" text-anchor="middle" fill="#E69F00" font-weight="bold">4</text>
+<text x="20" y="450" font-size="12" text-anchor="start" fill="#666" font-weight="normal">对应 examples/inference/block_cache.py 的输出：B (4, 4)，C (0, 0)，A 再次到达 (8, 4)。</text>
+<line x1="20" y1="466" x2="940" y2="466" stroke="#ddd" stroke-width="1.2"/>
+<text x="20" y="492" font-size="16" text-anchor="start" fill="#222" font-weight="bold">③ A 释放后的空闲队列（LRU）：块按逆序追加到队尾，仍保留哈希</text>
+<rect x="150" y="530" width="150" height="38" rx="5" fill="#F2F2F2" stroke="#777" stroke-width="1.6"/>
+<text x="225.0" y="554" font-size="13" text-anchor="middle" fill="#777" font-weight="bold">其他空闲块 …</text>
+<rect x="312" y="530" width="130" height="38" rx="5" fill="#CDEBE0" stroke="#00664A" stroke-width="1.6"/>
+<text x="377.0" y="554" font-size="13" text-anchor="middle" fill="#00664A" font-weight="bold">A 输出尾块</text>
+<rect x="454" y="530" width="140" height="38" rx="5" fill="#CDEBE0" stroke="#00664A" stroke-width="1.6"/>
+<text x="524.0" y="554" font-size="13" text-anchor="middle" fill="#00664A" font-weight="bold">[5 6 7 8]  h2</text>
+<rect x="606" y="530" width="140" height="38" rx="5" fill="#CDEBE0" stroke="#00664A" stroke-width="1.6"/>
+<text x="676.0" y="554" font-size="13" text-anchor="middle" fill="#00664A" font-weight="bold">[1 2 3 4]  h1</text>
+<rect x="138" y="520" width="620" height="58" rx="8" fill="none" stroke="#bbb" stroke-dasharray="6,4"/>
+<text x="144" y="600" font-size="12" text-anchor="start" fill="#D55E00" font-weight="bold">队首：分配新块时从这里取，</text>
+<text x="144" y="618" font-size="12" text-anchor="start" fill="#D55E00" font-weight="bold">取到带哈希的块才逐出</text>
+<text x="746" y="600" font-size="12" text-anchor="end" fill="#0072B2" font-weight="bold">队尾：释放时逆序追加</text>
+<text x="746" y="618" font-size="12" text-anchor="end" fill="#0072B2" font-weight="bold">同一次释放的块里，h1 最后被逐出</text>
+<line x1="136" y1="549" x2="80" y2="549" stroke="#D55E00" stroke-width="2.2" marker-end="url(#ka)"/>
+<text x="76" y="544" font-size="12" text-anchor="end" fill="#D55E00" font-weight="bold">先</text>
+<text x="76" y="560" font-size="12" text-anchor="end" fill="#D55E00" font-weight="bold">逐出</text>
+<line x1="818" y1="549" x2="758" y2="549" stroke="#0072B2" stroke-width="2.2" marker-end="url(#ba)"/>
+<text x="822" y="544" font-size="12" text-anchor="start" fill="#0072B2" font-weight="bold">释放的</text>
+<text x="822" y="560" font-size="12" text-anchor="start" fill="#0072B2" font-weight="bold">块入队</text>
+<text x="20" y="648" font-size="12" text-anchor="start" fill="#444" font-weight="normal">越靠后的块覆盖的前缀越长，越难被别的请求命中，所以先被逐出；解码中写满的块同样计算哈希、进入缓存；仍被引用的块不在空闲队列里。</text>
+</svg>

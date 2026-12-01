@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 456" width="960" height="456" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>Ansor 的两层反馈</title>
+  <desc>左侧外环是任务调度器：把 ResNet-50 拆成 29 个子图任务（方块大小为示意的出现次数 wi），以 f = Σ wi × gi(t) 近似整网时延，把下一份测量预算交给 argmax |∂f/∂ti| 的任务，并以小概率 ε 随机选任务。右侧内环是单个子图任务：草图生成（6 条推导规则）、随机填注解、用梯度提升树代价模型做进化搜索（快、不准）、挑一小批候选到目标硬件实测（慢、准）；实测数据每轮重训代价模型。最右侧虚线框表示部署后的节省去向未被公开实验回投给调优器。底部条形图引用 Ansor 表 3a：在 Intel CPU、batch=1 上追平 AutoTVM 所需测量次数，ResNet-50 从 21,220 降到 6,403，Mobilenet-V2 从 31,272 降到 1,892，作者归因于任务调度、进化微调与搜索空间覆盖。</desc>
+  <defs>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#777777"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="agr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="av" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+    <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker>
+  </defs>
+  <rect width="960" height="456" fill="#ffffff"/>
+  <rect x="14.0" y="14.0" width="278.0" height="316.0" rx="10" fill="#fef8ec" stroke="#E69F00" stroke-width="1.8"/>
+  <rect x="26.0" y="24.0" width="52.0" height="20.0" rx="10.0" fill="#E69F00" stroke="#E69F00" stroke-width="1"/>
+  <text x="52.0" y="38.1" font-size="11.5" fill="#ffffff" text-anchor="middle">外环</text>
+  <text x="86.0" y="39.0" font-size="14.5" fill="#222222" font-weight="bold">任务调度器（跨子图分预算）</text>
+  <text x="28.0" y="70.0" font-size="16" fill="#8a5a00" font-weight="bold" font-family="Menlo, SF Mono, Consolas, monospace">f = Σ wᵢ × gᵢ(t)</text>
+  <text x="28.0" y="90.0" font-size="11" fill="#555555">以出现次数加权的子图时延之和，近似整网时延</text>
+  <rect x="36.2" y="119.7" width="8.6" height="8.6" rx="2" fill="#f3d9a4" stroke="#d9b56a" stroke-width="0.8"/>
+  <rect x="57.3" y="115.8" width="16.4" height="16.4" rx="2" fill="#f3d9a4" stroke="#d9b56a" stroke-width="0.8"/>
+  <rect x="86.2" y="119.7" width="8.6" height="8.6" rx="2" fill="#f3d9a4" stroke="#d9b56a" stroke-width="0.8"/>
+  <rect x="108.6" y="117.1" width="13.8" height="13.8" rx="2" fill="#f3d9a4" stroke="#d9b56a" stroke-width="0.8"/>
+  <rect x="133.6" y="117.1" width="13.8" height="13.8" rx="2" fill="#f3d9a4" stroke="#d9b56a" stroke-width="0.8"/>
+  <rect x="161.2" y="119.7" width="8.6" height="8.6" rx="2" fill="#f3d9a4" stroke="#d9b56a" stroke-width="0.8"/>
+  <rect x="179.7" y="113.2" width="21.6" height="21.6" rx="2" fill="#f3d9a4" stroke="#d9b56a" stroke-width="0.8"/>
+  <rect x="211.2" y="119.7" width="8.6" height="8.6" rx="2" fill="#f3d9a4" stroke="#d9b56a" stroke-width="0.8"/>
+  <rect x="233.6" y="117.1" width="13.8" height="13.8" rx="2" fill="#f3d9a4" stroke="#d9b56a" stroke-width="0.8"/>
+  <rect x="261.2" y="119.7" width="8.6" height="8.6" rx="2" fill="#f3d9a4" stroke="#d9b56a" stroke-width="0.8"/>
+  <rect x="36.2" y="147.7" width="8.6" height="8.6" rx="2" fill="#f3d9a4" stroke="#d9b56a" stroke-width="0.8"/>
+  <rect x="59.9" y="146.4" width="11.2" height="11.2" rx="2" fill="#E69F00" stroke="#b07a00" stroke-width="1.6"/>
+  <rect x="84.9" y="146.4" width="11.2" height="11.2" rx="2" fill="#f3d9a4" stroke="#d9b56a" stroke-width="0.8"/>
+  <rect x="111.2" y="147.7" width="8.6" height="8.6" rx="2" fill="#f3d9a4" stroke="#d9b56a" stroke-width="0.8"/>
+  <rect x="134.9" y="146.4" width="11.2" height="11.2" rx="2" fill="#f3d9a4" stroke="#d9b56a" stroke-width="0.8"/>
+  <rect x="161.2" y="147.7" width="8.6" height="8.6" rx="2" fill="#f3d9a4" stroke="#d9b56a" stroke-width="0.8"/>
+  <rect x="183.6" y="145.1" width="13.8" height="13.8" rx="2" fill="#f3d9a4" stroke="#d9b56a" stroke-width="0.8"/>
+  <rect x="209.9" y="146.4" width="11.2" height="11.2" rx="2" fill="#f3d9a4" stroke="#d9b56a" stroke-width="0.8"/>
+  <rect x="236.2" y="147.7" width="8.6" height="8.6" rx="2" fill="#f3d9a4" stroke="#d9b56a" stroke-width="0.8"/>
+  <rect x="261.2" y="147.7" width="8.6" height="8.6" rx="2" fill="#f3d9a4" stroke="#d9b56a" stroke-width="0.8"/>
+  <rect x="34.9" y="174.4" width="11.2" height="11.2" rx="2" fill="#f3d9a4" stroke="#d9b56a" stroke-width="0.8"/>
+  <rect x="57.3" y="171.8" width="16.4" height="16.4" rx="2" fill="#f3d9a4" stroke="#d9b56a" stroke-width="0.8"/>
+  <rect x="84.9" y="174.4" width="11.2" height="11.2" rx="2" fill="#f3d9a4" stroke="#d9b56a" stroke-width="0.8"/>
+  <rect x="106.0" y="170.5" width="19.0" height="19.0" rx="2" fill="#f3d9a4" stroke="#d9b56a" stroke-width="0.8"/>
+  <rect x="131.0" y="170.5" width="19.0" height="19.0" rx="2" fill="#f3d9a4" stroke="#d9b56a" stroke-width="0.8"/>
+  <rect x="161.2" y="175.7" width="8.6" height="8.6" rx="2" fill="#f3d9a4" stroke="#d9b56a" stroke-width="0.8"/>
+  <rect x="184.9" y="174.4" width="11.2" height="11.2" rx="2" fill="#f3d9a4" stroke="#d9b56a" stroke-width="0.8"/>
+  <rect x="207.3" y="171.8" width="16.4" height="16.4" rx="2" fill="#f3d9a4" stroke="#d9b56a" stroke-width="0.8"/>
+  <rect x="233.6" y="173.1" width="13.8" height="13.8" rx="2" fill="#f3d9a4" stroke="#d9b56a" stroke-width="0.8"/>
+  <text x="28.0" y="210.0" font-size="10.5" fill="#555555">29 个子图任务（ResNet-50），方块大小示意 wᵢ</text>
+  <rect x="26.0" y="222.0" width="254.0" height="96.0" rx="7" fill="#ffffff" stroke="#e5c27a" stroke-width="1"/>
+  <text x="36.0" y="242.0" font-size="12.5" fill="#8a5a00" font-weight="bold">下一份测量预算 → argmaxᵢ |∂f/∂tᵢ|</text>
+  <text x="36.0" y="262.0" font-size="11" fill="#555555">估计各任务多测一批后 f 能降多快</text>
+  <text x="36.0" y="281.0" font-size="11" fill="#555555">以小概率 ε 随机选任务，用于探索（§6.2）</text>
+  <text x="36.0" y="300.0" font-size="11" fill="#555555">多轮不见改善 → 梯度变小 → 预算转向别处</text>
+  <line x1="292.0" y1="104.0" x2="344.0" y2="104.0" stroke="#E69F00" stroke-width="2.2" marker-end="url(#ao)"/>
+  <text x="318.0" y="96.0" font-size="10" fill="#8a5a00" text-anchor="middle">选中任务 i</text>
+  <line x1="344.0" y1="300.0" x2="292.0" y2="300.0" stroke="#009E73" stroke-width="2.2" marker-end="url(#agr)"/>
+  <text x="318.0" y="292.0" font-size="10" fill="#007a59" text-anchor="middle">实测 gᵢ</text>
+  <rect x="346.0" y="14.0" width="440.0" height="316.0" rx="10" fill="#f5f9fc" stroke="#0072B2" stroke-width="1.8"/>
+  <rect x="358.0" y="24.0" width="52.0" height="20.0" rx="10.0" fill="#0072B2" stroke="#0072B2" stroke-width="1"/>
+  <text x="384.0" y="38.1" font-size="11.5" fill="#ffffff" text-anchor="middle">内环</text>
+  <text x="418.0" y="39.0" font-size="14.5" fill="#222222" font-weight="bold">单个子图任务（一轮调优）</text>
+  <rect x="362.0" y="56.0" width="196.0" height="68.0" rx="8" fill="#ffffff" stroke="#8f8f8f" stroke-width="2"/>
+  <text x="460.0" y="77.0" font-size="13" fill="#222222" text-anchor="middle" font-weight="bold">① 草图生成</text>
+  <text x="460.0" y="96.0" font-size="10.8" fill="#555555" text-anchor="middle">6 条推导规则：内联、多级分块、</text>
+  <text x="460.0" y="112.0" font-size="10.8" fill="#555555" text-anchor="middle">融合、加缓存……</text>
+  <rect x="578.0" y="56.0" width="196.0" height="68.0" rx="8" fill="#ffffff" stroke="#8f8f8f" stroke-width="2"/>
+  <text x="676.0" y="77.0" font-size="13" fill="#222222" text-anchor="middle" font-weight="bold">② 随机填注解</text>
+  <text x="676.0" y="96.0" font-size="10.8" fill="#555555" text-anchor="middle">分块大小、并行、展开等</text>
+  <text x="676.0" y="112.0" font-size="10.8" fill="#555555" text-anchor="middle">具体参数随机取值</text>
+  <rect x="578.0" y="232.0" width="196.0" height="80.0" rx="8" fill="#f2f2f2" stroke="#8f8f8f" stroke-width="2"/>
+  <text x="676.0" y="253.0" font-size="13" fill="#222222" text-anchor="middle" font-weight="bold">③ 进化搜索</text>
+  <text x="676.0" y="272.0" font-size="10.8" fill="#555555" text-anchor="middle">代价模型给候选打分</text>
+  <text x="676.0" y="288.0" font-size="10.8" fill="#555555" text-anchor="middle">快、但不准</text>
+  <rect x="362.0" y="232.0" width="196.0" height="80.0" rx="8" fill="#eaf6f1" stroke="#009E73" stroke-width="2"/>
+  <text x="460.0" y="253.0" font-size="13" fill="#222222" text-anchor="middle" font-weight="bold">④ 目标硬件实测</text>
+  <text x="460.0" y="272.0" font-size="10.8" fill="#555555" text-anchor="middle">挑一小批候选编译并计时</text>
+  <text x="460.0" y="288.0" font-size="10.8" fill="#555555" text-anchor="middle">慢、但准</text>
+  <rect x="446.0" y="152.0" width="244.0" height="46.0" rx="8" fill="#f2f2f2" stroke="#8f8f8f" stroke-width="2"/>
+  <text x="568.0" y="172.0" font-size="12.5" fill="#222222" text-anchor="middle" font-weight="bold">每轮重训代价模型（GBDT）</text>
+  <text x="568.0" y="189.0" font-size="10.5" fill="#555555" text-anchor="middle">用全部实测记录重新训练，不做增量更新</text>
+  <line x1="558.0" y1="90.0" x2="576.0" y2="90.0" stroke="#555" stroke-width="1.8" marker-end="url(#ak)"/>
+  <line x1="740.0" y1="124.0" x2="740.0" y2="230.0" stroke="#555" stroke-width="1.8" marker-end="url(#ak)"/>
+  <text x="748.0" y="180.0" font-size="10.5" fill="#555555">候选</text>
+  <line x1="578.0" y1="290.0" x2="560.0" y2="290.0" stroke="#555" stroke-width="1.8" marker-end="url(#ak)"/>
+  <line x1="470.0" y1="232.0" x2="494.0" y2="200.0" stroke="#009E73" stroke-width="2" marker-end="url(#agr)"/>
+  <text x="420.0" y="216.0" font-size="10.5" fill="#007a59">实测时延</text>
+  <path d="M640,198 Q650,215 640,230" fill="none" stroke="#8f8f8f" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#ag)"/>
+  <text x="656.0" y="220.0" font-size="10.5" fill="#777">新模型</text>
+  <rect x="362.0" y="136.0" width="14.0" height="10.0" rx="2" fill="#eaf6f1" stroke="#009E73" stroke-width="1.6"/>
+  <text x="380.0" y="145.0" font-size="10.5" fill="#555555">真实反馈</text>
+  <rect x="362.0" y="154.0" width="14.0" height="10.0" rx="2" fill="#f2f2f2" stroke="#8f8f8f" stroke-width="1.6"/>
+  <text x="380.0" y="163.0" font-size="10.5" fill="#555555">模型估计</text>
+  <line x1="786.0" y1="172.0" x2="812.0" y2="172.0" stroke="#777" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#ag)"/>
+  <rect x="814.0" y="104.0" width="132.0" height="136.0" rx="8" fill="#ffffff" stroke="#999999" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <text x="880.0" y="128.0" font-size="11" fill="#555555" text-anchor="middle">最佳调度交给编译器</text>
+  <text x="880.0" y="156.0" font-size="14" fill="#222222" text-anchor="middle" font-weight="bold">部署后节省 → ？</text>
+  <text x="880.0" y="182.0" font-size="10.8" fill="#555555" text-anchor="middle">公开实验没有把节省</text>
+  <text x="880.0" y="198.0" font-size="10.8" fill="#555555" text-anchor="middle">回投给调优器本身</text>
+  <text x="880.0" y="214.0" font-size="10.8" fill="#555555" text-anchor="middle">（见 11.4.5）</text>
+  <text x="14.0" y="358.0" font-size="13.5" fill="#222222" font-weight="bold">追平 AutoTVM 所需测量次数（Intel CPU，batch=1，Ansor 表 3a）</text>
+  <text x="946.0" y="358.0" font-size="11" fill="#555555" text-anchor="end">作者把节省归于任务调度、进化微调与搜索空间覆盖三者（§7.4）</text>
+  <text x="120.0" y="396.0" font-size="12.5" fill="#222222" text-anchor="end" font-weight="bold">ResNet-50</text>
+  <rect x="130.0" y="374.0" width="352.9" height="15.0" rx="2" fill="#c8c8c8" stroke="none" stroke-width="1.5"/>
+  <text x="488.9" y="386.0" font-size="11" fill="#555">AutoTVM 21,220</text>
+  <rect x="130.0" y="392.0" width="106.5" height="15.0" rx="2" fill="#0072B2" stroke="none" stroke-width="1.5"/>
+  <text x="242.5" y="404.0" font-size="11" fill="#0072B2" font-weight="bold">Ansor 6,403（约为前者的 1/3.3）</text>
+  <text x="120.0" y="436.0" font-size="12.5" fill="#222222" text-anchor="end" font-weight="bold">Mobilenet-V2</text>
+  <rect x="130.0" y="414.0" width="520.0" height="15.0" rx="2" fill="#c8c8c8" stroke="none" stroke-width="1.5"/>
+  <text x="656.0" y="426.0" font-size="11" fill="#555">AutoTVM 31,272</text>
+  <rect x="130.0" y="432.0" width="31.5" height="15.0" rx="2" fill="#0072B2" stroke="none" stroke-width="1.5"/>
+  <text x="167.5" y="444.0" font-size="11" fill="#0072B2" font-weight="bold">Ansor 1,892（约为前者的 1/16.5）</text>
+</svg>

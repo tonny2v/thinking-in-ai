@@ -1,0 +1,250 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 930" width="1200" height="930" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>两层 MLP 的张量并行与反例</title>
+<desc>教学设定 t=2、无偏置。输入 X=[1 2] 经入口算子 f 送到两张卡；升维权重按输出维切列，rank 0 得到 [1 2]，rank 1 得到 [4 1]，ReLU 在本卡完成；降维权重按相同索引切行，部分和 [1 2] 与 [6 4] 经出口算子 g 的 all-reduce 得到 [7 6]。右侧反例：第一层按输入维切，各卡只有预激活部分和 [1 0 2 −1] 与 [0 2 2 2]，各自 ReLU 后相加得 [1 2 4 2]，输出 [9 6]，错误；先 all-reduce 再 ReLU 才得到 [7 6]，但多一个同步点。底部表格给出一个 Transformer 层在未开与开启序列并行时的通信次数。</desc>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker><marker id="arrB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker><marker id="arrR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker><marker id="arrG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker><marker id="arrX" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#CC3311"/></marker></defs>
+<rect width="1200" height="930" fill="#FFFFFF"/>
+<text x="24" y="34" font-size="18" text-anchor="start" fill="#222" font-weight="700" >A　正确顺序：升维层先按列切，降维层再按行切</text>
+<text x="24" y="56" font-size="13" text-anchor="start" fill="#555" font-weight="400" >教学设定：t = 2 张卡，无偏置；蓝色属于 rank 0，橙色属于 rank 1</text>
+<text x="335" y="92" font-size="16" text-anchor="end" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >X =</text>
+<rect x="355.0" y="72" width="40" height="30" fill="#F2F2F2" stroke="#666" stroke-width="1.4"/>
+<text x="375.0" y="92.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >1</text>
+<rect x="395.0" y="72" width="40" height="30" fill="#F2F2F2" stroke="#666" stroke-width="1.4"/>
+<text x="415.0" y="92.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >2</text>
+<rect x="355.0" y="72" width="80" height="30" fill="none" stroke="#333" stroke-width="1.6"/>
+<text x="447" y="92" font-size="13" text-anchor="start" fill="#555" font-weight="400" >每卡相同的输入</text>
+<line x1="395" y1="104" x2="395" y2="118" stroke="#555" stroke-width="1.6" marker-end="url(#arr)"/>
+<polygon points="395,120 415,140 395,160 375,140" fill="#D7F0E7" stroke="#009E73" stroke-width="2"/>
+<text x="395" y="146" font-size="17" text-anchor="middle" fill="#009E73" font-weight="700" font-style="italic">f</text>
+<text x="425" y="136" font-size="13.5" text-anchor="start" fill="#009E73" font-weight="700" >入口算子 f</text>
+<text x="425" y="154" font-size="13" text-anchor="start" fill="#009E73" font-weight="400" >前向：恒等｜反向：all-reduce ∂L/∂X</text>
+<line x1="395" y1="162" x2="395" y2="186" stroke="#555" stroke-width="1.6" marker-end="url(#arr)"/>
+<text x="295" y="242" font-size="15" text-anchor="end" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >W_up</text>
+<text x="295" y="260" font-size="12.5" text-anchor="end" fill="#555" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >2×4</text>
+<text x="395" y="198" font-size="13.5" text-anchor="middle" fill="#333" font-weight="700" >输出维 → 按列切</text>
+<rect x="307" y="206" width="44" height="30" fill="#D6EAF6" stroke="#0072B2" stroke-width="1.2"/>
+<text x="329.0" y="226.0" font-size="14" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >1</text>
+<rect x="351" y="206" width="44" height="30" fill="#D6EAF6" stroke="#0072B2" stroke-width="1.2"/>
+<text x="373.0" y="226.0" font-size="14" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >0</text>
+<rect x="395" y="206" width="44" height="30" fill="#FBE3D2" stroke="#D55E00" stroke-width="1.2"/>
+<text x="417.0" y="226.0" font-size="14" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >2</text>
+<rect x="439" y="206" width="44" height="30" fill="#FBE3D2" stroke="#D55E00" stroke-width="1.2"/>
+<text x="461.0" y="226.0" font-size="14" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >−1</text>
+<rect x="307" y="236" width="44" height="30" fill="#D6EAF6" stroke="#0072B2" stroke-width="1.2"/>
+<text x="329.0" y="256.0" font-size="14" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >0</text>
+<rect x="351" y="236" width="44" height="30" fill="#D6EAF6" stroke="#0072B2" stroke-width="1.2"/>
+<text x="373.0" y="256.0" font-size="14" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >1</text>
+<rect x="395" y="236" width="44" height="30" fill="#FBE3D2" stroke="#D55E00" stroke-width="1.2"/>
+<text x="417.0" y="256.0" font-size="14" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >1</text>
+<rect x="439" y="236" width="44" height="30" fill="#FBE3D2" stroke="#D55E00" stroke-width="1.2"/>
+<text x="461.0" y="256.0" font-size="14" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >1</text>
+<rect x="307" y="206" width="176" height="60" fill="none" stroke="#333" stroke-width="1.6"/>
+<line x1="395" y1="202" x2="395" y2="270" stroke="#333" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="385" y="284" font-size="12" text-anchor="end" fill="#0072B2" font-weight="700" >列 0–1 → rank 0</text>
+<text x="405" y="284" font-size="12" text-anchor="start" fill="#D55E00" font-weight="700" >列 2–3 → rank 1</text>
+<line x1="351" y1="290" x2="205" y2="314" stroke="#0072B2" stroke-width="1.8" marker-end="url(#arrB)"/>
+<line x1="439" y1="290" x2="585" y2="314" stroke="#D55E00" stroke-width="1.8" marker-end="url(#arrR)"/>
+<rect x="60" y="300" width="670" height="150" rx="10" fill="none" stroke="#777" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="205" y="332" font-size="13" text-anchor="middle" fill="#0072B2" font-weight="700" >rank 0：X·W_up[:, 0:2]</text>
+<rect x="165.0" y="340" width="40" height="30" fill="#D6EAF6" stroke="#0072B2" stroke-width="1.4"/>
+<text x="185.0" y="360.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >1</text>
+<rect x="205.0" y="340" width="40" height="30" fill="#D6EAF6" stroke="#0072B2" stroke-width="1.4"/>
+<text x="225.0" y="360.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >2</text>
+<rect x="165.0" y="340" width="80" height="30" fill="none" stroke="#333" stroke-width="1.6"/>
+<line x1="205" y1="371" x2="205" y2="385" stroke="#0072B2" stroke-width="1.6" marker-end="url(#arrB)"/>
+<rect x="177" y="387" width="56" height="20" rx="10" fill="#FFF" stroke="#0072B2" stroke-width="1.4"/>
+<text x="205" y="402" font-size="12.5" text-anchor="middle" fill="#0072B2" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >ReLU</text>
+<line x1="205" y1="408" x2="205" y2="413" stroke="#0072B2" stroke-width="1.6" marker-end="url(#arrB)"/>
+<rect x="165.0" y="414" width="40" height="30" fill="#D6EAF6" stroke="#0072B2" stroke-width="1.4"/>
+<text x="185.0" y="434.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >1</text>
+<rect x="205.0" y="414" width="40" height="30" fill="#D6EAF6" stroke="#0072B2" stroke-width="1.4"/>
+<text x="225.0" y="434.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >2</text>
+<rect x="165.0" y="414" width="80" height="30" fill="none" stroke="#333" stroke-width="1.6"/>
+<text x="585" y="332" font-size="13" text-anchor="middle" fill="#D55E00" font-weight="700" >rank 1：X·W_up[:, 2:4]</text>
+<rect x="545.0" y="340" width="40" height="30" fill="#FBE3D2" stroke="#D55E00" stroke-width="1.4"/>
+<text x="565.0" y="360.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >4</text>
+<rect x="585.0" y="340" width="40" height="30" fill="#FBE3D2" stroke="#D55E00" stroke-width="1.4"/>
+<text x="605.0" y="360.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >1</text>
+<rect x="545.0" y="340" width="80" height="30" fill="none" stroke="#333" stroke-width="1.6"/>
+<line x1="585" y1="371" x2="585" y2="385" stroke="#D55E00" stroke-width="1.6" marker-end="url(#arrR)"/>
+<rect x="557" y="387" width="56" height="20" rx="10" fill="#FFF" stroke="#D55E00" stroke-width="1.4"/>
+<text x="585" y="402" font-size="12.5" text-anchor="middle" fill="#D55E00" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >ReLU</text>
+<line x1="585" y1="408" x2="585" y2="413" stroke="#D55E00" stroke-width="1.6" marker-end="url(#arrR)"/>
+<rect x="545.0" y="414" width="40" height="30" fill="#FBE3D2" stroke="#D55E00" stroke-width="1.4"/>
+<text x="565.0" y="434.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >4</text>
+<rect x="585.0" y="414" width="40" height="30" fill="#FBE3D2" stroke="#D55E00" stroke-width="1.4"/>
+<text x="605.0" y="434.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >1</text>
+<rect x="545.0" y="414" width="80" height="30" fill="none" stroke="#333" stroke-width="1.6"/>
+<text x="395" y="362" font-size="13.5" text-anchor="middle" fill="#333" font-weight="700" >隐藏激活不离开本卡</text>
+<text x="395" y="382" font-size="13" text-anchor="middle" fill="#555" font-weight="400" >ReLU 就地完成，</text>
+<text x="395" y="400" font-size="13" text-anchor="middle" fill="#555" font-weight="400" >两次矩阵乘法之间</text>
+<text x="395" y="418" font-size="13" text-anchor="middle" fill="#555" font-weight="400" >没有同步点</text>
+<text x="72" y="318" font-size="12" text-anchor="start" fill="#777" font-weight="400" >本卡局部</text>
+<text x="335" y="520" font-size="15" text-anchor="end" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >W_down</text>
+<text x="335" y="538" font-size="12.5" text-anchor="end" fill="#555" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >4×2</text>
+<rect x="347" y="500" width="48" height="26" fill="#D6EAF6" stroke="#0072B2" stroke-width="1.2"/>
+<text x="371.0" y="518.0" font-size="14" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >1</text>
+<rect x="395" y="500" width="48" height="26" fill="#D6EAF6" stroke="#0072B2" stroke-width="1.2"/>
+<text x="419.0" y="518.0" font-size="14" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >0</text>
+<rect x="347" y="526" width="48" height="26" fill="#D6EAF6" stroke="#0072B2" stroke-width="1.2"/>
+<text x="371.0" y="544.0" font-size="14" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >0</text>
+<rect x="395" y="526" width="48" height="26" fill="#D6EAF6" stroke="#0072B2" stroke-width="1.2"/>
+<text x="419.0" y="544.0" font-size="14" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >1</text>
+<rect x="347" y="500" width="96" height="52" fill="none" stroke="#333" stroke-width="1.6"/>
+<rect x="347" y="562" width="48" height="26" fill="#FBE3D2" stroke="#D55E00" stroke-width="1.2"/>
+<text x="371.0" y="580.0" font-size="14" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >1</text>
+<rect x="395" y="562" width="48" height="26" fill="#FBE3D2" stroke="#D55E00" stroke-width="1.2"/>
+<text x="419.0" y="580.0" font-size="14" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >1</text>
+<rect x="347" y="588" width="48" height="26" fill="#FBE3D2" stroke="#D55E00" stroke-width="1.2"/>
+<text x="371.0" y="606.0" font-size="14" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >2</text>
+<rect x="395" y="588" width="48" height="26" fill="#FBE3D2" stroke="#D55E00" stroke-width="1.2"/>
+<text x="419.0" y="606.0" font-size="14" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >0</text>
+<rect x="347" y="562" width="96" height="52" fill="none" stroke="#333" stroke-width="1.6"/>
+<text x="453" y="532" font-size="12" text-anchor="start" fill="#0072B2" font-weight="700" >行 0–1 → rank 0</text>
+<text x="453" y="608" font-size="12" text-anchor="start" fill="#D55E00" font-weight="700" >行 2–3 → rank 1</text>
+<text x="628" y="514" font-size="13.5" text-anchor="start" fill="#333" font-weight="700" >输入维 → 按行切</text>
+<text x="628" y="534" font-size="13" text-anchor="start" fill="#555" font-weight="400" >行索引与上层的列对齐</text>
+<line x1="205" y1="446" x2="371.0" y2="496" stroke="#0072B2" stroke-width="1.8" marker-end="url(#arrB)"/>
+<path d="M585,446 L585,582 L449,582" fill="none" stroke="#D55E00" stroke-width="1.8" marker-end="url(#arrR)"/>
+<line x1="341" y1="548" x2="215" y2="648" stroke="#0072B2" stroke-width="1.8" marker-end="url(#arrB)"/>
+<line x1="433" y1="618" x2="575" y2="648" stroke="#D55E00" stroke-width="1.8" marker-end="url(#arrR)"/>
+<text x="155" y="672" font-size="13" text-anchor="end" fill="#0072B2" font-weight="700" >部分和</text>
+<rect x="165.0" y="652" width="40" height="30" fill="#D6EAF6" stroke="#0072B2" stroke-width="1.4"/>
+<text x="185.0" y="672.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >1</text>
+<rect x="205.0" y="652" width="40" height="30" fill="#D6EAF6" stroke="#0072B2" stroke-width="1.4"/>
+<text x="225.0" y="672.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >2</text>
+<rect x="165.0" y="652" width="80" height="30" fill="none" stroke="#333" stroke-width="1.6"/>
+<text x="635" y="672" font-size="13" text-anchor="start" fill="#D55E00" font-weight="700" >部分和</text>
+<rect x="545.0" y="652" width="40" height="30" fill="#FBE3D2" stroke="#D55E00" stroke-width="1.4"/>
+<text x="565.0" y="672.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >6</text>
+<rect x="585.0" y="652" width="40" height="30" fill="#FBE3D2" stroke="#D55E00" stroke-width="1.4"/>
+<text x="605.0" y="672.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >4</text>
+<rect x="545.0" y="652" width="80" height="30" fill="none" stroke="#333" stroke-width="1.6"/>
+<text x="205" y="702" font-size="12" text-anchor="middle" fill="#0072B2" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >[1 2]·W_down[0:2] = [1 2]</text>
+<text x="585" y="702" font-size="12" text-anchor="middle" fill="#D55E00" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >[4 1]·W_down[2:4] = [6 4]</text>
+<path d="M247,667 Q355,667 373,728" fill="none" stroke="#0072B2" stroke-width="1.8" marker-end="url(#arrB)"/>
+<path d="M543,667 Q435,667 417,728" fill="none" stroke="#D55E00" stroke-width="1.8" marker-end="url(#arrR)"/>
+<polygon points="395,726 415,746 395,766 375,746" fill="#D7F0E7" stroke="#009E73" stroke-width="2"/>
+<text x="395" y="752" font-size="17" text-anchor="middle" fill="#009E73" font-weight="700" font-style="italic">g</text>
+<text x="427" y="742" font-size="13.5" text-anchor="start" fill="#009E73" font-weight="700" >出口算子 g</text>
+<text x="427" y="760" font-size="13" text-anchor="start" fill="#009E73" font-weight="400" >前向：all-reduce｜反向：恒等</text>
+<line x1="373" y1="746" x2="275" y2="746" stroke="#009E73" stroke-width="1.8" marker-end="url(#arrG)"/>
+<rect x="185.0" y="731" width="40" height="30" fill="#D7F0E7" stroke="#009E73" stroke-width="1.4"/>
+<text x="205.0" y="751.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >7</text>
+<rect x="225.0" y="731" width="40" height="30" fill="#D7F0E7" stroke="#009E73" stroke-width="1.4"/>
+<text x="245.0" y="751.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >6</text>
+<rect x="185.0" y="731" width="80" height="30" fill="none" stroke="#333" stroke-width="1.6"/>
+<text x="165" y="752" font-size="16" text-anchor="end" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >Y =</text>
+<rect x="790" y="14" width="394" height="752" rx="12" fill="#F3F3F3" stroke="#CFCFCF"/>
+<text x="806" y="44" font-size="17" text-anchor="start" fill="#222" font-weight="700" >B　反例：若第一层按输入维切</text>
+<text x="806" y="66" font-size="12.5" text-anchor="start" fill="#555" font-weight="400" >同一组权重；每卡拿到输入的一个分量和</text>
+<text x="806" y="84" font-size="12.5" text-anchor="start" fill="#555" font-weight="400" >W_up 的一行，只能算出预激活的部分和</text>
+<text x="890" y="118" font-size="13" text-anchor="middle" fill="#0072B2" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >rank 0</text>
+<text x="890" y="136" font-size="12.5" text-anchor="middle" fill="#0072B2" font-weight="400" >x₁ = 1 × 第 0 行</text>
+<rect x="822.0" y="146" width="34" height="28" fill="#D6EAF6" stroke="#0072B2" stroke-width="1.4"/>
+<text x="839.0" y="165.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >1</text>
+<rect x="856.0" y="146" width="34" height="28" fill="#D6EAF6" stroke="#0072B2" stroke-width="1.4"/>
+<text x="873.0" y="165.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >0</text>
+<rect x="890.0" y="146" width="34" height="28" fill="#D6EAF6" stroke="#0072B2" stroke-width="1.4"/>
+<text x="907.0" y="165.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >2</text>
+<rect x="924.0" y="146" width="34" height="28" fill="#D6EAF6" stroke="#0072B2" stroke-width="1.4"/>
+<text x="941.0" y="165.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >−1</text>
+<rect x="822.0" y="146" width="136" height="28" fill="none" stroke="#333" stroke-width="1.6"/>
+<text x="1086" y="118" font-size="13" text-anchor="middle" fill="#D55E00" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >rank 1</text>
+<text x="1086" y="136" font-size="12.5" text-anchor="middle" fill="#D55E00" font-weight="400" >x₂ = 2 × 第 1 行</text>
+<rect x="1018.0" y="146" width="34" height="28" fill="#FBE3D2" stroke="#D55E00" stroke-width="1.4"/>
+<text x="1035.0" y="165.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >0</text>
+<rect x="1052.0" y="146" width="34" height="28" fill="#FBE3D2" stroke="#D55E00" stroke-width="1.4"/>
+<text x="1069.0" y="165.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >2</text>
+<rect x="1086.0" y="146" width="34" height="28" fill="#FBE3D2" stroke="#D55E00" stroke-width="1.4"/>
+<text x="1103.0" y="165.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >2</text>
+<rect x="1120.0" y="146" width="34" height="28" fill="#FBE3D2" stroke="#D55E00" stroke-width="1.4"/>
+<text x="1137.0" y="165.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >2</text>
+<rect x="1018.0" y="146" width="136" height="28" fill="none" stroke="#333" stroke-width="1.6"/>
+<text x="987.0" y="200" font-size="12.5" text-anchor="middle" fill="#333" font-weight="400" >两者之和 [1 2 4 1] 才是真正的预激活</text>
+<rect x="804" y="216" width="366" height="250" rx="10" fill="#FFFFFF" stroke="#CC3311" stroke-width="1.6"/>
+<text x="820" y="244" font-size="15" text-anchor="start" fill="#CC3311" font-weight="700" >✗　各卡先 ReLU，再相加</text>
+<line x1="890" y1="252" x2="890" y2="266" stroke="#CC3311" stroke-width="1.4" marker-end="url(#arrX)"/>
+<line x1="1086" y1="252" x2="1086" y2="266" stroke="#CC3311" stroke-width="1.4" marker-end="url(#arrX)"/>
+<rect x="822.0" y="268" width="34" height="28" fill="#D6EAF6" stroke="#0072B2" stroke-width="1.4"/>
+<text x="839.0" y="287.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >1</text>
+<rect x="856.0" y="268" width="34" height="28" fill="#D6EAF6" stroke="#0072B2" stroke-width="1.4"/>
+<text x="873.0" y="287.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >0</text>
+<rect x="890.0" y="268" width="34" height="28" fill="#D6EAF6" stroke="#0072B2" stroke-width="1.4"/>
+<text x="907.0" y="287.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >2</text>
+<rect x="924.0" y="268" width="34" height="28" fill="#D6EAF6" stroke="#0072B2" stroke-width="1.4"/>
+<text x="941.0" y="287.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >0</text>
+<rect x="822.0" y="268" width="136" height="28" fill="none" stroke="#333" stroke-width="1.6"/>
+<rect x="1018.0" y="268" width="34" height="28" fill="#FBE3D2" stroke="#D55E00" stroke-width="1.4"/>
+<text x="1035.0" y="287.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >0</text>
+<rect x="1052.0" y="268" width="34" height="28" fill="#FBE3D2" stroke="#D55E00" stroke-width="1.4"/>
+<text x="1069.0" y="287.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >2</text>
+<rect x="1086.0" y="268" width="34" height="28" fill="#FBE3D2" stroke="#D55E00" stroke-width="1.4"/>
+<text x="1103.0" y="287.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >2</text>
+<rect x="1120.0" y="268" width="34" height="28" fill="#FBE3D2" stroke="#D55E00" stroke-width="1.4"/>
+<text x="1137.0" y="287.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >2</text>
+<rect x="1018.0" y="268" width="136" height="28" fill="none" stroke="#333" stroke-width="1.6"/>
+<text x="987.0" y="288" font-size="20" text-anchor="middle" fill="#333" font-weight="700" >+</text>
+<rect x="960" y="272" width="0" height="0"/>
+<text x="890" y="314" font-size="11.5" text-anchor="middle" fill="#CC3311" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >ReLU(−1) = 0</text>
+<line x1="987.0" y1="320" x2="987.0" y2="336" stroke="#CC3311" stroke-width="1.4" marker-end="url(#arrX)"/>
+<rect x="919.0" y="338" width="34" height="28" fill="#FFFFFF" stroke="#333" stroke-width="1.4"/>
+<text x="936.0" y="357.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >1</text>
+<rect x="953.0" y="338" width="34" height="28" fill="#FFFFFF" stroke="#333" stroke-width="1.4"/>
+<text x="970.0" y="357.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >2</text>
+<rect x="987.0" y="338" width="34" height="28" fill="#FFFFFF" stroke="#333" stroke-width="1.4"/>
+<text x="1004.0" y="357.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >4</text>
+<rect x="1021.0" y="338" width="34" height="28" fill="#FFFFFF" stroke="#333" stroke-width="1.4"/>
+<text x="1038.0" y="357.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >2</text>
+<rect x="919.0" y="338" width="136" height="28" fill="none" stroke="#333" stroke-width="1.6"/>
+<rect x="1021.0" y="338" width="34" height="28" fill="none" stroke="#CC3311" stroke-width="3"/>
+<text x="1067.0" y="357" font-size="12" text-anchor="start" fill="#CC3311" font-weight="700" >第 4 项错</text>
+<text x="987.0" y="390" font-size="13" text-anchor="middle" fill="#333" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >× W_down</text>
+<line x1="987.0" y1="396" x2="987.0" y2="410" stroke="#CC3311" stroke-width="1.4" marker-end="url(#arrX)"/>
+<rect x="947.0" y="412" width="40" height="30" fill="#FDE4DE" stroke="#CC3311" stroke-width="1.4"/>
+<text x="967.0" y="432.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >9</text>
+<rect x="987.0" y="412" width="40" height="30" fill="#FDE4DE" stroke="#CC3311" stroke-width="1.4"/>
+<text x="1007.0" y="432.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >6</text>
+<rect x="947.0" y="412" width="80" height="30" fill="none" stroke="#333" stroke-width="1.6"/>
+<text x="1043.0" y="433" font-size="16" text-anchor="start" fill="#CC3311" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >≠ [7 6]</text>
+<text x="931.0" y="433" font-size="13" text-anchor="end" fill="#CC3311" font-weight="700" >输出</text>
+<text x="987.0" y="458" font-size="11.5" text-anchor="middle" fill="#555" font-weight="400" >非线性不能拆到部分和上：ReLU(a)+ReLU(b) ≠ ReLU(a+b)</text>
+<rect x="804" y="482" width="366" height="270" rx="10" fill="#FFFFFF" stroke="#009E73" stroke-width="1.6"/>
+<text x="820" y="510" font-size="15" text-anchor="start" fill="#009E73" font-weight="700" >✓　先 all-reduce，再 ReLU</text>
+<text x="987.0" y="536" font-size="12.5" text-anchor="middle" fill="#333" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >[1 0 2 −1] + [0 2 2 2]</text>
+<line x1="987.0" y1="542" x2="987.0" y2="556" stroke="#009E73" stroke-width="1.4" marker-end="url(#arrG)"/>
+<rect x="919.0" y="558" width="34" height="28" fill="#FFFFFF" stroke="#333" stroke-width="1.4"/>
+<text x="936.0" y="577.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >1</text>
+<rect x="953.0" y="558" width="34" height="28" fill="#FFFFFF" stroke="#333" stroke-width="1.4"/>
+<text x="970.0" y="577.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >2</text>
+<rect x="987.0" y="558" width="34" height="28" fill="#FFFFFF" stroke="#333" stroke-width="1.4"/>
+<text x="1004.0" y="577.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >4</text>
+<rect x="1021.0" y="558" width="34" height="28" fill="#FFFFFF" stroke="#333" stroke-width="1.4"/>
+<text x="1038.0" y="577.5" font-size="15" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >1</text>
+<rect x="919.0" y="558" width="136" height="28" fill="none" stroke="#333" stroke-width="1.6"/>
+<text x="907.0" y="578" font-size="12.5" text-anchor="end" fill="#009E73" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace" >ReLU</text>
+<line x1="987.0" y1="588" x2="987.0" y2="602" stroke="#009E73" stroke-width="1.4" marker-end="url(#arrG)"/>
+<text x="987.0" y="618" font-size="13" text-anchor="middle" fill="#009E73" font-weight="700" >× W_down = [7 6]，结果正确</text>
+<rect x="830" y="660" width="314" height="70" rx="8" fill="#FFF6E5" stroke="#E69F00"/>
+<text x="987.0" y="688" font-size="14" text-anchor="middle" fill="#9A6200" font-weight="700" >代价：激活前多一个同步点</text>
+<text x="987.0" y="714" font-size="13" text-anchor="middle" fill="#9A6200" font-weight="400" >每个 MLP 多一次 all-reduce</text>
+<text x="24" y="790" font-size="14" text-anchor="start" fill="#222" font-weight="700" >C　一个 Transformer 层的张量并行通信（注意力：QKV 列切、输出投影行切；MLP：升维列切、降维行切，各配一对入口/出口算子）</text>
+<rect x="24" y="802" width="1160" height="28" fill="#EFEFEF"/>
+<text x="34" y="821" font-size="13" text-anchor="start" fill="#333" font-weight="700" >配置</text>
+<text x="224" y="821" font-size="13" text-anchor="start" fill="#333" font-weight="700" >入口算子（列切层之前）</text>
+<text x="484" y="821" font-size="13" text-anchor="start" fill="#333" font-weight="700" >出口算子（行切层之后）</text>
+<text x="744" y="821" font-size="13" text-anchor="start" fill="#333" font-weight="700" >每层合计</text>
+<rect x="24" y="830" width="1160" height="48" fill="#FFFFFF" stroke="#DDDDDD"/>
+<text x="34" y="859" font-size="13" text-anchor="start" fill="#222" font-weight="700" >纯 TP（未开序列并行）</text>
+<text x="224" y="859" font-size="12.5" text-anchor="start" fill="#009E73" font-weight="700" >f　前向 恒等｜反向 all-reduce</text>
+<text x="484" y="859" font-size="12.5" text-anchor="start" fill="#009E73" font-weight="700" >g　前向 all-reduce｜反向 恒等</text>
+<text x="744" y="850" font-size="12.5" text-anchor="start" fill="#222" font-weight="400" >前向 2× all-reduce，反向 2× all-reduce</text>
+<text x="744" y="868" font-size="11.5" text-anchor="start" fill="#777" font-weight="400" >Shoeybi 等 2019 图 3、图 4</text>
+<rect x="24" y="878" width="1160" height="48" fill="#F7FBF9" stroke="#DDDDDD"/>
+<text x="34" y="907" font-size="13" text-anchor="start" fill="#222" font-weight="700" >TP + 序列并行</text>
+<text x="224" y="898" font-size="12.5" text-anchor="start" fill="#009E73" font-weight="700" >前向 all-gather｜反向 reduce-scatter</text>
+<text x="224" y="916" font-size="11.5" text-anchor="start" fill="#777" font-weight="400" >Korthikanti 等记作 g</text>
+<text x="484" y="898" font-size="12.5" text-anchor="start" fill="#009E73" font-weight="700" >前向 reduce-scatter｜反向 all-gather</text>
+<text x="484" y="916" font-size="11.5" text-anchor="start" fill="#777" font-weight="400" >Korthikanti 等记作 <tspan font-family="Helvetica Neue, Arial, DejaVu Sans, sans-serif">ḡ</tspan></text>
+<text x="744" y="898" font-size="12.5" text-anchor="start" fill="#222" font-weight="400" >4× all-gather + 4× reduce-scatter，带宽与纯 TP 相同；</text>
+<text x="744" y="916" font-size="11.5" text-anchor="start" fill="#777" font-weight="400" >LayerNorm/Dropout 激活也切成 1/t（Korthikanti 等 2022 §4.2.2）</text>
+</svg>

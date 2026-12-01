@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 632" width="960" height="632" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>四格分割的掩码损失</title>
+  <desc>教学设定：标签 [前景, 背景, 未知, 未知]，前景概率 [0.8, 0.1, 0.9, 0.2]，掩码 [1,1,0,0]。已知两格的平均 BCE 为 0.164。三种归约：未知当背景且除以 4，损失 0.714，logit 梯度 [−0.050, 0.025, 0.225, 0.050]；乘掩码除以 4，损失 0.082，梯度 [−0.050, 0.025, 0, 0]；乘掩码除以有效数 2，损失 0.164，梯度 [−0.100, 0.050, 0, 0]。下栏：logits [1, NaN]、掩码 [1, 0] 时，先算损失再乘掩码前向为 NaN；先算再用 where 置零，前向 0.313 但梯度 [−0.269, NaN]；先按掩码选取再算，前向 0.313，梯度 [−0.269, 0]。</desc>
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666666"/></marker>
+  </defs>
+  <rect width="960" height="632" fill="#ffffff"/>
+  <text x="40" y="34" font-size="17" text-anchor="start" fill="#222222" font-weight="bold">四格图：已知两格，未知两格</text>
+  <text x="210.0" y="64" font-size="13" text-anchor="middle" fill="#666666">像素 1</text>
+  <text x="302.0" y="64" font-size="13" text-anchor="middle" fill="#666666">像素 2</text>
+  <text x="394.0" y="64" font-size="13" text-anchor="middle" fill="#666666">像素 3</text>
+  <text x="486.0" y="64" font-size="13" text-anchor="middle" fill="#666666">像素 4</text>
+  <text x="40" y="105" font-size="15" text-anchor="start" fill="#222222" font-weight="bold">标签 y</text>
+  <rect x="168" y="76" width="84" height="46" rx="6" fill="#E3F4EE" stroke="#009E73" stroke-width="1.8"/>
+  <text x="210.0" y="105" font-size="16" text-anchor="middle" fill="#222222">前景</text>
+  <rect x="260" y="76" width="84" height="46" rx="6" fill="#F4FBF8" stroke="#009E73" stroke-width="1.8"/>
+  <text x="302.0" y="105" font-size="16" text-anchor="middle" fill="#222222">背景</text>
+  <rect x="352" y="76" width="84" height="46" rx="6" fill="#F5F5F5" stroke="#AAAAAA" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <text x="394.0" y="105" font-size="16" text-anchor="middle" fill="#999999">？</text>
+  <rect x="444" y="76" width="84" height="46" rx="6" fill="#F5F5F5" stroke="#AAAAAA" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <text x="486.0" y="105" font-size="16" text-anchor="middle" fill="#999999">？</text>
+  <text x="40" y="163" font-size="15" text-anchor="start" fill="#222222">前景概率 p</text>
+  <rect x="168" y="134" width="84" height="46" rx="6" fill="#F4FBF8" stroke="#009E73" stroke-width="1.8"/>
+  <text x="210.0" y="163" font-size="16" text-anchor="middle" fill="#222222">0.8</text>
+  <rect x="260" y="134" width="84" height="46" rx="6" fill="#F4FBF8" stroke="#009E73" stroke-width="1.8"/>
+  <text x="302.0" y="163" font-size="16" text-anchor="middle" fill="#222222">0.1</text>
+  <rect x="352" y="134" width="84" height="46" rx="6" fill="#F5F5F5" stroke="#AAAAAA" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <text x="394.0" y="163" font-size="16" text-anchor="middle" fill="#999999">0.9</text>
+  <rect x="444" y="134" width="84" height="46" rx="6" fill="#F5F5F5" stroke="#AAAAAA" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <text x="486.0" y="163" font-size="16" text-anchor="middle" fill="#999999">0.2</text>
+  <text x="40" y="221" font-size="15" text-anchor="start" fill="#222222">掩码 m</text>
+  <rect x="168" y="192" width="84" height="46" rx="6" fill="#F4FBF8" stroke="#009E73" stroke-width="1.8"/>
+  <text x="210.0" y="221" font-size="16" text-anchor="middle" fill="#222222">1</text>
+  <rect x="260" y="192" width="84" height="46" rx="6" fill="#F4FBF8" stroke="#009E73" stroke-width="1.8"/>
+  <text x="302.0" y="221" font-size="16" text-anchor="middle" fill="#222222">1</text>
+  <rect x="352" y="192" width="84" height="46" rx="6" fill="#F5F5F5" stroke="#AAAAAA" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <text x="394.0" y="221" font-size="16" text-anchor="middle" fill="#999999">0</text>
+  <rect x="444" y="192" width="84" height="46" rx="6" fill="#F5F5F5" stroke="#AAAAAA" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <text x="486.0" y="221" font-size="16" text-anchor="middle" fill="#999999">0</text>
+  <text x="40" y="279" font-size="15" text-anchor="start" fill="#222222" font-weight="bold">逐项 BCE</text>
+  <rect x="168" y="250" width="84" height="46" rx="6" fill="#F4FBF8" stroke="#009E73" stroke-width="1.8"/>
+  <text x="210.0" y="279" font-size="16" text-anchor="middle" fill="#222222" font-weight="bold">0.223</text>
+  <rect x="260" y="250" width="84" height="46" rx="6" fill="#F4FBF8" stroke="#009E73" stroke-width="1.8"/>
+  <text x="302.0" y="279" font-size="16" text-anchor="middle" fill="#222222" font-weight="bold">0.105</text>
+  <rect x="352" y="250" width="84" height="46" rx="6" fill="#F5F5F5" stroke="#AAAAAA" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <text x="394.0" y="279" font-size="16" text-anchor="middle" fill="#999999" font-style="italic">(2.303)</text>
+  <rect x="444" y="250" width="84" height="46" rx="6" fill="#F5F5F5" stroke="#AAAAAA" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <text x="486.0" y="279" font-size="16" text-anchor="middle" fill="#999999" font-style="italic">(0.223)</text>
+  <text x="168" y="360" font-size="15" text-anchor="start" fill="#009E73" font-weight="bold">已知两格平均：(0.223 + 0.105) / 2 = 0.164</text>
+  <text x="440.0" y="318" font-size="13" text-anchor="middle" fill="#888888">标签未知，不参与损失</text>
+  <text x="440.0" y="336" font-size="13" text-anchor="middle" fill="#888888">括号内：若硬当背景</text>
+  <text x="572" y="34" font-size="17" text-anchor="start" fill="#222222" font-weight="bold">三种归约：损失与 logit 梯度</text>
+  <text x="572" y="56" font-size="13" text-anchor="start" fill="#666666">梯度 = (p − y)·权重 / 分母，四格依次列出</text>
+  <rect x="572" y="70" width="368" height="76" rx="8" fill="#FDF1EA" stroke="#D55E00" stroke-width="1.6"/>
+  <text x="586" y="95" font-size="15" text-anchor="start" fill="#222222" font-weight="bold">A  未知当背景，÷ 4</text>
+  <text x="926" y="95" font-size="15" text-anchor="end" fill="#D55E00" font-weight="bold">损失 0.714</text>
+  <rect x="584" y="108" width="52" height="28" rx="4" fill="#ffffff" stroke="#666666" stroke-width="1"/>
+  <text x="610" y="127" font-size="13" text-anchor="middle" fill="#222222">−0.050</text>
+  <rect x="642" y="108" width="52" height="28" rx="4" fill="#ffffff" stroke="#666666" stroke-width="1"/>
+  <text x="668" y="127" font-size="13" text-anchor="middle" fill="#222222">0.025</text>
+  <rect x="700" y="108" width="52" height="28" rx="4" fill="#ffffff" stroke="#D55E00" stroke-width="2.2"/>
+  <text x="726" y="127" font-size="13" text-anchor="middle" fill="#D55E00" font-weight="bold">0.225</text>
+  <rect x="758" y="108" width="52" height="28" rx="4" fill="#ffffff" stroke="#666666" stroke-width="1"/>
+  <text x="784" y="127" font-size="13" text-anchor="middle" fill="#222222">0.050</text>
+  <text x="828" y="120" font-size="13" text-anchor="start" fill="#D55E00" font-weight="bold">把模型推向</text>
+  <text x="828" y="137" font-size="13" text-anchor="start" fill="#D55E00" font-weight="bold">编出来的答案</text>
+  <rect x="572" y="154" width="368" height="76" rx="8" fill="#FEF8EC" stroke="#E69F00" stroke-width="1.6"/>
+  <text x="586" y="179" font-size="15" text-anchor="start" fill="#222222" font-weight="bold">B  乘掩码，÷ 4</text>
+  <text x="926" y="179" font-size="15" text-anchor="end" fill="#E69F00" font-weight="bold">损失 0.082</text>
+  <rect x="584" y="192" width="52" height="28" rx="4" fill="#ffffff" stroke="#666666" stroke-width="1"/>
+  <text x="610" y="211" font-size="13" text-anchor="middle" fill="#222222">−0.050</text>
+  <rect x="642" y="192" width="52" height="28" rx="4" fill="#ffffff" stroke="#666666" stroke-width="1"/>
+  <text x="668" y="211" font-size="13" text-anchor="middle" fill="#222222">0.025</text>
+  <rect x="700" y="192" width="52" height="28" rx="4" fill="#ffffff" stroke="#BBBBBB" stroke-width="1"/>
+  <text x="726" y="211" font-size="13" text-anchor="middle" fill="#AAAAAA">0</text>
+  <rect x="758" y="192" width="52" height="28" rx="4" fill="#ffffff" stroke="#BBBBBB" stroke-width="1"/>
+  <text x="784" y="211" font-size="13" text-anchor="middle" fill="#AAAAAA">0</text>
+  <text x="828" y="204" font-size="13" text-anchor="start" fill="#E69F00" font-weight="bold">缺标越多，</text>
+  <text x="828" y="221" font-size="13" text-anchor="start" fill="#E69F00" font-weight="bold">整图越轻</text>
+  <rect x="572" y="238" width="368" height="76" rx="8" fill="#EEF8F4" stroke="#009E73" stroke-width="1.6"/>
+  <text x="586" y="263" font-size="15" text-anchor="start" fill="#222222" font-weight="bold">C  乘掩码，÷ Σm = 2</text>
+  <text x="926" y="263" font-size="15" text-anchor="end" fill="#009E73" font-weight="bold">损失 0.164</text>
+  <rect x="584" y="276" width="52" height="28" rx="4" fill="#ffffff" stroke="#666666" stroke-width="1"/>
+  <text x="610" y="295" font-size="13" text-anchor="middle" fill="#222222">−0.100</text>
+  <rect x="642" y="276" width="52" height="28" rx="4" fill="#ffffff" stroke="#666666" stroke-width="1"/>
+  <text x="668" y="295" font-size="13" text-anchor="middle" fill="#222222">0.050</text>
+  <rect x="700" y="276" width="52" height="28" rx="4" fill="#ffffff" stroke="#BBBBBB" stroke-width="1"/>
+  <text x="726" y="295" font-size="13" text-anchor="middle" fill="#AAAAAA">0</text>
+  <rect x="758" y="276" width="52" height="28" rx="4" fill="#ffffff" stroke="#BBBBBB" stroke-width="1"/>
+  <text x="784" y="295" font-size="13" text-anchor="middle" fill="#AAAAAA">0</text>
+  <text x="828" y="288" font-size="13" text-anchor="start" fill="#009E73" font-weight="bold">✓ 本章约定</text>
+  <text x="572" y="332" font-size="13" text-anchor="start" fill="#666666">A 与 B 在已知两格上梯度相同；C 的分母是有效数，</text>
+  <text x="572" y="350" font-size="13" text-anchor="start" fill="#666666">损失与梯度都是 B 的两倍。</text>
+  <line x1="40" y1="382" x2="920" y2="382" stroke="#DDDDDD" stroke-width="1"/>
+  <text x="40" y="406" font-size="17" text-anchor="start" fill="#222222" font-weight="bold">NaN 占位：在哪一步屏蔽？（logit 输入）</text>
+  <text x="920" y="406" font-size="13" text-anchor="end" fill="#666666">输入 logits x = [1, NaN]，标签 y = [1, 0]，掩码 m = [1, 0]</text>
+  <rect x="40" y="422" width="284" height="180" rx="8" fill="#FDF1EA" stroke="#D55E00" stroke-width="1.6"/>
+  <text x="54" y="450" font-size="15" text-anchor="start" fill="#222222" font-weight="bold">①  先算 ℓ，再乘 m</text>
+  <rect x="52" y="464" width="260" height="30" rx="4" fill="#ffffff" stroke="#DDDDDD" stroke-width="1"/>
+  <text x="62" y="484" font-size="13" text-anchor="start" fill="#333333" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">(bce(x, y) * m).sum()</text>
+  <text x="56" y="522" font-size="14" text-anchor="start" fill="#666666">前向：</text>
+  <text x="100" y="522" font-size="15" text-anchor="start" fill="#D55E00" font-weight="bold" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">NaN</text>
+  <text x="56" y="548" font-size="14" text-anchor="start" fill="#666666">梯度：</text>
+  <text x="100" y="548" font-size="15" text-anchor="start" fill="#D55E00" font-weight="bold" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">[−0.269, NaN]</text>
+  <text x="56" y="586" font-size="14" text-anchor="start" fill="#D55E00" font-weight="bold">NaN × 0 仍是 NaN</text>
+  <rect x="338" y="422" width="284" height="180" rx="8" fill="#FDF1EA" stroke="#D55E00" stroke-width="1.6"/>
+  <text x="352" y="450" font-size="15" text-anchor="start" fill="#222222" font-weight="bold">②  先算 ℓ，再 where 置零</text>
+  <rect x="350" y="464" width="260" height="30" rx="4" fill="#ffffff" stroke="#DDDDDD" stroke-width="1"/>
+  <text x="360" y="484" font-size="13" text-anchor="start" fill="#333333" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">where(m, bce(x, y), 0).sum()</text>
+  <text x="354" y="522" font-size="14" text-anchor="start" fill="#666666">前向：</text>
+  <text x="398" y="522" font-size="15" text-anchor="start" fill="#009E73" font-weight="bold" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">0.313</text>
+  <text x="354" y="548" font-size="14" text-anchor="start" fill="#666666">梯度：</text>
+  <text x="398" y="548" font-size="15" text-anchor="start" fill="#D55E00" font-weight="bold" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">[−0.269, NaN]</text>
+  <text x="354" y="586" font-size="14" text-anchor="start" fill="#D55E00" font-weight="bold">前向正常，反向仍带回 NaN</text>
+  <rect x="636" y="422" width="284" height="180" rx="8" fill="#EEF8F4" stroke="#009E73" stroke-width="1.6"/>
+  <text x="650" y="450" font-size="15" text-anchor="start" fill="#222222" font-weight="bold">③  先取 x[m]，再算 ℓ</text>
+  <rect x="648" y="464" width="260" height="30" rx="4" fill="#ffffff" stroke="#DDDDDD" stroke-width="1"/>
+  <text x="658" y="484" font-size="13" text-anchor="start" fill="#333333" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">bce(x[m], y[m]).sum()</text>
+  <text x="652" y="522" font-size="14" text-anchor="start" fill="#666666">前向：</text>
+  <text x="696" y="522" font-size="15" text-anchor="start" fill="#009E73" font-weight="bold" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">0.313</text>
+  <text x="652" y="548" font-size="14" text-anchor="start" fill="#666666">梯度：</text>
+  <text x="696" y="548" font-size="15" text-anchor="start" fill="#009E73" font-weight="bold" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">[−0.269, 0]</text>
+  <text x="652" y="586" font-size="14" text-anchor="start" fill="#009E73" font-weight="bold">✓ 梯度干净</text>
+  <text x="40" y="624" font-size="12" text-anchor="start" fill="#888888">教学设定；数值由 PyTorch 2.9.1 复算。</text>
+</svg>

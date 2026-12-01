@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 560" width="760" height="560" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>两种速度都是路径导数</title>
+  <desc>以 x₀ 为横轴、ε 为纵轴的示意平面。VP 路径是单位圆弧 x_t = cos φ·x₀ + sin φ·ε，在 φ=36.87°（α=0.8，σ=0.6）处的点 (0.8, 0.6) 上，橙色切向箭头 v_VP = dx_t/dφ = αε − σx₀ = (−0.6, 0.8)，与 x_t 垂直；绿色弧形箭头表示 DDIM 一步把 x_t 转到角度 φ−δ（δ=15°）。灰色虚线是从 x₀ 到 ε 的直线弦，弦上箭头 v = ε − x₀ 是对 t 的导数，沿弦不变。右上角给出 x₀ = αx_t − σv_VP、ε = σx_t + αv_VP 与 ‖δv‖² = ‖δx₀‖² + ‖δε‖²。</desc>
+  <defs>
+    <marker id="ax" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555555"/></marker>
+    <marker id="or" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="gr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="gy" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666666"/></marker>
+  </defs>
+  <rect width="760" height="560" fill="#ffffff"/>
+  <text x="24" y="34" font-size="19" font-weight="bold" fill="#222">两种“速度”都是路径导数</text>
+  <text x="24" y="58" font-size="12.5" fill="#666">示意：把 x₀、ε 当作正交单位方向（高维下二者近似正交）</text>
+
+  <line x1="120" y1="470" x2="460" y2="470" stroke="#555" stroke-width="1.4" marker-end="url(#ax)"/>
+  <line x1="120" y1="470" x2="120" y2="110" stroke="#555" stroke-width="1.4" marker-end="url(#ax)"/>
+  <text x="440" y="494" font-size="14" fill="#333">x₀ 方向</text>
+  <text x="132" y="112" font-size="14" fill="#333">ε 方向</text>
+  <text x="112" y="488" font-size="12" fill="#777" text-anchor="end">0</text>
+  <text x="420" y="490" font-size="12" fill="#777" text-anchor="middle">1</text>
+  <text x="110" y="175" font-size="12" fill="#777" text-anchor="end">1</text>
+
+  <line x1="420" y1="470" x2="120" y2="170" stroke="#999" stroke-width="1.8" stroke-dasharray="6 5"/>
+  <line x1="300" y1="350" x2="258" y2="308" stroke="#666" stroke-width="2.8" marker-end="url(#gy)"/>
+  <text x="230" y="300" font-size="13" fill="#555" font-weight="bold" text-anchor="end">v = ε − x₀</text>
+
+  <path d="M420,470 A300,300 0 0 0 120,170" fill="none" stroke="#0072B2" stroke-width="3"/>
+  <text x="432" y="292" font-size="12.5" fill="#0072B2">VP 路径（圆弧）</text>
+  <text x="432" y="310" font-size="12.5" fill="#0072B2">α=cos φ，σ=sin φ</text>
+  <circle cx="420" cy="470" r="5" fill="#D55E00"/>
+  <circle cx="120" cy="170" r="5" fill="#777"/>
+  <text x="384" y="456" font-size="12" fill="#D55E00" text-anchor="end">数据 x₀（φ=0）</text>
+  <text x="112" y="204" font-size="12" fill="#555" text-anchor="end">噪声 ε</text>
+  <text x="112" y="220" font-size="12" fill="#555" text-anchor="end">（φ=90°）</text>
+
+  <line x1="120" y1="470" x2="360" y2="290" stroke="#0072B2" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <path d="M170,470 A50,50 0 0 0 160,440" fill="none" stroke="#333" stroke-width="1.2"/>
+  <text x="176" y="460" font-size="13" fill="#333">φ</text>
+
+  <line x1="360" y1="290" x2="270" y2="170" stroke="#E69F00" stroke-width="3.2" marker-end="url(#or)"/>
+  <path d="M351.6,278.8 L340.4,287.2 L348.8,298.4" fill="none" stroke="#666" stroke-width="1.1"/>
+  <circle cx="360" cy="290" r="7" fill="#fff" stroke="#0072B2" stroke-width="2.5"/>
+  <text x="374" y="234" font-size="13" fill="#0072B2" font-weight="bold">x<tspan baseline-shift="sub" font-size="72%">t</tspan> = αx₀ + σε</text>
+  <text x="374" y="252" font-size="12" fill="#0072B2">α=0.8，σ=0.6（φ=36.87°）</text>
+  <text x="284" y="132" font-size="13" fill="#9A6700" font-weight="bold">v<tspan baseline-shift="sub" font-size="72%">VP</tspan> = dx<tspan baseline-shift="sub" font-size="72%">t</tspan>/dφ = αε − σx₀</text>
+  <text x="284" y="150" font-size="12" fill="#9A6700">= (−0.6, 0.8)，与 x<tspan baseline-shift="sub" font-size="72%">t</tspan> 垂直</text>
+  <text x="284" y="167" font-size="11" fill="#9A6700">（箭头按 0.5 缩放）</text>
+
+  <path d="M376.0,278.0 A320,320 0 0 1 416.9,350.8" fill="none" stroke="#009E73" stroke-width="3" marker-end="url(#gr)"/>
+  <circle cx="398.4" cy="358.3" r="4.5" fill="#009E73"/>
+  <line x1="470" y1="346" x2="424" y2="340" stroke="#009E73" stroke-width="0.9"/>
+  <text x="474" y="346" font-size="12.5" fill="#009E73" font-weight="bold">DDIM 一步（δ=15°）</text>
+  <text x="474" y="364" font-size="12" fill="#009E73">x<tspan baseline-shift="sub" font-size="72%">φ−δ</tspan> = cos δ·x<tspan baseline-shift="sub" font-size="72%">φ</tspan> − sin δ·<tspan font-family="Helvetica, Arial, DejaVu Sans, sans-serif">v̂</tspan></text>
+  <text x="474" y="382" font-size="12" fill="#009E73">在 x<tspan baseline-shift="sub" font-size="72%">φ</tspan> 与预测 <tspan font-family="Helvetica, Arial, DejaVu Sans, sans-serif">v̂</tspan> 张成的平面里转 δ；</text>
+  <text x="474" y="400" font-size="12" fill="#009E73"><tspan font-family="Helvetica, Arial, DejaVu Sans, sans-serif">v̂</tspan> 精确时正沿这段圆弧</text>
+
+  <rect x="496" y="80" width="244" height="124" rx="8" fill="#F7F7F7" stroke="#BBBBBB"/>
+  <text x="512" y="106" font-size="13" fill="#222" font-weight="bold">固定 x<tspan baseline-shift="sub" font-size="72%">t</tspan> 时互相换算</text>
+  <text x="512" y="132" font-size="13.5" fill="#333">x₀ = α·x<tspan baseline-shift="sub" font-size="72%">t</tspan> − σ·v<tspan baseline-shift="sub" font-size="72%">VP</tspan></text>
+  <text x="512" y="156" font-size="13.5" fill="#333">ε = σ·x<tspan baseline-shift="sub" font-size="72%">t</tspan> + α·v<tspan baseline-shift="sub" font-size="72%">VP</tspan></text>
+  <text x="512" y="184" font-size="12" fill="#555">‖δv‖² = ‖δx₀‖² + ‖δε‖²（α²+σ²=1）</text>
+
+  <rect x="496" y="414" width="244" height="50" rx="8" fill="#FFFFFF" stroke="#BBBBBB"/>
+  <line x1="508" y1="430" x2="532" y2="430" stroke="#999" stroke-width="1.8" stroke-dasharray="6 5"/>
+  <text x="540" y="434" font-size="12" fill="#444">直线路径（弦）x<tspan baseline-shift="sub" font-size="72%">t</tspan>=(1−t)x₀+tε</text>
+  <text x="508" y="454" font-size="12" fill="#444">v = dx<tspan baseline-shift="sub" font-size="72%">t</tspan>/dt = ε − x₀，沿整条弦不变</text>
+
+  <text x="24" y="528" font-size="12.5" fill="#555">两条路径端点相同：一个对 t 求导，一个对角度 φ 求导；路径形状不同，换算系数也不同。</text>
+</svg>

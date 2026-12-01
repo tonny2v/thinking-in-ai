@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>Qwen3 8B 测试分：GEPA 对 GRPO</title>
+<desc>GEPA 论文 v2 表 1，Qwen3 8B 六个任务的测试分（基线/GRPO/GEPA）与 rollout 预算。GEPA 在五个任务上高于 GRPO，AIME-2025 上 GRPO 更高（38.00 对 32.00，150 次作答中 57 对 48 次答对）。GRPO 每任务 24,000 次 rollout，GEPA 1,839 到 7,051 次；IFBench 上 GEPA 用 678 次 rollout 找到最佳提示，24000/678≈35。</desc>
+<defs><marker id="mg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555555"/></marker><marker id="mo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B37A00"/></marker><marker id="mgr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker><marker id="mp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#CC79A7"/></marker><marker id="ml" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#999999"/></marker><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#555" stroke-width="2"/></pattern></defs>
+<rect width="960" height="500" fill="#ffffff"/>
+<text x="480" y="28" font-size="17" fill="#222" text-anchor="middle" font-weight="bold" >Qwen3 8B 测试分：GEPA 对 GRPO（arXiv v2 表 1）</text>
+<line x1="150.0" y1="54" x2="150.0" y2="396" stroke="#e8e8e8"/>
+<text x="150.0" y="414" font-size="12" fill="#555" text-anchor="middle" font-weight="normal" >20</text>
+<line x1="252.5" y1="54" x2="252.5" y2="396" stroke="#e8e8e8"/>
+<text x="252.5" y="414" font-size="12" fill="#555" text-anchor="middle" font-weight="normal" >40</text>
+<line x1="355.0" y1="54" x2="355.0" y2="396" stroke="#e8e8e8"/>
+<text x="355.0" y="414" font-size="12" fill="#555" text-anchor="middle" font-weight="normal" >60</text>
+<line x1="457.5" y1="54" x2="457.5" y2="396" stroke="#e8e8e8"/>
+<text x="457.5" y="414" font-size="12" fill="#555" text-anchor="middle" font-weight="normal" >80</text>
+<line x1="560.0" y1="54" x2="560.0" y2="396" stroke="#e8e8e8"/>
+<text x="560.0" y="414" font-size="12" fill="#555" text-anchor="middle" font-weight="normal" >100</text>
+<text x="355.0" y="434" font-size="12" fill="#444" text-anchor="middle" font-weight="normal" >测试集准确率或任务指标（%）</text>
+<text x="612" y="50" font-size="12.5" fill="#666" text-anchor="middle" font-weight="bold" >基线</text>
+<text x="678" y="50" font-size="12.5" fill="#B37A00" text-anchor="middle" font-weight="bold" >GRPO</text>
+<text x="744" y="50" font-size="12.5" fill="#0072B2" text-anchor="middle" font-weight="bold" >GEPA</text>
+<text x="872" y="50" font-size="12.5" fill="#333" text-anchor="middle" font-weight="bold" >rollout：GEPA / GRPO</text>
+<line x1="585" y1="58" x2="950" y2="58" stroke="#999"/>
+<text x="140" y="89" font-size="13" fill="#222" text-anchor="end" font-weight="bold" >HotpotQA</text>
+<line x1="269.6" y1="84" x2="366.9" y2="84" stroke="#bbbbbb" stroke-width="5"/>
+<circle cx="264.4" cy="84" r="6" fill="#fff" stroke="#888" stroke-width="2"/>
+<path d="M269.6,76 l8,8 l-8,8 l-8,-8 z" fill="#E69F00"/>
+<circle cx="366.9" cy="84" r="7" fill="#0072B2" fill-opacity="0.9"/>
+<text x="612" y="89" font-size="13" fill="#666" text-anchor="middle" font-weight="normal" >42.33</text>
+<text x="678" y="89" font-size="13" fill="#B37A00" text-anchor="middle" font-weight="normal" >43.33</text>
+<text x="744" y="89" font-size="13" fill="#0072B2" text-anchor="middle" font-weight="bold" >62.33</text>
+<text x="872" y="89" font-size="12.5" fill="#333" text-anchor="middle" font-weight="normal" >6,871 / 24,000（3.5×）</text>
+<text x="140" y="145" font-size="13" fill="#222" text-anchor="end" font-weight="bold" >IFBench</text>
+<line x1="231.4" y1="140" x2="245.4" y2="140" stroke="#bbbbbb" stroke-width="5"/>
+<line x1="236.6" y1="130" x2="236.6" y2="140" stroke="#888" stroke-width="1"/>
+<line x1="245.4" y1="140" x2="245.4" y2="150" stroke="#0072B2" stroke-width="1"/>
+<circle cx="236.6" cy="130" r="6" fill="#fff" stroke="#888" stroke-width="2"/>
+<path d="M231.4,132 l8,8 l-8,8 l-8,-8 z" fill="#E69F00"/>
+<circle cx="245.4" cy="150" r="7" fill="#0072B2" fill-opacity="0.9"/>
+<text x="612" y="145" font-size="13" fill="#666" text-anchor="middle" font-weight="normal" >36.90</text>
+<text x="678" y="145" font-size="13" fill="#B37A00" text-anchor="middle" font-weight="normal" >35.88</text>
+<text x="744" y="145" font-size="13" fill="#0072B2" text-anchor="middle" font-weight="bold" >38.61</text>
+<text x="872" y="145" font-size="12.5" fill="#333" text-anchor="middle" font-weight="normal" >3,593 / 24,000（6.7×）</text>
+<text x="140" y="201" font-size="13" fill="#222" text-anchor="end" font-weight="bold" >HoVer</text>
+<line x1="245.7" y1="196" x2="315.7" y2="196" stroke="#bbbbbb" stroke-width="5"/>
+<circle cx="228.6" cy="196" r="6" fill="#fff" stroke="#888" stroke-width="2"/>
+<path d="M245.7,188 l8,8 l-8,8 l-8,-8 z" fill="#E69F00"/>
+<circle cx="315.7" cy="196" r="7" fill="#0072B2" fill-opacity="0.9"/>
+<text x="612" y="201" font-size="13" fill="#666" text-anchor="middle" font-weight="normal" >35.33</text>
+<text x="678" y="201" font-size="13" fill="#B37A00" text-anchor="middle" font-weight="normal" >38.67</text>
+<text x="744" y="201" font-size="13" fill="#0072B2" text-anchor="middle" font-weight="bold" >52.33</text>
+<text x="872" y="201" font-size="12.5" fill="#333" text-anchor="middle" font-weight="normal" >7,051 / 24,000（3.4×）</text>
+<text x="140" y="257" font-size="13" fill="#222" text-anchor="end" font-weight="bold" >PUPA</text>
+<line x1="491.6" y1="252" x2="518.2" y2="252" stroke="#bbbbbb" stroke-width="5"/>
+<circle cx="461.7" cy="252" r="6" fill="#fff" stroke="#888" stroke-width="2"/>
+<path d="M491.6,244 l8,8 l-8,8 l-8,-8 z" fill="#E69F00"/>
+<circle cx="518.2" cy="252" r="7" fill="#0072B2" fill-opacity="0.9"/>
+<text x="612" y="257" font-size="13" fill="#666" text-anchor="middle" font-weight="normal" >80.82</text>
+<text x="678" y="257" font-size="13" fill="#B37A00" text-anchor="middle" font-weight="normal" >86.66</text>
+<text x="744" y="257" font-size="13" fill="#0072B2" text-anchor="middle" font-weight="bold" >91.85</text>
+<text x="872" y="257" font-size="12.5" fill="#333" text-anchor="middle" font-weight="normal" >2,426 / 24,000（9.9×）</text>
+<rect x="10" y="282" width="940" height="52" fill="#FDF0DC"/>
+<text x="140" y="313" font-size="13" fill="#222" text-anchor="end" font-weight="bold" >AIME-2025</text>
+<line x1="242.2" y1="308" x2="211.5" y2="308" stroke="#bbbbbb" stroke-width="5"/>
+<circle cx="187.6" cy="308" r="6" fill="#fff" stroke="#888" stroke-width="2"/>
+<path d="M242.2,300 l8,8 l-8,8 l-8,-8 z" fill="#E69F00"/>
+<circle cx="211.5" cy="308" r="7" fill="#0072B2" fill-opacity="0.9"/>
+<text x="612" y="313" font-size="13" fill="#666" text-anchor="middle" font-weight="normal" >27.33</text>
+<text x="678" y="313" font-size="13" fill="#B37A00" text-anchor="middle" font-weight="bold" >38.00</text>
+<text x="744" y="313" font-size="13" fill="#0072B2" text-anchor="middle" font-weight="normal" >32.00</text>
+<text x="872" y="313" font-size="12.5" fill="#333" text-anchor="middle" font-weight="normal" >1,839 / 24,000（13.1×）</text>
+<text x="140" y="369" font-size="13" fill="#222" text-anchor="end" font-weight="bold" >LiveBench-Math</text>
+<line x1="310.2" y1="364" x2="313.7" y2="364" stroke="#bbbbbb" stroke-width="5"/>
+<line x1="297.1" y1="354" x2="297.1" y2="364" stroke="#888" stroke-width="1"/>
+<line x1="313.7" y1="364" x2="313.7" y2="374" stroke="#0072B2" stroke-width="1"/>
+<circle cx="297.1" cy="354" r="6" fill="#fff" stroke="#888" stroke-width="2"/>
+<path d="M310.2,356 l8,8 l-8,8 l-8,-8 z" fill="#E69F00"/>
+<circle cx="313.7" cy="374" r="7" fill="#0072B2" fill-opacity="0.9"/>
+<text x="612" y="369" font-size="13" fill="#666" text-anchor="middle" font-weight="normal" >48.70</text>
+<text x="678" y="369" font-size="13" fill="#B37A00" text-anchor="middle" font-weight="normal" >51.26</text>
+<text x="744" y="369" font-size="13" fill="#0072B2" text-anchor="middle" font-weight="bold" >51.95</text>
+<text x="872" y="369" font-size="12.5" fill="#333" text-anchor="middle" font-weight="normal" >1,839 / 24,000（13.1×）</text>
+<text x="262.8" y="313" font-size="11.5" fill="#D55E00" text-anchor="start" font-weight="normal" >GRPO 更高：150 次作答中 57 对 48 次答对</text>
+<text x="334.5" y="369" font-size="11.5" fill="#555" text-anchor="start" font-weight="normal" >GEPA 仅高 0.69（三点相近，已上下错开）</text>
+<text x="267.9" y="136" font-size="11.5" fill="#D55E00" text-anchor="start" font-weight="normal" >找到最佳提示用 678 次 → 24000/678 ≈ 35×</text>
+<circle cx="160" cy="460" r="6" fill="#fff" stroke="#888" stroke-width="2"/>
+<text x="172" y="464" font-size="12" fill="#333" text-anchor="start" font-weight="normal" >基线（未优化）</text>
+<path d="M290,452 l8,8 l-8,8 l-8,-8 z" fill="#E69F00"/>
+<text x="304" y="464" font-size="12" fill="#333" text-anchor="start" font-weight="normal" >GRPO（LoRA，24,000 次 rollout）</text>
+<circle cx="530" cy="460" r="7" fill="#0072B2"/>
+<text x="542" y="464" font-size="12" fill="#333" text-anchor="start" font-weight="normal" >GEPA</text>
+<text x="480" y="488" font-size="11" fill="#555" text-anchor="middle" font-weight="normal" >GEPA 预算与 MIPROv2 对齐，大部分用于验证集评估；达到最佳表现所需的训练集 rollout 为 79–737 次；反思 LM 另调用 17–90 次，不计入 rollout。</text>
+</svg>

@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 548" width="860" height="548" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>GiGPO：用重复出现的环境状态给单步记功</title>
+  <desc>教学设定 γ=0.9、成功奖励 10、F_norm=1。左边两条 WebShop 式轨迹：τ1 搜索后先点第 2 个商品，返回同一搜索结果页，再点第 1 个商品并购买，得 10 分；τ2 搜索后点下一页，最终未购买，得 0 分。三次出现的同一搜索结果页组成锚点组。右上计算组内折扣回报 9.00、7.29、0，均值 5.43，步级优势 +3.57、+1.86、−5.43。右中比较只有轨迹级优势（各 +5 或 −5）与 GiGPO 合计优势（+8.57、+6.86、−10.43）。右下为作者表 1 中 GiGPO w/ std（F_norm=std）变体的成功率：ALFWorld 1.5B 72.8 到 86.7，7B 77.6 到 90.8；WebShop 1.5B 56.8 到 65.0，7B 66.1 到 72.8。</desc>
+  <defs>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#777777"/></marker>
+    <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="av" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+    <marker id="agr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+  </defs>
+  <rect width="860" height="548" fill="#ffffff"/>
+  <text x="20.0" y="24.0" font-size="15" fill="#333" font-weight="bold">GiGPO：把同一处境下的不同动作放在一起比较</text>
+  <text x="840.0" y="24.0" font-size="11" fill="#888" text-anchor="end">教学设定：γ = 0.9，成功奖励 10，F_norm = 1</text>
+  <text x="92.0" y="54.0" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">τ1（成功）</text>
+  <text x="290.0" y="54.0" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">τ2（失败）</text>
+  <rect x="26.0" y="66.0" width="132.0" height="28.0" rx="5" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.08"/>
+  <text x="92.0" y="84.5" font-size="11" fill="#1d3d5c" text-anchor="middle">首页</text>
+  <line x1="92.0" y1="95.0" x2="92.0" y2="116.0" stroke="#777" stroke-width="1.6" marker-end="url(#ag)"/>
+  <text x="100.0" y="110.0" font-size="10.5" fill="#333">t1 搜索</text>
+  <rect x="26.0" y="118.0" width="132.0" height="28.0" rx="5" fill="#D55E00" stroke="#D55E00" stroke-width="2" fill-opacity="0.08"/>
+  <text x="92.0" y="136.5" font-size="11" fill="#8a3a00" text-anchor="middle" font-weight="bold">搜索结果页 s</text>
+  <line x1="92.0" y1="147.0" x2="92.0" y2="168.0" stroke="#D55E00" stroke-width="1.6" marker-end="url(#av)"/>
+  <text x="100.0" y="162.0" font-size="10.5" fill="#8a3a00">t2 点第 2 个</text>
+  <rect x="26.0" y="170.0" width="132.0" height="28.0" rx="5" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.08"/>
+  <text x="92.0" y="188.5" font-size="11" fill="#1d3d5c" text-anchor="middle">商品 2 详情</text>
+  <line x1="92.0" y1="199.0" x2="92.0" y2="220.0" stroke="#777" stroke-width="1.6" marker-end="url(#ag)"/>
+  <text x="100.0" y="214.0" font-size="10.5" fill="#333">t3 返回</text>
+  <rect x="26.0" y="222.0" width="132.0" height="28.0" rx="5" fill="#D55E00" stroke="#D55E00" stroke-width="2" fill-opacity="0.08"/>
+  <text x="92.0" y="240.5" font-size="11" fill="#8a3a00" text-anchor="middle" font-weight="bold">搜索结果页 s</text>
+  <line x1="92.0" y1="251.0" x2="92.0" y2="272.0" stroke="#009E73" stroke-width="1.6" marker-end="url(#agr)"/>
+  <text x="100.0" y="266.0" font-size="10.5" fill="#00664a">t4 点第 1 个</text>
+  <rect x="26.0" y="274.0" width="132.0" height="28.0" rx="5" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.08"/>
+  <text x="92.0" y="292.5" font-size="11" fill="#1d3d5c" text-anchor="middle">商品 1 详情</text>
+  <line x1="92.0" y1="303.0" x2="92.0" y2="324.0" stroke="#777" stroke-width="1.6" marker-end="url(#ag)"/>
+  <text x="100.0" y="318.0" font-size="10.5" fill="#333">t5 购买</text>
+  <rect x="26.0" y="326.0" width="132.0" height="28.0" rx="14" fill="#009E73" stroke="#009E73" stroke-width="1.5" fill-opacity="0.15"/>
+  <text x="92.0" y="344.5" font-size="11" fill="#00664a" text-anchor="middle" font-weight="bold">购买成功，r = 10</text>
+  <rect x="224.0" y="66.0" width="132.0" height="28.0" rx="5" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.08"/>
+  <text x="290.0" y="84.5" font-size="11" fill="#1d3d5c" text-anchor="middle">首页</text>
+  <line x1="290.0" y1="95.0" x2="290.0" y2="116.0" stroke="#777" stroke-width="1.6" marker-end="url(#ag)"/>
+  <text x="298.0" y="110.0" font-size="10.5" fill="#333">t1 搜索</text>
+  <rect x="224.0" y="118.0" width="132.0" height="28.0" rx="5" fill="#D55E00" stroke="#D55E00" stroke-width="2" fill-opacity="0.08"/>
+  <text x="290.0" y="136.5" font-size="11" fill="#8a3a00" text-anchor="middle" font-weight="bold">搜索结果页 s</text>
+  <line x1="290.0" y1="147.0" x2="290.0" y2="168.0" stroke="#D55E00" stroke-width="1.6" marker-end="url(#av)"/>
+  <text x="298.0" y="162.0" font-size="10.5" fill="#8a3a00">t2 点下一页</text>
+  <rect x="224.0" y="170.0" width="132.0" height="28.0" rx="5" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.08"/>
+  <text x="290.0" y="188.5" font-size="11" fill="#1d3d5c" text-anchor="middle">第 2 页结果</text>
+  <line x1="290.0" y1="198.0" x2="290.0" y2="324.0" stroke="#bbbbbb" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ag)"/>
+  <text x="290.0" y="240.0" font-size="14" fill="#999" text-anchor="middle">⋮</text>
+  <rect x="224.0" y="326.0" width="132.0" height="28.0" rx="14" fill="#eeeeee" stroke="#999" stroke-width="1.5" />
+  <text x="290.0" y="344.5" font-size="11" fill="#555" text-anchor="middle" font-weight="bold">未购买，r = 0</text>
+  <line x1="357.0" y1="132.0" x2="427.0" y2="132.0" stroke="#D55E00" stroke-width="1.6" marker-end="url(#av)"/>
+  <text x="393.5" y="126.0" font-size="10" fill="#8a3a00" text-anchor="middle">三个红框</text>
+  <text x="393.5" y="146.0" font-size="10" fill="#8a3a00" text-anchor="middle">归为一组</text>
+  <text x="20.0" y="380.0" font-size="10.5" fill="#444">轨迹级优势 A<tspan baseline-shift='super' font-size='8.5'>E</tspan>：两条轨迹回报 10 与 0，均值 5，</text>
+  <text x="20.0" y="396.0" font-size="10.5" fill="#444">τ1 每步 +5，τ2 每步 −5（仅轨迹级；未除组内标准差）</text>
+  <text x="20.0" y="416.0" font-size="11" fill="#222" font-weight="bold">合计优势 A = A<tspan baseline-shift='super' font-size='8.5'>E</tspan> + ω·A<tspan baseline-shift='super' font-size='8.5'>S</tspan>，ω = 1（式 8）</text>
+  <rect x="430.0" y="46.0" width="410.0" height="150.0" rx="8" fill="#fff7f2" stroke="#D55E00" stroke-width="1.2" />
+  <text x="442.0" y="66.0" font-size="12.5" fill="#8a3a00" font-weight="bold">锚点状态组 G<tspan baseline-shift='sub' font-size='9'>S</tspan>(s)：同一搜索结果页 s 在两条轨迹里共出现 3 次</text>
+  <text x="442.0" y="90.0" font-size="10.5" fill="#555" font-weight="bold">从 s 出发的动作</text>
+  <text x="550.0" y="90.0" font-size="10.5" fill="#555" font-weight="bold">来自</text>
+  <text x="605.0" y="90.0" font-size="10.5" fill="#555" font-weight="bold">折扣回报 R</text>
+  <text x="760.0" y="90.0" font-size="10.5" fill="#555" font-weight="bold">A<tspan baseline-shift='super' font-size='8.5'>S</tspan> = R − 均值</text>
+  <line x1="440.0" y1="96.0" x2="830.0" y2="96.0" stroke="#e0b8a0" stroke-width="1" />
+  <text x="442.0" y="115.0" font-size="11" fill="#222">点第 1 个商品</text>
+  <text x="550.0" y="115.0" font-size="11" fill="#555">τ1 · t4</text>
+  <text x="605.0" y="115.0" font-size="11" fill="#222">0.9 × 10 = 9.00</text>
+  <text x="800.0" y="115.0" font-size="11.5" fill="#009E73" text-anchor="end" font-weight="bold">+3.57</text>
+  <text x="442.0" y="137.0" font-size="11" fill="#222">点第 2 个商品</text>
+  <text x="550.0" y="137.0" font-size="11" fill="#555">τ1 · t2</text>
+  <text x="605.0" y="137.0" font-size="11" fill="#222">0.9³ × 10 = 7.29</text>
+  <text x="800.0" y="137.0" font-size="11.5" fill="#009E73" text-anchor="end" font-weight="bold">+1.86</text>
+  <text x="442.0" y="159.0" font-size="11" fill="#222">点下一页</text>
+  <text x="550.0" y="159.0" font-size="11" fill="#555">τ2 · t2</text>
+  <text x="605.0" y="159.0" font-size="11" fill="#222">0</text>
+  <text x="800.0" y="159.0" font-size="11.5" fill="#D55E00" text-anchor="end" font-weight="bold">−5.43</text>
+  <line x1="440.0" y1="166.0" x2="830.0" y2="166.0" stroke="#e0b8a0" stroke-width="1" />
+  <text x="442.0" y="184.0" font-size="11" fill="#555">组内均值</text>
+  <text x="605.0" y="184.0" font-size="11" fill="#555">(9.00 + 7.29 + 0) / 3 = 5.43</text>
+  <text x="430.0" y="218.0" font-size="12.5" fill="#333" font-weight="bold">每一步最终得到的优势</text>
+  <rect x="620.0" y="209.0" width="12.0" height="9.0" rx="0" fill="#9a9a9a" stroke="none" stroke-width="1" />
+  <text x="636.0" y="218.0" font-size="10" fill="#333">A<tspan baseline-shift='super' font-size='8.5'>E</tspan>（仅轨迹级）</text>
+  <rect x="730.0" y="209.0" width="12.0" height="9.0" rx="0" fill="#E69F00" stroke="none" stroke-width="1" />
+  <text x="746.0" y="218.0" font-size="10" fill="#333">A<tspan baseline-shift='super' font-size='8.5'>E</tspan> + A<tspan baseline-shift='super' font-size='8.5'>S</tspan>（GiGPO）</text>
+  <line x1="550.0" y1="232.0" x2="550.0" y2="358.0" stroke="#eeeeee" stroke-width="1" />
+  <text x="550.0" y="372.0" font-size="9" fill="#666" text-anchor="middle">-10</text>
+  <line x1="617.5" y1="232.0" x2="617.5" y2="358.0" stroke="#eeeeee" stroke-width="1" />
+  <text x="617.5" y="372.0" font-size="9" fill="#666" text-anchor="middle">-5</text>
+  <line x1="685.0" y1="232.0" x2="685.0" y2="358.0" stroke="#888888" stroke-width="1.2" />
+  <text x="685.0" y="372.0" font-size="9" fill="#666" text-anchor="middle">0</text>
+  <line x1="752.5" y1="232.0" x2="752.5" y2="358.0" stroke="#eeeeee" stroke-width="1" />
+  <text x="752.5" y="372.0" font-size="9" fill="#666" text-anchor="middle">+5</text>
+  <line x1="820.0" y1="232.0" x2="820.0" y2="358.0" stroke="#eeeeee" stroke-width="1" />
+  <text x="820.0" y="372.0" font-size="9" fill="#666" text-anchor="middle">+10</text>
+  <text x="522.0" y="252.0" font-size="11" fill="#222" text-anchor="end">点第 1 个商品</text>
+  <rect x="685.0" y="240.0" width="67.5" height="11.0" rx="0" fill="#9a9a9a" stroke="none" stroke-width="1" />
+  <text x="756.5" y="249.5" font-size="9.5" fill="#555">+5</text>
+  <rect x="685.0" y="253.0" width="115.7" height="11.0" rx="0" fill="#E69F00" stroke="none" stroke-width="1" />
+  <text x="804.7" y="262.5" font-size="9.5" fill="#a36f00" font-weight="bold">+8.57</text>
+  <text x="522.0" y="296.0" font-size="11" fill="#222" text-anchor="end">点第 2 个商品</text>
+  <rect x="685.0" y="284.0" width="67.5" height="11.0" rx="0" fill="#9a9a9a" stroke="none" stroke-width="1" />
+  <text x="756.5" y="293.5" font-size="9.5" fill="#555">+5</text>
+  <rect x="685.0" y="297.0" width="92.6" height="11.0" rx="0" fill="#E69F00" stroke="none" stroke-width="1" />
+  <text x="781.6" y="306.5" font-size="9.5" fill="#a36f00" font-weight="bold">+6.86</text>
+  <text x="689.0" y="317.0" font-size="9.5" fill="#8a3a00">仍为正，但低于点第 1 个商品</text>
+  <text x="522.0" y="340.0" font-size="11" fill="#222" text-anchor="end">点下一页</text>
+  <rect x="617.5" y="328.0" width="67.5" height="11.0" rx="0" fill="#9a9a9a" stroke="none" stroke-width="1" />
+  <text x="613.5" y="337.5" font-size="9.5" fill="#555" text-anchor="end">-5</text>
+  <rect x="544.2" y="341.0" width="140.8" height="11.0" rx="0" fill="#E69F00" stroke="none" stroke-width="1" />
+  <text x="540.2" y="350.5" font-size="9.5" fill="#a36f00" text-anchor="end" font-weight="bold">-10.43</text>
+  <rect x="430.0" y="392.0" width="410.0" height="126.0" rx="8" fill="#fafafa" stroke="#cccccc" stroke-width="1" />
+  <text x="442.0" y="412.0" font-size="11.5" fill="#333" font-weight="bold">作者结果（表 1，3 种子平均；GiGPO w/ std，即 F_norm = std）</text>
+  <text x="442.0" y="434.0" font-size="10.5" fill="#666" font-weight="bold">任务 · 指标</text>
+  <text x="590.0" y="434.0" font-size="10.5" fill="#666" font-weight="bold">模型</text>
+  <text x="680.0" y="434.0" font-size="10.5" fill="#666" font-weight="bold">GRPO</text>
+  <text x="770.0" y="434.0" font-size="10.5" fill="#666" font-weight="bold">GiGPO</text>
+  <line x1="440.0" y1="440.0" x2="830.0" y2="440.0" stroke="#dddddd" stroke-width="1" />
+  <text x="442.0" y="458.0" font-size="10.5" fill="#222">ALFWorld · 总成功率 %</text>
+  <text x="590.0" y="458.0" font-size="10.5" fill="#555">Qwen2.5-1.5B</text>
+  <text x="680.0" y="458.0" font-size="10.5" fill="#555">72.8</text>
+  <text x="770.0" y="458.0" font-size="10.5" fill="#00664a" font-weight="bold">86.7</text>
+  <text x="590.0" y="475.0" font-size="10.5" fill="#555">Qwen2.5-7B</text>
+  <text x="680.0" y="475.0" font-size="10.5" fill="#555">77.6</text>
+  <text x="770.0" y="475.0" font-size="10.5" fill="#00664a" font-weight="bold">90.8</text>
+  <text x="442.0" y="492.0" font-size="10.5" fill="#222">WebShop · 成功率 %</text>
+  <text x="590.0" y="492.0" font-size="10.5" fill="#555">Qwen2.5-1.5B</text>
+  <text x="680.0" y="492.0" font-size="10.5" fill="#555">56.8</text>
+  <text x="770.0" y="492.0" font-size="10.5" fill="#00664a" font-weight="bold">65.0</text>
+  <text x="590.0" y="509.0" font-size="10.5" fill="#555">Qwen2.5-7B</text>
+  <text x="680.0" y="509.0" font-size="10.5" fill="#555">66.1</text>
+  <text x="770.0" y="509.0" font-size="10.5" fill="#00664a" font-weight="bold">72.8</text>
+  <text x="20.0" y="536.0" font-size="9.5" fill="#777">注：方法要求状态精确重复；检索问答等文本状态上，作者用相似度阈值（&gt; 0.9）近似成组（§5.1）。数据：Feng 等 2025，§4.2–4.3、表 1。</text>
+</svg>

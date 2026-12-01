@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 562" width="960" height="562" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>模型写出的内核怎样验收</title>
+  <desc>中间一行是从左到右的五道关卡：①编译与接口；②数值对照（同形状 5 组随机输入，atol=rtol=0.01，禁止退回 torch.nn.functional）；③留出形状与边界；④计时口径（预热、同步所有 CUDA 流、输出物化后再停表、独立进程，设备时间不等于墙钟时间；物化检查取自 CUDA-L1 §3.1，其余参数取自 CUDA Agent 公开脚本）；⑤端到端与生产。①②③属于“输出对不对”，④属于“计时算没算全”。下方红色卡片是被拦住的失效：退回框架算子被②拦住；漏掉尾元素被③拦住（本章教学例）；另开 CUDA 流使 250 份实现中 82 份虚报、总加速被吹到约 18 倍，以及惰性张量把计算拖到比较阶段，都由④拦住（CUDA-L1 §3.1）。底部虚线关卡⓪审查基准任务本身，对应橙色卡片：输出近零、对输入不敏感、基线有冗余运算，剔除这类任务后平均加速从 3.13 倍降到 1.49 倍（robust-kbench §3 与附录 A）。左上绿色旁路：只改排序或分块、不改数学运算的规则（Borg 打分、Pallas 分块）数值风险低，仍须过④⑤；右上注明改写编译器 IR 时用随机输入差分测试并由专家确认。</desc>
+  <defs>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#777777"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="agr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="av" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+    <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker>
+  </defs>
+  <rect width="960" height="562" fill="#ffffff"/>
+  <text x="14.0" y="26.0" font-size="16" fill="#222222" font-weight="bold">从候选到上线：三类“更快”各由哪道关拦住</text>
+  <rect x="14.0" y="42.0" width="392.0" height="66.0" rx="8" fill="#eaf6f1" stroke="#009E73" stroke-width="1.8"/>
+  <text x="26.0" y="62.0" font-size="12.5" fill="#007a59" font-weight="bold">按构造正确的规则：只改排序或分块，不改数学运算</text>
+  <text x="26.0" y="80.0" font-size="11" fill="#555555">Borg 打分、Pallas 分块（AlphaEvolve §3.3.1–3.3.2）</text>
+  <text x="26.0" y="97.0" font-size="11" fill="#555555">数值风险低，但仍须过 ④ ⑤</text>
+  <path d="M406,75 H672 V136" fill="none" stroke="#009E73" stroke-width="2.4" marker-end="url(#agr)"/>
+  <text x="540.0" y="68.0" font-size="11" fill="#007a59" text-anchor="middle">旁路：数值风险低</text>
+  <rect x="700.0" y="42.0" width="246.0" height="66.0" rx="8" fill="#ffffff" stroke="#0072B2" stroke-width="1.2" stroke-dasharray="5 3"/>
+  <text x="712.0" y="62.0" font-size="11.5" fill="#0072B2" font-weight="bold">改写编译器 IR（XLA FlashAttention）</text>
+  <text x="712.0" y="80.0" font-size="11" fill="#555555">随机输入差分测试，最终由专家确认</text>
+  <text x="712.0" y="97.0" font-size="11" fill="#555555">对所有输入正确（AlphaEvolve §3.3.4）</text>
+  <rect x="14.0" y="138.0" width="180.0" height="124.0" rx="9" fill="#eef5fb" stroke="#0072B2" stroke-width="2"/>
+  <rect x="140.0" y="129.0" width="42.0" height="18.0" rx="9.0" fill="#0072B2" stroke="#0072B2" stroke-width="1"/>
+  <text x="161.0" y="141.8" font-size="10.5" fill="#ffffff" text-anchor="middle">输出</text>
+  <text x="26.0" y="164.0" font-size="13.5" fill="#222222" font-weight="bold">① 编译与接口</text>
+  <text x="26.0" y="190.0" font-size="11.3" fill="#555555">输出类型、形状一致</text>
+  <text x="26.0" y="209.0" font-size="11.3" fill="#555555">能编译、能加载</text>
+  <rect x="202.0" y="138.0" width="180.0" height="124.0" rx="9" fill="#eef5fb" stroke="#0072B2" stroke-width="2"/>
+  <rect x="328.0" y="129.0" width="42.0" height="18.0" rx="9.0" fill="#0072B2" stroke="#0072B2" stroke-width="1"/>
+  <text x="349.0" y="141.8" font-size="10.5" fill="#ffffff" text-anchor="middle">输出</text>
+  <text x="214.0" y="164.0" font-size="13.5" fill="#222222" font-weight="bold">② 数值对照</text>
+  <text x="214.0" y="190.0" font-size="11.3" fill="#555555">同形状 5 组随机输入</text>
+  <text x="214.0" y="209.0" font-size="10.8" fill="#555555" font-family="Menlo, SF Mono, Consolas, monospace">atol = rtol = 0.01</text>
+  <text x="214.0" y="228.0" font-size="11.3" fill="#555555">禁止退回</text>
+  <text x="214.0" y="247.0" font-size="10.8" fill="#555555" font-family="Menlo, SF Mono, Consolas, monospace">torch.nn.functional</text>
+  <rect x="390.0" y="138.0" width="180.0" height="124.0" rx="9" fill="#eef5fb" stroke="#0072B2" stroke-width="2"/>
+  <rect x="516.0" y="129.0" width="42.0" height="18.0" rx="9.0" fill="#0072B2" stroke="#0072B2" stroke-width="1"/>
+  <text x="537.0" y="141.8" font-size="10.5" fill="#ffffff" text-anchor="middle">输出</text>
+  <text x="402.0" y="164.0" font-size="13.5" fill="#222222" font-weight="bold">③ 留出形状与边界</text>
+  <text x="402.0" y="190.0" font-size="11.3" fill="#555555">空、奇数长度、负数</text>
+  <text x="402.0" y="209.0" font-size="11.3" fill="#555555">搜索时没见过的形状</text>
+  <rect x="578.0" y="138.0" width="180.0" height="124.0" rx="9" fill="#fdf0e8" stroke="#D55E00" stroke-width="2"/>
+  <rect x="704.0" y="129.0" width="42.0" height="18.0" rx="9.0" fill="#D55E00" stroke="#D55E00" stroke-width="1"/>
+  <text x="725.0" y="141.8" font-size="10.5" fill="#ffffff" text-anchor="middle">计时</text>
+  <text x="590.0" y="164.0" font-size="13.5" fill="#222222" font-weight="bold">④ 计时口径</text>
+  <text x="590.0" y="190.0" font-size="11.3" fill="#555555">预热；同步所有 CUDA 流</text>
+  <text x="590.0" y="209.0" font-size="11.3" fill="#555555">输出物化后再停表；独立进程</text>
+  <text x="590.0" y="228.0" font-size="11.3" fill="#555555">设备时间 ≠ 墙钟时间</text>
+  <rect x="766.0" y="138.0" width="180.0" height="124.0" rx="9" fill="#f4f4f4" stroke="#666666" stroke-width="2"/>
+  <rect x="892.0" y="129.0" width="42.0" height="18.0" rx="9.0" fill="#666666" stroke="#666666" stroke-width="1"/>
+  <text x="913.0" y="141.8" font-size="10.5" fill="#ffffff" text-anchor="middle">生产</text>
+  <text x="778.0" y="164.0" font-size="13.5" fill="#222222" font-weight="bold">⑤ 端到端与生产</text>
+  <text x="778.0" y="190.0" font-size="11.3" fill="#555555">吞吐、尾时延</text>
+  <text x="778.0" y="209.0" font-size="11.3" fill="#555555">对照 11.4.3 的账本</text>
+  <line x1="195.0" y1="200.0" x2="201.0" y2="200.0" stroke="#555" stroke-width="1.8" marker-end="url(#ak)"/>
+  <line x1="383.0" y1="200.0" x2="389.0" y2="200.0" stroke="#555" stroke-width="1.8" marker-end="url(#ak)"/>
+  <line x1="571.0" y1="200.0" x2="577.0" y2="200.0" stroke="#555" stroke-width="1.8" marker-end="url(#ak)"/>
+  <line x1="759.0" y1="200.0" x2="765.0" y2="200.0" stroke="#555" stroke-width="1.8" marker-end="url(#ak)"/>
+  <rect x="202.0" y="314.0" width="180.0" height="86.0" rx="8" fill="#fdf0e8" stroke="#D55E00" stroke-width="1.5"/>
+  <text x="214.0" y="336.0" font-size="12.5" fill="#D55E00" font-weight="bold">✕ 退回框架算子</text>
+  <text x="214.0" y="358.0" font-size="11" fill="#555555">调用 F.* 冒充自写内核</text>
+  <text x="214.0" y="376.0" font-size="11" fill="#555555">由 ② 的禁用清单拦下</text>
+  <text x="214.0" y="394.0" font-size="11" fill="#999999">CUDA Agent 验证脚本</text>
+  <line x1="292.0" y1="314.0" x2="292.0" y2="265.0" stroke="#D55E00" stroke-width="1.6" marker-end="url(#av)"/>
+  <text x="298.0" y="298.0" font-size="10.5" fill="#D55E00">拦住</text>
+  <rect x="390.0" y="314.0" width="180.0" height="86.0" rx="8" fill="#fdf0e8" stroke="#D55E00" stroke-width="1.5"/>
+  <text x="402.0" y="336.0" font-size="12.5" fill="#D55E00" font-weight="bold">✕ 漏掉尾元素</text>
+  <text x="402.0" y="358.0" font-size="11" fill="#555555">只测偶数长度会让它胜出</text>
+  <text x="402.0" y="376.0" font-size="11" fill="#555555">留出奇数长度才能暴露</text>
+  <text x="402.0" y="394.0" font-size="11" fill="#999999">本章教学例 pair_prefix</text>
+  <line x1="480.0" y1="314.0" x2="480.0" y2="265.0" stroke="#D55E00" stroke-width="1.6" marker-end="url(#av)"/>
+  <text x="486.0" y="298.0" font-size="10.5" fill="#D55E00">拦住</text>
+  <rect x="578.0" y="314.0" width="180.0" height="86.0" rx="8" fill="#fdf0e8" stroke="#D55E00" stroke-width="1.5"/>
+  <text x="590.0" y="336.0" font-size="12.5" fill="#D55E00" font-weight="bold">✕ 另开 CUDA 流</text>
+  <text x="590.0" y="358.0" font-size="11" fill="#555555">250 份中 82 份（32.8%）虚报</text>
+  <text x="590.0" y="376.0" font-size="11" fill="#555555">总加速被吹到约 18×</text>
+  <text x="590.0" y="394.0" font-size="11" fill="#999999">CUDA-L1 §3.1</text>
+  <line x1="668.0" y1="314.0" x2="668.0" y2="265.0" stroke="#D55E00" stroke-width="1.6" marker-end="url(#av)"/>
+  <text x="674.0" y="298.0" font-size="10.5" fill="#D55E00">拦住</text>
+  <rect x="766.0" y="314.0" width="180.0" height="86.0" rx="8" fill="#fdf0e8" stroke="#D55E00" stroke-width="1.5"/>
+  <text x="778.0" y="336.0" font-size="12.5" fill="#D55E00" font-weight="bold">✕ 惰性张量</text>
+  <text x="778.0" y="358.0" font-size="11" fill="#555555">计算拖到正确性比较时才执行</text>
+  <text x="778.0" y="376.0" font-size="11" fill="#555555">计时漏掉了真实工作</text>
+  <text x="778.0" y="394.0" font-size="11" fill="#999999">CUDA-L1 §3.1</text>
+  <path d="M806,314 L728,264" fill="none" stroke="#D55E00" stroke-width="1.6" marker-end="url(#av)"/>
+  <text x="824.0" y="300.0" font-size="10.5" fill="#D55E00">也由 ④ 拦住</text>
+  <rect x="14.0" y="430.0" width="368.0" height="100.0" rx="9" fill="#ffffff" stroke="#E69F00" stroke-width="2" stroke-dasharray="7 4"/>
+  <rect x="26.0" y="440.0" width="42.0" height="18.0" rx="9.0" fill="#E69F00" stroke="#E69F00" stroke-width="1"/>
+  <text x="47.0" y="452.8" font-size="10.5" fill="#ffffff" text-anchor="middle">任务</text>
+  <text x="76.0" y="454.0" font-size="13.5" fill="#222222" font-weight="bold">⓪ 审查基准任务本身</text>
+  <text x="26.0" y="482.0" font-size="11.3" fill="#555555">输出是否近零？结果是否依赖输入？</text>
+  <text x="26.0" y="501.0" font-size="11.3" fill="#555555">基线有没有不影响结果的冗余运算？</text>
+  <text x="26.0" y="520.0" font-size="11" fill="#a86f00">作用于整个任务集，先于对任何候选计分</text>
+  <rect x="438.0" y="430.0" width="508.0" height="100.0" rx="9" fill="#fdf5e4" stroke="#E69F00" stroke-width="1.5"/>
+  <text x="452.0" y="454.0" font-size="12.5" fill="#a86f00" font-weight="bold">✕ 任务本身有捷径（robust-kbench §3 与附录 A）</text>
+  <text x="452.0" y="478.0" font-size="11" fill="#555555">输出近零、对输入不敏感、基线含冗余运算：删掉运算或硬编码就能“加速”</text>
+  <text x="452.0" y="500.0" font-size="11.3" fill="#555555">剔除这类任务后，KernelBench 前两级平均加速</text>
+  <text x="710.0" y="500.0" font-size="14" fill="#D55E00" font-weight="bold">3.13× → 1.49×</text>
+  <line x1="438.0" y1="480.0" x2="386.0" y2="480.0" stroke="#E69F00" stroke-width="1.8" marker-end="url(#ao)"/>
+  <text x="412.0" y="472.0" font-size="10.5" fill="#a86f00" text-anchor="middle">拦住</text>
+  <text x="946.0" y="552.0" font-size="10.5" fill="#888" text-anchor="end">② 的输入数/容差/禁用清单与 ④ 的预热、全流同步取自 CUDA Agent 公开脚本；④ 的输出物化检查取自 CUDA-L1 §3.1</text>
+</svg>

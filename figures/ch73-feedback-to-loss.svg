@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>PPO、GRPO 与 DPO 的观测怎样进入损失</title>
+  <desc>三列 PPO-RLHF、GRPO、DPO，四行：每条记录的字段；训练中需要的模型（实线被训练，虚线冻结）；优势或分差的来源；损失与 KL 的位置。PPO 需策略、价值、参考、奖励模型，KL 以逐 token 惩罚进奖励；GRPO 去掉价值模型，KL 用 k3 估计直接进损失，DAPO 去掉；DPO 只需策略与参考，β 即 KL 强度。</desc>
+  <defs>
+    <marker id="aGray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666666"/></marker>
+    <marker id="aBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="aVerm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+    <marker id="aGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="aOrange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="aInk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222222"/></marker>
+  </defs>
+  <rect width="960" height="560" fill="#ffffff"/>
+  <text x="24.0" y="32.0" font-size="15" fill="#222222" text-anchor="start" font-weight="bold">同样是“用反馈更新策略”，三种方法的数据和损失并不相同</text>
+  <rect x="150.0" y="46.0" width="260.0" height="20.0" rx="5" fill="#0072B2" stroke="none" stroke-width="1" fill-opacity="0.9"/>
+  <text x="280.0" y="61.0" font-size="13.5" fill="#fff" text-anchor="middle" font-weight="bold">PPO-RLHF</text>
+  <rect x="420.0" y="46.0" width="260.0" height="20.0" rx="5" fill="#009E73" stroke="none" stroke-width="1" fill-opacity="0.9"/>
+  <text x="550.0" y="61.0" font-size="13.5" fill="#fff" text-anchor="middle" font-weight="bold">GRPO</text>
+  <rect x="690.0" y="46.0" width="260.0" height="20.0" rx="5" fill="#CC79A7" stroke="none" stroke-width="1" fill-opacity="0.9"/>
+  <text x="820.0" y="61.0" font-size="13.5" fill="#fff" text-anchor="middle" font-weight="bold">DPO</text>
+  <rect x="14.0" y="70.0" width="128.0" height="74.0" rx="6" fill="#f3f3f3" stroke="none" stroke-width="1"/>
+  <text x="78.0" y="104.0" font-size="13" fill="#222222" text-anchor="middle" font-weight="bold">每条记录</text>
+  <text x="78.0" y="122.0" font-size="12" fill="#555555" text-anchor="middle">存了什么</text>
+  <rect x="14.0" y="154.0" width="128.0" height="104.0" rx="6" fill="#f3f3f3" stroke="none" stroke-width="1"/>
+  <text x="78.0" y="203.0" font-size="13" fill="#222222" text-anchor="middle" font-weight="bold">训练时</text>
+  <text x="78.0" y="221.0" font-size="12" fill="#555555" text-anchor="middle">加载的模型</text>
+  <rect x="14.0" y="268.0" width="128.0" height="70.0" rx="6" fill="#f3f3f3" stroke="none" stroke-width="1"/>
+  <text x="78.0" y="300.0" font-size="13" fill="#222222" text-anchor="middle" font-weight="bold">优势或分差</text>
+  <text x="78.0" y="318.0" font-size="12" fill="#555555" text-anchor="middle">从哪来</text>
+  <rect x="14.0" y="348.0" width="128.0" height="118.0" rx="6" fill="#f3f3f3" stroke="none" stroke-width="1"/>
+  <text x="78.0" y="404.0" font-size="13" fill="#222222" text-anchor="middle" font-weight="bold">损失与</text>
+  <text x="78.0" y="422.0" font-size="12" fill="#555555" text-anchor="middle">KL 的位置</text>
+  <rect x="150.0" y="70.0" width="260.0" height="74.0" rx="8" fill="#eef8f3" stroke="#009E73" stroke-width="1.6"/>
+  <text x="280.0" y="102.6" font-size="12" fill="#222222" text-anchor="middle">(s<tspan baseline-shift="sub" font-size="72%">t</tspan>, a<tspan baseline-shift="sub" font-size="72%">t</tspan>, π<tspan baseline-shift="sub" font-size="72%">old</tspan>(a<tspan baseline-shift="sub" font-size="72%">t</tspan>|s<tspan baseline-shift="sub" font-size="72%">t</tspan>), r<tspan baseline-shift="sub" font-size="72%">t</tspan>, V(s<tspan baseline-shift="sub" font-size="72%">t</tspan>))</text>
+  <text x="280.0" y="120.0" font-size="12" fill="#222222" text-anchor="middle">逐 token 的在线轨迹</text>
+  <rect x="420.0" y="70.0" width="260.0" height="74.0" rx="8" fill="#eef8f3" stroke="#009E73" stroke-width="1.6"/>
+  <text x="550.0" y="102.6" font-size="12" fill="#222222" text-anchor="middle">(q, o<tspan baseline-shift="sub" font-size="72%">1</tspan>…o<tspan baseline-shift="sub" font-size="72%">G</tspan>, π<tspan baseline-shift="sub" font-size="72%">old</tspan>(o<tspan baseline-shift="sub" font-size="72%">i,t</tspan>), r<tspan baseline-shift="sub" font-size="72%">i</tspan>)</text>
+  <text x="550.0" y="120.0" font-size="12" fill="#222222" text-anchor="middle">同一问题的 G 条在线回答</text>
+  <rect x="690.0" y="70.0" width="260.0" height="74.0" rx="8" fill="#eef8f3" stroke="#009E73" stroke-width="1.6"/>
+  <text x="820.0" y="102.6" font-size="12" fill="#222222" text-anchor="middle">(x, y<tspan baseline-shift="super" font-size="72%">+</tspan>, y<tspan baseline-shift="super" font-size="72%">−</tspan>)</text>
+  <text x="820.0" y="120.0" font-size="12" fill="#222222" text-anchor="middle">离线偏好对，训练前固定</text>
+  <rect x="150.0" y="154.0" width="260.0" height="104.0" rx="8" fill="#ffffff" stroke="#dddddd" stroke-width="1"/>
+  <rect x="160.0" y="164.0" width="116.0" height="38.0" rx="8" fill="#eef5fb" stroke="#0072B2" stroke-width="2"/>
+  <text x="218.0" y="187.3" font-size="12" fill="#222222" text-anchor="middle">策略 π<tspan baseline-shift="sub" font-size="72%">θ</tspan></text>
+  <rect x="282.0" y="164.0" width="116.0" height="38.0" rx="8" fill="#eef5fb" stroke="#0072B2" stroke-width="2"/>
+  <text x="340.0" y="187.3" font-size="12" fill="#222222" text-anchor="middle">价值 V<tspan baseline-shift="sub" font-size="72%">φ</tspan></text>
+  <rect x="160.0" y="210.0" width="116.0" height="38.0" rx="8" fill="#f6f6f6" stroke="#888888" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <text x="218.0" y="233.1" font-size="11.5" fill="#555" text-anchor="middle">参考 π<tspan baseline-shift="sub" font-size="72%">ref</tspan></text>
+  <rect x="282.0" y="210.0" width="116.0" height="38.0" rx="8" fill="#f6f6f6" stroke="#888888" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <text x="340.0" y="233.1" font-size="11.5" fill="#555" text-anchor="middle">奖励模型</text>
+  <rect x="420.0" y="154.0" width="260.0" height="104.0" rx="8" fill="#ffffff" stroke="#dddddd" stroke-width="1"/>
+  <rect x="430.0" y="164.0" width="116.0" height="38.0" rx="8" fill="#eef5fb" stroke="#0072B2" stroke-width="2"/>
+  <text x="488.0" y="187.3" font-size="12" fill="#222222" text-anchor="middle">策略 π<tspan baseline-shift="sub" font-size="72%">θ</tspan></text>
+  <rect x="552.0" y="164.0" width="116.0" height="38.0" rx="8" fill="#f6f6f6" stroke="#888888" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <text x="610.0" y="187.1" font-size="11.5" fill="#555" text-anchor="middle">参考 π<tspan baseline-shift="sub" font-size="72%">ref</tspan></text>
+  <rect x="430.0" y="210.0" width="116.0" height="38.0" rx="8" fill="#f6f6f6" stroke="#888888" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <text x="488.0" y="233.1" font-size="11.5" fill="#555" text-anchor="middle">奖励模型 / 验证器</text>
+  <text x="610.0" y="236.0" font-size="11.5" fill="#D55E00" text-anchor="middle" font-weight="bold">无价值模型</text>
+  <rect x="690.0" y="154.0" width="260.0" height="104.0" rx="8" fill="#ffffff" stroke="#dddddd" stroke-width="1"/>
+  <rect x="700.0" y="164.0" width="116.0" height="38.0" rx="8" fill="#eef5fb" stroke="#0072B2" stroke-width="2"/>
+  <text x="758.0" y="187.3" font-size="12" fill="#222222" text-anchor="middle">策略 π<tspan baseline-shift="sub" font-size="72%">θ</tspan></text>
+  <rect x="822.0" y="164.0" width="116.0" height="38.0" rx="8" fill="#f6f6f6" stroke="#888888" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <text x="880.0" y="187.1" font-size="11.5" fill="#555" text-anchor="middle">参考 π<tspan baseline-shift="sub" font-size="72%">ref</tspan></text>
+  <text x="820.0" y="236.0" font-size="11.5" fill="#D55E00" text-anchor="middle" font-weight="bold">无需在线采样与奖励模型</text>
+  <rect x="150.0" y="268.0" width="260.0" height="70.0" rx="8" fill="#ffffff" stroke="#0072B2" stroke-width="1.6"/>
+  <text x="280.0" y="298.6" font-size="12" fill="#222222" text-anchor="middle">GAE(γ, λ)：TD 残差加权和</text>
+  <text x="280.0" y="316.0" font-size="12" fill="#222222" text-anchor="middle">价值网络给 bootstrap</text>
+  <rect x="420.0" y="268.0" width="260.0" height="70.0" rx="8" fill="#ffffff" stroke="#009E73" stroke-width="1.6"/>
+  <text x="550.0" y="298.6" font-size="12" fill="#222222" text-anchor="middle">(r<tspan baseline-shift="sub" font-size="72%">i</tspan> − 组均值) / 组内 std</text>
+  <text x="550.0" y="316.0" font-size="12" fill="#222222" text-anchor="middle">组内比较代替价值网络</text>
+  <rect x="690.0" y="268.0" width="260.0" height="70.0" rx="8" fill="#ffffff" stroke="#CC79A7" stroke-width="1.6"/>
+  <text x="820.0" y="298.6" font-size="12" fill="#222222" text-anchor="middle">Δ = 策略分差 − 参考分差</text>
+  <text x="820.0" y="316.0" font-size="12" fill="#222222" text-anchor="middle">成对比较，没有逐 token 优势</text>
+  <rect x="150.0" y="348.0" width="260.0" height="118.0" rx="8" fill="#ffffff" stroke="#0072B2" stroke-width="1.6"/>
+  <text x="280.0" y="378.3" font-size="12" fill="#222222" text-anchor="middle" font-weight="bold">−L<tspan baseline-shift="super" font-size="72%">CLIP</tspan> + c<tspan baseline-shift="sub" font-size="72%">1</tspan>·价值损失</text>
+  <text x="280.0" y="400.3" font-size="12" fill="#222222" text-anchor="middle">（− c<tspan baseline-shift="sub" font-size="72%">2</tspan>·熵，可选）</text>
+  <text x="280.0" y="422.3" font-size="12" fill="#222222" text-anchor="middle">对 π<tspan baseline-shift="sub" font-size="72%">ref</tspan> 的 KL：逐 token 惩罚</text>
+  <text x="280.0" y="444.3" font-size="12" fill="#222222" text-anchor="middle">−β log(π<tspan baseline-shift="sub" font-size="72%">θ</tspan>/π<tspan baseline-shift="sub" font-size="72%">ref</tspan>) 加进奖励</text>
+  <rect x="420.0" y="348.0" width="260.0" height="118.0" rx="8" fill="#ffffff" stroke="#009E73" stroke-width="1.6"/>
+  <text x="550.0" y="378.3" font-size="12" fill="#222222" text-anchor="middle" font-weight="bold">−L<tspan baseline-shift="super" font-size="72%">CLIP</tspan> + β·KL(k3 估计)</text>
+  <text x="550.0" y="400.3" font-size="12" fill="#222222" text-anchor="middle">KL 直接进损失，不改优势</text>
+  <text x="550.0" y="422.3" font-size="12" fill="#222222" text-anchor="middle">DeepSeekMath：β=0.04，单步更新</text>
+  <text x="550.0" y="444.3" font-size="12" fill="#222222" text-anchor="middle">DAPO：去掉 KL 项</text>
+  <rect x="690.0" y="348.0" width="260.0" height="118.0" rx="8" fill="#ffffff" stroke="#CC79A7" stroke-width="1.6"/>
+  <text x="820.0" y="378.3" font-size="12" fill="#222222" text-anchor="middle" font-weight="bold">−log σ(βΔ)</text>
+  <text x="820.0" y="400.3" font-size="12" fill="#222222" text-anchor="middle">β 即隐式 KL 正则强度</text>
+  <text x="820.0" y="422.3" font-size="12" fill="#222222" text-anchor="middle">论文默认 β=0.1</text>
+  <text x="820.0" y="444.3" font-size="12" fill="#222222" text-anchor="middle">（摘要任务 0.5）</text>
+  <rect x="150.0" y="482.0" width="530.0" height="26.0" rx="6" fill="#eef8f3" stroke="none" stroke-width="1"/>
+  <text x="415.0" y="500.0" font-size="12.5" fill="#0b6b4f" text-anchor="middle" font-weight="bold">在线采样：PPO、GRPO（每轮用 π<tspan baseline-shift="sub" font-size="72%">old</tspan> 重新生成）</text>
+  <rect x="690.0" y="482.0" width="260.0" height="26.0" rx="6" fill="#f6eef3" stroke="none" stroke-width="1"/>
+  <text x="820.0" y="500.0" font-size="12.5" fill="#8a3f6c" text-anchor="middle" font-weight="bold">离线偏好对：DPO</text>
+  <rect x="150.0" y="524.0" width="24.0" height="16.0" rx="3" fill="#eef5fb" stroke="#0072B2" stroke-width="2"/>
+  <text x="180.0" y="537.0" font-size="12" fill="#333" text-anchor="start">被训练</text>
+  <rect x="250" y="524" width="24" height="16" rx="3" fill="#f6f6f6" stroke="#888888" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="280.0" y="537.0" font-size="12" fill="#333" text-anchor="start">冻结（只做前向）</text>
+  <rect x="400.0" y="524.0" width="24.0" height="16.0" rx="3" fill="#eef8f3" stroke="#009E73" stroke-width="1"/>
+  <text x="430.0" y="537.0" font-size="12" fill="#333" text-anchor="start">数据字段</text>
+</svg>

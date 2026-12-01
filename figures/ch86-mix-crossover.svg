@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 712" width="1000" height="712" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>只改变人群构成时的排序翻转</title>
+  <desc>上图：横轴为无历史用户的曝光占比，A 的样本 Brier 从 0.1613 线性升到 0.2763，按生成器真值从 0.2138 升到 0.3269，B 恒为 0.25；样本交点约 77%，真值交点约 32%。日志 50% 时 A 样本 0.2188、真值 0.2703；目标 90% 时 0.2648、0.3156。下图：分层配对 bootstrap 的 A−B 估计与 95% 百分位区间，以及真值差 −0.03625+0.113125s。0% 到 70% 各占比的区间都没有覆盖真值差；约 32% 到 48% 之间区间整体为负而真值差为正，方向判反。</desc>
+  <defs>
+    
+  </defs>
+  <rect width="1000" height="712" fill="#ffffff"/>
+  <text x="24.0" y="32.0" font-size="17" text-anchor="start" fill="#222" font-weight="bold">固定组内误差，只改人群构成：A 与 B 的排序在哪里翻转</text>
+  <line x1="110.0" y1="320.0" x2="760.0" y2="320.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="102.0" y="324.0" font-size="11.5" text-anchor="end" fill="#444">0.15</text>
+  <line x1="110.0" y1="254.2" x2="760.0" y2="254.2" stroke="#eeeeee" stroke-width="1"/>
+  <text x="102.0" y="258.2" font-size="11.5" text-anchor="end" fill="#444">0.20</text>
+  <line x1="110.0" y1="188.4" x2="760.0" y2="188.4" stroke="#eeeeee" stroke-width="1"/>
+  <text x="102.0" y="192.4" font-size="11.5" text-anchor="end" fill="#444">0.25</text>
+  <line x1="110.0" y1="122.6" x2="760.0" y2="122.6" stroke="#eeeeee" stroke-width="1"/>
+  <text x="102.0" y="126.6" font-size="11.5" text-anchor="end" fill="#444">0.30</text>
+  <line x1="110.0" y1="70.0" x2="110.0" y2="320.0" stroke="#333" stroke-width="1"/>
+  <line x1="110.0" y1="320.0" x2="760.0" y2="320.0" stroke="#333" stroke-width="1"/>
+  <line x1="110.0" y1="320.0" x2="110.0" y2="325.0" stroke="#333" stroke-width="1"/>
+  <text x="110.0" y="339.0" font-size="11.5" text-anchor="middle" fill="#444">0%</text>
+  <line x1="240.0" y1="320.0" x2="240.0" y2="325.0" stroke="#333" stroke-width="1"/>
+  <text x="240.0" y="339.0" font-size="11.5" text-anchor="middle" fill="#444">20%</text>
+  <line x1="370.0" y1="320.0" x2="370.0" y2="325.0" stroke="#333" stroke-width="1"/>
+  <text x="370.0" y="339.0" font-size="11.5" text-anchor="middle" fill="#444">40%</text>
+  <line x1="500.0" y1="320.0" x2="500.0" y2="325.0" stroke="#333" stroke-width="1"/>
+  <text x="500.0" y="339.0" font-size="11.5" text-anchor="middle" fill="#444">60%</text>
+  <line x1="630.0" y1="320.0" x2="630.0" y2="325.0" stroke="#333" stroke-width="1"/>
+  <text x="630.0" y="339.0" font-size="11.5" text-anchor="middle" fill="#444">80%</text>
+  <line x1="760.0" y1="320.0" x2="760.0" y2="325.0" stroke="#333" stroke-width="1"/>
+  <text x="760.0" y="339.0" font-size="11.5" text-anchor="middle" fill="#444">100%</text>
+  <text x="34" y="195.0" font-size="12.5" text-anchor="middle" fill="#333" transform="rotate(-90 34 195.0)">Brier（越低越好）</text>
+  <line x1="110.0" y1="188.4" x2="760.0" y2="188.4" stroke="#666" stroke-width="2.4"/>
+  <text x="766.0" y="192.4" font-size="12" text-anchor="start" fill="#555" font-weight="bold">B 0.2500</text>
+  <line x1="110.0" y1="305.1" x2="760.0" y2="153.9" stroke="#0072B2" stroke-width="2.6"/>
+  <line x1="110.0" y1="236.1" x2="760.0" y2="87.3" stroke="#0072B2" stroke-width="2.4" stroke-dasharray="8 5"/>
+  <text x="766.0" y="157.9" font-size="12" text-anchor="start" fill="#0072B2" font-weight="bold">A 样本</text>
+  <text x="766.0" y="91.3" font-size="12" text-anchor="start" fill="#0072B2" font-weight="bold">A 真值</text>
+  <circle cx="611.5" cy="188.4" r="6" fill="#fff" stroke="#000" stroke-width="2"/>
+  <circle cx="318.3" cy="188.4" r="6" fill="#fff" stroke="#000" stroke-width="2"/>
+  <text x="615.5" y="228.4" font-size="12.5" text-anchor="middle" fill="#000" font-weight="bold">样本交点 77%</text>
+  <line x1="611.5" y1="195.4" x2="613.5" y2="215.4" stroke="#000" stroke-width="1"/>
+  <text x="312.3" y="162.4" font-size="12.5" text-anchor="middle" fill="#000" font-weight="bold">真值交点 32%</text>
+  <line x1="318.3" y1="181.4" x2="315.3" y2="169.4" stroke="#000" stroke-width="1"/>
+  <line x1="435.0" y1="70.0" x2="435.0" y2="320.0" stroke="#999" stroke-width="1.2" stroke-dasharray="4 4"/>
+  <text x="435.0" y="64.0" font-size="12.5" text-anchor="middle" fill="#333" font-weight="bold">日志 50%</text>
+  <circle cx="435.0" cy="229.5" r="4.5" fill="#0072B2" stroke="none" stroke-width="1"/>
+  <circle cx="435.0" cy="161.7" r="4.5" fill="#fff" stroke="#0072B2" stroke-width="2"/>
+  <text x="443.0" y="246.5" font-size="11.5" text-anchor="start" fill="#0072B2">0.2188</text>
+  <text x="427.0" y="154.7" font-size="11.5" text-anchor="end" fill="#0072B2">0.2703</text>
+  <line x1="695.0" y1="70.0" x2="695.0" y2="320.0" stroke="#999" stroke-width="1.2" stroke-dasharray="4 4"/>
+  <text x="695.0" y="64.0" font-size="12.5" text-anchor="middle" fill="#333" font-weight="bold">目标 90%</text>
+  <circle cx="695.0" cy="169.0" r="4.5" fill="#0072B2" stroke="none" stroke-width="1"/>
+  <circle cx="695.0" cy="102.2" r="4.5" fill="#fff" stroke="#0072B2" stroke-width="2"/>
+  <text x="703.0" y="186.0" font-size="11.5" text-anchor="start" fill="#0072B2">0.2648</text>
+  <text x="687.0" y="95.2" font-size="11.5" text-anchor="end" fill="#0072B2">0.3156</text>
+  <rect x="828.0" y="70.0" width="170.0" height="196.0" fill="#F5F5F5" stroke="none" stroke-width="1" rx="6"/>
+  <text x="840.0" y="94.0" font-size="13.5" text-anchor="start" fill="#222" font-weight="bold">最差组准则</text>
+  <text x="840.0" y="118.0" font-size="12" text-anchor="start" fill="#555">与占比无关</text>
+  <text x="840.0" y="146.0" font-size="12" text-anchor="start" fill="#333" font-weight="bold">样本：</text>
+  <text x="840.0" y="166.0" font-size="12" text-anchor="start" fill="#0072B2">A 0.2763（无历史）</text>
+  <text x="840.0" y="184.0" font-size="12" text-anchor="start" fill="#555">B 0.2500</text>
+  <text x="840.0" y="210.0" font-size="12" text-anchor="start" fill="#333" font-weight="bold">真值：</text>
+  <text x="840.0" y="230.0" font-size="12" text-anchor="start" fill="#0072B2">A 0.3269（无历史）</text>
+  <text x="840.0" y="248.0" font-size="12" text-anchor="start" fill="#555">B 0.2500</text>
+  <line x1="110.0" y1="581.8" x2="760.0" y2="581.8" stroke="#eeeeee" stroke-width="1"/>
+  <text x="102.0" y="585.8" font-size="11.5" text-anchor="end" fill="#444">−0.10</text>
+  <line x1="110.0" y1="536.4" x2="760.0" y2="536.4" stroke="#eeeeee" stroke-width="1"/>
+  <text x="102.0" y="540.4" font-size="11.5" text-anchor="end" fill="#444">−0.05</text>
+  <line x1="110.0" y1="490.9" x2="760.0" y2="490.9" stroke="#333" stroke-width="1.3"/>
+  <text x="102.0" y="494.9" font-size="11.5" text-anchor="end" fill="#444">0</text>
+  <line x1="110.0" y1="445.5" x2="760.0" y2="445.5" stroke="#eeeeee" stroke-width="1"/>
+  <text x="102.0" y="449.5" font-size="11.5" text-anchor="end" fill="#444">+0.05</text>
+  <line x1="110.0" y1="400.0" x2="760.0" y2="400.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="102.0" y="404.0" font-size="11.5" text-anchor="end" fill="#444">+0.10</text>
+  <line x1="110.0" y1="400.0" x2="110.0" y2="600.0" stroke="#333" stroke-width="1"/>
+  <line x1="110.0" y1="600.0" x2="760.0" y2="600.0" stroke="#333" stroke-width="1"/>
+  <line x1="110.0" y1="600.0" x2="110.0" y2="605.0" stroke="#333" stroke-width="1"/>
+  <text x="110.0" y="619.0" font-size="11.5" text-anchor="middle" fill="#444">0%</text>
+  <line x1="175.0" y1="600.0" x2="175.0" y2="605.0" stroke="#333" stroke-width="1"/>
+  <text x="175.0" y="619.0" font-size="11.5" text-anchor="middle" fill="#444">10%</text>
+  <line x1="240.0" y1="600.0" x2="240.0" y2="605.0" stroke="#333" stroke-width="1"/>
+  <text x="240.0" y="619.0" font-size="11.5" text-anchor="middle" fill="#444">20%</text>
+  <line x1="305.0" y1="600.0" x2="305.0" y2="605.0" stroke="#333" stroke-width="1"/>
+  <text x="305.0" y="619.0" font-size="11.5" text-anchor="middle" fill="#444">30%</text>
+  <line x1="370.0" y1="600.0" x2="370.0" y2="605.0" stroke="#333" stroke-width="1"/>
+  <text x="370.0" y="619.0" font-size="11.5" text-anchor="middle" fill="#444">40%</text>
+  <line x1="435.0" y1="600.0" x2="435.0" y2="605.0" stroke="#333" stroke-width="1"/>
+  <text x="435.0" y="619.0" font-size="11.5" text-anchor="middle" fill="#444">50%</text>
+  <line x1="500.0" y1="600.0" x2="500.0" y2="605.0" stroke="#333" stroke-width="1"/>
+  <text x="500.0" y="619.0" font-size="11.5" text-anchor="middle" fill="#444">60%</text>
+  <line x1="565.0" y1="600.0" x2="565.0" y2="605.0" stroke="#333" stroke-width="1"/>
+  <text x="565.0" y="619.0" font-size="11.5" text-anchor="middle" fill="#444">70%</text>
+  <line x1="630.0" y1="600.0" x2="630.0" y2="605.0" stroke="#333" stroke-width="1"/>
+  <text x="630.0" y="619.0" font-size="11.5" text-anchor="middle" fill="#444">80%</text>
+  <line x1="695.0" y1="600.0" x2="695.0" y2="605.0" stroke="#333" stroke-width="1"/>
+  <text x="695.0" y="619.0" font-size="11.5" text-anchor="middle" fill="#444">90%</text>
+  <line x1="760.0" y1="600.0" x2="760.0" y2="605.0" stroke="#333" stroke-width="1"/>
+  <text x="760.0" y="619.0" font-size="11.5" text-anchor="middle" fill="#444">100%</text>
+  <text x="435.0" y="642.0" font-size="12.5" text-anchor="middle" fill="#333">无历史用户的曝光占比（有历史占其余部分；日志实际为 50%）</text>
+  <text x="34" y="500.0" font-size="12.5" text-anchor="middle" fill="#333" transform="rotate(-90 34 500.0)">A − B（负值 A 更好）</text>
+  <text x="116.0" y="390.0" font-size="12" text-anchor="start" fill="#333" font-weight="bold">分层配对 bootstrap：两组各自重抽 8 人，按横轴占比合并（10000 次，seed 82）</text>
+  <line x1="110.0" y1="523.9" x2="760.0" y2="421.0" stroke="#D55E00" stroke-width="2" stroke-dasharray="7 4"/>
+  <text x="766.0" y="425.0" font-size="12" text-anchor="start" fill="#D55E00" font-weight="bold">真值差</text>
+  <rect x="318.3" y="400.0" width="104.8" height="200.0" fill="#D55E00" stroke="none" stroke-width="1" fill-opacity="0.10"/>
+  <text x="370.7" y="418.0" font-size="12" text-anchor="middle" fill="#D55E00" font-weight="bold">方向判反</text>
+  <text x="370.7" y="435.0" font-size="12" text-anchor="middle" fill="#D55E00">32%–48%</text>
+  <text x="120.0" y="420.0" font-size="12" text-anchor="start" fill="#333">0%–70% 各占比的区间</text>
+  <text x="120.0" y="437.0" font-size="12" text-anchor="start" fill="#333">都没有覆盖真值差</text>
+  <line x1="110.0" y1="594.2" x2="110.0" y2="554.3" stroke="#B37A00" stroke-width="2.2"/>
+  <line x1="105.0" y1="594.2" x2="115.0" y2="594.2" stroke="#B37A00" stroke-width="2"/>
+  <line x1="105.0" y1="554.3" x2="115.0" y2="554.3" stroke="#B37A00" stroke-width="2"/>
+  <circle cx="110.0" cy="571.5" r="5" fill="#E69F00" stroke="#B37A00" stroke-width="2"/>
+  <line x1="175.0" y1="582.1" x2="175.0" y2="543.9" stroke="#B37A00" stroke-width="2.2"/>
+  <line x1="170.0" y1="582.1" x2="180.0" y2="582.1" stroke="#B37A00" stroke-width="2"/>
+  <line x1="170.0" y1="543.9" x2="180.0" y2="543.9" stroke="#B37A00" stroke-width="2"/>
+  <circle cx="175.0" cy="561.1" r="5" fill="#E69F00" stroke="#B37A00" stroke-width="2"/>
+  <line x1="240.0" y1="571.7" x2="240.0" y2="531.6" stroke="#B37A00" stroke-width="2.2"/>
+  <line x1="235.0" y1="571.7" x2="245.0" y2="571.7" stroke="#B37A00" stroke-width="2"/>
+  <line x1="235.0" y1="531.6" x2="245.0" y2="531.6" stroke="#B37A00" stroke-width="2"/>
+  <circle cx="240.0" cy="550.6" r="5" fill="#E69F00" stroke="#B37A00" stroke-width="2"/>
+  <line x1="305.0" y1="563.0" x2="305.0" y2="518.2" stroke="#B37A00" stroke-width="2.2"/>
+  <line x1="300.0" y1="563.0" x2="310.0" y2="563.0" stroke="#B37A00" stroke-width="2"/>
+  <line x1="300.0" y1="518.2" x2="310.0" y2="518.2" stroke="#B37A00" stroke-width="2"/>
+  <circle cx="305.0" cy="540.2" r="5" fill="#E69F00" stroke="#B37A00" stroke-width="2"/>
+  <line x1="370.0" y1="555.9" x2="370.0" y2="503.5" stroke="#B37A00" stroke-width="2.2"/>
+  <line x1="365.0" y1="555.9" x2="375.0" y2="555.9" stroke="#B37A00" stroke-width="2"/>
+  <line x1="365.0" y1="503.5" x2="375.0" y2="503.5" stroke="#B37A00" stroke-width="2"/>
+  <circle cx="370.0" cy="529.7" r="5" fill="#E69F00" stroke="#B37A00" stroke-width="2"/>
+  <line x1="435.0" y1="550.4" x2="435.0" y2="488.1" stroke="#B37A00" stroke-width="2.2"/>
+  <line x1="430.0" y1="550.4" x2="440.0" y2="550.4" stroke="#B37A00" stroke-width="2"/>
+  <line x1="430.0" y1="488.1" x2="440.0" y2="488.1" stroke="#B37A00" stroke-width="2"/>
+  <circle cx="435.0" cy="519.3" r="5" fill="#fff" stroke="#B37A00" stroke-width="2"/>
+  <line x1="500.0" y1="544.0" x2="500.0" y2="472.8" stroke="#B37A00" stroke-width="2.2"/>
+  <line x1="495.0" y1="544.0" x2="505.0" y2="544.0" stroke="#B37A00" stroke-width="2"/>
+  <line x1="495.0" y1="472.8" x2="505.0" y2="472.8" stroke="#B37A00" stroke-width="2"/>
+  <circle cx="500.0" cy="508.8" r="5" fill="#fff" stroke="#B37A00" stroke-width="2"/>
+  <line x1="565.0" y1="538.7" x2="565.0" y2="456.7" stroke="#B37A00" stroke-width="2.2"/>
+  <line x1="560.0" y1="538.7" x2="570.0" y2="538.7" stroke="#B37A00" stroke-width="2"/>
+  <line x1="560.0" y1="456.7" x2="570.0" y2="456.7" stroke="#B37A00" stroke-width="2"/>
+  <circle cx="565.0" cy="498.4" r="5" fill="#fff" stroke="#B37A00" stroke-width="2"/>
+  <line x1="630.0" y1="533.6" x2="630.0" y2="441.0" stroke="#B37A00" stroke-width="2.2"/>
+  <line x1="625.0" y1="533.6" x2="635.0" y2="533.6" stroke="#B37A00" stroke-width="2"/>
+  <line x1="625.0" y1="441.0" x2="635.0" y2="441.0" stroke="#B37A00" stroke-width="2"/>
+  <circle cx="630.0" cy="487.9" r="5" fill="#fff" stroke="#B37A00" stroke-width="2"/>
+  <line x1="695.0" y1="528.6" x2="695.0" y2="424.9" stroke="#B37A00" stroke-width="2.2"/>
+  <line x1="690.0" y1="528.6" x2="700.0" y2="528.6" stroke="#B37A00" stroke-width="2"/>
+  <line x1="690.0" y1="424.9" x2="700.0" y2="424.9" stroke="#B37A00" stroke-width="2"/>
+  <circle cx="695.0" cy="477.5" r="5" fill="#fff" stroke="#B37A00" stroke-width="2"/>
+  <line x1="760.0" y1="523.9" x2="760.0" y2="409.7" stroke="#B37A00" stroke-width="2.2"/>
+  <line x1="755.0" y1="523.9" x2="765.0" y2="523.9" stroke="#B37A00" stroke-width="2"/>
+  <line x1="755.0" y1="409.7" x2="765.0" y2="409.7" stroke="#B37A00" stroke-width="2"/>
+  <circle cx="760.0" cy="467.0" r="5" fill="#fff" stroke="#B37A00" stroke-width="2"/>
+  <circle cx="820.0" cy="470.0" r="5" fill="#E69F00" stroke="#B37A00" stroke-width="2"/>
+  <text x="832.0" y="474.0" font-size="12" text-anchor="start" fill="#333">样本估计，区间不含 0</text>
+  <circle cx="820.0" cy="494.0" r="5" fill="#fff" stroke="#B37A00" stroke-width="2"/>
+  <text x="832.0" y="498.0" font-size="12" text-anchor="start" fill="#333">样本估计，区间跨 0</text>
+  <line x1="812.0" y1="518.0" x2="828.0" y2="518.0" stroke="#D55E00" stroke-width="2" stroke-dasharray="7 4"/>
+  <text x="832.0" y="522.0" font-size="12" text-anchor="start" fill="#333">生成器真值差</text>
+  <rect x="812.0" y="534.0" width="16.0" height="14.0" fill="#D55E00" stroke="none" stroke-width="1" fill-opacity="0.10"/>
+  <text x="832.0" y="546.0" font-size="12" text-anchor="start" fill="#333">区间全负、真值为正</text>
+  <text x="792.0" y="582.0" font-size="11.5" text-anchor="start" fill="#444">s = 0.5：[−0.0654, +0.0031]</text>
+  <text x="792.0" y="600.0" font-size="11.5" text-anchor="start" fill="#444">s = 0.9：[−0.0415, +0.0726]</text>
+  <text x="24.0" y="682.0" font-size="11.5" text-anchor="start" fill="#666">教学设定。真值线：把生成器的真实点击概率 q 与 A 的预测 p 代入单条期望 Brier q(1−q)+(p−q)²，再按旧策略的小众展示概率</text>
+  <text x="24.0" y="700.0" font-size="11.5" text-anchor="start" fill="#666">（有历史 0.5，无历史 0.25）加权；B 恒报 p = 0.5，期望 Brier 恒为 0.25。方向判反带的右端按 10% 网格上区间上界线性插值。</text>
+</svg>

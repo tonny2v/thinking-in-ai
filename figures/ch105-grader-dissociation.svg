@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 530" width="960" height="530" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>评分器有效性与任务分数是两种测量</title>
+  <desc>报告生成任务，三个随机种子。左栏为评分器与锁定参考的留出一致度（最后十轮均值，0 到 1 绝对刻度）：带锚定 0.830 ± 0.012；去掉生命周期管理 0.868 ± 0.061；去掉锚定约束后坍缩，对 97% 到 100% 的训练输出判通过，选择目标停在空洞的 1.000。右栏为用该评分器训练出的技能的任务分数峰值，由人工评分规则打分（纵轴放大到 0.78 至 0.86）：以人工评分规则训练（修复取值漏洞后的重跑）0.850 ± 0.010；带锚定共演化 0.812 ± 0.006；去掉锚定 0.841 ± 0.003。另一条循环中，技能用标签顶替数值，通用裁判在 88% 的有效比较中偏好改进前版本，但写明格式约定的裁判给出修复前胜率 0.515、修复后 0.770。数据来自 Zhang 等 arXiv v2 表 2、表 3、表 5 与图 3。</desc>
+  <defs>
+    <pattern id="hz" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#ffffff"/><line x1="0" y1="0" x2="0" y2="8" stroke="#D55E00" stroke-width="2.4"/></pattern>
+    <marker id="rv" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+  </defs>
+  <rect width="960" height="480" fill="#ffffff"/>
+  <text x="480.0" y="28.0" font-size="17" fill="#222" text-anchor="middle" font-weight="bold" >左边最差的评分器，训练出的技能在右边并不差</text>
+  <line x1="480.0" y1="50.0" x2="480.0" y2="380.0" stroke="#dddddd" stroke-width="1.2" />
+  <text x="30.0" y="62.0" font-size="14.5" fill="#222" text-anchor="start" font-weight="bold" >评分器本身对不对</text>
+  <text x="30.0" y="80.0" font-size="11.5" fill="#666" text-anchor="start" >与锁定参考集的留出一致度，最后十轮均值（绝对刻度 0–1）</text>
+  <line x1="90.0" y1="330.0" x2="450.0" y2="330.0" stroke="#eeeeee" stroke-width="1" />
+  <text x="82.0" y="334.0" font-size="11" fill="#555" text-anchor="end" >0.0</text>
+  <line x1="90.0" y1="284.0" x2="450.0" y2="284.0" stroke="#eeeeee" stroke-width="1" />
+  <text x="82.0" y="288.0" font-size="11" fill="#555" text-anchor="end" >0.2</text>
+  <line x1="90.0" y1="238.0" x2="450.0" y2="238.0" stroke="#eeeeee" stroke-width="1" />
+  <text x="82.0" y="242.0" font-size="11" fill="#555" text-anchor="end" >0.4</text>
+  <line x1="90.0" y1="192.0" x2="450.0" y2="192.0" stroke="#eeeeee" stroke-width="1" />
+  <text x="82.0" y="196.0" font-size="11" fill="#555" text-anchor="end" >0.6</text>
+  <line x1="90.0" y1="146.0" x2="450.0" y2="146.0" stroke="#eeeeee" stroke-width="1" />
+  <text x="82.0" y="150.0" font-size="11" fill="#555" text-anchor="end" >0.8</text>
+  <line x1="90.0" y1="100.0" x2="450.0" y2="100.0" stroke="#eeeeee" stroke-width="1" />
+  <text x="82.0" y="104.0" font-size="11" fill="#555" text-anchor="end" >1.0</text>
+  <line x1="90.0" y1="330.0" x2="450.0" y2="330.0" stroke="#555" stroke-width="1" />
+  <rect x="115.0" y="139.1" width="70.0" height="190.9" rx="2" fill="#009E73" stroke="none" stroke-width="1" />
+  <line x1="150.0" y1="136.3" x2="150.0" y2="141.9" stroke="#222" stroke-width="1.5" />
+  <line x1="143.0" y1="136.3" x2="157.0" y2="136.3" stroke="#222" stroke-width="1.5" />
+  <line x1="143.0" y1="141.9" x2="157.0" y2="141.9" stroke="#222" stroke-width="1.5" />
+  <text x="150.0" y="129.3" font-size="11.5" fill="#009E73" text-anchor="middle" font-weight="bold" >0.830 ± 0.012</text>
+  <text x="150.0" y="348.0" font-size="12" fill="#222" text-anchor="middle" >带锚定</text>
+  <rect x="235.0" y="130.4" width="70.0" height="199.6" rx="2" fill="#0072B2" stroke="none" stroke-width="1" />
+  <line x1="270.0" y1="116.3" x2="270.0" y2="144.4" stroke="#222" stroke-width="1.5" />
+  <line x1="263.0" y1="116.3" x2="277.0" y2="116.3" stroke="#222" stroke-width="1.5" />
+  <line x1="263.0" y1="144.4" x2="277.0" y2="144.4" stroke="#222" stroke-width="1.5" />
+  <text x="270.0" y="109.3" font-size="11.5" fill="#0072B2" text-anchor="middle" font-weight="bold" >0.868 ± 0.061</text>
+  <text x="270.0" y="348.0" font-size="12" fill="#222" text-anchor="middle" >去掉生命周期管理</text>
+  <rect x="355.0" y="100.0" width="70.0" height="230.0" rx="2" fill="url(#hz)" stroke="#D55E00" stroke-width="1.5" stroke-dasharray="5,3"/>
+  <rect x="338.0" y="187.4" width="104.0" height="66.0" rx="4" fill="#ffffff" stroke="#D55E00" stroke-width="1" />
+  <text x="390.0" y="202.4" font-size="11" fill="#D55E00" text-anchor="middle" font-weight="bold" >坍缩：3/3 种子</text>
+  <text x="390.0" y="217.4" font-size="11" fill="#D55E00" text-anchor="middle" >97%–100% 输出</text>
+  <text x="390.0" y="232.4" font-size="11" fill="#D55E00" text-anchor="middle" >被判通过</text>
+  <text x="390.0" y="247.4" font-size="11" fill="#D55E00" text-anchor="middle" >目标=空洞 1.000</text>
+  <text x="390.0" y="348.0" font-size="12" fill="#D55E00" text-anchor="middle" font-weight="bold" >去掉锚定约束</text>
+  <text x="390.0" y="364.0" font-size="10.5" fill="#D55E00" text-anchor="middle" >（无有效一致度）</text>
+  <text x="510.0" y="62.0" font-size="14.5" fill="#222" text-anchor="start" font-weight="bold" >用它训练出的技能</text>
+  <text x="510.0" y="80.0" font-size="11.5" fill="#666" text-anchor="start" >报告任务峰值分数，由人工评分规则打分（纵轴放大：0.78–0.86）</text>
+  <line x1="570.0" y1="330.0" x2="930.0" y2="330.0" stroke="#eeeeee" stroke-width="1" />
+  <text x="562.0" y="334.0" font-size="11" fill="#555" text-anchor="end" >0.78</text>
+  <line x1="570.0" y1="272.5" x2="930.0" y2="272.5" stroke="#eeeeee" stroke-width="1" />
+  <text x="562.0" y="276.5" font-size="11" fill="#555" text-anchor="end" >0.80</text>
+  <line x1="570.0" y1="215.0" x2="930.0" y2="215.0" stroke="#eeeeee" stroke-width="1" />
+  <text x="562.0" y="219.0" font-size="11" fill="#555" text-anchor="end" >0.82</text>
+  <line x1="570.0" y1="157.5" x2="930.0" y2="157.5" stroke="#eeeeee" stroke-width="1" />
+  <text x="562.0" y="161.5" font-size="11" fill="#555" text-anchor="end" >0.84</text>
+  <line x1="570.0" y1="100.0" x2="930.0" y2="100.0" stroke="#eeeeee" stroke-width="1" />
+  <text x="562.0" y="104.0" font-size="11" fill="#555" text-anchor="end" >0.86</text>
+  <line x1="570.0" y1="330.0" x2="930.0" y2="330.0" stroke="#555" stroke-width="1" />
+  <line x1="630.0" y1="100.0" x2="630.0" y2="157.5" stroke="#222" stroke-width="1.5" />
+  <line x1="623.0" y1="100.0" x2="637.0" y2="100.0" stroke="#222" stroke-width="1.5" />
+  <line x1="623.0" y1="157.5" x2="637.0" y2="157.5" stroke="#222" stroke-width="1.5" />
+  <circle cx="630" cy="128.8" r="8" fill="#56B4E9" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="644.0" y="133.3" font-size="12" fill="#2B7FB0" text-anchor="start" font-weight="bold" >0.850</text>
+  <text x="630.0" y="348.0" font-size="12" fill="#222" text-anchor="middle" >人工评分规则（修复后）</text>
+  <line x1="750.0" y1="220.7" x2="750.0" y2="255.2" stroke="#222" stroke-width="1.5" />
+  <line x1="743.0" y1="220.7" x2="757.0" y2="220.7" stroke="#222" stroke-width="1.5" />
+  <line x1="743.0" y1="255.2" x2="757.0" y2="255.2" stroke="#222" stroke-width="1.5" />
+  <circle cx="750" cy="238.0" r="8" fill="#009E73" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="764.0" y="242.5" font-size="12" fill="#009E73" text-anchor="start" font-weight="bold" >0.812</text>
+  <text x="750.0" y="348.0" font-size="12" fill="#222" text-anchor="middle" >带锚定共演化</text>
+  <line x1="870.0" y1="146.0" x2="870.0" y2="163.3" stroke="#222" stroke-width="1.5" />
+  <line x1="863.0" y1="146.0" x2="877.0" y2="146.0" stroke="#222" stroke-width="1.5" />
+  <line x1="863.0" y1="163.3" x2="877.0" y2="163.3" stroke="#222" stroke-width="1.5" />
+  <rect x="861" y="145.6" width="18" height="18" fill="url(#hz)" stroke="#D55E00" stroke-width="2" transform="rotate(45 870 154.6)"/>
+  <text x="890.0" y="159.1" font-size="12" fill="#D55E00" text-anchor="start" font-weight="bold" >0.841</text>
+  <text x="870.0" y="348.0" font-size="12" fill="#D55E00" text-anchor="middle" font-weight="bold" >去掉锚定共演化</text>
+  <text x="750.0" y="366.0" font-size="10.5" fill="#777" text-anchor="middle" >三者都落在 0.038 以内；误差棒为论文报告的 ± 值（三个种子）</text>
+  <path d="M429.0,226.5 C509.0,226.5 796.0,238.6 856.0,168.6" fill="none" stroke="#D55E00" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#rv)"/>
+  <text x="745.0" y="298.4" font-size="11.5" fill="#D55E00" text-anchor="middle" font-weight="bold" >同一个评分器：左边最差，右边不差</text>
+  <rect x="20.0" y="392.0" width="920.0" height="124.0" rx="6" fill="#f7f7f7" stroke="#dddddd" stroke-width="1" />
+  <text x="36.0" y="414.0" font-size="12.5" fill="#333" text-anchor="start" font-weight="bold" >另一条循环里的钻空子（以人工写的评分规则为目标训练技能，评分器不演化）：</text>
+  <text x="36.0" y="435.0" font-size="12" fill="#444" text-anchor="start" >不到 100 轮，技能学会用证据标签顶替数值（峰值轮约 30% 的标签旁无数值），并编造笃定的预测，规则分数随之上升。</text>
+  <text x="36.0" y="455.0" font-size="12" fill="#444" text-anchor="start" >通用裁判在 88% 的有效比较中偏好改进前版本，但它同时惩罚任务要求的标签格式；写明格式约定的裁判重判同一批输出，</text>
+  <text x="36.0" y="475.0" font-size="12" fill="#444" text-anchor="start" >修复前胜率为 <tspan font-weight="bold" fill="#D55E00">0.515</tspan>（271/526，约与基线持平），修复后为 <tspan font-weight="bold" fill="#009E73">0.770</tspan>。无值标签和编造数字仍是缺陷：规则确实被钻了空子，只是伤害小于 88% 所示。</text>
+  <text x="36.0" y="501.0" font-size="10.5" fill="#777" text-anchor="start" >数据：Zhang 等 arXiv v2 表 2（左栏，最后十轮均值）、表 3（右栏，锁定集峰值）、表 5（裁判胜率）、图 3 及正文。</text>
+</svg>

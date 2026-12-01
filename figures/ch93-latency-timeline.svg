@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 540" width="820" height="540" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>同一条流式请求上的三种时延口径</title>
+<desc>上半部为一次流式请求的时间轴：客户端第 240 毫秒收到首个输出，之后相隔 30、35、40 毫秒各一次输出，第 345 毫秒完成。每次输出 1 个 token 时共 4 个 token，TPOT = 105 ÷ 3 = 35 毫秒；首次 1 个、之后每次 2 个时共 7 个 token，TPOT = 105 ÷ 6 = 17.5 毫秒，ITL 均值都是 35 毫秒。下半部为取样权重：请求 X 有 1 个 100 毫秒间隔，请求 Y 有 10 个 10 毫秒间隔；按请求平均的 TPOT 为 55 毫秒，按间隔平均的 ITL 约 18.2 毫秒。</desc>
+<rect width="820" height="540" fill="#ffffff"/>
+<text x="20.0" y="24.0" font-size="14" fill="#222" text-anchor="start" font-weight="bold">(a) 一次流式请求：同一组输出事件，三种口径</text>
+<path d="M60.0,66 V58 H444.0 V66" fill="none" stroke="#0072B2" stroke-width="2"/>
+<text x="252.0" y="50.0" font-size="13" fill="#0072B2" text-anchor="middle" font-weight="bold">TTFT = 240 ms（排队、处理与传输）</text>
+<path d="M446.0,104 V96 H490.0 V104" fill="none" stroke="#E69F00" stroke-width="2"/>
+<text x="468.0" y="90.0" font-size="12" fill="#9A6A00" text-anchor="middle" font-weight="bold">30</text>
+<path d="M494.0,104 V96 H546.0 V104" fill="none" stroke="#E69F00" stroke-width="2"/>
+<text x="520.0" y="90.0" font-size="12" fill="#9A6A00" text-anchor="middle" font-weight="bold">35</text>
+<path d="M550.0,104 V96 H610.0 V104" fill="none" stroke="#E69F00" stroke-width="2"/>
+<text x="580.0" y="90.0" font-size="12" fill="#9A6A00" text-anchor="middle" font-weight="bold">40</text>
+<text x="528.0" y="72.0" font-size="12" fill="#9A6A00" text-anchor="middle" font-weight="bold">ITL 样本 3 个，均值 35 ms</text>
+<line x1="60.0" y1="40" x2="60.0" y2="270" stroke="#888" stroke-width="1.6"/>
+<line x1="444.0" y1="108" x2="444.0" y2="270" stroke="#bbbbbb" stroke-dasharray="3 3"/>
+<line x1="492.0" y1="108" x2="492.0" y2="270" stroke="#bbbbbb" stroke-dasharray="3 3"/>
+<line x1="548.0" y1="108" x2="548.0" y2="270" stroke="#bbbbbb" stroke-dasharray="3 3"/>
+<line x1="612.0" y1="108" x2="612.0" y2="270" stroke="#bbbbbb" stroke-dasharray="3 3"/>
+<line x1="104.8" y1="236" x2="104.8" y2="270" stroke="#999" stroke-width="1.5" stroke-dasharray="4 3"/>
+<line x1="60.0" y1="150" x2="636.0" y2="150" stroke="#dddddd"/>
+<line x1="60.0" y1="220" x2="636.0" y2="220" stroke="#dddddd"/>
+<text x="72.0" y="140.0" font-size="13" fill="#222" text-anchor="start" font-weight="bold">第 1 行：每次输出 1 个 token</text>
+<text x="72.0" y="190.0" font-size="13" fill="#222" text-anchor="start" font-weight="bold">第 2 行：首次 1 个，之后每次 2 个</text>
+<text x="72.0" y="208.0" font-size="11.5" fill="#555" text-anchor="start" font-weight="normal">（投机解码，或 --stream-interval &gt; 1）</text>
+<rect x="438.0" y="144.0" width="12" height="12" rx="1.5" fill="#E69F00" stroke="#9A6A00" stroke-width="0.8"/>
+<rect x="486.0" y="144.0" width="12" height="12" rx="1.5" fill="#E69F00" stroke="#9A6A00" stroke-width="0.8"/>
+<rect x="542.0" y="144.0" width="12" height="12" rx="1.5" fill="#E69F00" stroke="#9A6A00" stroke-width="0.8"/>
+<rect x="606.0" y="144.0" width="12" height="12" rx="1.5" fill="#E69F00" stroke="#9A6A00" stroke-width="0.8"/>
+<rect x="438.0" y="214.0" width="12" height="12" rx="1.5" fill="#E69F00" stroke="#9A6A00" stroke-width="0.8"/>
+<rect x="486.0" y="214.0" width="12" height="12" rx="1.5" fill="#E69F00" stroke="#9A6A00" stroke-width="0.8"/>
+<rect x="486.0" y="200.0" width="12" height="12" rx="1.5" fill="#E69F00" stroke="#9A6A00" stroke-width="0.8"/>
+<rect x="542.0" y="214.0" width="12" height="12" rx="1.5" fill="#E69F00" stroke="#9A6A00" stroke-width="0.8"/>
+<rect x="542.0" y="200.0" width="12" height="12" rx="1.5" fill="#E69F00" stroke="#9A6A00" stroke-width="0.8"/>
+<rect x="606.0" y="214.0" width="12" height="12" rx="1.5" fill="#E69F00" stroke="#9A6A00" stroke-width="0.8"/>
+<rect x="606.0" y="200.0" width="12" height="12" rx="1.5" fill="#E69F00" stroke="#9A6A00" stroke-width="0.8"/>
+<text x="444.0" y="244.0" font-size="10.5" fill="#9A6A00" stroke="#ffffff" stroke-width="4" paint-order="stroke" text-anchor="middle" font-weight="normal">1</text>
+<text x="492.0" y="244.0" font-size="10.5" fill="#9A6A00" stroke="#ffffff" stroke-width="4" paint-order="stroke" text-anchor="middle" font-weight="normal">+2</text>
+<text x="548.0" y="244.0" font-size="10.5" fill="#9A6A00" stroke="#ffffff" stroke-width="4" paint-order="stroke" text-anchor="middle" font-weight="normal">+2</text>
+<text x="612.0" y="244.0" font-size="10.5" fill="#9A6A00" stroke="#ffffff" stroke-width="4" paint-order="stroke" text-anchor="middle" font-weight="normal">+2</text>
+<line x1="60.0" y1="270" x2="636.0" y2="270" stroke="#444" stroke-width="1.2"/>
+<line x1="60.0" y1="270" x2="60.0" y2="276" stroke="#444"/>
+<text x="60.0" y="290.0" font-size="11.5" fill="#444" text-anchor="middle" font-weight="normal">0</text>
+<line x1="220.0" y1="270" x2="220.0" y2="276" stroke="#444"/>
+<text x="220.0" y="290.0" font-size="11.5" fill="#444" text-anchor="middle" font-weight="normal">100</text>
+<line x1="380.0" y1="270" x2="380.0" y2="276" stroke="#444"/>
+<text x="380.0" y="290.0" font-size="11.5" fill="#444" text-anchor="middle" font-weight="normal">200</text>
+<line x1="444.0" y1="270" x2="444.0" y2="276" stroke="#444"/>
+<text x="444.0" y="290.0" font-size="11.5" fill="#444" text-anchor="middle" font-weight="normal">240</text>
+<line x1="492.0" y1="270" x2="492.0" y2="276" stroke="#444"/>
+<text x="492.0" y="290.0" font-size="11.5" fill="#444" text-anchor="middle" font-weight="normal">270</text>
+<line x1="548.0" y1="270" x2="548.0" y2="276" stroke="#444"/>
+<text x="548.0" y="290.0" font-size="11.5" fill="#444" text-anchor="middle" font-weight="normal">305</text>
+<line x1="612.0" y1="270" x2="612.0" y2="276" stroke="#444"/>
+<text x="612.0" y="290.0" font-size="11.5" fill="#444" text-anchor="middle" font-weight="normal">345</text>
+<text x="636.0" y="306.0" font-size="11.5" fill="#444" text-anchor="end" font-weight="normal">客户端时间（毫秒）</text>
+<text x="60.0" y="308.0" font-size="11.5" fill="#555" text-anchor="start" font-weight="normal">▲ 0：客户端发出请求（vllm bench serve 的 TTFT 起点）</text>
+<text x="100.8" y="326.0" font-size="11.5" fill="#555" text-anchor="start" font-weight="normal">▲ 虚线：服务端 TTFT 起点，前端开始分词（不含网络）</text>
+<rect x="646" y="112" width="166" height="64" rx="6" fill="#E8F5EF" stroke="#009E73" stroke-width="1.4"/>
+<text x="656.0" y="132.0" font-size="12.5" fill="#0b4d38" text-anchor="start" font-weight="bold">4 个 token</text>
+<text x="656.0" y="150.0" font-size="11.5" fill="#1d5e48" text-anchor="start" font-weight="normal">TPOT = 105 ÷ 3 = 35 ms</text>
+<text x="656.0" y="168.0" font-size="12" fill="#1d5e48" text-anchor="start" font-weight="normal">ITL 均值 35 ms</text>
+<rect x="646" y="186" width="166" height="64" rx="6" fill="#E8F5EF" stroke="#009E73" stroke-width="1.4"/>
+<text x="656.0" y="206.0" font-size="12.5" fill="#0b4d38" text-anchor="start" font-weight="bold">7 个 token</text>
+<text x="656.0" y="224.0" font-size="11.5" fill="#1d5e48" text-anchor="start" font-weight="normal">TPOT = 105 ÷ 6 = 17.5 ms</text>
+<text x="656.0" y="242.0" font-size="12" fill="#1d5e48" text-anchor="start" font-weight="normal">ITL 均值仍为 35 ms</text>
+<text x="650.0" y="270.0" font-size="11" fill="#555" text-anchor="start" font-weight="normal">TPOT =（345 − 240）÷</text>
+<text x="650.0" y="285.0" font-size="11" fill="#555" text-anchor="start" font-weight="normal">（输出 token 数 − 1）</text>
+<line x1="20" y1="344" x2="800" y2="344" stroke="#e5e5e5"/>
+<text x="20.0" y="368.0" font-size="14" fill="#222" text-anchor="start" font-weight="bold">(b) 取样权重：TPOT 每请求 1 个样本，ITL 每间隔 1 个样本</text>
+<text x="120.0" y="396.0" font-size="12.5" fill="#222" text-anchor="start" font-weight="bold">X：2 个 token，1 个间隔</text>
+<rect x="120" y="404" width="190" height="18" fill="#E69F00" rx="2"/>
+<text x="215.0" y="417.5" font-size="11.5" fill="#ffffff" text-anchor="middle" font-weight="bold">100 ms</text>
+<text x="40.0" y="418.0" font-size="12" fill="#444" text-anchor="start" font-weight="normal">请求 X</text>
+<text x="120.0" y="448.0" font-size="12.5" fill="#222" text-anchor="start" font-weight="bold">Y：11 个 token，10 个间隔</text>
+<rect x="120.0" y="456" width="17.2" height="18" fill="#E69F00" rx="2"/>
+<rect x="139.2" y="456" width="17.2" height="18" fill="#E69F00" rx="2"/>
+<rect x="158.4" y="456" width="17.2" height="18" fill="#E69F00" rx="2"/>
+<rect x="177.6" y="456" width="17.2" height="18" fill="#E69F00" rx="2"/>
+<rect x="196.8" y="456" width="17.2" height="18" fill="#E69F00" rx="2"/>
+<rect x="216.0" y="456" width="17.2" height="18" fill="#E69F00" rx="2"/>
+<rect x="235.2" y="456" width="17.2" height="18" fill="#E69F00" rx="2"/>
+<rect x="254.4" y="456" width="17.2" height="18" fill="#E69F00" rx="2"/>
+<rect x="273.6" y="456" width="17.2" height="18" fill="#E69F00" rx="2"/>
+<rect x="292.8" y="456" width="17.2" height="18" fill="#E69F00" rx="2"/>
+<text x="318.0" y="470.0" font-size="11.5" fill="#9A6A00" text-anchor="start" font-weight="normal">各 10 ms</text>
+<text x="40.0" y="470.0" font-size="12" fill="#444" text-anchor="start" font-weight="normal">请求 Y</text>
+<line x1="120" y1="488" x2="215" y2="488" stroke="#888"/><line x1="120" y1="484" x2="120" y2="492" stroke="#888"/><line x1="215" y1="484" x2="215" y2="492" stroke="#888"/>
+<text x="222.0" y="492.0" font-size="10.5" fill="#888" text-anchor="start" font-weight="normal">50 ms</text>
+<rect x="470" y="380" width="340" height="46" rx="6" fill="#E8F5EF" stroke="#009E73" stroke-width="1.4"/>
+<text x="482.0" y="399.0" font-size="12.5" fill="#0b4d38" text-anchor="start" font-weight="bold">按请求平均 TPOT = (100 + 10) ÷ 2 = 55 ms</text>
+<text x="482.0" y="417.0" font-size="11.5" fill="#1d5e48" text-anchor="start" font-weight="normal">每请求 1 个样本：X、Y 各占 1/2</text>
+<rect x="470" y="436" width="340" height="46" rx="6" fill="#E8F5EF" stroke="#009E73" stroke-width="1.4"/>
+<text x="482.0" y="455.0" font-size="12.5" fill="#0b4d38" text-anchor="start" font-weight="bold">按间隔平均 ITL = (100 + 10 × 10) ÷ 11 ≈ 18.2 ms</text>
+<text x="482.0" y="473.0" font-size="11.5" fill="#1d5e48" text-anchor="start" font-weight="normal">每间隔 1 个样本：Y 占 10/11</text>
+<text x="20.0" y="522.0" font-size="11.5" fill="#888" text-anchor="start" font-weight="normal">教学设定，数值为手算；计时起止点或取样单位不同的指标不能直接比较。</text>
+</svg>

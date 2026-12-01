@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" width="800" height="440" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>指标决定最优的统一修正</title>
+  <desc>教学设定：A 的四次带符号误差（真值减预报）为 0、0、0、8，唯一的大偏差是低报。把四次预报统一上调 c 度，MAE(c)=(3|c|+|8−c|)/4，在 c=0（误差中位数）处最小，为 2；RMSE(c)=√((c−2)²+12)，在 c=2（误差均值）处最小，为 √12≈3.46。上调 2 度时 RMSE 从 4 降到 3.46，MAE 从 2 升到 3。依据 Gneiting 2011 表 5：平方误差的最优点预报是均值，绝对误差是中位数。</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555555"/></marker>
+  </defs>
+  <rect width="800" height="440" fill="#ffffff"/>
+  <text x="24.0" y="34.0" text-anchor="start" font-size="16" fill="#222" font-weight="bold">同一次修正，两个指标给出相反的判断</text>
+  <text x="24.0" y="56.0" text-anchor="start" font-size="12" fill="#555">教学设定：A 的带符号误差（真值 − 预报，低报为正）为 0、0、0、8；四次预报统一上调 c 度后重算</text>
+  <line x1="90.0" y1="380.0" x2="610.0" y2="380.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="82.0" y="384.0" text-anchor="end" font-size="11.5" fill="#444">0</text>
+  <line x1="90.0" y1="330.0" x2="610.0" y2="330.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="82.0" y="334.0" text-anchor="end" font-size="11.5" fill="#444">1</text>
+  <line x1="90.0" y1="280.0" x2="610.0" y2="280.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="82.0" y="284.0" text-anchor="end" font-size="11.5" fill="#444">2</text>
+  <line x1="90.0" y1="230.0" x2="610.0" y2="230.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="82.0" y="234.0" text-anchor="end" font-size="11.5" fill="#444">3</text>
+  <line x1="90.0" y1="180.0" x2="610.0" y2="180.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="82.0" y="184.0" text-anchor="end" font-size="11.5" fill="#444">4</text>
+  <line x1="90.0" y1="130.0" x2="610.0" y2="130.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="82.0" y="134.0" text-anchor="end" font-size="11.5" fill="#444">5</text>
+  <line x1="90.0" y1="80.0" x2="610.0" y2="80.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="82.0" y="84.0" text-anchor="end" font-size="11.5" fill="#444">6</text>
+  <line x1="90.0" y1="380.0" x2="90.0" y2="385.0" stroke="#444" stroke-width="1"/>
+  <text x="90.0" y="400.0" text-anchor="middle" font-size="11.5" fill="#444">−2</text>
+  <line x1="155.0" y1="380.0" x2="155.0" y2="385.0" stroke="#444" stroke-width="1"/>
+  <text x="155.0" y="400.0" text-anchor="middle" font-size="11.5" fill="#444">−1</text>
+  <line x1="220.0" y1="380.0" x2="220.0" y2="385.0" stroke="#444" stroke-width="1"/>
+  <text x="220.0" y="400.0" text-anchor="middle" font-size="11.5" fill="#444">0</text>
+  <line x1="285.0" y1="380.0" x2="285.0" y2="385.0" stroke="#444" stroke-width="1"/>
+  <text x="285.0" y="400.0" text-anchor="middle" font-size="11.5" fill="#444">1</text>
+  <line x1="350.0" y1="380.0" x2="350.0" y2="385.0" stroke="#444" stroke-width="1"/>
+  <text x="350.0" y="400.0" text-anchor="middle" font-size="11.5" fill="#444">2</text>
+  <line x1="415.0" y1="380.0" x2="415.0" y2="385.0" stroke="#444" stroke-width="1"/>
+  <text x="415.0" y="400.0" text-anchor="middle" font-size="11.5" fill="#444">3</text>
+  <line x1="480.0" y1="380.0" x2="480.0" y2="385.0" stroke="#444" stroke-width="1"/>
+  <text x="480.0" y="400.0" text-anchor="middle" font-size="11.5" fill="#444">4</text>
+  <line x1="545.0" y1="380.0" x2="545.0" y2="385.0" stroke="#444" stroke-width="1"/>
+  <text x="545.0" y="400.0" text-anchor="middle" font-size="11.5" fill="#444">5</text>
+  <line x1="610.0" y1="380.0" x2="610.0" y2="385.0" stroke="#444" stroke-width="1"/>
+  <text x="610.0" y="400.0" text-anchor="middle" font-size="11.5" fill="#444">6</text>
+  <line x1="90.0" y1="380.0" x2="610.0" y2="380.0" stroke="#444" stroke-width="1"/>
+  <line x1="90.0" y1="380.0" x2="90.0" y2="80.0" stroke="#444" stroke-width="1"/>
+  <text x="350.0" y="424.0" text-anchor="middle" font-size="13" fill="#333">预报统一上调量 c（度）</text>
+  <text x="30.0" y="230.0" text-anchor="middle" font-size="13" fill="#333" transform="rotate(-90 30 230.0)">误差（度）</text>
+  <line x1="220.0" y1="86.0" x2="220.0" y2="280.0" stroke="#999" stroke-width="1" stroke-dasharray="5 4"/>
+  <line x1="350.0" y1="86.0" x2="350.0" y2="230.0" stroke="#999" stroke-width="1" stroke-dasharray="5 4"/>
+  <polyline points="90.0,180.0 220.0,280.0 610.0,130.0" fill="none" stroke="#0072B2" stroke-width="3" stroke-linejoin="round"/>
+  <polyline points="90.0,115.4 93.2,117.3 96.5,119.2 99.8,121.0 103.0,122.9 106.2,124.7 109.5,126.6 112.8,128.4 116.0,130.2 119.2,132.0 122.5,133.8 125.8,135.5 129.0,137.3 132.2,139.1 135.5,140.8 138.8,142.5 142.0,144.2 145.2,145.9 148.5,147.6 151.8,149.2 155.0,150.9 158.2,152.5 161.5,154.1 164.8,155.7 168.0,157.3 171.2,158.9 174.5,160.4 177.8,161.9 181.0,163.4 184.2,164.9 187.5,166.4 190.8,167.9 194.0,169.3 197.2,170.7 200.5,172.1 203.8,173.5 207.0,174.8 210.2,176.1 213.5,177.5 216.8,178.7 220.0,180.0 223.2,181.2 226.5,182.5 229.8,183.6 233.0,184.8 236.2,185.9 239.5,187.1 242.8,188.2 246.0,189.2 249.2,190.2 252.5,191.3 255.8,192.2 259.0,193.2 262.2,194.1 265.5,195.0 268.8,195.9 272.0,196.7 275.2,197.5 278.5,198.3 281.8,199.0 285.0,199.7 288.2,200.4 291.5,201.0 294.8,201.7 298.0,202.2 301.2,202.8 304.5,203.3 307.8,203.8 311.0,204.2 314.2,204.6 317.5,205.0 320.8,205.3 324.0,205.6 327.2,205.9 330.5,206.1 333.8,206.3 337.0,206.5 340.2,206.6 343.5,206.7 346.8,206.8 350.0,206.8 353.2,206.8 356.5,206.7 359.8,206.6 363.0,206.5 366.2,206.3 369.5,206.1 372.8,205.9 376.0,205.6 379.2,205.3 382.5,205.0 385.8,204.6 389.0,204.2 392.2,203.8 395.5,203.3 398.8,202.8 402.0,202.2 405.2,201.7 408.5,201.0 411.8,200.4 415.0,199.7 418.2,199.0 421.5,198.3 424.8,197.5 428.0,196.7 431.2,195.9 434.5,195.0 437.8,194.1 441.0,193.2 444.2,192.2 447.5,191.3 450.8,190.2 454.0,189.2 457.2,188.2 460.5,187.1 463.8,185.9 467.0,184.8 470.2,183.6 473.5,182.5 476.8,181.2 480.0,180.0 483.2,178.7 486.5,177.5 489.8,176.1 493.0,174.8 496.2,173.5 499.5,172.1 502.8,170.7 506.0,169.3 509.2,167.9 512.5,166.4 515.8,164.9 519.0,163.4 522.2,161.9 525.5,160.4 528.8,158.9 532.0,157.3 535.2,155.7 538.5,154.1 541.8,152.5 545.0,150.9 548.2,149.2 551.5,147.6 554.8,145.9 558.0,144.2 561.2,142.5 564.5,140.8 567.8,139.1 571.0,137.3 574.2,135.5 577.5,133.8 580.8,132.0 584.0,130.2 587.2,128.4 590.5,126.6 593.8,124.7 597.0,122.9 600.2,121.0 603.5,119.2 606.8,117.3 610.0,115.4" fill="none" stroke="#009E73" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="636" y="84" width="140" height="68" rx="6" fill="#ffffff" stroke="#dddddd"/>
+  <line x1="646.0" y1="96.0" x2="674.0" y2="96.0" stroke="#0072B2" stroke-width="3"/>
+  <text x="680.0" y="100.0" text-anchor="start" font-size="12.5" fill="#222">MAE(c)</text>
+  <text x="680.0" y="114.0" text-anchor="start" font-size="10.5" fill="#666">绝对误差</text>
+  <line x1="646.0" y1="130.0" x2="674.0" y2="130.0" stroke="#009E73" stroke-width="3"/>
+  <text x="680.0" y="134.0" text-anchor="start" font-size="12.5" fill="#222">RMSE(c)</text>
+  <text x="680.0" y="148.0" text-anchor="start" font-size="10.5" fill="#666">平方误差</text>
+  <circle cx="220.0" cy="280.0" r="5.5" fill="#0072B2" stroke="#ffffff" stroke-width="1.5"/>
+  <circle cx="220.0" cy="180.0" r="5.5" fill="#009E73" stroke="#ffffff" stroke-width="1.5"/>
+  <circle cx="350.0" cy="230.0" r="5.5" fill="#0072B2" stroke="#ffffff" stroke-width="1.5"/>
+  <circle cx="350.0" cy="206.8" r="5.5" fill="#009E73" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="211.0" y="172.0" text-anchor="end" font-size="12.5" fill="#009E73" font-weight="bold">4</text>
+  <text x="211.0" y="296.0" text-anchor="end" font-size="12.5" fill="#0072B2" font-weight="bold">2</text>
+  <text x="359.0" y="198.8" text-anchor="start" font-size="12.5" fill="#009E73" font-weight="bold">3.46</text>
+  <text x="359.0" y="247.0" text-anchor="start" font-size="12.5" fill="#0072B2" font-weight="bold">3</text>
+  <text x="220.0" y="324.0" text-anchor="middle" font-size="12" fill="#0072B2" font-weight="bold">误差中位数 0</text>
+  <text x="220.0" y="340.0" text-anchor="middle" font-size="12" fill="#0072B2">MAE 最小，为 2</text>
+  <text x="354.0" y="266.8" text-anchor="start" font-size="12" fill="#009E73" font-weight="bold">误差均值 2</text>
+  <text x="354.0" y="282.8" text-anchor="start" font-size="12" fill="#009E73">RMSE 最小，为 √12 ≈ 3.46</text>
+  <line x1="223.0" y1="145.0" x2="347.0" y2="145.0" stroke="#555555" stroke-width="1.4" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text x="285.0" y="103.0" text-anchor="middle" font-size="12.5" fill="#222" font-weight="bold">同一次上调 2 度</text>
+  <text x="285.0" y="119.0" text-anchor="middle" font-size="12" fill="#009E73">RMSE 4 → 3.46 变好</text>
+  <text x="285.0" y="135.0" text-anchor="middle" font-size="12" fill="#0072B2">MAE 2 → 3 变差</text>
+  <rect x="636" y="200" width="136" height="136" rx="6" fill="#f6f7f9" stroke="#dddddd"/>
+  <text x="646.0" y="218.0" text-anchor="start" font-size="12" fill="#333" font-weight="bold">A 的带符号误差</text>
+  <line x1="672.0" y1="256.0" x2="756.0" y2="256.0" stroke="#888" stroke-width="1"/>
+  <line x1="672.0" y1="256.0" x2="672.0" y2="260.0" stroke="#888" stroke-width="1"/>
+  <text x="672.0" y="273.0" text-anchor="middle" font-size="10.5" fill="#555">0</text>
+  <line x1="693.0" y1="256.0" x2="693.0" y2="260.0" stroke="#888" stroke-width="1"/>
+  <text x="693.0" y="273.0" text-anchor="middle" font-size="10.5" fill="#555">2</text>
+  <line x1="714.0" y1="256.0" x2="714.0" y2="260.0" stroke="#888" stroke-width="1"/>
+  <text x="714.0" y="273.0" text-anchor="middle" font-size="10.5" fill="#555">4</text>
+  <line x1="735.0" y1="256.0" x2="735.0" y2="260.0" stroke="#888" stroke-width="1"/>
+  <text x="735.0" y="273.0" text-anchor="middle" font-size="10.5" fill="#555">6</text>
+  <line x1="756.0" y1="256.0" x2="756.0" y2="260.0" stroke="#888" stroke-width="1"/>
+  <text x="756.0" y="273.0" text-anchor="middle" font-size="10.5" fill="#555">8</text>
+  <circle cx="672.0" cy="249.0" r="4.2" fill="#555555"/>
+  <circle cx="672.0" cy="240.0" r="4.2" fill="#555555"/>
+  <circle cx="672.0" cy="231.0" r="4.2" fill="#555555"/>
+  <circle cx="756.0" cy="249.0" r="4.2" fill="#555555"/>
+  <text x="664.0" y="235.0" text-anchor="end" font-size="10.5" fill="#555">×3</text>
+  <path d="M672.0,281 l-6,10 h12 z" fill="#0072B2"/>
+  <text x="646.0" y="310.0" text-anchor="start" font-size="11" fill="#0072B2" font-weight="bold">▲ 中位数 0</text>
+  <text x="646.0" y="326.0" text-anchor="start" font-size="11" fill="#009E73" font-weight="bold">● 均值 2 = 8/4</text>
+  <line x1="693.0" y1="252.0" x2="693.0" y2="228.0" stroke="#009E73" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <circle cx="693.0" cy="256.0" r="4.2" fill="#009E73" stroke="#ffffff" stroke-width="1"/>
+</svg>

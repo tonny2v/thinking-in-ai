@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 530" width="780" height="530" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>总体校准掩盖组内偏差</title>
+  <desc>教学设定：甲、乙两组都报 0.8，各 10 次。甲组发生 10 次（1.0，被低估 0.2），乙组发生 6 次（0.6，被高估 0.2），合并 16/20=0.8。乙组占比为 s 时总体发生率为 1.0−0.4s：s=0.5 时 0.80，s=0.9 时 0.64，模型仍报 0.8，高估 0.16。软路由 MoE 中两种路由权重与专家预测的组合可合成同一 0.8，实际发生率 0.8±δ，组合内发生率不变、只有组合占比变化也会失准（Wong 等 2026，§4.2 命题 4.1）；硬路由下各专家在自己区域校准时，只改变专家被选中比例、区域内分布不变时不会失准（§3.2）。</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555555"/></marker>
+  </defs>
+  <rect width="780" height="530" fill="#ffffff"/>
+  <text x="24.0" y="32.0" text-anchor="start" font-size="15" fill="#222" font-weight="bold">① 同报 0.8 的两组</text>
+  <circle cx="50.0" cy="72.0" r="8" fill="#0072B2"/>
+  <circle cx="72.0" cy="72.0" r="8" fill="#0072B2"/>
+  <circle cx="94.0" cy="72.0" r="8" fill="#0072B2"/>
+  <circle cx="116.0" cy="72.0" r="8" fill="#0072B2"/>
+  <circle cx="138.0" cy="72.0" r="8" fill="#0072B2"/>
+  <circle cx="50.0" cy="94.0" r="8" fill="#0072B2"/>
+  <circle cx="72.0" cy="94.0" r="8" fill="#0072B2"/>
+  <circle cx="94.0" cy="94.0" r="8" fill="#0072B2"/>
+  <circle cx="116.0" cy="94.0" r="8" fill="#0072B2"/>
+  <circle cx="138.0" cy="94.0" r="8" fill="#0072B2"/>
+  <circle cx="200.0" cy="72.0" r="8" fill="#E69F00"/>
+  <circle cx="222.0" cy="72.0" r="8" fill="#E69F00"/>
+  <circle cx="244.0" cy="72.0" r="8" fill="#E69F00"/>
+  <circle cx="266.0" cy="72.0" r="8" fill="#E69F00"/>
+  <circle cx="288.0" cy="72.0" r="8" fill="#E69F00"/>
+  <circle cx="200.0" cy="94.0" r="8" fill="#E69F00"/>
+  <circle cx="222.0" cy="94.0" r="7" fill="#ffffff" stroke="#E69F00" stroke-width="2"/>
+  <circle cx="244.0" cy="94.0" r="7" fill="#ffffff" stroke="#E69F00" stroke-width="2"/>
+  <circle cx="266.0" cy="94.0" r="7" fill="#ffffff" stroke="#E69F00" stroke-width="2"/>
+  <circle cx="288.0" cy="94.0" r="7" fill="#ffffff" stroke="#E69F00" stroke-width="2"/>
+  <text x="94.0" y="132.0" text-anchor="middle" font-size="12.5" fill="#0072B2" font-weight="bold">甲组 10/10 = 1.0</text>
+  <text x="244.0" y="132.0" text-anchor="middle" font-size="12.5" fill="#B07800" font-weight="bold">乙组 6/10 = 0.6</text>
+  <circle cx="52.0" cy="152.0" r="6" fill="#777777"/>
+  <text x="62.0" y="156.0" text-anchor="start" font-size="11" fill="#555">发生</text>
+  <circle cx="112.0" cy="152.0" r="5.5" fill="#ffffff" stroke="#777777" stroke-width="1.8"/>
+  <text x="122.0" y="156.0" text-anchor="start" font-size="11" fill="#555">未发生（空心）</text>
+  <line x1="60.0" y1="370.0" x2="320.0" y2="370.0" stroke="#f0f0f0" stroke-width="1"/>
+  <text x="54.0" y="374.0" text-anchor="end" font-size="11" fill="#555">0.4</text>
+  <line x1="60.0" y1="306.7" x2="320.0" y2="306.7" stroke="#f0f0f0" stroke-width="1"/>
+  <text x="54.0" y="310.7" text-anchor="end" font-size="11" fill="#555">0.6</text>
+  <line x1="60.0" y1="243.3" x2="320.0" y2="243.3" stroke="#f0f0f0" stroke-width="1"/>
+  <text x="54.0" y="247.3" text-anchor="end" font-size="11" fill="#555">0.8</text>
+  <line x1="60.0" y1="180.0" x2="320.0" y2="180.0" stroke="#f0f0f0" stroke-width="1"/>
+  <text x="54.0" y="184.0" text-anchor="end" font-size="11" fill="#555">1.0</text>
+  <line x1="60.0" y1="370.0" x2="320.0" y2="370.0" stroke="#444" stroke-width="1"/>
+  <text x="28.0" y="275.0" text-anchor="middle" font-size="12" fill="#333" transform="rotate(-90 28 275.0)">实际发生率</text>
+  <line x1="120.0" y1="370.0" x2="120.0" y2="180.0" stroke="#0072B2" stroke-width="1" stroke-opacity="0.35" stroke-dasharray="2 3"/>
+  <circle cx="120.0" cy="180.0" r="10" fill="#0072B2" stroke="#ffffff" stroke-width="2"/>
+  <text x="136.0" y="184.0" text-anchor="start" font-size="12" fill="#0072B2" font-weight="bold">1.0</text>
+  <text x="120.0" y="388.0" text-anchor="middle" font-size="12" fill="#333">甲组</text>
+  <line x1="250.0" y1="370.0" x2="250.0" y2="306.7" stroke="#E69F00" stroke-width="1" stroke-opacity="0.5" stroke-dasharray="2 3"/>
+  <circle cx="250.0" cy="306.7" r="10" fill="#E69F00" stroke="#ffffff" stroke-width="2"/>
+  <text x="266.0" y="311.0" text-anchor="start" font-size="12" fill="#B07800" font-weight="bold">0.6</text>
+  <text x="250.0" y="388.0" text-anchor="middle" font-size="12" fill="#333">乙组</text>
+  <line x1="60.0" y1="243.3" x2="320.0" y2="243.3" stroke="#D55E00" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="318.0" y="237.3" text-anchor="end" font-size="11.5" fill="#D55E00" font-weight="bold">模型报 0.8</text>
+  <line x1="160" y1="243.3" x2="160" y2="182.0" stroke="#555555" stroke-width="1.3" marker-end="url(#arr)"/>
+  <text x="166.0" y="215.7" text-anchor="start" font-size="11.5" fill="#333">+0.2　被低估</text>
+  <line x1="290" y1="243.3" x2="290" y2="304.7" stroke="#555555" stroke-width="1.3" marker-end="url(#arr)"/>
+  <text x="284.0" y="279.0" text-anchor="end" font-size="11.5" fill="#333">被高估　−0.2</text>
+  <rect x="70" y="398" width="240" height="30" rx="6" fill="none" stroke="#777777" stroke-dasharray="5 4"/>
+  <text x="190.0" y="418.0" text-anchor="middle" font-size="12.5" fill="#222" font-weight="bold">合并 16/20 = 0.8，总体看似校准</text>
+  <text x="392.0" y="32.0" text-anchor="start" font-size="15" fill="#222" font-weight="bold">② 乙组占比变了，模型仍报 0.8</text>
+  <line x1="440.0" y1="370.0" x2="730.0" y2="370.0" stroke="#f0f0f0" stroke-width="1"/>
+  <text x="432.0" y="374.0" text-anchor="end" font-size="11" fill="#555">0.5</text>
+  <line x1="440.0" y1="312.0" x2="730.0" y2="312.0" stroke="#f0f0f0" stroke-width="1"/>
+  <text x="432.0" y="316.0" text-anchor="end" font-size="11" fill="#555">0.6</text>
+  <line x1="440.0" y1="254.0" x2="730.0" y2="254.0" stroke="#f0f0f0" stroke-width="1"/>
+  <text x="432.0" y="258.0" text-anchor="end" font-size="11" fill="#555">0.7</text>
+  <line x1="440.0" y1="196.0" x2="730.0" y2="196.0" stroke="#f0f0f0" stroke-width="1"/>
+  <text x="432.0" y="200.0" text-anchor="end" font-size="11" fill="#555">0.8</text>
+  <line x1="440.0" y1="138.0" x2="730.0" y2="138.0" stroke="#f0f0f0" stroke-width="1"/>
+  <text x="432.0" y="142.0" text-anchor="end" font-size="11" fill="#555">0.9</text>
+  <line x1="440.0" y1="80.0" x2="730.0" y2="80.0" stroke="#f0f0f0" stroke-width="1"/>
+  <text x="432.0" y="84.0" text-anchor="end" font-size="11" fill="#555">1.0</text>
+  <line x1="440.0" y1="370.0" x2="730.0" y2="370.0" stroke="#444" stroke-width="1"/>
+  <line x1="440.0" y1="370.0" x2="440.0" y2="80.0" stroke="#444" stroke-width="1"/>
+  <line x1="440.0" y1="370.0" x2="440.0" y2="375.0" stroke="#444" stroke-width="1"/>
+  <text x="440.0" y="389.0" text-anchor="middle" font-size="11.5" fill="#444">0</text>
+  <line x1="585.0" y1="370.0" x2="585.0" y2="375.0" stroke="#444" stroke-width="1"/>
+  <text x="585.0" y="389.0" text-anchor="middle" font-size="11.5" fill="#444">0.5</text>
+  <line x1="701.0" y1="370.0" x2="701.0" y2="375.0" stroke="#444" stroke-width="1"/>
+  <text x="701.0" y="389.0" text-anchor="middle" font-size="11.5" fill="#444">0.9</text>
+  <line x1="730.0" y1="370.0" x2="730.0" y2="375.0" stroke="#444" stroke-width="1"/>
+  <text x="730.0" y="389.0" text-anchor="middle" font-size="11.5" fill="#444">1</text>
+  <text x="585.0" y="410.0" text-anchor="middle" font-size="12.5" fill="#333">乙组占比 s</text>
+  <text x="404.0" y="225.0" text-anchor="middle" font-size="12" fill="#333" transform="rotate(-90 404 225.0)">总体实际发生率</text>
+  <polygon points="585.0,196.0 730.0,196.0 730.0,312.0" fill="#D55E00" fill-opacity="0.12"/>
+  <line x1="701.0" y1="196.0" x2="701.0" y2="288.8" stroke="#D55E00" stroke-width="6" stroke-opacity="0.35"/>
+  <line x1="440.0" y1="196.0" x2="730.0" y2="196.0" stroke="#D55E00" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="446.0" y="188.0" text-anchor="start" font-size="11.5" fill="#D55E00" font-weight="bold">模型报的概率 0.8</text>
+  <line x1="440.0" y1="80.0" x2="730.0" y2="312.0" stroke="#222" stroke-width="2.5"/>
+  <text x="463.2" y="86.6" text-anchor="start" font-size="12" fill="#222" font-weight="bold">f(s) = 1.0 − 0.4s</text>
+  <circle cx="585.0" cy="196.0" r="6" fill="#222" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="575.0" y="220.0" text-anchor="end" font-size="12" fill="#222" font-weight="bold">s = 0.5：0.80</text>
+  <text x="575.0" y="236.0" text-anchor="end" font-size="12" fill="#222">总体看似校准</text>
+  <circle cx="701.0" cy="288.8" r="6" fill="#D55E00" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="691.0" y="292.8" text-anchor="end" font-size="12.5" fill="#D55E00" font-weight="bold">s = 0.9：0.64</text>
+  <text x="693.0" y="220.3" text-anchor="end" font-size="12.5" fill="#D55E00" font-weight="bold">高估 0.16</text>
+  <text x="709.0" y="334.8" text-anchor="middle" font-size="11" fill="#666">组内仍是 1.0 与 0.6</text>
+  <rect x="24" y="446" width="732" height="70" rx="6" fill="#f6f7f9" stroke="#e2e4e8"/>
+  <text x="38.0" y="468.0" text-anchor="start" font-size="11.5" fill="#333">同一机制也出现在模型内部。软路由 MoE：两种“路由权重与专家预测”组合可以合成同一个 0.8，</text>
+  <text x="38.0" y="486.0" text-anchor="start" font-size="11.5" fill="#333">实际发生率分别为 0.8+δ 和 0.8−δ；只要组合占比改变，就会出现右图的偏移（Wong 等，§4.2 命题 4.1）。</text>
+  <text x="38.0" y="504.0" text-anchor="start" font-size="11.5" fill="#333">硬路由：若各专家在自己负责的区域内校准，只改变专家被选中的比例、区域内分布不变时，不会造成偏移（§3.2）。</text>
+</svg>

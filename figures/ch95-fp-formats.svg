@@ -1,0 +1,232 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 800" width="1120" height="800" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">FP32、BF16、FP16 的位分配与可表示范围</title>
+  <desc id="d">上：FP32 为 1 位符号、8 位指数、23 位尾数；BF16 为 1+8+7；FP16 为 1+5+10。最大值、最小正规数与 eps 分别为 FP32 3.40e38、1.18e-38、1.19e-7；BF16 3.39e38、1.18e-38、7.81e-3；FP16 65504、6.10e-5、9.77e-4。中：对数轴上三种格式的正规数与次正规数范围。下：放大 10^-10 到 10^6，梯度 1e-8 在 FP16 中下溢为 0，乘以 65536 后为 6.55e-4 可表示，超过 65504 溢出为 inf；SSD 中 [2^-27, 2^-24) 的激活梯度乘以 8 后进入 FP16 可表示范围。右下：BF16 中 1.0+0.001 仍为 1.0。</desc>
+  <defs><marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555555"/></marker><marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#222222"/></marker><marker id="av" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker></defs>
+  <rect width="1120" height="800" fill="#ffffff"/>
+  <text x="20.0" y="30.0" font-size="18" fill="#222222" font-weight="bold">同样 16 位，FP16 押注精度，BF16 押注范围</text>
+  <text x="1100.0" y="30.0" font-size="12" fill="#555555" text-anchor="end">数值：torch.finfo（PyTorch 2.9.1）</text>
+  <text x="78.0" y="93.0" font-size="15" fill="#222222" text-anchor="end" font-weight="bold">FP32</text>
+  <rect x="90.0" y="72.0" width="20.0" height="30.0" rx="0" fill="#888888" fill-opacity="0.9"/>
+  <rect x="110.0" y="72.0" width="160.0" height="30.0" rx="0" fill="#0072B2" fill-opacity="0.9"/>
+  <line x1="130.0" y1="72.0" x2="130.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="150.0" y1="72.0" x2="150.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="170.0" y1="72.0" x2="170.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="190.0" y1="72.0" x2="190.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="210.0" y1="72.0" x2="210.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="230.0" y1="72.0" x2="230.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="250.0" y1="72.0" x2="250.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <text x="190.0" y="92" font-size="12.5" fill="#FFFFFF" text-anchor="middle" font-weight="bold" stroke="#0072B2" stroke-width="5" paint-order="stroke">指数 8</text>
+  <rect x="270.0" y="72.0" width="460.0" height="30.0" rx="0" fill="#009E73" fill-opacity="0.9"/>
+  <line x1="290.0" y1="72.0" x2="290.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="310.0" y1="72.0" x2="310.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="330.0" y1="72.0" x2="330.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="350.0" y1="72.0" x2="350.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="370.0" y1="72.0" x2="370.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="390.0" y1="72.0" x2="390.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="410.0" y1="72.0" x2="410.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="430.0" y1="72.0" x2="430.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="450.0" y1="72.0" x2="450.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="470.0" y1="72.0" x2="470.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="490.0" y1="72.0" x2="490.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="510.0" y1="72.0" x2="510.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="530.0" y1="72.0" x2="530.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="550.0" y1="72.0" x2="550.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="570.0" y1="72.0" x2="570.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="590.0" y1="72.0" x2="590.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="610.0" y1="72.0" x2="610.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="630.0" y1="72.0" x2="630.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="650.0" y1="72.0" x2="650.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="670.0" y1="72.0" x2="670.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="690.0" y1="72.0" x2="690.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="710.0" y1="72.0" x2="710.0" y2="102.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <text x="500.0" y="92" font-size="12.5" fill="#FFFFFF" text-anchor="middle" font-weight="bold" stroke="#009E73" stroke-width="5" paint-order="stroke">尾数 23</text>
+  <rect x="90.0" y="72.0" width="640.0" height="30.0" rx="0" fill="none" stroke="#444444" stroke-width="1"/>
+  <text x="78.0" y="143.0" font-size="15" fill="#222222" text-anchor="end" font-weight="bold">BF16</text>
+  <rect x="90.0" y="122.0" width="20.0" height="30.0" rx="0" fill="#888888" fill-opacity="0.9"/>
+  <rect x="110.0" y="122.0" width="160.0" height="30.0" rx="0" fill="#0072B2" fill-opacity="0.9"/>
+  <line x1="130.0" y1="122.0" x2="130.0" y2="152.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="150.0" y1="122.0" x2="150.0" y2="152.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="170.0" y1="122.0" x2="170.0" y2="152.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="190.0" y1="122.0" x2="190.0" y2="152.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="210.0" y1="122.0" x2="210.0" y2="152.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="230.0" y1="122.0" x2="230.0" y2="152.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="250.0" y1="122.0" x2="250.0" y2="152.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <text x="190.0" y="142" font-size="12.5" fill="#FFFFFF" text-anchor="middle" font-weight="bold" stroke="#0072B2" stroke-width="5" paint-order="stroke">指数 8</text>
+  <rect x="270.0" y="122.0" width="140.0" height="30.0" rx="0" fill="#009E73" fill-opacity="0.9"/>
+  <line x1="290.0" y1="122.0" x2="290.0" y2="152.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="310.0" y1="122.0" x2="310.0" y2="152.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="330.0" y1="122.0" x2="330.0" y2="152.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="350.0" y1="122.0" x2="350.0" y2="152.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="370.0" y1="122.0" x2="370.0" y2="152.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="390.0" y1="122.0" x2="390.0" y2="152.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <text x="340.0" y="142" font-size="12.5" fill="#FFFFFF" text-anchor="middle" font-weight="bold" stroke="#009E73" stroke-width="5" paint-order="stroke">尾数 7</text>
+  <rect x="90.0" y="122.0" width="320.0" height="30.0" rx="0" fill="none" stroke="#444444" stroke-width="1"/>
+  <text x="78.0" y="193.0" font-size="15" fill="#222222" text-anchor="end" font-weight="bold">FP16</text>
+  <rect x="90.0" y="172.0" width="20.0" height="30.0" rx="0" fill="#888888" fill-opacity="0.9"/>
+  <rect x="110.0" y="172.0" width="100.0" height="30.0" rx="0" fill="#0072B2" fill-opacity="0.9"/>
+  <line x1="130.0" y1="172.0" x2="130.0" y2="202.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="150.0" y1="172.0" x2="150.0" y2="202.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="170.0" y1="172.0" x2="170.0" y2="202.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="190.0" y1="172.0" x2="190.0" y2="202.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <text x="160.0" y="192" font-size="12.5" fill="#FFFFFF" text-anchor="middle" font-weight="bold" stroke="#0072B2" stroke-width="5" paint-order="stroke">指数 5</text>
+  <rect x="210.0" y="172.0" width="200.0" height="30.0" rx="0" fill="#009E73" fill-opacity="0.9"/>
+  <line x1="230.0" y1="172.0" x2="230.0" y2="202.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="250.0" y1="172.0" x2="250.0" y2="202.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="270.0" y1="172.0" x2="270.0" y2="202.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="290.0" y1="172.0" x2="290.0" y2="202.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="310.0" y1="172.0" x2="310.0" y2="202.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="330.0" y1="172.0" x2="330.0" y2="202.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="350.0" y1="172.0" x2="350.0" y2="202.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="370.0" y1="172.0" x2="370.0" y2="202.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <line x1="390.0" y1="172.0" x2="390.0" y2="202.0" stroke="#FFFFFF" stroke-width="0.8"/>
+  <text x="310.0" y="192" font-size="12.5" fill="#FFFFFF" text-anchor="middle" font-weight="bold" stroke="#009E73" stroke-width="5" paint-order="stroke">尾数 10</text>
+  <rect x="90.0" y="172.0" width="320.0" height="30.0" rx="0" fill="none" stroke="#444444" stroke-width="1"/>
+  <text x="422.0" y="142.0" font-size="12.5" fill="#0072B2">＝ FP32 的高 16 位：指数一样宽，尾数截短</text>
+  <text x="422.0" y="192.0" font-size="12.5" fill="#B37A00">指数只有 5 位：范围窄，但尾数比 BF16 多 3 位</text>
+  <text x="790.0" y="62.0" font-size="12.5" fill="#555555" text-anchor="middle" font-weight="bold">最大值</text>
+  <text x="890.0" y="62.0" font-size="12.5" fill="#555555" text-anchor="middle" font-weight="bold">最小正规数</text>
+  <text x="1010.0" y="62.0" font-size="12.5" fill="#555555" text-anchor="middle" font-weight="bold">eps</text>
+  <text x="790.0" y="93.0" font-size="13.5" fill="#222222" text-anchor="middle">3.40×10³⁸</text>
+  <text x="890.0" y="93.0" font-size="13.5" fill="#222222" text-anchor="middle">1.18×10⁻³⁸</text>
+  <text x="1010.0" y="93.0" font-size="13.5" fill="#222222" text-anchor="middle">1.19×10⁻⁷</text>
+  <text x="790.0" y="143.0" font-size="13.5" fill="#222222" text-anchor="middle">3.39×10³⁸</text>
+  <text x="890.0" y="143.0" font-size="13.5" fill="#222222" text-anchor="middle">1.18×10⁻³⁸</text>
+  <text x="1010.0" y="143.0" font-size="13.5" fill="#D55E00" text-anchor="middle" font-weight="bold">7.81×10⁻³</text>
+  <text x="790.0" y="193.0" font-size="13.5" fill="#D55E00" text-anchor="middle" font-weight="bold">65504</text>
+  <text x="890.0" y="193.0" font-size="13.5" fill="#D55E00" text-anchor="middle" font-weight="bold">6.10×10⁻⁵</text>
+  <text x="1010.0" y="193.0" font-size="13.5" fill="#222222" text-anchor="middle">9.77×10⁻⁴</text>
+  <line x1="740.0" y1="68.0" x2="1090.0" y2="68.0" stroke="#DDDDDD" stroke-width="1"/>
+  <text x="1090.0" y="222.0" font-size="11.5" fill="#555555" text-anchor="end">eps：1.0 与下一个可表示数之差</text>
+  <text x="20.0" y="262.0" font-size="14" fill="#222222" font-weight="bold">可表示的 |x|（对数轴）</text>
+  <text x="220.0" y="262.0" font-size="12" fill="#555555">深色：正规数；浅色：次正规数（精度逐渐变差）</text>
+  <text x="80.0" y="293.0" font-size="12.5" fill="#222222" text-anchor="end" font-weight="bold">FP32</text>
+  <rect x="103.4" y="280.0" width="80.5" height="18.0" rx="2" fill="#0072B2" fill-opacity="0.3"/>
+  <rect x="183.8" y="280.0" width="889.1" height="18.0" rx="2" fill="#0072B2" fill-opacity="0.85"/>
+  <text x="80.0" y="319.0" font-size="12.5" fill="#222222" text-anchor="end" font-weight="bold">BF16</text>
+  <rect x="159.3" y="306.0" width="24.5" height="18.0" rx="2" fill="#0072B2" fill-opacity="0.3"/>
+  <rect x="183.8" y="306.0" width="889.1" height="18.0" rx="2" fill="#0072B2" fill-opacity="0.85"/>
+  <text x="80.0" y="345.0" font-size="12.5" fill="#222222" text-anchor="end" font-weight="bold">FP16</text>
+  <rect x="540.9" y="332.0" width="35.0" height="18.0" rx="2" fill="#E69F00" fill-opacity="0.3"/>
+  <rect x="575.9" y="332.0" width="105.0" height="18.0" rx="2" fill="#E69F00" fill-opacity="0.85"/>
+  <line x1="90.0" y1="362.0" x2="1090.0" y2="362.0" stroke="#444444" stroke-width="1"/>
+  <line x1="159.8" y1="362.0" x2="159.8" y2="367.0" stroke="#444444" stroke-width="1"/>
+  <text x="159.8" y="382.0" font-size="1" fill="#222222"></text>
+  <line x1="276.0" y1="362.0" x2="276.0" y2="367.0" stroke="#444444" stroke-width="1"/>
+  <text x="276.0" y="382.0" font-size="1" fill="#222222"></text>
+  <line x1="392.3" y1="362.0" x2="392.3" y2="367.0" stroke="#444444" stroke-width="1"/>
+  <text x="392.3" y="382.0" font-size="1" fill="#222222"></text>
+  <line x1="508.6" y1="362.0" x2="508.6" y2="367.0" stroke="#444444" stroke-width="1"/>
+  <text x="508.6" y="382.0" font-size="1" fill="#222222"></text>
+  <line x1="624.9" y1="362.0" x2="624.9" y2="367.0" stroke="#444444" stroke-width="1"/>
+  <text x="624.9" y="382.0" font-size="1" fill="#222222"></text>
+  <line x1="741.2" y1="362.0" x2="741.2" y2="367.0" stroke="#444444" stroke-width="1"/>
+  <text x="741.2" y="382.0" font-size="1" fill="#222222"></text>
+  <line x1="857.4" y1="362.0" x2="857.4" y2="367.0" stroke="#444444" stroke-width="1"/>
+  <text x="857.4" y="382.0" font-size="1" fill="#222222"></text>
+  <line x1="973.7" y1="362.0" x2="973.7" y2="367.0" stroke="#444444" stroke-width="1"/>
+  <text x="973.7" y="382.0" font-size="1" fill="#222222"></text>
+  <line x1="1090.0" y1="362.0" x2="1090.0" y2="367.0" stroke="#444444" stroke-width="1"/>
+  <text x="1090.0" y="382.0" font-size="1" fill="#222222"></text>
+  <text x="159.8" y="382.0" font-size="12" fill="#555555" text-anchor="middle">10⁻⁴⁰</text>
+  <text x="276.0" y="382.0" font-size="12" fill="#555555" text-anchor="middle">10⁻³⁰</text>
+  <text x="392.3" y="382.0" font-size="12" fill="#555555" text-anchor="middle">10⁻²⁰</text>
+  <text x="508.6" y="382.0" font-size="12" fill="#555555" text-anchor="middle">10⁻¹⁰</text>
+  <text x="624.9" y="382.0" font-size="12" fill="#555555" text-anchor="middle">10⁰</text>
+  <text x="741.2" y="382.0" font-size="12" fill="#555555" text-anchor="middle">10¹⁰</text>
+  <text x="857.4" y="382.0" font-size="12" fill="#555555" text-anchor="middle">10²⁰</text>
+  <text x="973.7" y="382.0" font-size="12" fill="#555555" text-anchor="middle">10³⁰</text>
+  <text x="1090.0" y="382.0" font-size="12" fill="#555555" text-anchor="middle">10⁴⁰</text>
+  <text x="1066.9" y="293.0" font-size="11.5" fill="#FFFFFF" text-anchor="end" font-weight="bold">3.4×10³⁸</text>
+  <text x="189.8" y="293.0" font-size="11.5" fill="#FFFFFF" font-weight="bold">1.18×10⁻³⁸</text>
+  <text x="601.6" y="270.0" font-size="11.5" fill="#555555" text-anchor="middle">下方放大 ↓</text>
+  <text x="676.9" y="345.0" font-size="11" fill="#FFFFFF" text-anchor="end" font-weight="bold">65504</text>
+  <rect x="508.6" y="274.0" width="186.0" height="82.0" rx="3" fill="none" stroke="#555555" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <text x="20.0" y="412.0" font-size="14" fill="#222222" font-weight="bold">放大 10⁻¹⁰ … 10⁶：梯度缩放发生在这里</text>
+  <text x="80.0" y="491.0" font-size="12.5" fill="#222222" text-anchor="end" font-weight="bold">FP16</text>
+  <rect x="263.8" y="476.0" width="188.1" height="22.0" rx="2" fill="#E69F00" fill-opacity="0.3"/>
+  <rect x="451.9" y="476.0" width="564.4" height="22.0" rx="2" fill="#E69F00" fill-opacity="0.85"/>
+  <rect x="1016.2" y="476.0" width="73.8" height="22.0" rx="2" fill="#FBE7DD"/>
+  <text x="1052.5" y="491.0" font-size="12.5" fill="#D55E00" text-anchor="middle" font-weight="bold">inf</text>
+  <rect x="90.0" y="476.0" width="173.8" height="22.0" rx="2" fill="#F2F2F2"/>
+  <text x="127.5" y="491.0" font-size="12.5" fill="#555555" text-anchor="middle" font-weight="bold">→ 0</text>
+  <text x="80.0" y="523.0" font-size="12.5" fill="#222222" text-anchor="end" font-weight="bold">BF16</text>
+  <rect x="90.0" y="512.0" width="1000.0" height="14.0" rx="2" fill="#0072B2" fill-opacity="0.85"/>
+  <text x="752.5" y="523.0" font-size="11.5" fill="#FFFFFF" text-anchor="middle" font-weight="bold">整段都是正规数</text>
+  <line x1="90.0" y1="552.0" x2="1090.0" y2="552.0" stroke="#444444" stroke-width="1"/>
+  <line x1="90.0" y1="552.0" x2="90.0" y2="557.0" stroke="#444444" stroke-width="1"/>
+  <text x="90.0" y="572.0" font-size="12" fill="#555555" text-anchor="middle">10⁻¹⁰</text>
+  <line x1="152.5" y1="552.0" x2="152.5" y2="557.0" stroke="#444444" stroke-width="1"/>
+  <text x="152.5" y="572.0" font-size="12" fill="#555555" text-anchor="middle">10⁻⁹</text>
+  <line x1="215.0" y1="552.0" x2="215.0" y2="557.0" stroke="#444444" stroke-width="1"/>
+  <text x="215.0" y="572.0" font-size="12" fill="#555555" text-anchor="middle">10⁻⁸</text>
+  <line x1="277.5" y1="552.0" x2="277.5" y2="557.0" stroke="#444444" stroke-width="1"/>
+  <text x="277.5" y="572.0" font-size="12" fill="#555555" text-anchor="middle">10⁻⁷</text>
+  <line x1="340.0" y1="552.0" x2="340.0" y2="557.0" stroke="#444444" stroke-width="1"/>
+  <text x="340.0" y="572.0" font-size="12" fill="#555555" text-anchor="middle">10⁻⁶</text>
+  <line x1="402.5" y1="552.0" x2="402.5" y2="557.0" stroke="#444444" stroke-width="1"/>
+  <text x="402.5" y="572.0" font-size="12" fill="#555555" text-anchor="middle">10⁻⁵</text>
+  <line x1="465.0" y1="552.0" x2="465.0" y2="557.0" stroke="#444444" stroke-width="1"/>
+  <text x="465.0" y="572.0" font-size="12" fill="#555555" text-anchor="middle">10⁻⁴</text>
+  <line x1="527.5" y1="552.0" x2="527.5" y2="557.0" stroke="#444444" stroke-width="1"/>
+  <text x="527.5" y="572.0" font-size="12" fill="#555555" text-anchor="middle">10⁻³</text>
+  <line x1="590.0" y1="552.0" x2="590.0" y2="557.0" stroke="#444444" stroke-width="1"/>
+  <text x="590.0" y="572.0" font-size="12" fill="#555555" text-anchor="middle">10⁻²</text>
+  <line x1="652.5" y1="552.0" x2="652.5" y2="557.0" stroke="#444444" stroke-width="1"/>
+  <text x="652.5" y="572.0" font-size="12" fill="#555555" text-anchor="middle">10⁻¹</text>
+  <line x1="715.0" y1="552.0" x2="715.0" y2="557.0" stroke="#444444" stroke-width="1"/>
+  <text x="715.0" y="572.0" font-size="12" fill="#555555" text-anchor="middle">10⁰</text>
+  <line x1="777.5" y1="552.0" x2="777.5" y2="557.0" stroke="#444444" stroke-width="1"/>
+  <text x="777.5" y="572.0" font-size="12" fill="#555555" text-anchor="middle">10¹</text>
+  <line x1="840.0" y1="552.0" x2="840.0" y2="557.0" stroke="#444444" stroke-width="1"/>
+  <text x="840.0" y="572.0" font-size="12" fill="#555555" text-anchor="middle">10²</text>
+  <line x1="902.5" y1="552.0" x2="902.5" y2="557.0" stroke="#444444" stroke-width="1"/>
+  <text x="902.5" y="572.0" font-size="12" fill="#555555" text-anchor="middle">10³</text>
+  <line x1="965.0" y1="552.0" x2="965.0" y2="557.0" stroke="#444444" stroke-width="1"/>
+  <text x="965.0" y="572.0" font-size="12" fill="#555555" text-anchor="middle">10⁴</text>
+  <line x1="1027.5" y1="552.0" x2="1027.5" y2="557.0" stroke="#444444" stroke-width="1"/>
+  <text x="1027.5" y="572.0" font-size="12" fill="#555555" text-anchor="middle">10⁵</text>
+  <line x1="1090.0" y1="552.0" x2="1090.0" y2="557.0" stroke="#444444" stroke-width="1"/>
+  <text x="1090.0" y="572.0" font-size="12" fill="#555555" text-anchor="middle">10⁶</text>
+  <line x1="263.8" y1="470.0" x2="263.8" y2="504.0" stroke="#555555" stroke-width="1" stroke-dasharray="2 2"/>
+  <line x1="451.9" y1="470.0" x2="451.9" y2="504.0" stroke="#555555" stroke-width="1" stroke-dasharray="2 2"/>
+  <text x="357.8" y="491.0" font-size="12" fill="#B37A00" text-anchor="middle">次正规区 2⁻²⁴ ~ 2⁻¹⁴</text>
+  <text x="571.9" y="491.0" font-size="12" fill="#FFFFFF" font-weight="bold">正规区 2⁻¹⁴ ≈ 6.10×10⁻⁵ 起</text>
+  <path d="M208.0,480 l14,14 m0,-14 l-14,14" stroke="#D55E00" stroke-width="2.5" fill="none"/>
+  <circle cx="215.0" cy="519.0" r="5" fill="#FFFFFF" stroke="#009E73" stroke-width="2.5"/>
+  <circle cx="516.0" cy="487.0" r="6" fill="#FFFFFF" stroke="#009E73" stroke-width="2.5"/>
+  <path d="M215.0,472 C255.0,404 476.02999566398125,404 516.0299956639813,472" stroke="#222222" stroke-width="1.6" fill="none" marker-end="url(#ak)"/>
+  <text x="365.5" y="414.0" font-size="13.5" fill="#222222" text-anchor="middle" font-weight="bold">× S = 2¹⁶ = 65536</text>
+  <text x="205.0" y="446.0" font-size="13" fill="#D55E00" text-anchor="end" font-weight="bold">g = 10⁻⁸</text>
+  <text x="205.0" y="462.0" font-size="12" fill="#D55E00" text-anchor="end">FP16 中舍入为 0</text>
+  <text x="526.0" y="446.0" font-size="13" fill="#009E73" font-weight="bold">6.55×10⁻⁴</text>
+  <text x="526.0" y="462.0" font-size="12" fill="#009E73">FP16 可表示</text>
+  <text x="223.0" y="544.0" font-size="1" fill="#222222"></text>
+  <line x1="1016.2" y1="446.0" x2="1016.2" y2="504.0" stroke="#D55E00" stroke-width="2"/>
+  <text x="1010.2" y="440.0" font-size="12.5" fill="#D55E00" text-anchor="end" font-weight="bold">|g|·S &gt; 65504 → inf：跳过这一步，S 减半</text>
+  <path d="M207.01188231703173,586 L207.01188231703173,592 L263.45500650402823,592 L263.45500650402823,586" stroke="#CC79A7" stroke-width="2" fill="none"/>
+  <path d="M263.45500650402823,610 L263.45500650402823,616 L319.8981306910247,616 L319.8981306910247,610" stroke="#009E73" stroke-width="2" fill="none"/>
+  <path d="M235.23344441052998,594 C235.23344441052998,606 281.67656859752645,600 291.67656859752645,608" stroke="#555555" stroke-width="1.2" fill="none" marker-end="url(#ag)"/>
+  <text x="271.5" y="596.0" font-size="12" fill="#CC79A7">← SSD：[2⁻²⁷, 2⁻²⁴) 的激活梯度对训练有用，在 FP16 中却会下溢</text>
+  <text x="327.9" y="620.0" font-size="12" fill="#009E73">× 8 = 2³ 后落入 [2⁻²⁴, 2⁻²¹)，可表示，追平 FP32（Micikevicius 等 2018 §3.2）</text>
+  <text x="225.0" y="523.0" font-size="1" fill="#222222"></text>
+  <text x="236.9" y="594.0" font-size="1" fill="#222222"></text>
+  <text x="90.0" y="652.0" font-size="12.5" fill="#222222" xml:space="preserve"><tspan fill="#009E73">BF16 中 10⁻⁸ 存为 ≈1.0012×10⁻⁸（绿圈）</tspan><tspan fill="#555555">：范围够，通常不必缩放。</tspan></text>
+  <rect x="12.0" y="680.0" width="1096.0" height="108.0" rx="8" fill="#FAFAFA" stroke="#DDDDDD" stroke-width="1"/>
+  <text x="28.0" y="706.0" font-size="14" fill="#222222" font-weight="bold">BF16 的另一面：范围够，精度不够</text>
+  <text x="28.0" y="732.0" font-size="13" fill="#222222" xml:space="preserve"><tspan font-weight="bold">1.0 + 0.001</tspan><tspan> 在 FP32 中是 1.001；在 BF16 中</tspan><tspan fill="#D55E00" font-weight="bold">仍是 1.0</tspan></text>
+  <text x="28.0" y="754.0" font-size="12.5" fill="#555555">1.0 之上的下一个 BF16 数是 1.0078（eps），0.001 不到半格 0.0039，被舍掉。</text>
+  <text x="28.0" y="774.0" font-size="12.5" fill="#555555">所以 autocast 把主权重与 AdamW 的 m、v 留在 FP32，小更新才不会被吞掉。</text>
+  <line x1="640.0" y1="742.0" x2="1080.0" y2="742.0" stroke="#444444" stroke-width="1.2"/>
+  <line x1="674.4" y1="733.0" x2="674.4" y2="751.0" stroke="#0072B2" stroke-width="2.5"/>
+  <text x="674.4" y="768.0" font-size="12" fill="#0072B2" text-anchor="middle" font-weight="bold">0.99609</text>
+  <line x1="797.1" y1="733.0" x2="797.1" y2="751.0" stroke="#0072B2" stroke-width="2.5"/>
+  <text x="797.1" y="768.0" font-size="12" fill="#0072B2" text-anchor="middle" font-weight="bold">1.0</text>
+  <line x1="1042.7" y1="733.0" x2="1042.7" y2="751.0" stroke="#0072B2" stroke-width="2.5"/>
+  <text x="1042.7" y="768.0" font-size="12" fill="#0072B2" text-anchor="middle" font-weight="bold">1.00781</text>
+  <line x1="919.9" y1="728.0" x2="919.9" y2="756.0" stroke="#888888" stroke-width="1" stroke-dasharray="3 2"/>
+  <text x="919.9" y="724.0" font-size="11.5" fill="#555555" text-anchor="middle">半格 1.0039</text>
+  <circle cx="828.6" cy="742.0" r="5" fill="#D55E00"/>
+  <text x="830.6" y="720.0" font-size="12" fill="#D55E00" text-anchor="middle" font-weight="bold">1.001</text>
+  <path d="M826.5714285714266,748 Q812.8571428571424,755 800.1428571428584,750" stroke="#D55E00" stroke-width="1.5" fill="none" marker-end="url(#av)"/>
+  <text x="1080.0" y="702.0" font-size="11.5" fill="#555555" text-anchor="end">BF16 在 1 附近的可表示数（蓝）</text>
+</svg>

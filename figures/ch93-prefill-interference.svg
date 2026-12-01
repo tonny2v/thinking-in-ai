@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 580" width="820" height="580" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>预填充怎样拖慢正在生成的请求</title>
+<desc>教学设定：13B 参数 FP16，OPT-13B 结构，单张 A100 80GB SXM（2,039 GB/s，312 TFLOPS）。上半部比较三种批次的访存时间与算力时间：8 条解码为 14.4 与 0.67 毫秒；并入 512 token 整段预填充为 14.6 与 43.3 毫秒；并入 128 token 预填充块为 14.45 与 11.3 毫秒。下半部为时间线：整段并入时在跑请求出现一次 43.3 毫秒的生成间隔，新提示首 token 在 t = 57.7 毫秒（接纳后 43.3 毫秒）；分块并入时生成间隔保持约 14.4 毫秒，新提示首 token 在 t ≈ 72.2 毫秒（接纳后 57.8 毫秒）。</desc>
+<rect width="820" height="580" fill="#ffffff"/>
+<text x="20.0" y="24.0" font-size="14" fill="#222" text-anchor="start" font-weight="bold">(a) 一轮前向的时间下界 = max（读数据时间，浮点运算时间）</text>
+<line x1="200.0" y1="40" x2="200.0" y2="206" stroke="#eeeeee"/>
+<line x1="200.0" y1="206" x2="200.0" y2="211" stroke="#444"/>
+<text x="200.0" y="224.0" font-size="11.5" fill="#444" text-anchor="middle" font-weight="normal">0</text>
+<line x1="290.0" y1="40" x2="290.0" y2="206" stroke="#eeeeee"/>
+<line x1="290.0" y1="206" x2="290.0" y2="211" stroke="#444"/>
+<text x="290.0" y="224.0" font-size="11.5" fill="#444" text-anchor="middle" font-weight="normal">10</text>
+<line x1="380.0" y1="40" x2="380.0" y2="206" stroke="#eeeeee"/>
+<line x1="380.0" y1="206" x2="380.0" y2="211" stroke="#444"/>
+<text x="380.0" y="224.0" font-size="11.5" fill="#444" text-anchor="middle" font-weight="normal">20</text>
+<line x1="470.0" y1="40" x2="470.0" y2="206" stroke="#eeeeee"/>
+<line x1="470.0" y1="206" x2="470.0" y2="211" stroke="#444"/>
+<text x="470.0" y="224.0" font-size="11.5" fill="#444" text-anchor="middle" font-weight="normal">30</text>
+<line x1="560.0" y1="40" x2="560.0" y2="206" stroke="#eeeeee"/>
+<line x1="560.0" y1="206" x2="560.0" y2="211" stroke="#444"/>
+<text x="560.0" y="224.0" font-size="11.5" fill="#444" text-anchor="middle" font-weight="normal">40</text>
+<line x1="650.0" y1="40" x2="650.0" y2="206" stroke="#eeeeee"/>
+<line x1="650.0" y1="206" x2="650.0" y2="211" stroke="#444"/>
+<text x="650.0" y="224.0" font-size="11.5" fill="#444" text-anchor="middle" font-weight="normal">50</text>
+<line x1="200" y1="206" x2="650.0" y2="206" stroke="#444" stroke-width="1.2"/>
+<text x="650.0" y="240.0" font-size="11.5" fill="#444" text-anchor="end" font-weight="normal">毫秒</text>
+<text x="20.0" y="69.0" font-size="12.5" fill="#222" text-anchor="start" font-weight="bold">8 条解码</text>
+<text x="20.0" y="85.0" font-size="11" fill="#666" text-anchor="start" font-weight="normal">每条各 1 个 token</text>
+<rect x="200" y="61" width="129.6" height="9" fill="#9a9a9a" rx="1"/>
+<rect x="200" y="74" width="6.0" height="9" fill="#E69F00" rx="1"/>
+<text x="336.6" y="69.0" font-size="10.5" fill="#555" text-anchor="start" font-weight="normal">14.4</text>
+<text x="213.0" y="82.5" font-size="10.5" fill="#9A6A00" text-anchor="start" font-weight="normal">0.67</text>
+<line x1="329.6" y1="55" x2="329.6" y2="89" stroke="#111" stroke-width="3"/>
+<text x="662.0" y="69.0" font-size="12.5" fill="#222" text-anchor="start" font-weight="bold">下界 14.4 ms</text>
+<text x="662.0" y="85.0" font-size="12" fill="#444" text-anchor="start" font-weight="bold">访存受限</text>
+<text x="20.0" y="125.0" font-size="12.5" fill="#222" text-anchor="start" font-weight="bold">8 条解码 + 整段预填充</text>
+<text x="20.0" y="141.0" font-size="11" fill="#666" text-anchor="start" font-weight="normal">1 条 512 token 提示</text>
+<rect x="200" y="117" width="131.4" height="9" fill="#9a9a9a" rx="1"/>
+<rect x="200" y="130" width="390.0" height="9" fill="#E69F00" rx="1"/>
+<text x="338.4" y="125.0" font-size="10.5" fill="#555" text-anchor="start" font-weight="normal">14.6</text>
+<text x="597.0" y="138.5" font-size="10.5" fill="#9A6A00" text-anchor="start" font-weight="normal">43.3</text>
+<line x1="590.0" y1="111" x2="590.0" y2="145" stroke="#111" stroke-width="3"/>
+<text x="662.0" y="125.0" font-size="12.5" fill="#222" text-anchor="start" font-weight="bold">下界 43.3 ms</text>
+<text x="662.0" y="141.0" font-size="12" fill="#D55E00" text-anchor="start" font-weight="bold">生成间隔约 3 倍</text>
+<text x="20.0" y="181.0" font-size="12.5" fill="#222" text-anchor="start" font-weight="bold">8 条解码 + 预填充块</text>
+<text x="20.0" y="197.0" font-size="11" fill="#666" text-anchor="start" font-weight="normal">128 token / 块</text>
+<rect x="200" y="173" width="130.0" height="9" fill="#9a9a9a" rx="1"/>
+<rect x="200" y="186" width="102.0" height="9" fill="#E69F00" rx="1"/>
+<text x="337.0" y="181.0" font-size="10.5" fill="#555" text-anchor="start" font-weight="normal">14.45</text>
+<text x="309.0" y="194.5" font-size="10.5" fill="#9A6A00" text-anchor="start" font-weight="normal">11.3</text>
+<line x1="330.0" y1="167" x2="330.0" y2="201" stroke="#111" stroke-width="3"/>
+<text x="662.0" y="181.0" font-size="12.5" fill="#222" text-anchor="start" font-weight="bold">下界 14.45 ms</text>
+<text x="662.0" y="197.0" font-size="12" fill="#009E73" text-anchor="start" font-weight="bold">生成间隔基本不变</text>
+<rect x="20" y="252" width="14" height="8" fill="#9a9a9a"/>
+<text x="40.0" y="260.0" font-size="11.5" fill="#444" text-anchor="start" font-weight="normal">读权重与 KV ÷ 2,039 GB/s</text>
+<rect x="210" y="252" width="14" height="8" fill="#E69F00"/>
+<text x="230.0" y="260.0" font-size="11.5" fill="#444" text-anchor="start" font-weight="normal">2 × 参数量 × 本轮 token 数 ÷ 312 TFLOPS</text>
+<line x1="482" y1="249" x2="482" y2="263" stroke="#111" stroke-width="3"/>
+<text x="490.0" y="260.0" font-size="11.5" fill="#444" text-anchor="start" font-weight="normal">两者较大值 = 本轮下界</text>
+<text x="20.0" y="280.0" font-size="11.5" fill="#555" text-anchor="start" font-weight="normal">拐点 312 TFLOPS ÷ 2,039 GB/s ≈ 153 FLOP/字节；只算权重读取时，解码批要约 150 条才转为算力受限。</text>
+<line x1="20" y1="294" x2="800" y2="294" stroke="#e5e5e5"/>
+<text x="20.0" y="318.0" font-size="14" fill="#222" text-anchor="start" font-weight="bold">(b) 时间线：新提示在第 2 轮被接纳，在跑请求的输出事件（▼）</text>
+<text x="20.0" y="397.0" font-size="13" fill="#222" text-anchor="start" font-weight="bold">整段并入</text>
+<rect x="201.0" y="380" width="62.8" height="24" fill="#F2F2F2" stroke="#bbbbbb" stroke-width="1"/>
+<text x="232.4" y="396.5" font-size="11" fill="#333" text-anchor="middle" font-weight="normal">解码</text>
+<path d="M259.8,370 L269.8,370 L264.8,378 z" fill="#0072B2"/>
+<rect x="265.8" y="380" width="192.9" height="24" fill="#FBE3D6" stroke="#D55E00" stroke-width="1"/>
+<text x="362.2" y="396.5" font-size="11" fill="#333" text-anchor="middle" font-weight="normal">解码 + 512 token 预填充</text>
+<path d="M454.7,370 L464.7,370 L459.7,378 z" fill="#0072B2"/>
+<rect x="460.7" y="380" width="62.8" height="24" fill="#F2F2F2" stroke="#bbbbbb" stroke-width="1"/>
+<path d="M519.5,370 L529.5,370 L524.5,378 z" fill="#0072B2"/>
+<rect x="525.5" y="380" width="62.8" height="24" fill="#F2F2F2" stroke="#bbbbbb" stroke-width="1"/>
+<path d="M584.2,370 L594.2,370 L589.2,378 z" fill="#0072B2"/>
+<rect x="590.2" y="380" width="58.8" height="24" fill="#F2F2F2" stroke="#bbbbbb" stroke-width="1"/>
+<circle cx="459.7" cy="412" r="5" fill="#D55E00" stroke="#fff" stroke-width="1"/>
+<text x="451.7" y="422.0" font-size="11" fill="#D55E00" text-anchor="end" font-weight="bold">新提示首 token：t = 57.7 ms（接纳后 43.3）</text>
+<text x="20.0" y="471.0" font-size="13" fill="#222" text-anchor="start" font-weight="bold">分块并入</text>
+<rect x="201.0" y="454" width="62.8" height="24" fill="#F2F2F2" stroke="#bbbbbb" stroke-width="1"/>
+<text x="232.4" y="470.5" font-size="11" fill="#333" text-anchor="middle" font-weight="normal">解码</text>
+<path d="M259.8,444 L269.8,444 L264.8,452 z" fill="#0072B2"/>
+<rect x="265.8" y="454" width="63.0" height="24" fill="#FCEFD2" stroke="#E69F00" stroke-width="1"/>
+<text x="297.3" y="470.5" font-size="11" fill="#333" text-anchor="middle" font-weight="normal">块1</text>
+<path d="M324.8,444 L334.8,444 L329.8,452 z" fill="#0072B2"/>
+<rect x="330.8" y="454" width="63.0" height="24" fill="#FCEFD2" stroke="#E69F00" stroke-width="1"/>
+<text x="362.3" y="470.5" font-size="11" fill="#333" text-anchor="middle" font-weight="normal">块2</text>
+<path d="M389.9,444 L399.9,444 L394.9,452 z" fill="#0072B2"/>
+<rect x="395.9" y="454" width="63.0" height="24" fill="#FCEFD2" stroke="#E69F00" stroke-width="1"/>
+<text x="427.4" y="470.5" font-size="11" fill="#333" text-anchor="middle" font-weight="normal">块3</text>
+<path d="M454.9,444 L464.9,444 L459.9,452 z" fill="#0072B2"/>
+<rect x="460.9" y="454" width="63.0" height="24" fill="#FCEFD2" stroke="#E69F00" stroke-width="1"/>
+<text x="492.4" y="470.5" font-size="11" fill="#333" text-anchor="middle" font-weight="normal">块4</text>
+<path d="M519.9,444 L529.9,444 L524.9,452 z" fill="#0072B2"/>
+<rect x="525.9" y="454" width="63.0" height="24" fill="#F2F2F2" stroke="#bbbbbb" stroke-width="1"/>
+<path d="M584.9,444 L594.9,444 L589.9,452 z" fill="#0072B2"/>
+<rect x="590.9" y="454" width="58.1" height="24" fill="#F2F2F2" stroke="#bbbbbb" stroke-width="1"/>
+<circle cx="524.9" cy="486" r="5" fill="#009E73" stroke="#fff" stroke-width="1"/>
+<text x="516.9" y="496.0" font-size="11" fill="#009E73" text-anchor="end" font-weight="bold">新提示首 token：t = 72.2 ms（接纳后 57.8）</text>
+<path d="M266.8,360 V354 H457.7 V360" fill="none" stroke="#D55E00" stroke-width="2"/>
+<text x="362.2" y="348.0" font-size="11.5" fill="#D55E00" text-anchor="middle" font-weight="bold">生成间隔 43.3 ms</text>
+<text x="258.8" y="440.0" font-size="11" fill="#0072B2" text-anchor="end" font-weight="normal">每轮约 14.4 ms</text>
+<line x1="200.0" y1="506" x2="200.0" y2="511" stroke="#444"/>
+<text x="200.0" y="524.0" font-size="11.5" fill="#444" text-anchor="middle" font-weight="normal">0</text>
+<line x1="290.0" y1="506" x2="290.0" y2="511" stroke="#444"/>
+<text x="290.0" y="524.0" font-size="11.5" fill="#444" text-anchor="middle" font-weight="normal">20</text>
+<line x1="380.0" y1="506" x2="380.0" y2="511" stroke="#444"/>
+<text x="380.0" y="524.0" font-size="11.5" fill="#444" text-anchor="middle" font-weight="normal">40</text>
+<line x1="470.0" y1="506" x2="470.0" y2="511" stroke="#444"/>
+<text x="470.0" y="524.0" font-size="11.5" fill="#444" text-anchor="middle" font-weight="normal">60</text>
+<line x1="560.0" y1="506" x2="560.0" y2="511" stroke="#444"/>
+<text x="560.0" y="524.0" font-size="11.5" fill="#444" text-anchor="middle" font-weight="normal">80</text>
+<line x1="650.0" y1="506" x2="650.0" y2="511" stroke="#444"/>
+<text x="650.0" y="524.0" font-size="11.5" fill="#444" text-anchor="middle" font-weight="normal">100</text>
+<line x1="200" y1="506" x2="650.0" y2="506" stroke="#444" stroke-width="1.2"/>
+<text x="674.0" y="524.0" font-size="11.5" fill="#444" text-anchor="start" font-weight="normal">毫秒</text>
+<rect x="660" y="372" width="150" height="116" rx="6" fill="#F7F7F7" stroke="#cccccc"/>
+<text x="670.0" y="390.0" font-size="11.5" fill="#444" text-anchor="start" font-weight="bold">从接纳那轮起算</text>
+<text x="670.0" y="406.0" font-size="11.5" fill="#444" text-anchor="start" font-weight="normal">新提示首 token</text>
+<text x="670.0" y="423.0" font-size="11.5" fill="#222" text-anchor="start" font-weight="bold">整段 43.3 · 分块 57.8</text>
+<text x="670.0" y="444.0" font-size="11.5" fill="#444" text-anchor="start" font-weight="normal">在跑请求最大生成间隔</text>
+<text x="670.0" y="461.0" font-size="11.5" fill="#222" text-anchor="start" font-weight="bold">整段 43.3 · 分块 14.45</text>
+<text x="670.0" y="479.0" font-size="10.5" fill="#888" text-anchor="start" font-weight="normal">单位：毫秒（下界）</text>
+<text x="20.0" y="552.0" font-size="11" fill="#888" text-anchor="start" font-weight="normal">教学设定：13B、FP16 权重 26 GB，OPT-13B 结构（每 token K/V 819,200 字节），8 条在跑请求各 512 个历史位置，单张 A100 80GB SXM。</text>
+<text x="20.0" y="568.0" font-size="11" fill="#888" text-anchor="start" font-weight="normal">屋顶线下界，忽略注意力计算、内核开销与重叠损失；DistServe 指出，分成 N 块时后续块要反复读取前面各块的 KV，共 N(N+1)/2 = O(N²) 次块读取。</text>
+</svg>

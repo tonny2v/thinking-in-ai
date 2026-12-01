@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>pass^k 的计数、任务异质性与 τ-bench 实测</title>
+<desc>左：一个任务四次运行三次通过，六个两两组合中三组全部通过，pass^2=0.50，代入估计 (3/4)^2≈0.56，pass@2=1.00。中：平均成功率同为 0.5 的两组任务，均匀组 pass^4=0.0625，两极组 pass^4=0.5。右：τ-bench 作者仓库排行榜零售 gpt-4o 与航空 claude-3.5-sonnet 的 pass^1 至 pass^4 实测值，与按 pass^1 的 k 次方推算的虚线；粉色点线为 Zhu et al. 空回复 agent 在航空域的 0.38 下限。单任务内代入偏高，跨任务先平均再乘方偏低。</desc>
+<rect width="960" height="540" fill="#ffffff"/>
+<rect x="16" y="16" width="300" height="508" rx="10" fill="#ffffff" stroke="#dddddd" stroke-width="1"/>
+<text x="166.0" y="42" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">① 单个任务：4 次运行，3 次通过</text>
+<rect x="330" y="16" width="276" height="508" rx="10" fill="#ffffff" stroke="#dddddd" stroke-width="1"/>
+<text x="468.0" y="42" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">② 平均成功率同为 0.5 的两组任务</text>
+<rect x="620" y="16" width="324" height="508" rx="10" fill="#ffffff" stroke="#dddddd" stroke-width="1"/>
+<text x="782.0" y="42" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">③ τ-bench 排行榜：实测与按 (pass¹)ᵏ 推算</text>
+<rect x="36" y="58" width="56" height="44" rx="6" fill="#009E73" stroke="#009E73" stroke-width="1"/>
+<text x="64" y="78" text-anchor="middle" font-size="13" fill="#fff" font-weight="bold">R1</text>
+<text x="64" y="96" text-anchor="middle" font-size="11.5" fill="#fff" font-weight="normal">通过</text>
+<rect x="106" y="58" width="56" height="44" rx="6" fill="#D55E00" stroke="#D55E00" stroke-width="1"/>
+<text x="134" y="78" text-anchor="middle" font-size="13" fill="#fff" font-weight="bold">R2</text>
+<text x="134" y="96" text-anchor="middle" font-size="11.5" fill="#fff" font-weight="normal">失败</text>
+<rect x="176" y="58" width="56" height="44" rx="6" fill="#009E73" stroke="#009E73" stroke-width="1"/>
+<text x="204" y="78" text-anchor="middle" font-size="13" fill="#fff" font-weight="bold">R3</text>
+<text x="204" y="96" text-anchor="middle" font-size="11.5" fill="#fff" font-weight="normal">通过</text>
+<rect x="246" y="58" width="56" height="44" rx="6" fill="#009E73" stroke="#009E73" stroke-width="1"/>
+<text x="274" y="78" text-anchor="middle" font-size="13" fill="#fff" font-weight="bold">R4</text>
+<text x="274" y="96" text-anchor="middle" font-size="11.5" fill="#fff" font-weight="normal">通过</text>
+<text x="166" y="128" text-anchor="middle" font-size="12" fill="#444" font-weight="normal">从中不放回抽 2 次：C(4,2) = 6 种组合</text>
+<rect x="36" y="140" width="80" height="34" rx="6" fill="#ffffff" stroke="#bbbbbb" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="76" y="162" text-anchor="middle" font-size="12.5" fill="#888" font-weight="normal">R1 · R2</text>
+<rect x="128" y="140" width="80" height="34" rx="6" fill="#d6efe6" stroke="#009E73" stroke-width="1.8"/>
+<text x="168" y="162" text-anchor="middle" font-size="12.5" fill="#00745a" font-weight="bold">R1 · R3</text>
+<rect x="220" y="140" width="80" height="34" rx="6" fill="#d6efe6" stroke="#009E73" stroke-width="1.8"/>
+<text x="260" y="162" text-anchor="middle" font-size="12.5" fill="#00745a" font-weight="bold">R1 · R4</text>
+<rect x="36" y="184" width="80" height="34" rx="6" fill="#ffffff" stroke="#bbbbbb" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="76" y="206" text-anchor="middle" font-size="12.5" fill="#888" font-weight="normal">R2 · R3</text>
+<rect x="128" y="184" width="80" height="34" rx="6" fill="#ffffff" stroke="#bbbbbb" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="168" y="206" text-anchor="middle" font-size="12.5" fill="#888" font-weight="normal">R2 · R4</text>
+<rect x="220" y="184" width="80" height="34" rx="6" fill="#d6efe6" stroke="#009E73" stroke-width="1.8"/>
+<text x="260" y="206" text-anchor="middle" font-size="12.5" fill="#00745a" font-weight="bold">R3 · R4</text>
+<text x="166" y="248" text-anchor="middle" font-size="11.5" fill="#555" font-weight="normal">实心：两次都通过（3 组）；虚框：含失败的 R2</text>
+<text x="34" y="276" font-size="12.5" fill="#222" text-anchor="start">pass<tspan dy="-5" font-size="0.72em">2</tspan><tspan dy="5"> </tspan> = C(3,2)/C(4,2) = 3/6</text>
+<text x="298" y="276" text-anchor="end" font-size="11" fill="#777" font-weight="normal">无偏估计</text>
+<rect x="34" y="284" width="220" height="16" fill="#f1f1f1"/>
+<rect x="34" y="284" width="110.0" height="16" fill="#009E73" fill-opacity="0.85"/>
+<text x="262" y="297" text-anchor="start" font-size="12.5" fill="#009E73" font-weight="bold">0.50</text>
+<text x="34" y="338" font-size="12.5" fill="#222" text-anchor="start">代入 (3/4)² = 9/16</text>
+<text x="298" y="338" text-anchor="end" font-size="11" fill="#777" font-weight="normal">把通过率平方：偏高</text>
+<rect x="34" y="346" width="220" height="16" fill="#f1f1f1"/>
+<rect x="34" y="346" width="123.8" height="16" fill="#E69F00" fill-opacity="0.85"/>
+<text x="262" y="359" text-anchor="start" font-size="12.5" fill="#b07800" font-weight="bold">0.56</text>
+<text x="34" y="400" font-size="12.5" fill="#222" text-anchor="start">pass@2 = 1 − C(1,2)/C(4,2)</text>
+<text x="298" y="400" text-anchor="end" font-size="11" fill="#777" font-weight="normal">至少一次通过</text>
+<rect x="34" y="408" width="220" height="16" fill="#f1f1f1"/>
+<rect x="34" y="408" width="220.0" height="16" fill="#0072B2" fill-opacity="0.85"/>
+<text x="262" y="421" text-anchor="start" font-size="12.5" fill="#0072B2" font-weight="bold">1.00</text>
+<text x="166" y="476" text-anchor="middle" font-size="12" fill="#333" font-weight="normal">按 pass@2 看这个任务完美；</text>
+<text x="166" y="496" text-anchor="middle" font-size="12" fill="#333" font-weight="normal">要求每次都做对，只剩一半</text>
+<text x="468" y="68" text-anchor="middle" font-size="12.5" fill="#333" font-weight="bold">A：每个任务 p = 0.5</text>
+<line x1="358" y1="188" x2="578" y2="188" stroke="#999"/>
+<rect x="372" y="92" width="36" height="96" fill="#f4f4f4" stroke="#dddddd"/>
+<rect x="372" y="140.0" width="36" height="48.0" fill="#009E73" fill-opacity="0.8"/>
+<text x="390" y="204" text-anchor="middle" font-size="11" fill="#444" font-weight="normal">p=0.5</text>
+<rect x="424" y="92" width="36" height="96" fill="#f4f4f4" stroke="#dddddd"/>
+<rect x="424" y="140.0" width="36" height="48.0" fill="#009E73" fill-opacity="0.8"/>
+<text x="442" y="204" text-anchor="middle" font-size="11" fill="#444" font-weight="normal">p=0.5</text>
+<rect x="476" y="92" width="36" height="96" fill="#f4f4f4" stroke="#dddddd"/>
+<rect x="476" y="140.0" width="36" height="48.0" fill="#009E73" fill-opacity="0.8"/>
+<text x="494" y="204" text-anchor="middle" font-size="11" fill="#444" font-weight="normal">p=0.5</text>
+<rect x="528" y="92" width="36" height="96" fill="#f4f4f4" stroke="#dddddd"/>
+<rect x="528" y="140.0" width="36" height="48.0" fill="#009E73" fill-opacity="0.8"/>
+<text x="546" y="204" text-anchor="middle" font-size="11" fill="#444" font-weight="normal">p=0.5</text>
+<text x="468" y="224" text-anchor="middle" font-size="12.5" fill="#222" font-weight="normal">pass<tspan dy="-5" font-size="0.72em">1</tspan><tspan dy="5"> </tspan>= 0.5</text>
+<text x="468" y="246" text-anchor="middle" font-size="13" fill="#D55E00" font-weight="bold">pass<tspan dy="-5" font-size="0.72em">4</tspan><tspan dy="5"> </tspan>= 0.5⁴ = 0.0625</text>
+<text x="468" y="278" text-anchor="middle" font-size="12.5" fill="#333" font-weight="bold">B：两个总成功，两个总失败</text>
+<line x1="358" y1="398" x2="578" y2="398" stroke="#999"/>
+<rect x="372" y="302" width="36" height="96" fill="#f4f4f4" stroke="#dddddd"/>
+<rect x="372" y="302" width="36" height="96" fill="#009E73" fill-opacity="0.8"/>
+<text x="390" y="414" text-anchor="middle" font-size="11" fill="#444" font-weight="normal">p=1</text>
+<rect x="424" y="302" width="36" height="96" fill="#f4f4f4" stroke="#dddddd"/>
+<rect x="424" y="302" width="36" height="96" fill="#009E73" fill-opacity="0.8"/>
+<text x="442" y="414" text-anchor="middle" font-size="11" fill="#444" font-weight="normal">p=1</text>
+<rect x="476" y="302" width="36" height="96" fill="#f4f4f4" stroke="#dddddd"/>
+<text x="494" y="414" text-anchor="middle" font-size="11" fill="#444" font-weight="normal">p=0</text>
+<rect x="528" y="302" width="36" height="96" fill="#f4f4f4" stroke="#dddddd"/>
+<text x="546" y="414" text-anchor="middle" font-size="11" fill="#444" font-weight="normal">p=0</text>
+<text x="468" y="434" text-anchor="middle" font-size="12.5" fill="#222" font-weight="normal">pass<tspan dy="-5" font-size="0.72em">1</tspan><tspan dy="5"> </tspan>= (1+1+0+0)/4 = 0.5</text>
+<text x="468" y="456" text-anchor="middle" font-size="13" fill="#009E73" font-weight="bold">pass<tspan dy="-5" font-size="0.72em">4</tspan><tspan dy="5"> </tspan>= (1+1+0+0)/4 = 0.5</text>
+<rect x="340" y="482" width="256" height="24" rx="12" fill="#fff6e0" stroke="#E69F00" stroke-width="1"/>
+<text x="468" y="499" text-anchor="middle" font-size="11.5" fill="#8a5a00" font-weight="normal">按任务平均 pᵏ ≥ (平均 p)ᵏ（Jensen 不等式）</text>
+<line x1="676" y1="404.0" x2="890" y2="404.0" stroke="#eeeeee"/>
+<text x="668" y="408.0" text-anchor="end" font-size="11" fill="#666" font-weight="normal">0.0</text>
+<line x1="676" y1="360.6" x2="890" y2="360.6" stroke="#eeeeee"/>
+<text x="668" y="364.57142857142856" text-anchor="end" font-size="11" fill="#666" font-weight="normal">0.1</text>
+<line x1="676" y1="317.1" x2="890" y2="317.1" stroke="#eeeeee"/>
+<text x="668" y="321.1428571428571" text-anchor="end" font-size="11" fill="#666" font-weight="normal">0.2</text>
+<line x1="676" y1="273.7" x2="890" y2="273.7" stroke="#eeeeee"/>
+<text x="668" y="277.71428571428567" text-anchor="end" font-size="11" fill="#666" font-weight="normal">0.3</text>
+<line x1="676" y1="230.3" x2="890" y2="230.3" stroke="#eeeeee"/>
+<text x="668" y="234.28571428571425" text-anchor="end" font-size="11" fill="#666" font-weight="normal">0.4</text>
+<line x1="676" y1="186.9" x2="890" y2="186.9" stroke="#eeeeee"/>
+<text x="668" y="190.85714285714286" text-anchor="end" font-size="11" fill="#666" font-weight="normal">0.5</text>
+<line x1="676" y1="143.4" x2="890" y2="143.4" stroke="#eeeeee"/>
+<text x="668" y="147.4285714285714" text-anchor="end" font-size="11" fill="#666" font-weight="normal">0.6</text>
+<line x1="676" y1="100.0" x2="890" y2="100.0" stroke="#eeeeee"/>
+<text x="668" y="104.0" text-anchor="end" font-size="11" fill="#666" font-weight="normal">0.7</text>
+<line x1="676" y1="404" x2="890" y2="404" stroke="#666"/>
+<line x1="676" y1="100" x2="676" y2="404" stroke="#666"/>
+<text x="676.0" y="422" text-anchor="middle" font-size="12" fill="#333" font-weight="normal">1</text>
+<text x="747.3333333333334" y="422" text-anchor="middle" font-size="12" fill="#333" font-weight="normal">2</text>
+<text x="818.6666666666666" y="422" text-anchor="middle" font-size="12" fill="#333" font-weight="normal">3</text>
+<text x="890.0" y="422" text-anchor="middle" font-size="12" fill="#333" font-weight="normal">4</text>
+<text x="783.0" y="442" text-anchor="middle" font-size="12" fill="#333" font-weight="normal">k（要求连续成功的次数）</text>
+<text x="636" y="252.0" font-size="12" fill="#333" text-anchor="middle" transform="rotate(-90 636 252.0)">按任务平均的 pass<tspan dy="-5" font-size="9">k</tspan></text>
+<line x1="676" y1="243.0" x2="890" y2="243.0" stroke="#CC79A7" stroke-width="1.6" stroke-dasharray="2 3"/>
+<text x="668" y="253.0" text-anchor="end" font-size="10.5" fill="#a3487f" font-weight="bold">0.38</text>
+<text x="886" y="114" text-anchor="end" font-size="10.5" fill="#a3487f" font-weight="normal">粉色点线：Zhu et al. 空回复 agent</text>
+<text x="886" y="128" text-anchor="end" font-size="10.5" fill="#a3487f" font-weight="normal">航空下限 0.38，任意 k 不变</text>
+<text x="886" y="146" text-anchor="end" font-size="10.5" fill="#555" font-weight="normal">虚线 = 先平均再乘方，跨任务偏低</text>
+<polyline points="676.0,141.7 747.3,245.5 818.7,308.5 890.0,346.2" fill="none" stroke="#E69F00" stroke-width="2" stroke-dasharray="6 4"/>
+<polyline points="676.0,141.7 747.3,190.8 818.7,217.3 890.0,237.7" fill="none" stroke="#E69F00" stroke-width="2.6"/>
+<circle cx="747.3" cy="245.5" r="4" fill="#fff" stroke="#E69F00" stroke-width="2"/>
+<circle cx="818.7" cy="308.5" r="4" fill="#fff" stroke="#E69F00" stroke-width="2"/>
+<circle cx="890.0" cy="346.2" r="4" fill="#fff" stroke="#E69F00" stroke-width="2"/>
+<circle cx="676.0" cy="141.7" r="4.5" fill="#E69F00"/>
+<circle cx="747.3" cy="190.8" r="4.5" fill="#E69F00"/>
+<circle cx="818.7" cy="217.3" r="4.5" fill="#E69F00"/>
+<circle cx="890.0" cy="237.7" r="4.5" fill="#E69F00"/>
+<polyline points="676.0,204.2 747.3,311.9 818.7,361.9 890.0,384.5" fill="none" stroke="#0072B2" stroke-width="2" stroke-dasharray="6 4"/>
+<polyline points="676.0,204.2 747.3,262.4 818.7,289.8 890.0,306.3" fill="none" stroke="#0072B2" stroke-width="2.6"/>
+<circle cx="747.3" cy="311.9" r="4" fill="#fff" stroke="#0072B2" stroke-width="2"/>
+<circle cx="818.7" cy="361.9" r="4" fill="#fff" stroke="#0072B2" stroke-width="2"/>
+<circle cx="890.0" cy="384.5" r="4" fill="#fff" stroke="#0072B2" stroke-width="2"/>
+<circle cx="676.0" cy="204.2" r="4.5" fill="#0072B2"/>
+<circle cx="747.3" cy="262.4" r="4.5" fill="#0072B2"/>
+<circle cx="818.7" cy="289.8" r="4.5" fill="#0072B2"/>
+<circle cx="890.0" cy="306.3" r="4.5" fill="#0072B2"/>
+<text x="684.0" y="135.69142857142856" text-anchor="start" font-size="11" fill="#b07800" font-weight="normal">0.604</text>
+<text x="684.0" y="198.2285714285714" text-anchor="start" font-size="11" fill="#0072B2" font-weight="normal">0.460</text>
+<text x="751.3333333333334" y="180.76571428571427" text-anchor="start" font-size="11" fill="#b07800" font-weight="normal">0.491</text>
+<text x="818.6666666666666" y="208.25714285714284" text-anchor="middle" font-size="11" fill="#b07800" font-weight="normal">0.430</text>
+<text x="753.3333333333334" y="235.5" text-anchor="start" font-size="11" fill="#b07800" font-weight="normal">0.365</text>
+<text x="810.6666666666666" y="324.45714285714286" text-anchor="end" font-size="11" fill="#b07800" font-weight="normal">0.220</text>
+<text x="747.3333333333334" y="279.42285714285714" text-anchor="middle" font-size="11" fill="#0072B2" font-weight="normal">0.326</text>
+<text x="826.6666666666666" y="281.7828571428571" text-anchor="start" font-size="11" fill="#0072B2" font-weight="normal">0.263</text>
+<text x="739.3333333333334" y="323.93142857142857" text-anchor="end" font-size="11" fill="#0072B2" font-weight="normal">0.212</text>
+<text x="818.6666666666666" y="378.8742857142857" text-anchor="middle" font-size="11" fill="#0072B2" font-weight="normal">0.097</text>
+<text x="898.0" y="241.66857142857143" text-anchor="start" font-size="11" fill="#b07800" font-weight="bold">0.383</text>
+<text x="898.0" y="350.24" text-anchor="start" font-size="11" fill="#b07800" font-weight="bold">0.133</text>
+<text x="898.0" y="310.2857142857143" text-anchor="start" font-size="11" fill="#0072B2" font-weight="bold">0.225</text>
+<text x="898.0" y="388.45714285714286" text-anchor="start" font-size="11" fill="#0072B2" font-weight="bold">0.045</text>
+<line x1="936.0" y1="237.7" x2="936.0" y2="346.2" stroke="#b07800" stroke-width="1.4"/>
+<line x1="932.0" y1="237.7" x2="936.0" y2="237.7" stroke="#b07800" stroke-width="1.4"/>
+<line x1="932.0" y1="346.2" x2="936.0" y2="346.2" stroke="#b07800" stroke-width="1.4"/>
+<line x1="640" y1="456" x2="672" y2="456" stroke="#E69F00" stroke-width="2.6"/><circle cx="656" cy="456" r="4.5" fill="#E69F00"/>
+<text x="678" y="460" text-anchor="start" font-size="11.5" fill="#333" font-weight="normal">零售 · gpt-4o 工具调用：实测</text>
+<line x1="640" y1="476" x2="672" y2="476" stroke="#E69F00" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="678" y="480" text-anchor="start" font-size="11.5" fill="#333" font-weight="normal">零售：0.604ᵏ 推算（k=4 时 0.383 vs 0.133）</text>
+<line x1="640" y1="496" x2="672" y2="496" stroke="#0072B2" stroke-width="2.6"/><circle cx="656" cy="496" r="4.5" fill="#0072B2"/>
+<text x="678" y="500" text-anchor="start" font-size="11.5" fill="#333" font-weight="normal">航空 · claude-3.5-sonnet (2024-10)：实测</text>
+<line x1="640" y1="516" x2="672" y2="516" stroke="#0072B2" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="678" y="520" text-anchor="start" font-size="11.5" fill="#333" font-weight="normal">航空：0.46ᵏ 推算（k=4 时 0.225 vs 0.045）</text>
+<text x="782" y="62" text-anchor="middle" font-size="10.5" fill="#888" font-weight="normal">数据：sierra-research/tau-bench README</text>
+<text x="782" y="77" text-anchor="middle" font-size="10.5" fill="#888" font-weight="normal">固定提交 59a200c；旧版零售、航空任务</text>
+</svg>

@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 510" width="900" height="510" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>采样越多：覆盖率与多数投票准确率</title>
+<desc>教学设定，各路径独立同分布，零星错误答案互不相同，平票随机打破。左：难题 P(1000)=0.40、P(900)=0.50，覆盖率 1−0.6^k 在 k=5 时为 0.92，多数投票从 0.40 降到 k=201 时的 0.067。右：易题 P(对)=0.60、P(主错)=0.30 的投票升向 1，难题投票降向 0，两者平均在 k=21 到 25 处峰值 0.623，k=201 时 0.533。真实锚点：Brown 等人，MATH 随机 128 题，Llama-3-8B-Instruct，100 到 10000 个样本覆盖率 82.9% 到 98.4%，较好的选择方法 40.5% 到 41.4%。</desc>
+<rect width="900" height="510" fill="#ffffff"/>
+<text x="72.0" y="30.0" font-size="14.5" fill="#222" text-anchor="start" font-weight="bold">一道难题：7,000 − 6,000</text>
+<text x="72.0" y="50.0" font-size="11.5" fill="#666" text-anchor="start">教学设定：P(1,000) = 0.40，P(900) = 0.50，其余 0.10 为零星错误</text>
+<line x1="72" y1="368.0" x2="412" y2="368.0" stroke="#eeeeee"/>
+<text x="64.0" y="372.0" font-size="11.5" fill="#444" text-anchor="end">0.0</text>
+<line x1="72" y1="310.0" x2="412" y2="310.0" stroke="#eeeeee"/>
+<text x="64.0" y="314.0" font-size="11.5" fill="#444" text-anchor="end">0.2</text>
+<line x1="72" y1="252.0" x2="412" y2="252.0" stroke="#eeeeee"/>
+<text x="64.0" y="256.0" font-size="11.5" fill="#444" text-anchor="end">0.4</text>
+<line x1="72" y1="194.0" x2="412" y2="194.0" stroke="#eeeeee"/>
+<text x="64.0" y="198.0" font-size="11.5" fill="#444" text-anchor="end">0.6</text>
+<line x1="72" y1="136.0" x2="412" y2="136.0" stroke="#eeeeee"/>
+<text x="64.0" y="140.0" font-size="11.5" fill="#444" text-anchor="end">0.8</text>
+<line x1="72" y1="78.0" x2="412" y2="78.0" stroke="#eeeeee"/>
+<text x="64.0" y="82.0" font-size="11.5" fill="#444" text-anchor="end">1.0</text>
+<line x1="72.0" y1="368" x2="72.0" y2="373" stroke="#444"/>
+<text x="72.0" y="387.0" font-size="11.5" fill="#444" text-anchor="middle">1</text>
+<line x1="142.4" y1="368" x2="142.4" y2="373" stroke="#444"/>
+<text x="142.4" y="387.0" font-size="11.5" fill="#444" text-anchor="middle">3</text>
+<line x1="212.9" y1="368" x2="212.9" y2="373" stroke="#444"/>
+<text x="212.9" y="387.0" font-size="11.5" fill="#444" text-anchor="middle">9</text>
+<line x1="278.4" y1="368" x2="278.4" y2="373" stroke="#444"/>
+<text x="278.4" y="387.0" font-size="11.5" fill="#444" text-anchor="middle">25</text>
+<line x1="367.9" y1="368" x2="367.9" y2="373" stroke="#444"/>
+<text x="367.9" y="387.0" font-size="11.5" fill="#444" text-anchor="middle">101</text>
+<line x1="412.0" y1="368" x2="412.0" y2="373" stroke="#444"/>
+<text x="412.0" y="387.0" font-size="11.5" fill="#444" text-anchor="middle">201</text>
+<line x1="72" y1="368" x2="412" y2="368" stroke="#444"/>
+<line x1="72" y1="78" x2="72" y2="368" stroke="#444"/>
+<text x="242.0" y="408.0" font-size="12" fill="#333" text-anchor="middle">采样条数 k（对数刻度）</text>
+<text x="28" y="223.0" font-size="12" fill="#333" text-anchor="middle" transform="rotate(-90 28 223.0)">选对的概率</text>
+<polygon points="72.0,252.0 142.4,140.6 175.2,100.6 212.9,80.9 245.6,78.1 267.2,78.0 278.4,78.0 292.2,78.0 310.1,78.0 335.6,78.0 367.9,78.0 412.0,78.0 412.0,348.6 367.9,326.2 335.6,308.7 310.1,295.7 292.2,287.3 278.4,281.4 267.2,276.9 245.6,269.1 212.9,259.2 175.2,250.9 142.4,253.2 72.0,252.0" fill="#999999" fill-opacity="0.16"/>
+<polyline points="72.0,252.0 142.4,140.6 175.2,100.6 212.9,80.9 245.6,78.1 267.2,78.0 278.4,78.0 292.2,78.0 310.1,78.0 335.6,78.0 367.9,78.0 412.0,78.0" fill="none" stroke="#0072B2" stroke-width="2.2" stroke-linejoin="round"/>
+<circle cx="72.0" cy="252.0" r="3" fill="#ffffff" stroke="#0072B2" stroke-width="1.6"/>
+<circle cx="142.4" cy="140.6" r="3" fill="#ffffff" stroke="#0072B2" stroke-width="1.6"/>
+<circle cx="175.2" cy="100.6" r="3" fill="#ffffff" stroke="#0072B2" stroke-width="1.6"/>
+<circle cx="212.9" cy="80.9" r="3" fill="#ffffff" stroke="#0072B2" stroke-width="1.6"/>
+<circle cx="245.6" cy="78.1" r="3" fill="#ffffff" stroke="#0072B2" stroke-width="1.6"/>
+<circle cx="267.2" cy="78.0" r="3" fill="#ffffff" stroke="#0072B2" stroke-width="1.6"/>
+<circle cx="278.4" cy="78.0" r="3" fill="#ffffff" stroke="#0072B2" stroke-width="1.6"/>
+<circle cx="292.2" cy="78.0" r="3" fill="#ffffff" stroke="#0072B2" stroke-width="1.6"/>
+<circle cx="310.1" cy="78.0" r="3" fill="#ffffff" stroke="#0072B2" stroke-width="1.6"/>
+<circle cx="335.6" cy="78.0" r="3" fill="#ffffff" stroke="#0072B2" stroke-width="1.6"/>
+<circle cx="367.9" cy="78.0" r="3" fill="#ffffff" stroke="#0072B2" stroke-width="1.6"/>
+<circle cx="412.0" cy="78.0" r="3" fill="#ffffff" stroke="#0072B2" stroke-width="1.6"/>
+<polyline points="72.0,252.0 142.4,253.2 175.2,250.9 212.9,259.2 245.6,269.1 267.2,276.9 278.4,281.4 292.2,287.3 310.1,295.7 335.6,308.7 367.9,326.2 412.0,348.6" fill="none" stroke="#D55E00" stroke-width="2.2" stroke-linejoin="round"/>
+<circle cx="72.0" cy="252.0" r="3" fill="#ffffff" stroke="#D55E00" stroke-width="1.6"/>
+<circle cx="142.4" cy="253.2" r="3" fill="#ffffff" stroke="#D55E00" stroke-width="1.6"/>
+<circle cx="175.2" cy="250.9" r="3" fill="#ffffff" stroke="#D55E00" stroke-width="1.6"/>
+<circle cx="212.9" cy="259.2" r="3" fill="#ffffff" stroke="#D55E00" stroke-width="1.6"/>
+<circle cx="245.6" cy="269.1" r="3" fill="#ffffff" stroke="#D55E00" stroke-width="1.6"/>
+<circle cx="267.2" cy="276.9" r="3" fill="#ffffff" stroke="#D55E00" stroke-width="1.6"/>
+<circle cx="278.4" cy="281.4" r="3" fill="#ffffff" stroke="#D55E00" stroke-width="1.6"/>
+<circle cx="292.2" cy="287.3" r="3" fill="#ffffff" stroke="#D55E00" stroke-width="1.6"/>
+<circle cx="310.1" cy="295.7" r="3" fill="#ffffff" stroke="#D55E00" stroke-width="1.6"/>
+<circle cx="335.6" cy="308.7" r="3" fill="#ffffff" stroke="#D55E00" stroke-width="1.6"/>
+<circle cx="367.9" cy="326.2" r="3" fill="#ffffff" stroke="#D55E00" stroke-width="1.6"/>
+<circle cx="412.0" cy="348.6" r="3" fill="#ffffff" stroke="#D55E00" stroke-width="1.6"/>
+<text x="290.1" y="176.6" font-size="12.5" fill="#555" text-anchor="middle" font-weight="bold">要靠选择器</text>
+<text x="290.1" y="193.6" font-size="12.5" fill="#555" text-anchor="middle" font-weight="bold">才能拿到的部分</text>
+<line x1="175.2" y1="105.6" x2="175.2" y2="245.8" stroke="#555" stroke-dasharray="3 3"/>
+<text x="183.2" y="120.6" font-size="11.5" fill="#0072B2" text-anchor="start" font-weight="bold">k = 5：覆盖率 0.92</text>
+<text x="183.2" y="240.8" font-size="11.5" fill="#D55E00" text-anchor="start" font-weight="bold">投票 0.40</text>
+<text x="404.0" y="362.2" font-size="11.5" fill="#D55E00" text-anchor="end" font-weight="bold">k = 201：投票 0.07</text>
+<line x1="86" y1="314.7" x2="112" y2="314.7" stroke="#0072B2" stroke-width="2.2"/>
+<text x="118.0" y="318.7" font-size="11.5" fill="#333" text-anchor="start">覆盖率 1 − 0.6ᵏ（理想验证器上限）</text>
+<line x1="86" y1="334.7" x2="112" y2="334.7" stroke="#D55E00" stroke-width="2.2"/>
+<text x="118.0" y="338.7" font-size="11.5" fill="#333" text-anchor="start">多数投票</text>
+<text x="522.0" y="30.0" font-size="14.5" fill="#222" text-anchor="start" font-weight="bold">难易各半的评测集</text>
+<text x="522.0" y="50.0" font-size="11.5" fill="#666" text-anchor="start">易题：P(对) = 0.60，P(主错) = 0.30；难题同左</text>
+<line x1="522" y1="368.0" x2="862" y2="368.0" stroke="#eeeeee"/>
+<text x="514.0" y="372.0" font-size="11.5" fill="#444" text-anchor="end">0.0</text>
+<line x1="522" y1="310.0" x2="862" y2="310.0" stroke="#eeeeee"/>
+<text x="514.0" y="314.0" font-size="11.5" fill="#444" text-anchor="end">0.2</text>
+<line x1="522" y1="252.0" x2="862" y2="252.0" stroke="#eeeeee"/>
+<text x="514.0" y="256.0" font-size="11.5" fill="#444" text-anchor="end">0.4</text>
+<line x1="522" y1="194.0" x2="862" y2="194.0" stroke="#eeeeee"/>
+<text x="514.0" y="198.0" font-size="11.5" fill="#444" text-anchor="end">0.6</text>
+<line x1="522" y1="136.0" x2="862" y2="136.0" stroke="#eeeeee"/>
+<text x="514.0" y="140.0" font-size="11.5" fill="#444" text-anchor="end">0.8</text>
+<line x1="522" y1="78.0" x2="862" y2="78.0" stroke="#eeeeee"/>
+<text x="514.0" y="82.0" font-size="11.5" fill="#444" text-anchor="end">1.0</text>
+<line x1="522.0" y1="368" x2="522.0" y2="373" stroke="#444"/>
+<text x="522.0" y="387.0" font-size="11.5" fill="#444" text-anchor="middle">1</text>
+<line x1="592.4" y1="368" x2="592.4" y2="373" stroke="#444"/>
+<text x="592.4" y="387.0" font-size="11.5" fill="#444" text-anchor="middle">3</text>
+<line x1="662.9" y1="368" x2="662.9" y2="373" stroke="#444"/>
+<text x="662.9" y="387.0" font-size="11.5" fill="#444" text-anchor="middle">9</text>
+<line x1="728.4" y1="368" x2="728.4" y2="373" stroke="#444"/>
+<text x="728.4" y="387.0" font-size="11.5" fill="#444" text-anchor="middle">25</text>
+<line x1="817.9" y1="368" x2="817.9" y2="373" stroke="#444"/>
+<text x="817.9" y="387.0" font-size="11.5" fill="#444" text-anchor="middle">101</text>
+<line x1="862.0" y1="368" x2="862.0" y2="373" stroke="#444"/>
+<text x="862.0" y="387.0" font-size="11.5" fill="#444" text-anchor="middle">201</text>
+<line x1="522" y1="368" x2="862" y2="368" stroke="#444"/>
+<line x1="522" y1="78" x2="522" y2="368" stroke="#444"/>
+<text x="692.0" y="408.0" font-size="12" fill="#333" text-anchor="middle">采样条数 k（对数刻度）</text>
+<text x="478" y="223.0" font-size="12" fill="#333" text-anchor="middle" transform="rotate(-90 478 223.0)">选对的概率</text>
+<polyline points="522.0,194.0 592.4,167.9 625.2,145.3 662.9,125.6 695.6,108.2 717.2,97.8 728.4,93.1 742.2,88.2 760.1,83.4 785.6,79.6 817.9,78.2 862.0,78.0" fill="none" stroke="#009E73" stroke-width="2" stroke-dasharray="6 4" stroke-linejoin="round"/>
+<polyline points="522.0,252.0 592.4,253.2 625.2,250.9 662.9,259.2 695.6,269.1 717.2,276.9 728.4,281.4 742.2,287.3 760.1,295.7 785.6,308.7 817.9,326.2 862.0,348.6" fill="none" stroke="#D55E00" stroke-width="2" stroke-dasharray="6 4" stroke-linejoin="round"/>
+<polyline points="522.0,223.0 592.4,210.5 625.2,198.1 662.9,192.4 695.6,188.6 717.2,187.4 728.4,187.3 742.2,187.8 760.1,189.6 785.6,194.1 817.9,202.2 862.0,213.3" fill="none" stroke="#222222" stroke-width="2.6" stroke-linejoin="round"/>
+<circle cx="522.0" cy="223.0" r="3" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<circle cx="592.4" cy="210.5" r="3" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<circle cx="625.2" cy="198.1" r="3" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<circle cx="662.9" cy="192.4" r="3" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<circle cx="695.6" cy="188.6" r="3" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<circle cx="717.2" cy="187.4" r="3" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<circle cx="728.4" cy="187.3" r="3" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<circle cx="742.2" cy="187.8" r="3" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<circle cx="760.1" cy="189.6" r="3" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<circle cx="785.6" cy="194.1" r="3" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<circle cx="817.9" cy="202.2" r="3" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<circle cx="862.0" cy="213.3" r="3" fill="#ffffff" stroke="#222222" stroke-width="1.6"/>
+<circle cx="723.0" cy="187.3" r="5.5" fill="#222"/>
+<text x="723.0" y="175.3" font-size="11.5" fill="#222" text-anchor="middle" font-weight="bold">峰值 0.62（k ≈ 21～25）</text>
+<text x="856.0" y="233.4" font-size="11.5" fill="#222" text-anchor="end" font-weight="bold">k = 201：0.53</text>
+<line x1="536" y1="294.4" x2="562" y2="294.4" stroke="#009E73" stroke-width="2.2" stroke-dasharray="6 4"/>
+<text x="568.0" y="298.4" font-size="11.5" fill="#333" text-anchor="start">易题投票</text>
+<line x1="536" y1="314.4" x2="562" y2="314.4" stroke="#D55E00" stroke-width="2.2" stroke-dasharray="6 4"/>
+<text x="568.0" y="318.4" font-size="11.5" fill="#333" text-anchor="start">难题投票</text>
+<line x1="536" y1="334.4" x2="562" y2="334.4" stroke="#222222" stroke-width="2.2"/>
+<text x="568.0" y="338.4" font-size="11.5" fill="#333" text-anchor="start">两者平均</text>
+<rect x="60.0" y="426.0" width="800.0" height="46" rx="5" fill="#f2f2f2" stroke="#bbbbbb"/>
+<text x="74.0" y="445.0" font-size="11.5" fill="#444" text-anchor="start">真实锚点（Brown 等人 §1、图 7）：MATH 测试集随机 128 题，Llama-3-8B-Instruct，样本从 100 条增到 10,000 条：</text>
+<text x="74.0" y="463.0" font-size="11.5" fill="#444" text-anchor="start">覆盖率 82.9% → 98.4%；多数投票与奖励模型两种选法中提升较多的一种，只从 40.5% → 41.4%。</text>
+<text x="450.0" y="498.0" font-size="11.5" fill="#888" text-anchor="middle">教学设定：各路径独立同分布，零星错误答案互不相同，平票随机打破；按多项分布精确计算</text>
+</svg>

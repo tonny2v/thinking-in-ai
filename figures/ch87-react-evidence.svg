@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 750" width="960" height="750" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>ReAct 论文中闭环的收益与代价</title>
+  <desc>PaLM-540B 少样本提示，数据见 ReAct 论文（arXiv:2210.03629v3）表 1–4。HotpotQA EM：Standard 28.7，CoT 29.4，CoT-SC 33.4，Act 25.7，ReAct 27.4，CoT-SC→ReAct 34.2，ReAct→CoT-SC 35.1，有监督 SoTA 67.5。FEVER Acc：57.1，56.3，60.4，58.9，60.9，64.6，62.0，有监督 SoTA 89.5。HotpotQA 按 EM 判错的轨迹（每种方法 50 条）：ReAct 推理错误 47%、搜索无用 23%、幻觉 0%、标签歧义 29%；CoT 推理错误 16%、幻觉 56%、标签歧义 28%。答对轨迹中假阳性 ReAct 6%、CoT 14%。ALFWorld 134 局：ReAct 平均 57、最好 71，Act 最好 45，BUTLER 最好 37。WebShop 500 条成功率：ReAct 40.0，Act 30.1，IL 29.1，IL+RL 28.7，人类专家 59.6。</desc>
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555555"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+    <marker id="agr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker>
+    <marker id="af" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#BBBBBB"/></marker>
+  </defs>
+  <rect width="960" height="750" fill="#ffffff"/>
+  <text x="20.0" y="30.0" text-anchor="start" font-size="16" fill="#222" font-weight="bold">ReAct 论文中闭环的收益与代价</text>
+  <text x="20.0" y="50.0" text-anchor="start" font-size="12" fill="#666">提示方法均为 PaLM-540B 少样本提示；BUTLER、IL、IL+RL、人类专家、有监督 SoTA 取自原文所引来源；数据见 Yao 等（ICLR 2023）表 1–4</text>
+  <text x="20.0" y="84.0" text-anchor="start" font-size="13" fill="#222" font-weight="bold">HotpotQA（EM）</text>
+  <text x="500.0" y="84.0" text-anchor="end" font-size="11.5" fill="#666">有监督 SoTA：67.5（超出纵轴）</text>
+  <line x1="70.0" y1="226.0" x2="500.0" y2="226.0" stroke="#e6e6e6" stroke-width="1"/>
+  <text x="62.0" y="230.0" text-anchor="end" font-size="11" fill="#666">0</text>
+  <line x1="70.0" y1="197.1" x2="500.0" y2="197.1" stroke="#e6e6e6" stroke-width="1"/>
+  <text x="62.0" y="201.1" text-anchor="end" font-size="11" fill="#666">10</text>
+  <line x1="70.0" y1="168.2" x2="500.0" y2="168.2" stroke="#e6e6e6" stroke-width="1"/>
+  <text x="62.0" y="172.2" text-anchor="end" font-size="11" fill="#666">20</text>
+  <line x1="70.0" y1="139.3" x2="500.0" y2="139.3" stroke="#e6e6e6" stroke-width="1"/>
+  <text x="62.0" y="143.3" text-anchor="end" font-size="11" fill="#666">30</text>
+  <line x1="70.0" y1="110.4" x2="500.0" y2="110.4" stroke="#e6e6e6" stroke-width="1"/>
+  <text x="62.0" y="114.4" text-anchor="end" font-size="11" fill="#666">40</text>
+  <line x1="70.0" y1="226.0" x2="500.0" y2="226.0" stroke="#444" stroke-width="1.2"/>
+  <rect x="81.7" y="143.1" width="38" height="82.9" fill="#56B4E9"/>
+  <text x="100.7" y="138.1" text-anchor="middle" font-size="11.5" fill="#222">28.7</text>
+  <rect x="143.1" y="141.1" width="38" height="84.9" fill="#56B4E9"/>
+  <text x="162.1" y="136.1" text-anchor="middle" font-size="11.5" fill="#222" font-weight="bold">29.4</text>
+  <rect x="204.6" y="129.5" width="38" height="96.5" fill="#56B4E9"/>
+  <text x="223.6" y="124.5" text-anchor="middle" font-size="11.5" fill="#222">33.4</text>
+  <rect x="266.0" y="151.8" width="38" height="74.2" fill="#009E73"/>
+  <text x="285.0" y="146.8" text-anchor="middle" font-size="11.5" fill="#222">25.7</text>
+  <rect x="327.4" y="146.8" width="38" height="79.2" fill="#009E73"/>
+  <text x="346.4" y="141.8" text-anchor="middle" font-size="11.5" fill="#222" font-weight="bold">27.4</text>
+  <rect x="388.9" y="127.2" width="38" height="98.8" fill="#E69F00"/>
+  <text x="407.9" y="122.2" text-anchor="middle" font-size="11.5" fill="#222">34.2</text>
+  <rect x="450.3" y="124.6" width="38" height="101.4" fill="#E69F00" stroke="#222" stroke-width="2.2"/>
+  <text x="469.3" y="119.6" text-anchor="middle" font-size="11.5" fill="#222" font-weight="bold">35.1</text>
+  <path d="M162.14285714285714,109.51111111111112 L162.14285714285714,103.51111111111112 L346.42857142857144,103.51111111111112 L346.42857142857144,109.51111111111112" fill="none" stroke="#D55E00" stroke-width="1.3"/>
+  <text x="254.3" y="98.5" text-anchor="middle" font-size="11.5" fill="#D55E00" font-weight="bold">ReAct 比 CoT 低 2.0</text>
+  <text x="20.0" y="270.0" text-anchor="start" font-size="13" fill="#222" font-weight="bold">FEVER（准确率）</text>
+  <text x="500.0" y="270.0" text-anchor="end" font-size="11.5" fill="#666">有监督 SoTA：89.5（超出纵轴）</text>
+  <line x1="70.0" y1="412.0" x2="500.0" y2="412.0" stroke="#e6e6e6" stroke-width="1"/>
+  <text x="62.0" y="416.0" text-anchor="end" font-size="11" fill="#666">0</text>
+  <line x1="70.0" y1="379.5" x2="500.0" y2="379.5" stroke="#e6e6e6" stroke-width="1"/>
+  <text x="62.0" y="383.5" text-anchor="end" font-size="11" fill="#666">20</text>
+  <line x1="70.0" y1="347.0" x2="500.0" y2="347.0" stroke="#e6e6e6" stroke-width="1"/>
+  <text x="62.0" y="351.0" text-anchor="end" font-size="11" fill="#666">40</text>
+  <line x1="70.0" y1="314.5" x2="500.0" y2="314.5" stroke="#e6e6e6" stroke-width="1"/>
+  <text x="62.0" y="318.5" text-anchor="end" font-size="11" fill="#666">60</text>
+  <line x1="70.0" y1="282.0" x2="500.0" y2="282.0" stroke="#e6e6e6" stroke-width="1"/>
+  <text x="62.0" y="286.0" text-anchor="end" font-size="11" fill="#666">80</text>
+  <line x1="70.0" y1="412.0" x2="500.0" y2="412.0" stroke="#444" stroke-width="1.2"/>
+  <rect x="81.7" y="319.2" width="38" height="92.8" fill="#56B4E9"/>
+  <text x="100.7" y="314.2" text-anchor="middle" font-size="11.5" fill="#222">57.1</text>
+  <rect x="143.1" y="320.5" width="38" height="91.5" fill="#56B4E9"/>
+  <text x="162.1" y="315.5" text-anchor="middle" font-size="11.5" fill="#222" font-weight="bold">56.3</text>
+  <rect x="204.6" y="313.9" width="38" height="98.1" fill="#56B4E9"/>
+  <text x="223.6" y="308.9" text-anchor="middle" font-size="11.5" fill="#222">60.4</text>
+  <rect x="266.0" y="316.3" width="38" height="95.7" fill="#009E73"/>
+  <text x="285.0" y="311.3" text-anchor="middle" font-size="11.5" fill="#222">58.9</text>
+  <rect x="327.4" y="313.0" width="38" height="99.0" fill="#009E73"/>
+  <text x="346.4" y="308.0" text-anchor="middle" font-size="11.5" fill="#222" font-weight="bold">60.9</text>
+  <rect x="388.9" y="307.0" width="38" height="105.0" fill="#E69F00" stroke="#222" stroke-width="2.2"/>
+  <text x="407.9" y="302.0" text-anchor="middle" font-size="11.5" fill="#222" font-weight="bold">64.6</text>
+  <rect x="450.3" y="311.2" width="38" height="100.8" fill="#E69F00"/>
+  <text x="469.3" y="306.2" text-anchor="middle" font-size="11.5" fill="#222">62.0</text>
+  <path d="M162.14285714285714,293.0375 L162.14285714285714,287.0375 L346.42857142857144,287.0375 L346.42857142857144,293.0375" fill="none" stroke="#009E73" stroke-width="1.3"/>
+  <text x="254.3" y="282.0" text-anchor="middle" font-size="11.5" fill="#009E73" font-weight="bold">ReAct 比 CoT 高 4.6</text>
+  <text x="100.7" y="429.0" text-anchor="middle" font-size="11" fill="#333">Standard</text>
+  <text x="162.1" y="429.0" text-anchor="middle" font-size="11" fill="#333">CoT</text>
+  <text x="223.6" y="429.0" text-anchor="middle" font-size="11" fill="#333">CoT-SC</text>
+  <text x="285.0" y="429.0" text-anchor="middle" font-size="11" fill="#333">Act</text>
+  <text x="346.4" y="429.0" text-anchor="middle" font-size="11" fill="#333">ReAct</text>
+  <text x="407.9" y="429.0" text-anchor="middle" font-size="11" fill="#333">CoT-SC</text>
+  <text x="407.9" y="442.0" text-anchor="middle" font-size="11" fill="#333">→ReAct</text>
+  <text x="469.3" y="429.0" text-anchor="middle" font-size="11" fill="#333">ReAct→</text>
+  <text x="469.3" y="442.0" text-anchor="middle" font-size="11" fill="#333">CoT-SC</text>
+  <rect x="30" y="456" width="14" height="12" fill="#56B4E9"/>
+  <text x="50.0" y="466.0" text-anchor="start" font-size="11.5" fill="#333">不检索（Standard / CoT / CoT-SC）</text>
+  <rect x="290" y="456" width="14" height="12" fill="#009E73"/>
+  <text x="310.0" y="466.0" text-anchor="start" font-size="11.5" fill="#333">检索（Act / ReAct）</text>
+  <rect x="30" y="476" width="14" height="12" fill="#E69F00"/>
+  <text x="50.0" y="486.0" text-anchor="start" font-size="11.5" fill="#333">ReAct 与 CoT-SC 组合</text>
+  <rect x="290" y="476" width="14" height="12" fill="#ffffff" stroke="#222" stroke-width="2"/>
+  <text x="310.0" y="486.0" text-anchor="start" font-size="11.5" fill="#333">粗框：提示方法中最高</text>
+  <text x="30.0" y="505.0" text-anchor="start" font-size="11" fill="#666">ReAct→CoT-SC：7 步（FEVER 5 步）内没作答就改用 CoT-SC。</text>
+  <text x="30.0" y="520.0" text-anchor="start" font-size="11" fill="#666">CoT-SC→ReAct：21 条样本中多数答案不足一半就改用 ReAct。</text>
+  <text x="550.0" y="84.0" text-anchor="start" font-size="13" fill="#222" font-weight="bold">HotpotQA 按 EM 判错的轨迹成因</text>
+  <text x="550.0" y="103.0" text-anchor="start" font-size="11.5" fill="#666">每种方法随机 50 条，人工标注（表 2）</text>
+  <text x="550.0" y="154.0" text-anchor="start" font-size="12.5" fill="#222" font-weight="bold">ReAct</text>
+  <rect x="610.0" y="132" width="150.4" height="34" fill="#E69F00" stroke="#fff" stroke-width="1"/>
+  <text x="685.2" y="147.0" text-anchor="middle" font-size="11" fill="#222">推理错误</text>
+  <text x="685.2" y="161.0" text-anchor="middle" font-size="11.5" fill="#222" font-weight="bold">47%</text>
+  <rect x="760.4" y="132" width="73.6" height="34" fill="#CC79A7" stroke="#fff" stroke-width="1"/>
+  <text x="797.2" y="147.0" text-anchor="middle" font-size="11" fill="#fff">搜索无用</text>
+  <text x="797.2" y="161.0" text-anchor="middle" font-size="11.5" fill="#fff" font-weight="bold">23%</text>
+  <line x1="834.0" y1="128.0" x2="834.0" y2="170.0" stroke="#D55E00" stroke-width="1.6" stroke-dasharray="3 2"/>
+  <text x="834.0" y="124.0" text-anchor="middle" font-size="11" fill="#D55E00" font-weight="bold">幻觉 0%</text>
+  <rect x="834.0" y="132" width="92.8" height="34" fill="#BBBBBB" stroke="#fff" stroke-width="1"/>
+  <text x="880.4" y="147.0" text-anchor="middle" font-size="11" fill="#222">标签歧义</text>
+  <text x="880.4" y="161.0" text-anchor="middle" font-size="11.5" fill="#222" font-weight="bold">29%</text>
+  <text x="930.0" y="182.0" text-anchor="end" font-size="10.5" fill="#888">合计 99%（原表四舍五入）</text>
+  <text x="550.0" y="216.0" text-anchor="start" font-size="12.5" fill="#222" font-weight="bold">CoT</text>
+  <rect x="610.0" y="194" width="51.2" height="34" fill="#E69F00" stroke="#fff" stroke-width="1"/>
+  <text x="635.6" y="209.0" text-anchor="middle" font-size="11" fill="#222">推理错误</text>
+  <text x="635.6" y="223.0" text-anchor="middle" font-size="11.5" fill="#222" font-weight="bold">16%</text>
+  <rect x="661.2" y="194" width="179.2" height="34" fill="#D55E00" stroke="#fff" stroke-width="1"/>
+  <text x="750.8" y="209.0" text-anchor="middle" font-size="11" fill="#fff">幻觉</text>
+  <text x="750.8" y="223.0" text-anchor="middle" font-size="11.5" fill="#fff" font-weight="bold">56%</text>
+  <rect x="840.4" y="194" width="89.6" height="34" fill="#BBBBBB" stroke="#fff" stroke-width="1"/>
+  <text x="885.2" y="209.0" text-anchor="middle" font-size="11" fill="#222">标签歧义</text>
+  <text x="885.2" y="223.0" text-anchor="middle" font-size="11.5" fill="#222" font-weight="bold">28%</text>
+  <line x1="610.0" y1="258.0" x2="930.0" y2="258.0" stroke="#999" stroke-width="1"/>
+  <line x1="610.0" y1="258.0" x2="610.0" y2="263.0" stroke="#999" stroke-width="1"/>
+  <text x="610.0" y="276.0" text-anchor="middle" font-size="10.5" fill="#666">0%</text>
+  <line x1="690.0" y1="258.0" x2="690.0" y2="263.0" stroke="#999" stroke-width="1"/>
+  <text x="690.0" y="276.0" text-anchor="middle" font-size="10.5" fill="#666">25%</text>
+  <line x1="770.0" y1="258.0" x2="770.0" y2="263.0" stroke="#999" stroke-width="1"/>
+  <text x="770.0" y="276.0" text-anchor="middle" font-size="10.5" fill="#666">50%</text>
+  <line x1="850.0" y1="258.0" x2="850.0" y2="263.0" stroke="#999" stroke-width="1"/>
+  <text x="850.0" y="276.0" text-anchor="middle" font-size="10.5" fill="#666">75%</text>
+  <line x1="930.0" y1="258.0" x2="930.0" y2="263.0" stroke="#999" stroke-width="1"/>
+  <text x="930.0" y="276.0" text-anchor="middle" font-size="10.5" fill="#666">100%</text>
+  <text x="550.0" y="302.0" text-anchor="start" font-size="11.5" fill="#444">· 标签歧义：预测其实正确，只是与标签不完全一致。</text>
+  <text x="550.0" y="321.0" text-anchor="start" font-size="11.5" fill="#444">· ReAct 的推理错误包括反复写出上一步、跳不出循环。</text>
+  <text x="550.0" y="340.0" text-anchor="start" font-size="11.5" fill="#444">· 答对轨迹中的假阳性（推理有误却碰对）：ReAct 6%，CoT 14%。</text>
+  <text x="550.0" y="359.0" text-anchor="start" font-size="11.5" fill="#444">· 分母是每种方法 50 条判错轨迹，不是全部题目。</text>
+  <line x1="20.0" y1="530.0" x2="940.0" y2="530.0" stroke="#dddddd" stroke-width="1"/>
+  <text x="20.0" y="548.0" text-anchor="start" font-size="13" fill="#222" font-weight="bold">两项交互决策任务：只给动作的 Act 与加了推理的 ReAct</text>
+  <text x="30.0" y="572.0" text-anchor="start" font-size="12.5" fill="#222" font-weight="bold">ALFWorld（134 局，成功率 %，表 3）</text>
+  <text x="30.0" y="589.0" text-anchor="start" font-size="11" fill="#666">ReAct 与 Act 各试 6 组提示，贪心解码；BUTLER 用束搜索</text>
+  <text x="142.0" y="616.0" text-anchor="end" font-size="11.5" fill="#333">ReAct 最好一组</text>
+  <rect x="150" y="604" width="184.6" height="15" fill="#009E73"/>
+  <text x="340.6" y="616.0" text-anchor="start" font-size="11.5" fill="#222" font-weight="bold">71</text>
+  <text x="142.0" y="638.0" text-anchor="end" font-size="11.5" fill="#333">ReAct 6 组平均</text>
+  <rect x="150" y="626" width="148.2" height="15" fill="#7CC7AE"/>
+  <text x="304.2" y="638.0" text-anchor="start" font-size="11.5" fill="#222" font-weight="bold">57</text>
+  <text x="142.0" y="660.0" text-anchor="end" font-size="11.5" fill="#333">Act 最好一组</text>
+  <rect x="150" y="648" width="117.0" height="15" fill="#56B4E9"/>
+  <text x="273.0" y="660.0" text-anchor="start" font-size="11.5" fill="#222">45</text>
+  <text x="142.0" y="682.0" text-anchor="end" font-size="11.5" fill="#333">BUTLER 最好（8 次）</text>
+  <rect x="150" y="670" width="96.2" height="15" fill="#BBBBBB"/>
+  <text x="252.2" y="682.0" text-anchor="start" font-size="11.5" fill="#222">37（模仿学习基线）</text>
+  <text x="500.0" y="572.0" text-anchor="start" font-size="12.5" fill="#222" font-weight="bold">WebShop（500 条测试指令，成功率 %，表 4）</text>
+  <text x="500.0" y="589.0" text-anchor="start" font-size="11" fill="#666">IL / IL+RL 为在人类轨迹上训练的基线</text>
+  <text x="612.0" y="616.0" text-anchor="end" font-size="11.5" fill="#333">ReAct</text>
+  <rect x="620" y="604" width="104.0" height="15" fill="#009E73"/>
+  <text x="730.0" y="616.0" text-anchor="start" font-size="11.5" fill="#222" font-weight="bold">40.0</text>
+  <text x="612.0" y="638.0" text-anchor="end" font-size="11.5" fill="#333">Act</text>
+  <rect x="620" y="626" width="78.3" height="15" fill="#56B4E9"/>
+  <text x="704.3" y="638.0" text-anchor="start" font-size="11.5" fill="#222">30.1</text>
+  <text x="612.0" y="660.0" text-anchor="end" font-size="11.5" fill="#333">IL</text>
+  <rect x="620" y="648" width="75.7" height="15" fill="#BBBBBB"/>
+  <text x="701.7" y="660.0" text-anchor="start" font-size="11.5" fill="#222">29.1</text>
+  <text x="612.0" y="682.0" text-anchor="end" font-size="11.5" fill="#333">IL+RL</text>
+  <rect x="620" y="670" width="74.6" height="15" fill="#BBBBBB"/>
+  <text x="700.6" y="682.0" text-anchor="start" font-size="11.5" fill="#222">28.7</text>
+  <text x="612.0" y="704.0" text-anchor="end" font-size="11.5" fill="#333">人类专家</text>
+  <rect x="620" y="692" width="155.0" height="15" fill="#555555"/>
+  <text x="781.0" y="704.0" text-anchor="start" font-size="11.5" fill="#222">59.6</text>
+</svg>

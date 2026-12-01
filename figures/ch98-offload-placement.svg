@@ -1,0 +1,261 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" width="960" height="640" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>分片与卸载：状态放在哪一层存储</title>
+<desc>三个并排面板，纵向分 GPU HBM、CPU DRAM、NVMe 三层，HBM 层画 GPU0 至 GPU3。(a) ZeRO-2 无卸载：全部状态在 HBM，每卡 BF16 参数完整，梯度和优化器状态每卡只持 1/4。(b) ZeRO-Offload，即 ZeRO-2 加 offload_optimizer=cpu：HBM 只剩完整 BF16 参数和前反向计算；CPU 层按卡分四格，存放梯度分片与 FP32 主权重、m、v 分片，由 CPU Adam 并行更新；每卡与对应 CPU 格之间下行梯度分片 2Ψ/N 字节、上行更新后参数分片 2Ψ/N 字节，HBM 上再用 all-gather 重建完整参数；每卡每步 4Ψ/N 字节经 PCIe，合计 4Ψ。(c) ZeRO-Infinity，即 ZeRO-3 加 offload_param=cpu 与 offload_optimizer=nvme：HBM 只留正在计算的一层，参数分片和梯度分片在 CPU，FP32 主权重与 Adam 矩在 NVMe，优化器步按子组换入换出。</desc>
+<defs><marker id="mp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker><marker id="mg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker><marker id="mo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B37A00"/></marker></defs>
+<rect width="960" height="640" fill="#ffffff"/>
+<text x="480.0" y="28" text-anchor="middle" font-size="18" font-weight="bold" fill="#222">分片是横向分给多张 GPU，卸载是纵向换到更慢更大的存储</text>
+<text x="480.0" y="48" text-anchor="middle" font-size="12.5" fill="#777">4 卡示意（N = 正文的数据并行度 N<tspan baseline-shift="sub" font-size="9">d</tspan> = 4）；条长只示意归属，不按字节比例；实心 = 本卡 / 本格持有，虚线框 = 由其他卡持有</text>
+<rect x="8" y="120" width="944" height="132" rx="6" fill="#EAF2F8"/>
+<text x="38" y="183.0" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#444">GPU</text>
+<text x="38" y="200.0" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#444">HBM</text>
+<rect x="8" y="264" width="944" height="132" rx="6" fill="#FDF6E9"/>
+<text x="38" y="327.0" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#444">CPU</text>
+<text x="38" y="344.0" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#444">DRAM</text>
+<rect x="8" y="408" width="944" height="66" rx="6" fill="#EFEFEF"/>
+<text x="38" y="446.0" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#444">NVMe</text>
+<rect x="72" y="58" width="288" height="548" rx="10" fill="none" stroke="#C8C8C8" stroke-width="1.2"/>
+<text x="82" y="78" font-size="14.5" font-weight="bold" fill="#222">(a) ZeRO-2，无卸载</text>
+<rect x="368" y="58" width="288" height="548" rx="10" fill="none" stroke="#C8C8C8" stroke-width="1.2"/>
+<text x="378" y="78" font-size="14.5" font-weight="bold" fill="#222">(b) ZeRO-Offload</text>
+<text x="378" y="95" font-size="10.5" fill="#666" font-family="Menlo, monospace" xml:space="preserve">ZeRO-2 + offload_optimizer=cpu</text>
+<rect x="664" y="58" width="288" height="548" rx="10" fill="none" stroke="#C8C8C8" stroke-width="1.2"/>
+<text x="674" y="78" font-size="14.5" font-weight="bold" fill="#222">(c) ZeRO-Infinity</text>
+<text x="674" y="95" font-size="10.5" fill="#666" font-family="Menlo, monospace" xml:space="preserve">ZeRO-3 + offload_param=cpu</text>
+<text x="674" y="108" font-size="10.5" fill="#666" font-family="Menlo, monospace" xml:space="preserve">      + offload_optimizer=nvme</text>
+<rect x="83" y="140" width="62" height="78" rx="5" fill="#fff" stroke="#999"/>
+<text x="114.0" y="154" text-anchor="middle" font-size="10.5" fill="#444">GPU0</text>
+<rect x="89" y="162" width="50" height="9" fill="#0072B2"/>
+<rect x="89.0" y="178" width="12.5" height="9" fill="#009E73"/>
+<rect x="102.0" y="178.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="114.5" y="178.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="127.0" y="178.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="89.0" y="194" width="12.5" height="9" fill="#B37A00"/>
+<rect x="102.0" y="194.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="114.5" y="194.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="127.0" y="194.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="151" y="140" width="62" height="78" rx="5" fill="#fff" stroke="#999"/>
+<text x="182.0" y="154" text-anchor="middle" font-size="10.5" fill="#444">GPU1</text>
+<rect x="157" y="162" width="50" height="9" fill="#0072B2"/>
+<rect x="157.5" y="178.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="169.5" y="178" width="12.5" height="9" fill="#009E73"/>
+<rect x="182.5" y="178.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="195.0" y="178.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="157.5" y="194.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="169.5" y="194" width="12.5" height="9" fill="#B37A00"/>
+<rect x="182.5" y="194.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="195.0" y="194.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="219" y="140" width="62" height="78" rx="5" fill="#fff" stroke="#999"/>
+<text x="250.0" y="154" text-anchor="middle" font-size="10.5" fill="#444">GPU2</text>
+<rect x="225" y="162" width="50" height="9" fill="#0072B2"/>
+<rect x="225.5" y="178.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="238.0" y="178.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="250.0" y="178" width="12.5" height="9" fill="#009E73"/>
+<rect x="263.0" y="178.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="225.5" y="194.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="238.0" y="194.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="250.0" y="194" width="12.5" height="9" fill="#B37A00"/>
+<rect x="263.0" y="194.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="287" y="140" width="62" height="78" rx="5" fill="#fff" stroke="#999"/>
+<text x="318.0" y="154" text-anchor="middle" font-size="10.5" fill="#444">GPU3</text>
+<rect x="293" y="162" width="50" height="9" fill="#0072B2"/>
+<rect x="293.5" y="178.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="306.0" y="178.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="318.5" y="178.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="330.5" y="178" width="12.5" height="9" fill="#009E73"/>
+<rect x="293.5" y="194.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="306.0" y="194.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="318.5" y="194.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="330.5" y="194" width="12.5" height="9" fill="#B37A00"/>
+<text x="216.0" y="238" text-anchor="middle" font-size="11" fill="#555">参数整份；梯度与优化器状态各持 1/4</text>
+<text x="216.0" y="335" text-anchor="middle" font-size="12" fill="#AAA">不放模型状态</text>
+<text x="216.0" y="446" text-anchor="middle" font-size="12" fill="#AAA">不使用</text>
+<rect x="379" y="140" width="62" height="62" rx="5" fill="#fff" stroke="#999"/>
+<text x="410.0" y="154" text-anchor="middle" font-size="10.5" fill="#444">GPU0</text>
+<rect x="385" y="162" width="50" height="9" fill="#0072B2"/>
+<text x="410.0" y="190" text-anchor="middle" font-size="9.5" fill="#666">前反向计算</text>
+<rect x="379" y="290" width="62" height="56" rx="5" fill="#fff" stroke="#C9A55B"/>
+<text x="410.0" y="303" text-anchor="middle" font-size="9.5" fill="#7A5A00">卡 0 的分片</text>
+<rect x="385.0" y="311" width="12.5" height="9" fill="#009E73"/>
+<rect x="398.0" y="311.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="410.5" y="311.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="423.0" y="311.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="385.0" y="327" width="12.5" height="9" fill="#B37A00"/>
+<rect x="398.0" y="327.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="410.5" y="327.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="423.0" y="327.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<line x1="399" y1="204" x2="399" y2="287" stroke="#009E73" stroke-width="2" marker-end="url(#mg)"/>
+<line x1="421" y1="287" x2="421" y2="205" stroke="#0072B2" stroke-width="2" marker-end="url(#mp)"/>
+<rect x="447" y="140" width="62" height="62" rx="5" fill="#fff" stroke="#999"/>
+<text x="478.0" y="154" text-anchor="middle" font-size="10.5" fill="#444">GPU1</text>
+<rect x="453" y="162" width="50" height="9" fill="#0072B2"/>
+<text x="478.0" y="190" text-anchor="middle" font-size="9.5" fill="#666">前反向计算</text>
+<rect x="447" y="290" width="62" height="56" rx="5" fill="#fff" stroke="#C9A55B"/>
+<text x="478.0" y="303" text-anchor="middle" font-size="9.5" fill="#7A5A00">卡 1 的分片</text>
+<rect x="453.5" y="311.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="465.5" y="311" width="12.5" height="9" fill="#009E73"/>
+<rect x="478.5" y="311.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="491.0" y="311.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="453.5" y="327.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="465.5" y="327" width="12.5" height="9" fill="#B37A00"/>
+<rect x="478.5" y="327.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="491.0" y="327.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<line x1="467" y1="204" x2="467" y2="287" stroke="#009E73" stroke-width="2" marker-end="url(#mg)"/>
+<line x1="489" y1="287" x2="489" y2="205" stroke="#0072B2" stroke-width="2" marker-end="url(#mp)"/>
+<rect x="515" y="140" width="62" height="62" rx="5" fill="#fff" stroke="#999"/>
+<text x="546.0" y="154" text-anchor="middle" font-size="10.5" fill="#444">GPU2</text>
+<rect x="521" y="162" width="50" height="9" fill="#0072B2"/>
+<text x="546.0" y="190" text-anchor="middle" font-size="9.5" fill="#666">前反向计算</text>
+<rect x="515" y="290" width="62" height="56" rx="5" fill="#fff" stroke="#C9A55B"/>
+<text x="546.0" y="303" text-anchor="middle" font-size="9.5" fill="#7A5A00">卡 2 的分片</text>
+<rect x="521.5" y="311.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="534.0" y="311.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="546.0" y="311" width="12.5" height="9" fill="#009E73"/>
+<rect x="559.0" y="311.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="521.5" y="327.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="534.0" y="327.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="546.0" y="327" width="12.5" height="9" fill="#B37A00"/>
+<rect x="559.0" y="327.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<line x1="535" y1="204" x2="535" y2="287" stroke="#009E73" stroke-width="2" marker-end="url(#mg)"/>
+<line x1="557" y1="287" x2="557" y2="205" stroke="#0072B2" stroke-width="2" marker-end="url(#mp)"/>
+<rect x="583" y="140" width="62" height="62" rx="5" fill="#fff" stroke="#999"/>
+<text x="614.0" y="154" text-anchor="middle" font-size="10.5" fill="#444">GPU3</text>
+<rect x="589" y="162" width="50" height="9" fill="#0072B2"/>
+<text x="614.0" y="190" text-anchor="middle" font-size="9.5" fill="#666">前反向计算</text>
+<rect x="583" y="290" width="62" height="56" rx="5" fill="#fff" stroke="#C9A55B"/>
+<text x="614.0" y="303" text-anchor="middle" font-size="9.5" fill="#7A5A00">卡 3 的分片</text>
+<rect x="589.5" y="311.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="602.0" y="311.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="614.5" y="311.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="626.5" y="311" width="12.5" height="9" fill="#009E73"/>
+<rect x="589.5" y="327.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="602.0" y="327.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="614.5" y="327.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="626.5" y="327" width="12.5" height="9" fill="#B37A00"/>
+<line x1="603" y1="204" x2="603" y2="287" stroke="#009E73" stroke-width="2" marker-end="url(#mg)"/>
+<line x1="625" y1="287" x2="625" y2="205" stroke="#0072B2" stroke-width="2" marker-end="url(#mp)"/>
+<path d="M410,139 C449,129 575,129 614,139" fill="none" stroke="#0072B2" stroke-width="1.4" stroke-dasharray="4 2"/>
+<text x="512.0" y="126" text-anchor="middle" font-size="10" fill="#0072B2" font-weight="bold">AG 重建完整 BF16 参数</text>
+<text x="512.0" y="366" text-anchor="middle" font-size="11" fill="#7A5A00">CPU Adam 并行更新各分片</text>
+<text x="512.0" y="382" text-anchor="middle" font-size="10" fill="#777">（低精度梯度、FP32 主权重 / m / v）</text>
+<text x="512.0" y="446" text-anchor="middle" font-size="12" fill="#AAA">不使用</text>
+<rect x="675" y="140" width="62" height="62" rx="5" fill="#fff" stroke="#999"/>
+<text x="706.0" y="154" text-anchor="middle" font-size="10.5" fill="#444">GPU0</text>
+<rect x="681" y="161" width="50" height="16" rx="2" fill="#0072B2" fill-opacity="0.85"/>
+<text x="706.0" y="173" text-anchor="middle" font-size="9.5" fill="#fff">当前一层</text>
+<text x="706.0" y="192" text-anchor="middle" font-size="9.5" fill="#666">（聚合后）</text>
+<rect x="675" y="290" width="62" height="50" rx="5" fill="#fff" stroke="#C9A55B"/>
+<text x="706.0" y="303" text-anchor="middle" font-size="9.5" fill="#7A5A00">卡 0 的分片</text>
+<rect x="681.0" y="310" width="12.5" height="9" fill="#0072B2"/>
+<rect x="694.0" y="310.5" width="11.5" height="8" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="706.5" y="310.5" width="11.5" height="8" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="719.0" y="310.5" width="11.5" height="8" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="681.0" y="324" width="12.5" height="9" fill="#009E73"/>
+<rect x="694.0" y="324.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="706.5" y="324.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="719.0" y="324.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="675" y="420" width="62" height="40" rx="5" fill="#fff" stroke="#999"/>
+<rect x="681.0" y="428" width="12.5" height="9" fill="#B37A00"/>
+<rect x="694.0" y="428.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="706.5" y="428.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="719.0" y="428.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<text x="706.0" y="452" text-anchor="middle" font-size="9" fill="#666">主权重/m/v</text>
+<line x1="695" y1="287" x2="695" y2="205" stroke="#0072B2" stroke-width="1.8" marker-end="url(#mp)"/>
+<line x1="717" y1="204" x2="717" y2="287" stroke="#009E73" stroke-width="1.8" marker-end="url(#mg)"/>
+<line x1="706" y1="343" x2="706" y2="417" stroke="#B37A00" stroke-width="1.8" marker-start="url(#mo)" marker-end="url(#mo)"/>
+<rect x="743" y="140" width="62" height="62" rx="5" fill="#fff" stroke="#999"/>
+<text x="774.0" y="154" text-anchor="middle" font-size="10.5" fill="#444">GPU1</text>
+<rect x="749" y="161" width="50" height="16" rx="2" fill="#0072B2" fill-opacity="0.85"/>
+<text x="774.0" y="173" text-anchor="middle" font-size="9.5" fill="#fff">当前一层</text>
+<text x="774.0" y="192" text-anchor="middle" font-size="9.5" fill="#666">（聚合后）</text>
+<rect x="743" y="290" width="62" height="50" rx="5" fill="#fff" stroke="#C9A55B"/>
+<text x="774.0" y="303" text-anchor="middle" font-size="9.5" fill="#7A5A00">卡 1 的分片</text>
+<rect x="749.5" y="310.5" width="11.5" height="8" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="761.5" y="310" width="12.5" height="9" fill="#0072B2"/>
+<rect x="774.5" y="310.5" width="11.5" height="8" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="787.0" y="310.5" width="11.5" height="8" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="749.5" y="324.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="761.5" y="324" width="12.5" height="9" fill="#009E73"/>
+<rect x="774.5" y="324.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="787.0" y="324.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="743" y="420" width="62" height="40" rx="5" fill="#fff" stroke="#999"/>
+<rect x="749.5" y="428.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="761.5" y="428" width="12.5" height="9" fill="#B37A00"/>
+<rect x="774.5" y="428.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="787.0" y="428.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<text x="774.0" y="452" text-anchor="middle" font-size="9" fill="#666">主权重/m/v</text>
+<line x1="763" y1="287" x2="763" y2="205" stroke="#0072B2" stroke-width="1.8" marker-end="url(#mp)"/>
+<line x1="785" y1="204" x2="785" y2="287" stroke="#009E73" stroke-width="1.8" marker-end="url(#mg)"/>
+<line x1="774" y1="343" x2="774" y2="417" stroke="#B37A00" stroke-width="1.8" marker-start="url(#mo)" marker-end="url(#mo)"/>
+<rect x="811" y="140" width="62" height="62" rx="5" fill="#fff" stroke="#999"/>
+<text x="842.0" y="154" text-anchor="middle" font-size="10.5" fill="#444">GPU2</text>
+<rect x="817" y="161" width="50" height="16" rx="2" fill="#0072B2" fill-opacity="0.85"/>
+<text x="842.0" y="173" text-anchor="middle" font-size="9.5" fill="#fff">当前一层</text>
+<text x="842.0" y="192" text-anchor="middle" font-size="9.5" fill="#666">（聚合后）</text>
+<rect x="811" y="290" width="62" height="50" rx="5" fill="#fff" stroke="#C9A55B"/>
+<text x="842.0" y="303" text-anchor="middle" font-size="9.5" fill="#7A5A00">卡 2 的分片</text>
+<rect x="817.5" y="310.5" width="11.5" height="8" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="830.0" y="310.5" width="11.5" height="8" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="842.0" y="310" width="12.5" height="9" fill="#0072B2"/>
+<rect x="855.0" y="310.5" width="11.5" height="8" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="817.5" y="324.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="830.0" y="324.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="842.0" y="324" width="12.5" height="9" fill="#009E73"/>
+<rect x="855.0" y="324.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="811" y="420" width="62" height="40" rx="5" fill="#fff" stroke="#999"/>
+<rect x="817.5" y="428.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="830.0" y="428.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="842.0" y="428" width="12.5" height="9" fill="#B37A00"/>
+<rect x="855.0" y="428.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<text x="842.0" y="452" text-anchor="middle" font-size="9" fill="#666">主权重/m/v</text>
+<line x1="831" y1="287" x2="831" y2="205" stroke="#0072B2" stroke-width="1.8" marker-end="url(#mp)"/>
+<line x1="853" y1="204" x2="853" y2="287" stroke="#009E73" stroke-width="1.8" marker-end="url(#mg)"/>
+<line x1="842" y1="343" x2="842" y2="417" stroke="#B37A00" stroke-width="1.8" marker-start="url(#mo)" marker-end="url(#mo)"/>
+<rect x="879" y="140" width="62" height="62" rx="5" fill="#fff" stroke="#999"/>
+<text x="910.0" y="154" text-anchor="middle" font-size="10.5" fill="#444">GPU3</text>
+<rect x="885" y="161" width="50" height="16" rx="2" fill="#0072B2" fill-opacity="0.85"/>
+<text x="910.0" y="173" text-anchor="middle" font-size="9.5" fill="#fff">当前一层</text>
+<text x="910.0" y="192" text-anchor="middle" font-size="9.5" fill="#666">（聚合后）</text>
+<rect x="879" y="290" width="62" height="50" rx="5" fill="#fff" stroke="#C9A55B"/>
+<text x="910.0" y="303" text-anchor="middle" font-size="9.5" fill="#7A5A00">卡 3 的分片</text>
+<rect x="885.5" y="310.5" width="11.5" height="8" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="898.0" y="310.5" width="11.5" height="8" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="910.5" y="310.5" width="11.5" height="8" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="922.5" y="310" width="12.5" height="9" fill="#0072B2"/>
+<rect x="885.5" y="324.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="898.0" y="324.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="910.5" y="324.5" width="11.5" height="8" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="922.5" y="324" width="12.5" height="9" fill="#009E73"/>
+<rect x="879" y="420" width="62" height="40" rx="5" fill="#fff" stroke="#999"/>
+<rect x="885.5" y="428.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="898.0" y="428.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="910.5" y="428.5" width="11.5" height="8" fill="#B37A00" fill-opacity="0.15" stroke="#B37A00" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+<rect x="922.5" y="428" width="12.5" height="9" fill="#B37A00"/>
+<text x="910.0" y="452" text-anchor="middle" font-size="9" fill="#666">主权重/m/v</text>
+<line x1="899" y1="287" x2="899" y2="205" stroke="#0072B2" stroke-width="1.8" marker-end="url(#mp)"/>
+<line x1="921" y1="204" x2="921" y2="287" stroke="#009E73" stroke-width="1.8" marker-end="url(#mg)"/>
+<line x1="910" y1="343" x2="910" y2="417" stroke="#B37A00" stroke-width="1.8" marker-start="url(#mo)" marker-end="url(#mo)"/>
+<text x="808.0" y="134" text-anchor="middle" font-size="10" fill="#0072B2" font-weight="bold">各卡取回参数分片后 AG 出当前层</text>
+<text x="82" y="498" font-size="11.2" fill="#333">每卡 2 + 14/N B/参数，N = 4 时 5.5 B</text>
+<text x="82" y="516" font-size="11.2" fill="#333">PCIe 上没有模型状态流量</text>
+<text x="82" y="534" font-size="11.2" fill="#333">显存压力全在 GPU 上</text>
+<line x1="82" y1="556" x2="350" y2="556" stroke="#E0E0E0"/>
+<text x="378" y="498" font-size="11.2" fill="#333">每卡每步：↓ 梯度 2Ψ/N B，↑ 参数 2Ψ/N B</text>
+<text x="378" y="516" font-size="11.2" fill="#333">共 4Ψ/N B 经 PCIe，各卡合计 4Ψ</text>
+<text x="378" y="534" font-size="11.2" fill="#333">单卡即 4Ψ：整份卸载时论文证明的最小值</text>
+<line x1="378" y1="556" x2="646" y2="556" stroke="#E0E0E0"/>
+<text x="674" y="498" font-size="11.2" fill="#333">HBM 只需容下正在计算的层</text>
+<text x="674" y="516" font-size="11.2" fill="#333">优化器步按 sub_group_size 分块，</text>
+<text x="674" y="534" font-size="11.2" fill="#333">在 NVMe 与 CPU 之间换入换出</text>
+<line x1="674" y1="556" x2="942" y2="556" stroke="#E0E0E0"/>
+<text x="82" y="574" font-size="11" fill="#D55E00">不涉及卸载</text>
+<text x="378" y="574" font-size="11" fill="#D55E00">CPU 卸载优化器：阶段 1–3 均可</text>
+<text x="674" y="574" font-size="11" fill="#D55E00">卸载参数、卸载到 NVMe：仅阶段 3</text>
+<text x="82" y="592" font-size="10.5" fill="#777">（阶段限制按 DeepSpeed 0.20.2 配置文档）</text>
+<rect x="14" y="614" width="16" height="10" fill="#0072B2"/>
+<text x="36" y="624" font-size="11.5" fill="#333">BF16 参数</text>
+<rect x="134" y="614" width="16" height="10" fill="#009E73"/>
+<text x="156" y="624" font-size="11.5" fill="#333">低精度梯度</text>
+<rect x="254" y="614" width="16" height="10" fill="#B37A00"/>
+<text x="276" y="624" font-size="11.5" fill="#333">FP32 主权重 + Adam m、v</text>
+<text x="440" y="624" font-size="11" fill="#555">带宽（ZeRO-Offload §3.3，定性）：HBM ≫ CPU 内存 ≫ PCIe，相邻两级约差一个数量级</text>
+</svg>

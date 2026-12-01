@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-labelledby="t d" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title id="t">有标签与只有回报：垃圾 logit 被推多远</title>
+<desc id="d">教学设定：两动作 softmax，p(垃圾)=0.3。有标签时交叉熵在当前 p 下把垃圾 logit 推高 0.70η，不依赖抽样。只有回报时按策略抽样：抽到垃圾（概率 0.3，r=1）在 b=0 时推高 0.70η、在 b=0.3 时推高 0.49η；抽到正常（概率 0.7，r=0）在 b=0 时为 0、在 b=0.3 时推高 0.09η。两种基线的期望都是 0.21η，方差分别为 0.103η² 与 0.034η²。</desc>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#777"/></marker>
+<pattern id="h" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#D55E00"/><line x1="0" y1="0" x2="0" y2="6" stroke="#fff" stroke-width="2" stroke-opacity="0.45"/></pattern>
+</defs>
+<rect width="960" height="520" fill="#ffffff"/>
+<text x="480" y="30" text-anchor="middle" font-size="21" font-weight="bold" fill="#222">有标签 vs 只有回报：同一封信，“垃圾” logit 被推多远</text>
+<rect x="250" y="44" width="460" height="30" rx="15" fill="#f3f4f6" stroke="#bbb"/>
+<text x="480" y="64" text-anchor="middle" font-size="14" fill="#333">当前策略：p(垃圾) = 0.3，p(正常) = 0.7（教学设定，两动作 softmax）</text>
+
+<!-- left panel -->
+<rect x="20" y="88" width="310" height="340" rx="10" fill="#0072B2" fill-opacity="0.05" stroke="#0072B2" stroke-opacity="0.35"/>
+<text x="175" y="116" text-anchor="middle" font-size="16" font-weight="bold" fill="#0072B2">有标签：每次都知道正确答案</text>
+<text x="50" y="158" font-size="13" fill="#333">有标签（交叉熵）</text>
+<rect x="50" y="166" width="210" height="28" rx="3" fill="#0072B2"/>
+<text x="266" y="185" font-size="14" font-weight="bold" fill="#0072B2">+0.70η</text>
+<text x="50" y="214" font-size="12" fill="#555">不依赖抽样：这一步梯度 1 − p = 0.7</text>
+<text x="50" y="262" font-size="13" fill="#333">只有回报（REINFORCE 的期望）</text>
+<rect x="50" y="270" width="63" height="28" rx="3" fill="#E69F00"/>
+<text x="120" y="289" font-size="14" font-weight="bold" fill="#B37A00">+0.21η = 0.3 × 0.7</text>
+<text x="50" y="318" font-size="12" fill="#555">= p(1 − p) = ∂E[r]/∂z<tspan font-size="9" dy="3">垃圾</tspan></text>
+<line x1="50" y1="350" x2="260" y2="350" stroke="#777"/>
+<g stroke="#777"><line x1="50" y1="350" x2="50" y2="356"/><line x1="155" y1="350" x2="155" y2="356"/><line x1="260" y1="350" x2="260" y2="356"/></g>
+<g font-size="12" fill="#555" text-anchor="middle"><text x="50" y="371">0</text><text x="155" y="371">0.35η</text><text x="260" y="371">0.70η</text></g>
+<text x="175" y="400" text-anchor="middle" font-size="12" fill="#777">条长 = 本步对 z<tspan font-size="9" dy="3">垃圾</tspan><tspan dy="-3"> 的推动；两栏比例尺相同</tspan></text>
+
+<!-- right panel -->
+<rect x="350" y="88" width="590" height="340" rx="10" fill="#E69F00" fill-opacity="0.06" stroke="#B37A00" stroke-opacity="0.35"/>
+<text x="645" y="116" text-anchor="middle" font-size="16" font-weight="bold" fill="#B37A00">只有回报（REINFORCE）— 只看本次抽到的动作</text>
+<rect x="700" y="132" width="16" height="12" fill="#E69F00"/><text x="722" y="143" font-size="12" fill="#333">A：b = 0</text>
+<rect x="800" y="132" width="16" height="12" fill="url(#h)"/><text x="822" y="143" font-size="12" fill="#333">B：b = E[r] = 0.3</text>
+
+<rect x="362" y="226" width="92" height="40" rx="6" fill="#fff" stroke="#777"/>
+<text x="408" y="251" text-anchor="middle" font-size="14" fill="#222">按策略抽样</text>
+<path d="M454 238 L474 196" fill="none" stroke="#777" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M454 254 L474 302" fill="none" stroke="#777" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="470" y="228" font-size="12" fill="#777">p = 0.3</text>
+<text x="470" y="272" font-size="12" fill="#777">p = 0.7</text>
+
+<rect x="478" y="162" width="200" height="54" rx="6" fill="#fff" stroke="#B37A00" stroke-width="1.5"/>
+<text x="490" y="184" font-size="14" fill="#222">抽到 垃圾（概率 0.3）</text>
+<text x="490" y="205" font-size="13" fill="#555">r = 1</text>
+<rect x="478" y="278" width="200" height="54" rx="6" fill="#fff" stroke="#B37A00" stroke-width="1.5"/>
+<text x="490" y="300" font-size="14" fill="#222">抽到 正常（概率 0.7）</text>
+<text x="490" y="321" font-size="13" fill="#555">r = 0</text>
+
+<line x1="700" y1="156" x2="700" y2="342" stroke="#777"/>
+<!-- upper branch bars -->
+<rect x="700" y="162" width="210" height="22" fill="#E69F00"/>
+<text x="904" y="178" text-anchor="end" font-size="13" font-weight="bold" fill="#fff">A +0.70η</text>
+<rect x="700" y="192" width="147" height="22" fill="url(#h)"/>
+<text x="853" y="208" font-size="13" font-weight="bold" fill="#A04500">B +0.49η</text>
+<!-- lower branch bars -->
+<text x="708" y="296" font-size="13" fill="#333"><tspan font-weight="bold">A 0</tspan>：没学到任何东西</text>
+<rect x="700" y="306" width="27" height="22" fill="url(#h)"/>
+<text x="734" y="322" font-size="13" font-weight="bold" fill="#A04500">B +0.09η</text>
+<text x="690" y="352" font-size="12" fill="#555">r &lt; b：压低“正常”的概率 = 推高垃圾 logit</text>
+
+<line x1="362" y1="366" x2="928" y2="366" stroke="#B37A00" stroke-opacity="0.35"/>
+<text x="370" y="390" font-size="13.5" fill="#222">期望：A 0.21η = B 0.21η = ∂E[r]/∂z（定理 1：基线不改变期望）</text>
+<text x="370" y="413" font-size="13.5" fill="#222">方差：A 0.103η² → B 0.034η²（同一期望，噪声更小）</text>
+
+<!-- emphasis -->
+<rect x="20" y="440" width="920" height="46" rx="8" fill="#FFF6E0" stroke="#E69F00"/>
+<text x="480" y="469" text-anchor="middle" font-size="14.5" fill="#222">期望推动 0.21η = p × 监督推动 = 0.3 × 0.7。模型越少尝试正确动作，学得越慢；没抽到的动作拿不到标签。</text>
+<text x="480" y="508" text-anchor="middle" font-size="12.5" fill="#666">基线保证无偏，但能否降方差取决于取值；Williams 原文的分析不能比较基线优劣（§8.3）。推导见 5.4“深入一层”。</text>
+</svg>

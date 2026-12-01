@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 610" width="960" height="610" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>ZeRO-3 检查点的四个出口</title>
+<desc>流程图。起点是 2 rank、ZeRO-3、BF16 的 DeepSpeed 引擎。上分支 engine.save_checkpoint 由所有 rank 调用，写出 checkpoints/latest、rank 0 复制的 zero_to_fp32.py 与 zero_to_torch.py，以及 step1 下每个 rank 的 model_states 文件和 bf16 前缀的 optim_states 文件，后者存 FP32 主权重与 Adam 矩。latest 与 step1 目录引出两条续训路线：同一并行配置 load_checkpoint 续训；ds_to_universal.py 转换后打开 checkpoint.load_universal 换并行配置续训；两个转换脚本引出第三条路线：zero_to_fp32.py 或 zero_to_torch.py 离线合并出 FP32 或 BF16 权重用于推理。下分支 engine.save_16bit_model 由所有 rank 调用，需打开 stage3_gather_16bit_weights_on_model_save，否则返回 False 不写文件；逐层聚合到 rank 0 再移到 CPU，写出 BF16 的 inference/pytorch_model.bin 用于推理。红叉标注只在 rank 0 调用会使聚合挂起。</desc>
+<defs><marker id="mk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker><marker id="mg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker><marker id="mb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker></defs>
+<rect width="960" height="610" fill="#ffffff"/>
+<text x="480.0" y="28" text-anchor="middle" font-size="18" font-weight="bold" fill="#222">ZeRO-3 训练结束后：哪个产物能续训，哪个能推理</text>
+<text x="480.0" y="48" text-anchor="middle" font-size="12.5" fill="#777">按 DeepSpeed 0.20.2 源码与教程整理；本章示例为 2 rank、标签 step1</text>
+<rect x="14" y="262" width="150" height="74" rx="7" fill="#F2F2F2" stroke="#444" stroke-width="1.4"/>
+<text x="89" y="290" font-size="13" fill="#222" text-anchor="middle" font-weight="bold" xml:space="preserve">DeepSpeed 引擎</text>
+<text x="89" y="310" font-size="11" fill="#555" text-anchor="middle" xml:space="preserve">2 rank · ZeRO-3 · BF16</text>
+<text x="89" y="326" font-size="11" fill="#555" text-anchor="middle" xml:space="preserve">训练完一步</text>
+<path d="M164,285 C182,285 178,92 196,92" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#mk)"/>
+<path d="M164,315 C182,315 178,440 196,440" fill="none" stroke="#555" stroke-width="1.6" marker-end="url(#mk)"/>
+<rect x="198" y="66" width="316" height="50" rx="7" fill="#EEF8F4" stroke="#009E73" stroke-width="1.4"/>
+<text x="208" y="86" font-size="11" fill="#114" text-anchor="start" font-family="Menlo, Consolas, monospace" xml:space="preserve">engine.save_checkpoint(dir, tag="step1")</text>
+<text x="208" y="106" font-size="11" fill="#009E73" text-anchor="start" font-weight="bold" xml:space="preserve">所有 rank 调用；各自写自己的分片</text>
+<rect x="198" y="124" width="316" height="214" rx="7" fill="#FAFAFA" stroke="#999" stroke-width="1.4"/>
+<text x="208" y="144" font-size="9.6" fill="#222" text-anchor="start" font-family="Menlo, Consolas, monospace" xml:space="preserve">checkpoints/</text>
+<text x="208" y="162" font-size="9.6" fill="#222" text-anchor="start" font-family="Menlo, Consolas, monospace" xml:space="preserve">├─ latest</text>
+<text x="504" y="162" font-size="10" fill="#777" text-anchor="end" xml:space="preserve">记录最新标签</text>
+<text x="208" y="180" font-size="9.6" fill="#222" text-anchor="start" font-family="Menlo, Consolas, monospace" xml:space="preserve">├─ step1/</text>
+<text x="208" y="198" font-size="9.6" fill="#444" text-anchor="start" font-family="Menlo, Consolas, monospace" xml:space="preserve">│  ├─ zero_pp_rank_0_mp_rank_00_model_states.pt</text>
+<text x="208" y="216" font-size="9.6" fill="#444" text-anchor="start" font-family="Menlo, Consolas, monospace" xml:space="preserve">│  ├─ zero_pp_rank_1_mp_rank_00_model_states.pt</text>
+<text x="208" y="234" font-size="9.6" fill="#B37A00" text-anchor="start" font-family="Menlo, Consolas, monospace" xml:space="preserve">│  ├─ bf16_zero_pp_rank_0_mp_rank_00_optim_states.pt</text>
+<text x="208" y="252" font-size="9.6" fill="#B37A00" text-anchor="start" font-family="Menlo, Consolas, monospace" xml:space="preserve">│  └─ bf16_zero_pp_rank_1_mp_rank_00_optim_states.pt</text>
+<text x="208" y="270" font-size="9.6" fill="#222" text-anchor="start" font-family="Menlo, Consolas, monospace" xml:space="preserve">├─ zero_to_fp32.py</text>
+<text x="504" y="270" font-size="10" fill="#777" text-anchor="end" xml:space="preserve">rank 0 复制</text>
+<text x="208" y="288" font-size="9.6" fill="#222" text-anchor="start" font-family="Menlo, Consolas, monospace" xml:space="preserve">└─ zero_to_torch.py</text>
+<text x="504" y="288" font-size="10" fill="#777" text-anchor="end" xml:space="preserve">rank 0 复制</text>
+<text x="208" y="318" font-size="10.5" fill="#B37A00" text-anchor="start" font-weight="bold" xml:space="preserve">bf16_…optim_states：本 rank 的 FP32 主权重 + Adam 矩</text>
+<text x="208" y="333" font-size="10" fill="#777" text-anchor="start" xml:space="preserve">保存时各 rank 不聚合，文件布局绑定保存时的 rank 数</text>
+<rect x="546" y="66" width="300" height="56" rx="7" fill="#fff" stroke="#009E73" stroke-width="1.4"/>
+<circle cx="562" cy="84" r="10" fill="#009E73"/>
+<text x="562" y="88.5" font-size="12" fill="#fff" text-anchor="middle" font-weight="bold" xml:space="preserve">1</text>
+<text x="578" y="89" font-size="12" fill="#222" text-anchor="start" font-weight="bold" xml:space="preserve">同一并行配置恢复</text>
+<text x="560" y="108" font-size="10.3" fill="#333" text-anchor="start" font-family="Menlo, Consolas, monospace" xml:space="preserve">engine.load_checkpoint(dir, tag)</text>
+<rect x="546" y="132" width="300" height="96" rx="7" fill="#fff" stroke="#009E73" stroke-width="1.4"/>
+<circle cx="562" cy="150" r="10" fill="#009E73"/>
+<text x="562" y="154.5" font-size="12" fill="#fff" text-anchor="middle" font-weight="bold" xml:space="preserve">2</text>
+<text x="578" y="155" font-size="12" fill="#222" text-anchor="start" font-weight="bold" xml:space="preserve">换卡数或并行方式后恢复</text>
+<text x="560" y="174" font-size="10.3" fill="#333" text-anchor="start" font-family="Menlo, Consolas, monospace" xml:space="preserve">ds_to_universal.py → universal 目录</text>
+<text x="560" y="190" font-size="10.8" fill="#333" text-anchor="start" xml:space="preserve">新配置：checkpoint.load_universal = true</text>
+<text x="560" y="206" font-size="10.8" fill="#777" text-anchor="start" xml:space="preserve">目标运行仍需与新拓扑匹配的并行配置</text>
+<text x="560" y="222" font-size="10.8" fill="#777" text-anchor="start" xml:space="preserve">以所用版本的说明为准</text>
+<rect x="546" y="238" width="300" height="112" rx="7" fill="#fff" stroke="#0072B2" stroke-width="1.4"/>
+<circle cx="562" cy="256" r="10" fill="#0072B2"/>
+<text x="562" y="260.5" font-size="12" fill="#fff" text-anchor="middle" font-weight="bold" xml:space="preserve">3</text>
+<text x="578" y="261" font-size="12" fill="#222" text-anchor="start" font-weight="bold" xml:space="preserve">离线合并成完整权重</text>
+<text x="560" y="280" font-size="10.3" fill="#333" text-anchor="start" font-family="Menlo, Consolas, monospace" xml:space="preserve">zero_to_fp32.py → FP32 state_dict</text>
+<text x="560" y="296" font-size="10.8" fill="#777" text-anchor="start" xml:space="preserve">  主机内存约为输出的 2×</text>
+<text x="560" y="312" font-size="10.3" fill="#333" text-anchor="start" font-family="Menlo, Consolas, monospace" xml:space="preserve">zero_to_torch.py --dtype bfloat16 → BF16</text>
+<text x="560" y="328" font-size="10.8" fill="#777" text-anchor="start" xml:space="preserve">  先重建 FP32，峰值大于输出的 2×</text>
+<text x="560" y="344" font-size="10.8" fill="#555" text-anchor="start" xml:space="preserve">离线运行，无需 GPU 和配置文件</text>
+<line x1="514" y1="152" x2="514" y2="258" stroke="#009E73" stroke-width="4" stroke-linecap="round"/>
+<line x1="514" y1="262" x2="514" y2="293" stroke="#0072B2" stroke-width="4" stroke-linecap="round"/>
+<path d="M516,190 C532,190 528,94 543,94" fill="none" stroke="#009E73" stroke-width="1.6" marker-end="url(#mg)"/>
+<path d="M516,214 C532,214 528,180 543,180" fill="none" stroke="#009E73" stroke-width="1.6" marker-end="url(#mg)"/>
+<path d="M516,278 C530,278 530,294 543,294" fill="none" stroke="#0072B2" stroke-width="1.6" marker-end="url(#mb)"/>
+<rect x="198" y="400" width="316" height="82" rx="7" fill="#EEF5FB" stroke="#0072B2" stroke-width="1.4"/>
+<text x="208" y="420" font-size="11" fill="#114" text-anchor="start" font-family="Menlo, Consolas, monospace" xml:space="preserve">engine.save_16bit_model(dir)</text>
+<text x="208" y="439" font-size="11" fill="#0072B2" text-anchor="start" font-weight="bold" xml:space="preserve">所有 rank 调用，共同参加逐层聚合</text>
+<text x="208" y="456" font-size="10" fill="#333" text-anchor="start" font-family="Menlo, Consolas, monospace" xml:space="preserve">需 stage3_gather_16bit_weights_on_model_save</text>
+<text x="208" y="472" font-size="10.5" fill="#333" text-anchor="start" xml:space="preserve">= true，否则返回 False、不写文件</text>
+<path d="M514,441 L543,441" fill="none" stroke="#0072B2" stroke-width="1.6" marker-end="url(#mb)"/>
+<path d="M544,404 L670,404 L634,446 L634,480 L580,480 L580,446 Z" fill="#EEF5FB" stroke="#0072B2" stroke-width="1.3"/>
+<text x="607" y="420" font-size="10.5" fill="#333" text-anchor="middle" font-weight="bold" xml:space="preserve">逐层聚合</text>
+<text x="607" y="435" font-size="10.5" fill="#333" text-anchor="middle" xml:space="preserve">到 rank 0</text>
+<text x="607" y="466" font-size="10.5" fill="#333" text-anchor="middle" xml:space="preserve">→ CPU</text>
+<text x="606" y="497" font-size="10" fill="#555" text-anchor="middle" xml:space="preserve">rank 0 主机内存</text>
+<text x="606" y="511" font-size="10" fill="#555" text-anchor="middle" font-weight="bold" xml:space="preserve">≥ 约 2Ψ B</text>
+<path d="M672,441 L690,441" fill="none" stroke="#0072B2" stroke-width="1.6" marker-end="url(#mb)"/>
+<rect x="692" y="404" width="154" height="74" rx="7" fill="#fff" stroke="#0072B2" stroke-width="1.4"/>
+<text x="700" y="424" font-size="10.3" fill="#333" text-anchor="start" font-family="Menlo, Consolas, monospace" xml:space="preserve">inference/</text>
+<text x="700" y="439" font-size="10.3" fill="#333" text-anchor="start" font-family="Menlo, Consolas, monospace" xml:space="preserve">pytorch_model.bin</text>
+<text x="700" y="456" font-size="10.5" fill="#555" text-anchor="start" xml:space="preserve">BF16，由主权重舍入</text>
+<text x="700" y="471" font-size="10.5" fill="#555" text-anchor="start" xml:space="preserve">的计算副本</text>
+<rect x="870" y="62" width="78" height="170" rx="9" fill="#E6F4EF" stroke="#009E73" stroke-width="1.4"/>
+<text x="909" y="138" font-size="14" fill="#009E73" text-anchor="middle" font-weight="bold" xml:space="preserve">能续训</text>
+<text x="909" y="158" font-size="12" fill="#009E73" text-anchor="middle" xml:space="preserve">① ②</text>
+<rect x="870" y="240" width="78" height="244" rx="9" fill="#E8F1F8" stroke="#0072B2" stroke-width="1.4"/>
+<text x="909" y="354" font-size="14" fill="#0072B2" text-anchor="middle" font-weight="bold" xml:space="preserve">能推理</text>
+<text x="909" y="374" font-size="10.5" fill="#0072B2" text-anchor="middle" xml:space="preserve">③ 与在线导出</text>
+<path d="M846,94 L866,94" fill="none" stroke="#009E73" stroke-width="1.6" marker-end="url(#mg)"/>
+<path d="M846,180 L866,180" fill="none" stroke="#009E73" stroke-width="1.6" marker-end="url(#mg)"/>
+<path d="M846,294 L866,294" fill="none" stroke="#0072B2" stroke-width="1.6" marker-end="url(#mb)"/>
+<path d="M846,441 L866,441" fill="none" stroke="#0072B2" stroke-width="1.6" marker-end="url(#mb)"/>
+<rect x="198" y="526" width="648" height="58" rx="7" fill="#FDF0EA" stroke="#D55E00" stroke-width="1.4" stroke-dasharray="5 3"/>
+<g stroke="#D55E00" stroke-width="3" stroke-linecap="round"><line x1="214" y1="542" x2="230" y2="558"/><line x1="230" y1="542" x2="214" y2="558"/></g>
+<text x="242" y="548" font-size="12" fill="#D55E00" text-anchor="start" font-weight="bold" xml:space="preserve">常见错误：只在 rank 0 调用 save_16bit_model 或 save_checkpoint</text>
+<text x="242" y="568" font-size="10.8" fill="#555" text-anchor="start" xml:space="preserve">其他 rank 不参加集合通信，聚合会一直等待；BF16 导出也不能代替续训所需的主权重与优化器状态</text>
+<text x="14" y="602" font-size="10" fill="#222" text-anchor="start" xml:space="preserve"></text>
+</svg>

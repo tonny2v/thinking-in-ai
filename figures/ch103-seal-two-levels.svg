@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>SEAL 知识吸收实验的两层更新</title>
+  <desc>内层（临时）：对 SQuAD 训练集段落 C，当前生成策略写 5 份推论式自编辑（温度 1），每份用 3 个随机种子各训一次临时 LoRA，不看原文回答 C 的问题并取均值，用后丢弃。外层（跨轮）：每段保留均分最高的 1 份，50 段得 50 条，对材料生成策略做 SFT（ReST-EM 的 M 步）；共 2 轮、100 条样本，每轮 750 次内层训练，约 6 小时/2×H100。结果（不给原文的问答准确率 %）：单段吸收 LoRA、验证集另 200 篇：基座 32.7，只训原文 33.5，基座自写材料 39.7，GPT-4.1 材料 46.3，SEAL 47.0；全参数持续预训练 n=2067、完整验证集：基座 29.0，只训原文 31.2，基座自写材料 43.4，GPT-4.1 材料 49.2，SEAL 46.4。</desc>
+  <defs>
+    <marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555555"/></marker>
+    <marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="a-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="a-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker>
+    <marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="a-verm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+  </defs>
+  <rect width="960" height="540" fill="#ffffff"/>
+  <g transform="translate(0 30)">
+  <rect x="20.0" y="20.0" width="560.0" height="190.0" rx="10" fill="#fbfbfb" stroke="#888888" stroke-width="1.4" stroke-dasharray="7 5"/>
+  <text x="36.0" y="44.0" font-size="14" fill="#333333" text-anchor="start" font-weight="bold">内层：给候选材料打分</text>
+  <text x="300.0" y="44.0" font-size="12" fill="#777" text-anchor="start">（临时 LoRA，用后丢弃）</text>
+  <rect x="36.0" y="64.0" width="122.0" height="92.0" rx="8" fill="#ffffff" stroke="#555" stroke-width="1.3"/>
+  <text x="97.0" y="98.1" font-size="12" fill="#333333" text-anchor="middle" font-weight="bold">段落 C</text>
+  <text x="97.0" y="114.3" font-size="12" fill="#333333" text-anchor="middle">SQuAD 训练集</text>
+  <text x="97.0" y="130.5" font-size="12" fill="#333333" text-anchor="middle">（附带问题）</text>
+  <rect x="172.0" y="64.0" width="122.0" height="92.0" rx="8" fill="#fff6e0" stroke="#E69F00" stroke-width="1.3"/>
+  <text x="233.0" y="98.1" font-size="12" fill="#333333" text-anchor="middle" font-weight="bold">当前生成策略</text>
+  <text x="233.0" y="114.3" font-size="12" fill="#333333" text-anchor="middle">写 5 份「推论」式</text>
+  <text x="233.0" y="130.5" font-size="12" fill="#333333" text-anchor="middle">自编辑，温度 1</text>
+  <rect x="308.0" y="64.0" width="122.0" height="92.0" rx="8" fill="#ffffff" stroke="#555" stroke-width="1.3"/>
+  <text x="369.0" y="98.1" font-size="12" fill="#333333" text-anchor="middle" font-weight="bold">每份训练</text>
+  <text x="369.0" y="114.3" font-size="12" fill="#333333" text-anchor="middle">临时 LoRA</text>
+  <text x="369.0" y="130.5" font-size="12" fill="#333333" text-anchor="middle">× 3 个随机种子</text>
+  <rect x="444.0" y="64.0" width="122.0" height="92.0" rx="8" fill="#e8f5ef" stroke="#009E73" stroke-width="1.3"/>
+  <text x="505.0" y="98.1" font-size="12" fill="#333333" text-anchor="middle" font-weight="bold">不看原文</text>
+  <text x="505.0" y="114.3" font-size="12" fill="#333333" text-anchor="middle">回答 C 的问题</text>
+  <text x="505.0" y="130.5" font-size="12" fill="#333333" text-anchor="middle">取 3 次均值</text>
+  <line x1="158.0" y1="110.0" x2="170.0" y2="110.0" stroke="#555555" stroke-width="1.5" marker-end="url(#a-ink)"/>
+  <line x1="294.0" y1="110.0" x2="306.0" y2="110.0" stroke="#555555" stroke-width="1.5" marker-end="url(#a-ink)"/>
+  <line x1="430.0" y1="110.0" x2="442.0" y2="110.0" stroke="#555555" stroke-width="1.5" marker-end="url(#a-ink)"/>
+  <text x="36.0" y="186.0" font-size="12" fill="#555" text-anchor="start">每段 5 份 × 3 种子 = 15 次临时训练；一轮 50 段共 750 次</text>
+  <rect x="20.0" y="240.0" width="560.0" height="236.0" rx="10" fill="#f3f8fc" stroke="#0072B2" stroke-width="1.6"/>
+  <text x="226.0" y="264.0" font-size="14" fill="#0072B2" text-anchor="start" font-weight="bold">外层：更新生成材料的策略</text>
+  <text x="412.0" y="264.0" font-size="12" fill="#555" text-anchor="start">（跨轮生效，ReST-EM）</text>
+  <rect x="36.0" y="286.0" width="160.0" height="80.0" rx="8" fill="#ffffff" stroke="#555" stroke-width="1.3"/>
+  <text x="116.0" y="314.1" font-size="12" fill="#333333" text-anchor="middle" font-weight="bold">每段保留均分</text>
+  <text x="116.0" y="330.3" font-size="12" fill="#333333" text-anchor="middle">最高的 1 份</text>
+  <text x="116.0" y="346.5" font-size="12" fill="#333333" text-anchor="middle">50 段 → 50 条</text>
+  <rect x="226.0" y="286.0" width="160.0" height="80.0" rx="8" fill="#ffffff" stroke="#0072B2" stroke-width="1.3"/>
+  <text x="306.0" y="322.2" font-size="12" fill="#333333" text-anchor="middle" font-weight="bold">对生成策略做 SFT</text>
+  <text x="306.0" y="338.4" font-size="12" fill="#333333" text-anchor="middle">ReST-EM 的 M 步</text>
+  <rect x="416.0" y="286.0" width="148.0" height="80.0" rx="8" fill="#eaf3fa" stroke="#0072B2" stroke-width="1.3"/>
+  <text x="490.0" y="322.2" font-size="12" fill="#333333" text-anchor="middle" font-weight="bold">新的</text>
+  <text x="490.0" y="338.4" font-size="12" fill="#333333" text-anchor="middle">材料生成策略</text>
+  <line x1="196.0" y1="326.0" x2="224.0" y2="326.0" stroke="#0072B2" stroke-width="1.5" marker-end="url(#a-blue)"/>
+  <line x1="386.0" y1="326.0" x2="414.0" y2="326.0" stroke="#0072B2" stroke-width="1.5" marker-end="url(#a-blue)"/>
+  <path d="M 505.0 156 L 505.0 228 L 116 228 L 116 284" fill="none" stroke="#009E73" stroke-width="1.6" marker-end="url(#a-green)"/>
+  <text x="130.0" y="224.0" font-size="11.5" fill="#007A59" text-anchor="start">均分作为奖励</text>
+  <path d="M 564 340 L 590 340 L 590 -12 L 233.0 -12 L 233.0 62" fill="none" stroke="#0072B2" stroke-width="2" marker-end="url(#a-blue)"/>
+  <text x="403.0" y="-18.0" font-size="11.5" fill="#0072B2" text-anchor="start" font-weight="bold">下一轮用新策略生成</text>
+  <text x="36.0" y="396.0" font-size="12" fill="#333333" text-anchor="start">共 2 轮，每轮 50 条，合计 100 条训练样本</text>
+  <text x="36.0" y="417.0" font-size="12" fill="#333333" text-anchor="start">每轮 750 次内层训练，约 6 小时 / 2 × H100</text>
+  <text x="36.0" y="438.0" font-size="12" fill="#333333" text-anchor="start">跨轮改变的只有生成策略；内层 LoRA 不进入下一轮</text>
+  </g>
+  <text x="612.0" y="44.0" font-size="14" fill="#333333" text-anchor="start" font-weight="bold">验收：不给原文答题，准确率 %</text>
+  <text x="612.0" y="80.0" font-size="12.5" fill="#333333" text-anchor="start" font-weight="bold">单段吸收（LoRA，n = 1）</text>
+  <text x="612.0" y="97.0" font-size="11" fill="#666" text-anchor="start">验收：验证集里另外 200 篇文章</text>
+  <text x="696.0" y="123.0" font-size="11.5" fill="#333333" text-anchor="end">基座</text>
+  <rect x="704.0" y="112.0" width="113.4" height="16.0" rx="0" fill="#a9a9a9" stroke="none" stroke-width="1"/>
+  <text x="823.4" y="125.0" font-size="11.5" fill="#333333" text-anchor="start">32.7</text>
+  <text x="696.0" y="147.0" font-size="11.5" fill="#333333" text-anchor="end">只训原文</text>
+  <rect x="704.0" y="136.0" width="116.1" height="16.0" rx="0" fill="#a9a9a9" stroke="none" stroke-width="1"/>
+  <text x="826.1" y="149.0" font-size="11.5" fill="#333333" text-anchor="start">33.5</text>
+  <text x="696.0" y="171.0" font-size="11.5" fill="#333333" text-anchor="end">基座自写材料</text>
+  <rect x="704.0" y="160.0" width="137.6" height="16.0" rx="0" fill="#a9a9a9" stroke="none" stroke-width="1"/>
+  <text x="847.6" y="173.0" font-size="11.5" fill="#333333" text-anchor="start">39.7</text>
+  <text x="696.0" y="195.0" font-size="11.5" fill="#333333" text-anchor="end">GPT-4.1 材料</text>
+  <rect x="704.0" y="184.0" width="160.5" height="16.0" rx="0" fill="#E69F00" stroke="none" stroke-width="1"/>
+  <text x="870.5" y="197.0" font-size="11.5" fill="#333333" text-anchor="start" font-weight="bold">46.3</text>
+  <text x="696.0" y="219.0" font-size="11.5" fill="#333333" text-anchor="end" font-weight="bold">SEAL</text>
+  <rect x="704.0" y="208.0" width="162.9" height="16.0" rx="0" fill="#0072B2" stroke="none" stroke-width="1"/>
+  <text x="872.9" y="221.0" font-size="11.5" fill="#333333" text-anchor="start" font-weight="bold">47.0</text>
+  <line x1="704.0" y1="108.0" x2="704.0" y2="230.0" stroke="#666" stroke-width="1"/>
+  <text x="612.0" y="254.0" font-size="11.5" fill="#0072B2" text-anchor="start" font-weight="bold">SEAL 比 GPT-4.1 材料高 0.7</text>
+  <text x="612.0" y="296.0" font-size="12.5" fill="#333333" text-anchor="start" font-weight="bold">持续预训练（全参数，n = 2067）</text>
+  <text x="612.0" y="313.0" font-size="11" fill="#666" text-anchor="start">验收：完整验证集</text>
+  <text x="696.0" y="339.0" font-size="11.5" fill="#333333" text-anchor="end">基座</text>
+  <rect x="704.0" y="328.0" width="100.5" height="16.0" rx="0" fill="#a9a9a9" stroke="none" stroke-width="1"/>
+  <text x="810.5" y="341.0" font-size="11.5" fill="#333333" text-anchor="start">29.0</text>
+  <text x="696.0" y="363.0" font-size="11.5" fill="#333333" text-anchor="end">只训原文</text>
+  <rect x="704.0" y="352.0" width="108.2" height="16.0" rx="0" fill="#a9a9a9" stroke="none" stroke-width="1"/>
+  <text x="818.2" y="365.0" font-size="11.5" fill="#333333" text-anchor="start">31.2</text>
+  <text x="696.0" y="387.0" font-size="11.5" fill="#333333" text-anchor="end">基座自写材料</text>
+  <rect x="704.0" y="376.0" width="150.5" height="16.0" rx="0" fill="#a9a9a9" stroke="none" stroke-width="1"/>
+  <text x="860.5" y="389.0" font-size="11.5" fill="#333333" text-anchor="start">43.4</text>
+  <text x="696.0" y="411.0" font-size="11.5" fill="#333333" text-anchor="end">GPT-4.1 材料</text>
+  <rect x="704.0" y="400.0" width="170.6" height="16.0" rx="0" fill="#E69F00" stroke="none" stroke-width="1"/>
+  <text x="880.6" y="413.0" font-size="11.5" fill="#333333" text-anchor="start" font-weight="bold">49.2</text>
+  <text x="696.0" y="435.0" font-size="11.5" fill="#333333" text-anchor="end" font-weight="bold">SEAL</text>
+  <rect x="704.0" y="424.0" width="160.9" height="16.0" rx="0" fill="#D55E00" stroke="none" stroke-width="1"/>
+  <text x="870.9" y="437.0" font-size="11.5" fill="#333333" text-anchor="start" font-weight="bold">46.4</text>
+  <line x1="704.0" y1="324.0" x2="704.0" y2="446.0" stroke="#666" stroke-width="1"/>
+  <text x="612.0" y="470.0" font-size="11.5" fill="#D55E00" text-anchor="start" font-weight="bold">SEAL 比 GPT-4.1 材料低 2.8</text>
+  <text x="612.0" y="500.0" font-size="11" fill="#666" text-anchor="start">奖励用训练集段落的问题，验收用验证集；</text>
+  <text x="612.0" y="516.0" font-size="11" fill="#666" text-anchor="start">作者注明两边主题有重叠。数据：Zweiger et al. 2025 表 2、附录 B</text>
+</svg>

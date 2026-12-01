@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 480" width="900" height="480" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>二维配置平面上的低谷：提议范围与接受规则</title>
+  <desc>左栏为 2×2 配置平面，横轴宽度、纵轴总批量各取原值与新值，格内为虚构的 val_bpb：当前 1.00，只改宽度 1.02，只改批大小 1.01，两项同时改 0.98。两条橙色虚线箭头只改一个坐标，都变差，被严格接受规则拒绝；绿色对角箭头同时改两项，一步到达 0.98。右栏列出三种跨谷办法及代价。</desc>
+  <defs>
+    <marker id="vo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="vg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <linearGradient id="vbar" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#eef4fa"/>
+      <stop offset="1" stop-color="#2f6f9f"/>
+    </linearGradient>
+  </defs>
+  <rect width="900" height="480" fill="#ffffff"/>
+  <text x="450" y="28" text-anchor="middle" font-size="17" font-weight="bold" fill="#222">一道低谷：提议能看到哪些格子，接受规则决定能不能走过去</text>
+
+  <!-- ===== 左栏：配置平面 ===== -->
+  <text x="240" y="58" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#333">配置平面（教学设定，val_bpb 越低越好）</text>
+  <!-- cells: x 110..390, y 74..314 -->
+  <rect x="110" y="74" width="140" height="120" fill="#c3d9ec"/>
+  <rect x="250" y="74" width="140" height="120" fill="#2f6f9f"/>
+  <rect x="110" y="194" width="140" height="120" fill="#8db7d8"/>
+  <rect x="250" y="194" width="140" height="120" fill="#eef4fa"/>
+  <rect x="110" y="74" width="280" height="240" fill="none" stroke="#999" stroke-width="1"/>
+  <line x1="250" y1="74" x2="250" y2="314" stroke="#999"/>
+  <line x1="110" y1="194" x2="390" y2="194" stroke="#999"/>
+
+  <!-- frames -->
+  <rect x="113" y="197" width="134" height="114" fill="none" stroke="#0072B2" stroke-width="3.5"/>
+  <rect x="253" y="77" width="134" height="114" fill="none" stroke="#009E73" stroke-width="3.5"/>
+
+  <!-- values -->
+  <text x="180" y="132" text-anchor="middle" font-size="26" font-weight="bold" fill="#1f3b52">1.01</text>
+  <text x="180" y="152" text-anchor="middle" font-size="11.5" fill="#1f3b52">只改批大小</text>
+  <text x="320" y="128" text-anchor="middle" font-size="26" font-weight="bold" fill="#ffffff">0.98</text>
+  <text x="320" y="148" text-anchor="middle" font-size="11.5" fill="#ffffff">两项同时改</text>
+  <text x="320" y="166" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#ffffff">更好，但不相邻</text>
+  <text x="180" y="248" text-anchor="middle" font-size="26" font-weight="bold" fill="#1f3b52">1.00</text>
+  <text x="180" y="268" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#0b4f7c">当前 a</text>
+  <text x="320" y="248" text-anchor="middle" font-size="26" font-weight="bold" fill="#1f3b52">1.02</text>
+  <text x="320" y="268" text-anchor="middle" font-size="11.5" fill="#1f3b52">只改宽度</text>
+
+  <!-- arrows -->
+  <line x1="200" y1="292" x2="292" y2="292" stroke="#E69F00" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#vo)"/>
+  <g stroke="#D55E00" stroke-width="3"><line x1="300" y1="284" x2="314" y2="298"/><line x1="314" y1="284" x2="300" y2="298"/></g>
+  <line x1="130" y1="226" x2="130" y2="160" stroke="#E69F00" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#vo)"/>
+  <g stroke="#D55E00" stroke-width="3"><line x1="123" y1="144" x2="137" y2="158"/><line x1="137" y1="144" x2="123" y2="158"/></g>
+  <line x1="214" y1="226" x2="280" y2="168" stroke="#009E73" stroke-width="3" marker-end="url(#vg)"/>
+
+  <!-- axes labels -->
+  <text x="180" y="334" text-anchor="middle" font-size="12" fill="#444">原值</text>
+  <text x="320" y="334" text-anchor="middle" font-size="12" fill="#444">新值</text>
+  <text x="250" y="354" text-anchor="middle" font-size="13" fill="#333">宽度 →</text>
+  <text x="98" y="138" text-anchor="end" font-size="12" fill="#444">新值</text>
+  <text x="98" y="258" text-anchor="end" font-size="12" fill="#444">原值</text>
+  <text x="44" y="194" text-anchor="middle" font-size="13" fill="#333" transform="rotate(-90 44 194)">总批大小 →</text>
+
+  <!-- color bar -->
+  <rect x="404" y="74" width="14" height="240" fill="url(#vbar)" stroke="#999" stroke-width="0.8"/>
+  <text x="424" y="84" font-size="11" fill="#444">低</text>
+  <text x="424" y="314" font-size="11" fill="#444">高</text>
+  <text x="411" y="66" text-anchor="middle" font-size="10.5" fill="#666">bpb</text>
+
+  <!-- legend under grid -->
+  <line x1="40" y1="380" x2="72" y2="380" stroke="#E69F00" stroke-width="2.5" stroke-dasharray="6 4"/>
+  <text x="80" y="384" font-size="12" fill="#222">单坐标邻域：两步都更差，严格接受规则全部拒绝，停在 1.00</text>
+  <line x1="40" y1="404" x2="72" y2="404" stroke="#009E73" stroke-width="3"/>
+  <text x="80" y="408" font-size="12" fill="#222">提议邻域含两坐标组合：一步到达 0.98</text>
+
+  <!-- ===== 右栏：三种出路 ===== -->
+  <line x1="452" y1="50" x2="452" y2="420" stroke="#dddddd"/>
+  <text x="672" y="58" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#333">跨过低谷的三种办法，各付什么代价</text>
+
+  <rect x="470" y="72" width="410" height="104" rx="8" fill="#009E73" fill-opacity="0.06" stroke="#009E73" stroke-width="1.6"/>
+  <text x="484" y="94" font-size="13.5" font-weight="bold" fill="#00745A">① 扩大提议范围：一次改两项</text>
+  <text x="484" y="114" font-size="12" fill="#222">例如组合此前被拒的单项（program.md 建议组合 near-misses）</text>
+  <text x="484" y="133" font-size="11.5" fill="#555">本例两项单独都明显变差（+0.01、+0.02），算不上险胜</text>
+  <text x="484" y="164" font-size="12" fill="#B34A00">代价：候选空间变大，失败更难归因到哪一项</text>
+
+  <rect x="470" y="188" width="410" height="90" rx="8" fill="#E69F00" fill-opacity="0.07" stroke="#E69F00" stroke-width="1.6"/>
+  <text x="484" y="210" font-size="13.5" font-weight="bold" fill="#9A6700">② 放宽接受规则：暂时接受变差</text>
+  <text x="484" y="230" font-size="12" fill="#222">例如模拟退火：先走到 1.01，再从那里走到 0.98</text>
+  <text x="484" y="264" font-size="12" fill="#B34A00">代价：多付计算，算法已不是原来的基线</text>
+
+  <rect x="470" y="290" width="410" height="122" rx="8" fill="#CC79A7" fill-opacity="0.08" stroke="#CC79A7" stroke-width="1.6"/>
+  <text x="484" y="312" font-size="13.5" font-weight="bold" fill="#9B4F7C">③ 多起点或并行保留分支</text>
+  <text x="484" y="332" font-size="12" fill="#222">从不同起点或分支各自前进，某条分支可能就在 0.98 一侧</text>
+  <text x="484" y="351" font-size="11.5" fill="#555">program.md 只允许很少使用的 rewind：它回到更早的版本，</text>
+  <text x="484" y="369" font-size="11.5" fill="#555">仍从 1.00 一侧出发，在本例中跨不过这道低谷</text>
+  <text x="484" y="400" font-size="12" fill="#B34A00">代价：重复运行，预算按分支数增长</text>
+
+  <text x="450" y="458" text-anchor="middle" font-size="12.5" fill="#333">四个数均为虚构的教学设定。</text>
+</svg>

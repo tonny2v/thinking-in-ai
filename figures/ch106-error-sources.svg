@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 800" width="960" height="800" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>错误来源决定哪一种额外计算有用</title>
+  <desc>上半部分是 3×4 矩阵：行是三类错误来源（折扣被系统性算两遍、一次进位算错、取了上个月的表），列是四种干预（专项训练、延长思考、计算器复算初次引用的表、按账期重取原表）。实心圆表示能修，半圆表示视情况，空心圆表示修不了。取错表时，计算器复算会通过验证，但答案仍错；延长思考也只是在错表上多想。下半部分左侧是原模型与干预后结果的 2×2 翻转表，净提升等于 (c−b)/N；右侧说明先让原配置跑两遍、数出两个方向合计的翻转份数 r，每个方向约 r/2 作为噪声参照，再用配对检验比较 c 与 b。格内判断为教学设定。</desc>
+  <rect width="960" height="800" fill="#ffffff"/>
+  <text x="30.0" y="34.0" font-size="18" fill="#222" text-anchor="start" font-weight="bold">错误来源 × 额外计算：每一笔算力能修好哪一类错</text>
+  <circle cx="640.0" cy="28.0" r="8" fill="#444" stroke="#444" stroke-width="1.5"/>
+  <text x="654.0" y="33.0" font-size="14" fill="#444" text-anchor="start">能修</text>
+  <circle cx="730.0" cy="28.0" r="8" fill="#fff" stroke="#444" stroke-width="2"/>
+  <path d="M730,20 A8,8 0 0 0 730,36 Z" fill="#444" stroke="#444" stroke-width="1"/>
+  <text x="744.0" y="33.0" font-size="14" fill="#444" text-anchor="start">视情况</text>
+  <circle cx="836.0" cy="28.0" r="8" fill="#fff" stroke="#444" stroke-width="2"/>
+  <text x="850.0" y="33.0" font-size="14" fill="#444" text-anchor="start">修不了</text>
+  <rect x="30.0" y="54.0" width="900.0" height="54.0" rx="0" fill="#f3f5f7" stroke="none" stroke-width="1.5"/>
+  <rect x="30.0" y="212.0" width="900.0" height="104.0" rx="0" fill="#fafafa" stroke="none" stroke-width="1.5"/>
+  <text x="42.0" y="86.0" font-size="14" fill="#555" text-anchor="start" font-weight="bold">错误来源 ＼ 干预</text>
+  <text x="343.8" y="79.0" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">专项训练</text>
+  <text x="343.8" y="99.0" font-size="13" fill="#666" text-anchor="middle">在旧月份上训练</text>
+  <text x="511.2" y="79.0" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">延长思考</text>
+  <text x="511.2" y="99.0" font-size="13" fill="#666" text-anchor="middle">同一权重多想一会儿</text>
+  <text x="678.8" y="79.0" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">计算器复算</text>
+  <text x="678.8" y="99.0" font-size="13" fill="#666" text-anchor="middle">初次引用的那张表</text>
+  <text x="846.2" y="79.0" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">按账期重取原表</text>
+  <text x="846.2" y="99.0" font-size="13" fill="#666" text-anchor="middle">核对账期与版本</text>
+  <text x="42.0" y="154.0" font-size="15" fill="#222" text-anchor="start" font-weight="bold">① 折扣连续几个月被算两遍</text>
+  <text x="42.0" y="176.0" font-size="13" fill="#666" text-anchor="start">系统性错误</text>
+  <text x="42.0" y="258.0" font-size="15" fill="#222" text-anchor="start" font-weight="bold">② 引用行都对，一次进位算错</text>
+  <text x="42.0" y="280.0" font-size="13" fill="#666" text-anchor="start">偶发计算错误</text>
+  <text x="42.0" y="362.0" font-size="15" fill="#222" text-anchor="start" font-weight="bold">③ 取了上个月的表</text>
+  <text x="42.0" y="384.0" font-size="13" fill="#666" text-anchor="start">取数 / 版本错误</text>
+  <circle cx="343.8" cy="138.0" r="12" fill="#009E73" stroke="#009E73" stroke-width="1.5"/>
+  <text x="343.8" y="174.0" font-size="13" fill="#444" text-anchor="middle">模式在新月份重现时，</text>
+  <text x="343.8" y="193.0" font-size="13" fill="#444" text-anchor="middle">以后的报告都受益</text>
+  <circle cx="511.2" cy="138.0" r="12" fill="#fff" stroke="#E69F00" stroke-width="2"/>
+  <path d="M511.2,126 A12,12 0 0 0 511.2,150 Z" fill="#E69F00" stroke="#E69F00" stroke-width="1"/>
+  <text x="511.2" y="174.0" font-size="13" fill="#444" text-anchor="middle">需配对实测</text>
+  <circle cx="678.8" cy="138.0" r="12" fill="#fff" stroke="#888" stroke-width="2"/>
+  <text x="678.8" y="174.0" font-size="13" fill="#444" text-anchor="middle">复算的是同一套</text>
+  <text x="678.8" y="193.0" font-size="13" fill="#444" text-anchor="middle">错公式</text>
+  <circle cx="846.2" cy="138.0" r="12" fill="#fff" stroke="#888" stroke-width="2"/>
+  <text x="846.2" y="174.0" font-size="13" fill="#444" text-anchor="middle">表本身没取错</text>
+  <circle cx="343.8" cy="242.0" r="12" fill="#fff" stroke="#888" stroke-width="2"/>
+  <text x="343.8" y="278.0" font-size="13" fill="#444" text-anchor="middle">偶发错误没有</text>
+  <text x="343.8" y="297.0" font-size="13" fill="#444" text-anchor="middle">固定模式可学</text>
+  <circle cx="511.2" cy="242.0" r="12" fill="#fff" stroke="#E69F00" stroke-width="2"/>
+  <path d="M511.2,230 A12,12 0 0 0 511.2,254 Z" fill="#E69F00" stroke="#E69F00" stroke-width="1"/>
+  <text x="511.2" y="278.0" font-size="13" fill="#444" text-anchor="middle">需配对实测</text>
+  <circle cx="678.8" cy="242.0" r="12" fill="#009E73" stroke="#009E73" stroke-width="1.5"/>
+  <text x="678.8" y="278.0" font-size="13" fill="#444" text-anchor="middle">直接检验候选答案</text>
+  <circle cx="846.2" cy="242.0" r="12" fill="#fff" stroke="#888" stroke-width="2"/>
+  <text x="846.2" y="278.0" font-size="13" fill="#444" text-anchor="middle">表本身没取错</text>
+  <circle cx="343.8" cy="346.0" r="12" fill="#fff" stroke="#888" stroke-width="2"/>
+  <text x="343.8" y="382.0" font-size="13" fill="#444" text-anchor="middle">新月份的表</text>
+  <text x="343.8" y="401.0" font-size="13" fill="#444" text-anchor="middle">照样会取错</text>
+  <circle cx="511.2" cy="346.0" r="12" fill="#fff" stroke="#888" stroke-width="2"/>
+  <text x="511.2" y="382.0" font-size="13" fill="#444" text-anchor="middle">在错表上多想，</text>
+  <text x="511.2" y="401.0" font-size="13" fill="#444" text-anchor="middle">也还是错表</text>
+  <rect x="601.0" y="322.0" width="155.5" height="92.0" rx="4" fill="#D55E00" stroke="#D55E00" stroke-width="2.5" fill-opacity="0.07"/>
+  <circle cx="678.8" cy="346.0" r="12" fill="#fff" stroke="#D55E00" stroke-width="2"/>
+  <text x="678.8" y="382.0" font-size="14" fill="#D55E00" text-anchor="middle" font-weight="bold">通过验证，</text>
+  <text x="678.8" y="401.0" font-size="14" fill="#D55E00" text-anchor="middle" font-weight="bold">答案仍错</text>
+  <circle cx="846.2" cy="346.0" r="12" fill="#009E73" stroke="#009E73" stroke-width="1.5"/>
+  <text x="846.2" y="382.0" font-size="13" fill="#444" text-anchor="middle">换回正确账期的表</text>
+  <line x1="30.0" y1="54.0" x2="30.0" y2="420.0" stroke="#d0d4d8" stroke-width="1"/>
+  <line x1="260.0" y1="54.0" x2="260.0" y2="420.0" stroke="#d0d4d8" stroke-width="1"/>
+  <line x1="427.5" y1="54.0" x2="427.5" y2="420.0" stroke="#d0d4d8" stroke-width="1"/>
+  <line x1="595.0" y1="54.0" x2="595.0" y2="420.0" stroke="#d0d4d8" stroke-width="1"/>
+  <line x1="762.5" y1="54.0" x2="762.5" y2="420.0" stroke="#d0d4d8" stroke-width="1"/>
+  <line x1="930.0" y1="54.0" x2="930.0" y2="420.0" stroke="#d0d4d8" stroke-width="1"/>
+  <line x1="30.0" y1="54.0" x2="930.0" y2="54.0" stroke="#d0d4d8" stroke-width="1"/>
+  <line x1="30.0" y1="108.0" x2="930.0" y2="108.0" stroke="#d0d4d8" stroke-width="1"/>
+  <line x1="30.0" y1="212.0" x2="930.0" y2="212.0" stroke="#d0d4d8" stroke-width="1"/>
+  <line x1="30.0" y1="316.0" x2="930.0" y2="316.0" stroke="#d0d4d8" stroke-width="1"/>
+  <line x1="30.0" y1="420.0" x2="930.0" y2="420.0" stroke="#d0d4d8" stroke-width="1"/>
+  <text x="30.0" y="456.0" font-size="16" fill="#222" text-anchor="start" font-weight="bold">同一批新月报：原模型 × 干预后</text>
+  <text x="280.0" y="488.0" font-size="13" fill="#555" text-anchor="middle">干预后</text>
+  <text x="215.0" y="504.0" font-size="14" fill="#333" text-anchor="middle" font-weight="bold">对</text>
+  <text x="345.0" y="504.0" font-size="14" fill="#333" text-anchor="middle" font-weight="bold">错</text>
+  <text x="78.0" y="577.0" font-size="13" fill="#555" text-anchor="middle">原模型</text>
+  <text x="132.0" y="547.0" font-size="14" fill="#333" text-anchor="middle" font-weight="bold">对</text>
+  <text x="132.0" y="607.0" font-size="14" fill="#333" text-anchor="middle" font-weight="bold">错</text>
+  <rect x="150.0" y="512.0" width="130.0" height="60.0" rx="4" fill="#eeeeee" stroke="#ffffff" stroke-width="3"/>
+  <text x="215.0" y="538.0" font-size="14" fill="#444" text-anchor="middle" font-weight="bold">对→对</text>
+  <text x="215.0" y="560.0" font-size="17" fill="#444" text-anchor="middle" font-weight="bold" font-style="italic">a</text>
+  <rect x="280.0" y="512.0" width="130.0" height="60.0" rx="4" fill="#fbe3d6" stroke="#ffffff" stroke-width="3"/>
+  <text x="345.0" y="538.0" font-size="14" fill="#D55E00" text-anchor="middle" font-weight="bold">对→错</text>
+  <text x="345.0" y="560.0" font-size="17" fill="#D55E00" text-anchor="middle" font-weight="bold" font-style="italic">b</text>
+  <rect x="150.0" y="572.0" width="130.0" height="60.0" rx="4" fill="#d9efe7" stroke="#ffffff" stroke-width="3"/>
+  <text x="215.0" y="598.0" font-size="14" fill="#009E73" text-anchor="middle" font-weight="bold">错→对</text>
+  <text x="215.0" y="620.0" font-size="17" fill="#009E73" text-anchor="middle" font-weight="bold" font-style="italic">c</text>
+  <rect x="280.0" y="572.0" width="130.0" height="60.0" rx="4" fill="#eeeeee" stroke="#ffffff" stroke-width="3"/>
+  <text x="345.0" y="598.0" font-size="14" fill="#444" text-anchor="middle" font-weight="bold">错→错</text>
+  <text x="345.0" y="620.0" font-size="17" fill="#444" text-anchor="middle" font-weight="bold" font-style="italic">d</text>
+  <text x="30.0" y="670.0" font-size="15" fill="#222" text-anchor="start" font-weight="bold">净提升 = (c − b) / N，N = a + b + c + d</text>
+  <text x="30.0" y="696.0" font-size="13" fill="#555" text-anchor="start">只看净正确率，b 会被 c 抵消、藏起来；</text>
+  <text x="30.0" y="716.0" font-size="13" fill="#555" text-anchor="start">两格都要单独数，再打开 b 里的报告看错在哪里。</text>
+  <rect x="470.0" y="436.0" width="460.0" height="300.0" rx="8" fill="#f6f9fc" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="488.0" y="466.0" font-size="16" fill="#0072B2" text-anchor="start" font-weight="bold">先测噪声底线 r，再判断 b 和 c</text>
+  <circle cx="500.0" cy="495.0" r="12" fill="#0072B2" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="500.0" y="500.0" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">1</text>
+  <text x="522.0" y="500.0" font-size="14" fill="#222" text-anchor="start">原配置在同一批报告上跑两遍，配置与时限都不变。</text>
+  <circle cx="500.0" cy="531.0" r="12" fill="#0072B2" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="500.0" y="536.0" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">2</text>
+  <text x="522.0" y="536.0" font-size="14" fill="#222" text-anchor="start">数两遍之间结论翻转的份数 r（两个方向合计）。</text>
+  <circle cx="500.0" cy="567.0" r="12" fill="#0072B2" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="500.0" y="572.0" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">3</text>
+  <text x="522.0" y="572.0" font-size="14" fill="#222" text-anchor="start">c 明显超过 r/2，才算干预改对了错。</text>
+  <circle cx="500.0" cy="603.0" r="12" fill="#0072B2" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="500.0" y="608.0" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">4</text>
+  <text x="522.0" y="608.0" font-size="14" fill="#222" text-anchor="start">b 明显超过 r/2，说明干预把对的改错了。</text>
+  <circle cx="500.0" cy="639.0" r="12" fill="#0072B2" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="500.0" y="644.0" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">5</text>
+  <text x="522.0" y="644.0" font-size="14" fill="#222" text-anchor="start">净效果对 c 与 b 做配对检验（McNemar）。</text>
+  <text x="488.0" y="676.0" font-size="13" fill="#555" text-anchor="start">s1 作者报告：固定种子、用贪心解码，批大小、续写方式</text>
+  <text x="488.0" y="695.0" font-size="13" fill="#555" text-anchor="start">或张量并行度一变，长推理也可能在几千个 token 后</text>
+  <text x="488.0" y="714.0" font-size="13" fill="#555" text-anchor="start">分叉，得出另一个答案（s1 论文附录 B）。</text>
+  <text x="30.0" y="780.0" font-size="13" fill="#666" text-anchor="start">注：格内判断为教学设定，要靠配对比较实测；同一配置重跑也会翻转，见 s1 论文附录 B。</text>
+</svg>

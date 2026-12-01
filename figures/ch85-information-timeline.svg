@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 640" width="920" height="640" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>一次一小时预报的信息截止线</title>
+<desc>上部为教学设定：起报时刻 t0 是信息截止线，基线沿用 t0 已发布的读数，模型 A 只用 t0 前一小时的观测，模型 B 越线使用 t0+20 分钟才发布的观测；三者都在核定实测 y(t0+1h) 发布后、按同站同时刻同步长计分。下部引自 WeatherBench 2：ERA5 在 00 UTC 的分析场同化了此后 9 小时的观测，业务分析只到之后 3 小时；GraphCast 从 00/12 UTC 起报比 06/18 UTC 起报 RMSE 最多低约 5%，但 06/18 UTC 同化循环也较少；改用业务分析起报的版本得分很接近；IFS 用自身业务分析计分。</desc>
+<defs><marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker></defs>
+<rect x="0.0" y="0.0" width="920.0" height="640.0" fill="#ffffff" stroke="none" stroke-width="1" rx="0"/>
+<text x="20.0" y="30.0" font-size="18" fill="#222" text-anchor="start" font-weight="bold">一次一小时预报：谁能看到什么，何时计分</text>
+<rect x="210.0" y="50.0" width="190.0" height="300.0" fill="#f3f8fc" stroke="none" stroke-width="1" rx="0"/>
+<text x="218.0" y="64.0" font-size="12" fill="#0072B2" text-anchor="start" font-weight="normal">t₀ 前已发布：可用</text>
+<text x="408.0" y="66.0" font-size="12" fill="#D55E00" text-anchor="start" font-weight="normal">t₀ 后才发布：不可用于预测</text>
+<line x1="400.0" y1="46.0" x2="400.0" y2="274.0" stroke="#D55E00" stroke-width="2" stroke-dasharray="7 5"/>
+<line x1="400.0" y1="314.0" x2="400.0" y2="356.0" stroke="#D55E00" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="400.0" y="372.0" font-size="13" fill="#D55E00" text-anchor="middle" font-weight="bold">信息截止线（起报时刻 t₀）</text>
+<line x1="205.0" y1="86.0" x2="860.0" y2="86.0" stroke="#eeeeee" stroke-width="1"/>
+<text x="20.0" y="91.0" font-size="14" fill="#222" text-anchor="start" font-weight="bold">基线：沿用最新读数</text>
+<line x1="205.0" y1="146.0" x2="860.0" y2="146.0" stroke="#eeeeee" stroke-width="1"/>
+<text x="20.0" y="151.0" font-size="14" fill="#222" text-anchor="start" font-weight="bold">模型 A</text>
+<line x1="205.0" y1="206.0" x2="860.0" y2="206.0" stroke="#eeeeee" stroke-width="1"/>
+<text x="20.0" y="211.0" font-size="14" fill="#222" text-anchor="start" font-weight="bold">模型 B（越线）</text>
+<circle cx="386" cy="86" r="6" fill="#0072B2"/>
+<text x="374.0" y="108.0" font-size="12" fill="#0072B2" text-anchor="end" font-weight="normal">y(t₀) 已发布</text>
+<line x1="394.0" y1="86.0" x2="570.0" y2="86.0" stroke="#555" stroke-width="1.6" marker-end="url(#ag)"/>
+<circle cx="580" cy="86" r="7" fill="#fff" stroke="#333" stroke-width="2"/>
+<text x="594.0" y="91.0" font-size="13" fill="#333" text-anchor="start" font-weight="normal">ŷ = y(t₀)</text>
+<rect x="230.0" y="135.0" width="154.0" height="22.0" fill="#009E73" stroke="none" stroke-width="1" rx="3" fill-opacity="0.85"/>
+<text x="307.0" y="151.0" font-size="12" fill="#fff" text-anchor="middle" font-weight="normal">过去一小时观测</text>
+<line x1="386.0" y1="146.0" x2="570.0" y2="146.0" stroke="#555" stroke-width="1.6" marker-end="url(#ag)"/>
+<circle cx="580" cy="146" r="7" fill="#fff" stroke="#333" stroke-width="2"/>
+<text x="594.0" y="151.0" font-size="13" fill="#333" text-anchor="start" font-weight="normal">ŷ（A）</text>
+<rect x="230.0" y="195.0" width="154.0" height="22.0" fill="#009E73" stroke="none" stroke-width="1" rx="3" fill-opacity="0.85"/>
+<text x="307.0" y="211.0" font-size="12" fill="#fff" text-anchor="middle" font-weight="normal">过去一小时观测</text>
+<line x1="386.0" y1="206.0" x2="570.0" y2="206.0" stroke="#555" stroke-width="1.6" marker-end="url(#ag)"/>
+<circle cx="580" cy="206" r="7" fill="#fff" stroke="#333" stroke-width="2"/>
+<text x="594.0" y="211.0" font-size="13" fill="#333" text-anchor="start" font-weight="normal">ŷ（B）</text>
+<rect x="442.0" y="220.0" width="36.0" height="20.0" fill="#E69F00" stroke="none" stroke-width="1" rx="3"/>
+<text x="486.0" y="235.0" font-size="12" fill="#D55E00" text-anchor="start" font-weight="normal">t₀+20min 才发布的观测</text>
+<path d="M442.0,230 Q396,236 394,214" fill="none" stroke="#D55E00" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+<path d="M372,230 L384,242 M384,230 L372,242" stroke="#D55E00" stroke-width="2.6"/>
+<text x="366.0" y="241.0" font-size="12" fill="#D55E00" text-anchor="end" font-weight="bold">越线</text>
+<line x1="205.0" y1="268.0" x2="860.0" y2="268.0" stroke="#444" stroke-width="1.6" marker-end="url(#ag)"/>
+<line x1="230.0" y1="262.0" x2="230.0" y2="274.0" stroke="#444" stroke-width="1.6"/>
+<text x="230.0" y="290.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">t₀−1h</text>
+<line x1="400.0" y1="262.0" x2="400.0" y2="274.0" stroke="#444" stroke-width="1.6"/>
+<text x="400.0" y="290.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">t₀</text>
+<text x="400.0" y="307.0" font-size="12" fill="#555" text-anchor="middle" font-weight="normal">起报</text>
+<line x1="580.0" y1="262.0" x2="580.0" y2="274.0" stroke="#444" stroke-width="1.6"/>
+<text x="580.0" y="290.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">t₀+1h</text>
+<text x="580.0" y="307.0" font-size="12" fill="#555" text-anchor="middle" font-weight="normal">预报有效时刻</text>
+<line x1="785.0" y1="262.0" x2="785.0" y2="274.0" stroke="#444" stroke-width="1.6"/>
+<text x="785.0" y="290.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">t₀+1h+Δ</text>
+<text x="785.0" y="307.0" font-size="12" fill="#555" text-anchor="middle" font-weight="normal">核定实测发布</text>
+<text x="785.0" y="323.0" font-size="11.5" fill="#777" text-anchor="middle" font-weight="normal">Δ：质控延迟（教学设定）</text>
+<text x="866.0" y="272.0" font-size="12" fill="#555" text-anchor="start" font-weight="normal">时间</text>
+<line x1="672.0" y1="86.0" x2="696.0" y2="125.0" stroke="#555" stroke-width="1.3" marker-end="url(#ag)"/>
+<line x1="672.0" y1="146.0" x2="696.0" y2="146.0" stroke="#555" stroke-width="1.3" marker-end="url(#ag)"/>
+<line x1="672.0" y1="206.0" x2="696.0" y2="167.0" stroke="#555" stroke-width="1.3" marker-end="url(#ag)"/>
+<rect x="700.0" y="128.0" width="170.0" height="36.0" fill="#fff" stroke="#333" stroke-width="1.4" rx="5"/>
+<text x="785.0" y="152.0" font-size="13.5" fill="#222" text-anchor="middle" font-weight="bold">核定实测 y(t₀+1h)</text>
+<text x="785.0" y="184.0" font-size="12" fill="#555" text-anchor="middle" font-weight="normal">同站、同时刻、步长 1 h</text>
+<text x="785.0" y="200.0" font-size="12" fill="#555" text-anchor="middle" font-weight="normal">三份预测用同一份实测计分</text>
+<line x1="785.0" y1="210.0" x2="785.0" y2="262.0" stroke="#333" stroke-width="1.2" stroke-dasharray="3 3"/>
+<rect x="14.0" y="400.0" width="892.0" height="226.0" fill="#f5f6f8" stroke="none" stroke-width="1" rx="8"/>
+<text x="30.0" y="428.0" font-size="15" fill="#222" text-anchor="start" font-weight="bold">真实基准里的同类问题（WeatherBench 2）</text>
+<text x="30.0" y="456.0" font-size="12.5" fill="#555" text-anchor="start" font-weight="normal">分析场在起报后还同化了多久的观测</text>
+<text x="140.0" y="487.0" font-size="13" fill="#222" text-anchor="end" font-weight="normal">ERA5 00 UTC 场</text>
+<rect x="150.0" y="470.0" width="270.0" height="24.0" fill="#ffffff" stroke="#cccccc" stroke-width="1" rx="0"/>
+<rect x="150.0" y="470.0" width="270.0" height="24.0" fill="#E69F00" stroke="none" stroke-width="1" rx="0" fill-opacity="0.85"/>
+<text x="428.0" y="487.0" font-size="13" fill="#D55E00" text-anchor="start" font-weight="bold">前瞻 9 h</text>
+<text x="140.0" y="527.0" font-size="13" fill="#222" text-anchor="end" font-weight="normal">业务分析</text>
+<rect x="150.0" y="510.0" width="270.0" height="24.0" fill="#ffffff" stroke="#cccccc" stroke-width="1" rx="0"/>
+<rect x="150.0" y="510.0" width="90.0" height="24.0" fill="#E69F00" stroke="none" stroke-width="1" rx="0" fill-opacity="0.85"/>
+<text x="248.0" y="527.0" font-size="13" fill="#D55E00" text-anchor="start" font-weight="bold">前瞻 3 h</text>
+<line x1="150.0" y1="554.0" x2="420.0" y2="554.0" stroke="#666" stroke-width="1"/>
+<line x1="150.0" y1="554.0" x2="150.0" y2="558.0" stroke="#666" stroke-width="1"/>
+<text x="150.0" y="571.0" font-size="11.5" fill="#555" text-anchor="middle" font-weight="normal">0 h</text>
+<line x1="240.0" y1="554.0" x2="240.0" y2="558.0" stroke="#666" stroke-width="1"/>
+<text x="240.0" y="571.0" font-size="11.5" fill="#555" text-anchor="middle" font-weight="normal">3 h</text>
+<line x1="330.0" y1="554.0" x2="330.0" y2="558.0" stroke="#666" stroke-width="1"/>
+<text x="330.0" y="571.0" font-size="11.5" fill="#555" text-anchor="middle" font-weight="normal">6 h</text>
+<line x1="420.0" y1="554.0" x2="420.0" y2="558.0" stroke="#666" stroke-width="1"/>
+<text x="420.0" y="571.0" font-size="11.5" fill="#555" text-anchor="middle" font-weight="normal">9 h</text>
+<text x="132.0" y="571.0" font-size="11.5" fill="#555" text-anchor="end" font-weight="normal">起报后</text>
+<text x="30.0" y="596.0" font-size="12.5" fill="#333" text-anchor="start" font-weight="normal">GraphCast：00/12 UTC 起报比 06/18 UTC 起报 RMSE 最多低约 5%</text>
+<text x="30.0" y="614.0" font-size="12.5" fill="#333" text-anchor="start" font-weight="normal">（06/18 UTC 同化循环也较少）；改用业务分析起报的版本得分很接近。</text>
+<rect x="540.0" y="444.0" width="360.0" height="150.0" fill="#ffffff" stroke="#cccccc" stroke-width="1" rx="6"/>
+<text x="556.0" y="470.0" font-size="14" fill="#222" text-anchor="start" font-weight="bold">参照真值也要对齐</text>
+<text x="556.0" y="496.0" font-size="13" fill="#333" text-anchor="start" font-weight="normal">IFS 用自身业务分析计分。</text>
+<text x="556.0" y="520.0" font-size="13" fill="#333" text-anchor="start" font-weight="normal">若改用 ERA5 作参照，IFS 在第 0 步</text>
+<text x="556.0" y="540.0" font-size="13" fill="#333" text-anchor="start" font-weight="normal">（预报还没开始）就带着非零误差，</text>
+<text x="556.0" y="560.0" font-size="13" fill="#333" text-anchor="start" font-weight="normal">差距来自两份分析场不同，而非预报本身。</text>
+<text x="556.0" y="582.0" font-size="11.5" fill="#777" text-anchor="start" font-weight="normal">出处：Rasp 等 (2024) §3.1、§3.3.1、§6.2</text>
+</svg>

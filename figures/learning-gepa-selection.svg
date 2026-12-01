@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 650" width="960" height="650" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>只换候选选择策略的消融：逐任务与均值</title>
+<desc>GEPA 论文 arXiv v2 表 3，Qwen3 8B 测试分。HotpotQA：基线 42.33，SelectBestCandidate 58.33，BeamSearch N=4 57.33，GEPA Pareto 62.33；IFBench：36.90，30.44，36.39，38.61；HoVer：35.33，45.33，41.00，52.33；PUPA：80.82，85.45，81.08，91.85；四任务均值：48.84，54.89（+6.05），53.95（+5.11），61.28（+12.44）。IFBench 上 SelectBestCandidate 低于未优化基线（−6.46），BeamSearch 略低（−0.51）。</desc>
+<rect width="960" height="650" fill="#ffffff"/>
+<text x="480.0" y="30.0" font-size="16" fill="#222" text-anchor="middle" font-weight="bold">只换候选选择策略：逐任务与均值（Qwen3 8B 测试分，arXiv v2 表 3）</text>
+<line x1="150" y1="56" x2="150" y2="72" stroke="#777" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="158.0" y="69.0" font-size="12" fill="#444" text-anchor="start">未优化基线</text>
+<circle cx="270" cy="64" r="6" fill="#E69F00"/>
+<text x="281.0" y="69.0" font-size="12" fill="#444" text-anchor="start">SelectBestCandidate</text>
+<circle cx="454.8" cy="64" r="6" fill="#56B4E9"/>
+<text x="465.8" y="69.0" font-size="12" fill="#444" text-anchor="start">BeamSearch N=4</text>
+<circle cx="603.6" cy="64" r="6" fill="#0072B2"/>
+<text x="614.6" y="69.0" font-size="12" fill="#444" text-anchor="start">GEPA Pareto</text>
+<circle cx="730.8000000000001" cy="64" r="7" fill="none" stroke="#D55E00" stroke-width="2.2"/>
+<text x="742.8" y="69.0" font-size="12" fill="#D55E00" text-anchor="start">低于基线</text>
+<rect x="250" y="92" width="570" height="80" fill="#FAFAFA"/>
+<line x1="288.0" y1="92" x2="288.0" y2="172" stroke="#e6e6e6"/>
+<line x1="364.0" y1="92" x2="364.0" y2="172" stroke="#e6e6e6"/>
+<line x1="440.0" y1="92" x2="440.0" y2="172" stroke="#e6e6e6"/>
+<line x1="516.0" y1="92" x2="516.0" y2="172" stroke="#e6e6e6"/>
+<line x1="592.0" y1="92" x2="592.0" y2="172" stroke="#e6e6e6"/>
+<line x1="668.0" y1="92" x2="668.0" y2="172" stroke="#e6e6e6"/>
+<line x1="744.0" y1="92" x2="744.0" y2="172" stroke="#e6e6e6"/>
+<line x1="820.0" y1="92" x2="820.0" y2="172" stroke="#e6e6e6"/>
+<text x="232.0" y="122.0" font-size="14" fill="#222" text-anchor="end" font-weight="bold">HotpotQA</text>
+<text x="232.0" y="142.0" font-size="12" fill="#555" text-anchor="end">基线 42.33</text>
+<line x1="381.7" y1="90" x2="381.7" y2="174" stroke="#777" stroke-width="2" stroke-dasharray="4 3"/>
+<line x1="381.7" y1="108" x2="503.3" y2="108" stroke="#E69F00" stroke-width="3" opacity="0.55"/>
+<circle cx="503.3" cy="108" r="6.5" fill="#E69F00"/>
+<text x="515.3" y="112.5" font-size="12" fill="#222" text-anchor="start">58.33（+16.00）</text>
+<line x1="381.7" y1="132" x2="495.7" y2="132" stroke="#56B4E9" stroke-width="3" opacity="0.55"/>
+<circle cx="495.7" cy="132" r="6.5" fill="#56B4E9"/>
+<text x="507.7" y="136.5" font-size="12" fill="#222" text-anchor="start">57.33（+15.00）</text>
+<line x1="381.7" y1="156" x2="533.7" y2="156" stroke="#0072B2" stroke-width="3" opacity="0.55"/>
+<circle cx="533.7" cy="156" r="6.5" fill="#0072B2"/>
+<text x="545.7" y="160.5" font-size="12" fill="#222" text-anchor="start" font-weight="bold">62.33（+20.00）</text>
+<rect x="250" y="188" width="570" height="80" fill="#FAFAFA"/>
+<line x1="288.0" y1="188" x2="288.0" y2="268" stroke="#e6e6e6"/>
+<line x1="364.0" y1="188" x2="364.0" y2="268" stroke="#e6e6e6"/>
+<line x1="440.0" y1="188" x2="440.0" y2="268" stroke="#e6e6e6"/>
+<line x1="516.0" y1="188" x2="516.0" y2="268" stroke="#e6e6e6"/>
+<line x1="592.0" y1="188" x2="592.0" y2="268" stroke="#e6e6e6"/>
+<line x1="668.0" y1="188" x2="668.0" y2="268" stroke="#e6e6e6"/>
+<line x1="744.0" y1="188" x2="744.0" y2="268" stroke="#e6e6e6"/>
+<line x1="820.0" y1="188" x2="820.0" y2="268" stroke="#e6e6e6"/>
+<text x="232.0" y="218.0" font-size="14" fill="#222" text-anchor="end" font-weight="bold">IFBench</text>
+<text x="232.0" y="238.0" font-size="12" fill="#555" text-anchor="end">基线 36.90</text>
+<line x1="340.4" y1="186" x2="340.4" y2="270" stroke="#777" stroke-width="2" stroke-dasharray="4 3"/>
+<line x1="340.4" y1="204" x2="291.3" y2="204" stroke="#E69F00" stroke-width="3" opacity="0.55"/>
+<circle cx="291.3" cy="204" r="6.5" fill="#E69F00"/>
+<circle cx="291.3" cy="204" r="10" fill="none" stroke="#D55E00" stroke-width="2.2"/>
+<text x="350.4" y="208.5" font-size="12" fill="#D55E00" text-anchor="start" font-weight="bold">30.44（−6.46）  低于未优化基线</text>
+<line x1="340.4" y1="228" x2="336.6" y2="228" stroke="#56B4E9" stroke-width="3" opacity="0.55"/>
+<circle cx="336.6" cy="228" r="6.5" fill="#56B4E9"/>
+<circle cx="336.6" cy="228" r="10" fill="none" stroke="#D55E00" stroke-width="2.2"/>
+<text x="350.4" y="232.5" font-size="12" fill="#D55E00" text-anchor="start" font-weight="bold">36.39（−0.51）  略低于基线</text>
+<line x1="340.4" y1="252" x2="353.4" y2="252" stroke="#0072B2" stroke-width="3" opacity="0.55"/>
+<circle cx="353.4" cy="252" r="6.5" fill="#0072B2"/>
+<text x="365.4" y="256.5" font-size="12" fill="#222" text-anchor="start" font-weight="bold">38.61（+1.71）</text>
+<rect x="250" y="284" width="570" height="80" fill="#FAFAFA"/>
+<line x1="288.0" y1="284" x2="288.0" y2="364" stroke="#e6e6e6"/>
+<line x1="364.0" y1="284" x2="364.0" y2="364" stroke="#e6e6e6"/>
+<line x1="440.0" y1="284" x2="440.0" y2="364" stroke="#e6e6e6"/>
+<line x1="516.0" y1="284" x2="516.0" y2="364" stroke="#e6e6e6"/>
+<line x1="592.0" y1="284" x2="592.0" y2="364" stroke="#e6e6e6"/>
+<line x1="668.0" y1="284" x2="668.0" y2="364" stroke="#e6e6e6"/>
+<line x1="744.0" y1="284" x2="744.0" y2="364" stroke="#e6e6e6"/>
+<line x1="820.0" y1="284" x2="820.0" y2="364" stroke="#e6e6e6"/>
+<text x="232.0" y="314.0" font-size="14" fill="#222" text-anchor="end" font-weight="bold">HoVer</text>
+<text x="232.0" y="334.0" font-size="12" fill="#555" text-anchor="end">基线 35.33</text>
+<line x1="328.5" y1="282" x2="328.5" y2="366" stroke="#777" stroke-width="2" stroke-dasharray="4 3"/>
+<line x1="328.5" y1="300" x2="404.5" y2="300" stroke="#E69F00" stroke-width="3" opacity="0.55"/>
+<circle cx="404.5" cy="300" r="6.5" fill="#E69F00"/>
+<text x="416.5" y="304.5" font-size="12" fill="#222" text-anchor="start">45.33（+10.00）</text>
+<line x1="328.5" y1="324" x2="371.6" y2="324" stroke="#56B4E9" stroke-width="3" opacity="0.55"/>
+<circle cx="371.6" cy="324" r="6.5" fill="#56B4E9"/>
+<text x="383.6" y="328.5" font-size="12" fill="#222" text-anchor="start">41.00（+5.67）</text>
+<line x1="328.5" y1="348" x2="457.7" y2="348" stroke="#0072B2" stroke-width="3" opacity="0.55"/>
+<circle cx="457.7" cy="348" r="6.5" fill="#0072B2"/>
+<text x="469.7" y="352.5" font-size="12" fill="#222" text-anchor="start" font-weight="bold">52.33（+17.00）</text>
+<rect x="250" y="380" width="570" height="80" fill="#FAFAFA"/>
+<line x1="288.0" y1="380" x2="288.0" y2="460" stroke="#e6e6e6"/>
+<line x1="364.0" y1="380" x2="364.0" y2="460" stroke="#e6e6e6"/>
+<line x1="440.0" y1="380" x2="440.0" y2="460" stroke="#e6e6e6"/>
+<line x1="516.0" y1="380" x2="516.0" y2="460" stroke="#e6e6e6"/>
+<line x1="592.0" y1="380" x2="592.0" y2="460" stroke="#e6e6e6"/>
+<line x1="668.0" y1="380" x2="668.0" y2="460" stroke="#e6e6e6"/>
+<line x1="744.0" y1="380" x2="744.0" y2="460" stroke="#e6e6e6"/>
+<line x1="820.0" y1="380" x2="820.0" y2="460" stroke="#e6e6e6"/>
+<text x="232.0" y="410.0" font-size="14" fill="#222" text-anchor="end" font-weight="bold">PUPA</text>
+<text x="232.0" y="430.0" font-size="12" fill="#555" text-anchor="end">基线 80.82</text>
+<line x1="674.2" y1="378" x2="674.2" y2="462" stroke="#777" stroke-width="2" stroke-dasharray="4 3"/>
+<line x1="674.2" y1="396" x2="709.4" y2="396" stroke="#E69F00" stroke-width="3" opacity="0.55"/>
+<circle cx="709.4" cy="396" r="6.5" fill="#E69F00"/>
+<text x="721.4" y="400.5" font-size="12" fill="#222" text-anchor="start">85.45（+4.63）</text>
+<line x1="674.2" y1="420" x2="676.2" y2="420" stroke="#56B4E9" stroke-width="3" opacity="0.55"/>
+<circle cx="676.2" cy="420" r="6.5" fill="#56B4E9"/>
+<text x="688.2" y="424.5" font-size="12" fill="#222" text-anchor="start">81.08（+0.26）</text>
+<line x1="674.2" y1="444" x2="758.1" y2="444" stroke="#0072B2" stroke-width="3" opacity="0.55"/>
+<circle cx="758.1" cy="444" r="6.5" fill="#0072B2"/>
+<text x="770.1" y="448.5" font-size="12" fill="#222" text-anchor="start" font-weight="bold">91.85（+11.03）</text>
+<line x1="20" y1="478" x2="940" y2="478" stroke="#bbb" stroke-width="1"/>
+<rect x="250" y="490" width="570" height="80" fill="#F2F7FB"/>
+<line x1="288.0" y1="490" x2="288.0" y2="570" stroke="#e6e6e6"/>
+<line x1="364.0" y1="490" x2="364.0" y2="570" stroke="#e6e6e6"/>
+<line x1="440.0" y1="490" x2="440.0" y2="570" stroke="#e6e6e6"/>
+<line x1="516.0" y1="490" x2="516.0" y2="570" stroke="#e6e6e6"/>
+<line x1="592.0" y1="490" x2="592.0" y2="570" stroke="#e6e6e6"/>
+<line x1="668.0" y1="490" x2="668.0" y2="570" stroke="#e6e6e6"/>
+<line x1="744.0" y1="490" x2="744.0" y2="570" stroke="#e6e6e6"/>
+<line x1="820.0" y1="490" x2="820.0" y2="570" stroke="#e6e6e6"/>
+<text x="232.0" y="520.0" font-size="14" fill="#222" text-anchor="end" font-weight="bold">四任务均值</text>
+<text x="232.0" y="540.0" font-size="12" fill="#555" text-anchor="end">基线 48.84</text>
+<line x1="431.2" y1="488" x2="431.2" y2="572" stroke="#777" stroke-width="2" stroke-dasharray="4 3"/>
+<line x1="431.2" y1="506" x2="477.2" y2="506" stroke="#E69F00" stroke-width="3" opacity="0.55"/>
+<circle cx="477.2" cy="506" r="6.5" fill="#E69F00"/>
+<text x="489.2" y="510.5" font-size="12" fill="#222" text-anchor="start">54.89（+6.05）</text>
+<line x1="431.2" y1="530" x2="470.0" y2="530" stroke="#56B4E9" stroke-width="3" opacity="0.55"/>
+<circle cx="470.0" cy="530" r="6.5" fill="#56B4E9"/>
+<text x="482.0" y="534.5" font-size="12" fill="#222" text-anchor="start">53.95（+5.11）</text>
+<line x1="431.2" y1="554" x2="525.7" y2="554" stroke="#0072B2" stroke-width="3" opacity="0.55"/>
+<circle cx="525.7" cy="554" r="6.5" fill="#0072B2"/>
+<text x="537.7" y="558.5" font-size="12" fill="#222" text-anchor="start" font-weight="bold">61.28（+12.44）</text>
+<line x1="250" y1="570" x2="820" y2="570" stroke="#888"/>
+<line x1="288.0" y1="570" x2="288.0" y2="575" stroke="#888"/>
+<text x="288.0" y="590.0" font-size="12" fill="#555" text-anchor="middle">30</text>
+<line x1="364.0" y1="570" x2="364.0" y2="575" stroke="#888"/>
+<text x="364.0" y="590.0" font-size="12" fill="#555" text-anchor="middle">40</text>
+<line x1="440.0" y1="570" x2="440.0" y2="575" stroke="#888"/>
+<text x="440.0" y="590.0" font-size="12" fill="#555" text-anchor="middle">50</text>
+<line x1="516.0" y1="570" x2="516.0" y2="575" stroke="#888"/>
+<text x="516.0" y="590.0" font-size="12" fill="#555" text-anchor="middle">60</text>
+<line x1="592.0" y1="570" x2="592.0" y2="575" stroke="#888"/>
+<text x="592.0" y="590.0" font-size="12" fill="#555" text-anchor="middle">70</text>
+<line x1="668.0" y1="570" x2="668.0" y2="575" stroke="#888"/>
+<text x="668.0" y="590.0" font-size="12" fill="#555" text-anchor="middle">80</text>
+<line x1="744.0" y1="570" x2="744.0" y2="575" stroke="#888"/>
+<text x="744.0" y="590.0" font-size="12" fill="#555" text-anchor="middle">90</text>
+<line x1="820.0" y1="570" x2="820.0" y2="575" stroke="#888"/>
+<text x="820.0" y="590.0" font-size="12" fill="#555" text-anchor="middle">100</text>
+<text x="535.0" y="612.0" font-size="12" fill="#444" text-anchor="middle">测试分（各任务原指标，0–100）</text>
+<text x="940.0" y="638.0" font-size="11" fill="#666" text-anchor="end">括号内为相对未优化基线的变化；均值行的变化量取论文表 3 所列数值。同一模型与预算，只换候选选择策略。</text>
+</svg>

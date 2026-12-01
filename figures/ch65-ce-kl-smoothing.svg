@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>平滑交叉熵 = 目标熵 + KL</title>
+  <desc>片段 2 的两个样本。左：平滑目标 q 与模型 softmax p。样本 1 q=(0.933,0.033,0.033)，p=(0.844,0.114,0.042)；样本 2 q=(0.033,0.933,0.033)，p=(0.090,0.665,0.245)。右：平滑交叉熵分解为目标熵 0.291 与 KL（0.045/0.216/批平均 0.131），合计 0.337/0.508/0.422；硬标签交叉熵 0.170/0.408/0.289。</desc>
+  <rect width="800" height="400" fill="#ffffff"/>
+  <text x="18.0" y="30.0" font-size="14" fill="#222" text-anchor="start" font-weight="bold">两个样本的目标分布与模型分布</text>
+  <line x1="58.0" y1="300.0" x2="372.0" y2="300.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="52.0" y="304.0" font-size="11" fill="#555" text-anchor="end">0</text>
+  <line x1="58.0" y1="254.0" x2="372.0" y2="254.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="52.0" y="258.0" font-size="11" fill="#555" text-anchor="end">0.2</text>
+  <line x1="58.0" y1="208.0" x2="372.0" y2="208.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="52.0" y="212.0" font-size="11" fill="#555" text-anchor="end">0.4</text>
+  <line x1="58.0" y1="162.0" x2="372.0" y2="162.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="52.0" y="166.0" font-size="11" fill="#555" text-anchor="end">0.6</text>
+  <line x1="58.0" y1="116.0" x2="372.0" y2="116.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="52.0" y="120.0" font-size="11" fill="#555" text-anchor="end">0.8</text>
+  <line x1="58.0" y1="70.0" x2="372.0" y2="70.0" stroke="#eeeeee" stroke-width="1"/>
+  <text x="52.0" y="74.0" font-size="11" fill="#555" text-anchor="end">1</text>
+  <line x1="58.0" y1="300.0" x2="372.0" y2="300.0" stroke="#333" stroke-width="1"/>
+  <line x1="58.0" y1="70.0" x2="58.0" y2="300.0" stroke="#333" stroke-width="1"/>
+  <text x="20.0" y="185.0" font-size="12" fill="#333" text-anchor="middle" transform="rotate(-90 20 185)">概率</text>
+  <rect x="63.6" y="85.3" width="15.0" height="214.7" rx="0" fill="#f4f4f4" stroke="#777" stroke-width="1.3"/>
+  <rect x="80.6" y="105.9" width="15.0" height="194.1" rx="0" fill="#0072B2" stroke="none" stroke-width="1"/>
+  <text x="69.1" y="80.3" font-size="10" fill="#555" text-anchor="middle">0.93</text>
+  <text x="88.1" y="100.9" font-size="10.5" fill="#0072B2" text-anchor="middle">0.84</text>
+  <text x="79.6" y="316.0" font-size="11.5" fill="#333" text-anchor="middle">工作</text>
+  <rect x="108.7" y="292.3" width="15.0" height="7.7" rx="0" fill="#f4f4f4" stroke="#777" stroke-width="1.3"/>
+  <rect x="125.7" y="273.7" width="15.0" height="26.3" rx="0" fill="#0072B2" stroke="none" stroke-width="1"/>
+  <text x="114.2" y="287.3" font-size="10" fill="#555" text-anchor="middle">0.03</text>
+  <text x="133.2" y="268.7" font-size="10.5" fill="#0072B2" text-anchor="middle">0.11</text>
+  <text x="124.7" y="316.0" font-size="11.5" fill="#333" text-anchor="middle">促销</text>
+  <rect x="153.9" y="292.3" width="15.0" height="7.7" rx="0" fill="#f4f4f4" stroke="#777" stroke-width="1.3"/>
+  <rect x="170.9" y="290.3" width="15.0" height="9.7" rx="0" fill="#0072B2" stroke="none" stroke-width="1"/>
+  <text x="159.4" y="287.3" font-size="10" fill="#555" text-anchor="middle">0.03</text>
+  <text x="178.4" y="272.3" font-size="10.5" fill="#0072B2" text-anchor="middle">0.04</text>
+  <text x="169.9" y="316.0" font-size="11.5" fill="#333" text-anchor="middle">垃圾</text>
+  <text x="124.7" y="336.0" font-size="12.5" fill="#222" text-anchor="middle" font-weight="bold">样本 1（真实：工作）</text>
+  <text x="124.7" y="353.0" font-size="11" fill="#666" text-anchor="middle">logit (2, 0, −1)</text>
+  <rect x="224.5" y="292.3" width="15.0" height="7.7" rx="0" fill="#f4f4f4" stroke="#777" stroke-width="1.3"/>
+  <rect x="241.5" y="279.3" width="15.0" height="20.7" rx="0" fill="#0072B2" stroke="none" stroke-width="1"/>
+  <text x="230.0" y="287.3" font-size="10" fill="#555" text-anchor="middle">0.03</text>
+  <text x="249.0" y="261.3" font-size="10.5" fill="#0072B2" text-anchor="middle">0.09</text>
+  <text x="240.5" y="316.0" font-size="11.5" fill="#333" text-anchor="middle">工作</text>
+  <rect x="269.6" y="85.3" width="15.0" height="214.7" rx="0" fill="#f4f4f4" stroke="#777" stroke-width="1.3"/>
+  <rect x="286.6" y="147.0" width="15.0" height="153.0" rx="0" fill="#0072B2" stroke="none" stroke-width="1"/>
+  <text x="275.1" y="80.3" font-size="10" fill="#555" text-anchor="middle">0.93</text>
+  <text x="294.1" y="142.0" font-size="10.5" fill="#0072B2" text-anchor="middle">0.67</text>
+  <text x="285.6" y="316.0" font-size="11.5" fill="#333" text-anchor="middle">促销</text>
+  <rect x="314.8" y="292.3" width="15.0" height="7.7" rx="0" fill="#f4f4f4" stroke="#777" stroke-width="1.3"/>
+  <rect x="331.8" y="243.7" width="15.0" height="56.3" rx="0" fill="#0072B2" stroke="none" stroke-width="1"/>
+  <text x="320.3" y="287.3" font-size="10" fill="#555" text-anchor="middle">0.03</text>
+  <text x="339.3" y="238.7" font-size="10.5" fill="#0072B2" text-anchor="middle">0.24</text>
+  <text x="330.8" y="316.0" font-size="11.5" fill="#333" text-anchor="middle">垃圾</text>
+  <text x="285.6" y="336.0" font-size="12.5" fill="#222" text-anchor="middle" font-weight="bold">样本 2（真实：促销）</text>
+  <text x="285.6" y="353.0" font-size="11" fill="#666" text-anchor="middle">logit (−1, 1, 0)</text>
+  <line x1="58.0" y1="85.3" x2="372.0" y2="85.3" stroke="#D55E00" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <text x="107.1" y="125.2" font-size="11.5" fill="#D55E00" text-anchor="start">虚线：平滑后正确类的</text>
+  <text x="107.1" y="141.2" font-size="11.5" fill="#D55E00" text-anchor="start">训练最优上限 0.933</text>
+  <text x="107.1" y="157.2" font-size="11.5" fill="#D55E00" text-anchor="start">（K=3，ε=0.1：0.9+0.1/3）</text>
+  <rect x="70.0" y="44.0" width="13.0" height="13.0" rx="0" fill="#f4f4f4" stroke="#777" stroke-width="1.3"/>
+  <text x="88.0" y="55.0" font-size="12" fill="#222" text-anchor="start">平滑目标 q</text>
+  <rect x="180.0" y="44.0" width="13.0" height="13.0" rx="0" fill="#0072B2" stroke="none" stroke-width="1"/>
+  <text x="198.0" y="55.0" font-size="12" fill="#222" text-anchor="start">模型 softmax p</text>
+  <text x="420.0" y="30.0" font-size="14" fill="#222" text-anchor="start" font-weight="bold">交叉熵 = 目标熵 + KL</text>
+  <line x1="470.0" y1="82.0" x2="470.0" y2="286.0" stroke="#eeeeee" stroke-width="1"/>
+  <line x1="470.0" y1="286.0" x2="470.0" y2="290.0" stroke="#333" stroke-width="1"/>
+  <text x="470.0" y="304.0" font-size="11" fill="#555" text-anchor="middle">0</text>
+  <line x1="520.0" y1="82.0" x2="520.0" y2="286.0" stroke="#eeeeee" stroke-width="1"/>
+  <line x1="520.0" y1="286.0" x2="520.0" y2="290.0" stroke="#333" stroke-width="1"/>
+  <text x="520.0" y="304.0" font-size="11" fill="#555" text-anchor="middle">0.1</text>
+  <line x1="570.0" y1="82.0" x2="570.0" y2="286.0" stroke="#eeeeee" stroke-width="1"/>
+  <line x1="570.0" y1="286.0" x2="570.0" y2="290.0" stroke="#333" stroke-width="1"/>
+  <text x="570.0" y="304.0" font-size="11" fill="#555" text-anchor="middle">0.2</text>
+  <line x1="620.0" y1="82.0" x2="620.0" y2="286.0" stroke="#eeeeee" stroke-width="1"/>
+  <line x1="620.0" y1="286.0" x2="620.0" y2="290.0" stroke="#333" stroke-width="1"/>
+  <text x="620.0" y="304.0" font-size="11" fill="#555" text-anchor="middle">0.3</text>
+  <line x1="670.0" y1="82.0" x2="670.0" y2="286.0" stroke="#eeeeee" stroke-width="1"/>
+  <line x1="670.0" y1="286.0" x2="670.0" y2="290.0" stroke="#333" stroke-width="1"/>
+  <text x="670.0" y="304.0" font-size="11" fill="#555" text-anchor="middle">0.4</text>
+  <line x1="720.0" y1="82.0" x2="720.0" y2="286.0" stroke="#eeeeee" stroke-width="1"/>
+  <line x1="720.0" y1="286.0" x2="720.0" y2="290.0" stroke="#333" stroke-width="1"/>
+  <text x="720.0" y="304.0" font-size="11" fill="#555" text-anchor="middle">0.5</text>
+  <line x1="770.0" y1="82.0" x2="770.0" y2="286.0" stroke="#eeeeee" stroke-width="1"/>
+  <line x1="770.0" y1="286.0" x2="770.0" y2="290.0" stroke="#333" stroke-width="1"/>
+  <text x="770.0" y="304.0" font-size="11" fill="#555" text-anchor="middle">0.6</text>
+  <line x1="470.0" y1="286.0" x2="770.0" y2="286.0" stroke="#333" stroke-width="1"/>
+  <text x="620.0" y="322.0" font-size="12" fill="#333" text-anchor="middle">损失（nat）</text>
+  <text x="462.0" y="129.0" font-size="12.5" fill="#222" text-anchor="end">样本 1</text>
+  <rect x="470.0" y="112.0" width="145.6" height="26.0" rx="0" fill="#c8c8c8" stroke="none" stroke-width="1"/>
+  <rect x="615.6" y="112.0" width="22.7" height="26.0" rx="0" fill="#E69F00" stroke="none" stroke-width="1"/>
+  <text x="507.5" y="129.0" font-size="11" fill="#333" text-anchor="middle">0.291</text>
+  <text x="696.3" y="129.0" font-size="11" fill="#a36d00" text-anchor="start">KL 仅 0.045</text>
+  <text x="644.3" y="129.0" font-size="12" fill="#222" text-anchor="start" font-weight="bold">= 0.337</text>
+  <line x1="554.9" y1="107.0" x2="554.9" y2="143.0" stroke="#111" stroke-width="2.2"/>
+  <text x="554.9" y="156.0" font-size="11" fill="#111" text-anchor="middle">硬标签交叉熵 0.170</text>
+  <text x="462.0" y="191.0" font-size="12.5" fill="#222" text-anchor="end">样本 2</text>
+  <rect x="470.0" y="174.0" width="145.6" height="26.0" rx="0" fill="#c8c8c8" stroke="none" stroke-width="1"/>
+  <rect x="615.6" y="174.0" width="108.2" height="26.0" rx="0" fill="#E69F00" stroke="none" stroke-width="1"/>
+  <text x="507.5" y="191.0" font-size="11" fill="#333" text-anchor="middle">0.291</text>
+  <text x="643.1" y="191.0" font-size="11" fill="#222" text-anchor="middle">0.216</text>
+  <text x="729.8" y="191.0" font-size="12" fill="#222" text-anchor="start" font-weight="bold">= 0.508</text>
+  <line x1="673.8" y1="169.0" x2="673.8" y2="205.0" stroke="#111" stroke-width="2.2"/>
+  <text x="673.8" y="218.0" font-size="11" fill="#111" text-anchor="middle">硬标签交叉熵 0.408</text>
+  <text x="462.0" y="253.0" font-size="12.5" fill="#222" text-anchor="end" font-weight="bold">批平均</text>
+  <rect x="470.0" y="236.0" width="145.6" height="26.0" rx="0" fill="#c8c8c8" stroke="none" stroke-width="1"/>
+  <rect x="615.6" y="236.0" width="65.5" height="26.0" rx="0" fill="#E69F00" stroke="none" stroke-width="1"/>
+  <text x="507.5" y="253.0" font-size="11" fill="#333" text-anchor="middle">0.291</text>
+  <text x="643.1" y="253.0" font-size="11" fill="#222" text-anchor="middle">0.131</text>
+  <text x="687.0" y="253.0" font-size="12" fill="#222" text-anchor="start" font-weight="bold">= 0.422</text>
+  <line x1="614.4" y1="231.0" x2="614.4" y2="267.0" stroke="#111" stroke-width="2.2"/>
+  <text x="614.4" y="280.0" font-size="11" fill="#111" text-anchor="middle">硬标签交叉熵 0.289，低于目标熵 0.291</text>
+  <path d="M470.0,106 L470.0,102 L615.6,102 L615.6,106" fill="none" stroke="#666" stroke-width="1"/>
+  <text x="470.0" y="96.0" font-size="11" fill="#555" text-anchor="start">目标熵 H(q)：与参数无关的常数，不贡献梯度</text>
+  <rect x="470.0" y="342.0" width="14.0" height="12.0" rx="0" fill="#c8c8c8" stroke="none" stroke-width="1"/>
+  <text x="489.0" y="353.0" font-size="11.5" fill="#222" text-anchor="start">目标熵 H(q)</text>
+  <rect x="580.0" y="342.0" width="14.0" height="12.0" rx="0" fill="#E69F00" stroke="none" stroke-width="1"/>
+  <text x="599.0" y="353.0" font-size="11.5" fill="#222" text-anchor="start">KL(q‖p)：唯一随参数变化的部分</text>
+  <line x1="470.0" y1="368.0" x2="470.0" y2="382.0" stroke="#111" stroke-width="2.2"/>
+  <text x="478.0" y="380.0" font-size="11.5" fill="#222" text-anchor="start">同一预测下的硬标签交叉熵 −log p_y</text>
+</svg>

@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 980" width="760" height="980" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>ReAct 的动作空间与检索控制</title>
+<desc>上：ReAct 轨迹中思考、search、观察、lookup、观察与 finish 交替，思考只写入上下文、不产生观察，上下文 c_t 累积全部思考、动作与观察，动作空间 Â = A ∪ L。中：同一个检索器的两种调用方式。固定 RAG 由流水线在回答前以问题为查询检索恰好一次，段落直接拼进提示；ReAct 由策略在任何一步决定是否 search 或 lookup，观察写回上下文，下一步思考再决定读、改写查询还是 finish。ReAct 的维基接口有意做弱：search 按准确词条名返回前 5 句，找不到时返回 5 个相近词条；lookup 返回页内下一句含该字符串的句子。下：论文附录 E.1 的两条 HotpotQA ReAct 轨迹节选。左：Search[About Time] 只得到 Could not find 与相近词条，下一步思考把它当作 2013 年的电影并作答 San Marco，答案恰与标签一致，被记为假阳性成功。右：Search[goddess frigg] 未命中，思考改为搜索 Frigg，整条轨迹仍被归为检索失败。作者报告无用检索占 ReAct 判错轨迹的 23%（表 2，分母 50 条）。</desc>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>
+<rect width="760" height="980" fill="#ffffff"/>
+<text x="380" y="26" text-anchor="middle" font-size="17" font-weight="bold" fill="#222">ReAct：把“思考”和检索都交给策略选择</text>
+<text x="14" y="54" font-size="12.5" font-weight="bold" fill="#0072B2">① 一条轨迹：思考只改上下文，外部动作才带回观察</text>
+<rect x="14" y="66" width="166" height="50" rx="8" fill="#E8F1F8" stroke="#0072B2" stroke-width="1.6" stroke-dasharray="5 3"/>
+<text x="24" y="86" font-size="12.5" font-weight="bold" fill="#0072B2">Thought 1</text>
+<text x="24" y="105" font-size="11" fill="#444" >我先查 X 的出生地</text>
+<line x1="182" y1="91.0" x2="200" y2="91.0" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="202" y="66" width="166" height="50" rx="8" fill="#FFF6E5" stroke="#E69F00" stroke-width="1.6"/>
+<text x="212" y="86" font-size="12.5" font-weight="bold" fill="#E69F00">Act 1</text>
+<text x="212" y="105" font-size="11" fill="#444" font-family="Menlo, Consolas, monospace">search[实体]</text>
+<line x1="370" y1="91.0" x2="388" y2="91.0" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="390" y="66" width="166" height="50" rx="8" fill="#E6F5F0" stroke="#009E73" stroke-width="1.6"/>
+<text x="400" y="86" font-size="12.5" font-weight="bold" fill="#009E73">Obs 1</text>
+<text x="400" y="105" font-size="11" fill="#444" >词条前 5 句，或 5 个相近词条</text>
+<line x1="558" y1="91.0" x2="576" y2="91.0" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="578" y="66" width="166" height="50" rx="8" fill="#E8F1F8" stroke="#0072B2" stroke-width="1.6" stroke-dasharray="5 3"/>
+<text x="588" y="86" font-size="12.5" font-weight="bold" fill="#0072B2">Thought 2</text>
+<text x="588" y="105" font-size="11" fill="#444" >没提到年份，查“born”</text>
+<rect x="14" y="162" width="166" height="50" rx="8" fill="#FFF6E5" stroke="#E69F00" stroke-width="1.6"/>
+<text x="24" y="182" font-size="12.5" font-weight="bold" fill="#E69F00">Act 2</text>
+<text x="24" y="201" font-size="11" fill="#444" font-family="Menlo, Consolas, monospace">lookup[字符串]</text>
+<line x1="182" y1="187.0" x2="200" y2="187.0" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="202" y="162" width="166" height="50" rx="8" fill="#E6F5F0" stroke="#009E73" stroke-width="1.6"/>
+<text x="212" y="182" font-size="12.5" font-weight="bold" fill="#009E73">Obs 2</text>
+<text x="212" y="201" font-size="11" fill="#444" >页面中含该串的下一句</text>
+<line x1="370" y1="187.0" x2="388" y2="187.0" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="390" y="162" width="166" height="50" rx="8" fill="#F3F3F3" stroke="#999999" stroke-width="1.6"/>
+<text x="400" y="182" font-size="12.5" font-weight="bold" fill="#999999">…</text>
+<text x="400" y="201" font-size="11" fill="#444" >思考 / 动作 / 观察交替</text>
+<line x1="558" y1="187.0" x2="576" y2="187.0" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="578" y="162" width="166" height="50" rx="8" fill="#FFF6E5" stroke="#E69F00" stroke-width="3"/>
+<text x="588" y="182" font-size="12.5" font-weight="bold" fill="#E69F00">Act n</text>
+<text x="588" y="201" font-size="11" fill="#444" font-family="Menlo, Consolas, monospace">finish[答案]</text>
+<path d="M 661.0 118 L 661.0 130 L 97.0 130 L 97.0 160" fill="none" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<text x="744" y="228" text-anchor="end" font-size="10.5" fill="#D55E00">结束本轮，交出答案</text>
+<text x="14" y="228" font-size="10.5" fill="#0072B2">虚线框 = 语言动作（思考）：只写入上下文，不产生观察</text>
+<polygon points="14,254 746,240 746,254" fill="#D5D5D5"/>
+<text x="14" y="272" font-size="11.5" fill="#555">灰楔：上下文 c_t 累积全部思考、动作与观察，策略每步都以完整 c_t 为条件</text>
+<text x="746" y="272" text-anchor="end" font-size="12" fill="#333"><tspan font-family="Times New Roman, STIX Two Math, Cambria Math, serif" font-style="italic" font-size="13.5">Â</tspan> = <tspan font-family="Times New Roman, STIX Two Math, Cambria Math, serif" font-style="italic" font-size="13.5">A</tspan> <tspan font-family="Times New Roman, STIX Two Math, Cambria Math, serif" font-size="15">∪</tspan> <tspan font-family="Times New Roman, STIX Two Math, Cambria Math, serif" font-style="italic" font-size="13.5">L</tspan>（并集；A：外部动作，L：语言）</text>
+<line x1="14" y1="288" x2="746" y2="288" stroke="#e3e3e3"/>
+
+<text x="14" y="308" font-size="12.5" fill="#0072B2" font-weight="bold">② 同一个检索器，两种调用方式</text>
+<rect x="14" y="324" width="80" height="46" rx="7" fill="#555"/>
+<text x="54" y="344" font-size="12" fill="#fff" text-anchor="middle" font-weight="bold">固定 RAG</text>
+<text x="54" y="360" font-size="10" fill="#fff" text-anchor="middle">流水线决定</text>
+<rect x="106" y="324" width="150" height="46" rx="7" fill="#F3F3F3" stroke="#999" stroke-width="1.6"/>
+<text x="181.0" y="344" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">问题</text>
+<text x="181.0" y="361" font-size="10.5" fill="#555" text-anchor="middle">原样作为查询</text>
+<line x1="257" y1="347" x2="264" y2="347" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="266" y="324" width="150" height="46" rx="7" fill="#E6F5F0" stroke="#009E73" stroke-width="1.6"/>
+<text x="341.0" y="344" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">检索恰好一次</text>
+<text x="341.0" y="361" font-size="10.5" fill="#555" text-anchor="middle">回答前固定执行</text>
+<line x1="417" y1="347" x2="424" y2="347" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="426" y="324" width="150" height="46" rx="7" fill="#F3F3F3" stroke="#999" stroke-width="1.6"/>
+<text x="501.0" y="344" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">top-k 段落拼进提示</text>
+<text x="501.0" y="361" font-size="10.5" fill="#555" text-anchor="middle">好坏都照用</text>
+<line x1="577" y1="347" x2="584" y2="347" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="586" y="324" width="150" height="46" rx="7" fill="#F3F3F3" stroke="#999" stroke-width="1.6"/>
+<text x="661.0" y="344" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">生成答案</text>
+<text x="661.0" y="361" font-size="10.5" fill="#555" text-anchor="middle">不再查</text>
+<rect x="106" y="384" width="640" height="38" rx="6" fill="#ffffff" stroke="#009E73" stroke-width="1.2" stroke-dasharray="3 3"/>
+<text x="116" y="400" font-size="10.8" fill="#007A58" font-weight="bold">检索器可以完全相同。ReAct 有意用很弱的维基接口（§3.1）：</text>
+<text x="116" y="416" font-size="10.5" fill="#333">search[实体] 按准确词条名取前 5 句，找不到则给 5 个相近词条；lookup[串] 取页内下一句含该串的句子</text>
+<line x1="341" y1="371" x2="341" y2="383" stroke="#009E73" stroke-width="1" stroke-dasharray="2 2"/>
+<rect x="14" y="436" width="80" height="46" rx="7" fill="#0072B2"/>
+<text x="54" y="456" font-size="12" fill="#fff" text-anchor="middle" font-weight="bold">ReAct</text>
+<text x="54" y="472" font-size="10" fill="#fff" text-anchor="middle">策略决定</text>
+<rect x="106" y="436" width="100" height="46" rx="7" fill="#F3F3F3" stroke="#999" stroke-width="1.6"/>
+<text x="156" y="456" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">问题</text>
+<text x="156" y="473" font-size="10.5" fill="#555" text-anchor="middle">写入 c₀</text>
+<line x1="207" y1="459" x2="224" y2="459" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="226" y="436" width="130" height="46" rx="7" fill="#E8F1F8" stroke="#0072B2" stroke-width="1.6" stroke-dasharray="5 3"/>
+<text x="291" y="456" font-size="12" fill="#0072B2" text-anchor="middle" font-weight="bold">思考</text>
+<text x="291" y="473" font-size="10.5" fill="#555" text-anchor="middle">读观察，决定下一步</text>
+<line x1="357" y1="459" x2="374" y2="459" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="376" y="436" width="180" height="46" rx="7" fill="#FFF6E5" stroke="#E69F00" stroke-width="1.6"/>
+<text x="466" y="456" font-size="11.5" fill="#9A6A00" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, monospace">search[…] / lookup[…]</text>
+<text x="466" y="473" font-size="10.5" fill="#555" text-anchor="middle">0 次到多次，查询可改写</text>
+<line x1="557" y1="459" x2="574" y2="459" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="576" y="436" width="170" height="46" rx="7" fill="#E6F5F0" stroke="#009E73" stroke-width="1.6"/>
+<text x="661" y="456" font-size="12" fill="#007A58" text-anchor="middle" font-weight="bold">观察 o<tspan baseline-shift="sub" font-size="9">t+1</tspan></text>
+<text x="661" y="473" font-size="10.5" fill="#555" text-anchor="middle">有用、无用都写回上下文</text>
+<path d="M 661 483 L 661 498 L 311 498 L 311 484" fill="none" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<text x="486" y="512" font-size="10.5" fill="#555" text-anchor="middle">下一步思考：接着读、改写查询，或结束</text>
+<path d="M 251 483 L 251 520 L 208 520" fill="none" stroke="#D55E00" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="106" y="504" width="100" height="32" rx="7" fill="#FFF6E5" stroke="#E69F00" stroke-width="3"/>
+<text x="156" y="525" font-size="11" fill="#9A6A00" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, monospace">finish[答案]</text>
+<rect x="14" y="550" width="732" height="20" fill="#F3F3F3"/>
+<text x="176" y="564" font-size="10.5" fill="#555" font-weight="bold">谁决定调用</text>
+<text x="336" y="564" font-size="10.5" fill="#555" font-weight="bold">何时、几次</text>
+<text x="516" y="564" font-size="10.5" fill="#555" font-weight="bold">结果怎样回到下一轮</text>
+<text x="22" y="588" font-size="11" fill="#222" font-weight="bold">固定 RAG</text>
+<text x="176" y="588" font-size="11" fill="#333">流水线</text>
+<text x="336" y="588" font-size="11" fill="#333">回答前，恰好 1 次</text>
+<text x="516" y="588" font-size="11" fill="#333">直接作生成条件；坏结果不会引出新动作</text>
+<text x="22" y="608" font-size="11" fill="#222" font-weight="bold">ReAct</text>
+<text x="176" y="608" font-size="11" fill="#333">策略（模型）</text>
+<text x="336" y="608" font-size="11" fill="#333">任何一步，0 次到多次</text>
+<text x="516" y="608" font-size="11" fill="#333">进入下一步思考；可触发改写、追查或结束</text>
+<line x1="14" y1="634" x2="746" y2="634" stroke="#e3e3e3"/>
+<text x="14" y="654" font-size="12.5" fill="#0072B2" font-weight="bold">③ 一次无用检索怎样带偏后续思考（附录 E.1 的两条 HotpotQA ReAct 轨迹，节选）</text>
+<rect x="14" y="668" width="360" height="0" fill="none"/>
+<text x="14" y="682" font-size="11" fill="#222" font-weight="bold">问：桌游 San Marco 和 About Time 哪个先出？</text>
+<rect x="14" y="692" width="360" height="28" rx="6" fill="#FFF6E5" stroke="#E69F00" stroke-width="1.3"/>
+<text x="24" y="710" font-size="11" fill="#9A6A00" font-weight="bold">动作</text>
+<text x="62" y="710" font-size="10.2" fill="#333" font-family="Menlo, Consolas, monospace">Search[About Time]</text>
+<rect x="14" y="728" width="360" height="44" rx="6" fill="#E6F5F0" stroke="#D55E00" stroke-width="2.2"/>
+<text x="24" y="746" font-size="11" fill="#007A58" font-weight="bold">观察</text>
+<text x="62" y="746" font-size="10.2" fill="#333" font-family="Menlo, Consolas, monospace">Could not find [About Time].</text>
+<text x="62" y="762" font-size="10.2" fill="#333" font-family="Menlo, Consolas, monospace">Similar: [...].</text>
+<rect x="14" y="780" width="360" height="44" rx="6" fill="#E8F1F8" stroke="#D55E00" stroke-width="2.2" stroke-dasharray="5 3"/>
+<text x="24" y="798" font-size="11" fill="#0072B2" font-weight="bold">思考</text>
+<text x="62" y="798" font-size="11" fill="#333">“About Time 是 2013 年的电影，</text>
+<text x="62" y="814" font-size="11" fill="#333">所以 San Marco 先出。”——换了实体</text>
+<rect x="14" y="832" width="360" height="28" rx="6" fill="#FFF6E5" stroke="#E69F00" stroke-width="1.3"/>
+<text x="24" y="850" font-size="11" fill="#9A6A00" font-weight="bold">动作</text>
+<text x="62" y="850" font-size="10.2" fill="#333" font-family="Menlo, Consolas, monospace">Finish[San Marco]</text>
+<text x="14" y="880" font-size="10.8" fill="#D55E00" font-weight="bold">答案恰与标签一致，被记为“成功：假阳性”</text>
+<text x="14" y="895" font-size="10.8" fill="#D55E00">（前略：Search[San Marco] 已取到词条）</text>
+<rect x="386" y="668" width="360" height="0" fill="none"/>
+<text x="386" y="682" font-size="11" fill="#222" font-weight="bold">问：与女神 Frigg 相关的女神有哪些故事？（大意）</text>
+<rect x="386" y="692" width="360" height="28" rx="6" fill="#FFF6E5" stroke="#E69F00" stroke-width="1.3"/>
+<text x="396" y="710" font-size="11" fill="#9A6A00" font-weight="bold">动作</text>
+<text x="434" y="710" font-size="10.2" fill="#333" font-family="Menlo, Consolas, monospace">Search[goddess frigg]</text>
+<rect x="386" y="728" width="360" height="44" rx="6" fill="#E6F5F0" stroke="#D55E00" stroke-width="2.2"/>
+<text x="396" y="746" font-size="11" fill="#007A58" font-weight="bold">观察</text>
+<text x="434" y="746" font-size="10.2" fill="#333" font-family="Menlo, Consolas, monospace">Could not find goddess frigg.</text>
+<text x="434" y="762" font-size="10.2" fill="#333" font-family="Menlo, Consolas, monospace">Similar: ['Frigg', ...]</text>
+<rect x="386" y="780" width="360" height="44" rx="6" fill="#E8F1F8" stroke="#0072B2" stroke-width="1.3" stroke-dasharray="5 3"/>
+<text x="396" y="798" font-size="11" fill="#0072B2" font-weight="bold">思考</text>
+<text x="434" y="798" font-size="11" fill="#333">“I need to search Frigg instead...”</text>
+<text x="434" y="814" font-size="11" fill="#333">（论文节选到此为止）</text>
+<text x="386" y="844" font-size="10.8" fill="#D55E00" font-weight="bold">改写了查询，整条仍被归为“检索失败”</text>
+<text x="386" y="859" font-size="10.8" fill="#D55E00">论文把它列在“Failure: Search error”下</text>
+<rect x="14" y="920" width="732" height="48" rx="7" fill="#FBEFE6" stroke="#D55E00" stroke-width="1"/>
+<text x="26" y="939" font-size="11" fill="#7A3200">作者：无用检索占 ReAct 判错轨迹的 23%（表 2，分母为 50 条判错轨迹），它会带偏推理，</text>
+<text x="26" y="956" font-size="11" fill="#7A3200">模型很难恢复并重组思考（§3.3）。七种方法的成绩与完整失败归因见 10.1 的图 10.1-5。</text>
+</svg>

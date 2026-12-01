@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>Self-Improving Memory 的两组对照</title>
+  <desc>Kimi-K2.6 在 Database、Codebase、Spectrum 三个 Continual Learning Bench 任务上的平均测试得分。左组部署时换提示、权重不变：通用提示 36.1，最佳人工提示 44.6，搜索选出的提示 56.0（后两者为按任务得分挑出的最佳观测值）。右组部署都用通用提示、权重改变：不微调 36.1（另行评测的参考值），用通用轨迹 SFT 37.6，用优化轨迹 SFT 43.1（后两者为 10 个配对种子均值）。两组各自相对本组的 36.1 计差值：蒸馏为 +7.0，提示搜索为 +19.9，仅作描述；通用轨迹 SFT 相对 36.1 的 +1.5 同样仅作描述。44 个修订版中 37 个未超过此前最佳。</desc>
+  <defs>
+    <marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555555"/></marker>
+    <marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="a-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="a-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker>
+    <marker id="a-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="a-verm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+    <pattern id="hatch" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)"><rect width="7" height="7" fill="#0072B2"/><line x1="0" y1="0" x2="0" y2="7" stroke="#ffffff" stroke-width="2.4" stroke-opacity="0.55"/></pattern>
+  </defs>
+  <rect width="960" height="500" fill="#ffffff"/>
+  <line x1="70.0" y1="362.0" x2="430.0" y2="362.0" stroke="#f0f0f0" stroke-width="1"/>
+  <line x1="70.0" y1="320.3" x2="430.0" y2="320.3" stroke="#f0f0f0" stroke-width="1"/>
+  <line x1="70.0" y1="278.7" x2="430.0" y2="278.7" stroke="#f0f0f0" stroke-width="1"/>
+  <line x1="70.0" y1="237.0" x2="430.0" y2="237.0" stroke="#d6d6d6" stroke-width="1"/>
+  <line x1="70.0" y1="195.3" x2="430.0" y2="195.3" stroke="#f0f0f0" stroke-width="1"/>
+  <line x1="70.0" y1="153.7" x2="430.0" y2="153.7" stroke="#d6d6d6" stroke-width="1"/>
+  <line x1="70.0" y1="112.0" x2="430.0" y2="112.0" stroke="#f0f0f0" stroke-width="1"/>
+  <line x1="560.0" y1="362.0" x2="920.0" y2="362.0" stroke="#f0f0f0" stroke-width="1"/>
+  <line x1="560.0" y1="320.3" x2="920.0" y2="320.3" stroke="#f0f0f0" stroke-width="1"/>
+  <line x1="560.0" y1="278.7" x2="920.0" y2="278.7" stroke="#f0f0f0" stroke-width="1"/>
+  <line x1="560.0" y1="237.0" x2="920.0" y2="237.0" stroke="#d6d6d6" stroke-width="1"/>
+  <line x1="560.0" y1="195.3" x2="920.0" y2="195.3" stroke="#f0f0f0" stroke-width="1"/>
+  <line x1="560.0" y1="153.7" x2="920.0" y2="153.7" stroke="#d6d6d6" stroke-width="1"/>
+  <line x1="560.0" y1="112.0" x2="920.0" y2="112.0" stroke="#f0f0f0" stroke-width="1"/>
+  <text x="62.0" y="366.0" font-size="11.5" fill="#444" text-anchor="end">0</text>
+  <text x="552.0" y="366.0" font-size="11.5" fill="#444" text-anchor="end">0</text>
+  <text x="62.0" y="324.3" font-size="11.5" fill="#444" text-anchor="end">10</text>
+  <text x="552.0" y="324.3" font-size="11.5" fill="#444" text-anchor="end">10</text>
+  <text x="62.0" y="282.7" font-size="11.5" fill="#444" text-anchor="end">20</text>
+  <text x="552.0" y="282.7" font-size="11.5" fill="#444" text-anchor="end">20</text>
+  <text x="62.0" y="241.0" font-size="11.5" fill="#444" text-anchor="end">30</text>
+  <text x="552.0" y="241.0" font-size="11.5" fill="#444" text-anchor="end">30</text>
+  <text x="62.0" y="199.3" font-size="11.5" fill="#444" text-anchor="end">40</text>
+  <text x="552.0" y="199.3" font-size="11.5" fill="#444" text-anchor="end">40</text>
+  <text x="62.0" y="157.7" font-size="11.5" fill="#444" text-anchor="end">50</text>
+  <text x="552.0" y="157.7" font-size="11.5" fill="#444" text-anchor="end">50</text>
+  <text x="62.0" y="116.0" font-size="11.5" fill="#444" text-anchor="end">60</text>
+  <text x="552.0" y="116.0" font-size="11.5" fill="#444" text-anchor="end">60</text>
+  <line x1="70.0" y1="112.0" x2="70.0" y2="362.0" stroke="#444" stroke-width="1"/>
+  <line x1="70.0" y1="362.0" x2="430.0" y2="362.0" stroke="#444" stroke-width="1"/>
+  <line x1="560.0" y1="112.0" x2="560.0" y2="362.0" stroke="#444" stroke-width="1"/>
+  <line x1="560.0" y1="362.0" x2="920.0" y2="362.0" stroke="#444" stroke-width="1"/>
+  <text x="26" y="237.0" font-size="12" fill="#444" text-anchor="middle" transform="rotate(-90 26 237.0)">三任务平均测试得分</text>
+  <text x="250.0" y="30.0" font-size="15" fill="#333333" text-anchor="middle" font-weight="bold">部署时换提示（权重不变）</text>
+  <text x="250.0" y="50.0" font-size="12" fill="#666" text-anchor="middle">回答：提示搜索带来多少收益</text>
+  <text x="740.0" y="30.0" font-size="15" fill="#333333" text-anchor="middle" font-weight="bold">部署都用通用提示（权重改变）</text>
+  <text x="740.0" y="50.0" font-size="12" fill="#666" text-anchor="middle">回答：示范中的行为能否进入权重</text>
+  <rect x="104.0" y="211.6" width="72.0" height="150.4" rx="0" fill="#9bc4e2" stroke="none" stroke-width="1.5"/>
+  <text x="140.0" y="204.6" font-size="14" fill="#333333" text-anchor="middle" font-weight="bold">36.1</text>
+  <rect x="214.0" y="176.2" width="72.0" height="185.8" rx="0" fill="url(#hatch)" stroke="none" stroke-width="1.5"/>
+  <text x="250.0" y="169.2" font-size="14" fill="#333333" text-anchor="middle" font-weight="bold">44.6</text>
+  <rect x="324.0" y="128.7" width="72.0" height="233.3" rx="0" fill="url(#hatch)" stroke="none" stroke-width="1.5"/>
+  <text x="360.0" y="121.7" font-size="14" fill="#333333" text-anchor="middle" font-weight="bold">56.0</text>
+  <text x="140.0" y="382.0" font-size="12" fill="#333333" text-anchor="middle">通用提示</text>
+  <text x="250.0" y="382.0" font-size="12" fill="#333333" text-anchor="middle">最佳人工提示 †</text>
+  <text x="360.0" y="382.0" font-size="12" fill="#333333" text-anchor="middle">搜索选出的提示 †</text>
+  <path d="M 250 152.16666666666666 L 250 98.66666666666666 L 320.0 98.66666666666666" fill="none" stroke="#007A59" stroke-width="1.4" marker-end="url(#a-green)"/>
+  <text x="256.0" y="92.7" font-size="13" fill="#007A59" text-anchor="start" font-weight="bold">+11.4</text>
+  <rect x="594.0" y="211.6" width="72.0" height="150.4" rx="0" fill="#ffffff" stroke="#7fb2d6" stroke-width="1.8" stroke-dasharray="5 3"/>
+  <text x="630.0" y="204.6" font-size="14" fill="#666" text-anchor="middle" font-weight="bold">36.1</text>
+  <rect x="704.0" y="205.3" width="72.0" height="156.7" rx="0" fill="#5d9fcf" stroke="none" stroke-width="1.5"/>
+  <text x="740.0" y="198.3" font-size="14" fill="#333333" text-anchor="middle" font-weight="bold">37.6</text>
+  <rect x="814.0" y="182.4" width="72.0" height="179.6" rx="0" fill="#0072B2" stroke="none" stroke-width="1.5"/>
+  <text x="850.0" y="175.4" font-size="14" fill="#333333" text-anchor="middle" font-weight="bold">43.1</text>
+  <text x="630.0" y="382.0" font-size="12" fill="#333333" text-anchor="middle">不微调</text>
+  <text x="630.0" y="399.0" font-size="12" fill="#333333" text-anchor="middle">另行评测，仅作参照</text>
+  <text x="740.0" y="382.0" font-size="12" fill="#333333" text-anchor="middle">用通用轨迹 SFT</text>
+  <text x="850.0" y="382.0" font-size="12" fill="#333333" text-anchor="middle">用优化轨迹 SFT</text>
+  <text x="850.0" y="399.0" font-size="12" fill="#333333" text-anchor="middle">（提示换回通用）</text>
+  <text x="740.0" y="334.0" font-size="11" fill="#ffffff" text-anchor="middle">10 个</text>
+  <text x="740.0" y="349.0" font-size="11" fill="#ffffff" text-anchor="middle">配对种子</text>
+  <text x="850.0" y="334.0" font-size="11" fill="#ffffff" text-anchor="middle">10 个</text>
+  <text x="850.0" y="349.0" font-size="11" fill="#ffffff" text-anchor="middle">配对种子</text>
+  <path d="M 630 190 L 630 179 L 722 179" fill="none" stroke="#aaaaaa" stroke-width="1.2" marker-end="url(#a-grey)"/>
+  <text x="636.0" y="173.0" font-size="11.5" fill="#888" text-anchor="start">+1.5（仅描述）</text>
+  <path d="M 740 181.33333333333334 L 740 152.41666666666666 L 810.0 152.41666666666666" fill="none" stroke="#007A59" stroke-width="1.4" marker-end="url(#a-green)"/>
+  <text x="746.0" y="146.4" font-size="13" fill="#007A59" text-anchor="start" font-weight="bold">+5.5</text>
+  <line x1="176.0" y1="211.6" x2="412.0" y2="211.6" stroke="#555555" stroke-width="1.1" stroke-dasharray="4 3"/>
+  <path d="M 406 211.6 L 412 211.6 L 412 128.7 L 406 128.7" fill="none" stroke="#555555" stroke-width="1.4"/>
+  <text x="418.0" y="170.0" font-size="13" fill="#555" text-anchor="start" font-weight="bold">+19.9</text>
+  <text x="418.0" y="186.0" font-size="10.5" fill="#777" text-anchor="start">相对本组</text>
+  <text x="418.0" y="200.0" font-size="10.5" fill="#777" text-anchor="start">36.1</text>
+  <line x1="666.0" y1="211.6" x2="900.0" y2="211.6" stroke="#555555" stroke-width="1.1" stroke-dasharray="4 3"/>
+  <path d="M 894 211.6 L 900 211.6 L 900 182.4 L 894 182.4" fill="none" stroke="#555555" stroke-width="1.4"/>
+  <text x="905.0" y="196.0" font-size="13" fill="#555" text-anchor="start" font-weight="bold">+7.0</text>
+  <text x="905.0" y="228.0" font-size="10.5" fill="#777" text-anchor="start">相对本组</text>
+  <text x="905.0" y="242.0" font-size="10.5" fill="#777" text-anchor="start">36.1</text>
+  <text x="740.0" y="82.0" font-size="12" fill="#555" text-anchor="middle" font-weight="bold">只有部分收益进入权重</text>
+  <text x="740.0" y="99.0" font-size="11.5" fill="#555" text-anchor="middle">两组各自相对本组 36.1：右 +7.0，左 +19.9（仅描述性）</text>
+  <text x="70.0" y="440.0" font-size="11" fill="#555" text-anchor="start">† 按任务得分从多个候选中挑出的最佳观测值，带选择偏差；右组 37.6、43.1 为 10 个配对评估种子的均值。左右两组部署提示不同，不能直接相减。</text>
+  <text x="70.0" y="462.0" font-size="11" fill="#555" text-anchor="start">搜索过程：44 个修订版中 37 个未超过此前最佳；Database、Spectrum 在第一代后不再提升，Codebase 第四代达到 64.3。</text>
+  <text x="70.0" y="484.0" font-size="11" fill="#777" text-anchor="start">数据：Chen et al. 2026，Self-Improving Memory 技术报告 README @fc936e1，Results 各节；微调为 LoRA（秩 64，只作用于注意力投影）。</text>
+</svg>

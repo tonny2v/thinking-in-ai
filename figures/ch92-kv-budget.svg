@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>K/V 缓存的量级</title>
+  <desc>左：每 token K/V 缓存（2 字节/元素，除注明外）：OPT-13B MHA 800 KiB，LLaMA/Llama 2 7B MHA 512 KiB，Llama 3 8B/Mistral 7B GQA-8 128 KiB，DeepSeek-V2 MLA 67.5 KiB，Llama 3 8B FP8 64 KiB，假想 MQA 16 KiB。右：Llama 3 8B、每请求 4,096 位置时解码一步的读取量，权重约 16 GB，K/V 每请求 0.537 GB；批量 1、8、32、64 分别为 16.5、20.3、33.2、50.4 GB；批量约 30 时 K/V 字节等于权重字节，上下文 8,192 时约 15。</desc>
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker>
+  </defs>
+  <rect width="960" height="560" fill="#ffffff"/>
+  <text x="20.0" y="30.0" font-size="15" fill="#222" text-anchor="start" font-weight="bold">a　每 token 的 K/V 缓存（BF16，除注明外）</text>
+  <line x1="30.0" y1="54.0" x2="30.0" y2="374.0" stroke="#EEEEEE" stroke-width="1"/>
+  <line x1="30.0" y1="374.0" x2="30.0" y2="379.0" stroke="#444" stroke-width="1"/>
+  <text x="30.0" y="393.0" font-size="11.5" fill="#444" text-anchor="middle">0</text>
+  <line x1="123.3" y1="54.0" x2="123.3" y2="374.0" stroke="#EEEEEE" stroke-width="1"/>
+  <line x1="123.3" y1="374.0" x2="123.3" y2="379.0" stroke="#444" stroke-width="1"/>
+  <text x="123.3" y="393.0" font-size="11.5" fill="#444" text-anchor="middle">200</text>
+  <line x1="216.7" y1="54.0" x2="216.7" y2="374.0" stroke="#EEEEEE" stroke-width="1"/>
+  <line x1="216.7" y1="374.0" x2="216.7" y2="379.0" stroke="#444" stroke-width="1"/>
+  <text x="216.7" y="393.0" font-size="11.5" fill="#444" text-anchor="middle">400</text>
+  <line x1="310.0" y1="54.0" x2="310.0" y2="374.0" stroke="#EEEEEE" stroke-width="1"/>
+  <line x1="310.0" y1="374.0" x2="310.0" y2="379.0" stroke="#444" stroke-width="1"/>
+  <text x="310.0" y="393.0" font-size="11.5" fill="#444" text-anchor="middle">600</text>
+  <line x1="403.3" y1="54.0" x2="403.3" y2="374.0" stroke="#EEEEEE" stroke-width="1"/>
+  <line x1="403.3" y1="374.0" x2="403.3" y2="379.0" stroke="#444" stroke-width="1"/>
+  <text x="403.3" y="393.0" font-size="11.5" fill="#444" text-anchor="middle">800</text>
+  <line x1="30.0" y1="374.0" x2="450.0" y2="374.0" stroke="#444" stroke-width="1"/>
+  <text x="240.0" y="412.0" font-size="12" fill="#444" text-anchor="middle">每 token 缓存（KiB）；括号内为 4,096 个位置的合计</text>
+  <text x="30.0" y="70.0" font-size="12" fill="#222" text-anchor="start">OPT-13B · MHA 40 层，宽 5120</text>
+  <rect x="30.0" y="76.0" width="373.3" height="20.0" rx="0" fill="#999999" fill-opacity="0.6" stroke="none" stroke-width="1"/>
+  <text x="397.3" y="90.5" font-size="11.5" fill="#FFFFFF" text-anchor="end" font-weight="bold">800 KiB（2,048 位置 1.56 GiB）</text>
+  <text x="30.0" y="122.0" font-size="12" fill="#222" text-anchor="start">LLaMA / Llama 2 7B · MHA 32 层，宽 4096</text>
+  <rect x="30.0" y="128.0" width="238.9" height="20.0" rx="0" fill="#0072B2" fill-opacity="0.85" stroke="none" stroke-width="1"/>
+  <text x="274.9" y="142.5" font-size="11.5" fill="#222" text-anchor="start">512 KiB（2 GiB）</text>
+  <text x="30.0" y="174.0" font-size="12" fill="#222" text-anchor="start" font-weight="bold">Llama 3 8B / Mistral 7B · GQA 8 组　← 本章算例</text>
+  <rect x="30.0" y="180.0" width="59.7" height="20.0" rx="0" fill="#0072B2" fill-opacity="0.85" stroke="#222" stroke-width="2"/>
+  <text x="95.7" y="194.5" font-size="11.5" fill="#222" text-anchor="start" font-weight="bold">128 KiB（512 MiB）</text>
+  <text x="30.0" y="226.0" font-size="12" fill="#222" text-anchor="start">DeepSeek-V2 · MLA 60 层 × 576 元素</text>
+  <rect x="30.0" y="232.0" width="31.5" height="20.0" rx="0" fill="#999999" fill-opacity="0.6" stroke="none" stroke-width="1"/>
+  <text x="67.5" y="246.5" font-size="11.5" fill="#222" text-anchor="start">67.5 KiB（270 MiB）</text>
+  <text x="30.0" y="278.0" font-size="12" fill="#222" text-anchor="start">Llama 3 8B · GQA 8 组 + FP8</text>
+  <rect x="30.0" y="284.0" width="29.9" height="20.0" rx="0" fill="#0072B2" fill-opacity="0.85" stroke="none" stroke-width="1"/>
+  <text x="65.9" y="298.5" font-size="11.5" fill="#222" text-anchor="start">64 KiB（256 MiB）</text>
+  <text x="30.0" y="330.0" font-size="12" fill="#222" text-anchor="start">同尺寸假想 MQA · 1 组</text>
+  <rect x="30.0" y="336.0" width="7.5" height="20.0" rx="0" fill="#0072B2" fill-opacity="0.85" stroke="none" stroke-width="1"/>
+  <text x="43.5" y="350.5" font-size="11.5" fill="#222" text-anchor="start">16 KiB（64 MiB）</text>
+  <rect x="30.0" y="426.0" width="12.0" height="12.0" rx="0" fill="#0072B2" fill-opacity="0.85" stroke="none" stroke-width="1"/>
+  <text x="47.0" y="436.0" font-size="11" fill="#444" text-anchor="start">约 7–8B 参数、32 层</text>
+  <rect x="180.0" y="426.0" width="12.0" height="12.0" rx="0" fill="#999999" fill-opacity="0.6" stroke="none" stroke-width="1"/>
+  <text x="197.0" y="436.0" font-size="11" fill="#444" text-anchor="start">不同模型尺寸（OPT 13B、DeepSeek-V2 236B）</text>
+  <text x="30.0" y="458.0" font-size="11" fill="#666" text-anchor="start">MLA 行按 2 字节/元素换算 DeepSeek-V2 表 1 的元素数；Mistral 滑动窗口</text>
+  <text x="30.0" y="473.0" font-size="11" fill="#666" text-anchor="start">把位置数封顶在 4,096，32k 序列时省 8 倍。OPT-13B 最长 2,048 个位置。</text>
+  <line x1="488.0" y1="20.0" x2="488.0" y2="500.0" stroke="#DDDDDD" stroke-width="1"/>
+  <text x="505.0" y="30.0" font-size="15" fill="#222" text-anchor="start" font-weight="bold">b　解码一步要从显存读多少</text>
+  <text x="505.0" y="49.0" font-size="12" fill="#555" text-anchor="start">Llama 3 8B，每条请求上下文 4,096（教学设定）</text>
+  <line x1="560.0" y1="360.0" x2="930.0" y2="360.0" stroke="#EEEEEE" stroke-width="1"/>
+  <text x="554.0" y="364.0" font-size="11.5" fill="#444" text-anchor="end">0</text>
+  <line x1="560.0" y1="307.3" x2="930.0" y2="307.3" stroke="#EEEEEE" stroke-width="1"/>
+  <text x="554.0" y="311.3" font-size="11.5" fill="#444" text-anchor="end">10</text>
+  <line x1="560.0" y1="254.5" x2="930.0" y2="254.5" stroke="#EEEEEE" stroke-width="1"/>
+  <text x="554.0" y="258.5" font-size="11.5" fill="#444" text-anchor="end">20</text>
+  <line x1="560.0" y1="201.8" x2="930.0" y2="201.8" stroke="#EEEEEE" stroke-width="1"/>
+  <text x="554.0" y="205.8" font-size="11.5" fill="#444" text-anchor="end">30</text>
+  <line x1="560.0" y1="149.1" x2="930.0" y2="149.1" stroke="#EEEEEE" stroke-width="1"/>
+  <text x="554.0" y="153.1" font-size="11.5" fill="#444" text-anchor="end">40</text>
+  <line x1="560.0" y1="96.4" x2="930.0" y2="96.4" stroke="#EEEEEE" stroke-width="1"/>
+  <text x="554.0" y="100.4" font-size="11.5" fill="#444" text-anchor="end">50</text>
+  <line x1="560.0" y1="360.0" x2="930.0" y2="360.0" stroke="#444" stroke-width="1"/>
+  <line x1="560.0" y1="70.0" x2="560.0" y2="360.0" stroke="#444" stroke-width="1"/>
+  <text x="522.0" y="215.0" font-size="12" fill="#444" text-anchor="middle" transform="rotate(-90 522 215.0)">每步读取（GB）</text>
+  <line x1="580.3" y1="360.0" x2="580.3" y2="365.0" stroke="#444" stroke-width="1"/>
+  <text x="580.3" y="379.0" font-size="11.5" fill="#444" text-anchor="middle">1</text>
+  <line x1="615.8" y1="360.0" x2="615.8" y2="365.0" stroke="#444" stroke-width="1"/>
+  <text x="615.8" y="379.0" font-size="11.5" fill="#444" text-anchor="middle">8</text>
+  <line x1="656.3" y1="360.0" x2="656.3" y2="365.0" stroke="#444" stroke-width="1"/>
+  <text x="656.3" y="379.0" font-size="11.5" fill="#444" text-anchor="middle">16</text>
+  <line x1="737.4" y1="360.0" x2="737.4" y2="365.0" stroke="#444" stroke-width="1"/>
+  <text x="737.4" y="379.0" font-size="11.5" fill="#444" text-anchor="middle">32</text>
+  <line x1="818.5" y1="360.0" x2="818.5" y2="365.0" stroke="#444" stroke-width="1"/>
+  <text x="818.5" y="379.0" font-size="11.5" fill="#444" text-anchor="middle">48</text>
+  <line x1="899.6" y1="360.0" x2="899.6" y2="365.0" stroke="#444" stroke-width="1"/>
+  <text x="899.6" y="379.0" font-size="11.5" fill="#444" text-anchor="middle">64</text>
+  <text x="745.0" y="398.0" font-size="12" fill="#444" text-anchor="middle">批量 b（同时解码的请求数）</text>
+  <line x1="575.2" y1="275.6" x2="930.0" y2="275.6" stroke="#999999" stroke-width="1.2" stroke-dasharray="2 3"/>
+  <text x="818.5" y="269.6" font-size="11" fill="#666" text-anchor="middle">权重 16 GB</text>
+  <line x1="575.2" y1="360.0" x2="930.0" y2="161.8" stroke="#E69F00" stroke-width="1.4" stroke-dasharray="6 3"/>
+  <text x="879.3" y="160.1" font-size="11" fill="#B07800" text-anchor="end">上下文 4,096：</text>
+  <text x="879.3" y="174.1" font-size="11" fill="#B07800" text-anchor="end">K/V = 0.537b</text>
+  <line x1="575.2" y1="360.0" x2="834.7" y2="70.0" stroke="#E69F00" stroke-width="1" stroke-dasharray="1 3"/>
+  <text x="769.9" y="133.5" font-size="11" fill="#B07800" text-anchor="end">上下文 8,192：K/V = 1.074b</text>
+  <rect x="567.3" y="275.6" width="26.0" height="84.4" rx="0" fill="#BBBBBB" stroke="none" stroke-width="1"/>
+  <rect x="567.3" y="272.8" width="26.0" height="2.8" rx="0" fill="#E69F00" fill-opacity="0.85" stroke="none" stroke-width="1"/>
+  <text x="580.3" y="266.8" font-size="11.5" fill="#222" text-anchor="middle" font-weight="bold">16.5</text>
+  <rect x="602.8" y="275.6" width="26.0" height="84.4" rx="0" fill="#BBBBBB" stroke="none" stroke-width="1"/>
+  <rect x="602.8" y="253.0" width="26.0" height="22.7" rx="0" fill="#E69F00" fill-opacity="0.85" stroke="none" stroke-width="1"/>
+  <text x="615.8" y="247.0" font-size="11.5" fill="#222" text-anchor="middle" font-weight="bold">20.3</text>
+  <rect x="724.4" y="275.6" width="26.0" height="84.4" rx="0" fill="#BBBBBB" stroke="none" stroke-width="1"/>
+  <rect x="724.4" y="185.0" width="26.0" height="90.6" rx="0" fill="#E69F00" fill-opacity="0.85" stroke="none" stroke-width="1"/>
+  <text x="737.4" y="179.0" font-size="11.5" fill="#222" text-anchor="middle" font-weight="bold">33.2</text>
+  <rect x="886.6" y="275.6" width="26.0" height="84.4" rx="0" fill="#BBBBBB" stroke="none" stroke-width="1"/>
+  <rect x="886.6" y="94.4" width="26.0" height="181.2" rx="0" fill="#E69F00" fill-opacity="0.85" stroke="none" stroke-width="1"/>
+  <text x="899.6" y="88.4" font-size="11.5" fill="#222" text-anchor="middle" font-weight="bold">50.4</text>
+  <line x1="726.2" y1="275.6" x2="726.2" y2="360.0" stroke="#D55E00" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <circle cx="726.2" cy="275.6" r="4" fill="#D55E00"/>
+  <text x="720.2" y="267.6" font-size="12" fill="#D55E00" text-anchor="end" font-weight="bold">b*≈30</text>
+  <line x1="650.7" y1="275.6" x2="650.7" y2="360.0" stroke="#E08A66" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <circle cx="650.7" cy="275.6" r="4" fill="#E08A66"/>
+  <text x="656.7" y="352.0" font-size="12" fill="#E08A66" text-anchor="start" font-weight="bold">b*≈15</text>
+  <rect x="505.0" y="420.0" width="12.0" height="12.0" rx="0" fill="#BBBBBB" stroke="none" stroke-width="1"/>
+  <text x="522.0" y="430.0" font-size="11" fill="#444" text-anchor="start">权重 ≈16 GB，与批量无关</text>
+  <rect x="670.0" y="420.0" width="12.0" height="12.0" rx="0" fill="#E69F00" fill-opacity="0.85" stroke="none" stroke-width="1"/>
+  <text x="687.0" y="430.0" font-size="11" fill="#444" text-anchor="start">K/V = 批量 × 0.537 GB</text>
+  <circle cx="836" cy="426" r="4" fill="#D55E00"/>
+  <text x="845.0" y="430.0" font-size="11" fill="#444" text-anchor="start">K/V 字节 = 权重字节</text>
+  <text x="505.0" y="452.0" font-size="11" fill="#666" text-anchor="start">权重每步读一次，所有请求共享；K/V 每条请求各读自己的。BF16 线性层</text>
+  <text x="505.0" y="467.0" font-size="11" fill="#666" text-anchor="start">算量约为 2N·b，b 小时每读 1 字节只做约 b 次运算。</text>
+  <text x="505.0" y="482.0" font-size="11" fill="#666" text-anchor="start">交点 b* = 权重字节 ÷ 每请求 K/V 字节：上下文 4,096 时约 30，8,192 时约 15。</text>
+  <line x1="20.0" y1="508.0" x2="940.0" y2="508.0" stroke="#EEEEEE" stroke-width="1"/>
+  <text x="20.0" y="530.0" font-size="11" fill="#888" text-anchor="start">权重按 80 亿参数 × 2 字节估算，含解码时只查表一行的输入嵌入，略有高估；未计激活和分配开销。512 MiB = 0.537 GB（十进制 GB）。</text>
+</svg>
