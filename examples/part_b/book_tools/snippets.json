@@ -2552,7 +2552,8 @@
   },
   "96": {
     "sources": [
-      "@/examples/training/ddp_step.py"
+      "@/examples/training/ddp_step.py",
+      "@/examples/training/accelerate_step.py"
     ],
     "flow": [
       "两个 CPU rank 分别取 1 条和 2 条记录",
@@ -2574,6 +2575,13 @@
         "caption": "让两个 rank 的梯度平均对应三条记录",
         "explanation": "这个标量例子在本地用 PyTorch DDP 和 Gloo 实跑。",
         "source": "@/examples/training/ddp_step.py"
+      },
+      {
+        "section": 4,
+        "node": "one_update",
+        "caption": "用 Accelerate 累积两个 microbatch，并抵消它的损失缩放",
+        "explanation": "backward 先除以累积步数，DDP 再按进程平均；按全局有效条数加权时把两个除数乘回来。",
+        "source": "@/examples/training/accelerate_step.py"
       }
     ]
   },

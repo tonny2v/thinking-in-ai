@@ -52,7 +52,39 @@
 <p>分片省下的是常驻空间，计算当前层仍会出现完整参数和通信缓冲。包裹粒度改变峰值与通信次数。若模型分成 \(K\) 个分片单元 \(\psi_1,\dots,\psi_K\)（\(\psi_i\) 为第 \(i\) 个单元的参数数），分片因子为 \(F\)（即设备网格分片维的大小，1D 网格下等于 \(N\)），那么参数显存的峰值在 \(O(\sum_i\psi_i/F+\max_i\psi_i)\) 量级：所有单元的分片常驻，完整参数一次只为少数几个单元临时存在。预取时当前单元和下一单元会同时是完整的，根模块默认从前向一直保留到其反向结束。每步的 collective 数为 \(O(K)\)，随单元数线性增长，与数据并行规模无关 <a class="cite" href="#ref-3">[S8.2-3]</a>。论文按 FSDP1 的扁平参数分析，FSDP2 中一次 <code>fully_shard</code> 调用对应一个分组，权衡相同。所以 Transformer 通常先对每个 block 调一次 <code>fully_shard</code>，最后再对根模块调一次。只包根模块时，整个模型在前向时会一次性聚合成完整参数，也无法与计算重叠 <a class="cite" href="#ref-6">[S8.2-6]</a>。</p>
 <p>通信量可以这样估（按元素数计）。环形 all-reduce 等于一次 reduce-scatter 加一次 all-gather，每个 rank 每步收发约 \(2\Psi\) 个元素（严格值为 \(2\Psi(N-1)/N\)）。FSDP2 在 <code>reshard_after_forward=True</code> 时，前向 all-gather 一次，反向再 all-gather 一次，梯度 reduce-scatter 一次，合计约 \(3\Psi\)，是 DDP 的 1.5 倍。某模块若选 <code>False</code>，就省掉该模块反向那次 all-gather，代价是从前向到反向一直保留完整参数。默认值 <code>None</code> 对根模块取 <code>False</code>，因为反向一开始就要用到它。只分优化器状态和梯度不增加通信量，参数也分片才多出约 \(0.5\Psi\) <a class="cite" href="#ref-2">[S8.2-2]</a> <a class="cite" href="#ref-3">[S8.2-3]</a>。换算成字节还要看精度：FSDP2 按 MixedPrecisionPolicy 的 <code>param_dtype</code> 做 all-gather。若 all-gather 用 BF16、梯度归约用 FP32，字节量与 FP32 梯度的 DDP all-reduce 大致相当。</p>
 <p>可以沿一次真实训练步核对模块何时聚合和释放，再记录峰值。章末 DDP 代码验证了同步的归约口径。FSDP2 的分片流程依据官方实现、教程和论文讲解，本章没有实跑。</p>
-<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/training/ddp_step.py">下载 examples/training/ddp_step.py</a></p><pre><code class="language-bash">python examples/training/ddp_step.py</code></pre><details class="code-example" open><summary>examples/training/ddp_step.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;在本地启动两个 CPU rank，验证 DDP 梯度平均与不等长样本的归约。&quot;&quot;&quot;
+<h2 id="accelerate-backends">8.2.4　Accelerate：同一个训练循环怎样换后端</h2>
+<p>Hugging Face Accelerate 没有增加新的并行方式。它是一层统一入口：<code>accelerate launch</code> 按配置启动进程，<code>Accelerator.prepare()</code> 把模型、优化器、学习率计划和数据加载器换成对应后端的包装。多进程数据并行时，模型被包成 <code>DistributedDataParallel</code>。FSDP 插件设 <code>fsdp_version=2</code> 时调用 FSDP2 的 <code>fully_shard</code>。DeepSpeed 插件把模型和优化器交给 DeepSpeed 引擎，即 8.4 的 ZeRO。Megatron-LM 插件只支持它内置的 BERT、GPT、T5 三类 Megatron 模型，<code>backward()</code> 在这一后端下直接返回，训练步交给 Megatron 自己执行 <a class="cite" href="#ref-8">[S8.2-8]</a>。所以，换后端时训练循环不用改，但 8.2.3 的包裹粒度与 <code>reshard_after_forward</code>、8.4 的 ZeRO 阶段与 offload 都还在，只是挪进了插件配置。</p>
+<p>训练循环里，Accelerate 替你做了三件事，每件都对应本篇前面的一条规则。第一，<code>accumulate(model)</code> 按调用次数计数，除了第 \(K\) 次，其余都包在 <code>no_sync()</code> 里，FSDP2 下则调用 <code>set_requires_gradient_sync(False)</code>，这正是 8.2.2 和 8.2.3 的写法。未到同步步时，包装后的 <code>optimizer.step()</code> 和 <code>zero_grad()</code> 什么也不做 <a class="cite" href="#ref-8">[S8.2-8]</a>。第二，除 DeepSpeed 外，<code>accelerator.backward(loss)</code> 一律先把损失除以累积步数 \(K\)。DeepSpeed 引擎在自己的 <code>backward</code> 里做这一缩放 <a class="cite" href="#ref-8">[S8.2-8]</a>。这意味着默认写法默认了 8.2.2 说的“各 microbatch 有效条数相等”。章末实验在两个 CPU rank 上各累积两个 microbatch，条数分别为 1、2 和 1、1。逐条损失取均值后交给 <code>backward</code>，得到的梯度是 −6.25，而 5 条记录的全批均值是 −7.6。要修正，就照 8.2.1 的口径，在步首用 <code>accelerator.reduce</code> 求出本次更新的全局有效数 \(N_{\mathrm{valid}}\)，每个 microbatch 反向 \(K N_{\mathrm{DP}}\sum_t\ell_t/N_{\mathrm{valid}}\)，让乘上的 \(K\) 和 \(N_{\mathrm{DP}}\) 抵消 Accelerate 的除法和 DDP 的平均。官方梯度累积指南给的也是这个公式 <a class="cite" href="#ref-9">[S8.2-9]</a>。这个写法还能处理尾批：数据加载器到末尾时，Accelerate 会提前同步一次，但 <code>backward</code> 仍除以完整的 \(K\)，只有分母取实际条数，最后一次更新的梯度才不会偏小 <a class="cite" href="#ref-8">[S8.2-8]</a> <a class="cite" href="#ref-9">[S8.2-9]</a>。</p>
+<p>第三，学习率计划的步数单位变了。<code>split_batches=False</code> 是默认值，此时每个进程按原批大小取数据，<code>prepare</code> 后每个进程的加载器只剩约 \(1/N_{\mathrm{DP}}\) 的批次。包装后的计划每完成一次优化器更新，就让内部计划前进 \(N_{\mathrm{DP}}\) 步，章末实验中一次更新对应 2 步 <a class="cite" href="#ref-8">[S8.2-8]</a> <a class="cite" href="#ref-9">[S8.2-9]</a>。按这个设计，预热步数和总步数要按“单进程跑完全部数据所需的批数”来计。若用 <code>prepare</code> 之后的加载器长度来计，计划会提前 \(N_{\mathrm{DP}}\) 倍走完。这就是 8.2.2 要求日志写清“学习率计划按什么步数计”的原因。</p>
+<p>断点续训也要逐项对照 8.1.4。<code>save_state</code> 保存模型、优化器、学习率计划、GradScaler 和每个进程的随机数状态。数据加载器的读取进度只在开启 <code>use_stateful_dataloader</code> 时才保存。否则从一个 epoch 中间恢复，需要自己记录已经读过的批数，再用 <code>skip_first_batches</code> 跳过 <a class="cite" href="#ref-8">[S8.2-8]</a>。章末 Accelerate 代码在本地用 Accelerate 1.16.0 与 Gloo 实跑，只核对了 DDP 后端的同步时机、损失缩放和计划步数。FSDP2、DeepSpeed 与 Megatron-LM 后端的映射依据源码，本章没有实跑。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/accelerate_step.py" data-snippet="3"><figcaption>片段 3 · 用 Accelerate 累积两个 microbatch，并抵消它的损失缩放</figcaption><p>backward 先除以累积步数，DDP 再按进程平均；按全局有效条数加权时把两个除数乘回来。</p><pre><code class="language-python">def one_update(accelerator, microbatches, token_weighted):
+    &quot;&quot;&quot;在同一个起点上做一次更新，返回第一个 microbatch 后与更新结束时的梯度。&quot;&quot;&quot;
+    model = torch.nn.Linear(1, 1, bias=False)
+    with torch.no_grad():
+        model.weight.fill_(1)
+    optimizer = torch.optim.SGD(model.parameters(), lr=0.1)
+    scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda step: 1.0)
+    model, optimizer, scheduler = accelerator.prepare(model, optimizer, scheduler)
+    # 步首求本次更新所有 microbatch、所有 rank 的有效条数。
+    count = torch.tensor(float(sum(len(batch) for batch in microbatches)))
+    n_valid = accelerator.reduce(count, reduction=&quot;sum&quot;)
+    synced, grads = [], []
+    for batch in microbatches:
+        with accelerator.accumulate(model):
+            squared_error = (model(batch) - 2 * batch).square()
+            if token_weighted:
+                # backward 会除以累积步数，DDP 会除以进程数，先把两者乘回来。
+                loss = squared_error.sum() * ACCUMULATION * accelerator.num_processes / n_valid
+            else:
+                loss = squared_error.mean()
+            accelerator.backward(loss)
+            synced.append(accelerator.sync_gradients)
+            grads.append(accelerator.unwrap_model(model).weight.grad.clone())
+            optimizer.step()
+            scheduler.step()
+            optimizer.zero_grad()
+    return synced, grads, scheduler.scheduler.last_epoch
+</code></pre><p class="snippet-source">摘自 examples/training/accelerate_step.py · one_update；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/training/ddp_step.py">下载 examples/training/ddp_step.py</a></p><pre><code class="language-bash">python examples/training/ddp_step.py</code></pre><details class="code-example" open><summary>examples/training/ddp_step.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;在本地启动两个 CPU rank，验证 DDP 梯度平均与不等长样本的归约。&quot;&quot;&quot;
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -98,6 +130,88 @@ def main() -&gt; None:
 
 if __name__ == &quot;__main__&quot;:
     main()
+</code></pre></details><p><a href="../examples/training/accelerate_step.py">下载 examples/training/accelerate_step.py</a></p><pre><code class="language-bash">python examples/training/accelerate_step.py</code></pre><details class="code-example" open><summary>examples/training/accelerate_step.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;在两个 CPU rank 上用 Accelerate 跑一次梯度累积，核对它替你做了哪些缩放。&quot;&quot;&quot;
+
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import torch
+import torch.distributed as dist
+import torch.multiprocessing as mp
+from accelerate import Accelerator
+
+# 每个 rank 一次更新累积两个 microbatch，四个 microbatch 的条数各不相同（教学设定）。
+SHARDS = {
+    0: [torch.tensor([[1.0]]), torch.tensor([[2.0], [3.0]])],
+    1: [torch.tensor([[2.0]]), torch.tensor([[1.0]])],
+}
+ACCUMULATION = 2
+
+
+def one_update(accelerator, microbatches, token_weighted):
+    &quot;&quot;&quot;在同一个起点上做一次更新，返回第一个 microbatch 后与更新结束时的梯度。&quot;&quot;&quot;
+    model = torch.nn.Linear(1, 1, bias=False)
+    with torch.no_grad():
+        model.weight.fill_(1)
+    optimizer = torch.optim.SGD(model.parameters(), lr=0.1)
+    scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda step: 1.0)
+    model, optimizer, scheduler = accelerator.prepare(model, optimizer, scheduler)
+    # 步首求本次更新所有 microbatch、所有 rank 的有效条数。
+    count = torch.tensor(float(sum(len(batch) for batch in microbatches)))
+    n_valid = accelerator.reduce(count, reduction=&quot;sum&quot;)
+    synced, grads = [], []
+    for batch in microbatches:
+        with accelerator.accumulate(model):
+            squared_error = (model(batch) - 2 * batch).square()
+            if token_weighted:
+                # backward 会除以累积步数，DDP 会除以进程数，先把两者乘回来。
+                loss = squared_error.sum() * ACCUMULATION * accelerator.num_processes / n_valid
+            else:
+                loss = squared_error.mean()
+            accelerator.backward(loss)
+            synced.append(accelerator.sync_gradients)
+            grads.append(accelerator.unwrap_model(model).weight.grad.clone())
+            optimizer.step()
+            scheduler.step()
+            optimizer.zero_grad()
+    return synced, grads, scheduler.scheduler.last_epoch
+
+
+def rank_step(rank, rendezvous):
+    os.environ.update(RANK=str(rank), LOCAL_RANK=str(rank), WORLD_SIZE=&quot;2&quot;, LOCAL_WORLD_SIZE=&quot;2&quot;, OMP_NUM_THREADS=&quot;1&quot;)
+    torch.set_num_threads(1)
+    dist.init_process_group(&quot;gloo&quot;, init_method=rendezvous, rank=rank, world_size=2)
+    try:
+        accelerator = Accelerator(cpu=True, gradient_accumulation_steps=ACCUMULATION)
+        assert accelerator.num_processes == 2
+        microbatches = SHARDS[rank]
+
+        synced, grads, lr_steps = one_update(accelerator, microbatches, token_weighted=False)
+        # 前一个 microbatch 处在 no_sync 中，梯度只在本地：rank 0 为 -2/2，rank 1 为 -8/2。
+        assert synced == [False, True]
+        torch.testing.assert_close(grads[0], torch.tensor([[-1.0 if rank == 0 else -4.0]]))
+        # 默认写法是“每个 microbatch 取均值，再除以累积步数，再做 rank 平均”，得到 -6.25。
+        torch.testing.assert_close(grads[1], torch.tensor([[-6.25]]))
+        # 一次优化器更新，学习率计划却前进了进程数那么多步。
+        assert lr_steps == accelerator.num_processes
+
+        _, grads, _ = one_update(accelerator, microbatches, token_weighted=True)
+        # 5 条记录的逐条梯度 -2x²，全批均值为 -2×19/5 = -7.6。
+        torch.testing.assert_close(grads[1], torch.tensor([[-7.6]]))
+        accelerator.print(&quot;默认均值损失 -6.25；按全局条数加权 -7.6；学习率计划一次更新前进 2 步&quot;)
+    finally:
+        dist.destroy_process_group()
+
+
+def main() -&gt; None:
+    with TemporaryDirectory() as directory:
+        rendezvous = (Path(directory) / &quot;gloo&quot;).as_uri()
+        mp.spawn(rank_step, args=(rendezvous,), nprocs=2)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
 </code></pre></details></section><section class="references"><h2>参考文献</h2><ol>
 <li id="ref-1"><span class="ref-year">2020</span> Shen Li, Yanli Zhao, Rohan Varma 等. <cite>PyTorch Distributed: Experiences on Accelerating Data Parallel Training</cite>. PVLDB 13(12):3005-3018, 2020。<a href="https://arxiv.org/abs/2006.15704">论文（§3.2.4 no_sync、§5.3 跳过同步的实验）</a>。 <span class="ref-ids">S8.2-1</span></li>
 <li id="ref-2"><span class="ref-year">2020</span> Samyam Rajbhandari, Jeff Rasley, Olatunji Ruwase, Yuxiong He. <cite>ZeRO: Memory Optimizations Toward Training Trillion Parameter Models</cite>. SC 2020。<a href="https://arxiv.org/abs/1910.02054">论文（§3.1 显存账本、§5 与 Figure 1、§7 通信量）</a>。 <span class="ref-ids">S8.2-2</span></li>
@@ -106,6 +220,8 @@ if __name__ == &quot;__main__&quot;:
 <li id="ref-5"><span class="ref-year">—</span> PyTorch. <cite>DistributedDataParallel notes and implementation</cite>. 设计说明基于 v1.4 写成，接口与默认值以 v2.9.1 源码为准。<a href="https://github.com/pytorch/pytorch/blob/v2.9.1/docs/source/notes/ddp.rst">设计说明：梯度桶、归约与重叠</a> · <a href="https://github.com/pytorch/pytorch/blob/v2.9.1/torch/nn/parallel/distributed.py">v2.9.1 源码：输入切分、no_sync、join、默认 25 MiB 桶</a>。 <span class="ref-ids">S8.2-5</span></li>
 <li id="ref-6"><span class="ref-year">—</span> PyTorch. <cite>FSDP2 fully_shard</cite>. PyTorch 2.9.1 源码中的接口说明。<a href="https://github.com/pytorch/pytorch/blob/v2.9.1/torch/distributed/fsdp/_fully_shard/_fully_shard.py">模块分片与前后向钩子</a> · <a href="https://github.com/pytorch/pytorch/blob/v2.9.1/torch/distributed/fsdp/_fully_shard/_fsdp_collectives.py">梯度归约的默认除数</a>。 <span class="ref-ids">S8.2-6</span></li>
 <li id="ref-7"><span class="ref-year">—</span> PyTorch. <cite>Getting Started with Fully Sharded Data Parallel (FSDP2)</cite>. PyTorch 官方教程（提交 763699c）。<a href="https://github.com/pytorch/tutorials/blob/763699ce2cdbdb795afae1f367ae1add6d1eb426/intermediate_source/FSDP_tutorial.rst">DTensor 参数、预取与优化器构造</a>。 <span class="ref-ids">S8.2-7</span></li>
+<li id="ref-8"><span class="ref-year">—</span> Hugging Face. <cite>Accelerate v1.16.0 source</cite>. 版本固定源码（提交 f938aab）。<a href="https://github.com/huggingface/accelerate/blob/f938aab2a89a8822101937446057211b8059527b/src/accelerate/accelerator.py">Accelerator：prepare 的后端分派、accumulate、no_sync、backward 的损失缩放、save_state</a> · <a href="https://github.com/huggingface/accelerate/blob/f938aab2a89a8822101937446057211b8059527b/src/accelerate/scheduler.py">AcceleratedScheduler：一次更新前进进程数步</a> · <a href="https://github.com/huggingface/accelerate/blob/f938aab2a89a8822101937446057211b8059527b/src/accelerate/checkpointing.py">检查点保存的状态项</a> · <a href="https://github.com/huggingface/accelerate/blob/f938aab2a89a8822101937446057211b8059527b/src/accelerate/utils/megatron_lm.py">Megatron-LM 支持的模型类型</a>。 <span class="ref-ids">S8.2-8</span></li>
+<li id="ref-9"><span class="ref-year">—</span> Hugging Face. <cite>Accelerate usage and concept guides</cite>. v1.16.0 文档源文件（提交 f938aab）。<a href="https://github.com/huggingface/accelerate/blob/f938aab2a89a8822101937446057211b8059527b/docs/source/usage_guides/gradient_accumulation.md">梯度累积：数据加载器末尾同步、按全部非填充 token 归一化的损失</a> · <a href="https://github.com/huggingface/accelerate/blob/f938aab2a89a8822101937446057211b8059527b/docs/source/concept_guides/performance.md">跨分布式配置比较：学习率计划按进程数步进</a>。 <span class="ref-ids">S8.2-9</span></li>
 </ol></section>
 <nav class="chapter-nav"><a class="nav-prev" href="ch95.html">上一页：8.1 PyTorch 训练更新</a><a class="nav-toc" href="../index.html#part-training">第 8 篇目录</a><a class="nav-next" href="ch97.html">下一页：8.3 Megatron 的张量与流水线并行</a></nav>
 </main></body></html>

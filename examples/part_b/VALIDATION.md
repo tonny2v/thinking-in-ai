@@ -1,3 +1,17 @@
+# 8.2.4 Accelerate 补节（2026-12-02）
+
+- 范围：`ch96.html` 新增 8.2.4“Accelerate：同一个训练循环怎样换后端”及参考文献 S8.2-8、S8.2-9（Accelerate v1.16.0 源码与文档，固定到提交 f938aab，6 个链接均返回 200）；新增 `examples/training/accelerate_step.py`，`snippets.json` 第 96 章加入该程序与 1 个片段；`requirements.txt` 增加 `accelerate==1.16.0`（2026-11-16 发布）；同步更新 `examples/training/README.md`、`examples/part_b/README.md`、`BOOK_STRUCTURE.md`、`RESEARCH_H_I.md`。
+- 依据：逐行读取已安装的 Accelerate 1.16.0 源码（`accelerator.py` 的 prepare/accumulate/no_sync/backward/save_state，`optimizer.py`，`scheduler.py`，`checkpointing.py`，`utils/megatron_lm.py`），并确认 GitHub 上该提交的 `scheduler.py` 与安装版本逐字节一致。
+- 环境：macOS CPU，Python 3.11，Torch 2.9.1，Accelerate 1.16.0（隔离 venv 安装）。
+- `accelerate_step.py`：两个 Gloo rank、各累积 2 个 microbatch（条数 1、2 与 1、1）。断言第 1 个 microbatch 处于 no_sync（本地梯度 −1、−4），均值损失经 `backward` 后的梯度为 −6.25，按全局条数加权（×K×N_DP/N_valid）后为全批均值 −7.6，一次更新后 LambdaLR 前进 2 步。变异检查：去掉 ×K 补偿后断言失败。
+- `render.py` 重复执行后 diff 不变；`git diff --check` 通过。
+- 未验证：FSDP2、DeepSpeed、Megatron-LM 后端经 Accelerate 的实际运行；`save_state`/`skip_first_batches` 的断点续训只依据源码，未实跑；页面未在浏览器中目检（只新增文字段落与代码片段，未改样式）。
+
+```text
+PASS: 123 HTML pages; 5753 local links/anchors; 865 unique local resources; 228 source-derived snippets; 90 complete programs; 118 numbered chapters; 672 linked bibliography entries in Part D–L.
+默认均值损失 -6.25；按全局条数加权 -7.6；学习率计划一次更新前进 2 步
+```
+
 # 第 1–4 篇事实审阅与代码修订（2026-12-02）
 
 - 范围：逐章复核第 2 篇 2.1–2.24 和第 4 篇 4.3–4.16 的实验脚本，以及 3.4 的分词实测。章节代理只改各自的脚本，`snippets.json`、`render.py`、运行器和本记录统一由集成步骤修改。环境：macOS CPU，Python 3.11，Torch 2.9.1，Transformers 4.57.6，tokenizers 0.22.2。

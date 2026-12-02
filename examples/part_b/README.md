@@ -32,9 +32,10 @@ python examples/part_b/domains/run_all.py
 python examples/part_f/run_all.py
 # Part G：10 个泛化与评测示例，使用 Python 标准库
 python examples/part_g/run_all.py
-# Part H：单步更新、双 CPU rank、张量分片与状态账本
+# Part H：单步更新、双 CPU rank、Accelerate 累积缩放、张量分片与状态账本
 python examples/training/optimizer_step.py
 python examples/training/ddp_step.py
+python examples/training/accelerate_step.py
 python examples/training/tensor_parallel.py
 python examples/training/zero_budget.py
 # Part I：解码、KV 缓存、调度与前缀数据结构
