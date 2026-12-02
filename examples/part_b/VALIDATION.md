@@ -1,3 +1,14 @@
+# 第 1 篇历史页扩写（2026-12-02）
+
+- 范围：`chapters/a-history.html` 由 6 节扩为 9 节，原有 h2 id（history-1…6）全部保留。新增 1.1.2 符号主义（Logic Theorist/GPS、《Perceptrons》及其争议、Lighthill 报告、MYCIN 与 R1/XCON、第二次寒冬）、1.1.3 统计学习（贝叶斯网络、HMM、SVM、AdaBoost、Viola–Jones、随机森林）、1.1.5 强化学习（Samuel、TD、Q-learning、TD-Gammon、DQN，AlphaGo 回指 1.1.4）、1.1.7 规模与算力（AI and Compute、TPU、Kaplan、Chinchilla、Common Crawl、Bitter Lesson 标为观点）；1.1.9 改写为生成、后训练、推理时计算（CoT、o1 标为厂商博客、DeepSeek-R1）与工具（Toolformer、ReAct）。新增图 1.1-4 `figures/a-history-chinchilla.svg`（数据取自 Hoffmann 等 2022 表 1、表 3），原图 1.1-4 顺延为 1.1-5。“继续阅读”由 25 条增至 55 条，按年份排序。正文约由 3.2k 增至 10.2k 字（不计图注）。
+- 检查：`render_toc.py` 后 `check_book.py` 通过；`git diff --check` 通过；新图用 rsvg-convert 渲染目检。58 个外链中 13 个 doi.org 链接因出版商拦截脚本请求返回 403/202/302/502，经 doi.org handle API 确认均已注册可解析；其余返回 200。
+- 撰写由子代理完成，每个数字核对原文（含章节/表/图位置）；主代理复核了图与 DQN、Chinchilla、TPU、Kaplan、CoT 等关键数字。未核实而删去：Logic Theorist“52 个定理证出 38 个”、《R1 Revisited》规则数、MYCIN 未进入临床常规使用、《Perceptrons》奇偶性与连通性定理的原文表述。Lighthill 报告只写“署期 1972 年 7 月”（出版年各处记作 1972 或 1973）。DeepSeek-R1 的 77.9% 取自 Nature 版本 / arXiv v2。
+- 未验证：页面未在浏览器中目检。
+
+```text
+PASS: 127 HTML pages; 6002 local links/anchors; 884 unique local resources; 247 source-derived snippets; 94 complete programs; 122 numbered chapters; 703 linked bibliography entries in Part D–L.
+```
+
 # 第 8 篇按硬件重排并新增 4 章（2026-12-02）
 
 - 结构：第 8 篇改为四组。共同基础 8.1（ch95）；CPU：8.2 单机 CPU 训练（新 ch112）、8.3 参数服务器（新 ch113）；GPU 单卡：8.4 显存账本与吞吐（新 ch114）；GPU 多卡：8.5 DDP 与 Accelerate（ch96，原 8.2）、8.6 FSDP2 与 DeepSpeed ZeRO（ch98，原 8.4）、8.7 Megatron（ch97，原 8.3）、8.8 序列/上下文/专家并行（新 ch115）。文件名不变；首页用 `toc-group` 分组；导航链 ch84→ch95→ch112→ch113→ch114→ch96→ch98→ch97→ch115→ch91；`check_book.py` 的 groups 同步。
