@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" width="900" height="400" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>两段式流水线与端到端学习</title><desc>上两行是统计学习时期的两段式流水线：Viola–Jones 人脸检测器先用人设计的矩形亮度差特征（18 万多种候选），再由 AdaBoost 挑选特征并组成 38 层级联；2010 年 ILSVRC 冠军先提取人设计的 SIFT、LBP 描述子，再训练 SVM。第三行是 2012 年 AlexNet：从像素到 1000 类输出的各层全部由反向传播学习。橙色为人设计的部分，蓝色为从数据学习的部分。</desc>
+<defs><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#777"/></marker></defs>
+<rect width="900" height="400" fill="#ffffff"/>
+<rect x="560" y="18" width="16" height="12" rx="2" fill="#E69F00" fill-opacity="0.18" stroke="#E69F00" stroke-width="1.6"/><text x="582" y="29" font-size="12" fill="#333">人设计</text>
+<rect x="650" y="18" width="16" height="12" rx="2" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2" stroke-width="1.6"/><text x="672" y="29" font-size="12" fill="#333">从数据学习</text>
+<text x="20" y="29" font-size="15" font-weight="bold" fill="#222">学习发生在流水线的哪一段</text>
+
+<text x="20" y="72" font-size="13" font-weight="bold" fill="#222">Viola–Jones 2001</text>
+<text x="20" y="90" font-size="12" fill="#555">人脸检测</text>
+<rect x="150" y="56" width="90" height="42" rx="6" fill="#f4f4f4" stroke="#999"/><text x="195" y="82" font-size="13" fill="#222" text-anchor="middle">图像窗口</text>
+<line x1="242" y1="77" x2="272" y2="77" stroke="#777" stroke-width="1.6" marker-end="url(#f)"/>
+<rect x="276" y="50" width="220" height="54" rx="8" fill="#E69F00" fill-opacity="0.18" stroke="#E69F00" stroke-width="1.8"/><text x="386" y="73" font-size="13" fill="#222" text-anchor="middle">矩形亮度差特征</text><text x="386" y="93" font-size="12" fill="#555" text-anchor="middle">18 万多种候选</text>
+<line x1="498" y1="77" x2="528" y2="77" stroke="#777" stroke-width="1.6" marker-end="url(#f)"/>
+<rect x="532" y="50" width="220" height="54" rx="8" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2" stroke-width="1.8"/><text x="642" y="73" font-size="13" fill="#222" text-anchor="middle">AdaBoost 选特征</text><text x="642" y="93" font-size="12" fill="#555" text-anchor="middle">组成 38 层级联</text>
+<line x1="754" y1="77" x2="784" y2="77" stroke="#777" stroke-width="1.6" marker-end="url(#f)"/>
+<text x="790" y="74" font-size="12" fill="#222">人脸 /</text><text x="790" y="90" font-size="12" fill="#222">非人脸</text>
+
+<text x="20" y="172" font-size="13" font-weight="bold" fill="#222">ILSVRC 2010 冠军</text>
+<text x="20" y="190" font-size="12" fill="#555">1000 类图像分类</text>
+<rect x="150" y="156" width="90" height="42" rx="6" fill="#f4f4f4" stroke="#999"/><text x="195" y="182" font-size="13" fill="#222" text-anchor="middle">整张图像</text>
+<line x1="242" y1="177" x2="272" y2="177" stroke="#777" stroke-width="1.6" marker-end="url(#f)"/>
+<rect x="276" y="150" width="220" height="54" rx="8" fill="#E69F00" fill-opacity="0.18" stroke="#E69F00" stroke-width="1.8"/><text x="386" y="173" font-size="13" fill="#222" text-anchor="middle">SIFT、LBP 描述子</text><text x="386" y="193" font-size="12" fill="#555" text-anchor="middle">局部梯度与纹理统计</text>
+<line x1="498" y1="177" x2="528" y2="177" stroke="#777" stroke-width="1.6" marker-end="url(#f)"/>
+<rect x="532" y="150" width="220" height="54" rx="8" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2" stroke-width="1.8"/><text x="642" y="173" font-size="13" fill="#222" text-anchor="middle">SVM</text><text x="642" y="193" font-size="12" fill="#555" text-anchor="middle">在固定特征上求决策面</text>
+<line x1="754" y1="177" x2="784" y2="177" stroke="#777" stroke-width="1.6" marker-end="url(#f)"/>
+<text x="790" y="182" font-size="12" fill="#222">类别</text>
+
+<line x1="20" y1="236" x2="880" y2="236" stroke="#ddd" stroke-width="1.5" stroke-dasharray="5,4"/>
+<text x="20" y="258" font-size="12" fill="#555">对照：1.4 章</text>
+
+<text x="20" y="302" font-size="13" font-weight="bold" fill="#222">AlexNet 2012</text>
+<text x="20" y="320" font-size="12" fill="#555">1000 类图像分类</text>
+<rect x="150" y="286" width="90" height="42" rx="6" fill="#f4f4f4" stroke="#999"/><text x="195" y="312" font-size="13" fill="#222" text-anchor="middle">像素</text>
+<line x1="242" y1="307" x2="272" y2="307" stroke="#777" stroke-width="1.6" marker-end="url(#f)"/>
+<rect x="276" y="280" width="476" height="54" rx="8" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2" stroke-width="1.8"/><text x="514" y="303" font-size="13" fill="#222" text-anchor="middle">5 个卷积层 + 3 个全连接层</text><text x="514" y="323" font-size="12" fill="#555" text-anchor="middle">所有层由反向传播一起学习</text>
+<line x1="754" y1="307" x2="784" y2="307" stroke="#777" stroke-width="1.6" marker-end="url(#f)"/>
+<text x="790" y="312" font-size="12" fill="#222">类别</text>
+<text x="276" y="366" font-size="12" fill="#555">网络结构（卷积、池化、层数）仍由人设计；变的是特征不再由人指定。</text>
+</svg>

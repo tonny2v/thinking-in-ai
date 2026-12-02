@@ -227,7 +227,8 @@ def main():
     for path in ROOT.glob("figures/*.svg"):
         ElementTree.parse(path)
     groups = (
-        ["a-history.html"],
+        ["a-history.html", "a-symbolic.html", "a-statistical.html", "a-deep-learning.html",
+         "a-reinforcement.html", "a-transformer.html", "a-scale.html", "a-generative.html"],
         ["b-intro.html"]
         + [f"ch{n}.html" for n in range(28, 49)]
         + ["ch49.html", "ch59.html", "ch60.html"],

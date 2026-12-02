@@ -1,3 +1,14 @@
+# 第 1 篇拆为 8 章并逐章扩写（2026-12-02）
+
+- 结构：原 1.1 单章 9 节拆为 8 章：1.1 从可计算的问题开始（`a-history.html`，兼全篇入口）、1.2 符号主义（新 `a-symbolic.html`）、1.3 统计学习（新 `a-statistical.html`）、1.4 深度学习（新 `a-deep-learning.html`）、1.5 强化学习（新 `a-reinforcement.html`）、1.6 序列与 Transformer（新 `a-transformer.html`）、1.7 规模与基础模型（新 `a-scale.html`）、1.8 生成、推理与工具（新 `a-generative.html`）。每章 4 节，正文合计约 3.07 万汉字（各章 2.9k–4.8k）。原 h2 id 随节迁入新章；`a-history.html` 的“1.1.4 本篇路线”以同名 `li id`（history-2…6、statistical-learning、reinforcement-learning、scale-and-compute）保留旧锚点并链到新章。导航链 a-history→a-symbolic→…→a-generative→b-intro；首页目录与 `check_book.py` groups 同步。图号随章重编（原图 1.1-2/3/4/5 → 1.4-1、1.6-1、1.7-1、1.7-2），新增图 1.2-1、1.3-1、1.5-1、1.7-3（教学设定，按 Schaeffer 等 2023 §2 公式计算）、1.8-1。含公式的 1.2、1.7、1.8 在 head 中加载本地 KaTeX 与 `math.js`（原 1.1 页面未加载，公式显示为原文）。
+- 撰写：四个子代理各写两章，只改本章文件与新图；新增数字逐条对照一手原文（页码、节、表、图写在正文）。主代理抽查 AlphaGo/AlphaGo Zero/AlphaZero 对局数字、XCON 772 条规则、LeNet-5 0.95%、Seq2seq 34.8/36.5、Bahdanau 表 1、Kojima、自洽性解码、DDPM、Schapire 等 letter 数据，与原文一致。未核实而未写：Logic Theorist“38/52”、MYCIN 临床使用、FGCS 预算（来源 404）、GAN 模式崩塌、Jelinek“fire a linguist”引语、DQN 扩展数据表 3 分数、VGG 数字、AlphaZero 预印本受到的批评。转引说明：FGCS 与 DENDRAL 经 Nilsson 2010 转引；Samuel 1959 的“38 个参数”原扫描件 OCR 不清，按上下文推定（16 项有原文直接佐证）；Hochreiter 1991 经 LSTM 1997 摘要转引；Williams 1992、Bengio 等 1994、Gers 等 2000、Elman 1990、VC 1971、Cooper 1990 只用于无数字概括。
+- 检查：`render_toc.py`、`render.py` 后 `check_book.py` 通过，`render.py` 重复执行无 diff；5 张新图 `xmllint` 通过并用 rsvg-convert 转 1400 px PNG 目检，无溢出或重叠；每章图注均在正文被引用（补了图 1.5-1 的引用句），继续阅读按年份升序。第 1 篇 133 个外链中 96 个返回 200，其余 37 个全是 doi.org 链接（出版商拦截脚本请求，返回 202/302/403），59 个 DOI 经 doi.org handle API 查询全部已注册。
+- 未验证：页面未在浏览器中目检（KaTeX 渲染只由子代理在 1.7/1.8 页面上确认）；部分会议名称（Kingma ICLR 2014、Goodfellow NIPS 2014、Gao ICML 2023、Garg NeurIPS 2022、Lipman ICLR 2023）未逐条打开会议论文集核对；Hinton–Salakhutdinov 2006 页码按 PDF 页脚推断；Schapire 等数字取自 ICML 1997 版。
+
+```text
+PASS: 134 HTML pages; 6135 local links/anchors; 896 unique local resources; 247 source-derived snippets; 94 complete programs; 129 numbered chapters; 703 linked bibliography entries in Part D–L.
+```
+
 # 第 1 篇历史页扩写（2026-12-02）
 
 - 范围：`chapters/a-history.html` 由 6 节扩为 9 节，原有 h2 id（history-1…6）全部保留。新增 1.1.2 符号主义（Logic Theorist/GPS、《Perceptrons》及其争议、Lighthill 报告、MYCIN 与 R1/XCON、第二次寒冬）、1.1.3 统计学习（贝叶斯网络、HMM、SVM、AdaBoost、Viola–Jones、随机森林）、1.1.5 强化学习（Samuel、TD、Q-learning、TD-Gammon、DQN，AlphaGo 回指 1.1.4）、1.1.7 规模与算力（AI and Compute、TPU、Kaplan、Chinchilla、Common Crawl、Bitter Lesson 标为观点）；1.1.9 改写为生成、后训练、推理时计算（CoT、o1 标为厂商博客、DeepSeek-R1）与工具（Toolformer、ReAct）。新增图 1.1-4 `figures/a-history-chinchilla.svg`（数据取自 Hoffmann 等 2022 表 1、表 3），原图 1.1-4 顺延为 1.1-5。“继续阅读”由 25 条增至 55 条，按年份排序。正文约由 3.2k 增至 10.2k 字（不计图注）。
