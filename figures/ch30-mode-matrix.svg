@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>eval、no_grad 与冻结参数：三个相互独立的开关</title>
+<desc>2×2 表：行为 module.train() 与 module.eval()，列为启用求导与 no_grad/inference_mode。每格标出是否建图并保存激活、Dropout 是否随机置零、BatchNorm 是否用当前批次统计量、是否更新 running 统计量。右侧说明冻结参数后 .grad 不再累加（从未求过梯度时为 None），梯度仍穿过模块传回输入。</desc>
+<defs><marker id="bwd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker><marker id="fwd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker></defs>
+<rect width="960" height="540" fill="#ffffff"/>
+<text x="16" y="26" font-size="15" font-weight="bold" fill="#222">模块行为（行）× 是否记录求导（列）</text>
+<text x="279.0" y="74" text-anchor="middle" font-size="14" font-weight="bold" fill="#333">启用求导（默认）</text>
+<text x="549.0" y="74" text-anchor="middle" font-size="14" font-weight="bold" fill="#333">no_grad() 或 inference_mode()</text>
+<text x="138" y="185.0" text-anchor="end" font-size="14" font-weight="bold" fill="#333" font-family="Menlo, Consolas, monospace">module.train()</text>
+<text x="138" y="375.0" text-anchor="end" font-size="14" font-weight="bold" fill="#333" font-family="Menlo, Consolas, monospace">module.eval()</text>
+<rect x="150" y="92" width="258" height="176" rx="10" fill="#0072B2" fill-opacity="0.07" stroke="#0072B2" stroke-width="1.8"/>
+<text x="164" y="116" font-size="14" font-weight="bold" fill="#0072B2">训练</text>
+<text x="166" y="142" font-size="15" font-weight="bold" fill="#222">✓</text>
+<text x="186" y="142" font-size="13" fill="#222">建图并保存激活</text>
+<text x="166" y="166" font-size="15" font-weight="bold" fill="#222">✓</text>
+<text x="186" y="166" font-size="13" fill="#222">Dropout 随机置零</text>
+<text x="166" y="190" font-size="15" font-weight="bold" fill="#222">✓</text>
+<text x="186" y="190" font-size="13" fill="#222">BatchNorm 用当前批次统计量</text>
+<text x="166" y="214" font-size="15" font-weight="bold" fill="#222">✓</text>
+<text x="186" y="214" font-size="13" fill="#222">BatchNorm 更新 running 统计量</text>
+<text x="164" y="238" font-size="12.5" fill="#444">正常训练：前向、反传、更新</text>
+<rect x="420" y="92" width="258" height="176" rx="10" fill="#D55E00" fill-opacity="0.07" stroke="#D55E00" stroke-width="2.5"/>
+<text x="434" y="116" font-size="14" font-weight="bold" fill="#B34700">常见误用：评测忘了 eval</text>
+<text x="436" y="142" font-size="15" font-weight="bold" fill="#666">✗</text>
+<text x="456" y="142" font-size="13" fill="#666">建图并保存激活</text>
+<text x="436" y="166" font-size="15" font-weight="bold" fill="#222">✓</text>
+<text x="456" y="166" font-size="13" fill="#222">Dropout 随机置零</text>
+<text x="436" y="190" font-size="15" font-weight="bold" fill="#222">✓</text>
+<text x="456" y="190" font-size="13" fill="#222">BatchNorm 用当前批次统计量</text>
+<text x="436" y="214" font-size="15" font-weight="bold" fill="#222">✓</text>
+<text x="456" y="214" font-size="13" fill="#222">BatchNorm 更新 running 统计量</text>
+<text x="434" y="238" font-size="12.5" fill="#444">批次 [1, 3] 前向一次后，</text>
+<text x="434" y="256" font-size="12.5" fill="#444">running_mean 0 → 0.2</text>
+<rect x="150" y="282" width="258" height="176" rx="10" fill="#E69F00" fill-opacity="0.07" stroke="#E69F00" stroke-width="2.5"/>
+<text x="164" y="306" font-size="14" font-weight="bold" fill="#A85F00">可以求梯度，但评测不需要</text>
+<text x="166" y="332" font-size="15" font-weight="bold" fill="#222">✓</text>
+<text x="186" y="332" font-size="13" fill="#222">建图并保存激活</text>
+<text x="166" y="356" font-size="15" font-weight="bold" fill="#666">✗</text>
+<text x="186" y="356" font-size="13" fill="#666">Dropout 随机置零</text>
+<text x="166" y="380" font-size="15" font-weight="bold" fill="#666">✗</text>
+<text x="186" y="380" font-size="13" fill="#666">BatchNorm 用当前批次统计量</text>
+<text x="166" y="404" font-size="15" font-weight="bold" fill="#666">✗</text>
+<text x="186" y="404" font-size="13" fill="#666">BatchNorm 更新 running 统计量</text>
+<text x="164" y="428" font-size="12.5" fill="#444">仍建图、保存激活，</text>
+<text x="164" y="446" font-size="12.5" fill="#444">评测时浪费显存</text>
+<rect x="420" y="282" width="258" height="176" rx="10" fill="#009E73" fill-opacity="0.07" stroke="#009E73" stroke-width="2.5"/>
+<text x="434" y="306" font-size="14" font-weight="bold" fill="#007A58">评测 / 推理</text>
+<text x="436" y="332" font-size="15" font-weight="bold" fill="#666">✗</text>
+<text x="456" y="332" font-size="13" fill="#666">建图并保存激活</text>
+<text x="436" y="356" font-size="15" font-weight="bold" fill="#666">✗</text>
+<text x="456" y="356" font-size="13" fill="#666">Dropout 随机置零</text>
+<text x="436" y="380" font-size="15" font-weight="bold" fill="#666">✗</text>
+<text x="456" y="380" font-size="13" fill="#666">BatchNorm 用当前批次统计量</text>
+<text x="436" y="404" font-size="15" font-weight="bold" fill="#666">✗</text>
+<text x="456" y="404" font-size="13" fill="#666">BatchNorm 更新 running 统计量</text>
+<text x="434" y="428" font-size="12.5" fill="#444">两项都设置，模块行为与</text>
+<text x="434" y="446" font-size="12.5" fill="#444">求导记录都关闭</text>
+<rect x="700" y="56" width="244" height="402" rx="10" fill="#f7f7f7" stroke="#888888" stroke-width="1.5"/>
+<text x="822.0" y="80" text-anchor="middle" font-size="14" font-weight="bold" fill="#333">第三个开关：冻结参数</text>
+<text x="822.0" y="100" text-anchor="middle" font-size="13" fill="#444" font-family="Menlo, Consolas, monospace">requires_grad_(False)</text>
+<rect x="762.0" y="116" width="120" height="34" rx="8" fill="#ffffff" stroke="#222" stroke-width="1.8"/><text x="822.0" y="138" text-anchor="middle" font-size="13" fill="#222">生成器的损失</text>
+<rect x="720" y="186" width="204" height="92" rx="8" fill="#e6e6e6" stroke="#666" stroke-width="1.8" stroke-dasharray="6,3"/>
+<text x="800" y="207" text-anchor="middle" font-size="13" font-weight="bold" fill="#333">判别器（已冻结）</text>
+<text x="800" y="228" text-anchor="middle" font-size="13" fill="#444">参数 .grad 不再累加</text>
+<text x="800" y="247" text-anchor="middle" font-size="12" fill="#444">（从未求梯度时为 None）</text>
+<text x="800" y="267" text-anchor="middle" font-size="12" fill="#666">优化器不会改它</text>
+<rect x="720" y="318" width="204" height="64" rx="8" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.8"/>
+<text x="822.0" y="342" text-anchor="middle" font-size="13" font-weight="bold" fill="#0072B2">生成器（可训练）</text>
+<text x="822.0" y="364" text-anchor="middle" font-size="13" fill="#222">参数收到梯度并更新</text>
+<line x1="750" y1="318" x2="750" y2="282" stroke="#333" stroke-width="1.6" marker-end="url(#fwd)"/>
+<line x1="750" y1="186" x2="760.0" y2="140" stroke="#333" stroke-width="1.6" marker-end="url(#fwd)"/>
+<text x="758" y="300" font-size="12" fill="#444">前向</text>
+<path d="M882,133 H904 V182" fill="none" stroke="#E69F00" stroke-width="3.5" marker-end="url(#bwd)"/>
+<line x1="904" y1="190" x2="904" y2="274" stroke="#E69F00" stroke-width="3.5"/>
+<path d="M904,282 V314" fill="none" stroke="#E69F00" stroke-width="3.5" marker-end="url(#bwd)"/>
+<text x="886" y="170" text-anchor="end" font-size="12" fill="#A85F00">梯度进入判别器</text>
+<text x="886" y="304" text-anchor="end" font-size="12" fill="#A85F00">穿过后到生成器</text>
+<text x="822.0" y="406" text-anchor="middle" font-size="12.5" fill="#444">冻结只让参数不接收梯度，</text>
+<text x="822.0" y="424" text-anchor="middle" font-size="12.5" fill="#444">对输入的梯度照样传回。</text>
+<text x="822.0" y="446" text-anchor="middle" font-size="12.5" fill="#444">GAN 训练生成器时冻结判别器</text>
+<text x="16" y="490" font-size="12.5" fill="#444">BN 数值（PyTorch 2.9.1 下复算，教学设定）：BatchNorm1d(1)，momentum=0.1，批次 [1, 3] 均值 2、无偏方差 2；</text>
+<text x="16" y="508" font-size="12.5" fill="#444">running_mean = 0.9·0 + 0.1·2 = 0.2，running_var = 0.9·1 + 0.1·2 = 1.1。</text>
+<text x="16" y="530" font-size="12.5" fill="#444">inference_mode 比 no_grad 更省开销，但在其中创建的张量不能再进入求导计算。</text>
+</svg>

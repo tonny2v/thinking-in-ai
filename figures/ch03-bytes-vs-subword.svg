@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 350" width="900" height="350" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>字节、词与真实子词分词器的切法对照</title>
+  <desc>“我不喜欢免费试用”的 UTF-8 编码共 24 个字节：e6 88 91 | e4 b8 8d | e5 96 9c | e6 ac a2 | e5 85 8d | e8 b4 b9 | e8 af 95 | e7 94 a8。按词切为 我|不|喜欢|免费|试用；Qwen2.5 字节级 BPE（词表 151665，tokenizers 0.22.2 实测）切为 我不|喜欢|免费|试|用。生僻字龘（e9 be 98）被切成 e9 be 与 98 两段。</desc>
+  <defs>
+    <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
+    </marker>
+    <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
+    </marker>
+    <marker id="blu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/>
+    </marker>
+    <marker id="grn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#009E73"/>
+    </marker>
+  </defs>
+  <rect width="900" height="350" fill="#ffffff"/>
+  <text x="20" y="56" font-size="14" fill="#333" text-anchor="start" font-weight="bold">按字节切（UTF-8）</text>
+  <text x="20" y="76" font-size="12" fill="#666" text-anchor="start">24 个单元</text>
+  <text x="20" y="156" font-size="14" fill="#333" text-anchor="start" font-weight="bold">按词切（3.4.1 节）</text>
+  <text x="20" y="176" font-size="12" fill="#666" text-anchor="start">5 个单元</text>
+  <text x="20" y="246" font-size="14" fill="#333" text-anchor="start" font-weight="bold">字节级 BPE</text>
+  <text x="20" y="266" font-size="12" fill="#666" text-anchor="start">Qwen2.5 · 5 个单元</text>
+  <rect x="176" y="40" width="20" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="186" y="58" font-size="12" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">e6</text>
+  <rect x="198" y="40" width="20" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="208" y="58" font-size="12" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">88</text>
+  <rect x="220" y="40" width="20" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="230" y="58" font-size="12" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">91</text>
+  <text x="208" y="86" font-size="13" fill="#666" text-anchor="middle">我</text>
+  <rect x="250" y="40" width="20" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="260" y="58" font-size="12" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">e4</text>
+  <rect x="272" y="40" width="20" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="282" y="58" font-size="12" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">b8</text>
+  <rect x="294" y="40" width="20" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="304" y="58" font-size="12" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">8d</text>
+  <text x="282" y="86" font-size="13" fill="#666" text-anchor="middle">不</text>
+  <rect x="324" y="40" width="20" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="334" y="58" font-size="12" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">e5</text>
+  <rect x="346" y="40" width="20" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="356" y="58" font-size="12" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">96</text>
+  <rect x="368" y="40" width="20" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="378" y="58" font-size="12" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">9c</text>
+  <text x="356" y="86" font-size="13" fill="#666" text-anchor="middle">喜</text>
+  <rect x="398" y="40" width="20" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="408" y="58" font-size="12" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">e6</text>
+  <rect x="420" y="40" width="20" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="430" y="58" font-size="12" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">ac</text>
+  <rect x="442" y="40" width="20" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="452" y="58" font-size="12" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">a2</text>
+  <text x="430" y="86" font-size="13" fill="#666" text-anchor="middle">欢</text>
+  <rect x="472" y="40" width="20" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="482" y="58" font-size="12" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">e5</text>
+  <rect x="494" y="40" width="20" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="504" y="58" font-size="12" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">85</text>
+  <rect x="516" y="40" width="20" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="526" y="58" font-size="12" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">8d</text>
+  <text x="504" y="86" font-size="13" fill="#666" text-anchor="middle">免</text>
+  <rect x="546" y="40" width="20" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="556" y="58" font-size="12" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">e8</text>
+  <rect x="568" y="40" width="20" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="578" y="58" font-size="12" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">b4</text>
+  <rect x="590" y="40" width="20" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="600" y="58" font-size="12" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">b9</text>
+  <text x="578" y="86" font-size="13" fill="#666" text-anchor="middle">费</text>
+  <rect x="620" y="40" width="20" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="630" y="58" font-size="12" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">e8</text>
+  <rect x="642" y="40" width="20" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="652" y="58" font-size="12" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">af</text>
+  <rect x="664" y="40" width="20" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="674" y="58" font-size="12" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">95</text>
+  <text x="652" y="86" font-size="13" fill="#666" text-anchor="middle">试</text>
+  <rect x="694" y="40" width="20" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="704" y="58" font-size="12" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">e7</text>
+  <rect x="716" y="40" width="20" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="726" y="58" font-size="12" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">94</text>
+  <rect x="738" y="40" width="20" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="748" y="58" font-size="12" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">a8</text>
+  <text x="726" y="86" font-size="13" fill="#666" text-anchor="middle">用</text>
+  <line x1="20" y1="112" x2="880" y2="112" stroke="#dddddd" stroke-width="1"/>
+  <rect x="176" y="138" width="66" height="40" rx="0" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="209.0" y="165" font-size="18" fill="#222" text-anchor="middle">我</text>
+  <rect x="250" y="138" width="66" height="40" rx="0" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="283.0" y="165" font-size="18" fill="#222" text-anchor="middle">不</text>
+  <rect x="324" y="138" width="140" height="40" rx="0" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="394.0" y="165" font-size="18" fill="#222" text-anchor="middle">喜欢</text>
+  <rect x="472" y="138" width="140" height="40" rx="0" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="542.0" y="165" font-size="18" fill="#222" text-anchor="middle">免费</text>
+  <rect x="620" y="138" width="140" height="40" rx="0" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="690.0" y="165" font-size="18" fill="#222" text-anchor="middle">试用</text>
+  <line x1="20" y1="202" x2="880" y2="202" stroke="#dddddd" stroke-width="1"/>
+  <rect x="176" y="228" width="140" height="40" rx="0" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="2.6"/>
+  <text x="246.0" y="255" font-size="18" fill="#222" text-anchor="middle">我不</text>
+  <rect x="324" y="228" width="140" height="40" rx="0" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="394.0" y="255" font-size="18" fill="#222" text-anchor="middle">喜欢</text>
+  <rect x="472" y="228" width="140" height="40" rx="0" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="542.0" y="255" font-size="18" fill="#222" text-anchor="middle">免费</text>
+  <rect x="620" y="228" width="66" height="40" rx="0" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="2.6"/>
+  <text x="653.0" y="255" font-size="18" fill="#222" text-anchor="middle">试</text>
+  <rect x="694" y="228" width="66" height="40" rx="0" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="2.6"/>
+  <text x="727.0" y="255" font-size="18" fill="#222" text-anchor="middle">用</text>
+  <line x1="246.0" y1="92" x2="246.0" y2="136" stroke="#d0d0d0" stroke-width="1" stroke-dasharray="3 3"/>
+  <line x1="246.0" y1="180" x2="246.0" y2="226" stroke="#d0d0d0" stroke-width="1" stroke-dasharray="3 3"/>
+  <line x1="320.0" y1="92" x2="320.0" y2="136" stroke="#d0d0d0" stroke-width="1" stroke-dasharray="3 3"/>
+  <line x1="320.0" y1="180" x2="320.0" y2="226" stroke="#d0d0d0" stroke-width="1" stroke-dasharray="3 3"/>
+  <line x1="394.0" y1="92" x2="394.0" y2="136" stroke="#d0d0d0" stroke-width="1" stroke-dasharray="3 3"/>
+  <line x1="394.0" y1="180" x2="394.0" y2="226" stroke="#d0d0d0" stroke-width="1" stroke-dasharray="3 3"/>
+  <line x1="468.0" y1="92" x2="468.0" y2="136" stroke="#d0d0d0" stroke-width="1" stroke-dasharray="3 3"/>
+  <line x1="468.0" y1="180" x2="468.0" y2="226" stroke="#d0d0d0" stroke-width="1" stroke-dasharray="3 3"/>
+  <line x1="542.0" y1="92" x2="542.0" y2="136" stroke="#d0d0d0" stroke-width="1" stroke-dasharray="3 3"/>
+  <line x1="542.0" y1="180" x2="542.0" y2="226" stroke="#d0d0d0" stroke-width="1" stroke-dasharray="3 3"/>
+  <line x1="616.0" y1="92" x2="616.0" y2="136" stroke="#d0d0d0" stroke-width="1" stroke-dasharray="3 3"/>
+  <line x1="616.0" y1="180" x2="616.0" y2="226" stroke="#d0d0d0" stroke-width="1" stroke-dasharray="3 3"/>
+  <line x1="690.0" y1="92" x2="690.0" y2="136" stroke="#d0d0d0" stroke-width="1" stroke-dasharray="3 3"/>
+  <line x1="690.0" y1="180" x2="690.0" y2="226" stroke="#d0d0d0" stroke-width="1" stroke-dasharray="3 3"/>
+  <text x="776" y="48" font-size="12.5" fill="#0072B2" text-anchor="start" font-weight="bold">比字更细：</text>
+  <text x="776" y="66" font-size="12.5" fill="#333" text-anchor="start">一个常用汉字</text>
+  <text x="776" y="84" font-size="12.5" fill="#333" text-anchor="start">占 3 个字节</text>
+  <text x="776" y="152" font-size="12.5" fill="#333" text-anchor="start">查词典切分</text>
+  <text x="776" y="170" font-size="12.5" fill="#333" text-anchor="start">“试用”是一个词</text>
+  <text x="776" y="236" font-size="12.5" fill="#B37A00" text-anchor="start" font-weight="bold">边界来自语料统计，</text>
+  <text x="776" y="254" font-size="12.5" fill="#B37A00" text-anchor="start" font-weight="bold">不等于词典分词：</text>
+  <text x="776" y="272" font-size="12.5" fill="#333" text-anchor="start">“我不”被合并，</text>
+  <text x="776" y="290" font-size="12.5" fill="#333" text-anchor="start">“试用”被拆开</text>
+  <text x="20" y="314" font-size="12" fill="#555" text-anchor="start">橙框：与按词切不同的单元。第 3 行为本书实测（Qwen2.5-1.5B 的 tokenizer.json，tokenizers 0.22.2，词表 151,665）。</text>
+  <text x="20" y="334" font-size="12" fill="#555" text-anchor="start">生僻字反而切到字以下：“龘”的 3 个字节 e9 be 98 被切成 [e9 be]｜[98] 两段。</text>
+</svg>

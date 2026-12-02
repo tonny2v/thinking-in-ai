@@ -8,7 +8,8 @@ from torch import nn
 class SharedBlock(nn.Module):
     def __init__(self):
         super().__init__()
-        self.norm = nn.LayerNorm(12)
+        self.norm1 = nn.LayerNorm(12)
+        self.norm2 = nn.LayerNorm(12)
         self.attention = nn.MultiheadAttention(
             12, 3, dropout=0.0, batch_first=True
         )
@@ -18,12 +19,12 @@ class SharedBlock(nn.Module):
 
     def forward(self, x):
         blocked = torch.ones(x.size(1), x.size(1), dtype=torch.bool).triu(1)
-        h = self.norm(x)
+        h = self.norm1(x)
         x = (
             x
             + self.attention(h, h, h, attn_mask=blocked, need_weights=False)[0]
         )
-        return x + self.ffn(self.norm(x))
+        return x + self.ffn(self.norm2(x))
 
 
 def main():
@@ -36,11 +37,11 @@ def main():
     torch.testing.assert_close(tied, untied)
     tied.square().mean().backward()
     untied.square().mean().backward()
-    # 共享参数的梯度等于两次使用位置的梯度之和。
-    torch.testing.assert_close(
-        shared.ffn[0].weight.grad,
-        first.ffn[0].weight.grad + second.ffn[0].weight.grad,
-    )
+    # 共享参数的梯度等于两次使用位置的梯度之和；逐个核对全部参数张量。
+    for (name, p), p1, p2 in zip(
+        shared.named_parameters(), first.parameters(), second.parameters()
+    ):
+        torch.testing.assert_close(p.grad, p1.grad + p2.grad, msg=name)
     assert sum(p.numel() for p in shared.parameters()) * 2 == sum(
         p.numel() for m in [first, second] for p in m.parameters()
     )

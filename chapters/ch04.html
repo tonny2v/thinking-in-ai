@@ -44,9 +44,9 @@
 
 <p><strong>卷积</strong>。一个宽度为 3 的一维卷积核有三个权重，分别乘在“左边的邻居”“自己”“右边的邻居”上。左边和右边的权重不一样。那么把“狗咬人”倒过来，结果会不会变？用 3.5.1 节的数手算一次。为了简单，三个权重各取一个数：左边乘 1，自己乘 0，右边乘 −1，作用在中间的“咬”上。“狗咬人”得到 狗 − 人 = (1, 0) − (1, 1) = (0, −1)；“人咬狗”得到 人 − 狗 = (1, 1) − (1, 0) = (0, 1)。结果变了。位置信息用不着在读入时写进单元，它<strong>写在了处理结构里</strong>：权重本身就是按相对位置排列的。</p>
 
-<p>卷积核记下的是<strong>相对位置</strong>（“我的左边是谁”），没有记绝对位置（“我是第几个”）。忽略边界、步长和下采样效应时，同一个核在每个位置上重复使用，所以图像中的一只猫平移几个像素，卷积的输出也只是跟着平移。ViT 论文把卷积网络的这些性质概括为：局部性、二维邻域结构和平移等变性，被“烘焙”进了整个模型的每一层 <a class="cite" href="#ref-5">[S4-3]</a>。</p>
+<p>卷积核记下的是<strong>相对位置</strong>（“我的左边是谁”），没有记绝对位置（“我是第几个”）。忽略边界、步长和下采样效应时，同一个核在每个位置上重复使用，所以图像中的一只猫平移几个像素，卷积的输出也只是跟着平移。ViT 论文把卷积网络的这些性质概括为：局部性、二维邻域结构和平移等变性，被“烘焙”进了整个模型的每一层 <a class="cite" href="#ref-6">[S4-3]</a>。</p>
 
-<p>有意思的是，卷积网络其实也能知道绝对位置，只是来路出人意料。Islam 等人用一系列随机化实验检验卷积网络是否编码了绝对位置，结论是：位置信息是从常用的补零操作（zero-padding）中隐式学到的，图像边缘补上的那圈零，让靠近边界的位置与众不同 <a class="cite" href="#ref-4">[S4-4]</a>。去掉补零之后，网络预测位置的能力明显下降 <a class="cite" href="#ref-4">[S4-4]</a>。连“图像的边在哪里”这种信息，也是由处理结构的细节悄悄携带的。</p>
+<p>有意思的是，卷积网络其实也能知道绝对位置，只是来路出人意料。Islam 等人用一系列随机化实验检验卷积网络是否编码了绝对位置，结论是：位置信息是从常用的补零操作（zero-padding）中隐式学到的，图像边缘补上的那圈零，让靠近边界的位置与众不同 <a class="cite" href="#ref-4">[S4-4]</a>。去掉补零之后，网络预测位置的能力明显下降：以水平渐变这种位置图案为例，预测位置与真实位置的秩相关（1 表示排序完全一致，0 表示无关）从 0.742 降到 0.381 <a class="cite" href="#ref-4">[S4-4]</a>，但并没有降到零。要注意，这个“去掉补零”的网络仍用带补零预训练的 ImageNet 权重初始化，所以剩下的 0.381 里可能还留着预训练时补零的痕迹 <a class="cite" href="#ref-4">[S4-4]</a>。Kayhan 与 van Gemert 指出，不补零的卷积同样暴露边界：靠边的像素被卷积核扫到的次数比中间的少；要让每个位置被同等对待，可以把图像首尾相接做循环填充，也可以多补几圈零，让卷积核完整扫过每个像素；作者推荐后一种（full convolution），因为循环填充会把图像两侧本不相邻的内容拼在一起 <a class="cite" href="#ref-5">[S4-12]</a>。按他们的分析，泄露位置的更一般原因是“图像有边”，补零只是边界效应的一种。连“图像的边在哪里”这种信息，也是由处理结构的细节悄悄携带的。</p>
 
 <p><strong>循环神经网络</strong>（RNN）。它按顺序一个接一个地读入单元，每一步的状态由当前输入和上一步的状态共同决定 <a class="cite" href="#ref-1">[S4-9]</a>。先读“狗”再读“人”，和先读“人”再读“狗”，状态的演变路径不同。顺序同样隐含在处理结构里，这一次藏在“一步一步来”的计算次序中。</p>
 
@@ -79,7 +79,7 @@
   <h3>注意力的置换等变性</h3>
   <p>设单元向量为 \(x_1, \dots, x_n\)。不带位置信息的注意力，第 \(i\) 个单元的输出是</p>
   <span class="math-block">\[y_i = \sum_j \operatorname{softmax}_j\bigl(q(x_i) \cdot k(x_j)\bigr) \cdot v(x_j)\]</span>
-  <p>其中 \(q\)、\(k\)、\(v\) 是对每个单元分别做的同一个线性映射。对任意排列 \(\pi\)，令 \(x'_i = x_{\pi(i)}\)，则求和只是换了项的次序，于是 \(y'_i = y_{\pi(i)}\)：输出跟着输入一起被重排，内容不变。这叫置换等变（permutation equivariance）。如果再把所有输出平均成一个向量，结果就完全与顺序无关（置换不变）。</p>
+  <p>其中 \(q\)、\(k\)、\(v\) 是三个线性映射；每一个都用同一组权重作用在所有单元上，不随位置改变。对任意排列 \(\pi\)，令 \(x'_i = x_{\pi(i)}\)，则求和只是换了项的次序，于是 \(y'_i = y_{\pi(i)}\)：输出跟着输入一起被重排，内容不变。这叫置换等变（permutation equivariance）。如果再把所有输出平均成一个向量，结果就完全与顺序无关（置换不变）。</p>
   <p>卷积不满足置换等变，只满足平移等变：把输入整体平移，输出也整体平移；但把两个单元对调，输出会变，因为左右邻居用的是不同的权重。</p>
 </aside>
 
@@ -94,11 +94,11 @@
 
 <h3>思路一：把位置当作一个 ID 来查表</h3>
 
-<p>最直接的做法，是把“第几个”当成第 3.3 章意义上的一个类别特征：第 1 个位置、第 2 个位置……各有一个可学习的向量，查表取出后加到单元的嵌入上。ViT 用的就是这种“标准的可学习一维位置嵌入”。图像明明是二维的，作者却没有观察到更精巧的二维位置嵌入带来明显提升 <a class="cite" href="#ref-5">[S4-3]</a>。</p>
+<p>最直接的做法，是把“第几个”当成第 3.3 章意义上的一个类别特征：第 1 个位置、第 2 个位置……各有一个可学习的向量，查表取出后加到单元的嵌入上。ViT 用的就是这种“标准的可学习一维位置嵌入”。图像明明是二维的，作者却没有观察到更精巧的二维位置嵌入带来明显提升 <a class="cite" href="#ref-6">[S4-3]</a>。</p>
 
-<p>为什么一维编号就够了？ViT 论文的分析给出了答案。训练之后，位置嵌入自己学会了图像内的距离，相邻小块的位置嵌入更相似；还出现了行列结构，同一行或同一列的小块嵌入相似 <a class="cite" href="#ref-5">[S4-5]</a>。作者认为，位置嵌入能学会二维拓扑，正解释了手工设计的二维变体为什么没有带来改进 <a class="cite" href="#ref-5">[S4-5]</a>。这和第 3.3 章“词向量自己学出了性别方向”是同一回事：给模型一组没有含义的 ID，任务压力会把结构写进去。</p>
+<p>为什么一维编号就够了？ViT 论文给了两层解释。第一层：训练之后，位置嵌入自己学会了图像内的距离，相邻小块的位置嵌入更相似；还出现了行列结构，同一行或同一列的小块嵌入相似 <a class="cite" href="#ref-6">[S4-5]</a>。作者认为，位置嵌入能学会二维拓扑，正解释了手工设计的二维变体为什么没有带来改进 <a class="cite" href="#ref-6">[S4-5]</a>。第二层是作者的推测：模型面对的是 14×14 的小块网格，而不是 224×224 的像素，在这么粗的网格上，哪种编码都同样容易学会空间关系 <a class="cite" href="#ref-6">[S4-5]</a>。附录的消融给出了量级：在 ImageNet 5-shot 线性评估上，完全不给位置信息的 ViT-B/16 得 0.614，一维、二维和相对位置编码都在 0.640 到 0.642 之间 <a class="cite" href="#ref-6">[S4-5]</a>。有没有位置差别明显，用哪种编码几乎没差别。这和第 3.3 章“词向量自己学出了性别方向”是同一回事：给模型一组没有含义的 ID，任务压力会把结构写进去。</p>
 
-<p>这种做法的假设是：<strong>位置是有限个互不相关的身份</strong>。它的代价也来自这个假设：表里只有训练时见过的那些位置，第 1000 个位置如果从没出现过，表里就没有它的那一行。</p>
+<p>这种做法的假设是：<strong>位置是有限个互不相关的身份</strong>。它的代价也来自这个假设：表里只有训练时见过的那些位置，第 1000 个位置如果从没出现过，表里就没有它的那一行。ViT 遇到这个问题时是这样做的：换更高分辨率微调、小块变多时，按每个小块在原图中的位置，对学到的位置嵌入做二维插值，补出新的行。作者特意指出，这一步和切块是 ViT 中仅有的两处人为注入的二维结构 <a class="cite" href="#ref-6">[S4-3]</a>。</p>
 
 <h3>思路二：用一组正弦波给位置“打坐标”</h3>
 
@@ -106,32 +106,48 @@
 
 <p>作者选择这个函数的理由是一个假设：对任意固定的偏移 \(k\)，位置 \(\mathit{pos}+k\) 的编码可以表示为位置 \(\mathit{pos}\) 的编码的线性函数，这也许能让模型容易地学会按相对位置来关注 <a class="cite" href="#ref-2">[S4-1]</a>。作者也试过用学习的位置嵌入，结果几乎相同；选择正弦版本，是因为它可能让模型外推到比训练时更长的序列 <a class="cite" href="#ref-2">[S4-1]</a>。</p>
 
-<p>这里的假设变了：<strong>位置是一个连续的量，相对偏移比绝对编号更重要</strong>。不过，“可能外推”在原文里只是一种期望。后来的 ALiBi 论文专门检验了这个问题，结论是：改变位置表示的方法就能让外推成为可能，但当时已有的方法都做不到高效外推 <a class="cite" href="#ref-7">[S4-7]</a>。</p>
+<p>这里的假设变了：<strong>位置是一个连续的量，相对偏移比绝对编号更重要</strong>。不过，“可能外推”在原文里只是一种期望。后来的 ALiBi 论文专门检验了这个问题，结论是：能不能外推，主要取决于位置的表示方法。正弦编码几乎不能外推；把相对距离写进注意力打分的做法（如 T5 模型给每段距离学一个偏置）能外推，但训练明显更慢、更占内存。所以当时还没有既能外推又高效的方法 <a class="cite" href="#ref-8">[S4-7]</a>。</p>
 
 <h3>思路三：在注意力内部按位置旋转</h3>
 
-<p>前两种思路都是在读入时把位置“加”到单元上。旋转位置编码（RoPE）换了一个地方。它的出发点是：注意力里真正用到位置的，是两个单元之间的相关程度。注意力给每个单元算两个向量：<strong>查询</strong>表示“我在找什么”，<strong>键</strong>表示“我能被怎样找到”，两者的内积就是相关程度（第 3.10 章细讲）；作者要求这个内积只依赖两个单元的内容和它们的<strong>相对位置</strong> \(m-n\) <a class="cite" href="#ref-10">[S4-6]</a>。</p>
+<p>前两种思路都是在读入时把位置“加”到单元上。旋转位置编码（RoPE）换了一个地方。它的出发点是：注意力里真正用到位置的，是两个单元之间的相关程度。注意力给每个单元算两个向量：<strong>查询</strong>表示“我在找什么”，<strong>键</strong>表示“我能被怎样找到”，两者的内积就是相关程度（第 3.10 章细讲）；作者要求这个内积只依赖两个单元的内容和它们的<strong>相对位置</strong> \(m-n\) <a class="cite" href="#ref-13">[S4-6]</a>。</p>
 
-<p>他们找到的解法是旋转。先看二维的情形：把位置 \(m\) 的查询向量旋转 \(m\theta\) 角，把位置 \(n\) 的键向量旋转 \(n\theta\) 角，两者的内积就只取决于夹角差 \((m-n)\theta\) <a class="cite" href="#ref-10">[S4-6]</a>。高维时，把向量两两分组，每组以不同的角速度旋转。</p>
+<p>他们找到的解法是旋转。先看二维的情形：把位置 \(m\) 的查询向量旋转 \(m\theta\) 角，把位置 \(n\) 的键向量旋转 \(n\theta\) 角，两者的内积除了取决于各自的内容，只取决于相对位置带来的额外夹角 \((m-n)\theta\) <a class="cite" href="#ref-13">[S4-6]</a>（图 3.5-4）。高维时，把向量两两分组，每组以不同的角速度旋转。</p>
 
 <figure>
-  <img src="../figures/ch04-rope.svg" alt="两组二维旋转示意：位置 2 和 1 的向量与位置 5 和 4 的向量，夹角差相同">
-  <figcaption>图 3.5-4　旋转位置编码的直觉（二维示意）。每个向量按自己的位置旋转：位置越靠后，转得越多。左图两个单元在位置 2 和 1，右图在位置 5 和 4；绝对位置不同，但相差都是 1，所以两者之间的夹角相同，内积也相同。模型因此只感受到相对距离。</figcaption>
+  <img src="../figures/ch04-rope.svg" alt="三栏二维旋转示意，θ 取 25°，查询内容方向 40°、键内容方向 0°：位置 2 和 1 时查询转到 90°、键转到 25°，夹角 65°；位置 5 和 4 时查询 165°、键 100°，夹角仍为 65°；位置 3 和 1 时查询 115°、键 25°，夹角变为 90°">
+  <figcaption>图 3.5-4　旋转位置编码（二维示意，θ 取 25°）。查询和键先由内容决定方向（虚线），再按各自位置旋转。图中查询的内容方向 φq=40°，键的内容方向 φk=0°（教学设定）。左、中两栏相对距离都是 1，绝对位置不同，夹角都是 65°；右栏相对距离变成 2，夹角随之变成 90°。内积只取决于内容和相对距离。</figcaption>
 </figure>
 
-<p>RoPE 论文强调了两点不同：以往的位置编码是加法的，而 RoPE 是乘法的；它通过旋转矩阵的乘积自然地引入相对位置信息 <a class="cite" href="#ref-10">[S4-6]</a>。论文还证明，按 Transformer 的方式选取各组的角速度时，内积的一个上界会随着相对距离增大而衰减，这契合“相距很远的两个单元之间联系应当较弱”的直觉 <a class="cite" href="#ref-10">[S4-6]</a>。</p>
+<p>RoPE 论文强调了两点不同：以往的位置编码是加法的，而 RoPE 是乘法的；它通过旋转矩阵的乘积自然地引入相对位置信息 <a class="cite" href="#ref-13">[S4-6]</a>。论文还给内积找了一个上界，并用数值曲线展示：按 Transformer 的方式选取各组的角速度时，这个上界大体随相对距离增大而下降（论文的图只画到约 250 的距离，曲线也有起伏）<a class="cite" href="#ref-13">[S4-6]</a>。这契合“相距很远的两个单元之间联系应当较弱”的直觉。</p>
 
 <p>从框架看，RoPE 的位置跳过了读入，<strong>在每一层的横向混合内部</strong>进入：它改的是“单元之间相关程度”的计算方式。它的假设是：<strong>单元之间的关系只依赖相对距离</strong>。上界随距离衰减只是这种做法附带的性质，内积本身并不保证越远越小；把“越近越相关”直接写死，是下面 ALiBi 的做法。</p>
 
+<p>还要防一个常见误读：“只依赖相对距离”不等于“训练长度之外照样能用”。在下面要讲的 ALiBi 论文的对照实验里，用 RoPE 的模型，困惑度（衡量语言模型预测下一个词的好坏，可以理解为模型平均在几个候选词之间犹豫，越低越好）只在比训练长度多出一两百个词以内还在下降（按把长文切成互不重叠的段来评测），再长就一路上升 <a class="cite" href="#ref-8">[S4-7]</a>。Chen 等人报告，基于 RoPE 的开源大模型 LLaMA 直接用在比训练更长的输入上，困惑度可以飙升到 1000 以上；他们的解释是，训练只约束了见过的距离上的打分，到了没见过的更远距离，打分可能大得离谱，RoPE 论文推出的那个上界可能宽松到起不了约束作用 <a class="cite" href="#ref-11">[S4-16]</a>。</p>
+
 <h3>思路四：直接惩罚距离</h3>
 
-<p>ALiBi 走得更远：网络中任何地方都不加位置嵌入，唯一的改动是在查询与键的内积之后，加上一个静态的、不学习的偏置，大小与两个单元的距离成正比，距离越远扣分越多；每个注意力头的扣分斜率不同，在训练前就固定好 <a class="cite" href="#ref-7">[S4-7]</a>。作者报告，这样训练的 13 亿参数模型，在长度 1024 的序列上训练后，能外推到长度 2048，困惑度与直接在 2048 上训练的正弦位置编码模型相同 <a class="cite" href="#ref-7">[S4-7]</a>。（<strong>困惑度</strong>衡量语言模型预测下一个词的好坏，可以理解为模型平均在几个候选词之间犹豫，越低越好。）</p>
+<p>ALiBi 走得更远：网络中任何地方都不加位置嵌入，唯一的改动是在查询与键的内积之后，加上一个静态的、不学习的偏置，大小与两个单元的距离成正比，距离越远扣分越多；每个注意力头的扣分斜率不同，在训练前就固定好 <a class="cite" href="#ref-8">[S4-7]</a>。作者报告，这样训练的 13 亿参数模型，在长度 1024 的序列上训练后，能外推到长度 2048，困惑度与直接在 2048 上训练的正弦位置编码模型相同 <a class="cite" href="#ref-8">[S4-7]</a>。</p>
 
-<p>到这一步，位置已经完全算不上“读入的特征”，它成了写死在横向混合里的一条规则。作者自己的说法是：ALiBi 带有一种偏向“近处”的<strong>归纳偏置</strong> <a class="cite" href="#ref-7">[S4-7]</a>。归纳偏置指设计者写进结构里的假设（第 3.12 章细讲）。ALiBi 写进去的假设，是这几种思路里最强的一条：<strong>越近越相关</strong>。</p>
+<p>这里的“外推”要读准：它指输入变长时困惑度不变差，不等于模型用上了更长的上文。上面的评测把长文切成互不重叠的段，每段开头的词几乎没有上文。作者在附录换了更严格的评测，让每个词都拿到模型能用的最长上文：在 WikiText-103 上，长度 512 训练的 ALiBi 模型，评测长度从 512 增加到 3072，困惑度从 17.98 变为 18.3，基本持平；直接在 3072 上训练的同类模型是 16.96 <a class="cite" href="#ref-8">[S4-7]</a>。作者据此推测，非重叠评测里的提升主要来自“几乎没有上文”的词变少了；超出训练长度以后，ALiBi 未必用上了更长的上下文 <a class="cite" href="#ref-8">[S4-7]</a>。所以 ALiBi 做到的，更像是“变长了不崩”，而不是“看得更远”（图 3.5-5）。</p>
+
+<figure class="lesson-diagram">
+  <img src="../figures/ch04-alibi-extrapolation.svg" alt="折线图，横轴评测长度 512 到 3072，纵轴困惑度对数刻度。训练长度 512 的三种模型：正弦编码从 18.35 跳到 204.42 再升到 360.12；T5 偏置从 17.92 缓慢升到 30.77；ALiBi 从 17.98 到 18.3 基本持平。右侧放大图显示 ALiBi 在 3072 处为 18.3，而直接在 3072 上训练的 ALiBi 为 16.96（主图与放大图中的空心星），相差 1.34">
+  <figcaption>图 3.5-5　三种位置方法在训练长度之外的表现（训练长度 512）。正弦编码一过训练长度困惑度就飙升；T5 偏置缓慢变差；ALiBi 保持平稳，但比不上直接在长序列上训练的同类模型（空心星，16.96）。在每个词都拿到最长上文的评测下，ALiBi 的“外推”意味着不崩，而不是看得更远。数据：WikiText-103 验证集，滑动窗口评测，Press 等人附录表 13–15。</figcaption>
+</figure>
+
+<p>到这一步，位置已经完全算不上“读入的特征”，它成了写死在横向混合里的一条规则。作者自己的说法是：ALiBi 带有一种偏向“近处”的<strong>归纳偏置</strong> <a class="cite" href="#ref-8">[S4-7]</a>。归纳偏置指设计者写进结构里的假设（第 3.12 章细讲）。ALiBi 写进去的假设，是这几种思路里最强的一条：<strong>越近越相关</strong>。</p>
 
 <h3>思路五：不编码，让结构隐含</h3>
 
-<p>最后一种可能是：什么都不加。先解释一个词：<strong>因果掩码</strong>规定每个单元只能看见它左边的单元，比如逐词生成“人咬狗”时，处理“狗”只能看“人”和“咬”。Haviv 等人发现，用于逐词生成的因果 Transformer 语言模型，即使没有任何显式位置编码，也能和标准模型相当；探针实验显示，这些模型在网络中获得了对绝对位置的隐式认识 <a class="cite" href="#ref-8">[S4-8]</a>。他们的推测是：因果注意力只允许每个单元看它前面的单元，于是模型可以推断出“我能看到多少个前驱”，从而近似出自己的绝对位置 <a class="cite" href="#ref-8">[S4-8]</a>。作为对照，不带因果掩码的双向模型（掩码语言模型）在没有位置信息时表现显著变差 <a class="cite" href="#ref-8">[S4-8]</a>。</p>
+<p>最后一种可能是：什么都不加。先解释一个词：<strong>因果掩码</strong>规定每个单元只能看见它自己和它左边的单元，比如逐词生成“人咬狗”时，处理“狗”只能看“人”“咬”和它自己。Haviv 等人发现，用于逐词生成的因果 Transformer 语言模型，即使没有任何显式位置编码，也能和标准模型相当：在 Pile 语料上训练的 13 亿参数模型，无位置编码时验证困惑度 13.10，用学习式位置嵌入时 13.05 <a class="cite" href="#ref-9">[S4-8]</a>；探针实验显示，这些模型在网络中获得了对绝对位置的隐式认识 <a class="cite" href="#ref-9">[S4-8]</a>。他们的推测是：因果注意力只允许每个单元看它自己和它前面的单元，于是模型可以推断出“我能看到多少个前驱”，从而近似出自己的绝对位置 <a class="cite" href="#ref-9">[S4-8]</a>。作为对照，不带因果掩码的双向模型（掩码语言模型）没有位置信息时根本训不好：困惑度 147，有位置编码的版本约为 4 <a class="cite" href="#ref-9">[S4-8]</a>。</p>
+
+<p>这个推测后来被证明是做得到的。Kazemnejad 等人构造出这样一层注意力：每个单元平均地关注自己能看到的全部单元，向量里留出一维，只有句首标记在这一维上是 1。于是第 t 个单元得到的平均值恰好是 1/t，绝对位置就被算了出来 <a class="cite" href="#ref-10">[S4-15]</a>。拿“〈句首〉人咬狗”来算：四个单元分别看到 1、2、3、4 个单元，得到 1、0.5、0.33、0.25。去掉因果掩码，每个单元都看到全部四个，得到的都是 0.25，位置又没了（图 3.5-6）。这证明的是“做得到”，并不说明训练出来的模型一定就是这么做的。</p>
+
+<figure class="lesson-diagram">
+  <img src="../figures/ch04-nope-counting.svg" alt="左右两栏 4×4 注意力权重矩阵，行列都是〈句首〉人咬狗。左栏因果掩码，下三角依次填 1、1/2、1/3、1/4，上三角灰色被掩码；乘以只有句首为 1 的值列 1、0、0、0，得到输出 1、0.5、0.33、0.25，即 1/t。右栏无掩码，所有格子都是 1/4，输出全是 0.25">
+  <figcaption>图 3.5-6　因果掩码本身就能“数”出位置。左：每个单元平均地看自己和左边的单元，只有句首标记携带一个 1，于是第 t 个单元得到 1/t（这是 Kazemnejad 等人证明中的构造）。右：去掉掩码，每个单元看到的都一样，算不出位置。这与双向模型离开位置编码就训不好的现象一致。</figcaption>
+</figure>
 
 <p>这个结果把我们带回 3.5.2 节：因果掩码是处理结构的一部分（它规定了谁能和谁混合），而它本身就携带了顺序信息。可见<strong>位置信息并不一定要“放进去”，它可以是混合结构的副产品</strong>。卷积靠补零知道边界在哪里，也是同一种现象。</p>
 
@@ -141,10 +157,10 @@
   <p><strong>正弦编码</strong> <a class="cite" href="#ref-2">[S4-1]</a>：</p>
   <span class="math-block">\[\operatorname{PE}(\mathit{pos}, 2i) = \sin(\mathit{pos} / 10000^{2i/d}),\quad \operatorname{PE}(\mathit{pos}, 2i+1) = \cos(\mathit{pos} / 10000^{2i/d})\]</span>
   <p>记第 \(i\) 组的角频率为 \(\omega_i\)。由和角公式，\((\sin \omega(\mathit{pos}+k), \cos \omega(\mathit{pos}+k))\) 等于 \((\sin \omega\cdot\mathit{pos}, \cos \omega\cdot\mathit{pos})\) 乘以一个只依赖 \(k\) 的 2×2 旋转矩阵。这就是“\(\mathit{pos}+k\) 的编码是 \(\mathit{pos}\) 的编码的线性函数”的含义。但这个编码是<em>加</em>在内容嵌入上的，经过 \(q\)、\(k\) 投影之后，内积中会出现内容与位置的交叉项，相对位置并不能干净地分离出来。</p>
-  <p><strong>RoPE</strong> <a class="cite" href="#ref-10">[S4-6]</a>：在二维情形，把向量看作复数，令 \(f_q(x_m, m) = (W_qx_m)e^{im\theta}\)，\(f_k(x_n, n) = (W_kx_n)e^{in\theta}\)，则内积为</p>
+  <p><strong>RoPE</strong> <a class="cite" href="#ref-13">[S4-6]</a>：在二维情形，把向量看作复数，令 \(f_q(x_m, m) = (W_qx_m)e^{im\theta}\)，\(f_k(x_n, n) = (W_kx_n)e^{in\theta}\)，则内积为</p>
   <span class="math-block">\[\operatorname{Re}\bigl[(W_qx_m)(W_kx_n)^* e^{i(m-n)\theta}\bigr]\]</span>
   <p>只依赖 \(m-n\)。正弦编码把位置旋转<em>加</em>到内容上；RoPE 把内容本身<em>旋转</em>。后者让交叉项消失，“加法”与“乘法”的区别就在这里。</p>
-  <p><strong>ALiBi</strong> <a class="cite" href="#ref-7">[S4-7]</a>：第 \(i\) 个查询的注意力分数为 \(\operatorname{softmax}(q_iK^\top + m\cdot[-(i-1), \dots, -2, -1, 0])\)，\(m\) 是每个头固定的斜率。它连内积都不动，只在内积之后减去与距离成正比的量。</p>
+  <p><strong>ALiBi</strong> <a class="cite" href="#ref-8">[S4-7]</a>：第 \(i\) 个查询的注意力分数为 \(\operatorname{softmax}(q_iK^\top + m\cdot[-(i-1), \dots, -2, -1, 0])\)，\(m\) 是每个头固定的斜率。它连内积都不动，只在内积之后减去与距离成正比的量。</p>
   <p>三者对照：正弦编码改的是读入（单元向量本身），RoPE 改的是横向混合中权重的计算方式，ALiBi 改的是横向混合中权重的数值。位置信息从读入一步步移进了处理。</p>
 </aside>
 
@@ -154,17 +170,17 @@
 
 <p>位置用不着，需要的是另一种东西：<strong>身份</strong>。“上海”出现在“城市”字段和出现在“目的地”字段，意义完全不同。AutoInt 的做法是给每个字段配一个属于它自己的嵌入矩阵 <a class="cite" href="#ref-3">[S4-10]</a>。于是“这个单元来自哪个字段”的信息，在查表的那一刻就写进了单元向量。这又是第 3.3 章讲过的一个例子：读入这一步的参数，自然按输入的取值或类型分开。它在功能上和位置编码一样，都是告诉后续的横向混合“这个单元在结构中的哪个位置”。</p>
 
-<p>第 3.4 章讲过的 iTransformer 又是另一种情形。它把一个变量的整条时间序列嵌入成一个单元，时间顺序就不再是单元之间的顺序，而成了单元内部的事。作者的说法是：序列的顺序被隐含地存进了前馈网络神经元的排列里，因此不再需要位置编码 <a class="cite" href="#ref-9">[S3-9]</a>。位置信息从“单元的顺序”挪到了“维度的顺序”。</p>
+<p>第 3.4 章讲过的 iTransformer 又是另一种情形。它把一个变量的整条时间序列嵌入成一个单元，时间顺序就不再是单元之间的顺序，而成了单元内部的事。作者的说法是：序列的顺序被隐含地存进了前馈网络神经元的排列里，因此不再需要位置编码 <a class="cite" href="#ref-12">[S3-9]</a>。位置信息从“单元的顺序”挪到了“维度的顺序”。</p>
 
 <p>这样看，位置编码只是一个更一般问题的特例：<strong>单元之间的结构关系，怎样让处理阶段知道</strong>。文本的结构是一维顺序，图像是二维网格，推荐样本是“哪个字段”，第 3.9 章将讨论的图网络则是任意的连接关系。每一种结构，都可以选择在读入时写进单元，或者在处理结构中隐含。</p>
 
-<p>图网络那边有一个具体的例子。Dwivedi 等人给图网络设计位置编码时，用的是图的<strong>拉普拉斯特征向量</strong>：可以粗略理解为一张图上从平缓到剧烈的一组“起伏模式”，相邻节点取值接近，相距远的节点取值不同。他们指出，把文本看成一条线状的图，这条线的拉普拉斯特征向量正是余弦和正弦函数，所以这种编码是 Transformer 正弦位置编码在图上的自然推广 <a class="cite" href="#ref-6">[S4-11]</a>。文本的正弦编码和图的位置编码属于同一族函数：都是给“这张图上的位置”选一组波。</p>
+<p>图网络那边有一个具体的例子。Dwivedi 等人给图网络设计位置编码时，用的是图的<strong>拉普拉斯特征向量</strong>：可以粗略理解为一张图上从平缓到剧烈的一组“起伏模式”，相邻节点取值接近，相距远的节点取值不同。他们指出，把文本看成一条线状的图，这条线的拉普拉斯特征向量正是余弦和正弦函数，所以这种编码是 Transformer 正弦位置编码在图上的自然推广 <a class="cite" href="#ref-7">[S4-11]</a>。文本的正弦编码和图的位置编码属于同一族函数：都是给“这张图上的位置”选一组波。</p>
 
 <aside class="deep">
   <span class="deep-label">深入一层</span>
   <h3>正弦编码与拉普拉斯特征向量：同一族，不是同一组</h3>
-  <p>Dwivedi 等人对归一化的图拉普拉斯矩阵做分解 \(\Delta = I - D^{-1/2}AD^{-1/2} = U^\top\Lambda U\)（\(A\) 是邻接矩阵，\(D\) 是度矩阵），取最小的 \(k\) 个非平凡特征向量，作为每个节点的 \(k\) 维位置编码；特征值越小，特征向量在相邻节点上越平滑 <a class="cite" href="#ref-6">[S4-11]</a>。这和正弦编码里“转得慢的指针区分远处，转得快的区分近处”是同一种结构。</p>
-  <p>但两者不是同一组数，至少有三处差别。其一，原文说一条线的特征向量是余弦和正弦函数，严格地说，这对首尾相接的环最准确；有头有尾的一条线，特征向量只有余弦型的一种（这一点是本书按线图的谱自行推导的）。其二，线图的拉普拉斯特征向量，频率随序号等差增长（同样是本书的推导），原文只取最低的几个；Transformer 各维的波长则按等比数列排列 <a class="cite" href="#ref-2">[S4-1]</a>。其三，特征向量只确定到 ±1 的因子，原文因此在训练时随机翻转它们的符号 <a class="cite" href="#ref-6">[S4-11]</a>；正弦编码没有这种歧义。所以准确的说法是“同一族函数”，不是“完全相同”。</p>
+  <p>Dwivedi 等人对归一化的图拉普拉斯矩阵做分解 \(\Delta = I - D^{-1/2}AD^{-1/2} = U^\top\Lambda U\)（\(A\) 是邻接矩阵，\(D\) 是度矩阵），取最小的 \(k\) 个非平凡特征向量，作为每个节点的 \(k\) 维位置编码；特征值越小，特征向量在相邻节点上越平滑 <a class="cite" href="#ref-7">[S4-11]</a>。这和正弦编码里“转得慢的指针区分远处，转得快的区分近处”是同一种结构。</p>
+  <p>但两者不是同一组数，至少有三处差别。其一，原文说一条线的特征向量是余弦和正弦函数，严格地说，这对首尾相接的环最准确；有头有尾的一条线，特征向量只有余弦型的一种（这一点是本书按线图的谱自行推导的：对原文用的归一化拉普拉斯，长度为 \(n\) 的线上第 \(k\) 个特征向量（节点 \(j=0,\dots,n-1\)；\(k=0,\dots,n-1\)，其中 \(k=0\) 是平凡解）是 \(\sqrt{\deg_j}\cos(\pi k j/(n-1))\)，只在两个端点上多一个 \(1/\sqrt2\) 的缩放；特征值为 \(1-\cos(\pi k/(n-1))\)）。其二，线图的拉普拉斯特征向量，频率随序号等差增长（同样是本书的推导），原文只取最低的几个；Transformer 各维的波长则按等比数列排列 <a class="cite" href="#ref-2">[S4-1]</a>。其三，特征向量只确定到 ±1 的因子，原文因此在训练时随机翻转它们的符号 <a class="cite" href="#ref-7">[S4-11]</a>；正弦编码没有这种歧义。所以准确的说法是“同一族函数”，不是“完全相同”。</p>
 </aside>
 
 <h2 id="section-3-5-6">3.5.6　放进框架</h2>
@@ -234,12 +250,15 @@
   <li id="ref-2"><span class="ref-year">2017</span> Ashish Vaswani, Noam Shazeer, Niki Parmar 等. <cite>Attention Is All You Need</cite>. NIPS 2017. <a href="https://arxiv.org/abs/1706.03762">arXiv:1706.03762</a>. <span class="ref-ids">S4-1</span></li>
   <li id="ref-3"><span class="ref-year">2019</span> Weiping Song, Chence Shi, Zhiping Xiao 等. <cite>AutoInt: Automatic Feature Interaction Learning via Self-Attentive Neural Networks</cite>. CIKM 2019. <a href="https://arxiv.org/abs/1810.11921">arXiv:1810.11921</a>. <span class="ref-ids">S4-10</span></li>
   <li id="ref-4"><span class="ref-year">2020</span> Md Amirul Islam, Sen Jia, Neil D. B. Bruce. <cite>How Much Position Information Do Convolutional Neural Networks Encode?</cite>. ICLR 2020. <a href="https://arxiv.org/abs/2001.08248">arXiv:2001.08248</a>. <span class="ref-ids">S4-4</span></li>
-  <li id="ref-5"><span class="ref-year">2021</span> Alexey Dosovitskiy, Lucas Beyer, Alexander Kolesnikov 等. <cite>An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale</cite>. ICLR 2021. <a href="https://arxiv.org/abs/2010.11929">arXiv:2010.11929</a>. <span class="ref-ids">S4-3、S4-5</span></li>
-  <li id="ref-6"><span class="ref-year">2022</span> Vijay Prakash Dwivedi, Chaitanya K. Joshi, Anh Tuan Luu 等. <cite>Benchmarking Graph Neural Networks</cite>. JMLR 2022. <a href="https://arxiv.org/abs/2003.00982">arXiv:2003.00982</a>. <span class="ref-ids">S4-11</span></li>
-  <li id="ref-7"><span class="ref-year">2022</span> Ofir Press, Noah A. Smith, Mike Lewis. <cite>Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation</cite>. ICLR 2022. <a href="https://arxiv.org/abs/2108.12409">arXiv:2108.12409</a>. <span class="ref-ids">S4-7</span></li>
-  <li id="ref-8"><span class="ref-year">2022</span> Adi Haviv, Ori Ram, Ofir Press 等. <cite>Transformer Language Models without Positional Encodings Still Learn Positional Information</cite>. Findings of EMNLP 2022. <a href="https://arxiv.org/abs/2203.16634">arXiv:2203.16634</a>. <span class="ref-ids">S4-8</span></li>
-  <li id="ref-9"><span class="ref-year">2024</span> Yong Liu, Tengge Hu, Haoran Zhang 等. <cite>iTransformer: Inverted Transformers Are Effective for Time Series Forecasting</cite>. ICLR 2024. <a href="https://arxiv.org/abs/2310.06625">arXiv:2310.06625</a>. <span class="ref-ids">S3-9</span></li>
-  <li id="ref-10"><span class="ref-year">2024</span> Jianlin Su, Yu Lu, Shengfeng Pan 等. <cite>RoFormer: Enhanced Transformer with Rotary Position Embedding</cite>. Neurocomputing 568 (2024). <a href="https://arxiv.org/abs/2104.09864">arXiv:2104.09864</a>. <span class="ref-ids">S4-6</span></li>
+  <li id="ref-5"><span class="ref-year">2020</span> Osman Semih Kayhan, Jan C. van Gemert. <cite>On Translation Invariance in CNNs: Convolutional Layers can Exploit Absolute Spatial Location</cite>. CVPR 2020. <a href="https://arxiv.org/abs/2003.07064">arXiv:2003.07064</a>. <span class="ref-ids">S4-12</span></li>
+  <li id="ref-6"><span class="ref-year">2021</span> Alexey Dosovitskiy, Lucas Beyer, Alexander Kolesnikov 等. <cite>An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale</cite>. ICLR 2021. <a href="https://arxiv.org/abs/2010.11929">arXiv:2010.11929</a>. <span class="ref-ids">S4-3、S4-5</span></li>
+  <li id="ref-7"><span class="ref-year">2022</span> Vijay Prakash Dwivedi, Chaitanya K. Joshi, Anh Tuan Luu 等. <cite>Benchmarking Graph Neural Networks</cite>. JMLR 2022. <a href="https://arxiv.org/abs/2003.00982">arXiv:2003.00982</a>. <span class="ref-ids">S4-11</span></li>
+  <li id="ref-8"><span class="ref-year">2022</span> Ofir Press, Noah A. Smith, Mike Lewis. <cite>Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation</cite>. ICLR 2022. <a href="https://arxiv.org/abs/2108.12409">arXiv:2108.12409</a>. <span class="ref-ids">S4-7</span></li>
+  <li id="ref-9"><span class="ref-year">2022</span> Adi Haviv, Ori Ram, Ofir Press 等. <cite>Transformer Language Models without Positional Encodings Still Learn Positional Information</cite>. Findings of EMNLP 2022. <a href="https://arxiv.org/abs/2203.16634">arXiv:2203.16634</a>. <span class="ref-ids">S4-8</span></li>
+  <li id="ref-10"><span class="ref-year">2023</span> Amirhossein Kazemnejad, Inkit Padhi, Karthikeyan Natesan Ramamurthy 等. <cite>The Impact of Positional Encoding on Length Generalization in Transformers</cite>. NeurIPS 2023. <a href="https://arxiv.org/abs/2305.19466">arXiv:2305.19466</a>. <span class="ref-ids">S4-15</span></li>
+  <li id="ref-11"><span class="ref-year">2023</span> Shouyuan Chen, Sherman Wong, Liangjian Chen 等. <cite>Extending Context Window of Large Language Models via Position Interpolation</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2306.15595">arXiv:2306.15595</a>. <span class="ref-ids">S4-16</span></li>
+  <li id="ref-12"><span class="ref-year">2024</span> Yong Liu, Tengge Hu, Haoran Zhang 等. <cite>iTransformer: Inverted Transformers Are Effective for Time Series Forecasting</cite>. ICLR 2024. <a href="https://arxiv.org/abs/2310.06625">arXiv:2310.06625</a>. <span class="ref-ids">S3-9</span></li>
+  <li id="ref-13"><span class="ref-year">2024</span> Jianlin Su, Yu Lu, Shengfeng Pan 等. <cite>RoFormer: Enhanced Transformer with Rotary Position Embedding</cite>. Neurocomputing 568 (2024). <a href="https://arxiv.org/abs/2104.09864">arXiv:2104.09864</a>. <span class="ref-ids">S4-6</span></li>
 </ol>
 </section>
 <!-- /参考文献 -->

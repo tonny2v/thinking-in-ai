@@ -1,0 +1,249 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>同一个 3×3 核的三种读法：互相关、数学卷积与补零</title>
+<desc>左：4×4 输入，上两行 0、下两行 1，核 K 三行为 −1 −1 −1、0 0 0、+1 +1 +1。中上：Conv2d 按互相关直接点积，四个有效窗口都得到 3。中下：数学卷积先把 K 旋转 180°，变为 +1 行在上、−1 行在下，四个窗口都得到 −3。右：padding=1 时外圈补 20 个 0，输出 4×4 为 0 0 0 0、2 3 3 2、2 3 3 2、−2 −3 −3 −2，最后一行是原图不存在的边缘。</desc>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#777777"/></marker><pattern id="hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#B37A00" stroke-width="2"/></pattern></defs>
+<rect width="960" height="500" fill="#ffffff"/>
+<text x="130" y="34" font-size="15" fill="#0072B2" text-anchor="middle" font-weight="bold">输入（4×4）</text>
+<rect x="54" y="52" width="38" height="38" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+<text x="73.0" y="76.4" font-size="15" fill="#222" text-anchor="middle">0</text>
+<rect x="92" y="52" width="38" height="38" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+<text x="111.0" y="76.4" font-size="15" fill="#222" text-anchor="middle">0</text>
+<rect x="130" y="52" width="38" height="38" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+<text x="149.0" y="76.4" font-size="15" fill="#222" text-anchor="middle">0</text>
+<rect x="168" y="52" width="38" height="38" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+<text x="187.0" y="76.4" font-size="15" fill="#222" text-anchor="middle">0</text>
+<rect x="54" y="90" width="38" height="38" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+<text x="73.0" y="114.4" font-size="15" fill="#222" text-anchor="middle">0</text>
+<rect x="92" y="90" width="38" height="38" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+<text x="111.0" y="114.4" font-size="15" fill="#222" text-anchor="middle">0</text>
+<rect x="130" y="90" width="38" height="38" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+<text x="149.0" y="114.4" font-size="15" fill="#222" text-anchor="middle">0</text>
+<rect x="168" y="90" width="38" height="38" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+<text x="187.0" y="114.4" font-size="15" fill="#222" text-anchor="middle">0</text>
+<rect x="54" y="128" width="38" height="38" fill="#D6EAF8" stroke="#999999" stroke-width="1"/>
+<text x="73.0" y="152.4" font-size="15" fill="#222" text-anchor="middle">1</text>
+<rect x="92" y="128" width="38" height="38" fill="#D6EAF8" stroke="#999999" stroke-width="1"/>
+<text x="111.0" y="152.4" font-size="15" fill="#222" text-anchor="middle">1</text>
+<rect x="130" y="128" width="38" height="38" fill="#D6EAF8" stroke="#999999" stroke-width="1"/>
+<text x="149.0" y="152.4" font-size="15" fill="#222" text-anchor="middle">1</text>
+<rect x="168" y="128" width="38" height="38" fill="#D6EAF8" stroke="#999999" stroke-width="1"/>
+<text x="187.0" y="152.4" font-size="15" fill="#222" text-anchor="middle">1</text>
+<rect x="54" y="166" width="38" height="38" fill="#D6EAF8" stroke="#999999" stroke-width="1"/>
+<text x="73.0" y="190.4" font-size="15" fill="#222" text-anchor="middle">1</text>
+<rect x="92" y="166" width="38" height="38" fill="#D6EAF8" stroke="#999999" stroke-width="1"/>
+<text x="111.0" y="190.4" font-size="15" fill="#222" text-anchor="middle">1</text>
+<rect x="130" y="166" width="38" height="38" fill="#D6EAF8" stroke="#999999" stroke-width="1"/>
+<text x="149.0" y="190.4" font-size="15" fill="#222" text-anchor="middle">1</text>
+<rect x="168" y="166" width="38" height="38" fill="#D6EAF8" stroke="#999999" stroke-width="1"/>
+<text x="187.0" y="190.4" font-size="15" fill="#222" text-anchor="middle">1</text>
+<rect x="54" y="52" width="114" height="114" fill="none" stroke="#B37A00" stroke-width="3"/>
+<text x="130" y="226" font-size="12" fill="#555" text-anchor="middle">赭色框：左上角第一个 3×3 窗口</text>
+<text x="130" y="272" font-size="14" fill="#B37A00" text-anchor="middle" font-weight="bold">核 K（Conv2d 存的就是它）</text>
+<rect x="82" y="286" width="32" height="32" fill="#FBEBD0" stroke="#B37A00" stroke-width="1"/>
+<text x="98.0" y="307.04" font-size="14" fill="#222" text-anchor="middle">−1</text>
+<rect x="114" y="286" width="32" height="32" fill="#FBEBD0" stroke="#B37A00" stroke-width="1"/>
+<text x="130.0" y="307.04" font-size="14" fill="#222" text-anchor="middle">−1</text>
+<rect x="146" y="286" width="32" height="32" fill="#FBEBD0" stroke="#B37A00" stroke-width="1"/>
+<text x="162.0" y="307.04" font-size="14" fill="#222" text-anchor="middle">−1</text>
+<rect x="82" y="318" width="32" height="32" fill="#FBEBD0" stroke="#B37A00" stroke-width="1"/>
+<text x="98.0" y="339.04" font-size="14" fill="#222" text-anchor="middle">0</text>
+<rect x="114" y="318" width="32" height="32" fill="#FBEBD0" stroke="#B37A00" stroke-width="1"/>
+<text x="130.0" y="339.04" font-size="14" fill="#222" text-anchor="middle">0</text>
+<rect x="146" y="318" width="32" height="32" fill="#FBEBD0" stroke="#B37A00" stroke-width="1"/>
+<text x="162.0" y="339.04" font-size="14" fill="#222" text-anchor="middle">0</text>
+<rect x="82" y="350" width="32" height="32" fill="#FBEBD0" stroke="#B37A00" stroke-width="1"/>
+<text x="98.0" y="371.04" font-size="14" fill="#222" text-anchor="middle">+1</text>
+<rect x="114" y="350" width="32" height="32" fill="#FBEBD0" stroke="#B37A00" stroke-width="1"/>
+<text x="130.0" y="371.04" font-size="14" fill="#222" text-anchor="middle">+1</text>
+<rect x="146" y="350" width="32" height="32" fill="#FBEBD0" stroke="#B37A00" stroke-width="1"/>
+<text x="162.0" y="371.04" font-size="14" fill="#222" text-anchor="middle">+1</text>
+<text x="130" y="408" font-size="12" fill="#555" text-anchor="middle">下行减上行：检测“上暗下亮”</text>
+<line x1="262" y1="20" x2="262" y2="440" stroke="#dddddd" stroke-width="1"/>
+<text x="280" y="40" font-size="14" fill="#009E73" text-anchor="start" font-weight="bold">互相关（Conv2d）：K 直接与窗口点积</text>
+<text x="280" y="62" font-size="12" fill="#444" text-anchor="start">窗口内 0·(−1)×3 + 0·0×3 + 1·(+1)×3 ＝ 3</text>
+<rect x="288" y="80" width="26" height="26" fill="#FBEBD0" stroke="#B37A00" stroke-width="1"/>
+<text x="301.0" y="97.32" font-size="12" fill="#222" text-anchor="middle">−1</text>
+<rect x="314" y="80" width="26" height="26" fill="#FBEBD0" stroke="#B37A00" stroke-width="1"/>
+<text x="327.0" y="97.32" font-size="12" fill="#222" text-anchor="middle">−1</text>
+<rect x="340" y="80" width="26" height="26" fill="#FBEBD0" stroke="#B37A00" stroke-width="1"/>
+<text x="353.0" y="97.32" font-size="12" fill="#222" text-anchor="middle">−1</text>
+<rect x="288" y="106" width="26" height="26" fill="#FBEBD0" stroke="#B37A00" stroke-width="1"/>
+<text x="301.0" y="123.32" font-size="12" fill="#222" text-anchor="middle">0</text>
+<rect x="314" y="106" width="26" height="26" fill="#FBEBD0" stroke="#B37A00" stroke-width="1"/>
+<text x="327.0" y="123.32" font-size="12" fill="#222" text-anchor="middle">0</text>
+<rect x="340" y="106" width="26" height="26" fill="#FBEBD0" stroke="#B37A00" stroke-width="1"/>
+<text x="353.0" y="123.32" font-size="12" fill="#222" text-anchor="middle">0</text>
+<rect x="288" y="132" width="26" height="26" fill="#FBEBD0" stroke="#B37A00" stroke-width="1"/>
+<text x="301.0" y="149.32" font-size="12" fill="#222" text-anchor="middle">+1</text>
+<rect x="314" y="132" width="26" height="26" fill="#FBEBD0" stroke="#B37A00" stroke-width="1"/>
+<text x="327.0" y="149.32" font-size="12" fill="#222" text-anchor="middle">+1</text>
+<rect x="340" y="132" width="26" height="26" fill="#FBEBD0" stroke="#B37A00" stroke-width="1"/>
+<text x="353.0" y="149.32" font-size="12" fill="#222" text-anchor="middle">+1</text>
+<line x1="372" y1="119" x2="432" y2="119" stroke="#777777" stroke-width="1.6" marker-end="url(#arr)"/>
+<text x="402" y="108" font-size="12" fill="#555" text-anchor="middle">4 个窗口</text>
+<rect x="444" y="86" width="34" height="34" fill="#CCEBE0" stroke="#009E73" stroke-width="1"/>
+<text x="461.0" y="108.76" font-size="16" fill="#009E73" text-anchor="middle">3</text>
+<rect x="478" y="86" width="34" height="34" fill="#CCEBE0" stroke="#009E73" stroke-width="1"/>
+<text x="495.0" y="108.76" font-size="16" fill="#009E73" text-anchor="middle">3</text>
+<rect x="444" y="120" width="34" height="34" fill="#CCEBE0" stroke="#009E73" stroke-width="1"/>
+<text x="461.0" y="142.76" font-size="16" fill="#009E73" text-anchor="middle">3</text>
+<rect x="478" y="120" width="34" height="34" fill="#CCEBE0" stroke="#009E73" stroke-width="1"/>
+<text x="495.0" y="142.76" font-size="16" fill="#009E73" text-anchor="middle">3</text>
+<text x="560" y="112" font-size="12" fill="#555" text-anchor="start">有效位置 2×2</text>
+<text x="560" y="130" font-size="12" fill="#009E73" text-anchor="start">全部为 +3</text>
+<line x1="280" y1="188" x2="660" y2="188" stroke="#dddddd" stroke-dasharray="4 3"/>
+<text x="470" y="208" font-size="13" fill="#333" text-anchor="middle" font-weight="bold">同一图像、同一组数，只差一次翻转：符号相反</text>
+<text x="280" y="246" font-size="14" fill="#D55E00" text-anchor="start" font-weight="bold">数学卷积：先把 K 旋转 180°</text>
+<text x="280" y="268" font-size="12" fill="#444" text-anchor="start">+1 行到了上面，−1 行到了下面</text>
+<rect x="288" y="286" width="26" height="26" fill="#FBEBD0" stroke="#B37A00" stroke-width="1"/>
+<text x="301.0" y="303.32" font-size="12" fill="#222" text-anchor="middle">+1</text>
+<rect x="314" y="286" width="26" height="26" fill="#FBEBD0" stroke="#B37A00" stroke-width="1"/>
+<text x="327.0" y="303.32" font-size="12" fill="#222" text-anchor="middle">+1</text>
+<rect x="340" y="286" width="26" height="26" fill="#FBEBD0" stroke="#B37A00" stroke-width="1"/>
+<text x="353.0" y="303.32" font-size="12" fill="#222" text-anchor="middle">+1</text>
+<rect x="288" y="312" width="26" height="26" fill="#FBEBD0" stroke="#B37A00" stroke-width="1"/>
+<text x="301.0" y="329.32" font-size="12" fill="#222" text-anchor="middle">0</text>
+<rect x="314" y="312" width="26" height="26" fill="#FBEBD0" stroke="#B37A00" stroke-width="1"/>
+<text x="327.0" y="329.32" font-size="12" fill="#222" text-anchor="middle">0</text>
+<rect x="340" y="312" width="26" height="26" fill="#FBEBD0" stroke="#B37A00" stroke-width="1"/>
+<text x="353.0" y="329.32" font-size="12" fill="#222" text-anchor="middle">0</text>
+<rect x="288" y="338" width="26" height="26" fill="#FBEBD0" stroke="#B37A00" stroke-width="1"/>
+<text x="301.0" y="355.32" font-size="12" fill="#222" text-anchor="middle">−1</text>
+<rect x="314" y="338" width="26" height="26" fill="#FBEBD0" stroke="#B37A00" stroke-width="1"/>
+<text x="327.0" y="355.32" font-size="12" fill="#222" text-anchor="middle">−1</text>
+<rect x="340" y="338" width="26" height="26" fill="#FBEBD0" stroke="#B37A00" stroke-width="1"/>
+<text x="353.0" y="355.32" font-size="12" fill="#222" text-anchor="middle">−1</text>
+<line x1="372" y1="325" x2="432" y2="325" stroke="#777777" stroke-width="1.6" marker-end="url(#arr)"/>
+<text x="402" y="314" font-size="12" fill="#555" text-anchor="middle">4 个窗口</text>
+<rect x="444" y="292" width="34" height="34" fill="#F6D5C4" stroke="#D55E00" stroke-width="1"/>
+<text x="461.0" y="314.76" font-size="16" fill="#D55E00" text-anchor="middle">−3</text>
+<rect x="478" y="292" width="34" height="34" fill="#F6D5C4" stroke="#D55E00" stroke-width="1"/>
+<text x="495.0" y="314.76" font-size="16" fill="#D55E00" text-anchor="middle">−3</text>
+<rect x="444" y="326" width="34" height="34" fill="#F6D5C4" stroke="#D55E00" stroke-width="1"/>
+<text x="461.0" y="348.76" font-size="16" fill="#D55E00" text-anchor="middle">−3</text>
+<rect x="478" y="326" width="34" height="34" fill="#F6D5C4" stroke="#D55E00" stroke-width="1"/>
+<text x="495.0" y="348.76" font-size="16" fill="#D55E00" text-anchor="middle">−3</text>
+<text x="560" y="318" font-size="12" fill="#555" text-anchor="start">有效位置 2×2</text>
+<text x="560" y="336" font-size="12" fill="#D55E00" text-anchor="start">全部为 −3</text>
+<text x="280" y="400" font-size="12" fill="#555" text-anchor="start">教材里的“卷积”公式带翻转；PyTorch 的 Conv2d 不翻转。</text>
+<text x="280" y="418" font-size="12" fill="#555" text-anchor="start">学习得到的核本身可以吸收这次翻转，训练效果不受影响。</text>
+<line x1="672" y1="20" x2="672" y2="440" stroke="#dddddd" stroke-width="1"/>
+<text x="812" y="34" font-size="15" fill="#333" text-anchor="middle" font-weight="bold">padding=1（补零）</text>
+<rect x="688" y="52" width="20" height="20" fill="#F2F2F2" stroke="#999999" stroke-width="1" stroke-dasharray="3 2"/>
+<text x="698.0" y="65.96" font-size="11" fill="#666" text-anchor="middle">0</text>
+<rect x="708" y="52" width="20" height="20" fill="#F2F2F2" stroke="#999999" stroke-width="1" stroke-dasharray="3 2"/>
+<text x="718.0" y="65.96" font-size="11" fill="#666" text-anchor="middle">0</text>
+<rect x="728" y="52" width="20" height="20" fill="#F2F2F2" stroke="#999999" stroke-width="1" stroke-dasharray="3 2"/>
+<text x="738.0" y="65.96" font-size="11" fill="#666" text-anchor="middle">0</text>
+<rect x="748" y="52" width="20" height="20" fill="#F2F2F2" stroke="#999999" stroke-width="1" stroke-dasharray="3 2"/>
+<text x="758.0" y="65.96" font-size="11" fill="#666" text-anchor="middle">0</text>
+<rect x="768" y="52" width="20" height="20" fill="#F2F2F2" stroke="#999999" stroke-width="1" stroke-dasharray="3 2"/>
+<text x="778.0" y="65.96" font-size="11" fill="#666" text-anchor="middle">0</text>
+<rect x="788" y="52" width="20" height="20" fill="#F2F2F2" stroke="#999999" stroke-width="1" stroke-dasharray="3 2"/>
+<text x="798.0" y="65.96" font-size="11" fill="#666" text-anchor="middle">0</text>
+<rect x="688" y="72" width="20" height="20" fill="#F2F2F2" stroke="#999999" stroke-width="1" stroke-dasharray="3 2"/>
+<text x="698.0" y="85.96" font-size="11" fill="#666" text-anchor="middle">0</text>
+<rect x="708" y="72" width="20" height="20" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+<text x="718.0" y="85.96" font-size="11" fill="#222" text-anchor="middle">0</text>
+<rect x="728" y="72" width="20" height="20" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+<text x="738.0" y="85.96" font-size="11" fill="#222" text-anchor="middle">0</text>
+<rect x="748" y="72" width="20" height="20" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+<text x="758.0" y="85.96" font-size="11" fill="#222" text-anchor="middle">0</text>
+<rect x="768" y="72" width="20" height="20" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+<text x="778.0" y="85.96" font-size="11" fill="#222" text-anchor="middle">0</text>
+<rect x="788" y="72" width="20" height="20" fill="#F2F2F2" stroke="#999999" stroke-width="1" stroke-dasharray="3 2"/>
+<text x="798.0" y="85.96" font-size="11" fill="#666" text-anchor="middle">0</text>
+<rect x="688" y="92" width="20" height="20" fill="#F2F2F2" stroke="#999999" stroke-width="1" stroke-dasharray="3 2"/>
+<text x="698.0" y="105.96" font-size="11" fill="#666" text-anchor="middle">0</text>
+<rect x="708" y="92" width="20" height="20" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+<text x="718.0" y="105.96" font-size="11" fill="#222" text-anchor="middle">0</text>
+<rect x="728" y="92" width="20" height="20" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+<text x="738.0" y="105.96" font-size="11" fill="#222" text-anchor="middle">0</text>
+<rect x="748" y="92" width="20" height="20" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+<text x="758.0" y="105.96" font-size="11" fill="#222" text-anchor="middle">0</text>
+<rect x="768" y="92" width="20" height="20" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+<text x="778.0" y="105.96" font-size="11" fill="#222" text-anchor="middle">0</text>
+<rect x="788" y="92" width="20" height="20" fill="#F2F2F2" stroke="#999999" stroke-width="1" stroke-dasharray="3 2"/>
+<text x="798.0" y="105.96" font-size="11" fill="#666" text-anchor="middle">0</text>
+<rect x="688" y="112" width="20" height="20" fill="#F2F2F2" stroke="#999999" stroke-width="1" stroke-dasharray="3 2"/>
+<text x="698.0" y="125.96" font-size="11" fill="#666" text-anchor="middle">0</text>
+<rect x="708" y="112" width="20" height="20" fill="#D6EAF8" stroke="#999999" stroke-width="1"/>
+<text x="718.0" y="125.96" font-size="11" fill="#222" text-anchor="middle">1</text>
+<rect x="728" y="112" width="20" height="20" fill="#D6EAF8" stroke="#999999" stroke-width="1"/>
+<text x="738.0" y="125.96" font-size="11" fill="#222" text-anchor="middle">1</text>
+<rect x="748" y="112" width="20" height="20" fill="#D6EAF8" stroke="#999999" stroke-width="1"/>
+<text x="758.0" y="125.96" font-size="11" fill="#222" text-anchor="middle">1</text>
+<rect x="768" y="112" width="20" height="20" fill="#D6EAF8" stroke="#999999" stroke-width="1"/>
+<text x="778.0" y="125.96" font-size="11" fill="#222" text-anchor="middle">1</text>
+<rect x="788" y="112" width="20" height="20" fill="#F2F2F2" stroke="#999999" stroke-width="1" stroke-dasharray="3 2"/>
+<text x="798.0" y="125.96" font-size="11" fill="#666" text-anchor="middle">0</text>
+<rect x="688" y="132" width="20" height="20" fill="#F2F2F2" stroke="#999999" stroke-width="1" stroke-dasharray="3 2"/>
+<text x="698.0" y="145.96" font-size="11" fill="#666" text-anchor="middle">0</text>
+<rect x="708" y="132" width="20" height="20" fill="#D6EAF8" stroke="#999999" stroke-width="1"/>
+<text x="718.0" y="145.96" font-size="11" fill="#222" text-anchor="middle">1</text>
+<rect x="728" y="132" width="20" height="20" fill="#D6EAF8" stroke="#999999" stroke-width="1"/>
+<text x="738.0" y="145.96" font-size="11" fill="#222" text-anchor="middle">1</text>
+<rect x="748" y="132" width="20" height="20" fill="#D6EAF8" stroke="#999999" stroke-width="1"/>
+<text x="758.0" y="145.96" font-size="11" fill="#222" text-anchor="middle">1</text>
+<rect x="768" y="132" width="20" height="20" fill="#D6EAF8" stroke="#999999" stroke-width="1"/>
+<text x="778.0" y="145.96" font-size="11" fill="#222" text-anchor="middle">1</text>
+<rect x="788" y="132" width="20" height="20" fill="#F2F2F2" stroke="#999999" stroke-width="1" stroke-dasharray="3 2"/>
+<text x="798.0" y="145.96" font-size="11" fill="#666" text-anchor="middle">0</text>
+<rect x="688" y="152" width="20" height="20" fill="#F2F2F2" stroke="#999999" stroke-width="1" stroke-dasharray="3 2"/>
+<text x="698.0" y="165.96" font-size="11" fill="#666" text-anchor="middle">0</text>
+<rect x="708" y="152" width="20" height="20" fill="#F2F2F2" stroke="#999999" stroke-width="1" stroke-dasharray="3 2"/>
+<text x="718.0" y="165.96" font-size="11" fill="#666" text-anchor="middle">0</text>
+<rect x="728" y="152" width="20" height="20" fill="#F2F2F2" stroke="#999999" stroke-width="1" stroke-dasharray="3 2"/>
+<text x="738.0" y="165.96" font-size="11" fill="#666" text-anchor="middle">0</text>
+<rect x="748" y="152" width="20" height="20" fill="#F2F2F2" stroke="#999999" stroke-width="1" stroke-dasharray="3 2"/>
+<text x="758.0" y="165.96" font-size="11" fill="#666" text-anchor="middle">0</text>
+<rect x="768" y="152" width="20" height="20" fill="#F2F2F2" stroke="#999999" stroke-width="1" stroke-dasharray="3 2"/>
+<text x="778.0" y="165.96" font-size="11" fill="#666" text-anchor="middle">0</text>
+<rect x="788" y="152" width="20" height="20" fill="#F2F2F2" stroke="#999999" stroke-width="1" stroke-dasharray="3 2"/>
+<text x="798.0" y="165.96" font-size="11" fill="#666" text-anchor="middle">0</text>
+<text x="816" y="96" font-size="12" fill="#555" text-anchor="start">灰色虚线格：</text>
+<text x="816" y="114" font-size="12" fill="#555" text-anchor="start">补进来的 20 个 0</text>
+<rect x="688" y="112" width="60" height="60" fill="none" stroke="#B37A00" stroke-width="2.5"/>
+<text x="816" y="150" font-size="12" fill="#B37A00" text-anchor="start">赭色框：最后一行</text>
+<text x="816" y="168" font-size="12" fill="#B37A00" text-anchor="start">的第一个窗口</text>
+<line x1="812" y1="182" x2="812" y2="206" stroke="#777777" stroke-width="1.6" marker-end="url(#arr)"/>
+<rect x="744" y="214" width="34" height="34" fill="#F2F2F2" stroke="#999999" stroke-width="1"/>
+<text x="761.0" y="236.04" font-size="14" fill="#666" text-anchor="middle">0</text>
+<rect x="778" y="214" width="34" height="34" fill="#F2F2F2" stroke="#999999" stroke-width="1"/>
+<text x="795.0" y="236.04" font-size="14" fill="#666" text-anchor="middle">0</text>
+<rect x="812" y="214" width="34" height="34" fill="#F2F2F2" stroke="#999999" stroke-width="1"/>
+<text x="829.0" y="236.04" font-size="14" fill="#666" text-anchor="middle">0</text>
+<rect x="846" y="214" width="34" height="34" fill="#F2F2F2" stroke="#999999" stroke-width="1"/>
+<text x="863.0" y="236.04" font-size="14" fill="#666" text-anchor="middle">0</text>
+<rect x="744" y="248" width="34" height="34" fill="#CCEBE0" stroke="#999999" stroke-width="1"/>
+<text x="761.0" y="270.04" font-size="14" fill="#009E73" text-anchor="middle">2</text>
+<rect x="778" y="248" width="34" height="34" fill="#CCEBE0" stroke="#999999" stroke-width="1"/>
+<text x="795.0" y="270.04" font-size="14" fill="#009E73" text-anchor="middle">3</text>
+<rect x="812" y="248" width="34" height="34" fill="#CCEBE0" stroke="#999999" stroke-width="1"/>
+<text x="829.0" y="270.04" font-size="14" fill="#009E73" text-anchor="middle">3</text>
+<rect x="846" y="248" width="34" height="34" fill="#CCEBE0" stroke="#999999" stroke-width="1"/>
+<text x="863.0" y="270.04" font-size="14" fill="#009E73" text-anchor="middle">2</text>
+<rect x="744" y="282" width="34" height="34" fill="#CCEBE0" stroke="#999999" stroke-width="1"/>
+<text x="761.0" y="304.04" font-size="14" fill="#009E73" text-anchor="middle">2</text>
+<rect x="778" y="282" width="34" height="34" fill="#CCEBE0" stroke="#999999" stroke-width="1"/>
+<text x="795.0" y="304.04" font-size="14" fill="#009E73" text-anchor="middle">3</text>
+<rect x="812" y="282" width="34" height="34" fill="#CCEBE0" stroke="#999999" stroke-width="1"/>
+<text x="829.0" y="304.04" font-size="14" fill="#009E73" text-anchor="middle">3</text>
+<rect x="846" y="282" width="34" height="34" fill="#CCEBE0" stroke="#999999" stroke-width="1"/>
+<text x="863.0" y="304.04" font-size="14" fill="#009E73" text-anchor="middle">2</text>
+<rect x="744" y="316" width="34" height="34" fill="#F6D5C4" stroke="#999999" stroke-width="1"/>
+<text x="761.0" y="338.04" font-size="14" fill="#D55E00" text-anchor="middle">−2</text>
+<rect x="778" y="316" width="34" height="34" fill="#F6D5C4" stroke="#999999" stroke-width="1"/>
+<text x="795.0" y="338.04" font-size="14" fill="#D55E00" text-anchor="middle">−3</text>
+<rect x="812" y="316" width="34" height="34" fill="#F6D5C4" stroke="#999999" stroke-width="1"/>
+<text x="829.0" y="338.04" font-size="14" fill="#D55E00" text-anchor="middle">−3</text>
+<rect x="846" y="316" width="34" height="34" fill="#F6D5C4" stroke="#999999" stroke-width="1"/>
+<text x="863.0" y="338.04" font-size="14" fill="#D55E00" text-anchor="middle">−2</text>
+<rect x="744" y="316" width="136" height="34" fill="none" stroke="#D55E00" stroke-width="3"/>
+<text x="812" y="372" font-size="12" fill="#555" text-anchor="middle">输出 4×4（尺寸与输入相同）</text>
+<text x="690" y="398" font-size="12" fill="#D55E00" text-anchor="start">最后一行 −3：原图没有这条边，</text>
+<text x="690" y="416" font-size="12" fill="#D55E00" text-anchor="start">补进来的 0 被当作暗像素。</text>
+<text x="690" y="438" font-size="12" fill="#444" text-anchor="start">两端是 ±2：窗口只覆盖 2 列真实像素。</text>
+<line x1="20" y1="456" x2="940" y2="456" stroke="#dddddd"/>
+<text x="480" y="482" font-size="12" fill="#444" text-anchor="middle">PyTorch 的 Conv2d 计算互相关；默认 padding_mode='zeros'，还可选 reflect、replicate、circular。数值由 torch 2.9.1 复算。</text>
+</svg>

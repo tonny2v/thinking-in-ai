@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 540" width="1000" height="540" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>架构与目标两个轴</title>
+<desc>T5 表 2 的析因结果热力图：五种结构乘两种预训练目标，左为 GLUE 均分，右为 SQuAD exact match；去噪目标在每一行都高于语言模型目标。</desc>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker><marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555555"/></marker></defs>
+<rect width="1000" height="540" fill="#ffffff"/>
+<text x="40" y="36" font-size="16" fill="#222222" text-anchor="start" font-weight="bold">T5 的架构 × 目标析因实验（Raffel 等 2020，表 2）</text>
+<text x="40" y="58" font-size="12" fill="#555555" text-anchor="start">每格为下游得分；左右两图各自按本图最小值到最大值着色</text>
+<text x="40" y="152" font-size="14" fill="#222222" text-anchor="start" font-weight="bold">Encoder-decoder</text>
+<text x="40" y="171" font-size="12" fill="#555555" text-anchor="start">参数 2P，计算 M</text>
+<text x="40" y="208" font-size="14" fill="#222222" text-anchor="start" font-weight="bold">Enc-dec shared</text>
+<text x="40" y="227" font-size="12" fill="#555555" text-anchor="start">参数 P，计算 M</text>
+<text x="40" y="264" font-size="14" fill="#222222" text-anchor="start" font-weight="bold">Enc-dec 6 layers</text>
+<text x="40" y="283" font-size="12" fill="#555555" text-anchor="start">参数 P，计算 M/2</text>
+<text x="40" y="320" font-size="14" fill="#222222" text-anchor="start" font-weight="bold">Prefix LM</text>
+<text x="40" y="339" font-size="12" fill="#555555" text-anchor="start">参数 P，计算 M</text>
+<text x="40" y="376" font-size="14" fill="#222222" text-anchor="start" font-weight="bold">Language model</text>
+<text x="40" y="395" font-size="12" fill="#555555" text-anchor="start">参数 P，计算 M</text>
+<text x="371.0" y="88" font-size="15" fill="#0072B2" text-anchor="middle" font-weight="bold">GLUE 均分</text>
+<text x="302.0" y="116" font-size="13" fill="#222222" text-anchor="middle">Denoising</text>
+<text x="440.0" y="116" font-size="13" fill="#222222" text-anchor="middle">LM</text>
+<rect x="250" y="131" width="104" height="50" rx="3" fill="#0072b2"/>
+<text x="302.0" y="162.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">83.28</text>
+<rect x="388" y="131" width="104" height="50" rx="3" fill="#60a5cc"/>
+<text x="440.0" y="162.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">79.56</text>
+<line x1="358" y1="156.0" x2="384" y2="156.0" stroke="#555555" stroke-width="1.5" marker-end="url(#ag)"/>
+<rect x="250" y="187" width="104" height="50" rx="3" fill="#0c78b5"/>
+<text x="302.0" y="218.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">82.81</text>
+<rect x="388" y="187" width="104" height="50" rx="3" fill="#5fa4cc"/>
+<text x="440.0" y="218.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">79.60</text>
+<line x1="358" y1="212.0" x2="384" y2="212.0" stroke="#555555" stroke-width="1.5" marker-end="url(#ag)"/>
+<rect x="250" y="243" width="104" height="50" rx="3" fill="#3e93c3"/>
+<text x="302.0" y="274.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">80.88</text>
+<rect x="388" y="243" width="104" height="50" rx="3" fill="#76b1d2"/>
+<text x="440.0" y="274.0" font-size="16" fill="#222222" text-anchor="middle" font-weight="bold">78.67</text>
+<line x1="358" y1="268.0" x2="384" y2="268.0" stroke="#555555" stroke-width="1.5" marker-end="url(#ag)"/>
+<rect x="250" y="299" width="104" height="50" rx="3" fill="#2586bc"/>
+<text x="302.0" y="330.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">81.82</text>
+<rect x="388" y="299" width="104" height="50" rx="3" fill="#5ca3cb"/>
+<text x="440.0" y="330.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">79.68</text>
+<line x1="358" y1="324.0" x2="384" y2="324.0" stroke="#555555" stroke-width="1.5" marker-end="url(#ag)"/>
+<rect x="250" y="355" width="104" height="50" rx="3" fill="#dce7ee"/>
+<text x="302.0" y="386.0" font-size="16" fill="#222222" text-anchor="middle" font-weight="bold">74.70</text>
+<rect x="388" y="355" width="104" height="50" rx="3" fill="#f4f4f4"/>
+<text x="440.0" y="386.0" font-size="16" fill="#222222" text-anchor="middle" font-weight="bold">73.78</text>
+<line x1="358" y1="380.0" x2="384" y2="380.0" stroke="#555555" stroke-width="1.5" marker-end="url(#ag)"/>
+<rect x="250.0" y="434" width="6.3" height="12" fill="#f4f4f4"/>
+<rect x="256.1" y="434" width="6.3" height="12" fill="#eef1f2"/>
+<rect x="262.1" y="434" width="6.3" height="12" fill="#e7edf1"/>
+<rect x="268.1" y="434" width="6.3" height="12" fill="#e1eaef"/>
+<rect x="274.2" y="434" width="6.3" height="12" fill="#dbe7ed"/>
+<rect x="280.2" y="434" width="6.3" height="12" fill="#d5e3ec"/>
+<rect x="286.3" y="434" width="6.3" height="12" fill="#cee0ea"/>
+<rect x="292.4" y="434" width="6.3" height="12" fill="#c8dde8"/>
+<rect x="298.4" y="434" width="6.3" height="12" fill="#c2d9e6"/>
+<rect x="304.4" y="434" width="6.3" height="12" fill="#bcd6e5"/>
+<rect x="310.5" y="434" width="6.3" height="12" fill="#b5d3e3"/>
+<rect x="316.6" y="434" width="6.3" height="12" fill="#afcfe1"/>
+<rect x="322.6" y="434" width="6.3" height="12" fill="#a9cce0"/>
+<rect x="328.6" y="434" width="6.3" height="12" fill="#a3c9de"/>
+<rect x="334.7" y="434" width="6.3" height="12" fill="#9cc5dc"/>
+<rect x="340.8" y="434" width="6.3" height="12" fill="#96c2db"/>
+<rect x="346.8" y="434" width="6.3" height="12" fill="#90bfd9"/>
+<rect x="352.9" y="434" width="6.3" height="12" fill="#8abbd7"/>
+<rect x="358.9" y="434" width="6.3" height="12" fill="#83b8d6"/>
+<rect x="364.9" y="434" width="6.3" height="12" fill="#7db5d4"/>
+<rect x="371.0" y="434" width="6.3" height="12" fill="#77b1d2"/>
+<rect x="377.1" y="434" width="6.3" height="12" fill="#71aed0"/>
+<rect x="383.1" y="434" width="6.3" height="12" fill="#6aabcf"/>
+<rect x="389.1" y="434" width="6.3" height="12" fill="#64a7cd"/>
+<rect x="395.2" y="434" width="6.3" height="12" fill="#5ea4cb"/>
+<rect x="401.2" y="434" width="6.3" height="12" fill="#58a1ca"/>
+<rect x="407.3" y="434" width="6.3" height="12" fill="#519dc8"/>
+<rect x="413.4" y="434" width="6.3" height="12" fill="#4b9ac6"/>
+<rect x="419.4" y="434" width="6.3" height="12" fill="#4597c5"/>
+<rect x="425.4" y="434" width="6.3" height="12" fill="#3f93c3"/>
+<rect x="431.5" y="434" width="6.3" height="12" fill="#3890c1"/>
+<rect x="437.5" y="434" width="6.3" height="12" fill="#328dc0"/>
+<rect x="443.6" y="434" width="6.3" height="12" fill="#2c89be"/>
+<rect x="449.6" y="434" width="6.3" height="12" fill="#2686bc"/>
+<rect x="455.7" y="434" width="6.3" height="12" fill="#1f83ba"/>
+<rect x="461.8" y="434" width="6.3" height="12" fill="#197fb9"/>
+<rect x="467.8" y="434" width="6.3" height="12" fill="#137cb7"/>
+<rect x="473.9" y="434" width="6.3" height="12" fill="#0d79b5"/>
+<rect x="479.9" y="434" width="6.3" height="12" fill="#0675b4"/>
+<rect x="485.9" y="434" width="6.3" height="12" fill="#0072b2"/>
+<text x="250" y="464" font-size="12" fill="#555555" text-anchor="start">73.78</text>
+<text x="492" y="464" font-size="12" fill="#555555" text-anchor="end">83.28</text>
+<text x="681.0" y="88" font-size="15" fill="#0072B2" text-anchor="middle" font-weight="bold">SQuAD（exact match）</text>
+<text x="612.0" y="116" font-size="13" fill="#222222" text-anchor="middle">Denoising</text>
+<text x="750.0" y="116" font-size="13" fill="#222222" text-anchor="middle">LM</text>
+<rect x="560" y="131" width="104" height="50" rx="3" fill="#0072b2"/>
+<text x="612.0" y="162.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">80.88</text>
+<rect x="698" y="131" width="104" height="50" rx="3" fill="#2c89be"/>
+<text x="750.0" y="162.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">76.02</text>
+<line x1="668" y1="156.0" x2="694" y2="156.0" stroke="#555555" stroke-width="1.5" marker-end="url(#ag)"/>
+<rect x="560" y="187" width="104" height="50" rx="3" fill="#0273b3"/>
+<text x="612.0" y="218.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">80.63</text>
+<rect x="698" y="187" width="104" height="50" rx="3" fill="#2988bd"/>
+<text x="750.0" y="218.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">76.35</text>
+<line x1="668" y1="212.0" x2="694" y2="212.0" stroke="#555555" stroke-width="1.5" marker-end="url(#ag)"/>
+<rect x="560" y="243" width="104" height="50" rx="3" fill="#1e82ba"/>
+<text x="612.0" y="274.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">77.59</text>
+<rect x="698" y="243" width="104" height="50" rx="3" fill="#328dc0"/>
+<text x="750.0" y="274.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">75.32</text>
+<line x1="668" y1="268.0" x2="694" y2="268.0" stroke="#555555" stroke-width="1.5" marker-end="url(#ag)"/>
+<rect x="560" y="299" width="104" height="50" rx="3" fill="#117bb7"/>
+<text x="612.0" y="330.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">78.94</text>
+<rect x="698" y="299" width="104" height="50" rx="3" fill="#2485bc"/>
+<text x="750.0" y="330.0" font-size="16" fill="#ffffff" text-anchor="middle" font-weight="bold">76.87</text>
+<line x1="668" y1="324.0" x2="694" y2="324.0" stroke="#555555" stroke-width="1.5" marker-end="url(#ag)"/>
+<rect x="560" y="355" width="104" height="50" rx="3" fill="#b2d1e2"/>
+<text x="612.0" y="386.0" font-size="16" fill="#222222" text-anchor="middle" font-weight="bold">61.14</text>
+<rect x="698" y="355" width="104" height="50" rx="3" fill="#f4f4f4"/>
+<text x="750.0" y="386.0" font-size="16" fill="#222222" text-anchor="middle" font-weight="bold">53.81</text>
+<line x1="668" y1="380.0" x2="694" y2="380.0" stroke="#555555" stroke-width="1.5" marker-end="url(#ag)"/>
+<rect x="560.0" y="434" width="6.3" height="12" fill="#f4f4f4"/>
+<rect x="566.0" y="434" width="6.3" height="12" fill="#eef1f2"/>
+<rect x="572.1" y="434" width="6.3" height="12" fill="#e7edf1"/>
+<rect x="578.1" y="434" width="6.3" height="12" fill="#e1eaef"/>
+<rect x="584.2" y="434" width="6.3" height="12" fill="#dbe7ed"/>
+<rect x="590.2" y="434" width="6.3" height="12" fill="#d5e3ec"/>
+<rect x="596.3" y="434" width="6.3" height="12" fill="#cee0ea"/>
+<rect x="602.4" y="434" width="6.3" height="12" fill="#c8dde8"/>
+<rect x="608.4" y="434" width="6.3" height="12" fill="#c2d9e6"/>
+<rect x="614.5" y="434" width="6.3" height="12" fill="#bcd6e5"/>
+<rect x="620.5" y="434" width="6.3" height="12" fill="#b5d3e3"/>
+<rect x="626.5" y="434" width="6.3" height="12" fill="#afcfe1"/>
+<rect x="632.6" y="434" width="6.3" height="12" fill="#a9cce0"/>
+<rect x="638.6" y="434" width="6.3" height="12" fill="#a3c9de"/>
+<rect x="644.7" y="434" width="6.3" height="12" fill="#9cc5dc"/>
+<rect x="650.8" y="434" width="6.3" height="12" fill="#96c2db"/>
+<rect x="656.8" y="434" width="6.3" height="12" fill="#90bfd9"/>
+<rect x="662.9" y="434" width="6.3" height="12" fill="#8abbd7"/>
+<rect x="668.9" y="434" width="6.3" height="12" fill="#83b8d6"/>
+<rect x="675.0" y="434" width="6.3" height="12" fill="#7db5d4"/>
+<rect x="681.0" y="434" width="6.3" height="12" fill="#77b1d2"/>
+<rect x="687.0" y="434" width="6.3" height="12" fill="#71aed0"/>
+<rect x="693.1" y="434" width="6.3" height="12" fill="#6aabcf"/>
+<rect x="699.1" y="434" width="6.3" height="12" fill="#64a7cd"/>
+<rect x="705.2" y="434" width="6.3" height="12" fill="#5ea4cb"/>
+<rect x="711.2" y="434" width="6.3" height="12" fill="#58a1ca"/>
+<rect x="717.3" y="434" width="6.3" height="12" fill="#519dc8"/>
+<rect x="723.4" y="434" width="6.3" height="12" fill="#4b9ac6"/>
+<rect x="729.4" y="434" width="6.3" height="12" fill="#4597c5"/>
+<rect x="735.5" y="434" width="6.3" height="12" fill="#3f93c3"/>
+<rect x="741.5" y="434" width="6.3" height="12" fill="#3890c1"/>
+<rect x="747.5" y="434" width="6.3" height="12" fill="#328dc0"/>
+<rect x="753.6" y="434" width="6.3" height="12" fill="#2c89be"/>
+<rect x="759.6" y="434" width="6.3" height="12" fill="#2686bc"/>
+<rect x="765.7" y="434" width="6.3" height="12" fill="#1f83ba"/>
+<rect x="771.8" y="434" width="6.3" height="12" fill="#197fb9"/>
+<rect x="777.8" y="434" width="6.3" height="12" fill="#137cb7"/>
+<rect x="783.9" y="434" width="6.3" height="12" fill="#0d79b5"/>
+<rect x="789.9" y="434" width="6.3" height="12" fill="#0675b4"/>
+<rect x="796.0" y="434" width="6.3" height="12" fill="#0072b2"/>
+<text x="560" y="464" font-size="12" fill="#555555" text-anchor="start">53.81</text>
+<text x="802" y="464" font-size="12" fill="#555555" text-anchor="end">80.88</text>
+<text x="371.0" y="124" font-size="12" fill="#222222" text-anchor="start"></text>
+<text x="846" y="148" font-size="13" fill="#222222" text-anchor="start">→ 同一结构，换目标：</text>
+<text x="864" y="168" font-size="13" fill="#222222" text-anchor="start">同一行左右比较</text>
+<line x1="880" y1="198" x2="880" y2="402" stroke="#555555" stroke-width="1.5" marker-start="url(#ag)" marker-end="url(#ag)"/>
+<text x="892" y="278" font-size="13" fill="#222222" text-anchor="start">同一目标，</text>
+<text x="892" y="298" font-size="13" fill="#222222" text-anchor="start">换结构：</text>
+<text x="892" y="318" font-size="13" fill="#222222" text-anchor="start">同一列</text>
+<text x="892" y="338" font-size="13" fill="#222222" text-anchor="start">上下比较</text>
+<text x="40" y="506" font-size="12" fill="#555555" text-anchor="start">P = 12 层 base 栈的参数量；M = encoder–decoder 处理一条序列的 FLOPs。各组参数量或计算量相当（§3.2.2），</text>
+<text x="40" y="526" font-size="12" fill="#555555" text-anchor="start">并非全部等算力：Enc-dec 6 layers 只有 M/2。每一行里 Denoising 都高于 LM。</text>
+</svg>

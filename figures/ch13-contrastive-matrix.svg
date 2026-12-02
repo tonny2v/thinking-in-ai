@@ -1,39 +1,59 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
-  <rect width="760" height="400" fill="#ffffff"/>
-  <text x="400" y="28" text-anchor="middle" font-size="14" font-weight="bold" fill="#333">文本向量（文本一路处理的结果）</text>
-  <text x="242.5" y="72" text-anchor="middle" font-size="13" fill="#222">“一只小狗”</text>
-  <text x="347.5" y="72" text-anchor="middle" font-size="13" fill="#222">“夕阳下的海滩”</text>
-  <text x="452.5" y="72" text-anchor="middle" font-size="13" fill="#222">“生日蛋糕”</text>
-  <text x="557.5" y="72" text-anchor="middle" font-size="13" fill="#222">“雪山日出”</text>
-  <text x="30" y="214" text-anchor="middle" font-size="14" font-weight="bold" fill="#333" transform="rotate(-90 30 214)">图像向量（图像一路处理的结果）</text>
-  <text x="176" y="126.0" text-anchor="end" font-size="13" fill="#222">小狗照片</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 410" width="900" height="410" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>对比式读出：4×4 相似度矩阵</title>
+  <desc>4 张图与 4 句话的相似度（示意）；右侧两列是按行 softmax 后真配对的概率，温度 τ=1 与 τ=0.07。</desc>
+  <rect width="900" height="410" fill="#ffffff"/>
+  <text x="400.0" y="28.0" text-anchor="middle" font-size="14" fill="#333" font-weight="bold">文本向量（文本一路处理的结果）</text>
+  <text x="242.5" y="72.0" text-anchor="middle" font-size="13" fill="#222">“一只小狗”</text>
+  <text x="347.5" y="72.0" text-anchor="middle" font-size="13" fill="#222">“夕阳下的海滩”</text>
+  <text x="452.5" y="72.0" text-anchor="middle" font-size="13" fill="#222">“生日蛋糕”</text>
+  <text x="557.5" y="72.0" text-anchor="middle" font-size="13" fill="#222">“雪山日出”</text>
+  <text x="30.0" y="214.0" text-anchor="middle" font-size="14" fill="#333" font-weight="bold" transform="rotate(-90 30 214)">图像向量（图像一路处理的结果）</text>
+  <text x="176.0" y="126.0" text-anchor="end" font-size="13" fill="#222">小狗照片</text>
   <rect x="190" y="90" width="105" height="62" fill="#009E73" fill-opacity="0.18" stroke="#009E73" stroke-width="2"/>
-  <text x="242.5" y="127.0" text-anchor="middle" font-size="16" font-weight="bold" fill="#222">0.82</text>
+  <text x="242.5" y="127.0" text-anchor="middle" font-size="16" fill="#222" font-weight="bold">0.82</text>
   <rect x="295" y="90" width="105" height="62" fill="#f6f6f6" stroke="#cccccc"/>
   <text x="347.5" y="126.0" text-anchor="middle" font-size="14" fill="#666">0.12</text>
   <rect x="400" y="90" width="105" height="62" fill="#f6f6f6" stroke="#cccccc"/>
   <text x="452.5" y="126.0" text-anchor="middle" font-size="14" fill="#666">0.20</text>
   <rect x="505" y="90" width="105" height="62" fill="#f6f6f6" stroke="#cccccc"/>
   <text x="557.5" y="126.0" text-anchor="middle" font-size="14" fill="#666">0.09</text>
-  <text x="176" y="188.0" text-anchor="end" font-size="13" fill="#222">海滩照片</text>
+  <rect x="636" y="98" width="70" height="46" fill="#ffffff" stroke="#cccccc"/>
+  <rect x="636" y="130" width="27.8" height="14" fill="#009E73" fill-opacity="0.55"/>
+  <text x="671.0" y="121.0" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">0.40</text>
+  <rect x="714" y="98" width="70" height="46" fill="#ffffff" stroke="#cccccc"/>
+  <rect x="714" y="130" width="70.0" height="14" fill="#009E73" fill-opacity="0.55"/>
+  <text x="749.0" y="121.0" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">1.00</text>
+  <text x="176.0" y="188.0" text-anchor="end" font-size="13" fill="#222">海滩照片</text>
   <rect x="190" y="152" width="105" height="62" fill="#f6f6f6" stroke="#cccccc"/>
   <text x="242.5" y="188.0" text-anchor="middle" font-size="14" fill="#666">0.15</text>
   <rect x="295" y="152" width="105" height="62" fill="#009E73" fill-opacity="0.18" stroke="#009E73" stroke-width="2"/>
-  <text x="347.5" y="189.0" text-anchor="middle" font-size="16" font-weight="bold" fill="#222">0.77</text>
+  <text x="347.5" y="189.0" text-anchor="middle" font-size="16" fill="#222" font-weight="bold">0.77</text>
   <rect x="400" y="152" width="105" height="62" fill="#f6f6f6" stroke="#cccccc"/>
   <text x="452.5" y="188.0" text-anchor="middle" font-size="14" fill="#666">0.08</text>
   <rect x="505" y="152" width="105" height="62" fill="#f6f6f6" stroke="#cccccc"/>
   <text x="557.5" y="188.0" text-anchor="middle" font-size="14" fill="#666">0.31</text>
-  <text x="176" y="250.0" text-anchor="end" font-size="13" fill="#222">蛋糕照片</text>
+  <rect x="636" y="160" width="70" height="46" fill="#ffffff" stroke="#cccccc"/>
+  <rect x="636" y="192" width="26.2" height="14" fill="#009E73" fill-opacity="0.55"/>
+  <text x="671.0" y="183.0" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">0.37</text>
+  <rect x="714" y="160" width="70" height="46" fill="#ffffff" stroke="#cccccc"/>
+  <rect x="714" y="192" width="69.9" height="14" fill="#009E73" fill-opacity="0.55"/>
+  <text x="749.0" y="183.0" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">0.998</text>
+  <text x="176.0" y="250.0" text-anchor="end" font-size="13" fill="#222">蛋糕照片</text>
   <rect x="190" y="214" width="105" height="62" fill="#f6f6f6" stroke="#cccccc"/>
   <text x="242.5" y="250.0" text-anchor="middle" font-size="14" fill="#666">0.18</text>
   <rect x="295" y="214" width="105" height="62" fill="#f6f6f6" stroke="#cccccc"/>
   <text x="347.5" y="250.0" text-anchor="middle" font-size="14" fill="#666">0.10</text>
   <rect x="400" y="214" width="105" height="62" fill="#009E73" fill-opacity="0.18" stroke="#009E73" stroke-width="2"/>
-  <text x="452.5" y="251.0" text-anchor="middle" font-size="16" font-weight="bold" fill="#222">0.85</text>
+  <text x="452.5" y="251.0" text-anchor="middle" font-size="16" fill="#222" font-weight="bold">0.85</text>
   <rect x="505" y="214" width="105" height="62" fill="#f6f6f6" stroke="#cccccc"/>
   <text x="557.5" y="250.0" text-anchor="middle" font-size="14" fill="#666">0.07</text>
-  <text x="176" y="312.0" text-anchor="end" font-size="13" fill="#222">雪山照片</text>
+  <rect x="636" y="222" width="70" height="46" fill="#ffffff" stroke="#cccccc"/>
+  <rect x="636" y="254" width="28.7" height="14" fill="#009E73" fill-opacity="0.55"/>
+  <text x="671.0" y="245.0" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">0.41</text>
+  <rect x="714" y="222" width="70" height="46" fill="#ffffff" stroke="#cccccc"/>
+  <rect x="714" y="254" width="70.0" height="14" fill="#009E73" fill-opacity="0.55"/>
+  <text x="749.0" y="245.0" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">1.00</text>
+  <text x="176.0" y="312.0" text-anchor="end" font-size="13" fill="#222">雪山照片</text>
   <rect x="190" y="276" width="105" height="62" fill="#f6f6f6" stroke="#cccccc"/>
   <text x="242.5" y="312.0" text-anchor="middle" font-size="14" fill="#666">0.05</text>
   <rect x="295" y="276" width="105" height="62" fill="#f6f6f6" stroke="#cccccc"/>
@@ -41,10 +61,22 @@
   <rect x="400" y="276" width="105" height="62" fill="#f6f6f6" stroke="#cccccc"/>
   <text x="452.5" y="312.0" text-anchor="middle" font-size="14" fill="#666">0.11</text>
   <rect x="505" y="276" width="105" height="62" fill="#009E73" fill-opacity="0.18" stroke="#009E73" stroke-width="2"/>
-  <text x="557.5" y="313.0" text-anchor="middle" font-size="16" font-weight="bold" fill="#222">0.80</text>
+  <text x="557.5" y="313.0" text-anchor="middle" font-size="16" fill="#222" font-weight="bold">0.80</text>
+  <rect x="636" y="284" width="70" height="46" fill="#ffffff" stroke="#cccccc"/>
+  <rect x="636" y="316" width="27.3" height="14" fill="#009E73" fill-opacity="0.55"/>
+  <text x="671.0" y="307.0" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">0.39</text>
+  <rect x="714" y="284" width="70" height="46" fill="#ffffff" stroke="#cccccc"/>
+  <rect x="714" y="316" width="70.0" height="14" fill="#009E73" fill-opacity="0.55"/>
+  <text x="749.0" y="307.0" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">0.999</text>
+  <text x="714.0" y="60.0" text-anchor="middle" font-size="13" fill="#222" font-weight="bold">行 softmax：真配对的概率</text>
+  <text x="671.0" y="80.0" text-anchor="middle" font-size="12" fill="#444">τ = 1</text>
+  <text x="749.0" y="80.0" text-anchor="middle" font-size="12" fill="#444">τ = 0.07</text>
   <rect x="186" y="148" width="428" height="70" fill="none" stroke="#888888" stroke-width="2"/>
-  <text x="626" y="179.0" font-size="13" fill="#333">每一行：</text>
-  <text x="626" y="199.0" font-size="13" fill="#333">4 选 1 的分类</text>
-  <text x="626" y="286" font-size="13" fill="#333">每一列同理</text>
-  <text x="400" y="368" text-anchor="middle" font-size="12" fill="#666">格中数字为两向量的相似度（数值为示意）；绿色对角线是真实配对，其余格是同一批里的“错误类别”</text>
+  <text x="808.0" y="179.0" text-anchor="start" font-size="13" fill="#333">每一行：</text>
+  <text x="808.0" y="199.0" text-anchor="start" font-size="13" fill="#333">4 选 1 的</text>
+  <text x="808.0" y="217.0" text-anchor="start" font-size="13" fill="#333">分类</text>
+  <text x="808.0" y="286.0" text-anchor="start" font-size="13" fill="#333">每一列</text>
+  <text x="808.0" y="304.0" text-anchor="start" font-size="13" fill="#333">同理</text>
+  <text x="450.0" y="366.0" text-anchor="middle" font-size="12" fill="#666">格中数字为两向量的相似度（数值为示意）；绿色对角线是真实配对，其余格是同一批里的“错误类别”</text>
+  <text x="450.0" y="388.0" text-anchor="middle" font-size="12" fill="#666">右两列：相似度先除以温度 τ 再做 softmax；τ=1 时区分很弱（真配对约 0.4，均匀猜测为 0.25），τ=0.07（CLIP 初始温度）时已接近确定</text>
 </svg>

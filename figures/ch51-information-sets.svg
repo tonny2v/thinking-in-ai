@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 700" width="1160" height="700" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>预测起点上的信息集与零样本的三种程度</title>
+<desc>上：以门店销量为例，第 1–7 天为历史、第 8–14 天为未来。目标销量与实际客流只在历史可用，客流在未来位置置为缺失（Chronos-2）或作为 past_only_covariates（TimesFM 3.0）；促销日历 14 天全部已知，作为 past_future_covariates；实际天气在未来不可得，不能混入。下：GIFT-Eval 把每个数据集最后 10% 作为测试段并用互不重叠的滚动窗口评测；训练段与测试段都未见可标 model_type=zero-shot；预训练见过训练段不算测试泄漏但不是严格零样本；见过测试段标 testdata_leakage=Yes。</desc>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker>
+<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f2f2f2"/><line x1="0" y1="0" x2="0" y2="6" stroke="#999" stroke-width="2"/></pattern></defs>
+<rect width="1160" height="700" fill="#ffffff"/>
+<text x="24" y="34" font-size="18" font-weight="bold" fill="#222">预测起点上能用什么</text>
+<text x="24" y="56" font-size="13" fill="#555">教学示例：周一早上预测门店本周 7 天销量（第 8–14 天），手里有过去 7 天的记录。</text>
+<text x="282.0" y="100" text-anchor="middle" font-size="12" fill="#444">1</text>
+<text x="322.0" y="100" text-anchor="middle" font-size="12" fill="#444">2</text>
+<text x="362.0" y="100" text-anchor="middle" font-size="12" fill="#444">3</text>
+<text x="402.0" y="100" text-anchor="middle" font-size="12" fill="#444">4</text>
+<text x="442.0" y="100" text-anchor="middle" font-size="12" fill="#444">5</text>
+<text x="482.0" y="100" text-anchor="middle" font-size="12" fill="#444">6</text>
+<text x="522.0" y="100" text-anchor="middle" font-size="12" fill="#444">7</text>
+<text x="562.0" y="100" text-anchor="middle" font-size="12" fill="#444">8</text>
+<text x="602.0" y="100" text-anchor="middle" font-size="12" fill="#444">9</text>
+<text x="642.0" y="100" text-anchor="middle" font-size="12" fill="#444">10</text>
+<text x="682.0" y="100" text-anchor="middle" font-size="12" fill="#444">11</text>
+<text x="722.0" y="100" text-anchor="middle" font-size="12" fill="#444">12</text>
+<text x="762.0" y="100" text-anchor="middle" font-size="12" fill="#444">13</text>
+<text x="802.0" y="100" text-anchor="middle" font-size="12" fill="#444">14</text>
+<text x="254" y="100" text-anchor="end" font-size="12" fill="#444">第几天</text>
+<line x1="542.0" y1="88" x2="542.0" y2="342" stroke="#0072B2" stroke-width="2.5"/>
+<text x="542.0" y="82" text-anchor="middle" font-size="13" font-weight="bold" fill="#0072B2">预测起点</text>
+<text x="403.0" y="82" text-anchor="middle" font-size="12" fill="#666">历史（已观测）</text>
+<text x="711.0" y="82" text-anchor="middle" font-size="12" fill="#666">未来</text>
+<text x="24" y="125" font-size="14" font-weight="bold" fill="#222">目标：门店销量</text>
+<text x="24" y="142" font-size="12" fill="#666">要预测的量</text>
+<rect x="264" y="110" width="36" height="34" rx="3" fill="#0072B2"/>
+<rect x="304" y="110" width="36" height="34" rx="3" fill="#0072B2"/>
+<rect x="344" y="110" width="36" height="34" rx="3" fill="#0072B2"/>
+<rect x="384" y="110" width="36" height="34" rx="3" fill="#0072B2"/>
+<rect x="424" y="110" width="36" height="34" rx="3" fill="#0072B2"/>
+<rect x="464" y="110" width="36" height="34" rx="3" fill="#0072B2"/>
+<rect x="504" y="110" width="36" height="34" rx="3" fill="#0072B2"/>
+<rect x="545" y="111" width="34" height="32" rx="3" fill="#fff" stroke="#0072B2" stroke-dasharray="4 3" stroke-width="1.5"/><text x="562.0" y="133" text-anchor="middle" font-size="14" fill="#0072B2">?</text>
+<rect x="585" y="111" width="34" height="32" rx="3" fill="#fff" stroke="#0072B2" stroke-dasharray="4 3" stroke-width="1.5"/><text x="602.0" y="133" text-anchor="middle" font-size="14" fill="#0072B2">?</text>
+<rect x="625" y="111" width="34" height="32" rx="3" fill="#fff" stroke="#0072B2" stroke-dasharray="4 3" stroke-width="1.5"/><text x="642.0" y="133" text-anchor="middle" font-size="14" fill="#0072B2">?</text>
+<rect x="665" y="111" width="34" height="32" rx="3" fill="#fff" stroke="#0072B2" stroke-dasharray="4 3" stroke-width="1.5"/><text x="682.0" y="133" text-anchor="middle" font-size="14" fill="#0072B2">?</text>
+<rect x="705" y="111" width="34" height="32" rx="3" fill="#fff" stroke="#0072B2" stroke-dasharray="4 3" stroke-width="1.5"/><text x="722.0" y="133" text-anchor="middle" font-size="14" fill="#0072B2">?</text>
+<rect x="745" y="111" width="34" height="32" rx="3" fill="#fff" stroke="#0072B2" stroke-dasharray="4 3" stroke-width="1.5"/><text x="762.0" y="133" text-anchor="middle" font-size="14" fill="#0072B2">?</text>
+<rect x="785" y="111" width="34" height="32" rx="3" fill="#fff" stroke="#0072B2" stroke-dasharray="4 3" stroke-width="1.5"/><text x="802.0" y="133" text-anchor="middle" font-size="14" fill="#0072B2">?</text>
+<text x="24" y="185" font-size="14" font-weight="bold" fill="#222">仅历史协变量：实际客流</text>
+<text x="24" y="202" font-size="12" fill="#666">只能观测到过去</text>
+<rect x="264" y="170" width="36" height="34" rx="3" fill="#E69F00"/>
+<rect x="304" y="170" width="36" height="34" rx="3" fill="#E69F00"/>
+<rect x="344" y="170" width="36" height="34" rx="3" fill="#E69F00"/>
+<rect x="384" y="170" width="36" height="34" rx="3" fill="#E69F00"/>
+<rect x="424" y="170" width="36" height="34" rx="3" fill="#E69F00"/>
+<rect x="464" y="170" width="36" height="34" rx="3" fill="#E69F00"/>
+<rect x="504" y="170" width="36" height="34" rx="3" fill="#E69F00"/>
+<rect x="544" y="170" width="36" height="34" rx="3" fill="url(#hatch)" stroke="#999"/>
+<rect x="584" y="170" width="36" height="34" rx="3" fill="url(#hatch)" stroke="#999"/>
+<rect x="624" y="170" width="36" height="34" rx="3" fill="url(#hatch)" stroke="#999"/>
+<rect x="664" y="170" width="36" height="34" rx="3" fill="url(#hatch)" stroke="#999"/>
+<rect x="704" y="170" width="36" height="34" rx="3" fill="url(#hatch)" stroke="#999"/>
+<rect x="744" y="170" width="36" height="34" rx="3" fill="url(#hatch)" stroke="#999"/>
+<rect x="784" y="170" width="36" height="34" rx="3" fill="url(#hatch)" stroke="#999"/>
+<text x="24" y="245" font-size="14" font-weight="bold" fill="#222">已知未来协变量：促销日历</text>
+<text x="24" y="262" font-size="12" fill="#666">发预测前已排定</text>
+<rect x="264" y="230" width="36" height="34" rx="3" fill="#009E73"/>
+<rect x="304" y="230" width="36" height="34" rx="3" fill="#009E73"/>
+<rect x="344" y="230" width="36" height="34" rx="3" fill="#009E73"/>
+<rect x="384" y="230" width="36" height="34" rx="3" fill="#009E73"/>
+<rect x="424" y="230" width="36" height="34" rx="3" fill="#009E73"/>
+<rect x="464" y="230" width="36" height="34" rx="3" fill="#009E73"/>
+<rect x="504" y="230" width="36" height="34" rx="3" fill="#009E73"/>
+<rect x="544" y="230" width="36" height="34" rx="3" fill="#009E73"/>
+<rect x="584" y="230" width="36" height="34" rx="3" fill="#009E73"/>
+<rect x="624" y="230" width="36" height="34" rx="3" fill="#009E73"/>
+<rect x="664" y="230" width="36" height="34" rx="3" fill="#009E73"/>
+<rect x="704" y="230" width="36" height="34" rx="3" fill="#009E73"/>
+<rect x="744" y="230" width="36" height="34" rx="3" fill="#009E73"/>
+<rect x="784" y="230" width="36" height="34" rx="3" fill="#009E73"/>
+<text x="24" y="305" font-size="14" font-weight="bold" fill="#222">不可混入：实际天气</text>
+<text x="24" y="322" font-size="12" fill="#666">未来值当时不可得</text>
+<rect x="264" y="290" width="36" height="34" rx="3" fill="#eeeeee"/>
+<rect x="304" y="290" width="36" height="34" rx="3" fill="#eeeeee"/>
+<rect x="344" y="290" width="36" height="34" rx="3" fill="#eeeeee"/>
+<rect x="384" y="290" width="36" height="34" rx="3" fill="#eeeeee"/>
+<rect x="424" y="290" width="36" height="34" rx="3" fill="#eeeeee"/>
+<rect x="464" y="290" width="36" height="34" rx="3" fill="#eeeeee"/>
+<rect x="504" y="290" width="36" height="34" rx="3" fill="#eeeeee"/>
+<rect x="544" y="290" width="36" height="34" rx="3" fill="#fff" stroke="#D55E00" stroke-width="1.5"/>
+<path d="M554,298 L570,316 M570,298 L554,316" stroke="#D55E00" stroke-width="2.5"/>
+<rect x="584" y="290" width="36" height="34" rx="3" fill="#fff" stroke="#D55E00" stroke-width="1.5"/>
+<path d="M594,298 L610,316 M610,298 L594,316" stroke="#D55E00" stroke-width="2.5"/>
+<rect x="624" y="290" width="36" height="34" rx="3" fill="#fff" stroke="#D55E00" stroke-width="1.5"/>
+<path d="M634,298 L650,316 M650,298 L634,316" stroke="#D55E00" stroke-width="2.5"/>
+<rect x="664" y="290" width="36" height="34" rx="3" fill="#fff" stroke="#D55E00" stroke-width="1.5"/>
+<path d="M674,298 L690,316 M690,298 L674,316" stroke="#D55E00" stroke-width="2.5"/>
+<rect x="704" y="290" width="36" height="34" rx="3" fill="#fff" stroke="#D55E00" stroke-width="1.5"/>
+<path d="M714,298 L730,316 M730,298 L714,316" stroke="#D55E00" stroke-width="2.5"/>
+<rect x="744" y="290" width="36" height="34" rx="3" fill="#fff" stroke="#D55E00" stroke-width="1.5"/>
+<path d="M754,298 L770,316 M770,298 L754,316" stroke="#D55E00" stroke-width="2.5"/>
+<rect x="784" y="290" width="36" height="34" rx="3" fill="#fff" stroke="#D55E00" stroke-width="1.5"/>
+<path d="M794,298 L810,316 M810,298 L794,316" stroke="#D55E00" stroke-width="2.5"/>
+<text x="834" y="132" font-size="12" fill="#0072B2">未知；一周后用真实销量评分</text>
+<text x="834" y="185" font-size="12" fill="#9A6A00">Chronos-2：未来位置置为缺失</text>
+<text x="834" y="201" font-size="12" fill="#666">TimesFM 3.0：past_only_covariates</text>
+<text x="834" y="252" font-size="12" fill="#007A5A">TimesFM 3.0：past_future_covariates</text>
+<text x="834" y="305" font-size="12" fill="#C04A00">发出预测时不可得，不能作输入</text>
+<text x="834" y="321" font-size="12" fill="#666">（历史天气可作仅历史协变量）</text>
+<text x="24" y="358" font-size="12" fill="#555">评分之后，可以按实际客流高低分组分析误差；但实际客流的未来值不能回填进当时的输入。</text>
+<line x1="24" y1="376" x2="1136" y2="376" stroke="#ddd"/>
+<text x="24" y="400" font-size="18" font-weight="bold" fill="#222">基准层面：模型见过这条数据集的哪一段</text>
+<text x="24" y="422" font-size="13" fill="#555">GIFT-Eval：每个数据集最后 10% 作测试段，在其中用互不重叠的滚动窗口评测（论文第 3.2 节）。</text>
+<rect x="120" y="442" width="828.0" height="40" fill="#56B4E9" fill-opacity="0.35" stroke="#0072B2"/>
+<text x="534.0" y="468" text-anchor="middle" font-size="14" fill="#0b3d66">训练段（前 90%）</text>
+<rect x="948.0" y="442" width="92.0" height="40" fill="#CC79A7" fill-opacity="0.25" stroke="#CC79A7"/>
+<rect x="950.0" y="448" width="19.0" height="28" fill="none" stroke="#8a3d6b" stroke-width="1.2"/>
+<rect x="973.0" y="448" width="19.0" height="28" fill="none" stroke="#8a3d6b" stroke-width="1.2"/>
+<rect x="996.0" y="448" width="19.0" height="28" fill="none" stroke="#8a3d6b" stroke-width="1.2"/>
+<rect x="1019.0" y="448" width="19.0" height="28" fill="none" stroke="#8a3d6b" stroke-width="1.2"/>
+<text x="1040" y="500" text-anchor="end" font-size="12" fill="#8a3d6b">测试段（末 10%），内含互不重叠的滚动窗口 w1–w4</text>
+<text x="110" y="468" text-anchor="end" font-size="12" fill="#444">一个数据集</text>
+<circle cx="38" cy="525" r="12" fill="#009E73"/><text x="38" y="530" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff">A</text>
+<text x="60" y="530" font-size="14" font-weight="bold" fill="#007A5A">训练段、测试段都未见</text>
+<text x="240" y="530" font-size="13" fill="#333">→ 排行榜 model_type=zero-shot</text>
+<circle cx="38" cy="571" r="12" fill="#E69F00"/><text x="38" y="576" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff">B</text>
+<text x="60" y="576" font-size="14" font-weight="bold" fill="#9A6A00">预训练见过训练段</text>
+<text x="240" y="576" font-size="13" fill="#333">→ 不算测试泄漏，但不是严格零样本（例：Chronos-2 与部分数据集训练段重叠）</text>
+<circle cx="38" cy="617" r="12" fill="#D55E00"/><text x="38" y="622" text-anchor="middle" font-size="13" font-weight="bold" fill="#fff">C</text>
+<text x="60" y="622" font-size="14" font-weight="bold" fill="#C04A00">见过测试段</text>
+<text x="240" y="622" font-size="13" fill="#333">→ 排行榜标 testdata_leakage=Yes</text>
+<text x="240" y="642" font-size="12" fill="#666">GIFT-Eval 第 4 节指出 TimesFM、Chronos、Moirai 原预训练数据对本基准存在部分泄漏</text>
+<text x="24" y="678" font-size="12" fill="#666">资料：Chronos-2 报告第 3.1、5.1 节；TimesFM 官方仓库 3.0 示例；GIFT-Eval 论文第 3.2、4 节与官方排行榜字段说明（核对日期 2026-11-28）。</text>
+</svg>

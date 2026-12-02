@@ -1,0 +1,187 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 612" width="1100" height="612" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>原始 U-Net 的尺寸与对齐方式</title>
+  <desc>按 Ronneberger 等（2015）图 1 绘制的五级 U 形网络。编码器：572²/1→570²/64→568²/64；284²→282²/128→280²/128；140²→138²/256→136²/256；68²→66²/512→64²/512；底部 32²→30²/1024→28²/1024。解码器经 2×2 up-conv 到 56²、104²、200²、392²，并与中心裁剪后的编码器特征拼接（64²→56²、136²→104²、280²→200²、568²→392²），各经两次无填充卷积，最后 1×1 卷积输出 388²/2。共 23 个卷积层。左下为 overlap-tile 与镜像外推示意，右下为原始 U-Net 与本章 TinyUNet 的四行对照。</desc>
+  <defs>
+    <marker id="a_b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker><marker id="a_r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker><marker id="a_g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker><marker id="a_k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker><marker id="a_p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#CC79A7"/></marker>
+    <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#e8eef4"/><line x1="0" y1="0" x2="0" y2="6" stroke="#7a9cb8" stroke-width="1.4"/></pattern>
+  </defs>
+  <rect width="1100" height="612" fill="#ffffff"/>
+  <text x="24" y="28" font-size="16" fill="#222" text-anchor="start" font-weight="bold">原始 U-Net（Ronneberger 等 2015，图 1）：特征图上方为边长²，下方为通道数</text>
+  <line x1="24" y1="54" x2="54" y2="54" stroke="#0072B2" stroke-width="2" marker-end="url(#a_b)"/>
+  <text x="62" y="58.5" font-size="12.5" fill="#333" text-anchor="start">3×3 无填充卷积 + ReLU（边长 −2）</text>
+  <line x1="286" y1="54" x2="316" y2="54" stroke="#D55E00" stroke-width="2" marker-end="url(#a_r)"/>
+  <text x="324" y="58.5" font-size="12.5" fill="#333" text-anchor="start">2×2 max pool</text>
+  <line x1="412" y1="54" x2="442" y2="54" stroke="#009E73" stroke-width="2" marker-end="url(#a_g)"/>
+  <text x="450" y="58.5" font-size="12.5" fill="#333" text-anchor="start">up-conv 2×2，通道减半</text>
+  <line x1="596" y1="54" x2="626" y2="54" stroke="#888888" stroke-width="2" marker-end="url(#a_k)" stroke-dasharray="5 3"/>
+  <text x="634" y="58.5" font-size="12.5" fill="#333" text-anchor="start">copy and crop（空心块）</text>
+  <line x1="820" y1="54" x2="850" y2="54" stroke="#CC79A7" stroke-width="2" marker-end="url(#a_p)"/>
+  <text x="858" y="58.5" font-size="12.5" fill="#333" text-anchor="start">1×1 卷积</text>
+  <rect x="32.5" y="96.0" width="3" height="44" fill="#56B4E9" fill-opacity="0.75" stroke="#0072B2" stroke-width="1"/>
+  <text x="34" y="92.0" font-size="12" fill="#333" text-anchor="middle">572²</text>
+  <text x="34" y="153.0" font-size="12" fill="#666666" text-anchor="middle">1</text>
+  <rect x="63.5" y="96.0" width="7" height="44" fill="#56B4E9" fill-opacity="0.75" stroke="#0072B2" stroke-width="1"/>
+  <text x="67" y="92.0" font-size="12" fill="#333" text-anchor="middle">570²</text>
+  <text x="67" y="153.0" font-size="12" fill="#666666" text-anchor="middle">64</text>
+  <rect x="96.5" y="96.0" width="7" height="44" fill="#56B4E9" fill-opacity="0.75" stroke="#0072B2" stroke-width="1"/>
+  <text x="100" y="92.0" font-size="12" fill="#333" text-anchor="middle">568²</text>
+  <text x="100" y="153.0" font-size="12" fill="#666666" text-anchor="middle">64</text>
+  <line x1="37.5" y1="118" x2="60.5" y2="118" stroke="#0072B2" stroke-width="1.6" marker-end="url(#a_b)"/>
+  <line x1="72.5" y1="118" x2="93.5" y2="118" stroke="#0072B2" stroke-width="1.6" marker-end="url(#a_b)"/>
+  <rect x="133.5" y="178.0" width="7" height="36" fill="#56B4E9" fill-opacity="0.75" stroke="#0072B2" stroke-width="1"/>
+  <text x="137.0" y="174.0" font-size="12" fill="#333" text-anchor="middle">284²</text>
+  <text x="137.0" y="227.0" font-size="12" fill="#666666" text-anchor="middle">64</text>
+  <rect x="165.0" y="178.0" width="10" height="36" fill="#56B4E9" fill-opacity="0.75" stroke="#0072B2" stroke-width="1"/>
+  <text x="170.0" y="174.0" font-size="12" fill="#333" text-anchor="middle">282²</text>
+  <text x="170.0" y="227.0" font-size="12" fill="#666666" text-anchor="middle">128</text>
+  <rect x="198.0" y="178.0" width="10" height="36" fill="#56B4E9" fill-opacity="0.75" stroke="#0072B2" stroke-width="1"/>
+  <text x="203.0" y="174.0" font-size="12" fill="#333" text-anchor="middle">280²</text>
+  <text x="203.0" y="227.0" font-size="12" fill="#666666" text-anchor="middle">128</text>
+  <line x1="142.5" y1="196" x2="162.0" y2="196" stroke="#0072B2" stroke-width="1.6" marker-end="url(#a_b)"/>
+  <line x1="177.0" y1="196" x2="195.0" y2="196" stroke="#0072B2" stroke-width="1.6" marker-end="url(#a_b)"/>
+  <path d="M104.5,135.0 L113.5,135.0 L113.5,196 L131.5,196" fill="none" stroke="#D55E00" stroke-width="1.8" marker-end="url(#a_r)"/>
+  <rect x="238.0" y="253.0" width="10" height="30" fill="#56B4E9" fill-opacity="0.75" stroke="#0072B2" stroke-width="1"/>
+  <text x="243.0" y="249.0" font-size="12" fill="#333" text-anchor="middle">140²</text>
+  <text x="243.0" y="296.0" font-size="12" fill="#666666" text-anchor="middle">128</text>
+  <rect x="269.5" y="253.0" width="13" height="30" fill="#56B4E9" fill-opacity="0.75" stroke="#0072B2" stroke-width="1"/>
+  <text x="276.0" y="249.0" font-size="12" fill="#333" text-anchor="middle">138²</text>
+  <text x="276.0" y="296.0" font-size="12" fill="#666666" text-anchor="middle">256</text>
+  <rect x="302.5" y="253.0" width="13" height="30" fill="#56B4E9" fill-opacity="0.75" stroke="#0072B2" stroke-width="1"/>
+  <text x="309.0" y="249.0" font-size="12" fill="#333" text-anchor="middle">136²</text>
+  <text x="309.0" y="296.0" font-size="12" fill="#666666" text-anchor="middle">256</text>
+  <line x1="250.0" y1="268" x2="266.5" y2="268" stroke="#0072B2" stroke-width="1.6" marker-end="url(#a_b)"/>
+  <line x1="284.5" y1="268" x2="299.5" y2="268" stroke="#0072B2" stroke-width="1.6" marker-end="url(#a_b)"/>
+  <path d="M209.0,209.0 L218.0,209.0 L218.0,268 L236.0,268" fill="none" stroke="#D55E00" stroke-width="1.8" marker-end="url(#a_r)"/>
+  <rect x="345.5" y="322.0" width="13" height="24" fill="#56B4E9" fill-opacity="0.75" stroke="#0072B2" stroke-width="1"/>
+  <text x="352.0" y="318.0" font-size="12" fill="#333" text-anchor="middle">68²</text>
+  <text x="352.0" y="359.0" font-size="12" fill="#666666" text-anchor="middle">256</text>
+  <rect x="377.0" y="322.0" width="16" height="24" fill="#56B4E9" fill-opacity="0.75" stroke="#0072B2" stroke-width="1"/>
+  <text x="385.0" y="318.0" font-size="12" fill="#333" text-anchor="middle">66²</text>
+  <text x="385.0" y="359.0" font-size="12" fill="#666666" text-anchor="middle">512</text>
+  <rect x="410.0" y="322.0" width="16" height="24" fill="#56B4E9" fill-opacity="0.75" stroke="#0072B2" stroke-width="1"/>
+  <text x="418.0" y="318.0" font-size="12" fill="#333" text-anchor="middle">64²</text>
+  <text x="418.0" y="359.0" font-size="12" fill="#666666" text-anchor="middle">512</text>
+  <line x1="360.5" y1="334" x2="374.0" y2="334" stroke="#0072B2" stroke-width="1.6" marker-end="url(#a_b)"/>
+  <line x1="395.0" y1="334" x2="407.0" y2="334" stroke="#0072B2" stroke-width="1.6" marker-end="url(#a_b)"/>
+  <path d="M316.5,278.0 L325.5,278.0 L325.5,334 L343.5,334" fill="none" stroke="#D55E00" stroke-width="1.8" marker-end="url(#a_r)"/>
+  <rect x="456.0" y="384.0" width="16" height="20" fill="#56B4E9" fill-opacity="0.75" stroke="#0072B2" stroke-width="1"/>
+  <text x="464.0" y="380.0" font-size="12" fill="#333" text-anchor="middle">32²</text>
+  <text x="464.0" y="417.0" font-size="12" fill="#666666" text-anchor="middle">512</text>
+  <rect x="490.0" y="384.0" width="20" height="20" fill="#56B4E9" fill-opacity="0.75" stroke="#0072B2" stroke-width="1"/>
+  <text x="500.0" y="380.0" font-size="12" fill="#333" text-anchor="middle">30²</text>
+  <text x="500.0" y="417.0" font-size="12" fill="#666666" text-anchor="middle">1024</text>
+  <rect x="526.0" y="384.0" width="20" height="20" fill="#56B4E9" fill-opacity="0.75" stroke="#0072B2" stroke-width="1"/>
+  <text x="536.0" y="380.0" font-size="12" fill="#333" text-anchor="middle">28²</text>
+  <text x="536.0" y="417.0" font-size="12" fill="#666666" text-anchor="middle">1024</text>
+  <line x1="474.0" y1="394" x2="487.0" y2="394" stroke="#0072B2" stroke-width="1.6" marker-end="url(#a_b)"/>
+  <line x1="512.0" y1="394" x2="523.0" y2="394" stroke="#0072B2" stroke-width="1.6" marker-end="url(#a_b)"/>
+  <path d="M427.0,341.0 L436.0,341.0 L436.0,394 L454.0,394" fill="none" stroke="#D55E00" stroke-width="1.8" marker-end="url(#a_r)"/>
+  <rect x="569.0" y="322.0" width="16" height="24" fill="#ffffff" stroke="#0072B2" stroke-width="1"/>
+  <rect x="585.0" y="322.0" width="16" height="24" fill="#56B4E9" fill-opacity="0.75" stroke="#0072B2" stroke-width="1"/>
+  <text x="585.0" y="318.0" font-size="12" fill="#333" text-anchor="middle">56²</text>
+  <text x="585.0" y="359.0" font-size="12" fill="#666666" text-anchor="middle">1024</text>
+  <rect x="626.0" y="322.0" width="16" height="24" fill="#56B4E9" fill-opacity="0.75" stroke="#0072B2" stroke-width="1"/>
+  <text x="634.0" y="318.0" font-size="12" fill="#333" text-anchor="middle">54²</text>
+  <text x="634.0" y="359.0" font-size="12" fill="#666666" text-anchor="middle">512</text>
+  <rect x="659.0" y="322.0" width="16" height="24" fill="#56B4E9" fill-opacity="0.75" stroke="#0072B2" stroke-width="1"/>
+  <text x="667.0" y="318.0" font-size="12" fill="#333" text-anchor="middle">52²</text>
+  <text x="667.0" y="359.0" font-size="12" fill="#666666" text-anchor="middle">512</text>
+  <line x1="603.0" y1="334" x2="623.0" y2="334" stroke="#0072B2" stroke-width="1.6" marker-end="url(#a_b)"/>
+  <line x1="644.0" y1="334" x2="656.0" y2="334" stroke="#0072B2" stroke-width="1.6" marker-end="url(#a_b)"/>
+  <path d="M547.0,394 L557.0,394 L557.0,340.0 L567.0,340.0" fill="none" stroke="#009E73" stroke-width="1.8" marker-end="url(#a_g)"/>
+  <line x1="429.0" y1="328.0" x2="566.0" y2="328.0" stroke="#888888" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#a_k)"/>
+  <rect x="408.0" y="323.5" width="20" height="21.0" fill="none" stroke="#D55E00" stroke-width="1.2" stroke-dasharray="3 2"/>
+  <rect x="449.0" y="311.0" width="100" height="15" fill="#ffffff"/>
+  <text x="499.0" y="323.0" font-size="12" fill="#444" text-anchor="middle">crop 64²→56²</text>
+  <rect x="700.0" y="253.0" width="13" height="30" fill="#ffffff" stroke="#0072B2" stroke-width="1"/>
+  <rect x="713.0" y="253.0" width="13" height="30" fill="#56B4E9" fill-opacity="0.75" stroke="#0072B2" stroke-width="1"/>
+  <text x="713.0" y="249.0" font-size="12" fill="#333" text-anchor="middle">104²</text>
+  <text x="713.0" y="296.0" font-size="12" fill="#666666" text-anchor="middle">512</text>
+  <rect x="752.5" y="253.0" width="13" height="30" fill="#56B4E9" fill-opacity="0.75" stroke="#0072B2" stroke-width="1"/>
+  <text x="759.0" y="249.0" font-size="12" fill="#333" text-anchor="middle">102²</text>
+  <text x="759.0" y="296.0" font-size="12" fill="#666666" text-anchor="middle">256</text>
+  <rect x="785.5" y="253.0" width="13" height="30" fill="#56B4E9" fill-opacity="0.75" stroke="#0072B2" stroke-width="1"/>
+  <text x="792.0" y="249.0" font-size="12" fill="#333" text-anchor="middle">100²</text>
+  <text x="792.0" y="296.0" font-size="12" fill="#666666" text-anchor="middle">256</text>
+  <line x1="728.0" y1="268" x2="749.5" y2="268" stroke="#0072B2" stroke-width="1.6" marker-end="url(#a_b)"/>
+  <line x1="767.5" y1="268" x2="782.5" y2="268" stroke="#0072B2" stroke-width="1.6" marker-end="url(#a_b)"/>
+  <path d="M676.0,334 L688.0,334 L688.0,275.5 L698.0,275.5" fill="none" stroke="#009E73" stroke-width="1.8" marker-end="url(#a_g)"/>
+  <line x1="318.5" y1="260.5" x2="697.0" y2="260.5" stroke="#888888" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#a_k)"/>
+  <rect x="300.5" y="256.52941176470586" width="17" height="22.941176470588236" fill="none" stroke="#D55E00" stroke-width="1.2" stroke-dasharray="3 2"/>
+  <rect x="459.25" y="243.5" width="100" height="15" fill="#ffffff"/>
+  <text x="509.25" y="255.5" font-size="12" fill="#444" text-anchor="middle">crop 136²→104²</text>
+  <rect x="825.0" y="178.0" width="10" height="36" fill="#ffffff" stroke="#0072B2" stroke-width="1"/>
+  <rect x="835.0" y="178.0" width="10" height="36" fill="#56B4E9" fill-opacity="0.75" stroke="#0072B2" stroke-width="1"/>
+  <text x="835.0" y="174.0" font-size="12" fill="#333" text-anchor="middle">200²</text>
+  <text x="835.0" y="227.0" font-size="12" fill="#666666" text-anchor="middle">256</text>
+  <rect x="873.0" y="178.0" width="10" height="36" fill="#56B4E9" fill-opacity="0.75" stroke="#0072B2" stroke-width="1"/>
+  <text x="878.0" y="174.0" font-size="12" fill="#333" text-anchor="middle">198²</text>
+  <text x="878.0" y="227.0" font-size="12" fill="#666666" text-anchor="middle">128</text>
+  <rect x="906.0" y="178.0" width="10" height="36" fill="#56B4E9" fill-opacity="0.75" stroke="#0072B2" stroke-width="1"/>
+  <text x="911.0" y="174.0" font-size="12" fill="#333" text-anchor="middle">196²</text>
+  <text x="911.0" y="227.0" font-size="12" fill="#666666" text-anchor="middle">128</text>
+  <line x1="847.0" y1="196" x2="870.0" y2="196" stroke="#0072B2" stroke-width="1.6" marker-end="url(#a_b)"/>
+  <line x1="885.0" y1="196" x2="903.0" y2="196" stroke="#0072B2" stroke-width="1.6" marker-end="url(#a_b)"/>
+  <path d="M799.5,268 L813.0,268 L813.0,205.0 L823.0,205.0" fill="none" stroke="#009E73" stroke-width="1.8" marker-end="url(#a_g)"/>
+  <line x1="211.0" y1="187.0" x2="822.0" y2="187.0" stroke="#888888" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#a_k)"/>
+  <rect x="196.0" y="183.14285714285714" width="14" height="25.714285714285715" fill="none" stroke="#D55E00" stroke-width="1.2" stroke-dasharray="3 2"/>
+  <rect x="468.0" y="170.0" width="100" height="15" fill="#ffffff"/>
+  <text x="518.0" y="182.0" font-size="12" fill="#444" text-anchor="middle">crop 280²→200²</text>
+  <rect x="944.0" y="96.0" width="7" height="44" fill="#ffffff" stroke="#0072B2" stroke-width="1"/>
+  <rect x="951.0" y="96.0" width="7" height="44" fill="#56B4E9" fill-opacity="0.75" stroke="#0072B2" stroke-width="1"/>
+  <text x="951.0" y="92.0" font-size="12" fill="#333" text-anchor="middle">392²</text>
+  <text x="951.0" y="153.0" font-size="12" fill="#666666" text-anchor="middle">128</text>
+  <rect x="987.5" y="96.0" width="7" height="44" fill="#56B4E9" fill-opacity="0.75" stroke="#0072B2" stroke-width="1"/>
+  <text x="991.0" y="92.0" font-size="12" fill="#333" text-anchor="middle">390²</text>
+  <text x="991.0" y="153.0" font-size="12" fill="#666666" text-anchor="middle">64</text>
+  <rect x="1020.5" y="96.0" width="7" height="44" fill="#56B4E9" fill-opacity="0.75" stroke="#0072B2" stroke-width="1"/>
+  <text x="1024.0" y="92.0" font-size="12" fill="#333" text-anchor="middle">388²</text>
+  <text x="1024.0" y="153.0" font-size="12" fill="#666666" text-anchor="middle">64</text>
+  <line x1="960.0" y1="118" x2="984.5" y2="118" stroke="#0072B2" stroke-width="1.6" marker-end="url(#a_b)"/>
+  <line x1="996.5" y1="118" x2="1017.5" y2="118" stroke="#0072B2" stroke-width="1.6" marker-end="url(#a_b)"/>
+  <path d="M917.0,196 L932.0,196 L932.0,129.0 L942.0,129.0" fill="none" stroke="#009E73" stroke-width="1.8" marker-end="url(#a_g)"/>
+  <line x1="106.5" y1="107.0" x2="941.0" y2="107.0" stroke="#888888" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#a_k)"/>
+  <rect x="94.5" y="102.8169014084507" width="11" height="30.366197183098592" fill="none" stroke="#D55E00" stroke-width="1.2" stroke-dasharray="3 2"/>
+  <rect x="475.25" y="90.0" width="100" height="15" fill="#ffffff"/>
+  <text x="525.25" y="102.0" font-size="12" fill="#444" text-anchor="middle">crop 568²→392²</text>
+  <line x1="1030.0" y1="118" x2="1059.0" y2="118" stroke="#CC79A7" stroke-width="1.8" marker-end="url(#a_p)"/>
+  <rect x="1062.0" y="96.0" width="4" height="44" fill="#F0E442" fill-opacity="0.75" stroke="#0072B2" stroke-width="1"/>
+  <text x="1064.0" y="92.0" font-size="12" fill="#333" text-anchor="middle">388²</text>
+  <text x="1064.0" y="153.0" font-size="12" fill="#666666" text-anchor="middle">2</text>
+  <text x="1064.0" y="170.0" font-size="12" fill="#333" text-anchor="middle">输出</text>
+  <text x="34" y="170.0" font-size="12" fill="#333" text-anchor="middle">输入块</text>
+  <text x="550" y="444" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">输入 572² → 输出 388²（每边少 92 像素）；共 23 个卷积层：编码 10 + up-conv 4 + 解码 8 + 1×1 一层</text>
+  <rect x="20" y="460" width="248" height="146" fill="#fafafa" stroke="#dddddd"/>
+  <text x="28" y="476" font-size="12.5" fill="#222" text-anchor="start" font-weight="bold">overlap-tile：图像左上角的一块</text>
+  <rect x="38" y="490" width="100" height="100" fill="url(#hatch)"/>
+  <rect x="54.08391608391608" y="506.0839160839161" width="83.91608391608392" height="83.91608391608392" fill="#ffffff"/>
+  <path d="M54.08391608391608,590 L54.08391608391608,506.0839160839161 L138,506.0839160839161" fill="none" stroke="#333" stroke-width="1.6"/>
+  <rect x="54.08391608391608" y="506.0839160839161" width="67.83216783216784" height="67.83216783216784" fill="#F0E442" fill-opacity="0.8" stroke="#E69F00" stroke-width="1.4"/>
+  <rect x="38" y="490" width="100" height="100" fill="none" stroke="#0072B2" stroke-width="2"/>
+  <text x="152" y="504" font-size="12" fill="#0072B2" text-anchor="start">蓝框：输入块 572²</text>
+  <text x="152" y="524" font-size="12" fill="#7a6a00" text-anchor="start">黄块：输出块 388²</text>
+  <text x="152" y="544" font-size="12" fill="#333" text-anchor="start">黑线：图像边界</text>
+  <text x="152" y="564" font-size="12" fill="#666666" text-anchor="start">斜线：图外区域</text>
+  <text x="152" y="580" font-size="12" fill="#666666" text-anchor="start">用镜像外推补齐</text>
+  <rect x="290" y="464" width="790" height="27" fill="#eef4f9"/>
+  <text x="300" y="482" font-size="12.5" fill="#222" text-anchor="start" font-weight="bold"></text>
+  <text x="430" y="482" font-size="12.5" fill="#222" text-anchor="start" font-weight="bold">原始 U-Net</text>
+  <text x="750" y="482" font-size="12.5" fill="#222" text-anchor="start" font-weight="bold">本章 TinyUNet</text>
+  <text x="300" y="509" font-size="12.5" fill="#222" text-anchor="start" font-weight="bold">卷积</text>
+  <text x="430" y="509" font-size="12.5" fill="#333" text-anchor="start">3×3 无填充，每次边长 −2</text>
+  <text x="750" y="509" font-size="12.5" fill="#333" text-anchor="start">3×3，padding=1，尺寸不变</text>
+  <rect x="290" y="518" width="790" height="27" fill="#f7f7f7"/>
+  <text x="300" y="536" font-size="12.5" fill="#222" text-anchor="start" font-weight="bold">下采样</text>
+  <text x="430" y="536" font-size="12.5" fill="#333" text-anchor="start">2×2 max pool</text>
+  <text x="750" y="536" font-size="12.5" fill="#333" text-anchor="start">2×2 avg pool</text>
+  <text x="300" y="563" font-size="12.5" fill="#222" text-anchor="start" font-weight="bold">上采样</text>
+  <text x="430" y="563" font-size="12.5" fill="#333" text-anchor="start">可学习 up-conv 2×2，通道减半</text>
+  <text x="750" y="563" font-size="12.5" fill="#333" text-anchor="start">双线性插值，无参数</text>
+  <rect x="290" y="572" width="790" height="27" fill="#f7f7f7"/>
+  <text x="300" y="590" font-size="12.5" fill="#222" text-anchor="start" font-weight="bold">跳连对齐</text>
+  <text x="430" y="590" font-size="12.5" fill="#333" text-anchor="start">中心裁剪到上采样结果的尺寸</text>
+  <text x="750" y="590" font-size="12.5" fill="#333" text-anchor="start">以 skip 的尺寸为插值目标，无需裁剪</text>
+  <line x1="290" y1="464" x2="1080" y2="464" stroke="#999"/>
+  <line x1="290" y1="491" x2="1080" y2="491" stroke="#999"/>
+  <line x1="290" y1="599" x2="1080" y2="599" stroke="#999"/>
+</svg>

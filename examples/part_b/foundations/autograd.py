@@ -4,8 +4,8 @@ import torch
 
 
 def main():
-    # 两条样本、两个特征；参数 w 的形状是 [2, 1]。
     """准备数据、执行本节实验，并用断言核对数值或梯度。"""
+    # 两条样本、两个特征；参数 w 的形状是 [2, 1]。
     x = torch.tensor([[1.0, 2.0], [3.0, -1.0]])
     y = torch.tensor([[1.0], [2.0]])
     w = torch.nn.Parameter(torch.tensor([[0.2], [-0.3]]))

@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>查询比键短时因果掩码的两种对齐</title>
+  <desc>Lq=2、Lk=4，k0、k1 是缓存中的旧 token，k2、k3 是新 token，q0、q1 是两个新 token 的查询。左上对齐（PyTorch is_causal=True、torch.ones(2,4).tril()）可见矩阵为 [[1,0,0,0],[1,1,0,0]]；右下对齐（causal_lower_right(2,4)、FlashAttention 2.1 起 causal=True）为 [[1,1,1,0],[1,1,1,1]]。</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555555"/></marker>
+    <marker id="arro" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+    <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#f2f2f2"/><line x1="0" y1="0" x2="0" y2="8" stroke="#bbbbbb" stroke-width="2"/></pattern>
+    <pattern id="hatchred" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#fbe3d6"/><line x1="0" y1="0" x2="0" y2="8" stroke="#f3b597" stroke-width="2"/></pattern>
+
+  </defs>
+  <rect width="960" height="400" fill="#ffffff"/>
+  <text x="242" y="40" text-anchor="middle" font-size="16" fill="#222" font-weight="bold">左上对齐</text>
+  <text x="242" y="62" text-anchor="middle" font-size="12" fill="#555">PyTorch is_causal=True · torch.ones(2, 4).tril()</text>
+  <path d="M134,106 v-6 h104 v6" fill="none" stroke="#666" stroke-width="1.2"/>
+  <text x="186" y="94" text-anchor="middle" font-size="12" fill="#555">缓存中的旧 token</text>
+  <path d="M246,106 v-6 h104 v6" fill="none" stroke="#666" stroke-width="1.2"/>
+  <text x="298" y="94" text-anchor="middle" font-size="12" fill="#555">新 token</text>
+  <text x="158.0" y="130" text-anchor="middle" font-size="13" fill="#555">k0</text>
+  <text x="214.0" y="130" text-anchor="middle" font-size="13" fill="#555">k1</text>
+  <text x="270.0" y="130" text-anchor="middle" font-size="13" fill="#555">k2</text>
+  <text x="326.0" y="130" text-anchor="middle" font-size="13" fill="#555">k3</text>
+  <text x="120" y="166.0" text-anchor="end" font-size="13" fill="#333" font-weight="bold">q0</text>
+  <text x="120" y="182.0" text-anchor="end" font-size="12" fill="#666">位置 2</text>
+  <rect x="130" y="140" width="56" height="56" fill="#0072B2" stroke="#ffffff" stroke-width="2" fill-opacity="0.75"/>
+  <text x="158.0" y="173.0" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold">可见</text>
+  <rect x="186" y="140" width="56" height="56" fill="url(#hatch)" stroke="#ffffff" stroke-width="2"/>
+  <text x="214.0" y="173.0" text-anchor="middle" font-size="12" fill="#666">屏蔽</text>
+  <rect x="242" y="140" width="56" height="56" fill="url(#hatch)" stroke="#ffffff" stroke-width="2"/>
+  <text x="270.0" y="173.0" text-anchor="middle" font-size="12" fill="#666">屏蔽</text>
+  <rect x="298" y="140" width="56" height="56" fill="url(#hatch)" stroke="#ffffff" stroke-width="2"/>
+  <text x="326.0" y="173.0" text-anchor="middle" font-size="12" fill="#666">屏蔽</text>
+  <text x="120" y="222.0" text-anchor="end" font-size="13" fill="#333" font-weight="bold">q1</text>
+  <text x="120" y="238.0" text-anchor="end" font-size="12" fill="#666">位置 3</text>
+  <rect x="130" y="196" width="56" height="56" fill="#0072B2" stroke="#ffffff" stroke-width="2" fill-opacity="0.75"/>
+  <text x="158.0" y="229.0" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold">可见</text>
+  <rect x="186" y="196" width="56" height="56" fill="#0072B2" stroke="#ffffff" stroke-width="2" fill-opacity="0.75"/>
+  <text x="214.0" y="229.0" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold">可见</text>
+  <rect x="242" y="196" width="56" height="56" fill="url(#hatch)" stroke="#ffffff" stroke-width="2"/>
+  <text x="270.0" y="229.0" text-anchor="middle" font-size="12" fill="#666">屏蔽</text>
+  <rect x="298" y="196" width="56" height="56" fill="url(#hatch)" stroke="#ffffff" stroke-width="2"/>
+  <text x="326.0" y="229.0" text-anchor="middle" font-size="12" fill="#666">屏蔽</text>
+  <text x="242" y="282" text-anchor="middle" font-size="13" fill="#D55E00" font-weight="bold">新 token 看不到自己，也看不到较近的旧 token</text>
+  <text x="702" y="40" text-anchor="middle" font-size="16" fill="#222" font-weight="bold">右下对齐</text>
+  <text x="702" y="62" text-anchor="middle" font-size="12" fill="#555">causal_lower_right(2, 4) · FlashAttention ≥ 2.1 causal=True</text>
+  <path d="M594,106 v-6 h104 v6" fill="none" stroke="#666" stroke-width="1.2"/>
+  <text x="646" y="94" text-anchor="middle" font-size="12" fill="#555">缓存中的旧 token</text>
+  <path d="M706,106 v-6 h104 v6" fill="none" stroke="#666" stroke-width="1.2"/>
+  <text x="758" y="94" text-anchor="middle" font-size="12" fill="#555">新 token</text>
+  <text x="618.0" y="130" text-anchor="middle" font-size="13" fill="#555">k0</text>
+  <text x="674.0" y="130" text-anchor="middle" font-size="13" fill="#555">k1</text>
+  <text x="730.0" y="130" text-anchor="middle" font-size="13" fill="#555">k2</text>
+  <text x="786.0" y="130" text-anchor="middle" font-size="13" fill="#555">k3</text>
+  <text x="580" y="166.0" text-anchor="end" font-size="13" fill="#333" font-weight="bold">q0</text>
+  <text x="580" y="182.0" text-anchor="end" font-size="12" fill="#666">位置 2</text>
+  <rect x="590" y="140" width="56" height="56" fill="#0072B2" stroke="#ffffff" stroke-width="2" fill-opacity="0.75"/>
+  <text x="618.0" y="173.0" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold">可见</text>
+  <rect x="646" y="140" width="56" height="56" fill="#0072B2" stroke="#ffffff" stroke-width="2" fill-opacity="0.75"/>
+  <text x="674.0" y="173.0" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold">可见</text>
+  <rect x="702" y="140" width="56" height="56" fill="#0072B2" stroke="#ffffff" stroke-width="2" fill-opacity="0.75"/>
+  <text x="730.0" y="173.0" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold">可见</text>
+  <rect x="758" y="140" width="56" height="56" fill="url(#hatch)" stroke="#ffffff" stroke-width="2"/>
+  <text x="786.0" y="173.0" text-anchor="middle" font-size="12" fill="#666">屏蔽</text>
+  <text x="580" y="222.0" text-anchor="end" font-size="13" fill="#333" font-weight="bold">q1</text>
+  <text x="580" y="238.0" text-anchor="end" font-size="12" fill="#666">位置 3</text>
+  <rect x="590" y="196" width="56" height="56" fill="#0072B2" stroke="#ffffff" stroke-width="2" fill-opacity="0.75"/>
+  <text x="618.0" y="229.0" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold">可见</text>
+  <rect x="646" y="196" width="56" height="56" fill="#0072B2" stroke="#ffffff" stroke-width="2" fill-opacity="0.75"/>
+  <text x="674.0" y="229.0" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold">可见</text>
+  <rect x="702" y="196" width="56" height="56" fill="#0072B2" stroke="#ffffff" stroke-width="2" fill-opacity="0.75"/>
+  <text x="730.0" y="229.0" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold">可见</text>
+  <rect x="758" y="196" width="56" height="56" fill="#0072B2" stroke="#ffffff" stroke-width="2" fill-opacity="0.75"/>
+  <text x="786.0" y="229.0" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold">可见</text>
+  <text x="702" y="282" text-anchor="middle" font-size="13" fill="#009E73" font-weight="bold">带 KV 缓存逐步解码需要的语义</text>
+  <rect x="244" y="142" width="52" height="52" fill="none" stroke="#D55E00" stroke-width="2.5" stroke-dasharray="5 3"/>
+  <rect x="300" y="198" width="52" height="52" fill="none" stroke="#D55E00" stroke-width="2.5" stroke-dasharray="5 3"/>
+  <text x="242" y="302" text-anchor="middle" font-size="12" fill="#D55E00">虚线框：查询自己所在的位置，本应可见</text>
+  <line x1="400" y1="196" x2="552" y2="196" stroke="#555" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="476" y="186" text-anchor="middle" font-size="12" fill="#555">同一形状</text>
+  <text x="476" y="218" text-anchor="middle" font-size="12" fill="#555">不同语义</text>
+  <rect x="80" y="330" width="800" height="50" fill="#f6f6f6" stroke="#dddddd" stroke-width="1" rx="6"/>
+  <text x="480" y="352" text-anchor="middle" font-size="13" fill="#222" font-weight="bold">Lq = Lk 时两种对齐完全相同，只用方阵测试发现不了；两种掩码都是 2×4，用错不会报错。</text>
+  <text x="480" y="371" text-anchor="middle" font-size="12" fill="#555">torch 2.9.1 实测：is_causal=True 与 tril() 一致，causal_lower_right(2, 4) 与 tril(diagonal=2) 一致。</text>
+</svg>

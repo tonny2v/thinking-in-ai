@@ -54,7 +54,7 @@ B、D、F 的 58 个 CPU 实验已执行通过。G 篇的 10 个示例和共用�
 | 课程 | 内容 | 文件目录 |
 |---|---|---|
 | 2.1–2.3 PyTorch | 张量值、轴、布局、广播、索引、收缩与求导 | foundations/tensors.py、layout.py、autograd.py |
-| 2.4–2.5 MLP | XOR、训练状态、微批次和裁剪 | foundations/mlp.py、training.py |
+| 2.4–2.5 MLP | XOR、宽度与种子扫描、训练状态、微批次和裁剪 | foundations/mlp.py、mlp_seeds.py、training.py |
 | 2.6–2.7 卷积 | 窗口、共享、残差、迁移 | foundations/convolution.py、cnn_resnet.py |
 | 2.8–2.9 RNN | 时间展开、GRU、变长和有效标签 | foundations/recurrent.py、sequences.py |
 | 2.10–2.11 AE/VAE | 瓶颈、重建、采样与 KL | foundations/autoencoder.py、vae.py |

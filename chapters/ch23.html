@@ -22,7 +22,7 @@
 
 <p>设想一份家具组装说明书：一段文字，一张示意图，又一段文字，又一张图。你希望模型能读懂它，回答“第三步用的是哪种螺丝”；也希望它能反过来，根据一段文字描述，<em>生成</em>一份新的图文说明书。</p>
 
-<p>第 3.6 章讲过两条路。一条是<strong>晚期融合</strong>（late fusion）：图像和文本各有编码器，到后面某个阶段再合并。另一条是 Chameleon 的<strong>早期融合</strong>（early fusion）：训练一个图像分词器，把图像也变成离散 token，和文本的子词放进同一张词表。那份说明书在 Chameleon 眼里就成了一个很长的 token 序列：几十个文字 token，接着 1024 个图像 token，再接着文字……同一个 Transformer 处理整个序列，不需要单独的图像编码器，也不需要单独的图像解码器 <a class="cite" href="#ref-1">[S23-1]</a>（§1、§2.1）。第 3.6 章关心的是读入端的统一；这一章从它的另一头，读出，讲起。</p>
+<p>第 3.6 章讲过两条路。一条是<strong>晚期融合</strong>（late fusion）：图像和文本各有编码器，到后面某个阶段再合并。另一条是 Chameleon 的<strong>早期融合</strong>（early fusion）：训练一个图像分词器，把图像也变成离散 token，和文本的子词放进同一张词表。那份说明书在 Chameleon 眼里就成了一个很长的 token 序列：几十个文字 token，接着 1024 个图像 token，再接着文字……同一个 Transformer 处理整个序列。它不需要另接一个把图像变成连续特征的视觉编码器，也不需要另接一个专门画图的扩散解码器；按模态区分的部分，只剩图像分词器的编码、解码两半，分别守在读入和读出的两端 <a class="cite" href="#ref-1">[S23-1]</a>（§1、§2.1）。第 3.6 章关心的是读入端的统一；这一章从它的另一头，读出，讲起。</p>
 
 <figure>
   <img src="../figures/ch23-fusion.svg" alt="上下两条流水线对照：晚期融合中图像和文本各有编码器，在中途合并；早期融合中图像先被切成离散 token，与文本 token 排成一个序列，交给同一个模型">
@@ -31,21 +31,21 @@
 
 <h2 id="section-3-24-2">3.24.2　统一读入，就能统一读出</h2>
 
-<p>早期融合更大的好处在读出端。第 3.14 章讲过，自回归语言模型的读出，是在词表上给出一个概率分布，从中取出下一个 token。Chameleon 的图像码本有 8192 个编号，全都在那张 65,536 个词的词表里 <a class="cite" href="#ref-1">[S23-1]</a>（§2.1），于是同一个读出头就既能输出文字，也能输出图像。它只是在 65,536 个候选里挑下一个，挑中的碰巧是图像码本里的编号而已。挑满 1024 个图像 token，交给图像分词器的解码部分还原成像素，就得到一张图。</p>
+<p>早期融合更大的好处在读出端。第 3.14 章讲过，自回归语言模型的读出，是在词表上给出一个概率分布，从中取出下一个 token。Chameleon 的图像码本有 8192 个编号，全都在那张 65,536 个词的词表里 <a class="cite" href="#ref-1">[S23-1]</a>（§2.1），于是同一个读出头就既能输出文字，也能输出图像。它在 65,536 个候选里挑下一个。挑不挑“图像开始”这个特殊 token，仍由采样决定；推理程序每一步都检查是否采到了它，一旦采到就切换到图像解码，生成固定长度的一段图像 token；需要只生成某一种模态时（例如只出图），再用掩码屏蔽其他模态的 token <a class="cite" href="#ref-1">[S23-1]</a>（§2.4）。挑满 1024 个图像 token，交给图像分词器的解码部分还原成像素，就得到一张图。</p>
 
 <p>Chameleon 能“以任意顺序理解和生成图像与文本”<a class="cite" href="#ref-1">[S23-1]</a>（摘要），靠的就是这一点：<strong>读入统一成了离散 token，读出自然也就统一成了下一个 token 的预测</strong>。在框架里，因果顺序很清楚：读出能统一到什么程度，由读入的选择决定。</p>
 
 <h3>统一的代价：模态在共享参数里竞争</h3>
 
-<p>第 3.6 章讲过统一读入的两个代价：分词器给能力设了上限，训练也更难。后一个代价出现在处理阶段，要到训练时才暴露出来，Chameleon 的论文给出了它的具体机制。Chameleon 的作者发现，标准的 LLaMA 架构在训练中后期出现发散。他们把原因追到了 softmax。多种模态的熵差别很大，而所有权重在模态之间共享，每种模态都会试图稍微增大自己的数值范数，好和其他模态“竞争”。这在训练初期不成问题，到后来数值超出了低精度的表示范围，训练就发散了；去掉图像生成的消融实验则没有发散 <a class="cite" href="#ref-1">[S23-1]</a>（§2.3）。他们的对策之一，是在注意力里对查询和键做归一化（QK-Norm），直接控制进入 softmax 的数值大小 <a class="cite" href="#ref-1">[S23-1]</a>（§2.3）。第 3.12 章讨论过归一化在框架里的位置：它在单个单元内部，用这个单元自己各维度的统计量做缩放，是一种纵向操作，缩放后的结果不随输入的整体放大而变。放到这里看，查询和键先被归一化再相乘，它们的整体放大就传不进 softmax。各模态靠增大范数来“竞争”，至少在注意力打分这一处行不通了。</p>
+<p>第 3.6 章讲过统一读入的两个代价：分词器给能力设了上限，训练也更难。后一个代价出现在处理阶段，要到训练时才暴露出来，Chameleon 的论文给出了它的具体机制。Chameleon 的作者发现，标准的 LLaMA 架构在训练中后期出现发散。他们把原因追到了 softmax。多种模态的熵差别很大，而所有权重在模态之间共享，每种模态都会试图稍微增大自己的数值范数，好和其他模态“竞争”。这在训练初期不成问题，到后来数值超出了低精度的表示范围，训练就发散了；去掉图像生成的消融实验则没有发散 <a class="cite" href="#ref-1">[S23-1]</a>（§2.3）。他们的对策之一，是在注意力里对查询和键做归一化（QK-Norm），直接控制进入 softmax 的数值大小 <a class="cite" href="#ref-1">[S23-1]</a>（§2.3）。第 3.12 章讨论过归一化在框架里的位置：它在单个单元内部，用这个单元自己各维度的统计量做缩放，是一种纵向操作，缩放后的结果不随输入的整体放大而变。放到这里看，查询和键先被归一化再相乘，它们的整体放大就传不进 softmax。各模态靠增大范数来“竞争”，至少在注意力打分这一处行不通了。Transformer 里还有第二个 softmax，就是最后在词表上的那一个，QK-Norm 管不到它。作者另在损失里加了一项 z-loss（\(10^{-5}\log^2 Z\)，\(Z\) 是词表 softmax 的分母）来约束它，并按模型规模配合使用 dropout、调整归一化位置等手段 <a class="cite" href="#ref-1">[S23-1]</a>（§2.3）。</p>
 
 <p>回到框架。早期融合意味着，不同模态的单元共用同一套纵向混合的参数，也在同一个注意力里横向混合。共享是统一的前提，也是竞争的来源。这种竞争怪不到哪一格的设计头上，它是“同一套参数服务多种统计性质很不同的数据”带来的训练问题。框架能指出它发生在哪里，却预测不了它会不会发生。</p>
 
 <h2 id="section-3-24-3">3.24.3　另一条路：共享处理，读入读出各归各</h2>
 
-<p>把图像压成离散 token 要丢信息。Transfusion 的作者认为这个代价可以不付：图像保持为连续的向量，只把<em>处理</em>统一起来 <a class="cite" href="#ref-4">[S23-2]</a>（§1）。</p>
+<p>把图像压成离散 token 要丢信息。Transfusion 的作者认为这个代价可以不付：图像保持为连续的向量，只把<em>处理</em>统一起来 <a class="cite" href="#ref-5">[S23-2]</a>（§1）。</p>
 
-<p>Transfusion 是这样组织的 <a class="cite" href="#ref-4">[S23-2]</a>（§3）：</p>
+<p>Transfusion 是这样组织的 <a class="cite" href="#ref-5">[S23-2]</a>（§3）：</p>
 
 <ul>
   <li><strong>读入</strong>各归各：文本用普通的嵌入表，把每个 token 编号变成向量；图像先经过一个预训练的变分自编码器（VAE），变成隐空间里的小块（patch），每块是一个连续向量，再用一个线性层或几层 U-Net 下采样模块映射到 Transformer 的向量空间。图像前后插入表示“图像开始”“图像结束”的特殊 token，整段序列里因此混着离散的文本元素和连续的图像元素。</li>
@@ -56,19 +56,21 @@
 <p>和 Chameleon 放在一起比，统一发生在哪里就清楚了：</p>
 
 <figure>
-  <img src="../figures/ch23-two-routes.svg" alt="两列对照：Chameleon 的读入、处理、读出全部统一；Transfusion 只统一处理，读入和读出按模态分开">
-  <figcaption>图 3.24-2　统一发生在哪个阶段。左：Chameleon。图像被离散化以后，读入（同一张词表）、处理（同一个 Transformer）、读出（同一个下一 token 预测）三段全部统一。右：Transfusion。只有中间的处理是共享的；读入按模态分成嵌入表与 VAE + 块映射，读出分成下一 token 预测与扩散去噪。两条路线有一个共同点：处理阶段与模态无关。</figcaption>
+  <img src="../figures/ch23-two-routes.svg" alt="两列对照：Chameleon 的读入（65,536 词表，含 8192 个图像编号）、处理、读出全部统一，读出的图像 token 再经图像分词器解码成像素；Transfusion 只统一处理，读入和读出按模态分开，图像块的输出头（线性层或 U-Net 上采样）在每个去噪步预测噪声，扩散去噪得到的隐变量再经 VAE 解码成像素">
+  <figcaption>图 3.24-2　统一发生在哪个阶段。左：Chameleon。图像被离散化以后，读入（同一张词表）、处理（同一个 Transformer）、读出（同一个下一 token 预测）三段全部统一。右：Transfusion。只有中间的处理是共享的；读入按模态分成嵌入表与 VAE + 块映射，读出分成下一 token 预测与扩散去噪。两条路线有一个共同点：处理阶段与模态无关。虚线框是把读出的图像结果还原成像素的模块：左边是图像分词器的解码器，右边是 VAE 的解码器，都在模型主体之外。Transfusion 的图像输出头（线性层或 U-Net 上采样）属于扩散去噪这一读出步骤，每个去噪步都用它预测噪声，对应的是 Chameleon 一侧词表上的读出头。</figcaption>
 </figure>
 
-<p>作者在受控对比中报告，Transfusion 在各种模态组合上的扩展表现都优于 Chameleon 的离散化方法。在文生图上，它用不到三分之一的计算就超过了 Chameleon 的做法；在图生文上，用 21.8% 的计算达到同等水平；出乎意料的是，在纯文本预测上它也更省计算 <a class="cite" href="#ref-4">[S23-2]</a>（§1）。</p>
+<p>作者在受控对比中报告，Transfusion 在各种模态组合上的扩展表现都优于 Chameleon 的离散化方法。在文生图上，它用不到三分之一的计算（按 CLIP 分数）就超过了 Chameleon 的做法；在图生文上，用 21.8% 的计算达到同等水平；出乎意料的是，在纯文本预测上它也更省计算 <a class="cite" href="#ref-5">[S23-2]</a>（§1）。这里的“Chameleon”不是 Meta 发布的模型，而是 Transfusion 的作者按 Chameleon 的配方、用相同的数据和计算预算自己训练的一组对照模型（最大 7B，各训练 0.5T token）<a class="cite" href="#ref-5">[S23-2]</a>（§4.1）；单看文生图的 FID，差距更悬殊，Transfusion 约用 1/34 的计算就达到对照组 7B 的水平 <a class="cite" href="#ref-5">[S23-2]</a>（§4.2，表 3）。</p>
+
+<p>纯文本为什么也更省？作者在 0.76B 规模上把 Chameleon 配方对文本的影响拆开看 <a class="cite" href="#ref-5">[S23-2]</a>（§4.2，表 4）。以 Llama 2 原配方为基线，C4 困惑度 10.1；只加上 Chameleon 为稳定训练做的架构改动、还不放图像，升到 11.0；再对图像 token 也算下一 token 损失，升到 11.8；Transfusion 的做法（图像走扩散）只升到 10.4。作者给了两种可能的解释：文本和图像 token 在同一个输出分布里互相竞争；或者扩散学图像更省参数，给文本留下了更多容量 <a class="cite" href="#ref-5">[S23-2]</a>（§4.2）。如果是前者，图文在共享参数里的竞争就不只是 3.24.2 节那种数值问题，还会表现为读出分布上的此消彼长；作者没有给出能区分两种解释的实验。</p>
 
 <h3>横向混合的方式也按模态分</h3>
 
-<p>Transfusion 还有一个设计，直接落在第 3.9 章的维度二（和谁混合）上。文本是顺序的，语言模型通常用因果掩码，每个 token 只能看见它之前的 token。图像没有先后，通常让所有位置互相可见。Transfusion 把两者结合起来：整个序列用因果注意力，同一张图像的各块之间则用双向注意力。一张图里的每一块，可以看到同一张图的所有其他块，却只能看到之前出现的文字和其他图像 <a class="cite" href="#ref-4">[S23-2]</a>（§3）。作者报告，允许图像内部的双向注意力显著提升了模型表现 <a class="cite" href="#ref-4">[S23-2]</a>（§3）。</p>
+<p>Transfusion 还有一个设计，直接落在第 3.9 章的维度二（和谁混合）上。文本是顺序的，语言模型通常用因果掩码，每个 token 只能看见它之前的 token。图像没有先后，通常让所有位置互相可见。Transfusion 把两者结合起来：整个序列用因果注意力，同一张图像的各块之间则用双向注意力。一张图里的每一块，可以看到同一张图的所有其他块，却只能看到之前出现的文字和其他图像 <a class="cite" href="#ref-5">[S23-2]</a>（§3）。作者报告，允许图像内部的双向注意力显著提升了模型表现 <a class="cite" href="#ref-5">[S23-2]</a>（§3）。还有一个容易忽略的细节：训练时，序列里放的是加了噪声的图，扩散损失就在这些带噪的块上计算，所以排在图后面的文字是看着一张带噪的图学的 <a class="cite" href="#ref-5">[S23-2]</a>（§3）。图在前、图注在后的样本占 20%，作者把这部分样本的噪声上限截到总步数的一半，0.76B 模型的图生文 CIDEr 从 25.4 升到 29.4 <a class="cite" href="#ref-5">[S23-2]</a>（§4.3.4，表 8）。</p>
 
 <figure>
-  <img src="../figures/ch23-mask.svg" alt="一个注意力掩码矩阵：文本部分是下三角，图像块所在的方块内部全部可见">
-  <figcaption>图 3.24-3　Transfusion 的横向混合范围。行是“谁在看”，列是“被看的单元”，橙色格子表示允许混合。序列由 3 个文本 token、一张图像的 4 个块、再 2 个文本 token 组成。文本部分是下三角，只看之前的单元；图像的 4 个块组成一个全满的方块，彼此都能看见。同一个注意力层里，“和谁混合”按模态给出了两种答案。</figcaption>
+  <img src="../figures/ch23-mask.svg" alt="11×11 注意力掩码矩阵，序列为文、文、文、图像开始标记、4 个图像块、图像结束标记、文、文：文本与标记所在行按下三角只看之前的单元，4 个图像块组成的方块内部全部可见并带斜线表示训练时加了噪声">
+  <figcaption>图 3.24-3　Transfusion 的横向混合范围（仿原文图 4，比原图多一个文本 token）。行是“谁在看”，列是“被看的单元”，橙色格子表示允许混合。序列由 3 个文本 token、图像开始标记、一张图像的 4 个块、图像结束标记、再 2 个文本 token 组成。文本和标记部分是下三角；4 个图像块组成一个全满的方块。训练时这 4 个块是加了噪声的隐变量（斜线），排在后面的文字看到的是带噪的图。同一个注意力层里，“和谁混合”按模态给出了两种答案。</figcaption>
 </figure>
 
 <p>可见统一处理并不等于所有单元一视同仁。共享的是参数和计算结构，和谁混合，仍可以按单元的模态来定。模态的差别还在，只是从“用哪个模型”退到了“用哪种掩码”。</p>
@@ -77,7 +79,7 @@
   <span class="deep-label">深入一层</span>
   <h3>两条路线各在框架里押了什么</h3>
   <p>Chameleon 押的是<strong>读入</strong>：只要找到一种足够好的离散化方式，后面两个阶段就可以完全复用语言模型的设计，包括它的读出。风险集中在分词器上：信息在读入时丢了，后面无法找回 <a class="cite" href="#ref-1">[S23-1]</a>（§2.1）。</p>
-  <p>Transfusion 押的是<strong>处理</strong>：只要中间的 Transformer 足够通用，读入和读出就可以按模态各取所长，文本用离散的预测，图像用连续的扩散。它的总损失写成 \(L = L_{\text{LM}} + \lambda \cdot L_{\text{DDPM}}\)，作者称这是一个更一般想法的特例：用一个离散分布的损失和一个连续分布的损失共同优化同一个模型 <a class="cite" href="#ref-4">[S23-2]</a>（§3）。代价是读出不再统一，系数 \(\lambda\) 要调，生成时还要把语言模型的逐 token 生成和扩散模型的逐步去噪结合起来 <a class="cite" href="#ref-4">[S23-2]</a>（§1）。</p>
+  <p>Transfusion 押的是<strong>处理</strong>：只要中间的 Transformer 足够通用，读入和读出就可以按模态各取所长，文本用离散的预测，图像用连续的扩散。它的总损失写成 \(L = L_{\text{LM}} + \lambda \cdot L_{\text{DDPM}}\)，作者称这是一个更一般想法的特例：用一个离散分布的损失和一个连续分布的损失共同优化同一个模型 <a class="cite" href="#ref-5">[S23-2]</a>（§3）。代价是读出不再统一，系数 \(\lambda\) 要调，生成时还要把语言模型的逐 token 生成和扩散模型的逐步去噪结合起来 <a class="cite" href="#ref-5">[S23-2]</a>（§1）。</p>
   <p>两种押法在一点上意见一致：处理阶段不区分模态。这一点并不是统一模型的必然选择，3.24.4 节会讲到一个在处理层里按单元类型分参数的例子。这与第 3.6 章“多模态的统一读入”的问题直接相连。如果各模态最终都进入同一个向量空间，处理阶段就没有理由区分它们；剩下的分歧只在于，这个“进入”发生在离散的编号上，还是连续的向量上。</p>
 </aside>
 
@@ -93,20 +95,25 @@
 
 <p>从 1 到 3，模态之间的差别一步步退出处理阶段，退到读入和读出两端；到了 Chameleon，连两端的差别也只剩一个分词器。用框架的话说：<strong>处理趋向通用，模态的差别主要落在读入和读出</strong>。</p>
 
-<p>2025 年的几个统一模型给这个趋势加了一个转折。还是那份说明书：模型有时要看懂里面的示意图，有时要画出一张新图。同样是图，这两件事用的读入可以不同。Janus-Pro 看懂图片时，用语义编码器 SigLIP 提取特征；画图时，用一个 VQ 分词器把图变成离散编号；两路结果各经一个适配层，送进同一个自回归 Transformer <a class="cite" href="#ref-3">[S23-4]</a>。BAGEL 也是这样：看懂用 ViT 编码器，画出用 VAE <a class="cite" href="#ref-2">[S23-3]</a>。读入的分法，从“按模态”变成了“按任务方向”。</p>
+<p>2024 年底以来的几个统一模型给这个趋势加了一个转折。还是那份说明书：模型有时要看懂里面的示意图，有时要画出一张新图。同样是图，这两件事用的读入可以不同。Janus-Pro 看懂图片时，用语义编码器 SigLIP 提取特征；画图时，用一个 VQ 分词器把图变成离散编号；两路结果各经一个适配层，送进同一个自回归 Transformer <a class="cite" href="#ref-4">[S23-4]</a>。BAGEL 也是这样：看懂用 ViT 编码器，画出用 VAE <a class="cite" href="#ref-3">[S23-3]</a>。读入的分法，从“按模态”变成了“按任务方向”。</p>
 
-<p>BAGEL 还多走了一步。它把语言模型每一层的全部参数复制一份：原来那份处理文本和看懂用的图像单元，新的一份只处理画图用的图像单元；两份参数在每一层通过同一个自注意力互相看见 <a class="cite" href="#ref-2">[S23-3]</a>。用框架的话说，横向混合仍然共享，纵向混合却按“这个单元是用来看懂还是用来画出”分了家。注意力里的 Q/K/V/O 投影也在复制之列，本书把它们归入纵向混合，所以两份参数共享的只是按注意力权重加权求和那一步。第 3.8 章讲过，这种做法叫按类型选参数：用哪套参数，由单元的类型决定，不由路由器打分决定。</p>
+<p>BAGEL 还多走了一步，用的是一种叫 Mixture-of-Transformers（MoT）的结构：把语言模型每一层的全部参数复制一份。原来那份处理文本和看懂用的图像单元，新的一份只处理画图用的图像单元；两份参数在每一层通过同一个自注意力互相看见 <a class="cite" href="#ref-3">[S23-3]</a>。用框架的话说，横向混合仍然共享，纵向混合却按“这个单元是用来看懂还是用来画出”分了家。注意力里的 Q/K/V/O 投影也在复制之列，本书把它们归入纵向混合，所以两份参数共享的只是按注意力权重加权求和那一步。第 3.8 章讲过，这种做法叫按类型选参数：用哪套参数，由单元的类型决定，不由路由器打分决定。</p>
 
-<p>这样分值不值？作者在 1.5B 规模上做了一个受控对比：计算量相同，数据和超参数相同，只换结构。全部共享的稠密模型、只把 FFN 分成两套的做法、整层参数都分开的做法，三者之中，整层分开的一直最好，在生成任务上差距最大 <a class="cite" href="#ref-2">[S23-3]</a>。作者推测，看懂和画出这两个目标会把参数拉向不同的区域，并说明这是在他们考察的 1.5B 规模上看到的 <a class="cite" href="#ref-2">[S23-3]</a>。这只是单一工作里的一组消融，而且分开以后总参数约多了一倍 <a class="cite" href="#ref-2">[S23-3]</a>。</p>
+<p>这样分值不值？作者在 1.5B 规模上做了一个受控对比：计算量相同，数据和超参数相同，只换结构。全部共享的稠密模型、只把 FFN 分成两套的做法、整层参数都分开的做法，三者之中，整层分开的一直最好，在生成任务上差距最大 <a class="cite" href="#ref-3">[S23-3]</a>。作者推测，看懂和画出这两个目标会把参数拉向不同的区域，并说明这是在他们考察的 1.5B 规模上看到的 <a class="cite" href="#ref-3">[S23-3]</a>。这只是单一工作里的一组消融，而且分开以后总参数约多了一倍 <a class="cite" href="#ref-3">[S23-3]</a>。</p>
 
-<p>所以上面的趋势要收窄一点（本书的推理）：差别大体在向两端退，但没有全部退到两端。在 BAGEL 里，有一部分差别沿着纵向混合贯穿到了处理的每一层。3.24.2 节讲过模态在共享参数里竞争；面对同一个问题，Chameleon 用 QK-Norm 等手段控制数值，BAGEL 同样加了 QK-Norm，又把一部分参数直接分开 <a class="cite" href="#ref-2">[S23-3]</a>。</p>
+<p>所以上面的趋势要收窄一点（本书的推理）：差别大体在向两端退，但没有全部退到两端。在 BAGEL 里，有一部分差别沿着纵向混合贯穿到了处理的每一层。3.24.2 节讲过模态在共享参数里的竞争。不过要分清两种竞争。Chameleon 遇到的是数值上的竞争：各模态在共享的 softmax 里抬高范数，最后超出低精度的表示范围；对策是 QK-Norm 等控制数值的手段。BAGEL 说的是优化上的竞争：看懂和画出两个目标把同一套参数往不同方向拉；它的对策是把参数分开 <a class="cite" href="#ref-3">[S23-3]</a>（§2.4）。BAGEL 也加了 QK-Norm，但作者给的理由是沿用图像、视频生成模型的常见做法来稳定训练 <a class="cite" href="#ref-3">[S23-3]</a>（§2.2），没有说它针对的是模态竞争。</p>
 
 <aside class="deep">
   <span class="deep-label">深入一层</span>
   <h3>BAGEL 的受控对比与按类型选参数</h3>
-  <p>BAGEL 的消融以 1.5B 的 Qwen2.5 为底座，比较三种结构 <a class="cite" href="#ref-2">[S23-3]</a>：稠密（所有单元共享全部参数）；作者称为 MoE 的变体（每层只复制 FFN 作为生成专家）；作者称为 MoT 的变体（复制全部可训练参数）。两种变体都用硬路由：复制出来的生成专家只处理 VAE 单元，原参数处理文本和 ViT 单元。作者报告，三者的训练与推理计算量相同，两种变体的总参数都约为稠密模型的两倍；生成与理解数据按 4:1 采样 <a class="cite" href="#ref-2">[S23-3]</a>。在这个设定下，MoT 的生成损失（均方误差）收敛最快、最终最低，理解损失（交叉熵）波动较大，但总体仍是 MoT 最好 <a class="cite" href="#ref-2">[S23-3]</a>。</p>
-  <p>按本书的分类，这里的“MoE”与第 3.8 章的 MoE 不同：参数的选择由单元类型决定，没有路由器打分，属于按类型选参数，不属于按内容选参数。MoE 变体只在纵向混合的 FFN 部分按类型分；MoT 把 Q/K/V/O 投影也分开，只留下注意力的加权求和这一步横向混合共享。MoT 优于 MoE 变体，而作者报告两者的总参数都约为稠密模型的两倍，所以 MoT 相对 MoE 变体的优势不能简单归于参数更多；相对稠密模型的优势，则和参数量的差别混在一起。这是本书对作者实验设定的解读，作者自己的说法是：把生成与理解的参数解耦，可以缓解两种目标互相竞争带来的优化困难 <a class="cite" href="#ref-2">[S23-3]</a>。</p>
-  <p>Janus-Pro 的架构与 2024 年的 Janus 相同，它的改进在训练策略、训练数据和模型规模 <a class="cite" href="#ref-3">[S23-4]</a>。本书没有读 Janus 原文，这里只用 Janus-Pro 说明“看懂、画出各用一套读入”这种设计，不用它证明这样分开更好。</p>
+  <p>BAGEL 的消融以 1.5B 的 Qwen2.5 为底座，比较三种结构（图 3.24-4）<a class="cite" href="#ref-3">[S23-3]</a>：稠密（所有单元共享全部参数）；作者称为 MoE 的变体（每层只复制 FFN 作为生成专家）；作者称为 MoT 的变体（复制全部可训练参数）。两种变体都用硬路由：复制出来的生成专家只处理 VAE 单元，原参数处理文本和 ViT 单元。作者报告，三者的训练与推理计算量相同，两种变体的总参数都约为稠密模型的两倍；生成与理解数据按 4:1 采样 <a class="cite" href="#ref-3">[S23-3]</a>。在这个设定下，MoT 的生成损失（均方误差）收敛最快、最终最低，理解损失（交叉熵）波动较大，但总体仍是 MoT 最好 <a class="cite" href="#ref-3">[S23-3]</a>。</p>
+  <p>这种结构不是 BAGEL 首创，作者自己注明此前已有工作采用 <a class="cite" href="#ref-3">[S23-3]</a>（§2.4）。提出 Mixture-of-Transformers 这一名称的 Liang 等人（BAGEL 引用的前作之一）按模态（文本、图像，另有语音）分参数，不按看懂、画出分；他们的实验恰好做在本章的两个设定上：在 Chameleon 设定的 7B 模型上，用 55.8% 的计算达到全部共享的稠密模型的水平；在 Transfusion 设定的 7B 模型上，用约三分之一的计算达到稠密模型的图像表现 <a class="cite" href="#ref-6">[S23-6]</a>（摘要）。这些比较同样是按计算量对齐的，MoT 的总参数更多。</p>
+  <p>按本书的分类，这里的“MoE”与第 3.8 章的 MoE 不同：参数的选择由单元类型决定，没有路由器打分，属于按类型选参数，不属于按内容选参数。MoE 变体只在纵向混合的 FFN 部分按类型分；MoT 把 Q/K/V/O 投影也分开，只留下注意力的加权求和这一步横向混合共享。MoT 优于 MoE 变体。作者说两者的总参数都约为稠密模型的两倍，其实两者之间差得很少：按 Qwen2.5-1.5B 的公开配置估算（本书的估算），MoE 变体多复制的 28 层 FFN 约 1.16B 参数，MoT 再多复制的注意力投影和归一化只有约 0.15B。原因主要在 FFN 一侧：FFN 的中间维度（8960）约是隐藏维度（1536）的 5.8 倍，每层 FFN 约 41M 参数，注意力的四个投影本来就小得多；这个规模又用分组查询（只有 2 组 K/V），K、V 投影更小，每层注意力投影约 5.5M。所以 MoT 相对 MoE 变体的优势，很难归于参数更多；相对稠密模型的优势，则和参数量的差别混在一起。这是本书对作者实验设定的解读，作者自己的说法是：把生成与理解的参数解耦，可以缓解两种目标互相竞争带来的优化困难 <a class="cite" href="#ref-3">[S23-3]</a>。</p>
+  <figure>
+    <img src="../figures/ch23-mot-params.svg" alt="三列对照一个 Transformer 层的模块堆叠：稠密模型所有模块单份、蓝色文本与 ViT 单元和绿色 VAE 单元共用；MoE 变体只有 FFN 分成理解、生成两份，约多 1.16B 参数；MoT 除注意力的打分与加权求和外，RMSNorm、带 QK-Norm 的 Q/K/V 投影、O 投影和 FFN 全部两份，比 MoE 变体再多约 0.15B；三者每个单元的计算量相同">
+    <figcaption>图 3.24-4　BAGEL 消融里的三种结构（按 Qwen2.5-1.5B 配置画，参数增量为本书按公开配置的估算）。蓝色是文本和看懂用的图像单元，绿色是画图用的 VAE 单元；用哪一份参数由单元类型决定，没有路由器。MoT 里两类单元只在注意力的打分与加权求和这一步共用计算。</figcaption>
+  </figure>
+  <p>Janus-Pro 的架构与 2024 年的 Janus 相同，它的改进在训练策略、训练数据和模型规模 <a class="cite" href="#ref-4">[S23-4]</a>。Janus 原文做过一组受控消融 <a class="cite" href="#ref-2">[S23-5]</a>（§4.5，表 5）。看懂和画出共用一个 VQ 分词器时，MMBench 理解分只有 35.0；改用一个从 SigLIP 蒸馏出来的语义分词器、仍然两用，升到 52.7；同一个语义分词器只训看懂，升到 62.1，作者据此认为两用时它在两个任务之间做了妥协；看懂用 SigLIP、画出用 VQ 分词器分开读入（即 Janus），达到 69.4。生成那一侧不是一边倒：共用语义分词器的方案 COCO FID 为 7.11，好于分开读入的 8.53；作者给的可能原因之一是，那个语义分词器的参数比 Janus 的生成编码器多得多。这组消融支持的是：分开读入主要帮了看懂。</p>
 </aside>
 
 <p>这个趋势也有它的极限。Transfusion 在离散化和保真之间选了保真，结果读出没法统一；Chameleon 选了统一，结果读入有上限，训练还要特殊处理。两条路线都表明，“任意进、任意出”在框架里并没有构成一个新的阶段，它是在读入和读出这两列上做取舍：统一得越彻底，读入时丢的信息越多；保真得越彻底，读出就越难统一。</p>
@@ -140,13 +147,13 @@
       <td><strong>Janus-Pro</strong>：图像按任务分两套读入，看懂用 SigLIP 编码器，画出用 VQ 分词器，各经一个适配层</td>
       <td>两路单元排成一个序列，在同一个自回归 Transformer 里混合</td>
       <td>所有单元共享</td>
-      <td>文本用语言模型自带的预测头；生成图像另加一个预测头 <a class="cite" href="#ref-3">[S23-4]</a></td>
+      <td>文本用语言模型自带的预测头；生成图像另加一个预测头 <a class="cite" href="#ref-4">[S23-4]</a></td>
     </tr>
     <tr>
       <td><strong>BAGEL</strong>：图像按任务分两套读入，看懂用 ViT 编码器，画出用 VAE</td>
       <td>每一层所有单元共享同一个自注意力（加权求和这一步）</td>
       <td>按类型选参数：每层全部参数（含 Q/K/V/O 投影和 FFN）分两套，文本与看懂用的图像单元走一套，画出用的图像单元走另一套</td>
-      <td>文本：下一 token 预测；图像：Rectified Flow 方法 <a class="cite" href="#ref-2">[S23-3]</a></td>
+      <td>文本：下一 token 预测；图像：Rectified Flow 方法 <a class="cite" href="#ref-3">[S23-3]</a></td>
     </tr>
   </tbody>
 </table>
@@ -159,9 +166,11 @@
 <p class="ref-note">本章引用的文献，按发表年份排列。条目末尾是正文里的引用编号。</p>
 <ol>
   <li id="ref-1"><span class="ref-year">2024</span> Chameleon Team. <cite>Chameleon: Mixed-Modal Early-Fusion Foundation Models</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2405.09818">arXiv:2405.09818</a>. <span class="ref-ids">S23-1</span></li>
-  <li id="ref-2"><span class="ref-year">2025</span> Chaorui Deng, Deyao Zhu, Kunchang Li 等. <cite>Emerging Properties in Unified Multimodal Pretraining</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2505.14683">arXiv:2505.14683</a>. <span class="ref-ids">S23-3</span></li>
-  <li id="ref-3"><span class="ref-year">2025</span> Xiaokang Chen, Zhiyu Wu, Xingchao Liu 等. <cite>Janus-Pro: Unified Multimodal Understanding and Generation with Data and Model Scaling</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2501.17811">arXiv:2501.17811</a>. <span class="ref-ids">S23-4</span></li>
-  <li id="ref-4"><span class="ref-year">2025</span> Zhou, Yu, Babu 等. <cite>Transfusion: Predict the Next Token and Diffuse Images with One Multi-Modal Model</cite>. ICLR 2025. <a href="https://arxiv.org/abs/2408.11039">arXiv:2408.11039</a>. <span class="ref-ids">S23-2</span></li>
+  <li id="ref-2"><span class="ref-year">2024</span> Chengyue Wu, Xiaokang Chen, Zhiyu Wu 等. <cite>Janus: Decoupling Visual Encoding for Unified Multimodal Understanding and Generation</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2410.13848">arXiv:2410.13848</a>. <span class="ref-ids">S23-5</span></li>
+  <li id="ref-3"><span class="ref-year">2025</span> Chaorui Deng, Deyao Zhu, Kunchang Li 等. <cite>Emerging Properties in Unified Multimodal Pretraining</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2505.14683">arXiv:2505.14683</a>. <span class="ref-ids">S23-3</span></li>
+  <li id="ref-4"><span class="ref-year">2025</span> Xiaokang Chen, Zhiyu Wu, Xingchao Liu 等. <cite>Janus-Pro: Unified Multimodal Understanding and Generation with Data and Model Scaling</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2501.17811">arXiv:2501.17811</a>. <span class="ref-ids">S23-4</span></li>
+  <li id="ref-5"><span class="ref-year">2025</span> Zhou, Yu, Babu 等. <cite>Transfusion: Predict the Next Token and Diffuse Images with One Multi-Modal Model</cite>. ICLR 2025. <a href="https://arxiv.org/abs/2408.11039">arXiv:2408.11039</a>. <span class="ref-ids">S23-2</span></li>
+  <li id="ref-6"><span class="ref-year">2025</span> Weixin Liang, Lili Yu, Liang Luo 等. <cite>Mixture-of-Transformers: A Sparse and Scalable Architecture for Multi-Modal Foundation Models</cite>. TMLR 2025. <a href="https://arxiv.org/abs/2411.04996">arXiv:2411.04996</a>. <span class="ref-ids">S23-6</span></li>
 </ol>
 </section>
 <!-- /参考文献 -->

@@ -1,12 +1,13 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.21　Diffusion Transformer（DiT）：从条件骨干到生成循环 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · 现代生成与循环计算</p><h1>2.21　Diffusion Transformer（DiT）：从条件骨干到生成循环</h1><p class="lead">上两章已经有了去噪估计和采样办法，剩下的工作是训练一个网络，看一眼带噪网格和当前时间，给每个位置报一个估计。U-Net 沿着空间网格传递信息。换成 Transformer，网格先要被切成一串小块。我们就从其中一块算起，看看走过整个网络之后，一个数怎样回到原来的坐标。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch48.svg" alt="2.21　Diffusion Transformer（DiT）：从条件骨干到生成循环的计算示意"><figcaption>带噪 latent → patch token + 位置；时间条件调制 Transformer，预测噪声；训练：独立噪声目标 → MSE → 更新；采样：重复网络前向与反向时间更新</figcaption></figure><!-- lesson-generated:end --><h2 id="section-2-21-1">2.21.1　先跟着左上角那一块走</h2>
-<p>想象手里这张带噪 latent 有 4 个通道，每个通道都是 8×8。把左上角的 2×2 方块取出来，每个通道拿到 4 个数，一共 16 个。它们一起算一个 token。右边、下边照样切下去，一共得到 4×4=16 个 token。一个 16 是<strong>块数</strong>，另一个 16 是<strong>块内的数</strong>。示例里相等只是恰巧。</p>
-<p>网络先把这个块的 16 个数投影到隐藏维，再让各块交换信息。到输出头时，左上角的 token 又需要交出 16 个数：四个通道，每个通道的四个位置。把它们放回各自的格子，这就是 unpatchify。假如把网格改成 8×12，块数变为 24，单块仍是 16 个数。先在纸上分清这两根轴，再读代码里的 reshape 和 permute。</p>
-<p>输入是带噪 latent，不必是 RGB。示例 [B,4,8,8] 以 2×2 patch 变成 16 个 token，每个 16 维；输出为每个 patch 预测 4×2×2 个数，再按原空间顺序 unpatchify。切块与还原必须一致，单纯 reshape 能得到同形状，却可能把通道和空间拼错。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/dit.py" data-snippet="1"><figcaption>片段 1 · latent 网格转成 token</figcaption><p>空间 4×4 个 patch，共 16 条 token。</p><pre><code class="language-python">latent = torch.randn(2, 4, 8, 8)
+<p>想象手里这张带噪 latent 有 4 个通道，每个通道都是 8×8。把左上角的 2×2 方块取出来，每个通道拿到 4 个数，一共 16 个。它们一起算一个 token。右边、下边照样切下去，一共得到 4×4=16 个 token。这里其实有三个 16。第一个是<strong>块数</strong>，第二个是<strong>块内的数</strong>，第三个是网络内部的<strong>隐藏宽度</strong>：卷积把每块 16 个数投影成 16 维向量。示例里三者相等只是恰巧。位置参数的形状 (1, 16, 16) 是“块数×隐藏宽度”，输出头 Linear(16, 16) 是“隐藏宽度→块内的数”。换成官方 DiT-XL/2 读 256×256 图像，三者分别是 256、16 和 1152。这里的 16 指输入侧每块的数；官方输出头每块交回 2×2×8=32 个数，多出的一半是方差，见 2.21.2 末段。</p>
+<p>网络先把这个块的 16 个数投影到隐藏维，再让各块交换信息。到输出头时，左上角的 token 又需要交出 16 个数：四个通道，每个通道的四个位置。把它们放回各自的格子，这就是 unpatchify。假如把网格改成 8×12，块数变为 24，单块仍是 16 个数。隐藏宽度也不变，位置参数变为 (1, 24, 16)。先在纸上分清这三根轴（图 2.21-1），再读代码里的 reshape 和 permute。</p>
+<figure class="lesson-diagram"><img src="../figures/ch48-patchify-axes.svg" alt="左栏是 4 个通道、每个 8×8 的输入 latent，按 2×2 切成 16 块并按行优先编号，左上 0 号块在四个通道上高亮，共 16 个数；中栏是 16 行、每行 16 维的 token 序列，加位置参数后经过 AdaptiveBlock 形状不变；右栏输出头把第 0 行变回 16 个数，上行按本书的通道、行、列顺序排列，下行是官方 DiT 用的行、列、通道顺序，两种排列都能放回左上角的 2×2×4 位置"><figcaption>图 2.21-1　切块与还原的三根轴。左上角那一块的 16 个数先投影成 16 维隐藏向量，再由输出头交回 16 个数；块内排列由实现约定，切块与还原必须用同一种。</figcaption></figure>
+<p>输入是带噪 latent，不必是 RGB。示例 [B,4,8,8] 以 2×2 patch 变成 16 个 token，每个投影成 16 维的隐藏向量；输出为每个 patch 预测 4×2×2 个数，再按原空间顺序 unpatchify。切块与还原必须一致，单纯 reshape 能得到同形状，却可能把通道和空间拼错。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/dit.py" data-snippet="1"><figcaption>片段 1 · latent 网格转成 token</figcaption><p>空间 4×4 个 patch，共 16 条 token。</p><pre><code class="language-python">latent = torch.randn(2, 4, 8, 8)
 patch = nn.Conv2d(4, 16, 2, stride=2)
 tokens = patch(latent).flatten(2).transpose(1, 2)
 position = nn.Parameter(torch.randn(1, 16, 16) * 0.02)
 tokens = tokens + position
-</code></pre><p class="snippet-source">摘自 architectures/dit.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-21-2">2.21.2　adaLN 把条件变成尺度、偏移与写入门</h2><p>时间或类别条件经过网络，产生每个 block 的 shift、scale 和 gate。归一化状态先按条件调制，再做注意力或 FFN；gate 控制写入残差流的幅度。它不同于把时间只加到 token 一次，也不同于交叉注意力读取一组文本 token。</p><p>还有一个问题。左上角取出的数字相同，时间在第 2 步和第 19 步，模型应当做同样判断吗？第 2 步较接近干净样本，第 19 步的同一数值更可能来自噪声。官方 block 将时间与类别形成的条件向量投影成六份。以注意力支路为例，先对块向量归一化，乘上 \(1+\mathrm{scale}\)，加上 shift，再送入注意力。最后把支路输出乘 gate 写回原来的向量。FFN 用另外三份。这一来，同一套注意力权重可以随时间处理不同的输入，写回力度也随时间改变。</p>
+</code></pre><p class="snippet-source">摘自 architectures/dit.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-21-2">2.21.2　adaLN 把条件变成尺度、偏移与写入门</h2><p>时间或类别条件经过网络，产生每个 block 的 shift、scale 和 gate。归一化状态先按条件调制，再做注意力或 FFN；gate 控制写入残差流的幅度。它不同于把时间只加到 token 一次，也不同于交叉注意力读取一组文本 token。</p><p>还要看清一个限制：shift、scale、gate 对同一个样本的所有 token 完全相同，代码里的 <code>[:, None]</code> 就是沿 token 轴广播。DiT 论文特别指出，adaLN 这类块对所有 token 施加同一函数，而 in-context 和交叉注意力不受这个限制。时间和类别本来就是整张图共享的信息，用 adaLN 注入正合适；要让某个词只影响某些区域，就得靠交叉注意力或联合注意力（见 2.21.8 图 2.21-4）。在 DiT-XL/2 训练 400K 步、不加引导的对照中，adaLN-Zero 的 FID-50K 为 19.47，交叉注意力为 26.14，而且后者的计算量多约 15%（论文 §3.2、表 4）。</p><p>还有一个问题。左上角取出的数字相同，时间在第 2 步和第 19 步，模型应当做同样判断吗？第 2 步较接近干净样本，第 19 步的同一数值更可能来自噪声。官方 block 将时间与类别形成的条件向量投影成六份。以注意力支路为例，先对块向量归一化，乘上 \(1+\mathrm{scale}\)，加上 shift，再送入注意力。最后把支路输出乘 gate 写回原来的向量。FFN 用另外三份。这一来，同一套注意力权重可以随时间处理不同的输入，写回力度也随时间改变。</p>
 <p>翻到官方 <code>DiTBlock.forward</code>，可按六个张量的拆分顺序一一找到它们。再翻训练损失中拆分 2C 输出的地方，代码用分离梯度后的噪声输出与方差分支一起算变分项，避免那条项直接更新噪声预测分支。教学版所有 C 个通道都在预测噪声。两套接口的区别恰好在刚才跟踪的块返回网格之后。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/dit.py" data-snippet="2"><figcaption>片段 2 · 条件调制尺度、偏移和写入门</figcaption><p>注意力和 FFN 分别有一套调制分支。</p><pre><code class="language-python">def forward(self, x, condition):
     shift1, scale1, gate1, shift2, scale2, gate2 = self.modulation(
@@ -17,7 +18,8 @@ tokens = tokens + position
     x = x + gate1[:, None] * self.attn(h, h, h, need_weights=False)[0]
     h = self.norm(x) * (1 + scale2[:, None]) + shift2[:, None]
     return x + gate2[:, None] * self.ffn(h)
-</code></pre><p class="snippet-source">摘自 architectures/dit.py · AdaptiveBlock.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-21-3">2.21.3　adaLN-Zero 的初始恒等不代表条件永远不起作用</h2><p>示例把调制头零初始化，使两个写入门从零开始，block 初始等于恒等映射。第一次反传会给调制参数提供信号，部分更早分支可能因零门暂时没有梯度，这不是自动求导失败。应检查预期路径，而非要求所有参数每步都有非零梯度。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/dit.py" data-snippet="3"><figcaption>片段 3 · 零门控与第一次反向</figcaption><p>初始 block 等于恒等映射，调制头仍可获得梯度。</p><pre><code class="language-python">time = nn.Linear(1, 16)
+</code></pre><p class="snippet-source">摘自 architectures/dit.py · AdaptiveBlock.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-21-3">2.21.3　adaLN-Zero 的初始恒等不代表条件永远不起作用</h2><p>示例把调制头零初始化，两个写入门从零开始，block 初始等于恒等映射。第一次反传时，梯度能走到哪里是确定的：门为零，注意力和 FFN 的参数拿不到梯度；shift、scale 乘在零门之前，调制头里这四份对应权重的梯度同样为零；调制权重本身为零，又把梯度挡在时间编码之前。只有两个 gate 对应的那几行，以及走残差直通的 patch 投影、位置参数和 block 之后的输出头，拿到非零梯度（图 2.21-2）。更新一步后门不再为零，其余路径随之打开。所以第一步出现零梯度不是自动求导失败，检查时应核对这些预期路径，不要求所有参数每步都有非零梯度。</p>
+<figure class="lesson-diagram"><img src="../figures/ch48-adaln-zero-gradients.svg" alt="两幅 adaLN-Zero block 示意图。左幅为零初始化后第一次反传：残差主干、patch 投影、位置参数和输出头为绿色，有梯度；调制头输出的六份中只有 gate1 和 gate2 为绿色，梯度绝对值之和分别为 0.224 和 0.205，shift1、scale1、shift2、scale2 为灰色，梯度为 0；注意力、FFN 被零门挡住，时间编码被零权重挡住，都是灰色。顶部示意同一样本的 16 个 token 共用一组 gate。右幅为更新一步后，所有部件都变为非零梯度"><figcaption>图 2.21-2　adaLN-Zero 的第一步梯度。零门让 block 初始等于恒等映射，也决定了梯度先流向哪里：先是写入门本身，更新一步后才进入注意力、FFN 和时间编码。</figcaption></figure><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/dit.py" data-snippet="3"><figcaption>片段 3 · 零门控与第一次反向</figcaption><p>初始 block 等于恒等映射；调制头只有两个写入门行获得梯度，shift/scale、注意力、FFN 与时间编码的梯度恰为 0。</p><pre><code class="language-python">time = nn.Linear(1, 16)
 condition = time(torch.tensor([[0.2], [0.8]]))
 block = AdaptiveBlock()
 # 零初始化的写入门使 block 开始时为恒等映射。
@@ -29,8 +31,14 @@ restored = (
     .reshape(2, 4, 8, 8)
 )
 restored.square().mean().backward()
-assert block.modulation.weight.grad.abs().sum() &gt; 0
-</code></pre><p class="snippet-source">摘自 architectures/dit.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-21-4">2.21.4　DiT 是骨干，生成目标另选</h2><p>同一 latent Transformer 可预测噪声、速度或其他目标，但时间标度、损失与采样公式必须一起适配。真实 DiT 还有条件编码、训练配方和自编码器；小脚本没有完整训练，不生成有意义图像。领域篇会再将 U-Net 与 DiT 放回算力、分辨率和数据预算中比较。</p>
+chunks = block.modulation.weight.grad.reshape(6, 16, 16).abs().sum((1, 2))
+# 只有两个 gate 行有梯度；shift/scale、注意力、FFN 与时间编码被零门或零权重挡住。
+assert chunks[2] &gt; 0 and chunks[5] &gt; 0
+assert chunks[[0, 1, 3, 4]].sum() == 0
+assert block.attn.in_proj_weight.grad.abs().sum() == 0
+assert block.ffn[0].weight.grad.abs().sum() == 0
+assert time.weight.grad.abs().sum() == 0
+</code></pre><p class="snippet-source">摘自 architectures/dit.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-21-4">2.21.4　DiT 是骨干，生成目标另选</h2><p>同一 latent Transformer 可预测噪声、速度或其他目标，但时间标度、损失与采样公式必须一起适配。<a href="ch72.html#section-6-9-1">第 6.9 节</a>会用 SiT 给出受控对照：骨干、参数量和计算量都与 DiT 相同，只换训练目标与采样器，FID 就有明显差别。真实 DiT 还有条件编码、训练配方和自编码器；小脚本没有完整训练，不生成有意义图像。领域篇会再将 U-Net 与 DiT 放回算力、分辨率和数据预算中比较。</p>
 <h2 id="section-2-21-5">2.21.5　把骨干接到真实的噪声预测目标</h2>
 <p>扩散 Transformer 是噪声或速度预测器的一种骨干。完整接口包括图像/latent 编码、带噪样本、噪声时间、条件、位置、输出头和反向采样器。DiT 与 DDPM、Flow Matching 不是互斥名字：可以改变训练目标而保留骨干，也可以改变骨干而保留路径。</p>
 <p>本章新增 NoiseDiT 直接复用前面的 AdaptiveBlock。4 通道、8×8 合成 latent 切成 16 个 token，时间嵌入参与 adaLN，输出头为每个 patch 预测噪声，再恢复原网格。单独下载运行时，需要把本章的 dit.py 与 diffusion_transformer.py 放在同一目录。</p>
@@ -45,7 +53,7 @@ assert block.modulation.weight.grad.abs().sum() &gt; 0
     )
 </code></pre><p class="snippet-source">摘自 architectures/diffusion_transformer.py · NoiseDiT.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-21-6">2.21.6　训练目标、时间与网络输出必须一致</h2>
 <span class="math-block">\[x_t=\sqrt{\bar\alpha_t}x_0+\sqrt{1-\bar\alpha_t}\epsilon,\quad L=\mathbb E\lVert\epsilon_\theta(x_t,t)-\epsilon\rVert^2.\]</span>
-<p>脚本在低方差高斯合成 latent 上训练，验证使用独立固定噪声，并报告噪声 MSE。它没有图像自编码器和语义数据，不能用来展示真实图像质量。教学日程使末端 ᾱ 小于 0.01，才近似满足从标准噪声启动的条件；短日程若仍保留大量原信号，直接从标准高斯开始就会发生端点分布不匹配。</p>
+<p>脚本在低方差高斯合成 latent 上训练，验证使用独立固定噪声，并报告噪声 MSE。它没有图像自编码器和语义数据，不能用来展示真实图像质量。教学日程的末端 ᾱ≈0.0042，即 x<sub>T</sub>≈0.065·x<sub>0</sub>+0.998·ε，仍残留一点原信号。本实验的 x<sub>0</sub> 标准差只有 0.1，残留约 0.0065，可以忽略。但 0.01 不是通用的安全线：这个残留系数与 Stable Diffusion 原日程（0.068）相当，Lin 等指出，训练时 t=T 的输入仍带着各通道均值这类最低频信息，采样却从纯高斯出发，两端对不上（论文 §3.1、表 1）。DiT 沿用的 1000 步线性日程末端系数只有 0.0064。换成真实 latent 时，要按数据尺度检查这一残留，必要时把日程改成末端不留信号。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/diffusion_transformer.py" data-snippet="5"><figcaption>片段 5 · 把噪声时间接到训练数据</figcaption><p>这条时间是噪声强度，不是视频帧的时间。</p><pre><code class="language-python">def noising(clean, noise, t, cumulative):
     &quot;&quot;&quot;t 是离散噪声时间，不是图像或视频的时间轴。&quot;&quot;&quot;
     a = cumulative[t, None, None, None]
@@ -64,10 +72,11 @@ assert block.modulation.weight.grad.abs().sum() &gt; 0
     loss.backward()
     optimizer.step()
 </code></pre><p class="snippet-source">摘自 architectures/diffusion_transformer.py · main.loop；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-21-7">2.21.7　采样不是再调用一次训练损失</h2>
-<p>反向循环从最大噪声时间走向最小时间。每步用当前状态和 t 预测 ε，再按对应 DDPM 均值、方差更新；最后一步不加随机噪声。Flow Matching 则要配套预测速度与积分方向，不能把同一个头随意代入另一条采样公式。代码验证链完整、数值有限及合成验证损失下降，没有宣称分布已收敛。</p>
+<p>反向循环从最大噪声时间走向最小时间。每步用当前状态和 t 预测 ε，再按对应 DDPM 均值、方差更新；最后一步不加随机噪声。Flow Matching 则要配套预测速度与积分方向，不能把同一个头随意代入另一条采样公式。代码验证链完整、数值有限及合成验证损失下降，没有宣称分布已收敛。脚本的验证噪声 MSE 从约 0.97 降到 0.20。给这个数字一条参照线：合成数据里 x<sub>0</sub> 和 ε 都是高斯（教学设定，x<sub>0</sub> 方差 0.01），最优噪声估计有闭式解 √(1−ᾱ)·x<sub>t</sub>/(0.01ᾱ+1−ᾱ)。在同一组验证样本上，它的 MSE 约为 0.029；就连只把 x<sub>t</sub> 除以 √(1−ᾱ) 的一行公式也有 0.031。网络训练 120 步后为 0.20，离这个下界还差约 7 倍。所以损失下降只说明链路接通、参数在学习，远不是“已经学好”。</p>
 <p>类别或文本条件还能在采样时调整。以噪声预测为例，同一状态和时间分别取有条件与无条件输出，常用的 classifier-free guidance 写法为：</p>
 \[\hat\epsilon=\epsilon_{\varnothing}+s(\epsilon_c-\epsilon_{\varnothing}).\]
-<p>这里 s=1 恢复有条件预测，s=0 得到无条件预测。训练通常通过随机丢弃条件学到无条件分支。采样中的 s 改变方向和幅度，因此比较同一模型的结果时，也要固定引导尺度与采样步数。教学脚本只走单个无引导分支。</p>
+<p>这里 s=1 恢复有条件预测，s=0 得到无条件预测。训练通常通过随机丢弃条件学到无条件分支。采样中的 s 改变方向和幅度，因此比较同一模型的结果时，也要固定引导尺度与采样步数。s&gt;1 时，结果越过有条件预测继续向外推（图 2.21-3）。各论文对引导强度的记法不同。Ho 与 Salimans 写成 (1+w)ε<sub>c</sub>−wε<sub>∅</sub>，w=0 表示不加引导，相当于这里的 s=1+w；DiT 报告的 cfg=1.5 就是 s=1.5（官方实现只对前三个 latent 通道施加引导，附录 A）。DiT 训练时以 0.1 的概率把类别换成一个学到的“空类别”，由此得到无条件分支。教学脚本只走单个无引导分支。</p>
+<figure class="lesson-diagram"><img src="../figures/ch48-cfg-geometry.svg" alt="一条从无条件预测 ε∅ 经有条件预测 εc 继续向外延伸的直线，标出 s 等于 0、1、1.5、4 四个点，对应 Ho 与 Salimans 记法 w 等于 −1、0、0.5、3；0 到 1 之间是内插区，大于 1 是外推区；角落注明 DiT-XL/2 在 256×256 上训练 7M 步、不引导 FID 9.62，s 为 1.5 时 2.27，官方只对前三个 latent 通道引导"><figcaption>图 2.21-3　无分类器引导沿条件方向外推。s 与 w 只差 1；比较结果时要固定同一种记法下的尺度。</figcaption></figure>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/diffusion_transformer.py" data-snippet="7"><figcaption>片段 7 · 逐步反向采样链</figcaption><p>先记录独立验证，再从噪声逐步向数据方向更新；最后不加随机噪声。</p><pre><code class="language-python">with torch.no_grad():
     after = F.mse_loss(
         model(validation, times.float() / (steps - 1)), noise
@@ -81,8 +90,10 @@ assert block.modulation.weight.grad.abs().sum() &gt; 0
         if t:
             generated += variance[t].sqrt() * torch.randn_like(generated)
 </code></pre><p class="snippet-source">摘自 architectures/diffusion_transformer.py · main.with_last；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-21-8">2.21.8　从 DiT 到文本条件与其他序列骨干</h2>
-<p>原始类别条件 DiT、带文本交叉注意力的 Transformer、图文联合序列和 MMDiT 类设计有不同的条件交互。时间调制不等于文本对齐，统一注意力也不要求各模态所有投影权重都相同。具体系统必须按版本逐层读代码，不能把一个小型 adaLN 示例套成全部现代生成架构。</p>
-<p>图像 patch 数 N 随分辨率和 patch 尺寸变化，密集注意力通常带来 N² 配对成本；减少 token、稀疏、线性注意力或 SSM 可以改变成本与访问关系。接下来的 2.22 讨论共享深度。2.23 和 2.24 分别推导 SSM 与线性注意力，并讨论它们如何用于因果语言和双向图像生成。</p>
+<p>原始类别条件 DiT、带文本交叉注意力的 Transformer、图文联合序列和 MMDiT 类设计有不同的条件交互（图 2.21-4）。时间调制不等于文本对齐，统一注意力也不要求各模态所有投影权重都相同。具体系统必须按版本逐层读代码，不能把一个小型 adaLN 示例套成全部现代生成架构。</p>
+<figure class="lesson-diagram"><img src="../figures/ch48-conditioning-variants.svg" alt="上排五个小面板：in-context 把时间与类别两个 token 拼在图像 token 前；交叉注意力让图像 token 作查询、读取长度为 2 的条件序列；adaLN 由条件向量生成尺度与偏移，同时作用于所有图像 token；adaLN-Zero 另加零初始化的门；MMDiT 让文本与图像 token 各用一套投影，拼接后做联合注意力。下排条形图为 DiT-XL/2 训练 400K 步、不加引导的 FID-50K：in-context 35.24，交叉注意力 26.14，adaLN 25.21，adaLN-Zero 19.47，并标出各自的 GFLOPs 与参数量"><figcaption>图 2.21-4　条件进入 Transformer 的几种方式。adaLN 对所有 token 施加同一调制，适合时间与类别这类全局条件；逐词对齐要靠交叉注意力或联合注意力。数据来自 DiT 论文表 4。</figcaption></figure>
+<figure class="lesson-diagram"><img src="../figures/ch48-gflops-fid.svg" alt="散点图，横轴为对数刻度的 GFLOPs，纵轴为 FID-50K。S、B、L、XL 四种尺寸各有 patch 8、4、2 三个点，同一尺寸用细线相连；patch 越小 token 越多，计算量越大，FID 越低，从 S/8 的 153.60 降到 XL/2 的 19.47。S/2 与 B/4 计算量相近，FID 都约为 68.4"><figcaption>图 2.21-5　质量随计算量而不是参数量变化。同一尺寸减小 patch，参数几乎不变，token 数变为 4 倍，FID 明显下降。数据来自 DiT 论文表 4（256×256，400K 步，不加引导）。</figcaption></figure>
+<p>看一组真实尺度。DiT 把 256×256 图像压成 32×32×4 latent，patch 为 2 时得到 256 个 token；patch 减半，token 数变为 4 倍，计算量至少 4 倍，参数量却几乎不变（论文 §3.2、表 4，图 2.21-5）。在 DiT-XL/2（隐藏宽度 1152）里，与 N² 成正比的注意力配对只占总计算的不到 4%，大头在投影和 FFN。这个比例按 N/(N+6d) 估算（每层每个 token，投影与 FFN 约 12d² 次乘加，注意力配对约 2Nd 次，两者之比即 N/6d），也与论文给出的 118.6 和 524.6 GFLOPs 反推一致。到 512×512、1024 个 token 时，这一比例才升到约 13%。所以 N² 是分辨率继续升高之后的瓶颈。一般地，图像 patch 数 N 随分辨率和 patch 尺寸变化，密集注意力通常带来 N² 配对成本；减少 token、稀疏、线性注意力或 SSM 可以改变成本与访问关系。接下来的 2.22 讨论共享深度。2.23 和 2.24 分别推导 SSM 与线性注意力，并讨论它们如何用于因果语言和双向图像生成。</p>
 <section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/dit.py">下载 architectures/dit.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/dit.py</code></pre><details class="code-example" open><summary>architectures/dit.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;带 adaLN-Zero 的最小 latent Transformer；非预训练 DiT。&quot;&quot;&quot;
 
 import torch
@@ -131,7 +142,13 @@ def main():
         .reshape(2, 4, 8, 8)
     )
     restored.square().mean().backward()
-    assert block.modulation.weight.grad.abs().sum() &gt; 0
+    chunks = block.modulation.weight.grad.reshape(6, 16, 16).abs().sum((1, 2))
+    # 只有两个 gate 行有梯度；shift/scale、注意力、FFN 与时间编码被零门或零权重挡住。
+    assert chunks[2] &gt; 0 and chunks[5] &gt; 0
+    assert chunks[[0, 1, 3, 4]].sum() == 0
+    assert block.attn.in_proj_weight.grad.abs().sum() == 0
+    assert block.ffn[0].weight.grad.abs().sum() == 0
+    assert time.weight.grad.abs().sum() == 0
     print(
         &quot;dit PASS: latent patches, position/time conditioning, zero-gated identity, unpatchify, modulation gradients&quot;
     )
@@ -228,8 +245,9 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/2212.09748">DiT 原论文</a></li><li><a href="https://github.com/facebookresearch/DiT">DiT 官方代码</a></li><li><a href="https://arxiv.org/abs/2102.09672">Nichol 与 Dhariwal，Improved Denoising Diffusion Probabilistic Models</a>。学习反向方差的参数化与混合训练目标</li>
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/2212.09748">Peebles 与 Xie，Scalable Diffusion Models with Transformers</a>，ICCV 2023。§3.2 条件块设计与表 4 模型配置</li><li><a href="https://github.com/facebookresearch/DiT/blob/ed81ce2229091fd4ecc9a223645f95cf379d582b/models.py#L101-L122">DiT 官方代码 models.py（固定提交 ed81ce2）</a>。DiTBlock；零初始化见 L207-L216，unpatchify 见 L218-L231，类别丢弃概率 class_dropout_prob=0.1 见 L158</li><li><a href="https://arxiv.org/abs/2102.09672">Nichol 与 Dhariwal，Improved Denoising Diffusion Probabilistic Models</a>。学习反向方差的参数化与混合训练目标</li>
 <li><a href="https://arxiv.org/abs/2207.12598">Ho 与 Salimans，Classifier-Free Diffusion Guidance</a>。条件与无条件预测的组合</li>
+<li><a href="https://arxiv.org/abs/2305.08891">Lin 等，Common Diffusion Noise Schedules and Sample Steps are Flawed</a>。§3.1 与表 1：末端残留信号与零终端 SNR 日程</li>
 <li><a href="https://arxiv.org/abs/2403.03206">Esser 等，Scaling Rectified Flow Transformers for High-Resolution Image Synthesis</a>。MMDiT 中的双模态参数与联合交互</li>
-<li><a href="https://github.com/facebookresearch/DiT/blob/main/diffusion/gaussian_diffusion.py">官方扩散训练代码，见 training_losses 中的输出拆分与方差项</a></li>
+<li><a href="https://github.com/facebookresearch/DiT/blob/ed81ce2229091fd4ecc9a223645f95cf379d582b/diffusion/gaussian_diffusion.py#L715-L786">官方扩散训练代码 training_losses（固定提交 ed81ce2）</a>。输出拆分与方差项</li>
 </ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch47.html">上一页：2.20 Flow Matching</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch49.html">下一页：2.22 Loop Transformer</a></nav></main></body></html>

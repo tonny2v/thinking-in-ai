@@ -1,0 +1,247 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 700" width="1120" height="700" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>五种预测器各读到哪段历史</title>
+<desc>教学设定：窗口 24 步，预测未来 3 步，生成周期 12，x = sin(2πt/12)+0.001t+噪声(σ=0.02)。最后值只读第 24 步；季节性朴素读第 13–15 步并复制到第 25–27 步；自回归读全部 24 步；GRU 逐步递推全部 24 步；两层因果卷积 TCN（核宽 3，膨胀 1、2）感受野为第 18–24 步。右列为 classic_timeseries.py 在种子 7、训练 100 步下的测试 MAE：0.621、0.024、0.018、0.178、0.068；训练 1000 步时 GRU 0.069、TCN 0.046。</desc>
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker>
+<marker id="aro" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B37A00"/></marker>
+<marker id="arb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+</defs>
+<rect width="1120" height="700" fill="#ffffff"/>
+<text x="24" y="32" font-size="18" font-weight="bold" fill="#222">五种预测器各读到哪段历史</text>
+<text x="24" y="56" font-size="13" fill="#555">教学设定：窗口 24 步（位置 1–24，24 = 今天），预测未来 3 步，生成周期 12；x = sin(2πt/12) + 0.001t + 噪声（σ = 0.02）。</text>
+<text x="246.0" y="96" text-anchor="middle" font-size="12" fill="#444">1</text>
+<text x="366.0" y="96" text-anchor="middle" font-size="12" fill="#444">6</text>
+<text x="510.0" y="96" text-anchor="middle" font-size="12" fill="#444">12</text>
+<text x="534.0" y="96" text-anchor="middle" font-size="12" fill="#444">13</text>
+<text x="654.0" y="96" text-anchor="middle" font-size="12" fill="#444">18</text>
+<text x="798.0" y="96" text-anchor="middle" font-size="12" fill="#444">24</text>
+<text x="836.0" y="96" text-anchor="middle" font-size="12" fill="#B35500">25</text>
+<text x="860.0" y="96" text-anchor="middle" font-size="12" fill="#B35500">26</text>
+<text x="884.0" y="96" text-anchor="middle" font-size="12" fill="#B35500">27</text>
+<text x="860.0" y="80" text-anchor="middle" font-size="12" fill="#B35500">未来</text>
+<line x1="818" y1="76" x2="818" y2="620" stroke="#999" stroke-dasharray="3 3"/>
+<text x="24" y="135" font-size="15" font-weight="bold" fill="#222">最后值</text>
+<text x="24" y="153" font-size="12" fill="#666">重复最近一次</text>
+<text x="24" y="215" font-size="15" font-weight="bold" fill="#222">季节性朴素</text>
+<text x="24" y="233" font-size="12" fill="#666">复制 12 步前</text>
+<text x="24" y="299" font-size="15" font-weight="bold" fill="#222">自回归</text>
+<text x="24" y="317" font-size="12" fill="#666">24 滞后 + 截距</text>
+<text x="24" y="379" font-size="15" font-weight="bold" fill="#222">GRU</text>
+<text x="24" y="397" font-size="12" fill="#666">隐藏状态 16 维</text>
+<text x="24" y="575" font-size="15" font-weight="bold" fill="#222">TCN</text>
+<text x="24" y="593" font-size="12" fill="#666">k = 3，d = 1、2</text>
+<rect x="236" y="120" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="260" y="120" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="284" y="120" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="308" y="120" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="332" y="120" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="356" y="120" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="380" y="120" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="404" y="120" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="428" y="120" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="452" y="120" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="476" y="120" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="500" y="120" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="524" y="120" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="548" y="120" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="572" y="120" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="596" y="120" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="620" y="120" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="644" y="120" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="668" y="120" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="692" y="120" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="716" y="120" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="740" y="120" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="764" y="120" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="788" y="120" width="20" height="22" rx="2" fill="#0072B2" stroke="#0072B2" stroke-width="1"/>
+<rect x="826" y="120" width="20" height="22" rx="2" fill="#ffffff" stroke="#0072B2" stroke-width="1.4" stroke-dasharray="3 2"/>
+<rect x="850" y="120" width="20" height="22" rx="2" fill="#ffffff" stroke="#0072B2" stroke-width="1.4" stroke-dasharray="3 2"/>
+<rect x="874" y="120" width="20" height="22" rx="2" fill="#ffffff" stroke="#0072B2" stroke-width="1.4" stroke-dasharray="3 2"/>
+<path d="M798.0,120 C798.0,104 860.0,104 860.0,118" fill="none" stroke="#0072B2" stroke-width="1.3" marker-end="url(#arb)"/>
+<text x="236" y="162" font-size="12" fill="#555">只读位置 24，把同一个值重复到 25–27</text>
+<rect x="236" y="200" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="260" y="200" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="284" y="200" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="308" y="200" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="332" y="200" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="356" y="200" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="380" y="200" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="404" y="200" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="428" y="200" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="452" y="200" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="476" y="200" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="500" y="200" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="524" y="200" width="20" height="22" rx="2" fill="#E69F00" stroke="#B37A00" stroke-width="1"/>
+<rect x="548" y="200" width="20" height="22" rx="2" fill="#E69F00" stroke="#B37A00" stroke-width="1"/>
+<rect x="572" y="200" width="20" height="22" rx="2" fill="#E69F00" stroke="#B37A00" stroke-width="1"/>
+<rect x="596" y="200" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="620" y="200" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="644" y="200" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="668" y="200" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="692" y="200" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="716" y="200" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="740" y="200" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="764" y="200" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="788" y="200" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="826" y="200" width="20" height="22" rx="2" fill="#ffffff" stroke="#B37A00" stroke-width="1.4" stroke-dasharray="3 2"/>
+<rect x="850" y="200" width="20" height="22" rx="2" fill="#ffffff" stroke="#B37A00" stroke-width="1.4" stroke-dasharray="3 2"/>
+<rect x="874" y="200" width="20" height="22" rx="2" fill="#ffffff" stroke="#B37A00" stroke-width="1.4" stroke-dasharray="3 2"/>
+<path d="M534.0,200 C534.0,170 836.0,170 836.0,198" fill="none" stroke="#B37A00" stroke-width="1.2" marker-end="url(#aro)"/>
+<path d="M558.0,200 C558.0,162 860.0,162 860.0,198" fill="none" stroke="#B37A00" stroke-width="1.2" marker-end="url(#aro)"/>
+<path d="M582.0,200 C582.0,154 884.0,154 884.0,198" fill="none" stroke="#B37A00" stroke-width="1.2" marker-end="url(#aro)"/>
+<text x="236" y="242" font-size="12" fill="#555">读位置 13–15，分别复制到 25、26、27（周期 12）</text>
+<rect x="236" y="284" width="20" height="22" rx="2" fill="#009E73" stroke="#007A5A" stroke-width="1"/>
+<rect x="260" y="284" width="20" height="22" rx="2" fill="#009E73" stroke="#007A5A" stroke-width="1"/>
+<rect x="284" y="284" width="20" height="22" rx="2" fill="#009E73" stroke="#007A5A" stroke-width="1"/>
+<rect x="308" y="284" width="20" height="22" rx="2" fill="#009E73" stroke="#007A5A" stroke-width="1"/>
+<rect x="332" y="284" width="20" height="22" rx="2" fill="#009E73" stroke="#007A5A" stroke-width="1"/>
+<rect x="356" y="284" width="20" height="22" rx="2" fill="#009E73" stroke="#007A5A" stroke-width="1"/>
+<rect x="380" y="284" width="20" height="22" rx="2" fill="#009E73" stroke="#007A5A" stroke-width="1"/>
+<rect x="404" y="284" width="20" height="22" rx="2" fill="#009E73" stroke="#007A5A" stroke-width="1"/>
+<rect x="428" y="284" width="20" height="22" rx="2" fill="#009E73" stroke="#007A5A" stroke-width="1"/>
+<rect x="452" y="284" width="20" height="22" rx="2" fill="#009E73" stroke="#007A5A" stroke-width="1"/>
+<rect x="476" y="284" width="20" height="22" rx="2" fill="#009E73" stroke="#007A5A" stroke-width="1"/>
+<rect x="500" y="284" width="20" height="22" rx="2" fill="#009E73" stroke="#007A5A" stroke-width="1"/>
+<rect x="524" y="284" width="20" height="22" rx="2" fill="#009E73" stroke="#007A5A" stroke-width="1"/>
+<rect x="548" y="284" width="20" height="22" rx="2" fill="#009E73" stroke="#007A5A" stroke-width="1"/>
+<rect x="572" y="284" width="20" height="22" rx="2" fill="#009E73" stroke="#007A5A" stroke-width="1"/>
+<rect x="596" y="284" width="20" height="22" rx="2" fill="#009E73" stroke="#007A5A" stroke-width="1"/>
+<rect x="620" y="284" width="20" height="22" rx="2" fill="#009E73" stroke="#007A5A" stroke-width="1"/>
+<rect x="644" y="284" width="20" height="22" rx="2" fill="#009E73" stroke="#007A5A" stroke-width="1"/>
+<rect x="668" y="284" width="20" height="22" rx="2" fill="#009E73" stroke="#007A5A" stroke-width="1"/>
+<rect x="692" y="284" width="20" height="22" rx="2" fill="#009E73" stroke="#007A5A" stroke-width="1"/>
+<rect x="716" y="284" width="20" height="22" rx="2" fill="#009E73" stroke="#007A5A" stroke-width="1"/>
+<rect x="740" y="284" width="20" height="22" rx="2" fill="#009E73" stroke="#007A5A" stroke-width="1"/>
+<rect x="764" y="284" width="20" height="22" rx="2" fill="#009E73" stroke="#007A5A" stroke-width="1"/>
+<rect x="788" y="284" width="20" height="22" rx="2" fill="#009E73" stroke="#007A5A" stroke-width="1"/>
+<rect x="826" y="284" width="20" height="22" rx="2" fill="#ffffff" stroke="#009E73" stroke-width="1.4" stroke-dasharray="3 2"/>
+<rect x="850" y="284" width="20" height="22" rx="2" fill="#ffffff" stroke="#009E73" stroke-width="1.4" stroke-dasharray="3 2"/>
+<rect x="874" y="284" width="20" height="22" rx="2" fill="#ffffff" stroke="#009E73" stroke-width="1.4" stroke-dasharray="3 2"/>
+<path d="M236,278 L236,272 L808,272 L808,278" fill="none" stroke="#007A5A" stroke-width="1.2"/>
+<path d="M808,272 C830.0,272 860.0,270 860.0,282" fill="none" stroke="#007A5A" stroke-width="1.2" marker-end="url(#ar)"/>
+<text x="236" y="326" font-size="12" fill="#555">24 个值的线性组合 + 截距；设定正确：生成规则满足 3 阶线性递推</text>
+<rect x="236" y="364" width="20" height="22" rx="2" fill="#56B4E9" stroke="#2E8BC0" stroke-width="1"/>
+<rect x="260" y="364" width="20" height="22" rx="2" fill="#56B4E9" stroke="#2E8BC0" stroke-width="1"/>
+<rect x="284" y="364" width="20" height="22" rx="2" fill="#56B4E9" stroke="#2E8BC0" stroke-width="1"/>
+<rect x="308" y="364" width="20" height="22" rx="2" fill="#56B4E9" stroke="#2E8BC0" stroke-width="1"/>
+<rect x="332" y="364" width="20" height="22" rx="2" fill="#56B4E9" stroke="#2E8BC0" stroke-width="1"/>
+<rect x="356" y="364" width="20" height="22" rx="2" fill="#56B4E9" stroke="#2E8BC0" stroke-width="1"/>
+<rect x="380" y="364" width="20" height="22" rx="2" fill="#56B4E9" stroke="#2E8BC0" stroke-width="1"/>
+<rect x="404" y="364" width="20" height="22" rx="2" fill="#56B4E9" stroke="#2E8BC0" stroke-width="1"/>
+<rect x="428" y="364" width="20" height="22" rx="2" fill="#56B4E9" stroke="#2E8BC0" stroke-width="1"/>
+<rect x="452" y="364" width="20" height="22" rx="2" fill="#56B4E9" stroke="#2E8BC0" stroke-width="1"/>
+<rect x="476" y="364" width="20" height="22" rx="2" fill="#56B4E9" stroke="#2E8BC0" stroke-width="1"/>
+<rect x="500" y="364" width="20" height="22" rx="2" fill="#56B4E9" stroke="#2E8BC0" stroke-width="1"/>
+<rect x="524" y="364" width="20" height="22" rx="2" fill="#56B4E9" stroke="#2E8BC0" stroke-width="1"/>
+<rect x="548" y="364" width="20" height="22" rx="2" fill="#56B4E9" stroke="#2E8BC0" stroke-width="1"/>
+<rect x="572" y="364" width="20" height="22" rx="2" fill="#56B4E9" stroke="#2E8BC0" stroke-width="1"/>
+<rect x="596" y="364" width="20" height="22" rx="2" fill="#56B4E9" stroke="#2E8BC0" stroke-width="1"/>
+<rect x="620" y="364" width="20" height="22" rx="2" fill="#56B4E9" stroke="#2E8BC0" stroke-width="1"/>
+<rect x="644" y="364" width="20" height="22" rx="2" fill="#56B4E9" stroke="#2E8BC0" stroke-width="1"/>
+<rect x="668" y="364" width="20" height="22" rx="2" fill="#56B4E9" stroke="#2E8BC0" stroke-width="1"/>
+<rect x="692" y="364" width="20" height="22" rx="2" fill="#56B4E9" stroke="#2E8BC0" stroke-width="1"/>
+<rect x="716" y="364" width="20" height="22" rx="2" fill="#56B4E9" stroke="#2E8BC0" stroke-width="1"/>
+<rect x="740" y="364" width="20" height="22" rx="2" fill="#56B4E9" stroke="#2E8BC0" stroke-width="1"/>
+<rect x="764" y="364" width="20" height="22" rx="2" fill="#56B4E9" stroke="#2E8BC0" stroke-width="1"/>
+<rect x="788" y="364" width="20" height="22" rx="2" fill="#56B4E9" stroke="#2E8BC0" stroke-width="1"/>
+<rect x="826" y="364" width="20" height="22" rx="2" fill="#ffffff" stroke="#0072B2" stroke-width="1.4" stroke-dasharray="3 2"/>
+<rect x="850" y="364" width="20" height="22" rx="2" fill="#ffffff" stroke="#0072B2" stroke-width="1.4" stroke-dasharray="3 2"/>
+<rect x="874" y="364" width="20" height="22" rx="2" fill="#ffffff" stroke="#0072B2" stroke-width="1.4" stroke-dasharray="3 2"/>
+<line x1="246.0" y1="396" x2="798.0" y2="396" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<circle cx="246.0" cy="396" r="2.2" fill="#555"/>
+<circle cx="270.0" cy="396" r="2.2" fill="#555"/>
+<circle cx="294.0" cy="396" r="2.2" fill="#555"/>
+<circle cx="318.0" cy="396" r="2.2" fill="#555"/>
+<circle cx="342.0" cy="396" r="2.2" fill="#555"/>
+<circle cx="366.0" cy="396" r="2.2" fill="#555"/>
+<circle cx="390.0" cy="396" r="2.2" fill="#555"/>
+<circle cx="414.0" cy="396" r="2.2" fill="#555"/>
+<circle cx="438.0" cy="396" r="2.2" fill="#555"/>
+<circle cx="462.0" cy="396" r="2.2" fill="#555"/>
+<circle cx="486.0" cy="396" r="2.2" fill="#555"/>
+<circle cx="510.0" cy="396" r="2.2" fill="#555"/>
+<circle cx="534.0" cy="396" r="2.2" fill="#555"/>
+<circle cx="558.0" cy="396" r="2.2" fill="#555"/>
+<circle cx="582.0" cy="396" r="2.2" fill="#555"/>
+<circle cx="606.0" cy="396" r="2.2" fill="#555"/>
+<circle cx="630.0" cy="396" r="2.2" fill="#555"/>
+<circle cx="654.0" cy="396" r="2.2" fill="#555"/>
+<circle cx="678.0" cy="396" r="2.2" fill="#555"/>
+<circle cx="702.0" cy="396" r="2.2" fill="#555"/>
+<circle cx="726.0" cy="396" r="2.2" fill="#555"/>
+<circle cx="750.0" cy="396" r="2.2" fill="#555"/>
+<circle cx="774.0" cy="396" r="2.2" fill="#555"/>
+<circle cx="798.0" cy="396" r="2.2" fill="#555"/>
+<text x="246.0" y="414" font-size="12" fill="#555">h₁ → h₂ → … → h₂₄ 逐步更新，读过全部 24 步</text>
+<path d="M798.0,396 C836.0,396 860.0,396 860.0,388" fill="none" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<text x="860.0" y="414" text-anchor="middle" font-size="12" fill="#555">h₂₄ → 线性头</text>
+<rect x="236" y="560" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="260" y="560" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="284" y="560" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="308" y="560" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="332" y="560" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="356" y="560" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="380" y="560" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="404" y="560" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="428" y="560" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="452" y="560" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="476" y="560" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="500" y="560" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="524" y="560" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="548" y="560" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="572" y="560" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="596" y="560" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="620" y="560" width="20" height="22" rx="2" fill="#eeeeee" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="644" y="560" width="20" height="22" rx="2" fill="#CC79A7" stroke="#A0507E" stroke-width="1"/>
+<rect x="668" y="560" width="20" height="22" rx="2" fill="#CC79A7" stroke="#A0507E" stroke-width="1"/>
+<rect x="692" y="560" width="20" height="22" rx="2" fill="#CC79A7" stroke="#A0507E" stroke-width="1"/>
+<rect x="716" y="560" width="20" height="22" rx="2" fill="#CC79A7" stroke="#A0507E" stroke-width="1"/>
+<rect x="740" y="560" width="20" height="22" rx="2" fill="#CC79A7" stroke="#7A2E5A" stroke-width="2.4"/>
+<rect x="764" y="560" width="20" height="22" rx="2" fill="#CC79A7" stroke="#7A2E5A" stroke-width="2.4"/>
+<rect x="788" y="560" width="20" height="22" rx="2" fill="#CC79A7" stroke="#7A2E5A" stroke-width="2.4"/>
+<rect x="826" y="560" width="20" height="22" rx="2" fill="#ffffff" stroke="#A0507E" stroke-width="1.4" stroke-dasharray="3 2"/>
+<rect x="850" y="560" width="20" height="22" rx="2" fill="#ffffff" stroke="#A0507E" stroke-width="1.4" stroke-dasharray="3 2"/>
+<rect x="874" y="560" width="20" height="22" rx="2" fill="#ffffff" stroke="#A0507E" stroke-width="1.4" stroke-dasharray="3 2"/>
+<line x1="654.0" y1="560" x2="702.0" y2="522" stroke="#A0507E" stroke-width="1"/>
+<line x1="678.0" y1="560" x2="702.0" y2="522" stroke="#A0507E" stroke-width="1"/>
+<line x1="702.0" y1="560" x2="702.0" y2="522" stroke="#A0507E" stroke-width="1"/>
+<line x1="702.0" y1="560" x2="750.0" y2="522" stroke="#A0507E" stroke-width="1"/>
+<line x1="726.0" y1="560" x2="750.0" y2="522" stroke="#A0507E" stroke-width="1"/>
+<line x1="750.0" y1="560" x2="750.0" y2="522" stroke="#A0507E" stroke-width="1"/>
+<line x1="750.0" y1="560" x2="798.0" y2="522" stroke="#A0507E" stroke-width="1"/>
+<line x1="774.0" y1="560" x2="798.0" y2="522" stroke="#A0507E" stroke-width="1"/>
+<line x1="798.0" y1="560" x2="798.0" y2="522" stroke="#A0507E" stroke-width="1"/>
+<line x1="702.0" y1="516" x2="798.0" y2="480" stroke="#7A2E5A" stroke-width="1.2"/>
+<line x1="750.0" y1="516" x2="798.0" y2="480" stroke="#7A2E5A" stroke-width="1.2"/>
+<line x1="798.0" y1="516" x2="798.0" y2="480" stroke="#7A2E5A" stroke-width="1.2"/>
+<circle cx="702.0" cy="516" r="6" fill="#ffffff" stroke="#A0507E" stroke-width="1.6"/>
+<circle cx="750.0" cy="516" r="6" fill="#ffffff" stroke="#A0507E" stroke-width="1.6"/>
+<circle cx="798.0" cy="516" r="6" fill="#ffffff" stroke="#A0507E" stroke-width="1.6"/>
+<circle cx="798.0" cy="474" r="7" fill="#CC79A7" stroke="#7A2E5A" stroke-width="1.6"/>
+<text x="784.0" y="478" text-anchor="end" font-size="12" fill="#555">第 2 层（d = 2）</text>
+<text x="690.0" y="520" text-anchor="end" font-size="12" fill="#555">第 1 层（d = 1）</text>
+<path d="M798.0,467 C798.0,450 860.0,450 860.0,558" fill="none" stroke="#7A2E5A" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+<path d="M644,588 L644,594 L808,594 L808,588" fill="none" stroke="#7A2E5A" stroke-width="1.2"/>
+<text x="808" y="610" text-anchor="end" font-size="12" fill="#7A2E5A">感受野 1+2+4 = 7 步（位置 18–24）</text>
+<line x1="534.0" y1="460" x2="534.0" y2="588" stroke="#D55E00" stroke-width="1.6" stroke-dasharray="5 3"/>
+<text x="526.0" y="480" text-anchor="end" font-size="12" fill="#D55E00">季节滞后（位置 13）在感受野外；</text>
+<text x="526.0" y="498" text-anchor="end" font-size="12" fill="#D55E00">但 3 阶递推只需最近 3 步（位置 22–24，</text>
+<text x="526.0" y="516" text-anchor="end" font-size="12" fill="#D55E00">粗框），已在感受野内</text>
+<rect x="918" y="70" width="182" height="556" rx="8" fill="#f7f7f7" stroke="#dddddd"/>
+<text x="930" y="92" font-size="13" font-weight="bold" fill="#222">测试 MAE</text>
+<text x="930" y="110" font-size="12" fill="#555">种子 7，训练 100 步</text>
+<text x="930" y="138" font-size="20" font-weight="bold" fill="#0072B2">0.621</text>
+<text x="930" y="218" font-size="20" font-weight="bold" fill="#B37A00">0.024</text>
+<text x="930" y="238" font-size="12" fill="#555">无噪声 0.012</text>
+<text x="930" y="254" font-size="12" fill="#555">= 12 × 0.001 趋势</text>
+<text x="930" y="302" font-size="20" font-weight="bold" fill="#007A5A">0.018</text>
+<text x="930" y="322" font-size="12" fill="#555">无噪声 0.000</text>
+<text x="930" y="338" font-size="12" fill="#555">噪声下限约 0.016</text>
+<text x="930" y="382" font-size="20" font-weight="bold" fill="#0072B2">0.178</text>
+<text x="930" y="402" font-size="12" fill="#555">1000 步：0.069</text>
+<text x="930" y="578" font-size="20" font-weight="bold" fill="#7A2E5A">0.068</text>
+<text x="930" y="598" font-size="12" fill="#555">1000 步：0.046</text>
+<text x="930" y="614" font-size="12" fill="#555">种子 1–3：0.055–0.133</text>
+<text x="24" y="654" font-size="13" fill="#555">噪声下限 σ√(2/π) ≈ 0.016；加训到 1000 步，GRU 和 TCN 的误差下降（0.069、0.046），但名次不变；</text>
+<text x="24" y="676" font-size="13" fill="#555">种子 1–3（噪声与初始化同时改变）下 TCN 为 0.055–0.133。数值来自 classic_timeseries.py 及改步数、改种子的复跑（教学设定）。</text>
+</svg>

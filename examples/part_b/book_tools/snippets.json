@@ -17,7 +17,7 @@
         "section": 2,
         "node": "main",
         "caption": "视图与副本",
-        "explanation": "view 共享原表存储；copy 的改动不会反写 x。",
+        "explanation": "改视图会写回 x，改 clone 不会。",
         "source": "foundations/tensors.py",
         "start": "view =",
         "stop": "bias ="
@@ -44,7 +44,7 @@
         "section": 5,
         "node": "main",
         "caption": "重复索引与累加",
-        "explanation": "gather 重复读取；scatter_add 把重复目标的贡献合并。",
+        "explanation": "gather 重复读取；c[idx] += 1 遇重复下标只写回一次，scatter_add / index_add_ 才合并重复目标。",
         "source": "foundations/tensors.py",
         "start": "index =",
         "stop": "print("
@@ -84,7 +84,7 @@
         "section": 3,
         "node": "main",
         "caption": "批量轴保留，特征轴收缩",
-        "explanation": "查询与键的位置轴各自保留，最后一维收缩。",
+        "explanation": "查询与键的位置轴各自保留，最后一维收缩；各轴长度取不同值，形状本身就能暴露错误。",
         "source": "foundations/layout.py",
         "start": "q =",
         "stop": "table ="
@@ -100,10 +100,10 @@
       }
     ],
     "flow": [
-      "共享存储 [0,1,2,3,4,5]",
-      "原布局 stride=[3,1] ↔ 转置 [1,3]",
-      "广播：四行共享同一个 b",
-      "反向：四条路径相加，grad(b)=4"
+      "一份存储 [0,1,2,3,4,5]",
+      "x：stride=[3,1]；x.T：stride=[1,3]",
+      "x[:,1:]：offset=1，stride=[3,1]",
+      "位置 = offset + i·stride[0] + j·stride[1]"
     ]
   },
   "30": {
@@ -119,6 +119,24 @@
         "source": "foundations/autograd.py",
         "start": "x =",
         "stop": "first ="
+      },
+      {
+        "section": 2,
+        "node": "main",
+        "caption": "向量—雅可比乘积",
+        "explanation": "代码里的 scalar 即正文的 z=2；输出 [z, z²] 沿方向 [3, 4] 反传，得到 3·1 + 4·2z = 19。",
+        "source": "foundations/autograd.py",
+        "start": "scalar =",
+        "stop": "print("
+      },
+      {
+        "section": 3,
+        "node": "main",
+        "caption": "梯度默认累积",
+        "explanation": "对新建的前向图再反传一次，.grad 变为原来的两倍。",
+        "source": "foundations/autograd.py",
+        "start": "first =",
+        "stop": "optimizer ="
       },
       {
         "section": 3,
@@ -148,7 +166,8 @@
   },
   "31": {
     "sources": [
-      "foundations/mlp.py"
+      "foundations/mlp.py",
+      "foundations/mlp_seeds.py"
     ],
     "snippets": [
       {
@@ -194,7 +213,7 @@
         "explanation": "两个大小不等的微批次不能直接把平均损失相加。",
         "source": "foundations/training.py",
         "start": "x, y =",
-        "stop": "previous_norm ="
+        "stop": "before ="
       },
       {
         "section": 3,
@@ -211,7 +230,7 @@
         "caption": "在 step 前裁剪梯度",
         "explanation": "这里改变梯度范数，不改变模型的 forward。",
         "source": "foundations/training.py",
-        "start": "previous_norm =",
+        "start": "before =",
         "stop": "print("
       }
     ],
@@ -231,7 +250,7 @@
         "section": 1,
         "node": "main",
         "caption": "亲手算边缘响应",
-        "explanation": "核做下部减上部；有效窗口都得到 3。",
+        "explanation": "核做下部减上部；有效窗口都得到 3；翻转核得到 −3，补零在末行造出假边缘。",
         "source": "foundations/convolution.py",
         "start": "image =",
         "stop": "conv ="
@@ -240,7 +259,7 @@
         "section": 2,
         "node": "main",
         "caption": "用窗口矩阵复算卷积",
-        "explanation": "unfold 的列是局部窗口，核展开后做点积。",
+        "explanation": "unfold 的列是局部窗口，核展开后做点积；只数权重，共享核 54 个，16 个位置各用一套核 864 个，全连接 4704 个。",
         "source": "foundations/convolution.py",
         "start": "conv =",
         "stop": "depthwise ="
@@ -256,10 +275,10 @@
       }
     ],
     "flow": [
-      "图像中的局部窗口",
-      "同一核共享到所有位置",
-      "沿空间和通道做点积",
-      "梯度回到核；步长决定输出网格"
+      "4×4 图：上两行 0、下两行 1",
+      "同一个 3×3 核依次覆盖四个有效窗口",
+      "每个窗口做一次互相关点积，都得到 3",
+      "不补零、步长 1：输出 2×2"
     ]
   },
   "34": {
@@ -278,7 +297,7 @@
         "section": 3,
         "node": "main",
         "caption": "只比较对应的内部位置",
-        "explanation": "这个检查避免把边界或 stride 的差异混入等变性。",
+        "explanation": "内部位置保持等变；stride 与零填充两个反例给出等变的边界。",
         "source": "foundations/cnn_resnet.py",
         "start": "conv =",
         "stop": "print("
@@ -287,7 +306,7 @@
         "section": 4,
         "node": "main",
         "caption": "冻结主干，保留读出梯度",
-        "explanation": "分类头仍学习；主干参数不保存梯度。",
+        "explanation": "分类头仍学习；主干不存梯度，但训练模式下 BN 统计照常更新。",
         "source": "foundations/cnn_resnet.py",
         "start": "block =",
         "stop": "conv ="
@@ -295,9 +314,9 @@
     ],
     "flow": [
       "输入 B×4×8×8",
-      "主路 3×3 stride2 → B×8×4×4",
-      "捷径 1×1 stride2 → 同形状",
-      "逐坐标相加 → 激活 → 分类读出"
+      "主支路 3×3 s2 → ReLU → 3×3 → B×8×4×4",
+      "并行捷径 1×1 s2 → B×8×4×4",
+      "两路逐坐标相加 → ReLU → 分类读出"
     ]
   },
   "35": {
@@ -332,9 +351,8 @@
       }
     ],
     "flow": [
-      "序列 x1,x2,…",
-      "同一权重沿时间更新状态",
-      "门控选择保留和写入",
+      "h0 是初始状态",
+      "h1–h3 由同一参数依次更新",
       "末状态或逐位置读出"
     ]
   },
@@ -358,6 +376,15 @@
         "caption": "与逐条运行核对",
         "explanation": "同时比较有效前缀和最终状态。",
         "source": "foundations/sequences.py"
+      },
+      {
+        "section": 2,
+        "node": "main",
+        "caption": "按末位置取状态，并与不 pack 对照",
+        "explanation": "按长度 gather 出的末状态等于 h_n；不 pack 时有效前缀的输出不变，短序列最后一列却偏离真正末状态。",
+        "source": "foundations/sequences.py",
+        "start": "last =",
+        "stop": "logits ="
       },
       {
         "section": 3,
@@ -392,7 +419,7 @@
         "section": 1,
         "node": "main",
         "caption": "训练与保留集重建",
-        "explanation": "噪声观测来自一条近似直线，测试样本未参与更新。",
+        "explanation": "噪声观测来自一条近似直线，测试样本未参与更新；同一训练集拟合的秩 1 PCA 作为保留集重建的参照。",
         "source": "foundations/autoencoder.py",
         "start": "z =",
         "stop": "vae ="
@@ -424,13 +451,22 @@
         "explanation": "logvar=0 表示单位方差；epsilon 决定本次抽到的 z。",
         "source": "foundations/vae.py",
         "start": "mu =",
+        "stop": "sample_loss ="
+      },
+      {
+        "section": 2,
+        "node": "main",
+        "caption": "只对采样项求导",
+        "explanation": "KL 也会给 μ、logvar 梯度，所以单独检查经过 z 的那一路。",
+        "source": "foundations/vae.py",
+        "start": "sample_loss =",
         "stop": "kl ="
       },
       {
         "section": 3,
         "node": "main",
         "caption": "用可手算的 KL 检查公式",
-        "explanation": "这个均值的平方和为 2，因此 KL 为 1。",
+        "explanation": "这个均值的平方和为 2，因此 KL 为 1；总梯度再拆成采样项与 KL 两路核对。",
         "source": "foundations/vae.py",
         "start": "kl =",
         "stop": "zero ="
@@ -442,14 +478,14 @@
         "explanation": "采样随机性和 decoder 本身的确定性分开检查。",
         "source": "foundations/vae.py",
         "start": "decoder =",
-        "stop": "print("
+        "stop": "dmu ="
       }
     ],
     "flow": [
-      "输入 x → 编码器",
-      "两条头：μ 与 log σ²",
-      "ε → z=μ+σ ε → decoder",
-      "重建项 + KL，分别检查"
+      "x → 编码器 → μ、log σ²",
+      "log σ² → exp(½·) → σ；ε 与参数无关",
+      "z=μ+σ⊙ε → 解码器 → 重建项；μ、log σ² → KL 闭式",
+      "虚线为梯度回传：经 z 与经 KL 两路"
     ]
   },
   "39": {
@@ -470,7 +506,7 @@
         "section": 2,
         "node": "main.loop",
         "caption": "更新 D：停止 fake 分支的梯度",
-        "explanation": "D 读取 fake，但这一步不应该更新 G。",
+        "explanation": "D 读取 fake，但 D 的损失不应把梯度写进 G。",
         "source": "foundations/gan.py",
         "start": "discriminator.requires_grad_(True)",
         "stop": "discriminator.requires_grad_(False)"
@@ -479,7 +515,7 @@
         "section": 2,
         "node": "main.loop",
         "caption": "更新 G：穿过冻结的 D",
-        "explanation": "冻结 D 参数不等于对 D 前向使用 no_grad。",
+        "explanation": "冻结 D 只省去 D 参数的梯度；对 D 前向使用 no_grad 会切断 G 的梯度。",
         "source": "foundations/gan.py",
         "start": "discriminator.requires_grad_(False)"
       }
@@ -500,7 +536,7 @@
         "section": 1,
         "node": "main",
         "caption": "样例真实与分布覆盖是两回事",
-        "explanation": "两个候选集合都在真实峰附近，但一个漏掉左峰。",
+        "explanation": "塌缩集合只命中右峰；挤在两峰之间的集合按左右计数会显得均衡，但没有一个样本落在峰上。",
         "source": "foundations/gan_diagnostics.py",
         "start": "collapsed =",
         "stop": "critic ="
@@ -509,7 +545,7 @@
         "section": 3,
         "node": "main",
         "caption": "梯度惩罚作用在输入导数上",
-        "explanation": "create_graph 保留对输入梯度继续求参数导数的路径。",
+        "explanation": "create_graph 保留对输入梯度继续求参数导数的路径；单独对惩罚项求参数梯度可以验证这条二阶路径。",
         "source": "foundations/gan_diagnostics.py",
         "start": "critic =",
         "stop": "print("
@@ -543,15 +579,15 @@
         "explanation": "这四行就是一次核心注意力；后面核对行和及 SDPA。",
         "source": "foundations/attention.py",
         "start": "scores =",
-        "stop": "changed ="
+        "stop": "future ="
       },
       {
         "section": 4,
         "node": "main",
-        "caption": "扰动未来检查可见性",
-        "explanation": "若掩码正确，前两个查询不依赖未来值。",
+        "caption": "扰动未来的 Q/K/V 检查可见性",
+        "explanation": "未来 token 会同时改变 Q、K、V；前两个查询都不应受影响。MHA 需要 ~allowed。",
         "source": "foundations/attention.py",
-        "start": "changed =",
+        "start": "future =",
         "stop": "output.square()"
       }
     ],
@@ -571,7 +607,7 @@
         "section": 1,
         "node": "main",
         "caption": "拆头必须交换轴",
-        "explanation": "先拆最后一维，再把头轴移到时间前面。",
+        "explanation": "先拆最后一维，再把头轴移到时间前面；直接 reshape 形状合法但数值不同。",
         "source": "foundations/multihead.py",
         "start": "mha =",
         "stop": "mixed ="
@@ -580,7 +616,7 @@
         "section": 2,
         "node": "main",
         "caption": "把每头结果合回隐藏维",
-        "explanation": "输出投影组合各头通路，再与原模块比较。",
+        "explanation": "输出投影组合各头通路，再与原模块比较；逐头乘对应 4 列再相加得到同一结果。",
         "source": "foundations/multihead.py",
         "start": "mixed =",
         "stop": "query ="
@@ -604,7 +640,8 @@
   },
   "43": {
     "sources": [
-      "foundations/transformer.py"
+      "foundations/transformer.py",
+      "foundations/transformer_shift_probe.py"
     ],
     "snippets": [
       {
@@ -645,7 +682,7 @@
         "section": 2,
         "node": "main",
         "caption": "MLM 只监督人工遮挡位置",
-        "explanation": "双向表示合法，但答案只从 selected 位置产生监督。",
+        "explanation": "双向表示合法；断言核对未选位置的 logits 梯度为 0，且右侧 token 会影响遮挡位置。",
         "source": "foundations/transformer_tasks.py",
         "start": "embedding =",
         "stop": "model ="
@@ -654,22 +691,23 @@
         "section": 3,
         "node": "main",
         "caption": "目标端仍需因果掩码",
-        "explanation": "源序列保持不变，修改未来目标检查早期输出。",
+        "explanation": "源序列不变、扰动未来目标；有掩码时早期输出不变，去掉掩码后输出改变。",
         "source": "foundations/transformer_tasks.py",
         "start": "model =",
         "stop": "print("
       }
     ],
     "flow": [
-      "编码器：双向输入 → 表示",
-      "MLM：遮挡位置提供监督",
-      "条件生成：源编码 → 交叉读取",
-      "目标：因果掩码 → 下一个 token"
+      "定条件：源序列 / 前缀 / 无",
+      "选可见性：全可见 · 因果 · 前缀 + 因果 · 交叉读取",
+      "选监督位置：被选中的位置 / 错开一位后的每个位置",
+      "扰动未来或答案，核对早期输出不变"
     ]
   },
   "45": {
     "sources": [
-      "architectures/unet.py"
+      "architectures/unet.py",
+      "architectures/unet_ablation.py"
     ],
     "snippets": [
       {
@@ -690,10 +728,17 @@
         "section": 4,
         "node": "main",
         "caption": "两条通路都要参与学习",
-        "explanation": "形状恢复只是接口正确，还需检查两条分支的梯度。",
+        "explanation": "浅层卷积是两条支路的共同上游，它的梯度可能只来自深层支路；所以按融合层的输入通道分别检查两条通路。",
         "source": "architectures/unet.py",
         "start": "model =",
         "stop": "print("
+      },
+      {
+        "section": 4,
+        "node": "Ablated.forward",
+        "caption": "移去一条通路的干预",
+        "explanation": "只把送入融合层的 skip 或上采样结果置零，其余结构与训练设置不变。",
+        "source": "architectures/unet_ablation.py"
       }
     ],
     "flow": [
@@ -737,10 +782,10 @@
       }
     ],
     "flow": [
-      "数据 x0 与噪声 ε",
-      "选择 t：xt=√ᾱ x0+√(1−ᾱ) ε",
-      "网络 εθ(xt,t) → 噪声损失",
-      "反向均值 + 时间相关方差 → x(t−1)"
+      "训练：随机 t，一次加噪 xt=√ᾱ x0+√(1−ᾱ) ε",
+      "训练：εθ(xt,t) 对真实 ε 做 MSE",
+      "采样：从 xT~N(0,I) 出发，不含 x0",
+      "采样：反复用 εθ 算均值并加噪，最后一步不加噪"
     ]
   },
   "47": {
@@ -773,6 +818,15 @@
         "explanation": "这是符号检查，不是训练网络的生成结果。",
         "source": "architectures/flow_matching.py",
         "start": "current =",
+        "stop": "def marginal_velocity"
+      },
+      {
+        "section": 3,
+        "node": "main",
+        "caption": "边缘速度：一步落到均值，步数决定精度",
+        "explanation": "闭式边缘场下，最优 MSE 为 π/2；1/4/16/64 步 Euler 的输出尺度为 0/0.72/0.92/0.98。",
+        "source": "architectures/flow_matching.py",
+        "start": "def marginal_velocity",
         "stop": "print("
       }
     ],
@@ -809,7 +863,7 @@
         "section": 3,
         "node": "main",
         "caption": "零门控与第一次反向",
-        "explanation": "初始 block 等于恒等映射，调制头仍可获得梯度。",
+        "explanation": "初始 block 等于恒等映射；调制头只有两个写入门行获得梯度，shift/scale、注意力、FFN 与时间编码的梯度恰为 0。",
         "source": "architectures/dit.py",
         "start": "time =",
         "stop": "print("
@@ -875,17 +929,16 @@
         "section": 3,
         "node": "main",
         "caption": "共享梯度等于各轮贡献之和",
-        "explanation": "核对一个具体 FFN 权重，而不是只比较参数个数。",
+        "explanation": "逐个核对全部参数的梯度，而不是只比较参数个数。",
         "source": "architectures/loop_transformer.py",
         "start": "tied.square()",
         "stop": "assert sum("
       }
     ],
     "flow": [
-      "固定输入 token 与初始状态 h0",
-      "同一块 Fθ：h0 → h1 → h2 → …",
+      "同一块 Fθ 沿深度重复作用",
       "轮数增加：参数固定，计算增加",
-      "反向：每轮对共享 θ 的贡献相加"
+      "反向：共享参数收集每次使用位置的梯度"
     ]
   },
   "50": {
@@ -1035,7 +1088,7 @@
       }
     ],
     "flow": [
-      "交换「猫」与「鸟」的位置，词袋的计数相同，按词序读取的 GRU 可以得到不同的状态。"
+      "两句词频相同、末字也相同。词袋给出相同表示，只看末字的模型在末位也相同，只有按顺序读入前文的 GRU 末位状态不同。"
     ]
   },
   "54": {
@@ -1114,32 +1167,41 @@
         "explanation": "尺寸刻意缩小，仍使用真实 Llama 实现。",
         "source": "architectures/llama.py",
         "start": "config =",
-        "stop": "x ="
+        "stop": "with torch.no_grad"
       },
       {
         "section": 2,
         "node": "main",
         "caption": "用同一组权重重算公式",
-        "explanation": "RMSNorm 不减均值；SwiGLU 先门控再投影。",
+        "explanation": "先扰动初始全为 1 的 RMSNorm 权重，再重算；RMSNorm 不减均值，SwiGLU 先门控再投影。",
         "source": "architectures/llama.py",
-        "start": "x =",
+        "start": "with torch.no_grad",
         "stop": "ids ="
       },
       {
         "section": 4,
         "node": "main",
         "caption": "确认标签与梯度接口",
-        "explanation": "Hugging Face 负责内部移位，不在外面重复。",
+        "explanation": "库内会把标签左移一位，这里用手工错位的交叉熵核对。",
         "source": "architectures/llama.py",
         "start": "ids =",
+        "stop": "cache_ids ="
+      },
+      {
+        "section": 5,
+        "node": "main",
+        "caption": "缓存形状与字节数",
+        "explanation": "GQA 只缓存 2 个 K/V 头，字节数与正文公式一致。",
+        "source": "architectures/llama.py",
+        "start": "cache_ids =",
         "stop": "print("
       }
     ],
     "flow": [
-      "token / 位置 → 残差流",
-      "RMSNorm → RoPE / GQA → 残差",
+      "token 嵌入 → 残差流（不加位置向量）",
+      "RMSNorm → Q/K 施加 RoPE，K/V 按 GQA 分组 → 注意力 → 残差",
       "RMSNorm → SwiGLU → 残差",
-      "末端归一化 → 词表 logits"
+      "末端 RMSNorm → 词表 logits"
     ]
   },
   "57": {
@@ -1151,7 +1213,7 @@
         "section": 1,
         "node": "main",
         "caption": "稠密与 MoE 的配置差别",
-        "explanation": "共享的尺寸便于检查接口，不代表同等训练预算。",
+        "explanation": "两者共享注意力尺寸；稠密 FFN 宽 64，MoE 每个专家宽 32，仅用于检查接口，不代表同等训练预算。",
         "source": "architectures/qwen.py",
         "start": "common =",
         "stop": "query ="
@@ -1172,6 +1234,15 @@
         "explanation": "四个 token 各有四个专家分数，再各选两个。",
         "source": "architectures/qwen.py",
         "start": "ids =",
+        "stop": "ce ="
+      },
+      {
+        "section": 5,
+        "node": "main",
+        "caption": "返回损失 = 交叉熵 + 辅助项",
+        "explanation": "带 labels 且开启路由输出时，返回损失是交叉熵加 router_aux_loss_coef 倍的负载辅助项；代码按这一等式断言。",
+        "source": "architectures/qwen.py",
+        "start": "ce =",
         "stop": "print("
       }
     ],
@@ -1209,10 +1280,10 @@
       }
     ],
     "flow": [
-      "固定语义槽位 B×N×D",
-      "每槽位切 N 头 → 交换 token/头轴",
-      "无参数重排 + 原槽位残差",
-      "每个槽位独立 FFN → 预测排序分数"
+      "固定语义槽位 B×T×D",
+      "每槽位切 H=T 头 → 交换 token/头轴",
+      "重排结果与原输入相加（槽位 i 第 j 头 + 槽位 j 第 i 头）",
+      "每个槽位独立 FFN；论文末层均值池化后接任务头"
     ]
   },
   "59": {
@@ -1887,7 +1958,7 @@
         "section": 4,
         "node": "main.with",
         "caption": "缓存续算",
-        "explanation": "比较前缀加后缀同整段一次计算的对应位置。",
+        "explanation": "比较前缀加后缀同整段一次计算的对应位置，并用错标位置作反例。",
         "source": "architectures/gpt2.py",
         "start": "prefix ="
       }
@@ -1979,10 +2050,8 @@
       }
     ],
     "flow": [
-      "连续数值过底部 MLP",
-      "每个稀疏字段查询并求和形成一条向量",
-      "严格下三角保存字段对点积",
-      "保留稠密向量并拼接点积，由顶部 MLP 打分"
+      "三条字段向量的 Gram 矩阵：严格下三角给出 a·x、b·x、b·a 三个点积",
+      "与稠密向量 x 拼接后送入顶部 MLP"
     ]
   },
   "78": {
@@ -2001,7 +2070,7 @@
         "section": 3,
         "node": "main",
         "caption": "训练同时对齐正例与负例",
-        "explanation": "有效目标位置参与归约，并检查嵌入梯度。",
+        "explanation": "只有有效目标位置参与归约；无标签格即使误填负例，也拿不到梯度。",
         "source": "architectures/sasrec.py",
         "start": "sequence =",
         "stop": "with torch.no_grad"

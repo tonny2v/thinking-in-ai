@@ -1,19 +1,36 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" role="img" aria-labelledby="t d">
-<title id="t">2.19　Diffusion：加噪目标与反向采样</title><desc id="d">数据 x0 与噪声 ε；选择 t：xt=√ᾱ x0+√(1−ᾱ) ε；网络 εθ(xt,t) → 噪声损失；反向均值 + 时间相关方差 → x(t−1)</desc>
+<title id="t">2.19　Diffusion：加噪目标与反向采样</title><desc id="d">训练：随机 t，一次加噪 xt=√ᾱ x0+√(1−ᾱ) ε；训练：εθ(xt,t) 对真实 ε 做 MSE；采样：从 xT~N(0,I) 出发，不含 x0；采样：反复用 εθ 算均值并加噪，最后一步不加噪</desc>
 <rect width="760" height="460" fill="#fff"/>
 <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#777"/></marker></defs>
 <g font-family="sans-serif" fill="#222">
 <text x="380" y="30" font-size="20" fill="#222" text-anchor="middle">2.19　Diffusion：加噪目标与反向采样</text>
-<rect x="65" y="65" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
-<text x="380.0" y="100.0" font-size="18" fill="#222" text-anchor="middle">数据 x0 与噪声 ε</text>
-<path d="M380 125L380 146" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
-<rect x="65" y="150" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
-<text x="380.0" y="185.0" font-size="18" fill="#222" text-anchor="middle">选择 t：xt=√ᾱ x0+√(1−ᾱ) ε</text>
-<path d="M380 210L380 231" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
-<rect x="65" y="235" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
-<text x="380.0" y="270.0" font-size="18" fill="#222" text-anchor="middle">网络 εθ(xt,t) → 噪声损失</text>
-<path d="M380 295L380 316" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
-<rect x="65" y="320" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
-<text x="380.0" y="355.0" font-size="18" fill="#222" text-anchor="middle">反向均值 + 时间相关方差 → x(t−1)</text>
+<text x="195" y="72" font-size="18" fill="#B37A00" text-anchor="middle">训练（Algorithm 1）</text>
+<rect x="30" y="88" width="330" height="52" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="195.0" y="120.0" font-size="18" fill="#222" text-anchor="middle">x0~数据，t~U{1..T}，ε~N(0,I)</text>
+<rect x="30" y="168" width="330" height="52" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="195.0" y="200.0" font-size="18" fill="#222" text-anchor="middle">xt=√ᾱt x0+√(1−ᾱt) ε（一次采到）</text>
+<rect x="30" y="248" width="330" height="52" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="195.0" y="280.0" font-size="18" fill="#222" text-anchor="middle">εθ(xt, t)</text>
+<rect x="30" y="328" width="330" height="52" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="195.0" y="360.0" font-size="18" fill="#222" text-anchor="middle">损失 ‖ε − εθ‖²</text>
+<path d="M195 140L195 166" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<path d="M195 220L195 246" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<path d="M195 300L195 326" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<path d="M30 354C4 354 4 274 28 274" fill="none" stroke="#777" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<text x="60" y="318" font-size="14" fill="#555" text-anchor="middle">更新 θ</text>
+<text x="565" y="72" font-size="18" fill="#009E73" text-anchor="middle">采样（Algorithm 2）</text>
+<rect x="400" y="88" width="330" height="52" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="565.0" y="120.0" font-size="18" fill="#222" text-anchor="middle">xT~N(0,I)（不含 x0）</text>
+<rect x="400" y="168" width="330" height="62" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="565.0" y="205.0" font-size="18" fill="#222" text-anchor="middle">μθ=(xt−βt/√(1−ᾱt)·εθ)/√αt</text>
+<rect x="400" y="258" width="330" height="52" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="565.0" y="290.0" font-size="18" fill="#222" text-anchor="middle">xt−1=μθ+σt z（t=1 时 z=0）</text>
+<path d="M565 140L565 166" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<path d="M565 230L565 256" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<path d="M730 284C756 284 756 199 732 199" fill="none" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<text x="565" y="340" font-size="16" fill="#555" text-anchor="middle">循环 t=T…1，最后输出 x0</text>
+<text x="565" y="368" font-size="15" fill="#555" text-anchor="middle">代码下标 0 即论文 t=1；完整循环见 2.21</text>
+<path d="M360 274L400 199" stroke="#999" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="380" y="410" font-size="16" fill="#555" text-anchor="middle">两个循环只共享同一个 εθ（参数 θ）</text>
 <text x="380" y="438" font-size="14" fill="#666" text-anchor="middle">机制示意；数值与形状请结合本节代码检查</text>
 </g></svg>

@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 580" width="960" height="580" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>半可分矩阵与分块算法</title>
+<desc>左：状态维数 N=1 的 SSM 混合矩阵 M_ij=0.5^(i−j)，8×8，切成四个 4×4 块。两个对角块直接相乘；左下块等于列向量 u=(0.5,0.25,0.125,0.0625) 与行向量 w=(0.125,0.25,0.5,1) 的外积，秩为 1；右上块因因果遮挡为 0。右：四种因果混合矩阵在 T=8 时整体秩都是 8，左下 4×4 块的秩分别是 1、1、2、4。</desc>
+<rect width="960" height="580" fill="#ffffff"/>
+<line x1="520" y1="20" x2="520" y2="560" stroke="#dddddd"/>
+<text x="270" y="32" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">SSM 混合矩阵 M（N = 1，T = 8）切成 4×4 的块</text>
+<text x="740" y="32" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">整体秩与跨时块的秩（T = 8）</text>
+<rect x="110" y="70" width="44" height="44" fill="#E69F00" fill-opacity="0.22" stroke="#d0d0d0"/>
+<text x="132.0" y="96.0" text-anchor="middle" font-size="12" fill="#222">1</text>
+<rect x="154" y="70" width="44" height="44" fill="#ffffff" fill-opacity="1" stroke="#d0d0d0"/>
+<rect x="198" y="70" width="44" height="44" fill="#ffffff" fill-opacity="1" stroke="#d0d0d0"/>
+<rect x="242" y="70" width="44" height="44" fill="#ffffff" fill-opacity="1" stroke="#d0d0d0"/>
+<rect x="286" y="70" width="44" height="44" fill="#ffffff" fill-opacity="1" stroke="#d0d0d0"/>
+<rect x="330" y="70" width="44" height="44" fill="#ffffff" fill-opacity="1" stroke="#d0d0d0"/>
+<rect x="374" y="70" width="44" height="44" fill="#ffffff" fill-opacity="1" stroke="#d0d0d0"/>
+<rect x="418" y="70" width="44" height="44" fill="#ffffff" fill-opacity="1" stroke="#d0d0d0"/>
+<rect x="110" y="114" width="44" height="44" fill="#E69F00" fill-opacity="0.22" stroke="#d0d0d0"/>
+<text x="132.0" y="140.0" text-anchor="middle" font-size="12" fill="#222">.5</text>
+<rect x="154" y="114" width="44" height="44" fill="#E69F00" fill-opacity="0.22" stroke="#d0d0d0"/>
+<text x="176.0" y="140.0" text-anchor="middle" font-size="12" fill="#222">1</text>
+<rect x="198" y="114" width="44" height="44" fill="#ffffff" fill-opacity="1" stroke="#d0d0d0"/>
+<rect x="242" y="114" width="44" height="44" fill="#ffffff" fill-opacity="1" stroke="#d0d0d0"/>
+<rect x="286" y="114" width="44" height="44" fill="#ffffff" fill-opacity="1" stroke="#d0d0d0"/>
+<rect x="330" y="114" width="44" height="44" fill="#ffffff" fill-opacity="1" stroke="#d0d0d0"/>
+<rect x="374" y="114" width="44" height="44" fill="#ffffff" fill-opacity="1" stroke="#d0d0d0"/>
+<rect x="418" y="114" width="44" height="44" fill="#ffffff" fill-opacity="1" stroke="#d0d0d0"/>
+<rect x="110" y="158" width="44" height="44" fill="#E69F00" fill-opacity="0.22" stroke="#d0d0d0"/>
+<text x="132.0" y="184.0" text-anchor="middle" font-size="12" fill="#222">.25</text>
+<rect x="154" y="158" width="44" height="44" fill="#E69F00" fill-opacity="0.22" stroke="#d0d0d0"/>
+<text x="176.0" y="184.0" text-anchor="middle" font-size="12" fill="#222">.5</text>
+<rect x="198" y="158" width="44" height="44" fill="#E69F00" fill-opacity="0.22" stroke="#d0d0d0"/>
+<text x="220.0" y="184.0" text-anchor="middle" font-size="12" fill="#222">1</text>
+<rect x="242" y="158" width="44" height="44" fill="#ffffff" fill-opacity="1" stroke="#d0d0d0"/>
+<rect x="286" y="158" width="44" height="44" fill="#ffffff" fill-opacity="1" stroke="#d0d0d0"/>
+<rect x="330" y="158" width="44" height="44" fill="#ffffff" fill-opacity="1" stroke="#d0d0d0"/>
+<rect x="374" y="158" width="44" height="44" fill="#ffffff" fill-opacity="1" stroke="#d0d0d0"/>
+<rect x="418" y="158" width="44" height="44" fill="#ffffff" fill-opacity="1" stroke="#d0d0d0"/>
+<rect x="110" y="202" width="44" height="44" fill="#E69F00" fill-opacity="0.22" stroke="#d0d0d0"/>
+<text x="132.0" y="228.0" text-anchor="middle" font-size="12" fill="#222">.125</text>
+<rect x="154" y="202" width="44" height="44" fill="#E69F00" fill-opacity="0.22" stroke="#d0d0d0"/>
+<text x="176.0" y="228.0" text-anchor="middle" font-size="12" fill="#222">.25</text>
+<rect x="198" y="202" width="44" height="44" fill="#E69F00" fill-opacity="0.22" stroke="#d0d0d0"/>
+<text x="220.0" y="228.0" text-anchor="middle" font-size="12" fill="#222">.5</text>
+<rect x="242" y="202" width="44" height="44" fill="#E69F00" fill-opacity="0.22" stroke="#d0d0d0"/>
+<text x="264.0" y="228.0" text-anchor="middle" font-size="12" fill="#222">1</text>
+<rect x="286" y="202" width="44" height="44" fill="#ffffff" fill-opacity="1" stroke="#d0d0d0"/>
+<rect x="330" y="202" width="44" height="44" fill="#ffffff" fill-opacity="1" stroke="#d0d0d0"/>
+<rect x="374" y="202" width="44" height="44" fill="#ffffff" fill-opacity="1" stroke="#d0d0d0"/>
+<rect x="418" y="202" width="44" height="44" fill="#ffffff" fill-opacity="1" stroke="#d0d0d0"/>
+<rect x="110" y="246" width="44" height="44" fill="#0072B2" fill-opacity="0.16" stroke="#d0d0d0"/>
+<text x="132.0" y="272.0" text-anchor="middle" font-size="12" fill="#222">.0625</text>
+<rect x="154" y="246" width="44" height="44" fill="#0072B2" fill-opacity="0.16" stroke="#d0d0d0"/>
+<text x="176.0" y="272.0" text-anchor="middle" font-size="12" fill="#222">.125</text>
+<rect x="198" y="246" width="44" height="44" fill="#0072B2" fill-opacity="0.16" stroke="#d0d0d0"/>
+<text x="220.0" y="272.0" text-anchor="middle" font-size="12" fill="#222">.25</text>
+<rect x="242" y="246" width="44" height="44" fill="#0072B2" fill-opacity="0.16" stroke="#d0d0d0"/>
+<text x="264.0" y="272.0" text-anchor="middle" font-size="12" fill="#222">.5</text>
+<rect x="286" y="246" width="44" height="44" fill="#E69F00" fill-opacity="0.22" stroke="#d0d0d0"/>
+<text x="308.0" y="272.0" text-anchor="middle" font-size="12" fill="#222">1</text>
+<rect x="330" y="246" width="44" height="44" fill="#ffffff" fill-opacity="1" stroke="#d0d0d0"/>
+<rect x="374" y="246" width="44" height="44" fill="#ffffff" fill-opacity="1" stroke="#d0d0d0"/>
+<rect x="418" y="246" width="44" height="44" fill="#ffffff" fill-opacity="1" stroke="#d0d0d0"/>
+<rect x="110" y="290" width="44" height="44" fill="#0072B2" fill-opacity="0.16" stroke="#d0d0d0"/>
+<text x="132.0" y="316.0" text-anchor="middle" font-size="12" fill="#222">.0312</text>
+<rect x="154" y="290" width="44" height="44" fill="#0072B2" fill-opacity="0.16" stroke="#d0d0d0"/>
+<text x="176.0" y="316.0" text-anchor="middle" font-size="12" fill="#222">.0625</text>
+<rect x="198" y="290" width="44" height="44" fill="#0072B2" fill-opacity="0.16" stroke="#d0d0d0"/>
+<text x="220.0" y="316.0" text-anchor="middle" font-size="12" fill="#222">.125</text>
+<rect x="242" y="290" width="44" height="44" fill="#0072B2" fill-opacity="0.16" stroke="#d0d0d0"/>
+<text x="264.0" y="316.0" text-anchor="middle" font-size="12" fill="#222">.25</text>
+<rect x="286" y="290" width="44" height="44" fill="#E69F00" fill-opacity="0.22" stroke="#d0d0d0"/>
+<text x="308.0" y="316.0" text-anchor="middle" font-size="12" fill="#222">.5</text>
+<rect x="330" y="290" width="44" height="44" fill="#E69F00" fill-opacity="0.22" stroke="#d0d0d0"/>
+<text x="352.0" y="316.0" text-anchor="middle" font-size="12" fill="#222">1</text>
+<rect x="374" y="290" width="44" height="44" fill="#ffffff" fill-opacity="1" stroke="#d0d0d0"/>
+<rect x="418" y="290" width="44" height="44" fill="#ffffff" fill-opacity="1" stroke="#d0d0d0"/>
+<rect x="110" y="334" width="44" height="44" fill="#0072B2" fill-opacity="0.16" stroke="#d0d0d0"/>
+<text x="132.0" y="360.0" text-anchor="middle" font-size="12" fill="#222">.0156</text>
+<rect x="154" y="334" width="44" height="44" fill="#0072B2" fill-opacity="0.16" stroke="#d0d0d0"/>
+<text x="176.0" y="360.0" text-anchor="middle" font-size="12" fill="#222">.0312</text>
+<rect x="198" y="334" width="44" height="44" fill="#0072B2" fill-opacity="0.16" stroke="#d0d0d0"/>
+<text x="220.0" y="360.0" text-anchor="middle" font-size="12" fill="#222">.0625</text>
+<rect x="242" y="334" width="44" height="44" fill="#0072B2" fill-opacity="0.16" stroke="#d0d0d0"/>
+<text x="264.0" y="360.0" text-anchor="middle" font-size="12" fill="#222">.125</text>
+<rect x="286" y="334" width="44" height="44" fill="#E69F00" fill-opacity="0.22" stroke="#d0d0d0"/>
+<text x="308.0" y="360.0" text-anchor="middle" font-size="12" fill="#222">.25</text>
+<rect x="330" y="334" width="44" height="44" fill="#E69F00" fill-opacity="0.22" stroke="#d0d0d0"/>
+<text x="352.0" y="360.0" text-anchor="middle" font-size="12" fill="#222">.5</text>
+<rect x="374" y="334" width="44" height="44" fill="#E69F00" fill-opacity="0.22" stroke="#d0d0d0"/>
+<text x="396.0" y="360.0" text-anchor="middle" font-size="12" fill="#222">1</text>
+<rect x="418" y="334" width="44" height="44" fill="#ffffff" fill-opacity="1" stroke="#d0d0d0"/>
+<rect x="110" y="378" width="44" height="44" fill="#0072B2" fill-opacity="0.16" stroke="#d0d0d0"/>
+<text x="132.0" y="404.0" text-anchor="middle" font-size="12" fill="#222">.0078</text>
+<rect x="154" y="378" width="44" height="44" fill="#0072B2" fill-opacity="0.16" stroke="#d0d0d0"/>
+<text x="176.0" y="404.0" text-anchor="middle" font-size="12" fill="#222">.0156</text>
+<rect x="198" y="378" width="44" height="44" fill="#0072B2" fill-opacity="0.16" stroke="#d0d0d0"/>
+<text x="220.0" y="404.0" text-anchor="middle" font-size="12" fill="#222">.0312</text>
+<rect x="242" y="378" width="44" height="44" fill="#0072B2" fill-opacity="0.16" stroke="#d0d0d0"/>
+<text x="264.0" y="404.0" text-anchor="middle" font-size="12" fill="#222">.0625</text>
+<rect x="286" y="378" width="44" height="44" fill="#E69F00" fill-opacity="0.22" stroke="#d0d0d0"/>
+<text x="308.0" y="404.0" text-anchor="middle" font-size="12" fill="#222">.125</text>
+<rect x="330" y="378" width="44" height="44" fill="#E69F00" fill-opacity="0.22" stroke="#d0d0d0"/>
+<text x="352.0" y="404.0" text-anchor="middle" font-size="12" fill="#222">.25</text>
+<rect x="374" y="378" width="44" height="44" fill="#E69F00" fill-opacity="0.22" stroke="#d0d0d0"/>
+<text x="396.0" y="404.0" text-anchor="middle" font-size="12" fill="#222">.5</text>
+<rect x="418" y="378" width="44" height="44" fill="#E69F00" fill-opacity="0.22" stroke="#d0d0d0"/>
+<text x="440.0" y="404.0" text-anchor="middle" font-size="12" fill="#222">1</text>
+<rect x="110" y="70" width="176" height="176" fill="none" stroke="#B37A00" stroke-width="2"/>
+<rect x="286" y="246" width="176" height="176" fill="none" stroke="#B37A00" stroke-width="2"/>
+<rect x="110" y="246" width="176" height="176" fill="none" stroke="#0072B2" stroke-width="2.5"/>
+<rect x="286" y="70" width="176" height="176" fill="none" stroke="#bbbbbb" stroke-width="1.2" stroke-dasharray="5 4"/>
+<rect x="316" y="132" width="116" height="48" rx="4" fill="#ffffff"/>
+<text x="374" y="152" text-anchor="middle" font-size="14" fill="#666">0</text>
+<text x="374" y="172" text-anchor="middle" font-size="12" fill="#666">（因果遮挡）</text>
+<text x="132.0" y="62" text-anchor="middle" font-size="12" fill="#666">1</text>
+<text x="176.0" y="62" text-anchor="middle" font-size="12" fill="#666">2</text>
+<text x="220.0" y="62" text-anchor="middle" font-size="12" fill="#666">3</text>
+<text x="264.0" y="62" text-anchor="middle" font-size="12" fill="#666">4</text>
+<text x="308.0" y="62" text-anchor="middle" font-size="12" fill="#666">5</text>
+<text x="352.0" y="62" text-anchor="middle" font-size="12" fill="#666">6</text>
+<text x="396.0" y="62" text-anchor="middle" font-size="12" fill="#666">7</text>
+<text x="440.0" y="62" text-anchor="middle" font-size="12" fill="#666">8</text>
+<text x="54" y="62" text-anchor="middle" font-size="12" fill="#666">i \ j</text>
+<text x="54" y="96.0" text-anchor="middle" font-size="12" fill="#666">1</text>
+<text x="54" y="140.0" text-anchor="middle" font-size="12" fill="#666">2</text>
+<text x="54" y="184.0" text-anchor="middle" font-size="12" fill="#666">3</text>
+<text x="54" y="228.0" text-anchor="middle" font-size="12" fill="#666">4</text>
+<text x="54" y="272.0" text-anchor="middle" font-size="12" fill="#666">5</text>
+<rect x="62" y="250" width="40" height="36" rx="3" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2"/>
+<text x="82" y="272.0" text-anchor="middle" font-size="12" fill="#0072B2">.5</text>
+<text x="54" y="316.0" text-anchor="middle" font-size="12" fill="#666">6</text>
+<rect x="62" y="294" width="40" height="36" rx="3" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2"/>
+<text x="82" y="316.0" text-anchor="middle" font-size="12" fill="#0072B2">.25</text>
+<text x="54" y="360.0" text-anchor="middle" font-size="12" fill="#666">7</text>
+<rect x="62" y="338" width="40" height="36" rx="3" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2"/>
+<text x="82" y="360.0" text-anchor="middle" font-size="12" fill="#0072B2">.125</text>
+<text x="54" y="404.0" text-anchor="middle" font-size="12" fill="#666">8</text>
+<rect x="62" y="382" width="40" height="36" rx="3" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2"/>
+<text x="82" y="404.0" text-anchor="middle" font-size="12" fill="#0072B2">.0625</text>
+<text x="82" y="444" text-anchor="middle" font-size="14" font-weight="bold" fill="#0072B2">u</text>
+<rect x="114" y="430" width="36" height="28" rx="3" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2"/>
+<text x="132.0" y="449" text-anchor="middle" font-size="12" fill="#0072B2">.125</text>
+<rect x="158" y="430" width="36" height="28" rx="3" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2"/>
+<text x="176.0" y="449" text-anchor="middle" font-size="12" fill="#0072B2">.25</text>
+<rect x="202" y="430" width="36" height="28" rx="3" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2"/>
+<text x="220.0" y="449" text-anchor="middle" font-size="12" fill="#0072B2">.5</text>
+<rect x="246" y="430" width="36" height="28" rx="3" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2"/>
+<text x="264.0" y="449" text-anchor="middle" font-size="12" fill="#0072B2">1</text>
+<text x="298" y="449" font-size="14" font-weight="bold" fill="#0072B2">wᵀ</text>
+<text x="62" y="482" text-anchor="start" font-size="13" fill="#0072B2">左下块 = u wᵀ，秩 1（= 状态维数 N）：只需在块边界传一个状态</text>
+<rect x="62" y="506" width="22" height="14" rx="3" fill="#E69F00" fill-opacity="0.22" stroke="#B37A00"/>
+<text x="92" y="518" font-size="13" fill="#B37A00">对角块：块内像注意力那样直接相乘（平方，但块小）</text>
+<text x="62" y="542" font-size="12" fill="#666">Mamba-2 的 SSD 算法：对角块用二次形式，离对角块用低秩因子（[S20-5] §6）</text>
+<text x="545" y="80" font-size="13" font-weight="bold" fill="#333">因果混合矩阵</text>
+<text x="825.0" y="80" text-anchor="middle" font-size="13" font-weight="bold" fill="#333">整体秩</text>
+<text x="900.0" y="72" text-anchor="middle" font-size="13" font-weight="bold" fill="#0072B2">左下 4×4</text>
+<text x="900.0" y="89" text-anchor="middle" font-size="13" font-weight="bold" fill="#0072B2">块的秩</text>
+<line x1="545" y1="98" x2="940" y2="98" stroke="#999"/>
+<text x="545" y="128" font-size="14" fill="#222">① SSM，N = 1</text>
+<text x="545" y="148" font-size="12" fill="#555">M<tspan dy="4" font-size="12">ij</tspan><tspan dy="-4" dx="5">= 0.5</tspan><tspan dy="-5" font-size="12">i−j</tspan><tspan dy="5">（左图）</tspan></text>
+<text x="825.0" y="140" text-anchor="middle" font-size="18" fill="#222">8</text>
+<text x="900.0" y="140" text-anchor="middle" font-size="18" font-weight="bold" fill="#0072B2">1</text>
+<line x1="545" y1="166" x2="940" y2="166" stroke="#eeeeee"/>
+<text x="545" y="192" font-size="14" fill="#222">② 累加 s<tspan dy="4" font-size="12">t</tspan><tspan dy="-4" dx="5">= s</tspan><tspan dy="4" font-size="12">t−1</tspan><tspan dy="-4" dx="5">+ x</tspan><tspan dy="4" font-size="12">t</tspan></text>
+<text x="545" y="212" font-size="12" fill="#555">下三角全 1 矩阵</text>
+<text x="825.0" y="204" text-anchor="middle" font-size="18" fill="#222">8</text>
+<text x="900.0" y="204" text-anchor="middle" font-size="18" font-weight="bold" fill="#0072B2">1</text>
+<line x1="545" y1="230" x2="940" y2="230" stroke="#eeeeee"/>
+<text x="545" y="256" font-size="14" fill="#222">③ 因果线性注意力</text>
+<text x="545" y="276" font-size="12" fill="#555">特征维 2：tril(φ(Q)φ(K)ᵀ)</text>
+<text x="825.0" y="268" text-anchor="middle" font-size="18" fill="#222">8</text>
+<text x="900.0" y="268" text-anchor="middle" font-size="18" font-weight="bold" fill="#0072B2">2</text>
+<line x1="545" y1="294" x2="940" y2="294" stroke="#eeeeee"/>
+<rect x="539" y="296" width="407" height="60" rx="5" fill="#D55E00" fill-opacity="0.07"/>
+<text x="545" y="320" font-size="14" fill="#222">④ 因果 softmax 注意力</text>
+<text x="545" y="340" font-size="12" fill="#555">随机 Q、K，d = 4；块越大秩越高</text>
+<text x="825.0" y="332" text-anchor="middle" font-size="18" fill="#222">8</text>
+<text x="900.0" y="332" text-anchor="middle" font-size="18" font-weight="bold" fill="#D55E00">4</text>
+<line x1="545" y1="358" x2="940" y2="358" stroke="#eeeeee"/>
+<rect x="539" y="370" width="407" height="72" rx="8" fill="#009E73" fill-opacity="0.10" stroke="#009E73"/>
+<text x="742.5" y="398" text-anchor="middle" font-size="16" font-weight="bold" fill="#222">满秩 ≠ 不能压缩</text>
+<text x="742.5" y="424" text-anchor="middle" font-size="16" font-weight="bold" fill="#222">能否压缩，看跨时块的秩</text>
+<text x="545" y="476" font-size="12" fill="#666">块秩有上限 → 可用固定大小的状态递推（①②③）；</text>
+<text x="545" y="494" font-size="12" fill="#666">块秩随长度增长 → 整段历史都得留着（④）。</text>
+<text x="545" y="516" font-size="12" fill="#666">本书的数值复算：numpy，softmax 用 default_rng(0)。</text>
+</svg>

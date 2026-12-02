@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 510" width="760" height="510" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>微批次损失的三种合并方式与每条样本的权重</title>
+  <desc>本节脚本 seed=7：六条样本分成 A（2 条，均值 2.204）与 B（4 条，均值 0.626）。按样本数加权时每条权重 1/6，损失 1.152 等于整批；两批均值直接平均时 A 每条 1/4、B 每条 1/8，损失 1.415；直接相加时 A 每条 1/2、B 每条 1/4，等于直接平均乘 2。weight 梯度参考 [1.366, −0.104, −0.755]，直接相加 [2.888, −0.031, −2.602]，夹角约 13.5°。</desc>
+  <rect width="760" height="510" fill="#ffffff"/>
+  <text x="20" y="28" font-size="15" font-weight="bold" fill="#222">样本级目标（本节脚本，seed=7）</text>
+  <rect x="120" y="44" width="40" height="40" rx="4" fill="#E69F00" fill-opacity="0.85"/>
+  <text x="140" y="69" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold">1</text>
+  <rect x="170" y="44" width="40" height="40" rx="4" fill="#E69F00" fill-opacity="0.85"/>
+  <text x="190" y="69" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold">2</text>
+  <rect x="220" y="44" width="40" height="40" rx="4" fill="#0072B2" fill-opacity="0.85"/>
+  <text x="240" y="69" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold">3</text>
+  <rect x="270" y="44" width="40" height="40" rx="4" fill="#0072B2" fill-opacity="0.85"/>
+  <text x="290" y="69" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold">4</text>
+  <rect x="320" y="44" width="40" height="40" rx="4" fill="#0072B2" fill-opacity="0.85"/>
+  <text x="340" y="69" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold">5</text>
+  <rect x="370" y="44" width="40" height="40" rx="4" fill="#0072B2" fill-opacity="0.85"/>
+  <text x="390" y="69" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold">6</text>
+  <path d="M122,92 V98 H208 V92" fill="none" stroke="#B37A00" stroke-width="1.3"/>
+  <text x="165" y="116" text-anchor="middle" font-size="12" fill="#8A5D00">A：2 条，均值 2.204</text>
+  <path d="M222,92 V98 H408 V92" fill="none" stroke="#0072B2" stroke-width="1.3"/>
+  <text x="315" y="116" text-anchor="middle" font-size="12" fill="#0072B2">B：4 条，均值 0.626</text>
+  <text x="265" y="146" text-anchor="middle" font-size="12" fill="#555">每条样本在合并后损失中的权重（柱高）</text>
+  <line x1="110" y1="196" x2="420" y2="196" stroke="#999" stroke-width="1"/>
+  <text x="96" y="188" text-anchor="end" font-size="14" font-weight="bold" fill="#009E73">(1)</text>
+  <rect x="125" y="180.0" width="30" height="16.0" fill="#009E73" fill-opacity="0.85"/>
+  <text x="140" y="211" text-anchor="middle" font-size="12" fill="#333">1/6</text>
+  <rect x="175" y="180.0" width="30" height="16.0" fill="#009E73" fill-opacity="0.85"/>
+  <text x="190" y="211" text-anchor="middle" font-size="12" fill="#333">1/6</text>
+  <rect x="225" y="180.0" width="30" height="16.0" fill="#009E73" fill-opacity="0.85"/>
+  <text x="240" y="211" text-anchor="middle" font-size="12" fill="#333">1/6</text>
+  <rect x="275" y="180.0" width="30" height="16.0" fill="#009E73" fill-opacity="0.85"/>
+  <text x="290" y="211" text-anchor="middle" font-size="12" fill="#333">1/6</text>
+  <rect x="325" y="180.0" width="30" height="16.0" fill="#009E73" fill-opacity="0.85"/>
+  <text x="340" y="211" text-anchor="middle" font-size="12" fill="#333">1/6</text>
+  <rect x="375" y="180.0" width="30" height="16.0" fill="#009E73" fill-opacity="0.85"/>
+  <text x="390" y="211" text-anchor="middle" font-size="12" fill="#333">1/6</text>
+  <text x="460" y="156" font-size="13" font-weight="bold" fill="#007A59">按样本数加权：2/6·A + 4/6·B</text>
+  <text x="460" y="176" font-size="12" fill="#007A59">损失 1.152 = 整批 1.152 ✓</text>
+  <line x1="110" y1="286" x2="420" y2="286" stroke="#999" stroke-width="1"/>
+  <text x="96" y="278" text-anchor="end" font-size="14" font-weight="bold" fill="#555">(2)</text>
+  <line x1="110" y1="270" x2="420" y2="270" stroke="#009E73" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="424" y="274" font-size="11" fill="#007A59">1/6</text>
+  <rect x="125" y="262.0" width="30" height="24.0" fill="#888888" fill-opacity="0.85"/>
+  <text x="140" y="301" text-anchor="middle" font-size="12" fill="#333">1/4</text>
+  <rect x="175" y="262.0" width="30" height="24.0" fill="#888888" fill-opacity="0.85"/>
+  <text x="190" y="301" text-anchor="middle" font-size="12" fill="#333">1/4</text>
+  <rect x="225" y="274.0" width="30" height="12.0" fill="#888888" fill-opacity="0.85"/>
+  <text x="240" y="301" text-anchor="middle" font-size="12" fill="#333">1/8</text>
+  <rect x="275" y="274.0" width="30" height="12.0" fill="#888888" fill-opacity="0.85"/>
+  <text x="290" y="301" text-anchor="middle" font-size="12" fill="#333">1/8</text>
+  <rect x="325" y="274.0" width="30" height="12.0" fill="#888888" fill-opacity="0.85"/>
+  <text x="340" y="301" text-anchor="middle" font-size="12" fill="#333">1/8</text>
+  <rect x="375" y="274.0" width="30" height="12.0" fill="#888888" fill-opacity="0.85"/>
+  <text x="390" y="301" text-anchor="middle" font-size="12" fill="#333">1/8</text>
+  <text x="460" y="246" font-size="13" font-weight="bold" fill="#444">两批均值直接平均：(A + B) / 2</text>
+  <text x="460" y="266" font-size="12" fill="#444">损失 1.415；A 每条 1/6 → 1/4，</text>
+  <text x="460" y="283" font-size="12" fill="#444">B 每条 1/6 → 1/8</text>
+  <line x1="110" y1="376" x2="420" y2="376" stroke="#999" stroke-width="1"/>
+  <text x="96" y="368" text-anchor="end" font-size="14" font-weight="bold" fill="#D55E00">(3)</text>
+  <line x1="110" y1="360" x2="420" y2="360" stroke="#009E73" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="424" y="364" font-size="11" fill="#007A59">1/6</text>
+  <rect x="125" y="328.0" width="30" height="48.0" fill="#D55E00" fill-opacity="0.85"/>
+  <text x="140" y="391" text-anchor="middle" font-size="12" fill="#333">1/2</text>
+  <rect x="175" y="328.0" width="30" height="48.0" fill="#D55E00" fill-opacity="0.85"/>
+  <text x="190" y="391" text-anchor="middle" font-size="12" fill="#333">1/2</text>
+  <rect x="225" y="352.0" width="30" height="24.0" fill="#D55E00" fill-opacity="0.85"/>
+  <text x="240" y="391" text-anchor="middle" font-size="12" fill="#333">1/4</text>
+  <rect x="275" y="352.0" width="30" height="24.0" fill="#D55E00" fill-opacity="0.85"/>
+  <text x="290" y="391" text-anchor="middle" font-size="12" fill="#333">1/4</text>
+  <rect x="325" y="352.0" width="30" height="24.0" fill="#D55E00" fill-opacity="0.85"/>
+  <text x="340" y="391" text-anchor="middle" font-size="12" fill="#333">1/4</text>
+  <rect x="375" y="352.0" width="30" height="24.0" fill="#D55E00" fill-opacity="0.85"/>
+  <text x="390" y="391" text-anchor="middle" font-size="12" fill="#333">1/4</text>
+  <text x="460" y="336" font-size="13" font-weight="bold" fill="#C04F00">两批均值直接相加：A + B</text>
+  <text x="460" y="356" font-size="12" fill="#C04F00">= 直接平均 × 2（损失和 2.830），</text>
+  <text x="460" y="373" font-size="12" fill="#C04F00">梯度方向与 (2) 相同</text>
+  <rect x="20" y="404" width="720" height="54" rx="6" fill="#f6f6f6" stroke="#bbbbbb"/>
+  <text x="34" y="426" font-size="12" fill="#333">weight 梯度：参考（整批）[1.366, −0.104, −0.755]；直接相加 [2.888, −0.031, −2.602]</text>
+  <text x="34" y="447" font-size="12" fill="#C04F00">两者夹角约 13.5°：不只是尺度不同，A 的两条样本被放大后，梯度方向也偏了</text>
+  <text x="20" y="492" font-size="14" fill="#222">L = Σ<tspan font-size="10" dy="4">k</tspan><tspan dy="-4" dx="4">(n</tspan><tspan font-size="10" dy="4">k</tspan><tspan dy="-4" dx="2">/ N) × 第 k 批的均值损失</tspan></text>
+  <text x="740" y="492" text-anchor="end" font-size="12" fill="#666">按有效 token 求均值时 n<tspan font-size="10" dy="3">k</tspan><tspan dy="-3" dx="3">是 token 数，见 8.1.2 图 8.1-2</tspan></text>
+</svg>

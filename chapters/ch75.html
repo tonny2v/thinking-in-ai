@@ -6,20 +6,24 @@
 <p>这个差别决定了实验怎么写。在训练里，修改未来标签会改变相应的损失，却不能让过去位置的 logit 偷看到未来。在推断里，已经计算过的位置可以留下 K/V，下次从新位置接着算。我们用同一个随机模型核对两件事。</p>
 <p>这道“猜伞”的题在前一代 GPT 就有。2018 年的实现先做语言模型预训练，再用有标签数据对模型做任务微调，例如官方存档中通过微调完成 ROCStories 的结尾选择。GPT-2 报告用文本前缀描述任务，再把答案当作续写来考察零样本表现。看起来都在读一串 token，真正变化的是任务示例怎样进入系统，以及下游答案通过哪个输出接口得到。<a class="cite" href="#ref-4">[S4.13-4]</a> <a class="cite" href="#ref-1">[S4.13-1]</a></p>
 <h2 id="section-4-13-2">4.13.2　词向量加位置，层内依次做什么</h2>
-<p>送进第一个 block 前，位置 \(t\) 的向量是词嵌入 \(E[x_t]\) 加一个可学习的绝对位置向量 \(P[t]\)。同样的编号出现在位置 0 和位置 4，词嵌入相同，位置项不同。GPT-2 的公开实现先做 LayerNorm，再做因果注意力、写回残差，再对新的状态执行归一化和 MLP。最后还有一层 LayerNorm。注意力使当前位置可以读取前缀，MLP 在每个位置独立应用 <a class="cite" href="#ref-1">[S4.13-1]</a><a class="cite" href="#ref-2">[S4.13-2]</a>。</p>
-<p>最后的分类权重沿用输入词表矩阵 \(E\)。计算一个位置和整张词表的点积，相当于拿同一张表做两件事：输入时用编号找到向量，预测时用向量给所有编号打分。共享的是一份参数。位置表仍是另一份参数。代码从 <code>GPT2Config</code> 构造两层随机的小模型，词表 32、隐藏宽度 24。4 个注意力头各用 6 个坐标 <a class="cite" href="#ref-2">[S4.13-2]</a><a class="cite" href="#ref-3">[S4.13-3]</a>。</p>
+<p>送进第一个 block 前，位置 \(t\) 的向量是词嵌入 \(E[x_t]\) 加一个可学习的绝对位置向量 \(P[t]\)。同样的编号出现在位置 0 和位置 4，词嵌入相同，位置项不同。GPT-2 的公开实现先做 LayerNorm，再做因果注意力、写回残差，再对新的状态执行归一化和 MLP。最后还有一层 LayerNorm。这正是 GPT-2 报告列出的结构改动：2018 年 GPT 的作者代码在残差相加之后做 LayerNorm（Post-LN），最后一个 block 后不再归一化；GPT-2 把 LayerNorm 移到每个子层入口，残差主干本身不再被归一化，于是在送进输出层之前补上这一层。注意力使当前位置可以读取前缀，MLP 在每个位置独立应用 <a class="cite" href="#ref-1">[S4.13-1]</a><a class="cite" href="#ref-2">[S4.13-2]</a><a class="cite" href="#ref-4">[S4.13-4]</a>。</p>
+<p>最后的分类权重沿用输入词表矩阵 \(E\)。计算一个位置和整张词表的点积，相当于拿同一张表做两件事：输入时用编号找到向量，预测时用向量给所有编号打分。共享的是一份参数。位置表仍是另一份参数。代码从 <code>GPT2Config</code> 构造两层随机的小模型，词表 32、隐藏宽度 24。4 个注意力头各用 6 个坐标 <a class="cite" href="#ref-2">[S4.13-2]</a><a class="cite" href="#ref-3">[S4.13-3]</a>。图 4.13-1 把这些部件按计算顺序画在一起，并与初代 GPT 的顺序对照。</p>
+<figure class="lesson-diagram"><img src="../figures/ch75-gpt2-block.svg" alt="GPT-2 Pre-LN decoder 的结构图：input_ids [3,5,7,9,11,13] 分别查词表 wte（32×24）和位置表 wpe（16×24，取第 0–5 行）后相加得到 h0；残差主干贯穿两个 block，主干本身不归一化；每个 block 先经 ln_1、c_attn 24→72、4 头×6 维的因果注意力、c_proj 24→24 加回主干，再经 ln_2、c_fc 24→96、GELU、c_proj 96→24 加回主干；最后经 ln_f，再与 wte 的转置相乘得到 [1,6,32] 的 logits，虚线标出输出层与 wte 是同一份参数；灰字给出 GPT-2 Small 的对应尺寸。右侧插图是 2018 年 GPT 的 Post-LN 顺序：残差相加后才做 LayerNorm，最后没有 ln_f。"><figcaption>图 4.13-1　GPT-2 把 LayerNorm 移到每个子层入口，并在最后一个 block 后补一层 ln_f；输出层与输入词表共用一份参数，位置表单独存放。主图数字为本章随机小配置（教学设定），灰字为 GPT-2 Small（层数与宽度见报告表 2，词表与上下文见 §2.3，头数与投影宽度见官方 model.py）。右侧为 2018 年 GPT 作者代码中的 Post-LN 顺序。依据 GPT-2 报告 §2.3、官方 model.py 与初代作者代码。</figcaption></figure>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/gpt2.py" data-snippet="1"><figcaption>片段 1 · 配置与权重共享</figcaption><p>从配置创建真正的 GPT-2 类，检查词嵌入与输出层指向同一份参数。</p><pre><code class="language-python"># 从配置随机初始化；不加载分词器、数据或预训练检查点。
 model = GPT2LMHeadModel(
     GPT2Config(
         vocab_size=32, n_positions=16, n_embd=24, n_head=4, n_layer=2
     )
 ).eval()
+# GPT2LMHeadModel 的类名不含 ForCausalLM；不显式指定时库会打印警告并回退到同一个损失。
 model.loss_type = &quot;ForCausalLM&quot;
 tokens = torch.tensor([[3, 5, 7, 9, 11, 13]])
 assert model.transformer.wte.weight is model.lm_head.weight
 </code></pre><p class="snippet-source">摘自 architectures/gpt2.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-13-3">4.13.3　训练时只错开一次</h2>
 <p>用六个编号作输入，模型返回形状 [1,6,32] 的 logits。最后一个位置也能猜下一项，但这段数据没有第七个编号可供监督。手算损失就取前五个位置的 logits，搭配后五个编号。Transformers 的 <code>GPT2LMHeadModel</code> 接收同形的 <code>input_ids</code> 和 <code>labels</code>，内部完成这次对齐。手算用来核对接口，实际调用只传一份与输入同形的标签 <a class="cite" href="#ref-3">[S4.13-3]</a>。</p>
 <p>还可以改掉序列尾部，重新计算前四个位置。对于因果模型，前四个结果在数值误差范围内保持一致。这个检查针对掩码。位置嵌入收到非零梯度则表明训练能改变模型表示位置的方式。两项分别验证。</p>
+<p>库内的错位方式决定了调用方不能自己再移一次。如图 4.13-2，Transformers 的因果语言模型损失先在标签尾部补一个 -100，再去掉首格，于是位置 \(t\) 的 logits 对上位置 \(t+1\) 的编号，最后一格不计损失。若调用方先把标签左移一格、尾部补 -100 凑回同形再传入，库会再移一次：位置 0 看着 3，目标却成了 7，模型学的是预测 \(t+2\)；形状照样对得上，损失照算，不会报错 <a class="cite" href="#ref-3">[S4.13-3]</a>。</p>
+<figure class="lesson-diagram"><img src="../figures/ch75-label-shift.svg" alt="标签错位示意：第一行 input_ids 为 3 5 7 9 11 13；第二行传入的 labels 与输入相同；第三行是库内结果 5 7 9 11 13 -100，最后一格灰色不计损失，每个位置 t 的 logits 对齐这一行。下方红色虚线框展示常见错误：若传入已左移的 labels 5 7 9 11 13 -100，库内再移一次变成 7 9 11 13 -100 -100，位置 0 的目标成了 7，模型变成预测 t+2，损失照算且不报错。"><figcaption>图 4.13-2　Transformers 的因果语言模型在内部完成一次错位：尾部补 -100，然后左移；调用方只传与输入同形的标签。编号为本章教学设定。依据 transformers v4.57.3 ForCausalLMLoss。</figcaption></figure>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/gpt2.py" data-snippet="2"><figcaption>片段 2 · 对照标签错位</figcaption><p>将库返回的损失与手写交叉熵比较，再检查位置表梯度。</p><pre><code class="language-python"># labels 与输入同形。库内部对齐 t 的预测与 t+1 的标签。
 output = model(tokens, labels=tokens, use_cache=False)
 manual_loss = F.cross_entropy(output.logits[0, :-1], tokens[0, 1:])
@@ -34,9 +38,10 @@ torch.testing.assert_close(
     model(changed, use_cache=False).logits[:, :4], output.logits[:, :4]
 )
 </code></pre><p class="snippet-source">摘自 architectures/gpt2.py · main.with；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-13-4">4.13.4　生成时缓存前缀，还要记住位置</h2>
-<p>先处理前四个编号，得到每层历史的 K/V。再送入两个新编号时，它们处在位置 4、5。缓存既供新查询读取，也让实现知道绝对位置表应从哪里接续。假如只把新片段当成一个独立输入，位置会从 0 重来，过去四项也不可见 <a class="cite" href="#ref-2">[S4.13-2]</a>。</p>
-<p>脚本比较这两种计算的正确对照：整段一次算，与四步前缀加两步续算。只比较相同的最后两个位置，关闭 dropout。每层缓存包含每个历史位置的 K 和 V，传统全头缓存的逻辑元素数随长度线性增加。这正是后面的模型会专门优化的成本。</p>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/gpt2.py" data-snippet="4"><figcaption>片段 4 · 缓存续算</figcaption><p>比较前缀加后缀同整段一次计算的对应位置。</p><pre><code class="language-python"># 缓存四步历史，新增两步的位置应从 4 接着计算。
+<p>先处理前四个编号，得到每层历史的 K/V。再送入两个新编号时，它们处在位置 4、5。缓存既供新查询读取，也让实现知道绝对位置表应从哪里接续。假如只把新片段当成一个独立输入，位置会从 0 重来，过去四项也不可见 <a class="cite" href="#ref-2">[S4.13-2]</a>。这里默认一条没有填充的序列。批量生成常在左侧填充，缓存长度会把填充也算进去；Transformers 的 <code>generate()</code> 因此按注意力掩码的累加和另算每行的位置编号，手写续算循环时要自己传入 <code>position_ids</code> <a class="cite" href="#ref-3">[S4.13-3]</a>。</p>
+<p>脚本比较两种算法：整段六个编号一次算完；先一次送入前四个编号建立缓存，再一次送入后两个编号接着算。真实生成每次只送入一个新编号，原理相同。只比较相同的最后两个位置，关闭 dropout。脚本还检查一个反例：同样复用四个位置的缓存，却把两个新编号错标为位置 0、1，这两格的 logits 与整段计算最多相差约 0.22，远超 1e-3 的判定阈值。图 4.13-3 把正确续算和两种错误做法并排放在一起。每层缓存包含每个历史位置的 K 和 V，传统全头缓存的逻辑元素数随长度线性增加。每个历史位置在每层存 K、V 各一个隐藏宽度的向量，各层合计 \(2\times\) 层数 \(\times\) 隐藏宽度个数：GPT-2 最小的 12 层、宽 768 版本是 18,432 个，单条序列 1024 个位置用半精度存约 36 MiB；最大的 48 层、宽 1600 版本是 153,600 个，同样长度约 300 MiB <a class="cite" href="#ref-1">[S4.13-1]</a>。这正是后面的模型会专门优化的成本。</p>
+<figure class="lesson-diagram"><img src="../figures/ch75-cache-positions.svg" alt="同一组后两格的三种算法，每行六个位置格，蓝色为已缓存，绿色为本次新算，格下标位置编号。(a) 缓存位置 0–3，新编号 11、13 标为位置 4、5，与整段一次计算一致；(b) 缓存位置 0–3，但新编号错标为位置 0、1，结果改变；(c) 不用缓存，只算两个新编号，位置从 0、1 重来且看不到前缀，结果改变。"><figcaption>图 4.13-3　新位置的编号来自缓存长度；错标位置或丢掉缓存，后两格的预测都会变。编号为本章教学设定，(a)(b) 由本章脚本断言检查。</figcaption></figure>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/gpt2.py" data-snippet="4"><figcaption>片段 4 · 缓存续算</figcaption><p>比较前缀加后缀同整段一次计算的对应位置，并用错标位置作反例。</p><pre><code class="language-python"># 一次前向缓存前四个位置，再送入两个新编号，位置应从 4 接续。
 prefix = model(tokens[:, :4], use_cache=True)
 continuation = model(
     tokens[:, 4:],
@@ -46,6 +51,14 @@ continuation = model(
 torch.testing.assert_close(
     continuation.logits, output.logits[:, 4:], atol=1e-6, rtol=1e-5
 )
+# 反例：续算会就地追加缓存，故重新缓存前缀；把新编号错标为位置 0、1，预测应改变。
+wrong = model(
+    tokens[:, 4:],
+    past_key_values=model(tokens[:, :4], use_cache=True).past_key_values,
+    position_ids=torch.tensor([[0, 1]]),
+    use_cache=True,
+)
+assert not torch.allclose(wrong.logits, output.logits[:, 4:], atol=1e-3)
 </code></pre><p class="snippet-source">摘自 architectures/gpt2.py · main.with；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-13-5">4.13.5　把它当一把尺子，读后来的语言模型</h2>
 <table><thead><tr><th>要对照的问题</th><th>GPT-2 的设计</th><th>可以继续追问</th></tr></thead><tbody>
 <tr><td>位置从哪里来</td><td>查绝对位置表后与词嵌入相加</td><td>Llama 把位置如何引入 Q/K？</td></tr>
@@ -53,7 +66,8 @@ torch.testing.assert_close(
 <tr><td>哪部分参数被使用</td><td>每个 token 都经过同一套稠密 MLP</td><td>MoE 何时选专家，服务端如何部署？</td></tr>
 </tbody></table>
 <p>若刚从 4.4 进入语言专题，接着读 <a href="ch56.html">4.10 Llama</a> 和 <a href="ch57.html">4.11 Qwen</a>，沿用同一前缀追踪 K/V 头与专家。如果按章号读到这里，已经见过 GQA，可以直接用下表去读下一章的 <a href="ch76.html">4.14 DeepSeek</a>，比较每个历史位置要留下多少数据。预测下一 token、训练错位与逐步生成这些协议仍有用。比较真实模型能力还需要固定分词、提示和生成预算，本章的小模型只检查这些计算路径。</p>
-<p>沿用“看前文猜下一格”的接口，到 2025 年的 gpt-oss，官方 PyTorch 实现已经交替使用局部滑动窗口与全上下文注意力，并让多个查询头共享 K/V。把唯一线索“伞”向左移到窗口以外，局部层在这一步就没有通往该位置的直接边，仍可通过全注意力层汇集线索。理解长上下文时，既看层内的 mask，也看信息能否经过前后的层传递。<a class="cite" href="#ref-5">[S4.13-5]</a></p>
+<p>沿用“看前文猜下一格”的接口，2025 年的 gpt-oss 在注意力上与 GPT-2 有两处与可见范围相关的不同（位置编码也已换成 RoPE，不再查绝对位置表）：相邻层交替使用窗口宽 128 个位置的局部注意力和全上下文注意力，模型卡写明这种交替沿用 GPT-3，并非 gpt-oss 首创；64 个查询头共用 8 组 K/V。把唯一线索“伞”向左移到窗口以外，局部层在这一步就没有通往该位置的直接边，仍可通过全注意力层汇集线索（图 4.13-4）。理解长上下文时，既看层内的 mask，也看信息能否经过前后的层传递。<a class="cite" href="#ref-5">[S4.13-5]</a></p>
+<figure class="lesson-diagram"><img src="../figures/ch75-local-global-path.svg" alt="gpt-oss 前四层的可读范围示意：横轴是位置，线索“伞”在 i−300，查询在 i。自下而上依次是层 0 局部、层 1 全上下文、层 2 局部、层 3 全上下文。局部层只能直接读取 i−127 到 i 这 128 个位置，从“伞”到 i 的红色虚线被打叉，标“超出窗口，无直接边”；全上下文层可读取 0 到 i，绿色实线从 i−300 直达 i，标“全上下文层一步可达”。"><figcaption>图 4.13-4　gpt-oss 相邻层交替使用 128 位置的局部注意力与全上下文注意力（沿用 GPT-3）。窗口外的线索在局部层读不到，但全上下文层可以直接读取。横轴为示意，未按比例。依据 gpt-oss 模型卡 §2.2 与官方 PyTorch 实现 sdpa、AttentionBlock。</figcaption></figure>
 <p>2026 年的 FiX 提出另一种改变历史作用的办法。它保留因果可见范围，在聚合值向量时按通道乘上累积遗忘门，因此同一个较早位置的部分特征可以比其他特征衰减得更快。若仍问“模型怎么想到伞”，就可以分别追问该位置是否在掩码内，以及该位置的值向量有哪些分量穿过了门控。论文在其后接 RMSNorm 的设定下推导等价计算，也专门讨论归一化常数与数值稳定性。<a class="cite" href="#ref-6">[S4.13-6]</a></p>
 <section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/gpt2.py">下载 architectures/gpt2.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/gpt2.py</code></pre><details class="code-example" open><summary>architectures/gpt2.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;用真实 Transformers GPT-2 小配置核对因果语言模型接口。&quot;&quot;&quot;
 
@@ -70,6 +84,7 @@ def main():
             vocab_size=32, n_positions=16, n_embd=24, n_head=4, n_layer=2
         )
     ).eval()
+    # GPT2LMHeadModel 的类名不含 ForCausalLM；不显式指定时库会打印警告并回退到同一个损失。
     model.loss_type = &quot;ForCausalLM&quot;
     tokens = torch.tensor([[3, 5, 7, 9, 11, 13]])
     assert model.transformer.wte.weight is model.lm_head.weight
@@ -89,7 +104,7 @@ def main():
             model(changed, use_cache=False).logits[:, :4], output.logits[:, :4]
         )
 
-        # 缓存四步历史，新增两步的位置应从 4 接着计算。
+        # 一次前向缓存前四个位置，再送入两个新编号，位置应从 4 接续。
         prefix = model(tokens[:, :4], use_cache=True)
         continuation = model(
             tokens[:, 4:],
@@ -99,6 +114,14 @@ def main():
         torch.testing.assert_close(
             continuation.logits, output.logits[:, 4:], atol=1e-6, rtol=1e-5
         )
+        # 反例：续算会就地追加缓存，故重新缓存前缀；把新编号错标为位置 0、1，预测应改变。
+        wrong = model(
+            tokens[:, 4:],
+            past_key_values=model(tokens[:, :4], use_cache=True).past_key_values,
+            position_ids=torch.tensor([[0, 1]]),
+            use_cache=True,
+        )
+        assert not torch.allclose(wrong.logits, output.logits[:, 4:], atol=1e-3)
     print(&quot;gpt2 PASS: tied embeddings, shifted CE, causality and cache offsets&quot;)
 
 
@@ -110,10 +133,10 @@ if __name__ == &quot;__main__&quot;:
 <ol>
 <li id="ref-4"><span class="ref-year">2018</span> Alec Radford 等. <cite>Improving Language Understanding by Generative Pre-Training</cite>. OpenAI 技术报告及作者实现. <a href="https://github.com/openai/finetune-transformer-lm">GPT 初代项目</a>. <span class="ref-ids">S4.13-4</span></li>
 <li id="ref-1"><span class="ref-year">2019</span> Alec Radford, Jeffrey Wu, Rewon Child 等. <cite>Language Models are Unsupervised Multitask Learners</cite>. OpenAI 技术报告. <a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">报告 PDF</a>. <span class="ref-ids">S4.13-1</span></li>
-<li id="ref-5"><span class="ref-year">2025</span> OpenAI. <cite>gpt-oss-120b &amp; gpt-oss-20b Model Card</cite>. <a href="https://arxiv.org/abs/2508.10925">arXiv:2508.10925</a>. <a href="https://github.com/openai/gpt-oss/blob/main/gpt_oss/torch/model.py">官方 PyTorch 参考实现</a>. <span class="ref-ids">S4.13-5</span></li>
+<li id="ref-5"><span class="ref-year">2025</span> OpenAI. <cite>gpt-oss-120b &amp; gpt-oss-20b Model Card</cite>. <a href="https://arxiv.org/abs/2508.10925">arXiv:2508.10925</a>. <a href="https://github.com/openai/gpt-oss/blob/277020131d524f06bed5f66b694a92ed7f6e5224/gpt_oss/torch/model.py">官方 PyTorch 参考实现</a>，见 AttentionBlock 与 sdpa. <span class="ref-ids">S4.13-5</span></li>
 <li id="ref-6"><span class="ref-year">2026</span> Runzhong Li 等. <cite>FiX: Introducing Fine-grained Forget Gate into Softmax Attention</cite>. ICML 2026. <a href="https://proceedings.mlr.press/v306/li26dl.html">PMLR</a>. <span class="ref-ids">S4.13-6</span></li>
 <li id="ref-2"><span class="ref-year">—</span> OpenAI. <cite>GPT-2: model.py</cite>. 官方参考实现，见 block、positions_for 与 model. <a href="https://github.com/openai/gpt-2/blob/9b63575ef42771a015060c964af2c3da4cf7c8ab/src/model.py">GitHub</a>. <span class="ref-ids">S4.13-2</span></li>
-<li id="ref-3"><span class="ref-year">—</span> Hugging Face. <cite>GPT-2</cite>. Transformers 模型文档，含语言模型标签与缓存接口. <a href="https://huggingface.co/docs/transformers/model_doc/gpt2">Transformers 文档</a>. <span class="ref-ids">S4.13-3</span></li>
+<li id="ref-3"><span class="ref-year">—</span> Hugging Face. <cite>GPT-2（Transformers v4.57.3）</cite>. 模型文档与源码，见 GPT2Model.forward 的 cache_position、ForCausalLMLoss 的标签错位，以及 generate() 按注意力掩码推算位置. <a href="https://huggingface.co/docs/transformers/v4.57.3/model_doc/gpt2">Transformers 文档</a>. <a href="https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/models/gpt2/modeling_gpt2.py">modeling_gpt2.py</a>. <a href="https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/loss/loss_utils.py">loss_utils.py</a>. <a href="https://github.com/huggingface/transformers/blob/v4.57.3/src/transformers/generation/utils.py">generation/utils.py</a>. <span class="ref-ids">S4.13-3</span></li>
 </ol>
 </section>
 <nav class="chapter-nav"><a class="nav-prev" href="ch58.html">上一页：4.12 RankMixer 架构解剖</a><a class="nav-toc" href="../index.html#part-d">第 4 篇目录</a><a class="nav-next" href="ch76.html">下一页：4.14 DeepSeek-V3 架构解剖</a></nav>

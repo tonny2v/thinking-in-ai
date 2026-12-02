@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660" width="1200" height="660" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">top-k 路由的前向与梯度路径</title>
+<desc id="d">左栏是一个 token 的前向：4 个专家的路由分数 z1 到 z4 先在全部 4 个专家上做 softmax 得到 p1 到 p4，再按大小选出专家 1 和 3；门值或直接取 p，或在选中的两个专家内重新归一化；输出 y 等于门值乘专家输出之和。中栏是三种梯度路径：只用语言模型损失且不重归一化时，梯度经 softmax 分母流到未选专家 z2、z4；重归一化后门值与 z2、z4 无关，未选专家梯度为 0；负载辅助损失中计数 f 不可微，平均概率 P 对全部专家可微，所以 4 个分数都得到梯度。右栏是章末脚本状态下的实测：第 0 层路由分数梯度绝对值的最大值，选中与未选专家分别为：不重归一化无辅助 2.5e-4 与 7.6e-5；不重归一化加 0.001 辅助 2.5e-4 与 1.2e-4；重归一化无辅助 3.8e-4 与 1.0e-11；重归一化加 0.001 辅助 3.8e-4 与 6.0e-5。</desc>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker><marker id="arR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker><marker id="arA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker></defs>
+<rect width="1200" height="660" fill="#ffffff"/>
+<text x="24" y="34" font-size="21" font-weight="bold" fill="#222">top-k 只决定走哪条路；路由器的梯度经门值和辅助项传回</text>
+<rect x="24" y="58" width="360" height="584" rx="10" fill="#fff" stroke="#999" stroke-width="1.5"/>
+<text x="38" y="86" font-size="16" font-weight="bold" fill="#222">① 一个 token 的前向</text>
+<text x="38" y="114" font-size="13" fill="#444">路由分数 z（gate 线性层输出，示意值）</text>
+<rect x="64" y="136.0" width="36" height="52.0" fill="#0072B2" fill-opacity="0.8"/>
+<text x="82" y="218" text-anchor="middle" font-size="13" fill="#222">z1</text>
+<rect x="140" y="172.0" width="36" height="16.0" fill="#AAAAAA" fill-opacity="0.8"/>
+<text x="158" y="218" text-anchor="middle" font-size="13" fill="#222">z2</text>
+<rect x="216" y="152.0" width="36" height="36.0" fill="#0072B2" fill-opacity="0.8"/>
+<text x="234" y="218" text-anchor="middle" font-size="13" fill="#222">z3</text>
+<rect x="292" y="188" width="36" height="8.0" fill="#AAAAAA" fill-opacity="0.8"/>
+<text x="310" y="212.0" text-anchor="middle" font-size="13" fill="#222">z4</text>
+<line x1="54" y1="188" x2="338" y2="188" stroke="#555"/>
+<rect x="54" y="240" width="300" height="40" rx="6" fill="#f4f4f4" stroke="#777"/>
+<text x="204.0" y="265" text-anchor="middle" font-size="14" fill="#222">softmax：在全部 4 个专家上 → p₁…p₄</text>
+<line x1="204.0" y1="226" x2="204.0" y2="238" stroke="#555" stroke-width="1.6" marker-end="url(#ar)"/>
+<line x1="204.0" y1="282" x2="204.0" y2="302" stroke="#555" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect x="54" y="304" width="300" height="52" rx="6" fill="#fff" stroke="#555" stroke-dasharray="6 4" stroke-width="1.6"/>
+<text x="204.0" y="326" text-anchor="middle" font-size="14" fill="#222">top-2 选出专家 {1, 3}</text>
+<text x="204.0" y="346" text-anchor="middle" font-size="12" fill="#D55E00">索引选择本身不可微（虚线框）</text>
+<line x1="204.0" y1="358" x2="204.0" y2="382" stroke="#555" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect x="38" y="384" width="332" height="96" rx="6" fill="#0072B2" fill-opacity="0.07" stroke="#0072B2" stroke-width="1.5"/>
+<text x="50" y="406" font-size="13" font-weight="bold" fill="#0072B2">门值 g（norm_topk_prob 开关）</text>
+<text x="50" y="430" font-size="13" fill="#222">false：g₁ = p₁，g₃ = p₃</text>
+<text x="50" y="454" font-size="13" fill="#222">true：g₁ = p₁ / (p₁ + p₃)，</text>
+<text x="106" y="472" font-size="13" fill="#222">g₃ = p₃ / (p₁ + p₃)</text>
+<line x1="204.0" y1="482" x2="204.0" y2="504" stroke="#555" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect x="54" y="506" width="300" height="44" rx="6" fill="#f4f4f4" stroke="#777"/>
+<text x="204.0" y="534" text-anchor="middle" font-size="15" fill="#222">y = g₁·E₁(x) + g₃·E₃(x)</text>
+<text x="38" y="582" font-size="12" fill="#555">Transformers 4.57 的 Qwen3MoE：先 softmax，</text>
+<text x="38" y="600" font-size="12" fill="#555">再 topk，最后按开关决定是否重归一化。</text>
+<rect x="400" y="58" width="400" height="584" rx="10" fill="#fff" stroke="#999" stroke-width="1.5"/>
+<text x="414" y="86" font-size="16" font-weight="bold" fill="#222">② 未选专家 z₂、z₄ 的梯度从哪里来</text>
+<text x="414" y="126" font-size="14" font-weight="bold" fill="#D55E00">A　语言模型损失，不重归一化</text>
+<circle cx="460" cy="200" r="17" fill="#0072B2" fill-opacity="0.85"/>
+<text x="460" y="205" text-anchor="middle" font-size="13" fill="#fff" font-weight="bold">z1</text>
+<line x1="460" y1="144" x2="460" y2="179" stroke="#D55E00" stroke-width="3.5" marker-end="url(#arR)"/>
+<circle cx="550" cy="200" r="17" fill="#AAAAAA" fill-opacity="0.85"/>
+<text x="550" y="205" text-anchor="middle" font-size="13" fill="#fff" font-weight="bold">z2</text>
+<line x1="550" y1="144" x2="550" y2="179" stroke="#D55E00" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arR)"/>
+<circle cx="640" cy="200" r="17" fill="#0072B2" fill-opacity="0.85"/>
+<text x="640" y="205" text-anchor="middle" font-size="13" fill="#fff" font-weight="bold">z3</text>
+<line x1="640" y1="144" x2="640" y2="179" stroke="#D55E00" stroke-width="3.5" marker-end="url(#arR)"/>
+<circle cx="730" cy="200" r="17" fill="#AAAAAA" fill-opacity="0.85"/>
+<text x="730" y="205" text-anchor="middle" font-size="13" fill="#fff" font-weight="bold">z4</text>
+<line x1="730" y1="144" x2="730" y2="179" stroke="#D55E00" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arR)"/>
+<text x="414" y="244" font-size="13" fill="#222">p₁ = e^z₁ / (e^z₁ + e^z₂ + e^z₃ + e^z₄)：分母含 z₂、z₄，</text>
+<text x="414" y="264" font-size="13" fill="#222">梯度经分母流到未选专家（细虚线）。</text>
+<line x1="414" y1="280" x2="786" y2="280" stroke="#ddd"/>
+<text x="414" y="306" font-size="14" font-weight="bold" fill="#D55E00">B　语言模型损失，重归一化</text>
+<circle cx="460" cy="380" r="17" fill="#0072B2" fill-opacity="0.85"/>
+<text x="460" y="385" text-anchor="middle" font-size="13" fill="#fff" font-weight="bold">z1</text>
+<line x1="460" y1="324" x2="460" y2="359" stroke="#D55E00" stroke-width="3.5" marker-end="url(#arR)"/>
+<circle cx="550" cy="380" r="17" fill="#AAAAAA" fill-opacity="0.85"/>
+<text x="550" y="385" text-anchor="middle" font-size="13" fill="#fff" font-weight="bold">z2</text>
+<line x1="538" y1="328" x2="562" y2="350" stroke="#D55E00" stroke-width="2.5"/>
+<line x1="562" y1="328" x2="538" y2="350" stroke="#D55E00" stroke-width="2.5"/>
+<circle cx="640" cy="380" r="17" fill="#0072B2" fill-opacity="0.85"/>
+<text x="640" y="385" text-anchor="middle" font-size="13" fill="#fff" font-weight="bold">z3</text>
+<line x1="640" y1="324" x2="640" y2="359" stroke="#D55E00" stroke-width="3.5" marker-end="url(#arR)"/>
+<circle cx="730" cy="380" r="17" fill="#AAAAAA" fill-opacity="0.85"/>
+<text x="730" y="385" text-anchor="middle" font-size="13" fill="#fff" font-weight="bold">z4</text>
+<line x1="718" y1="328" x2="742" y2="350" stroke="#D55E00" stroke-width="2.5"/>
+<line x1="742" y1="328" x2="718" y2="350" stroke="#D55E00" stroke-width="2.5"/>
+<text x="414" y="424" font-size="13" fill="#222">g₁ = e^z₁ / (e^z₁ + e^z₃)：全集分母约掉，</text>
+<text x="414" y="444" font-size="13" fill="#222">门值与 z₂、z₄ 无关，它们的梯度为 0（红叉）。</text>
+<line x1="414" y1="460" x2="786" y2="460" stroke="#ddd"/>
+<text x="414" y="486" font-size="14" font-weight="bold" fill="#B37A00">C　负载辅助损失 α·N·Σᵢ fᵢ·Pᵢ</text>
+<circle cx="460" cy="560" r="17" fill="#0072B2" fill-opacity="0.85"/>
+<text x="460" y="565" text-anchor="middle" font-size="13" fill="#fff" font-weight="bold">z1</text>
+<line x1="460" y1="504" x2="460" y2="539" stroke="#E69F00" stroke-width="3.5" marker-end="url(#arA)"/>
+<circle cx="550" cy="560" r="17" fill="#AAAAAA" fill-opacity="0.85"/>
+<text x="550" y="565" text-anchor="middle" font-size="13" fill="#fff" font-weight="bold">z2</text>
+<line x1="550" y1="504" x2="550" y2="539" stroke="#E69F00" stroke-width="3.5" marker-end="url(#arA)"/>
+<circle cx="640" cy="560" r="17" fill="#0072B2" fill-opacity="0.85"/>
+<text x="640" y="565" text-anchor="middle" font-size="13" fill="#fff" font-weight="bold">z3</text>
+<line x1="640" y1="504" x2="640" y2="539" stroke="#E69F00" stroke-width="3.5" marker-end="url(#arA)"/>
+<circle cx="730" cy="560" r="17" fill="#AAAAAA" fill-opacity="0.85"/>
+<text x="730" y="565" text-anchor="middle" font-size="13" fill="#fff" font-weight="bold">z4</text>
+<line x1="730" y1="504" x2="730" y2="539" stroke="#E69F00" stroke-width="3.5" marker-end="url(#arA)"/>
+<text x="414" y="604" font-size="13" fill="#222">fᵢ = 分到专家 i 的比例（计数，不可微）；</text>
+<text x="414" y="624" font-size="13" fill="#222">Pᵢ = 专家 i 的平均路由概率，对全部 z 可微。</text>
+<rect x="816" y="58" width="360" height="584" rx="10" fill="#fff" stroke="#999" stroke-width="1.5"/>
+<text x="830" y="86" font-size="16" font-weight="bold" fill="#222">③ 章末脚本状态下的实测</text>
+<text x="830" y="110" font-size="13" fill="#444">第 0 层路由分数的 max |∂L/∂z|</text>
+<text x="830" y="140" font-size="13" font-weight="bold" fill="#222">开关组合</text>
+<text x="1016" y="140" font-size="13" font-weight="bold" fill="#0072B2">选中</text>
+<text x="1100" y="140" font-size="13" font-weight="bold" fill="#666">未选</text>
+<line x1="826" y1="150" x2="1166" y2="150" stroke="#888"/>
+<text x="830" y="176" font-size="13" fill="#222">不重归一化</text>
+<text x="830" y="195" font-size="13" fill="#222">无辅助（A）</text>
+<text x="1016" y="185" font-size="15" fill="#0072B2" font-weight="bold">2.5e-4</text>
+<text x="1100" y="185" font-size="15" fill="#444" font-weight="bold">7.6e-5</text>
+<line x1="826" y1="228" x2="1166" y2="228" stroke="#e0e0e0"/>
+<rect x="824" y="232" width="344" height="70" rx="5" fill="#E69F00" fill-opacity="0.10"/>
+<text x="830" y="254" font-size="13" fill="#222">不重归一化</text>
+<text x="830" y="273" font-size="13" fill="#222">辅助 0.001（A+C）</text>
+<text x="1016" y="263" font-size="15" fill="#0072B2" font-weight="bold">2.5e-4</text>
+<text x="1100" y="263" font-size="15" fill="#444" font-weight="bold">1.2e-4</text>
+<line x1="826" y1="306" x2="1166" y2="306" stroke="#e0e0e0"/>
+<text x="830" y="332" font-size="13" fill="#222">重归一化</text>
+<text x="830" y="351" font-size="13" fill="#222">无辅助（B）</text>
+<text x="1016" y="341" font-size="15" fill="#0072B2" font-weight="bold">3.8e-4</text>
+<text x="1100" y="341" font-size="15" fill="#D55E00" font-weight="bold">1.0e-11</text>
+<text x="830" y="371" font-size="12" fill="#D55E00">≈ 0，浮点舍入</text>
+<line x1="826" y1="384" x2="1166" y2="384" stroke="#e0e0e0"/>
+<rect x="824" y="388" width="344" height="70" rx="5" fill="#E69F00" fill-opacity="0.10"/>
+<text x="830" y="410" font-size="13" fill="#222">重归一化</text>
+<text x="830" y="429" font-size="13" fill="#222">辅助 0.001（B+C）</text>
+<text x="1016" y="419" font-size="15" fill="#0072B2" font-weight="bold">3.8e-4</text>
+<text x="1100" y="419" font-size="15" fill="#444" font-weight="bold">6.0e-5</text>
+<text x="830" y="449" font-size="12" fill="#B37A00">← 官方检查点开关，也是章末脚本配置</text>
+<line x1="826" y1="462" x2="1166" y2="462" stroke="#e0e0e0"/>
+<text x="830" y="500" font-size="12" fill="#555">教学设定：种子 7，随机初始化，4 个 token、</text>
+<text x="830" y="520" font-size="12" fill="#555">4 个专家、每 token 选 2 个；先构造稠密模型，</text>
+<text x="830" y="540" font-size="12" fill="#555">再构造 MoE（与章末脚本同序）。</text>
+<text x="830" y="560" font-size="12" fill="#555">torch 2.9.1，transformers 4.57.6。</text>
+<text x="830" y="580" font-size="12" fill="#555">只说明梯度路径是否存在，不代表训练后的大小。</text>
+<text x="830" y="600" font-size="12" fill="#555">四种组合下返回损失 ≈ 3.50，负载均为 [5, 4, 0, 7]。</text>
+</svg>

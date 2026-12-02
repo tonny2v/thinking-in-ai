@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 436" width="960" height="436" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>每 token 每层缓存字节对照</title>
+<desc>六种口径的每 token 每层缓存字节：V3 naive 81,920 B，V3 MLA 1,152 B，V3.2 FP8 656 B，加索引器 788 B，V4.1 FP8 528 B，V4.1 FP4 288 B；右列为 V3/V3.2 单条 128K 序列乘 61 层的合计。</desc>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker></defs>
+<rect width="960" height="436" fill="#ffffff"/>
+<line x1="310.0" y1="98" x2="310.0" y2="384" stroke="#e3e3e3" stroke-width="1"/>
+<line x1="406.0" y1="98" x2="406.0" y2="384" stroke="#e3e3e3" stroke-width="1"/>
+<line x1="502.0" y1="98" x2="502.0" y2="384" stroke="#e3e3e3" stroke-width="1"/>
+<line x1="598.0" y1="98" x2="598.0" y2="384" stroke="#e3e3e3" stroke-width="1"/>
+<line x1="694.0" y1="98" x2="694.0" y2="384" stroke="#e3e3e3" stroke-width="1"/>
+<line x1="790.0" y1="98" x2="790.0" y2="384" stroke="#e3e3e3" stroke-width="1"/>
+<text x="480" y="26" font-size="17" fill="#222" text-anchor="middle" font-weight="bold">每 token 每层缓存字节：先认口径，再比大小</text>
+<rect x="150" y="41" width="14" height="14" rx="0" fill="#0072B2" stroke="none" stroke-width="1.5"/>
+<text x="169" y="53" font-size="12" fill="#333" text-anchor="start">内容坐标</text>
+<rect x="237" y="41" width="14" height="14" rx="0" fill="#E69F00" stroke="none" stroke-width="1.5"/>
+<text x="256" y="53" font-size="12" fill="#333" text-anchor="start">位置键（BF16）</text>
+<rect x="364" y="41" width="14" height="14" rx="0" fill="#56B4E9" stroke="none" stroke-width="1.5"/>
+<text x="383" y="53" font-size="12" fill="#333" text-anchor="start">缩放因子</text>
+<rect x="451" y="41" width="14" height="14" rx="0" fill="#CC79A7" stroke="none" stroke-width="1.5"/>
+<text x="470" y="53" font-size="12" fill="#333" text-anchor="start">DSA 索引器键</text>
+<rect x="566" y="41" width="14" height="14" rx="0" fill="#009E73" stroke="none" stroke-width="1.5"/>
+<text x="585" y="53" font-size="12" fill="#333" text-anchor="start">V4.1 FP8 行</text>
+<rect x="680" y="41" width="14" height="14" rx="0" fill="#7fcbb4" stroke="none" stroke-width="1.5"/>
+<text x="699" y="53" font-size="12" fill="#333" text-anchor="start">V4.1 FP4 行</text>
+<rect x="794" y="41" width="14" height="14" rx="0" fill="#7a7a7a" stroke="none" stroke-width="1.5"/>
+<text x="813" y="53" font-size="12" fill="#333" text-anchor="start">逐头展开</text>
+<text x="870" y="74" font-size="12" fill="#333" text-anchor="middle" font-weight="bold">单条 128K 序列</text>
+<text x="870" y="90" font-size="12" fill="#333" text-anchor="middle" font-weight="bold">× 61 层</text>
+<text x="20" y="118" font-size="13" fill="#222" text-anchor="start" font-weight="bold">① V3 naive 展开，BF16</text>
+<text x="20" y="136" font-size="12" fill="#555" text-anchor="start">128 头 ×(192+128) = 40,960 元素</text>
+<rect x="310" y="104" width="480.0" height="28" rx="0" fill="#7a7a7a" stroke="#ffffff" stroke-width="0.8"/>
+<path d="M762,100 l-8,36" fill="none" stroke="#ffffff" stroke-width="4"/>
+<path d="M770,100 l-8,36" fill="none" stroke="#ffffff" stroke-width="4"/>
+<text x="536" y="123" font-size="12" fill="#ffffff" text-anchor="middle" font-weight="bold">81,920 B ≈ 71 × ②（条形在 1,280 处断开）</text>
+<text x="870" y="123" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">610 GiB</text>
+<text x="20" y="164" font-size="13" fill="#222" text-anchor="start" font-weight="bold">② V3 MLA 吸收，BF16</text>
+<text x="20" y="182" font-size="12" fill="#555" text-anchor="start">576 元素 = 2.25 组 GQA（V2 表 1）</text>
+<rect x="310" y="150" width="384.0" height="28" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="0.8"/>
+<text x="502.0" y="169" font-size="12" fill="#ffffff" text-anchor="middle">内容 512×2 B</text>
+<rect x="694.0" y="150" width="48.0" height="28" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="0.8"/>
+<text x="718.0" y="169" font-size="12" fill="#222" text-anchor="middle">128</text>
+<text x="748.0" y="169" font-size="12" fill="#222" text-anchor="start">1,152 B</text>
+<text x="870" y="169" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">8.6 GiB</text>
+<text x="20" y="210" font-size="13" fill="#222" text-anchor="start" font-weight="bold">③ V3.2 FlashMLA FP8</text>
+<text x="20" y="228" font-size="12" fill="#555" text-anchor="start">@ba89a34 的解码缓存行</text>
+<rect x="310" y="196" width="192.0" height="28" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="0.8"/>
+<text x="406.0" y="215" font-size="12" fill="#ffffff" text-anchor="middle">512 FP8</text>
+<rect x="502.0" y="196" width="6.0" height="28" rx="0" fill="#56B4E9" stroke="#ffffff" stroke-width="0.8"/>
+<rect x="508.0" y="196" width="48.0" height="28" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="0.8"/>
+<text x="532.0" y="215" font-size="12" fill="#222" text-anchor="middle">128</text>
+<text x="562.0" y="215" font-size="12" fill="#222" text-anchor="start">656 B（512 + 16 缩放 + 128 位置）</text>
+<text x="870" y="215" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">4.9 GiB</text>
+<text x="20" y="256" font-size="13" fill="#222" text-anchor="start" font-weight="bold">④ ③ + DSA 索引器键</text>
+<text x="20" y="274" font-size="12" fill="#555" text-anchor="start">V3.2-Exp 参考实现，FP8 键 + 缩放</text>
+<rect x="310" y="242" width="192.0" height="28" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="0.8"/>
+<text x="406.0" y="261" font-size="12" fill="#ffffff" text-anchor="middle">512 FP8</text>
+<rect x="502.0" y="242" width="6.0" height="28" rx="0" fill="#56B4E9" stroke="#ffffff" stroke-width="0.8"/>
+<rect x="508.0" y="242" width="48.0" height="28" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="0.8"/>
+<text x="532.0" y="261" font-size="12" fill="#222" text-anchor="middle">128</text>
+<rect x="556.0" y="242" width="49.5" height="28" rx="0" fill="#CC79A7" stroke="#ffffff" stroke-width="0.8"/>
+<text x="611.5" y="261" font-size="12" fill="#222" text-anchor="start">788 B（+132 索引器）</text>
+<text x="870" y="261" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">5.9 GiB</text>
+<text x="20" y="302" font-size="13" fill="#222" text-anchor="start" font-weight="bold">⑤ V4.1 FlashMLA FP8</text>
+<text x="20" y="320" font-size="12" fill="#555" text-anchor="start">head_dim 512，位置分量也已量化</text>
+<rect x="310" y="288" width="192.0" height="28" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="0.8"/>
+<text x="406.0" y="307" font-size="12" fill="#ffffff" text-anchor="middle">512 FP8（含位置）</text>
+<rect x="502.0" y="288" width="6.0" height="28" rx="0" fill="#56B4E9" stroke="#ffffff" stroke-width="0.8"/>
+<text x="514.0" y="307" font-size="12" fill="#222" text-anchor="start">528 B（512 + 16 e8m0 缩放）</text>
+<text x="20" y="348" font-size="13" fill="#222" text-anchor="start" font-weight="bold">⑥ V4.1 FP4（仅作 extra_k_cache）</text>
+<text x="20" y="366" font-size="12" fill="#555" text-anchor="start">需配合 V4.1 格式的主缓存</text>
+<rect x="310" y="334" width="96.0" height="28" rx="0" fill="#7fcbb4" stroke="#ffffff" stroke-width="0.8"/>
+<text x="358.0" y="353" font-size="12" fill="#222" text-anchor="middle">256 FP4</text>
+<rect x="406.0" y="334" width="12.0" height="28" rx="0" fill="#56B4E9" stroke="#ffffff" stroke-width="0.8"/>
+<text x="424.0" y="353" font-size="12" fill="#222" text-anchor="start">288 B（256 + 32 缩放）</text>
+<path d="M806,290 l6,0 l0,70 l-6,0" fill="none" stroke="#999" stroke-width="1.2"/>
+<text x="874" y="318" font-size="12" fill="#555" text-anchor="middle">架构不同，</text>
+<text x="874" y="336" font-size="12" fill="#555" text-anchor="middle">不按 61 层外推</text>
+<line x1="310" y1="384" x2="790" y2="384" stroke="#888" stroke-width="1.2"/>
+<line x1="310.0" y1="384" x2="310.0" y2="389" stroke="#888" stroke-width="1.2"/>
+<text x="310.0" y="403" font-size="12" fill="#555" text-anchor="middle">0</text>
+<line x1="406.0" y1="384" x2="406.0" y2="389" stroke="#888" stroke-width="1.2"/>
+<text x="406.0" y="403" font-size="12" fill="#555" text-anchor="middle">256</text>
+<line x1="502.0" y1="384" x2="502.0" y2="389" stroke="#888" stroke-width="1.2"/>
+<text x="502.0" y="403" font-size="12" fill="#555" text-anchor="middle">512</text>
+<line x1="598.0" y1="384" x2="598.0" y2="389" stroke="#888" stroke-width="1.2"/>
+<text x="598.0" y="403" font-size="12" fill="#555" text-anchor="middle">768</text>
+<line x1="694.0" y1="384" x2="694.0" y2="389" stroke="#888" stroke-width="1.2"/>
+<text x="694.0" y="403" font-size="12" fill="#555" text-anchor="middle">1,024</text>
+<line x1="790.0" y1="384" x2="790.0" y2="389" stroke="#888" stroke-width="1.2"/>
+<text x="790.0" y="403" font-size="12" fill="#555" text-anchor="middle">1,280</text>
+<text x="550" y="422" font-size="13" fill="#333" text-anchor="middle">每 token 每层字节（线性刻度；① 断轴）</text>
+<text x="20" y="422" font-size="12" fill="#555" text-anchor="start">合计列只适用于 V3/V3.2 单条序列</text>
+</svg>

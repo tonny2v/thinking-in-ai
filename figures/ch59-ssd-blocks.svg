@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" width="960" height="430" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>SSD 权重矩阵与分块</title>
+<desc>行是读取步 t，列是写入步 s，读写系数取 1，零初态。固定衰减 a=0.5 时 3×3 矩阵为 1；0.5,1；0.25,0.5,1，同一斜线相同。衰减随输入变化 a2=0.5,a3=0.2,a4=0.8 时 4×4 矩阵为 1；0.5,1；0.1,0.2,1；0.08,0.16,0.8,1。切成 2×2 块后，对角块直接计算，左下块等于 [0.2,0.16] 的转置乘 [0.5,1]，只经块 1 末状态 h2 传递；状态一维故秩 1，N 维状态时秩不超过 N。</desc>
+<rect width="960" height="430" fill="#ffffff"/>
+<text x="40" y="34" font-size="14" font-weight="bold" fill="#222">① 固定衰减 <tspan font-style="italic">a</tspan> = 0.5</text>
+<text x="40" y="54" font-size="12" fill="#555">列：写入步 s　行：读取步 t</text>
+<rect x="80" y="92" width="58" height="58" fill="#004F7F" stroke="#fff" stroke-width="2"/>
+<text x="109.0" y="126.0" font-size="15" text-anchor="middle" fill="#fff" font-weight="bold">1</text>
+<rect x="138" y="92" width="58" height="58" fill="#F2F2F2" stroke="#fff" stroke-width="2"/>
+<line x1="159.0" y1="121.0" x2="175.0" y2="121.0" stroke="#999" stroke-width="2"/>
+<rect x="196" y="92" width="58" height="58" fill="#F2F2F2" stroke="#fff" stroke-width="2"/>
+<line x1="217.0" y1="121.0" x2="233.0" y2="121.0" stroke="#999" stroke-width="2"/>
+<text x="72" y="125.0" font-size="12" text-anchor="end" fill="#444">t = 1</text>
+<rect x="80" y="150" width="58" height="58" fill="#77A2BD" stroke="#fff" stroke-width="2"/>
+<text x="109.0" y="184.0" font-size="15" text-anchor="middle" fill="#fff" font-weight="bold">0.5</text>
+<rect x="138" y="150" width="58" height="58" fill="#004F7F" stroke="#fff" stroke-width="2"/>
+<text x="167.0" y="184.0" font-size="15" text-anchor="middle" fill="#fff" font-weight="bold">1</text>
+<rect x="196" y="150" width="58" height="58" fill="#F2F2F2" stroke="#fff" stroke-width="2"/>
+<line x1="217.0" y1="179.0" x2="233.0" y2="179.0" stroke="#999" stroke-width="2"/>
+<text x="72" y="183.0" font-size="12" text-anchor="end" fill="#444">t = 2</text>
+<rect x="80" y="208" width="58" height="58" fill="#B2CCDC" stroke="#fff" stroke-width="2"/>
+<text x="109.0" y="242.0" font-size="15" text-anchor="middle" fill="#222" font-weight="bold">0.25</text>
+<rect x="138" y="208" width="58" height="58" fill="#77A2BD" stroke="#fff" stroke-width="2"/>
+<text x="167.0" y="242.0" font-size="15" text-anchor="middle" fill="#fff" font-weight="bold">0.5</text>
+<rect x="196" y="208" width="58" height="58" fill="#004F7F" stroke="#fff" stroke-width="2"/>
+<text x="225.0" y="242.0" font-size="15" text-anchor="middle" fill="#fff" font-weight="bold">1</text>
+<text x="72" y="241.0" font-size="12" text-anchor="end" fill="#444">t = 3</text>
+<text x="109.0" y="84" font-size="12" text-anchor="middle" fill="#444">s = 1</text>
+<text x="167.0" y="84" font-size="12" text-anchor="middle" fill="#444">s = 2</text>
+<text x="225.0" y="84" font-size="12" text-anchor="middle" fill="#444">s = 3</text>
+<text x="40" y="290" font-size="12" fill="#444">同一斜线 = 同一时间差，</text>
+<text x="40" y="307" font-size="12" fill="#444">权重相同，可写成一个卷积核</text>
+<defs><linearGradient id="cb" x1="0" x2="1" y1="0" y2="0"><stop offset="0.0" stop-color="#EEF5FB"/><stop offset="0.1" stop-color="#D6E4EF"/><stop offset="0.2" stop-color="#BED4E2"/><stop offset="0.3" stop-color="#A7C3D6"/><stop offset="0.4" stop-color="#8FB3C9"/><stop offset="0.5" stop-color="#77A2BD"/><stop offset="0.6" stop-color="#5F91B1"/><stop offset="0.7" stop-color="#4781A4"/><stop offset="0.8" stop-color="#307098"/><stop offset="0.9" stop-color="#18608B"/><stop offset="1.0" stop-color="#004F7F"/></linearGradient></defs>
+<text x="40" y="346" font-size="12" fill="#444">权重 <tspan font-style="italic">M</tspan><tspan baseline-shift="sub" font-size="12">t,s</tspan></text>
+<rect x="40" y="356" width="200" height="14" fill="url(#cb)" stroke="#999" stroke-width="0.8"/>
+<line x1="40" y1="370" x2="40" y2="375" stroke="#444"/><text x="40" y="389" font-size="12" text-anchor="middle" fill="#444">0</text>
+<line x1="140.0" y1="370" x2="140.0" y2="375" stroke="#444"/><text x="140.0" y="389" font-size="12" text-anchor="middle" fill="#444">0.5</text>
+<line x1="240" y1="370" x2="240" y2="375" stroke="#444"/><text x="240" y="389" font-size="12" text-anchor="middle" fill="#444">1</text>
+<rect x="40" y="398" width="14" height="14" fill="#F2F2F2" stroke="#ccc"/><line x1="42" y1="405" x2="52" y2="405" stroke="#999" stroke-width="2"/><text x="60" y="410" font-size="12" fill="#444">未来位置，不参与读取</text>
+<text x="290" y="34" font-size="14" font-weight="bold" fill="#222">② 随输入变化的衰减 <tspan font-style="italic">a</tspan><tspan baseline-shift="sub" font-size="12">2</tspan> = 0.5，<tspan font-style="italic">a</tspan><tspan baseline-shift="sub" font-size="12">3</tspan> = 0.2，<tspan font-style="italic">a</tspan><tspan baseline-shift="sub" font-size="12">4</tspan> = 0.8</text>
+<text x="290" y="54" font-size="12" fill="#555"><tspan font-style="italic">M</tspan><tspan baseline-shift="sub" font-size="12">t,s</tspan> = ∏ <tspan font-style="italic">a</tspan><tspan baseline-shift="sub" font-size="12">j</tspan>（j = s+1 … t），按 2 步一块切开</text>
+<rect x="330" y="92" width="62" height="62" fill="#004F7F" stroke="#fff" stroke-width="2"/>
+<text x="361.0" y="128.0" font-size="15" text-anchor="middle" fill="#fff" font-weight="bold">1</text>
+<rect x="392" y="92" width="62" height="62" fill="#F2F2F2" stroke="#fff" stroke-width="2"/>
+<line x1="415.0" y1="123.0" x2="431.0" y2="123.0" stroke="#999" stroke-width="2"/>
+<rect x="454" y="92" width="62" height="62" fill="#F2F2F2" stroke="#fff" stroke-width="2"/>
+<line x1="477.0" y1="123.0" x2="493.0" y2="123.0" stroke="#999" stroke-width="2"/>
+<rect x="516" y="92" width="62" height="62" fill="#F2F2F2" stroke="#fff" stroke-width="2"/>
+<line x1="539.0" y1="123.0" x2="555.0" y2="123.0" stroke="#999" stroke-width="2"/>
+<text x="322" y="127.0" font-size="12" text-anchor="end" fill="#444">t = 1</text>
+<rect x="330" y="154" width="62" height="62" fill="#77A2BD" stroke="#fff" stroke-width="2"/>
+<text x="361.0" y="190.0" font-size="15" text-anchor="middle" fill="#fff" font-weight="bold">0.5</text>
+<rect x="392" y="154" width="62" height="62" fill="#004F7F" stroke="#fff" stroke-width="2"/>
+<text x="423.0" y="190.0" font-size="15" text-anchor="middle" fill="#fff" font-weight="bold">1</text>
+<rect x="454" y="154" width="62" height="62" fill="#F2F2F2" stroke="#fff" stroke-width="2"/>
+<line x1="477.0" y1="185.0" x2="493.0" y2="185.0" stroke="#999" stroke-width="2"/>
+<rect x="516" y="154" width="62" height="62" fill="#F2F2F2" stroke="#fff" stroke-width="2"/>
+<line x1="539.0" y1="185.0" x2="555.0" y2="185.0" stroke="#999" stroke-width="2"/>
+<text x="322" y="189.0" font-size="12" text-anchor="end" fill="#444">t = 2</text>
+<rect x="330" y="216" width="62" height="62" fill="#D6E4EF" stroke="#fff" stroke-width="2"/>
+<text x="361.0" y="252.0" font-size="15" text-anchor="middle" fill="#222" font-weight="bold">0.1</text>
+<rect x="392" y="216" width="62" height="62" fill="#BED4E2" stroke="#fff" stroke-width="2"/>
+<text x="423.0" y="252.0" font-size="15" text-anchor="middle" fill="#222" font-weight="bold">0.2</text>
+<rect x="454" y="216" width="62" height="62" fill="#004F7F" stroke="#fff" stroke-width="2"/>
+<text x="485.0" y="252.0" font-size="15" text-anchor="middle" fill="#fff" font-weight="bold">1</text>
+<rect x="516" y="216" width="62" height="62" fill="#F2F2F2" stroke="#fff" stroke-width="2"/>
+<line x1="539.0" y1="247.0" x2="555.0" y2="247.0" stroke="#999" stroke-width="2"/>
+<text x="322" y="251.0" font-size="12" text-anchor="end" fill="#444">t = 3</text>
+<rect x="330" y="278" width="62" height="62" fill="#DBE8F1" stroke="#fff" stroke-width="2"/>
+<text x="361.0" y="314.0" font-size="15" text-anchor="middle" fill="#222" font-weight="bold">0.08</text>
+<rect x="392" y="278" width="62" height="62" fill="#C8DAE7" stroke="#fff" stroke-width="2"/>
+<text x="423.0" y="314.0" font-size="15" text-anchor="middle" fill="#222" font-weight="bold">0.16</text>
+<rect x="454" y="278" width="62" height="62" fill="#307098" stroke="#fff" stroke-width="2"/>
+<text x="485.0" y="314.0" font-size="15" text-anchor="middle" fill="#fff" font-weight="bold">0.8</text>
+<rect x="516" y="278" width="62" height="62" fill="#004F7F" stroke="#fff" stroke-width="2"/>
+<text x="547.0" y="314.0" font-size="15" text-anchor="middle" fill="#fff" font-weight="bold">1</text>
+<text x="322" y="313.0" font-size="12" text-anchor="end" fill="#444">t = 4</text>
+<text x="361.0" y="84" font-size="12" text-anchor="middle" fill="#444">s = 1</text>
+<text x="423.0" y="84" font-size="12" text-anchor="middle" fill="#444">s = 2</text>
+<text x="485.0" y="84" font-size="12" text-anchor="middle" fill="#444">s = 3</text>
+<text x="547.0" y="84" font-size="12" text-anchor="middle" fill="#444">s = 4</text>
+<rect x="332" y="94" width="120" height="120" fill="none" stroke="#009E73" stroke-width="3.5"/>
+<rect x="456" y="218" width="120" height="120" fill="none" stroke="#009E73" stroke-width="3.5"/>
+<rect x="332" y="218" width="120" height="120" fill="none" stroke="#D55E00" stroke-width="3.5"/>
+<line x1="330" y1="216" x2="578" y2="216" stroke="#333" stroke-width="2"/><line x1="454" y1="92" x2="454" y2="340" stroke="#333" stroke-width="2"/>
+<text x="330" y="364" font-size="12" fill="#444">第 3 行旧输入：0.1、0.2（①中为 0.25、0.5）</text>
+<rect x="620" y="96" width="14" height="14" fill="none" stroke="#009E73" stroke-width="3"/>
+<text x="642" y="108" font-size="13" font-weight="bold" fill="#222">块内（对角块）：直接计算</text>
+<text x="642" y="127" font-size="12" fill="#444">块内各步彼此交互，用矩阵乘一次算完</text>
+<rect x="620" y="160" width="14" height="14" fill="none" stroke="#D55E00" stroke-width="3"/>
+<text x="642" y="172" font-size="13" font-weight="bold" fill="#222">块间（左下块）：只经块 1 末状态 <tspan font-style="italic">h</tspan><tspan baseline-shift="sub" font-size="12">2</tspan></text>
+<path d="M647,190 L642,190 L642,232 L647,232" fill="none" stroke="#222" stroke-width="1.3"/>
+<path d="M721,190 L726,190 L726,232 L721,232" fill="none" stroke="#222" stroke-width="1.3"/>
+<text x="664" y="204" font-size="13" text-anchor="middle" fill="#222">0.1</text>
+<text x="706" y="204" font-size="13" text-anchor="middle" fill="#222">0.2</text>
+<text x="664" y="226" font-size="13" text-anchor="middle" fill="#222">0.08</text>
+<text x="706" y="226" font-size="13" text-anchor="middle" fill="#222">0.16</text>
+<text x="742" y="215" font-size="14" fill="#222">=</text>
+<path d="M769,190 L764,190 L764,232 L769,232" fill="none" stroke="#222" stroke-width="1.3"/>
+<path d="M799,190 L804,190 L804,232 L799,232" fill="none" stroke="#222" stroke-width="1.3"/>
+<text x="784" y="204" font-size="13" text-anchor="middle" fill="#222">0.2</text>
+<text x="784" y="226" font-size="13" text-anchor="middle" fill="#222">0.16</text>
+<text x="814" y="215" font-size="14" fill="#222">×</text>
+<text x="830" y="215" font-size="13" fill="#222">[0.5, 1]</text>
+<text x="642" y="260" font-size="12" fill="#444">左因子 [<tspan font-style="italic">a</tspan>₃, <tspan font-style="italic">a</tspan>₃<tspan font-style="italic">a</tspan>₄]：<tspan font-style="italic">h</tspan>₂ 衰减到第 3、4 步</text>
+<text x="642" y="280" font-size="12" fill="#444">右因子 [<tspan font-style="italic">a</tspan>₂, 1]：第 1、2 步写入衰减到 <tspan font-style="italic">h</tspan>₂</text>
+<text x="642" y="306" font-size="12" fill="#444">状态一维，故此块秩为 1；</text>
+<text x="642" y="325" font-size="12" fill="#444">N 维状态时秩 ≤ N</text>
+<text x="620" y="362" font-size="12" fill="#555">右上块全是未来位置。分块算法：块内直接算，</text>
+<text x="620" y="381" font-size="12" fill="#555">块间只把每块末状态传给下一块。</text>
+</svg>

@@ -69,6 +69,11 @@ def check_bond_geometry():
     # 两个环境的键长相同，余弦分别对应 90° 和 180°。
     torch.testing.assert_close(bond_cosine(bond_x, bond_y), bond_x.new_tensor(0.0))
     torch.testing.assert_close(bond_cosine(bond_x, -bond_x), bond_x.new_tensor(-1.0))
+    # 先把两条单位键相加再取平方长度：|s|² = 2 + 2cosθ，直角得 2，对向得 0。
+    pooled_right = bond_x + bond_y
+    pooled_straight = bond_x + (-bond_x)
+    torch.testing.assert_close(pooled_right @ pooled_right, bond_x.new_tensor(2.0))
+    torch.testing.assert_close(pooled_straight @ pooled_straight, bond_x.new_tensor(0.0))
 
 
 def check_periodic_pair():

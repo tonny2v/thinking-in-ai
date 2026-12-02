@@ -1,5 +1,7 @@
 """从模块组装 pre-norm decoder，在合成序列上训练并检查因果性。"""
 
+import math
+
 import torch
 from torch import nn
 
@@ -46,10 +48,8 @@ def main():
     """准备数据、执行本节实验，并用断言核对数值或梯度。"""
     torch.manual_seed(7)
     model = TinyDecoder()
-    # 连续窗口覆盖全部起点，避免抽样步长漏掉部分语法模式。
+    # 连续窗口覆盖语法的六种起点；步长为 4 会漏掉奇数起点，改变测试任务。
     windows = torch.tensor([1, 2, 3, 1, 2, 4] * 140).unfold(0, 13, 1)
-    # 连续窗口覆盖语法的六种起点。
-    # 步长为 4 会漏掉奇数起点，改变测试任务。
     train, test = windows[:120], windows[650:]
     opt = torch.optim.AdamW(model.parameters(), lr=0.01)
 
@@ -67,7 +67,7 @@ def main():
         opt.zero_grad(set_to_none=True)
         loss.backward()
         opt.step()
-    # 测试窗口来自同一合成过程的后段，不是自然语言基准。
+    # 测试窗口与训练窗口相同（周期 6 只有 6 种窗口），衡量拟合而非泛化。
     model.eval()
     with torch.no_grad():
         after = nll(test).item()
@@ -76,8 +76,13 @@ def main():
         altered[:, 5:] = 5
         torch.testing.assert_close(model(ids)[:, :5], model(altered)[:, :5])
     assert after < before / 2
+    # 6 种窗口共 72 个预测，其中 4 个无法区分 c/d，等权平均 NLL 下限为 4·ln2/72≈0.0385
+    # （测试集 178 个窗口不完全等权，实际下限约 0.0383，仍在带内）。
+    # 标签不移位（看得见答案）会跌破这个下限，移两位对应另一个更低的下限，都会落在带外。
+    floor = 4 * math.log(2) / 72
+    assert floor * 0.9 < after < floor + 0.01, after
     print(
-        f"transformer PASS: pre-norm causal decoder; shifted loss; future isolation; synthetic NLL {before:.4f}->{after:.4f}"
+        f"transformer PASS: pre-norm causal decoder; shifted loss at floor {floor:.4f}; future isolation; synthetic NLL {before:.4f}->{after:.4f}"
     )
 
 

@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>梯度惩罚的两次求导</title>
+  <desc>前向：真实样本 x、生成样本 x̃ 与 ε~U[0,1] 得到插值点 x̂ = εx + (1−ε)x̃；score = D_w(x̂)；用 autograd.grad(score.sum(), x̂, create_graph=True) 求 g = ∇x̂ D_w(x̂)；惩罚项 λ(‖g‖₂ − 1)²；与 D_w(x̃) − D_w(x) 相加得 L。loss.backward() 把梯度沿两条路径送回 critic 参数 w：一阶路径来自 D_w(x̃) − D_w(x)，二阶路径来自惩罚项，需要对 g 再求关于 w 的导数。漏写 create_graph=True 时 g 没有 grad_fn，惩罚项成为常数，二阶路径消失，但总损失仍可反传。底部：score_i 只依赖 x̂_i 时，score.sum() 对 x̂_i 的梯度等于 ∂score_i/∂x̂_i；训练模式的 BatchNorm 让 score_0 依赖整批，∂score_0/∂x̂_1 ≠ 0。</desc>
+  <defs>
+    <marker id="fw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555555"/></marker>
+    <marker id="bk1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="bk2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+  </defs>
+  <rect width="960" height="600" fill="#ffffff"/>
+  <text x="480" y="30" text-anchor="middle" font-size="17" font-weight="bold" fill="#222">WGAN-GP critic 损失的计算图：两次求导</text>
+  <text x="480" y="52" text-anchor="middle" font-size="13" fill="#555">灰色实线：前向计算；蓝线与红色粗线：loss.backward() 送回 critic 参数 w 的梯度</text>
+
+  <!-- 输入 -->
+  <g font-size="14" text-anchor="middle">
+    <rect x="20" y="80" width="120" height="40" rx="6" fill="#f2f2f2" stroke="#666"/>
+    <text x="80" y="105" fill="#222">x（真实）</text>
+    <rect x="20" y="140" width="120" height="40" rx="6" fill="#f2f2f2" stroke="#666"/>
+    <text x="80" y="165" fill="#222">ε ~ U[0, 1]</text>
+    <rect x="20" y="200" width="120" height="40" rx="6" fill="#E69F00" fill-opacity="0.15" stroke="#E69F00"/>
+    <text x="80" y="225" fill="#222"><tspan font-family="Times New Roman, STIX Two Text, serif" font-style="italic">x̃</tspan>（生成）</text>
+  </g>
+  <!-- 插值点 -->
+  <rect x="180" y="135" width="160" height="50" rx="6" fill="#56B4E9" fill-opacity="0.15" stroke="#0072B2"/>
+  <text x="260" y="157" text-anchor="middle" font-size="14" fill="#222"><tspan font-family="Times New Roman, STIX Two Text, serif" font-style="italic">x̂</tspan> = εx + (1−ε)<tspan font-family="Times New Roman, STIX Two Text, serif" font-style="italic">x̃</tspan></text>
+  <text x="260" y="176" text-anchor="middle" font-size="12" fill="#555">requires_grad_(True)</text>
+  <g stroke="#555" stroke-width="1.5" fill="none">
+    <path d="M140,100 L178,148" marker-end="url(#fw)"/>
+    <path d="M140,160 L178,160" marker-end="url(#fw)"/>
+    <path d="M140,220 L178,172" marker-end="url(#fw)"/>
+  </g>
+  <!-- score -->
+  <rect x="380" y="135" width="120" height="50" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="440" y="157" text-anchor="middle" font-size="14" fill="#222">score</text>
+  <text x="440" y="176" text-anchor="middle" font-size="13" fill="#0072B2">= D<tspan baseline-shift="sub" font-size="75%">w</tspan>(<tspan font-family="Times New Roman, STIX Two Text, serif" font-style="italic">x̂</tspan>)</text>
+  <path d="M340,160 L378,160" stroke="#555" stroke-width="1.5" marker-end="url(#fw)"/>
+  <!-- autograd.grad -->
+  <rect x="540" y="128" width="230" height="64" rx="6" fill="#009E73" fill-opacity="0.10" stroke="#009E73" stroke-width="1.5"/>
+  <text x="655" y="150" text-anchor="middle" font-size="13" fill="#222">第一次求导：对输入 <tspan font-family="Times New Roman, STIX Two Text, serif" font-style="italic">x̂</tspan></text>
+  <text x="655" y="168" text-anchor="middle" font-size="12" fill="#222" font-family="Menlo, monospace">autograd.grad(score.sum(), <tspan font-family="Times New Roman, STIX Two Text, serif" font-style="italic">x̂</tspan>,</text>
+  <text x="655" y="184" text-anchor="middle" font-size="12" fill="#009E73" font-weight="bold" font-family="Menlo, monospace">create_graph=True)</text>
+  <path d="M500,160 L538,160" stroke="#555" stroke-width="1.5" marker-end="url(#fw)"/>
+  <!-- g -->
+  <rect x="810" y="135" width="130" height="50" rx="6" fill="#ffffff" stroke="#555"/>
+  <text x="875" y="157" text-anchor="middle" font-size="14" fill="#222">g = ∇<tspan font-family="Times New Roman, STIX Two Text, serif" font-style="italic">x̂</tspan> D<tspan baseline-shift="sub" font-size="75%">w</tspan>(<tspan font-family="Times New Roman, STIX Two Text, serif" font-style="italic">x̂</tspan>)</text>
+  <text x="875" y="176" text-anchor="middle" font-size="12" fill="#555">带 grad_fn</text>
+  <path d="M770,160 L808,160" stroke="#555" stroke-width="1.5" marker-end="url(#fw)"/>
+  <!-- penalty -->
+  <rect x="790" y="250" width="150" height="46" rx="6" fill="#D55E00" fill-opacity="0.10" stroke="#D55E00" stroke-width="1.5"/>
+  <text x="865" y="279" text-anchor="middle" font-size="14" fill="#222">λ(‖g‖₂ − 1)²</text>
+  <path d="M875,185 L875,248" stroke="#555" stroke-width="1.5" marker-end="url(#fw)"/>
+  <!-- 一阶项 -->
+  <rect x="180" y="290" width="190" height="46" rx="6" fill="#ffffff" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="275" y="319" text-anchor="middle" font-size="14" fill="#222">D<tspan baseline-shift="sub" font-size="75%">w</tspan>(<tspan font-family="Times New Roman, STIX Two Text, serif" font-style="italic">x̃</tspan>) − D<tspan baseline-shift="sub" font-size="75%">w</tspan>(x)</text>
+  <g stroke="#555" stroke-width="1.5" fill="none">
+    <path d="M150,100 Q165,100 165,140 L165,300 Q165,306 178,306" marker-end="url(#fw)"/>
+    <path d="M140,230 Q155,240 155,290 L155,318 Q155,324 178,322" marker-end="url(#fw)"/>
+  </g>
+  <line x1="140" y1="100" x2="150" y2="100" stroke="#555" stroke-width="1.5"/>
+  <!-- L -->
+  <rect x="470" y="290" width="200" height="46" rx="6" fill="#f2f2f2" stroke="#333" stroke-width="1.5"/>
+  <text x="570" y="319" text-anchor="middle" font-size="14" fill="#222">L = 一阶项 + 惩罚项</text>
+  <path d="M370,313 L468,313" stroke="#555" stroke-width="1.5" marker-end="url(#fw)"/>
+  <path d="M790,280 Q720,280 700,300 L672,310" stroke="#555" stroke-width="1.5" fill="none" marker-end="url(#fw)"/>
+  <!-- 漏写 create_graph 的提示 -->
+  <g>
+    <circle cx="398" cy="222" r="11" fill="#D55E00"/>
+    <path d="M392,216 L404,228 M404,216 L392,228" stroke="#ffffff" stroke-width="2.4"/>
+    <text x="416" y="218" font-size="13" fill="#D55E00" font-weight="bold">漏写 create_graph=True：</text>
+    <text x="416" y="240" font-size="12" fill="#333">g 没有 grad_fn，惩罚项成为常数，红色粗线消失；</text>
+    <text x="416" y="260" font-size="12" fill="#333">一阶项照常反传，只看 loss.backward() 能否运行查不出</text>
+  </g>
+  <!-- 参数 w 与两条反传路径 -->
+  <rect x="470" y="400" width="200" height="46" rx="6" fill="#ffffff" stroke="#333" stroke-width="2"/>
+  <text x="570" y="429" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">critic 参数 w</text>
+  <path d="M275,338 Q275,423 466,423" stroke="#0072B2" stroke-width="2" fill="none" marker-end="url(#bk1)"/>
+  <text x="292" y="376" font-size="12" fill="#0072B2">一阶路径：∂/∂w [D<tspan baseline-shift="sub" font-size="75%">w</tspan>(<tspan font-family="Times New Roman, STIX Two Text, serif" font-style="italic">x̃</tspan>) − D<tspan baseline-shift="sub" font-size="75%">w</tspan>(x)]</text>
+  <path d="M880,298 Q880,423 674,423" stroke="#D55E00" stroke-width="5" fill="none" marker-end="url(#bk2)"/>
+  <text x="836" y="352" text-anchor="end" font-size="13" fill="#D55E00" font-weight="bold">二阶路径：∂/∂w ‖∇<tspan font-family="Times New Roman, STIX Two Text, serif" font-style="italic">x̂</tspan> D<tspan baseline-shift="sub" font-size="75%">w</tspan>‖</text>
+  <text x="836" y="370" text-anchor="end" font-size="12" fill="#333">对第一次求出的导数再求导</text>
+  <text x="570" y="466" text-anchor="middle" font-size="12" fill="#333">第二次求导：loss.backward() 把两条路径的梯度都累加到 w.grad</text>
+
+  <!-- 逐样本前提 -->
+  <rect x="20" y="490" width="920" height="96" rx="8" fill="#fafafa" stroke="#cccccc"/>
+  <text x="36" y="514" font-size="14" font-weight="bold" fill="#222">为什么可以一次用 score.sum() 求出全部样本的输入梯度</text>
+  <text x="36" y="542" font-size="13" fill="#009E73" font-weight="bold">✓ Linear、LayerNorm 等逐样本运算</text>
+  <text x="36" y="564" font-size="12" fill="#333">score<tspan baseline-shift="sub" font-size="75%">i</tspan> 只依赖 <tspan font-family="Times New Roman, STIX Two Text, serif" font-style="italic">x̂</tspan><tspan baseline-shift="sub" font-size="75%">i</tspan>，所以 score.sum() 对 <tspan font-family="Times New Roman, STIX Two Text, serif" font-style="italic">x̂</tspan><tspan baseline-shift="sub" font-size="75%">i</tspan> 的梯度 = ∂score<tspan baseline-shift="sub" font-size="75%">i</tspan>/∂<tspan font-family="Times New Roman, STIX Two Text, serif" font-style="italic">x̂</tspan><tspan baseline-shift="sub" font-size="75%">i</tspan></text>
+  <text x="500" y="542" font-size="13" fill="#D55E00" font-weight="bold">✗ BatchNorm（训练模式）</text>
+  <text x="500" y="564" font-size="12" fill="#333">score<tspan baseline-shift="sub" font-size="75%">0</tspan> 依赖整批统计量，∂score<tspan baseline-shift="sub" font-size="75%">0</tspan>/∂<tspan font-family="Times New Roman, STIX Two Text, serif" font-style="italic">x̂</tspan><tspan baseline-shift="sub" font-size="75%">1</tspan> ≠ 0，逐样本梯度范数失去意义</text>
+</svg>

@@ -5,11 +5,11 @@ from torch import nn
 
 
 class XORModel(nn.Module):
-    def __init__(self):
-        """定义本模型使用的参数与子模块；输入输出约定见 forward。"""
+    def __init__(self, width=8):
+        """定义本模型使用的参数与子模块；width 是隐藏单元数，输入输出约定见 forward。"""
         super().__init__()
-        self.hidden = nn.Linear(2, 8)
-        self.output = nn.Linear(8, 1)
+        self.hidden = nn.Linear(2, width)
+        self.output = nn.Linear(width, 1)
 
     def forward(self, x):
         """输入 x 为 [批次, 2]；隐藏层重组特征，输出每条样本的二分类 logit。"""
@@ -37,7 +37,6 @@ def main():
     with torch.inference_mode():
         probabilities = model(x).sigmoid()
     assert torch.equal((probabilities > 0.5).float(), y)
-    # 移去中间非线性后，两次仿射可合并。
     # 去掉中间非线性后，权重和偏置能合成为一层。
     a, b = nn.Linear(2, 5), nn.Linear(5, 1)
     composed = nn.functional.linear(

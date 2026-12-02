@@ -6,11 +6,13 @@ from torch import nn
 
 def main():
     torch.manual_seed(7)
-    beta = torch.linspace(0.0001, 0.02, 100)
+    # DDPM 端点是为 T=1000 设的；T=100 时按 1000/T 放大，最后一步才接近纯噪声。
+    beta = torch.linspace(0.0001 * 10, 0.02 * 10, 100)
     alpha = 1 - beta
     cumulative = alpha.cumprod(0)
+    assert cumulative[-1] < 1e-4
     previous = torch.cat([torch.ones(1), cumulative[:-1]])
-    t = torch.tensor([10, 80])
+    t = torch.tensor([10, 50])
     x0, noise = torch.randn(2, 3), torch.randn(2, 3)
     a = cumulative[t, None]
     # 一次直接采样任意噪声强度，不需要逐步跑正向链。
@@ -24,7 +26,7 @@ def main():
     nn.functional.mse_loss(predicted_noise, noise).backward()
     assert denoiser[0].weight.grad.abs().sum() > 0
 
-    # DDPM 均值公式和后验方差；最后一步方差为 0。
+    # DDPM 均值与后验方差 β̃；下标 0 即论文 t=1，β̃ 在此为 0。
     mean = (
         xt - beta[t, None] * predicted_noise.detach() / (1 - a).sqrt()
     ) / alpha[t, None].sqrt()

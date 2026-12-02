@@ -46,7 +46,13 @@ def main():
         .reshape(2, 4, 8, 8)
     )
     restored.square().mean().backward()
-    assert block.modulation.weight.grad.abs().sum() > 0
+    chunks = block.modulation.weight.grad.reshape(6, 16, 16).abs().sum((1, 2))
+    # 只有两个 gate 行有梯度；shift/scale、注意力、FFN 与时间编码被零门或零权重挡住。
+    assert chunks[2] > 0 and chunks[5] > 0
+    assert chunks[[0, 1, 3, 4]].sum() == 0
+    assert block.attn.in_proj_weight.grad.abs().sum() == 0
+    assert block.ffn[0].weight.grad.abs().sum() == 0
+    assert time.weight.grad.abs().sum() == 0
     print(
         "dit PASS: latent patches, position/time conditioning, zero-gated identity, unpatchify, modulation gradients"
     )

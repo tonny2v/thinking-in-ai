@@ -2,8 +2,11 @@
 <link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · Transformer：结构与目标</p><h1>2.16　Transformer：把基本操作组装成模型</h1><p class="lead">嵌入、位置、归一化、注意力、MLP、残差和读出，都已经在前面出现。Transformer 是这些部件的一种组织方式。这一章亲手搭一个小型因果 decoder，再沿计算图理解现代模型改变了哪里。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch43.svg" alt="2.16　Transformer：把基本操作组装成模型的计算示意"><figcaption>token 嵌入 + 位置；Norm → Attention → 残差；Norm → FFN → 残差；词表读出与移位损失</figcaption></figure><!-- lesson-generated:end -->
 <h2 id="section-2-16-1">2.16.1　先看一个可读的 block</h2>
 <p>本例采用 pre-norm：\(h=x+\operatorname{Attn}(\operatorname{LN}(x))\)，然后 \(y=h+\operatorname{FFN}(\operatorname{LN}(h))\)。注意力在位置之间交换信息，FFN 在位置内部加工，残差保留增量通道。LayerNorm 通常沿每个 token 的隐藏维计算，不能随意改成跨样本统计。</p>
-<span class="math-block">\[\operatorname{LN}(x)=\gamma\odot\frac{x-\mu}{\sqrt{v+\varepsilon}}+\beta\]</span><p>其中均值与方差在当前 token 的隐藏坐标上计算，仿射参数重新调节尺度与偏移。归一化帮助控制计算尺度，却不是把数据变成了任务无关的“正确分布”。</p>
-<p>经典原始 Transformer 使用的归一化布局与这里不同；pre-norm 是教学和现代实践中的一个选择，不应把示例说成逐式复现原论文。模型有两层、三个头、24 隐藏维，不下载预训练权重。</p>
+<span class="math-block">\[\operatorname{LN}(x)=\gamma\odot\frac{x-\mu}{\sqrt{v+\varepsilon}}+\beta\]</span><p>其中 \(\mu\) 与 \(v\) 是当前 token 在 \(d\) 个隐藏坐标上的均值和方差（除以 \(d\)），\(\varepsilon\) 是防止除零的小常数（PyTorch 默认 \(10^{-5}\)）；\(\gamma,\beta\) 是 \(d\) 维向量，逐坐标重新调节尺度与偏移。归一化帮助控制计算尺度，却不是把数据变成了任务无关的“正确分布”。</p>
+<p>原始 Transformer 采用 post-norm：每个子层输出 \(\operatorname{LN}(x+\operatorname{Sublayer}(x))\)（Vaswani 等，2017，§3.1），归一化在残差主路上，每层都会重新缩放整条残差流。GPT-2（2019，§2.3）改为把 LN 放在每个子块的输入，也就是本例的 pre-norm，并在最后一个 block 之后再加一层 LN。本例 <code>self.final</code> 里的 LayerNorm 就是这一层：pre-norm 的残差流本身从未经过归一化，读出前需要补一次（图 2.16-1）。Xiong 等（2020）的分析表明，post-norm 在初始化时靠近输出的梯度偏大，因此依赖学习率预热；pre-norm 的梯度更平稳，可以不用预热。两种布局对残差流的影响展开见 <a href="ch10.html">3.11</a>，GPT-2 的具体实现见 <a href="ch75.html">4.13</a>。</p>
+<p>本例还在几处与原论文不同：用 GELU 激活（原论文用 ReLU）和可学习位置（原论文用正弦位置，其 Table 3 (E) 也试过可学习位置，结果几乎相同），FFN 只有隐藏维的 2 倍宽（原论文为 4 倍），不做 dropout，也不共享嵌入与读出权重。所以不应把示例说成逐式复现原论文。模型有两层、三个头（每头 8 维）、24 隐藏维，共 10,854 个参数，不下载预训练权重。</p>
+<figure class="lesson-diagram"><img src="../figures/ch43-prenorm-postnorm.svg" alt="左栏 Post-LN（Vaswani 等，2017），原始 Transformer 编码器的一层：x_l 经 Attention 后与残差相加，再过 LN，然后 FFN、相加、LN，两个 LN 都画在残差主路上，x_{l+1} 向上接下一层（编码器共 6 层），栏底公式“每个子层：x ← LN(x + Sublayer(x))”。右栏 Pre-LN（本例，GPT-2）：残差主路是一条不经过归一化的直线，形状 [B,12,24]；两处向右分出支路 norm1→attn（3 头×8 维，因果掩码）和 norm2→ffn（24→48→24），结果加回主路；两层之后是 self.final：LN 再接 Linear 24→6，输出 logits [B,12,6]；栏底公式 h=x+Attn(LN(x))，y=h+FFN(LN(h))。底注：初始化时 Post-LN 靠近输出的梯度偏大，需要学习率预热"><figcaption>图 2.16-1　Post-LN 与 Pre-LN 的区别在于 LN 是否在残差主路上。本例采用 Pre-LN，因此读出前另加一层 LN。形状取自章末程序（批次 B，长度 12，隐藏维 24，词表 6）。</figcaption></figure>
+<p>片段 1 中 <code>torch.ones(T, T).triu(1)</code>（T 为序列长度）标出对角线以上的未来位置；MultiheadAttention 的布尔掩码 True 表示屏蔽（见 <a href="ch41.html">2.14</a>）。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/transformer.py" data-snippet="1"><figcaption>片段 1 · 把注意力和 FFN 写入残差</figcaption><p>pre-norm 的两个子层保持输入输出尺寸。</p><pre><code class="language-python">class Block(nn.Module):
     def __init__(self, width=24):
         &quot;&quot;&quot;定义本模型使用的参数与子模块；输入输出约定见 forward。&quot;&quot;&quot;
@@ -25,7 +28,7 @@
         x = x + self.attn(h, h, h, attn_mask=mask, need_weights=False)[0]
         return x + self.ffn(self.norm2(x))
 </code></pre><p class="snippet-source">摘自 foundations/transformer.py · Block；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-16-2">2.16.2　位置、掩码与任务共同决定接口</h2>
-<p>示例把可学习位置向量加到 token 嵌入，并用因果掩码隔离未来。没有位置且没有任何破坏对称性的结构，内容注意力不能凭空知道排列；因果掩码本身也提供部分顺序结构，不能无条件断言所有无位置模型都无法表示顺序。</p>
+<p>示例把可学习位置向量加到 token 嵌入，并用因果掩码隔离未来。没有位置且没有任何破坏对称性的结构，内容注意力不能凭空知道排列；因果掩码本身也提供部分顺序结构，不能无条件断言所有无位置模型都无法表示顺序。Haviv 等（2022）直接检验过这一点：1.3B 参数的因果语言模型完全不用位置编码，在 Pile 子集上的困惑度为 13.10，与可学习位置的 13.05 很接近（Figure 1）；作者推测，因果掩码让每个位置看到的 token 数不同，模型可以据此“数”出位置。去掉位置编码的双向 MLM 则训练失败，困惑度为 147.18，有位置时为 4.06（Table 4）。位置编码的几种做法详见 <a href="ch04.html">3.5</a>。</p>
 <p>encoder 用于完整可见输入的表示，decoder-only 做因果续写，encoder–decoder 另用交叉注意力读取源序列。结构名称不是任务，预训练目标与数据才赋予表示用途。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/transformer.py" data-snippet="2"><figcaption>片段 2 · token 与位置进入同一残差流</figcaption><p>两个嵌入的和送入 blocks，最后得到词表 logits。</p><pre><code class="language-python">def forward(self, ids):
     &quot;&quot;&quot;把整数 token 和位置编码相加，输出每个位置的词表 logits。&quot;&quot;&quot;
@@ -34,8 +37,9 @@
     )
     return self.final(self.blocks(x))
 </code></pre><p class="snippet-source">摘自 foundations/transformer.py · TinyDecoder.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-16-3">2.16.3　标签必须只错开一次</h2>
-<p>本例 forward 只返回当前位置 logits，损失显式比较 <code>model(ids[:,:-1])</code> 与 <code>ids[:,1:]</code>。后面的 Hugging Face Qwen 示例在传入 labels 时内部移位，不能再在外面移一次。看懂损失计算，比只确认 loss 在下降更重要。</p>
-<p>训练仍使用 abcabd 的合成过程，与 RNN 课的任务相呼应；测试位于同一过程更晚的位置。它验证训练流程和因果性，不是自然语言基准。代码还扰动未来 token，确认早期输出不变。</p>
+<p>本例 forward 只返回当前位置 logits，损失显式比较 <code>model(ids[:,:-1])</code> 与 <code>ids[:,1:]</code>。后面的 Hugging Face Qwen 示例在传入 labels 时内部移位，不能再在外面移一次。若在外面再移一次，模型实际学的是“隔一个 token 预测”；在本例的周期序列上，这个错误同样能让损失从约 1.50 降到 0.0215，单看曲线发现不了（图 2.16-2 右）。错的任务也有它自己的下限：读到开头的 a 时，隔一个是 c 还是 d 无法区分，66 个预测里有一对，下限 \(2\ln 2/66\approx0.0210\)。每种移位都会收敛到它自己那个任务的下限，所以要对照的是本该学习的那个任务的下限。看懂损失计算，比只确认 loss 在下降更重要。</p>
+<p>训练仍使用 abcabd 的合成过程，与 RNN 课的任务相呼应。这条序列以 6 为周期，长度 13 的窗口只有 6 种，前 120 个训练窗口已全部包含；从序列后段取的“测试”窗口，种类与训练窗口完全相同，所以它衡量的是模型对这条循环规律的拟合程度，不是泛化。损失也不会降到 0：以 a、b 开头的两种窗口读到 b 时，以及以 b 开头的两种窗口读到第一个 b 时，模型看不到更早的 token，无法判断下一个是 c 还是 d。6 种窗口共 72 个预测，这 4 个预测分成两对：模型在同一上下文里给 c 的概率为 \(p\)，一对的合计损失就是 \(-\ln p-\ln(1-p)\)，在 \(p=1/2\) 时最小，为 \(2\ln 2\)。所以每对合计至少 \(2\ln 2\)，平均每个 \(\ln 2\)；单个预测可以略低于 \(\ln 2\)，图中 0.682、0.689 两格就是这样，与它配对的 0.705、0.698 则略高。按 6 种窗口等权计算，平均下限约 \(4\ln 2/72\approx0.0385\)，训练后的 0.0390 已接近这个下限（图 2.16-2 左；按测试集的实际构成，即 178 个窗口中 118 个含这样的预测，下限约 0.0383）。它验证训练流程和因果性，不是自然语言基准。代码还扰动未来 token，确认早期输出不变。程序还断言测试 NLL 落在 \(4\ln 2/72\) 这个下限附近（0.9×下限 至 下限+0.01）；不移位与移两位的错误都会落到带外（0.0008 与 0.0215，图 2.16-2 右），这一点由 <code>foundations/transformer_shift_probe.py</code> 断言。</p>
+<figure class="lesson-diagram"><img src="../figures/ch43-shift-and-floor.svg" alt="左：6 种训练窗口（起点 abcabd、bcabda、cabdab、abdabc、bdabca、dabcab）× 12 个预测位置的逐位置 NLL 热图。只有 4 格偏高：abcabd 与 abdabc 的第 2 个预测为 0.698 和 0.689，bcabda 与 bdabca 的第 1 个预测为 0.682 和 0.705；这 4 格成对出现，每对合计至少 2·ln2，平均每格约 ln2≈0.693；其余 68 格约 0.001。平均下限 4·ln2/72≈0.0385，实测 0.0390。右：对数纵轴的分组柱状图，不移位 1.9747→0.0008（自身下限 0），移一位 1.8305→0.0390（绿色虚线为下限 4·ln2/72≈0.0385），移两位 1.4967→0.0215（黑色点线为它自身的下限 2·ln2/66≈0.0210）；三组都满足训练后小于训练前的一半，每组都收敛到自己那个任务的下限"><figcaption>图 2.16-2　标签只错开一次时，残余损失来自开头几步不可区分的成对预测（每对至少 2ln2）；错误的移位同样能让损失大幅下降，并落到它自己那个任务的下限上，只有对照本该学习的任务的下限才能发现。教学设定：周期 6 的合成序列，seed 7，100 步 AdamW，测试窗口的种类与训练窗口相同；数值由 foundations/transformer_shift_probe.py 复算（复用章末程序的 TinyDecoder 与训练循环）。</figcaption></figure>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/transformer.py" data-snippet="3"><figcaption>片段 3 · 标签只错开一次</figcaption><p>这个手写模型不会在 forward 内再次移位。</p><pre><code class="language-python">def nll(ids):
     # 手写 forward 不会内部移位，损失在这里显式错位。
     &quot;&quot;&quot;把下一位置作为标签；只在此处移位并汇总损失。&quot;&quot;&quot;
@@ -43,11 +47,13 @@
         model(ids[:, :-1]).flatten(0, 1), ids[:, 1:].flatten()
     )
 </code></pre><p class="snippet-source">摘自 foundations/transformer.py · main.nll；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-16-4">2.16.4　从课堂模型到现代 Transformer</h2>
-<p>现代实现可能把 LayerNorm 换成 RMSNorm，把普通 MLP 换成门控 FFN，把多头注意力换成 GQA/MLA，把稠密参数换成专家，把全部历史读取换成稀疏或压缩状态。每次都应问改变了张量、求导、信息可达性还是执行算法。KV 缓存存放历史计算结果，参数是训练规则，二者不是一件事。</p>
+<p>现代实现可能把 LayerNorm 换成只按均方根缩放的 RMSNorm，把普通 MLP 换成 SwiGLU 等门控 FFN，把多头注意力换成让多个查询头共享 K/V 的 GQA，或换成把 K/V 压成低维潜向量的 MLA，把稠密 FFN 换成按 token 路由的专家，把全部历史读取换成稀疏或压缩状态。<a href="ch56.html">4.10</a> 用 Llama 3 的真实配置逐项走过 RMSNorm、门控 FFN 与 GQA 三种替换。每次都应问改变了张量、求导、信息可达性还是执行算法。KV 缓存存放的是推理时为已读 token 算出的 K、V 中间结果，随输入而变，不参与梯度更新；参数是训练得到、推理时固定的权重。二者不是一件事（缓存机制见 <a href="ch92.html">9.2</a>）。</p>
 <p>课堂模型没有缓存和真实 tokenizer；4.4 自然语言一章使用真正 Transformers 小配置检查缓存与正式标签接口，再提供真实权重入口。应先区分随机初始化、从头训练、预训练与后训练，再比较架构效果。</p>
 <h2 id="section-2-16-5">2.16.5　进入领域篇：沿历史看取舍</h2>
-<p>接下来的表格、时序、视觉、语言、推荐和多模态篇，重新把这些部件放回数据约束。经典路线作为对照保留，重点看现代模型为何选择新的 token、目标、状态与适配方式。相同的 API 或骨干，不代表相同的预训练能力，也不能替代严格的数据切分与实际评测。</p>
+<p>第 4 篇的表格、时序、视觉、语言、推荐和多模态各章（4.1–4.6）会把这些部件放回各自的数据约束。经典路线作为对照保留，重点看现代模型为何选择新的 token、目标、状态与适配方式。相同的 API 或骨干，不代表相同的预训练能力，也不能替代严格的数据切分与实际评测。</p>
 <h2>运行与检查</h2><p>在仓库根目录、配置好的 Python 环境中执行：</p><pre><code class="language-bash">python examples/part_b/foundations/transformer.py</code></pre><p>下载完整源码：<a href="../examples/part_b/foundations/transformer.py">transformer.py</a>。先预测形状与输出，再运行代码；下面是同一份源文件。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/foundations/transformer.py">下载 foundations/transformer.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/transformer.py</code></pre><details class="code-example" open><summary>foundations/transformer.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;从模块组装 pre-norm decoder，在合成序列上训练并检查因果性。&quot;&quot;&quot;
+
+import math
 
 import torch
 from torch import nn
@@ -95,10 +101,8 @@ def main():
     &quot;&quot;&quot;准备数据、执行本节实验，并用断言核对数值或梯度。&quot;&quot;&quot;
     torch.manual_seed(7)
     model = TinyDecoder()
-    # 连续窗口覆盖全部起点，避免抽样步长漏掉部分语法模式。
+    # 连续窗口覆盖语法的六种起点；步长为 4 会漏掉奇数起点，改变测试任务。
     windows = torch.tensor([1, 2, 3, 1, 2, 4] * 140).unfold(0, 13, 1)
-    # 连续窗口覆盖语法的六种起点。
-    # 步长为 4 会漏掉奇数起点，改变测试任务。
     train, test = windows[:120], windows[650:]
     opt = torch.optim.AdamW(model.parameters(), lr=0.01)
 
@@ -116,7 +120,7 @@ def main():
         opt.zero_grad(set_to_none=True)
         loss.backward()
         opt.step()
-    # 测试窗口来自同一合成过程的后段，不是自然语言基准。
+    # 测试窗口与训练窗口相同（周期 6 只有 6 种窗口），衡量拟合而非泛化。
     model.eval()
     with torch.no_grad():
         after = nll(test).item()
@@ -125,11 +129,89 @@ def main():
         altered[:, 5:] = 5
         torch.testing.assert_close(model(ids)[:, :5], model(altered)[:, :5])
     assert after &lt; before / 2
+    # 6 种窗口共 72 个预测，其中 4 个无法区分 c/d，等权平均 NLL 下限为 4·ln2/72≈0.0385
+    # （测试集 178 个窗口不完全等权，实际下限约 0.0383，仍在带内）。
+    # 标签不移位（看得见答案）会跌破这个下限，移两位对应另一个更低的下限，都会落在带外。
+    floor = 4 * math.log(2) / 72
+    assert floor * 0.9 &lt; after &lt; floor + 0.01, after
     print(
-        f&quot;transformer PASS: pre-norm causal decoder; shifted loss; future isolation; synthetic NLL {before:.4f}-&gt;{after:.4f}&quot;
+        f&quot;transformer PASS: pre-norm causal decoder; shifted loss at floor {floor:.4f}; future isolation; synthetic NLL {before:.4f}-&gt;{after:.4f}&quot;
     )
 
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a></li><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.MultiheadAttention.html">PyTorch MultiheadAttention</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch42.html">上一页：2.15 多头与交叉注意力</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch44.html">下一页：2.17 Transformer 的任务</a></nav></main></body></html>
+</code></pre></details><p><a href="../examples/part_b/foundations/transformer_shift_probe.py">下载 foundations/transformer_shift_probe.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/transformer_shift_probe.py</code></pre><details class="code-example" open><summary>foundations/transformer_shift_probe.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;复算图 2.16-2：三种标签移位的测试 NLL，以及正确移位时的逐位置 NLL。&quot;&quot;&quot;
+
+import math
+
+import torch
+from torch import nn
+
+from transformer import TinyDecoder
+
+
+def run(shift, seed=7):
+    &quot;&quot;&quot;shift=0：model(ids) 对 ids；shift=k：model(ids[:, :-k]) 对 ids[:, k:]。&quot;&quot;&quot;
+    torch.manual_seed(seed)
+    model = TinyDecoder()
+    # 数据、划分、优化器与步数和 transformer.py 的 main 相同，只改移位量。
+    windows = torch.tensor([1, 2, 3, 1, 2, 4] * 140).unfold(0, 13, 1)
+    train, test = windows[:120], windows[650:]
+    opt = torch.optim.AdamW(model.parameters(), lr=0.01)
+
+    def nll(ids):
+        &quot;&quot;&quot;输入取前 T-shift 个位置，标签取后 T-shift 个位置。&quot;&quot;&quot;
+        T = ids.size(1)
+        return nn.functional.cross_entropy(
+            model(ids[:, : T - shift]).flatten(0, 1), ids[:, shift:].flatten()
+        )
+
+    before = nll(test).item()
+    for _ in range(100):
+        loss = nll(train)
+        opt.zero_grad(set_to_none=True)
+        loss.backward()
+        opt.step()
+    model.eval()
+    with torch.no_grad():
+        after = nll(test).item()
+        # 6 种训练窗口各取一个，按移位量算逐位置 NLL（图左热图只用 shift=1）。
+        uniq = torch.unique(train, dim=0)
+        T = uniq.size(1)
+        logp = model(uniq[:, : T - shift]).log_softmax(-1)
+        per = -logp.gather(-1, uniq[:, shift:, None])[..., 0]
+    return before, after, uniq, per
+
+
+def main():
+    torch.set_num_threads(1)
+    # 移一位：6 种窗口共 72 个预测，4 个无法区分 c/d，等权下限 4·ln2/72。
+    floor = 4 * math.log(2) / 72
+    # 移两位：6 种窗口共 66 个预测，只有 1 对无法区分，下限 2·ln2/66。
+    floor2 = 2 * math.log(2) / 66
+    results = {}
+    for shift in (0, 1, 2):
+        before, after, uniq, per = run(shift)
+        results[shift] = after
+        print(f&quot;shift{shift} {before:.4f}-&gt;{after:.4f}&quot;)
+        # 三种移位都能通过“训练后小于训练前一半”，这条检查分辨不了移位对错。
+        assert after &lt; before / 2, (shift, before, after)
+        if shift == 1:
+            for row, p in zip(uniq.tolist(), per.tolist()):
+                print(row[:7], [round(v, 3) for v in p])
+            assert (per &gt; 0.5).sum().item() == 4
+            assert (per[per &lt;= 0.5] &lt; 0.01).all()
+    # 只有正确移位落在它自己任务的下限附近；不移位看得见答案，跌到下限以下。
+    assert floor * 0.9 &lt; results[1] &lt; floor + 0.01, results[1]
+    assert results[0] &lt; floor * 0.9, results[0]
+    assert floor2 * 0.9 &lt; results[2] &lt; floor * 0.9, results[2]
+    print(
+        f&quot;transformer_shift_probe PASS: shift-1 floor {floor:.4f}; &quot;
+        f&quot;shift-2 floor {floor2:.4f}; only shift-1 lands in its band&quot;
+    )
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/1706.03762v7">2017 Vaswani 等，Attention Is All You Need，NeurIPS 2017（§3.1 post-norm 残差子层）</a></li><li><a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">2019 Radford 等，Language Models are Unsupervised Multitask Learners（GPT-2 技术报告，§2.3 LN 移到子块输入并在末尾加一层 LN）</a></li><li><a href="https://arxiv.org/abs/2002.04745v2">2020 Xiong 等，On Layer Normalization in the Transformer Architecture，ICML 2020（Post-LN 与 Pre-LN 的初始化梯度和学习率预热）</a></li><li><a href="https://arxiv.org/abs/2203.16634v2">2022 Haviv 等，Transformer Language Models without Positional Encodings Still Learn Positional Information，Findings of EMNLP 2022（Figure 1、Table 4）</a></li><li><a href="https://docs.pytorch.org/docs/2.9/generated/torch.nn.MultiheadAttention.html">PyTorch 2.9：MultiheadAttention（布尔掩码 True 表示屏蔽）</a></li><li><a href="https://docs.pytorch.org/docs/2.9/generated/torch.nn.LayerNorm.html">PyTorch 2.9：LayerNorm（沿最后若干维计算，eps 默认 1e-5）</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch42.html">上一页：2.15 多头与交叉注意力</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch44.html">下一页：2.17 Transformer 的任务</a></nav></main></body></html>

@@ -1,20 +1,22 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.19　Diffusion：加噪目标与反向采样 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · 现代生成与循环计算</p><h1>2.19　Diffusion：加噪目标与反向采样</h1><p class="lead">本章将概念、数学关系、图示和可运行代码放在一起，通过可核对的中间结果理解结构。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch46.svg" alt="2.19　Diffusion：加噪目标与反向采样的计算示意"><figcaption>数据 x0 与噪声 ε；选择 t：xt=√ᾱ x0+√(1−ᾱ) ε；网络 εθ(xt,t) → 噪声损失；反向均值 + 时间相关方差 → x(t−1)</figcaption></figure><!-- lesson-generated:end --><h2 id="section-2-19-1">2.19.1　正向链可以一次采到任意时刻</h2><p>DDPM 设 βt 是噪声方差，αt=1−βt、ᾱt 为逐步乘积。可以直接采样 xt=√ᾱt x0+√(1−ᾱt)ε。训练随机选时间，不需要每条样本都逐步跑到该时刻。噪声日程决定信噪比，时间不是数据本身的时间序列轴。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/diffusion.py" data-snippet="1"><figcaption>片段 1 · 直接采样任意噪声时间</figcaption><p>cumulative 是 alpha 的累积乘积，不是 beta 的和。</p><pre><code class="language-python">beta = torch.linspace(0.0001, 0.02, 100)
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.19　Diffusion：加噪目标与反向采样 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · 现代生成与循环计算</p><h1>2.19　Diffusion：加噪目标与反向采样</h1><p class="lead">本章将概念、数学关系、图示和可运行代码放在一起，通过可核对的中间结果理解结构。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch46.svg" alt="2.19　Diffusion：加噪目标与反向采样的计算示意"><figcaption>训练：随机 t，一次加噪 xt=√ᾱ x0+√(1−ᾱ) ε；训练：εθ(xt,t) 对真实 ε 做 MSE；采样：从 xT~N(0,I) 出发，不含 x0；采样：反复用 εθ 算均值并加噪，最后一步不加噪</figcaption></figure><!-- lesson-generated:end --><h2 id="section-2-19-1">2.19.1　正向链可以一次采到任意时刻</h2><p>扩散概率模型由 Sohl-Dickstein 等在 2015 年提出；本章使用的 ε 参数化与简化损失来自 Ho 等 2020 年的 DDPM。DDPM 设 βt 是噪声方差，αt=1−βt、ᾱt 为逐步乘积。可以直接采样 xt=√ᾱt x0+√(1−ᾱt)ε。训练随机选时间，不需要每条样本都逐步跑到该时刻。噪声日程决定每个 t 的信噪比 ᾱt/(1−ᾱt)；这里的时间是噪声强度的刻度，不是数据自己的时间序列。</p><p>β 的端点要和总步数 T 一起定。DDPM 取 T=1000、β 从 10⁻⁴ 线性升到 0.02（第 4 节），按这组设定复算得 ᾱT≈4×10⁻⁵；把这对端点原样搬到 T=100，ᾱT≈0.36，最后一步仍保留约 √0.36≈0.60 倍的原信号，从纯噪声出发采样就与训练时的终点不符。Nichol 与 Dhariwal 的官方 improved-diffusion 代码把两端乘以 1000/T，放大后的 T=100 曲线与 DDPM 原日程几乎重合（图 2.19-1，教学复算）。本例按 improved-diffusion 的做法把两端乘以 1000/T（教学设定），ᾱT≈2×10⁻⁵，代码断言它低于 10⁻⁴；代码下标 t=10 与 t=50 处 ᾱ 分别为 0.885 与 0.067。片段只检查一次加噪与反推，不从纯噪声开始采样。</p><figure class="lesson-diagram"><img src="../figures/ch46-schedules.svg" alt="ᾱt 随 t/T 变化的四条曲线。T=100 原样用 β 1e-4→0.02 的橙线在 t/T=0.5 时为 0.78，终点 ᾱT=0.364、√ᾱT≈0.60；T=100 按 1000/T 放大的浅蓝粗线与 DDPM T=1000 原日程的深蓝虚线几乎重合，t/T=0.5 时约 0.07–0.08，终点分别约 2×10⁻⁵ 与 4×10⁻⁵；cosine 日程的绿线在 t/T=0.5 时为 0.49，终点约 0"><figcaption>图 2.19-1　β 端点要随总步数 T 缩放。把 T=1000 的端点原样用于 T=100，最后一步仍保留约 0.6 倍原信号；按 1000/T 放大后与 DDPM 原日程几乎重合。Improved DDPM 的 cosine 日程在中段下降更平缓。数值为教学复算。</figcaption></figure><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/diffusion.py" data-snippet="1"><figcaption>片段 1 · 直接采样任意噪声时间</figcaption><p>cumulative 是 alpha 的累积乘积，不是 beta 的和。</p><pre><code class="language-python"># DDPM 端点是为 T=1000 设的；T=100 时按 1000/T 放大，最后一步才接近纯噪声。
+beta = torch.linspace(0.0001 * 10, 0.02 * 10, 100)
 alpha = 1 - beta
 cumulative = alpha.cumprod(0)
+assert cumulative[-1] &lt; 1e-4
 previous = torch.cat([torch.ones(1), cumulative[:-1]])
-t = torch.tensor([10, 80])
+t = torch.tensor([10, 50])
 x0, noise = torch.randn(2, 3), torch.randn(2, 3)
 a = cumulative[t, None]
 # 一次直接采样任意噪声强度，不需要逐步跑正向链。
 xt = a.sqrt() * x0 + (1 - a).sqrt() * noise
 recovered = (xt - (1 - a).sqrt() * noise) / a.sqrt()
 torch.testing.assert_close(recovered, x0)
-</code></pre><p class="snippet-source">摘自 architectures/diffusion.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-19-2">2.19.2　模型预测什么，损失就在监督什么</h2><p>经典 ε 参数化预测实际加入的标准噪声，用均方误差训练。也可预测 x0 或其他组合，目标与采样换算必须一致。示例将 xt 和归一化 t 拼入 MLP，只验证噪声损失的求导；图像模型往往用条件 U-Net 或 DiT，不能据小 MLP 推断图像质量。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/diffusion.py" data-snippet="2"><figcaption>片段 2 · 随机网络也能检查噪声目标</figcaption><p>这里只验证损失可微，不代表已学到去噪。</p><pre><code class="language-python"># 网络接收 x_t 和归一化时间，预测实际加入的 epsilon。
+</code></pre><p class="snippet-source">摘自 architectures/diffusion.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-19-2">2.19.2　模型预测什么，损失就在监督什么</h2><p>经典 ε 参数化预测实际加入的标准噪声，用均方误差训练。也可预测 x0 或其他组合，目标与采样换算必须一致。预测对象之外，各时刻误差怎样加权也是目标的一部分：DDPM 对所有 t 的 ε 误差等权平均（L_simple），相当于压低了变分界中小 t 项的权重；在 CIFAR10 上它的 FID 为 3.17，同为 ε 预测、固定方差而按原变分界训练则为 13.51（DDPM 表 2）。换算与权重的细节见 <a href="ch72.html#section-6-9-2">6.9</a>。示例将 xt 和归一化 t 拼入 MLP，只验证噪声损失的求导；图像模型往往用条件 U-Net 或 DiT，不能据小 MLP 推断图像质量。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/diffusion.py" data-snippet="2"><figcaption>片段 2 · 随机网络也能检查噪声目标</figcaption><p>这里只验证损失可微，不代表已学到去噪。</p><pre><code class="language-python"># 网络接收 x_t 和归一化时间，预测实际加入的 epsilon。
 denoiser = nn.Sequential(nn.Linear(4, 16), nn.SiLU(), nn.Linear(16, 3))
 predicted_noise = denoiser(torch.cat([xt, t[:, None] / 99], -1))
 nn.functional.mse_loss(predicted_noise, noise).backward()
 assert denoiser[0].weight.grad.abs().sum() &gt; 0
-</code></pre><p class="snippet-source">摘自 architectures/diffusion.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-19-3">2.19.3　反向均值、方差和最后一步</h2><p>反向均值可由 xt 与 εθ 换算，DDPM 后验方差随时间变化。最后一步不再加入随机噪声。本例核对噪声已知时可反推出 x0，以及一步采样的尺寸与有限性；这不是验证完整学习反向链。DDIM 等采样算法改变步数与随机路径，不是简单把任意步骤删除。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/diffusion.py" data-snippet="3"><figcaption>片段 3 · 均值与后验方差分开</figcaption><p>最后一步的随机方差为零，其他时间按相应系数采样。</p><pre><code class="language-python"># DDPM 均值公式和后验方差；最后一步方差为 0。
+</code></pre><p class="snippet-source">摘自 architectures/diffusion.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-19-3">2.19.3　反向均值、方差和最后一步</h2><p>反向均值可由 xt 与 εθ 换算。DDPM 把反向方差设为随 t 变化、但不参与训练的常数 σt²，论文报告取 σt²=βt 与取后验方差 β̃t=(1−ᾱt−1)/(1−ᾱt)·βt 效果相近（第 3.2 节），官方 CIFAR10 配置用的是前者。最后一步不加噪由采样算法显式规定（Algorithm 2：仅 t&gt;1 时采 z）。本例取 β̃t，代码下标 0 对应论文 t=1，此处 β̃ 恰为 0；若改用 βt，就要像 <a href="ch48.html#section-2-21-7">2.21.7</a> 的采样循环那样用条件判断跳过最后一步的噪声。本例核对噪声已知时可反推出 x0，以及一步采样的尺寸与有限性；这不是验证完整学习反向链。</p><p>先对齐记号：DDIM 论文里的 αt 就是本章的 ᾱt。DDIM 沿用同一个训练好的 εθ、不重新训练，可以只在 1…T 的某个递增子序列上采样；但它改写了每一步的更新式：先由 εθ 估出干净样本 x̂0=(xt−√(1−ᾱt)·εθ)/√ᾱt（即把 2.19.1 的加噪公式反解，用预测噪声代替真实噪声），再用子序列相邻两点的累积系数 ᾱ 走到下一点，并用 η 控制随机性：η=0 为确定性采样；η=1 即取 β̃t 方差的 DDPM（步数少于 T 时相当于在子序列上重设系数的 DDPM）。只删掉若干步、仍套用本节按单步 βt 写的公式，系数就是错的。步数少时差别最明显：CIFAR10 上 10 步采样的 FID，η=0 为 13.36，η=1 为 41.07；步数足够多时差距缩小（图 2.19-2，DDIM 表 1）。</p><figure class="lesson-diagram"><img src="../figures/ch46-ddim-steps.svg" alt="双对数折线图：横轴为采样步数 S（10、20、50、100、1000），纵轴为 CIFAR10 FID。η=0 为 13.36、6.84、4.67、4.16、4.04；η=0.5 为 16.66、8.35、5.25、4.46、4.29；η=1 为 41.07、18.36、8.01、5.78、4.73；DDPM 大方差为 367.43、133.37、32.72、9.99、3.17。S=10 时 η=0 最好，S=1000 时大方差最低"><figcaption>图 2.19-2　DDIM 沿用同一个 εθ，只换采样更新式。步数少时确定性采样（η=0）明显更好；步数足够多时差距缩小，1000 步时 DDPM 的大方差设定（表中 σ̂）反而最低。数据：DDIM 表 1（CIFAR10 32×32 FID）。</figcaption></figure><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/diffusion.py" data-snippet="3"><figcaption>片段 3 · 均值与后验方差分开</figcaption><p>最后一步的随机方差为零，其他时间按相应系数采样。</p><pre><code class="language-python"># DDPM 均值与后验方差 β̃；下标 0 即论文 t=1，β̃ 在此为 0。
 mean = (
     xt - beta[t, None] * predicted_noise.detach() / (1 - a).sqrt()
 ) / alpha[t, None].sqrt()
@@ -22,7 +24,7 @@ variance = beta * (1 - previous) / (1 - cumulative)
 assert variance[0] == 0 and torch.isfinite(mean).all()
 sample = mean + variance[t, None].sqrt() * torch.randn_like(mean)
 assert sample.shape == x0.shape
-</code></pre><p class="snippet-source">摘自 architectures/diffusion.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-19-4">2.19.4　质量、覆盖与成本一起看</h2><p>采样步数、噪声日程、条件引导与骨干容量共同影响结果。classifier-free guidance 需要明确有/无条件预测与训练安排，过强引导可能牺牲多样性。评测保留整组固定提示和种子，不只挑几张图。下一章将换一个角度：直接学习连续路径上的速度。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/diffusion.py">下载 architectures/diffusion.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/diffusion.py</code></pre><details class="code-example" open><summary>architectures/diffusion.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;DDPM 的正向噪声、噪声目标与一步反向公式；不声称完成生成训练。&quot;&quot;&quot;
+</code></pre><p class="snippet-source">摘自 architectures/diffusion.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-19-4">2.19.4　质量、覆盖与成本一起看</h2><p>采样步数、噪声日程、条件引导与骨干容量共同影响结果。classifier-free guidance 让同一网络在训练时随机丢弃条件，从而同时会做有条件与无条件预测，采样时每步要两次前向再组合（公式与训练做法见 <a href="ch48.html#section-2-21-7">2.21.7</a>）。引导强度是权衡：ImageNet 64×64 上，论文的 w=0（不引导，相当于 2.21.7 的 s=1）FID 为 1.80、IS 为 53.7；w=0.1 时 FID 降到 1.55；w=4 时 IS 升到 260，FID 却恶化到 26.2，样本多样性明显下降（Ho 与 Salimans 2022，表 1，p_uncond=0.1）。评测保留整组固定提示和种子，不只挑几张图。下一章将换一个角度：直接学习连续路径上的速度。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/diffusion.py">下载 architectures/diffusion.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/diffusion.py</code></pre><details class="code-example" open><summary>architectures/diffusion.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;DDPM 的正向噪声、噪声目标与一步反向公式；不声称完成生成训练。&quot;&quot;&quot;
 
 import torch
 from torch import nn
@@ -30,11 +32,13 @@ from torch import nn
 
 def main():
     torch.manual_seed(7)
-    beta = torch.linspace(0.0001, 0.02, 100)
+    # DDPM 端点是为 T=1000 设的；T=100 时按 1000/T 放大，最后一步才接近纯噪声。
+    beta = torch.linspace(0.0001 * 10, 0.02 * 10, 100)
     alpha = 1 - beta
     cumulative = alpha.cumprod(0)
+    assert cumulative[-1] &lt; 1e-4
     previous = torch.cat([torch.ones(1), cumulative[:-1]])
-    t = torch.tensor([10, 80])
+    t = torch.tensor([10, 50])
     x0, noise = torch.randn(2, 3), torch.randn(2, 3)
     a = cumulative[t, None]
     # 一次直接采样任意噪声强度，不需要逐步跑正向链。
@@ -48,7 +52,7 @@ def main():
     nn.functional.mse_loss(predicted_noise, noise).backward()
     assert denoiser[0].weight.grad.abs().sum() &gt; 0
 
-    # DDPM 均值公式和后验方差；最后一步方差为 0。
+    # DDPM 均值与后验方差 β̃；下标 0 即论文 t=1，β̃ 在此为 0。
     mean = (
         xt - beta[t, None] * predicted_noise.detach() / (1 - a).sqrt()
     ) / alpha[t, None].sqrt()
@@ -63,4 +67,11 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/2006.11239">DDPM</a></li><li><a href="https://arxiv.org/abs/2010.02502">DDIM</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch45.html">上一页：2.18 U-Net</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch47.html">下一页：2.20 Flow Matching</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/1503.03585">Sohl-Dickstein 等，Deep Unsupervised Learning using Nonequilibrium Thermodynamics</a>。ICML 2015；扩散概率模型的提出</li>
+<li><a href="https://arxiv.org/abs/2006.11239">Ho、Jain 与 Abbeel，Denoising Diffusion Probabilistic Models</a>。NeurIPS 2020；§3.2 反向方差 σt²=βt 与 β̃t，§3.4 L_simple，§4 T=1000 与线性 β 日程，Algorithm 2 采样，表 2 CIFAR10 FID</li>
+<li><a href="https://github.com/hojonathanho/diffusion/blob/1e0dceb3b3495bbe19116a5e1b3596cd0706c543/scripts/run_cifar.py#L135-L136">DDPM 官方代码 run_cifar.py（固定提交 1e0dceb）</a>。CIFAR10 训练配置 model_var_type='fixedlarge'，即 σt²=βt</li>
+<li><a href="https://arxiv.org/abs/2010.02502">Song、Meng 与 Ermon，Denoising Diffusion Implicit Models</a>。ICLR 2021；§4.2 子序列采样，表 1 不同步数与 η 的 CIFAR10 FID</li>
+<li><a href="https://arxiv.org/abs/2102.09672">Nichol 与 Dhariwal，Improved Denoising Diffusion Probabilistic Models</a>。ICML 2021；§3.2 cosine 日程与图 5（图 2.19-1 的绿线）</li>
+<li><a href="https://github.com/openai/improved-diffusion/blob/1bc7bbbdc414d83d4abf2ad8cc1446dc36c4e4d5/improved_diffusion/gaussian_diffusion.py#L27-L32">improved-diffusion 官方代码 gaussian_diffusion.py（固定提交 1bc7bbb）</a>。线性日程按 scale=1000/T 放大两端</li>
+<li><a href="https://arxiv.org/abs/2207.12598">Ho 与 Salimans，Classifier-Free Diffusion Guidance</a>。NeurIPS 2021 Workshop on Deep Generative Models and Downstream Applications，arXiv 2022；表 1 ImageNet 64×64，p_uncond=0.1</li>
+</ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch45.html">上一页：2.18 U-Net</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch47.html">下一页：2.20 Flow Matching</a></nav></main></body></html>

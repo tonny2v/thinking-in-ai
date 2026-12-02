@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 720" width="980" height="720" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>RankMixer block 与教学代码对照</title>
+<desc>左列为论文 RankMixer 的数据流：特征 embedding、分组切段投影、L 个 block（Token Mixing、加残差、LayerNorm、逐 token FFN、加残差、LayerNorm）、均值池化与任务头；右列逐行标注教学代码 rankmixer.py 与之相同、改动或省略。</desc>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666"/></marker></defs>
+<rect width="980" height="720" fill="#ffffff"/>
+<text x="290" y="32" font-size="16" fill="#0072B2" text-anchor="middle" font-weight="bold">论文：RankMixer（式 (1)(2)(4)(6)，§4.3）</text>
+<text x="800" y="32" font-size="16" fill="#B37A00" text-anchor="middle" font-weight="bold">教学代码 rankmixer.py</text>
+<line x1="610" y1="46" x2="610" y2="700" stroke="#ccc" stroke-width="1"/>
+<rect x="60" y="56" width="400" height="48" rx="8" fill="#eaf3fa" stroke="#0072B2" stroke-width="1.6"/>
+<text x="260.0" y="76.0" font-size="14" fill="#222" text-anchor="middle" font-weight="bold">① 300 多个特征 embedding</text>
+<text x="260.0" y="94.0" font-size="12" fill="#444" text-anchor="middle">用户、候选视频、序列模块输出、交叉特征</text>
+<circle cx="640" cy="79" r="11" fill="#D55E00"/>
+<text x="640" y="84" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">✗</text>
+<text x="660" y="84" font-size="13" fill="#222" text-anchor="start">没有真实特征</text>
+<text x="660" y="102" font-size="12" fill="#555" text-anchor="start">（推荐特征工程不在教学范围）</text>
+<line x1="260.0" y1="106" x2="260.0" y2="124" stroke="#666" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="60" y="126" width="400" height="48" rx="8" fill="#eaf3fa" stroke="#0072B2" stroke-width="1.6"/>
+<text x="260.0" y="146.0" font-size="14" fill="#222" text-anchor="middle" font-weight="bold">② 按语义分组并拼接 e_input</text>
+<text x="260.0" y="164.0" font-size="12" fill="#444" text-anchor="middle">→ 切成 T 段 → Proj 到 D 维（式 (2)）</text>
+<text x="472" y="146" font-size="12" fill="#333" text-anchor="start">形状 T×D</text>
+<text x="472" y="163" font-size="12" fill="#555" text-anchor="start">100M：16×768</text>
+<text x="472" y="180" font-size="12" fill="#555" text-anchor="start">1B：32×1536</text>
+<circle cx="640" cy="149" r="11" fill="#D55E00"/>
+<text x="640" y="154" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">✗</text>
+<text x="660" y="154" font-size="13" fill="#222" text-anchor="start">直接构造 1×4×16 张量（0–63）</text>
+<text x="660" y="172" font-size="12" fill="#555" text-anchor="start">T=4、D=16，教学设定</text>
+<line x1="260.0" y1="176" x2="260.0" y2="206" stroke="#666" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="36" y="200" width="476" height="370" rx="12" fill="none" stroke="#0072B2" stroke-width="1.6" stroke-dasharray="7,5"/>
+<text x="46" y="220" font-size="13" fill="#0072B2" text-anchor="start" font-weight="bold">③ RankMixer block × L（论文 L=2）</text>
+<circle cx="640" cy="215" r="11" fill="#D55E00"/>
+<text x="640" y="220" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">△</text>
+<text x="660" y="220" font-size="13" fill="#222" text-anchor="start">L=1，只有一层</text>
+<rect x="64" y="232" width="280" height="52" rx="8" fill="#eaf3fa" stroke="#0072B2" stroke-width="1.6"/>
+<text x="204.0" y="254.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">Token Mixing：每 token 切 H=T 头，转置</text>
+<text x="204.0" y="272.0" font-size="12" fill="#444" text-anchor="middle">无参数，形状 T×D 不变（式 (3)(4)）</text>
+<circle cx="640" cy="258.0" r="11" fill="#009E73"/>
+<text x="640" y="263.0" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">✓</text>
+<text x="660" y="263.0" font-size="13" fill="#222" text-anchor="start">shuffle_heads，与式 (4) 逐项相同</text>
+<line x1="204.0" y1="284" x2="204.0" y2="298" stroke="#666" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="64" y="300" width="280" height="34" rx="8" fill="#eaf3fa" stroke="#0072B2" stroke-width="1.6"/>
+<text x="204.0" y="322.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">⊕ 加上 x</text>
+<circle cx="640" cy="317.0" r="11" fill="#009E73"/>
+<text x="640" y="322.0" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">✓</text>
+<text x="660" y="322.0" font-size="13" fill="#222" text-anchor="start">x + shuffle_heads(x)</text>
+<line x1="204.0" y1="334" x2="204.0" y2="348" stroke="#666" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="64" y="350" width="280" height="34" rx="8" fill="#f3f3f3" stroke="#999" stroke-width="1.6"/>
+<text x="204.0" y="372.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">LayerNorm</text>
+<circle cx="640" cy="367.0" r="11" fill="#D55E00"/>
+<text x="640" y="372.0" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">✗</text>
+<text x="660" y="372.0" font-size="13" fill="#222" text-anchor="start">省略 LayerNorm</text>
+<line x1="204.0" y1="384" x2="204.0" y2="398" stroke="#666" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="64" y="400" width="280" height="52" rx="8" fill="#eaf3fa" stroke="#0072B2" stroke-width="1.6"/>
+<text x="204.0" y="422.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">T 个并列 PFFN_t：D→kD→D，GELU</text>
+<text x="204.0" y="440.0" font-size="12" fill="#444" text-anchor="middle">每个 token 一组独立参数（式 (6)(7)）</text>
+<circle cx="640" cy="426.0" r="11" fill="#D55E00"/>
+<text x="640" y="431.0" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">△</text>
+<text x="660" y="431.0" font-size="13" fill="#222" text-anchor="start">每槽位一个 FFN：16→32→16，ReLU</text>
+<text x="660" y="449.0" font-size="12" fill="#555" text-anchor="start">k=2；GELU 换成 ReLU；无 Sparse-MoE</text>
+<line x1="204.0" y1="452" x2="204.0" y2="466" stroke="#666" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="64" y="468" width="280" height="34" rx="8" fill="#eaf3fa" stroke="#0072B2" stroke-width="1.6"/>
+<text x="204.0" y="490.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">⊕ 加上 FFN 输入</text>
+<circle cx="640" cy="485.0" r="11" fill="#009E73"/>
+<text x="640" y="490.0" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">✓</text>
+<text x="660" y="490.0" font-size="13" fill="#222" text-anchor="start">mixed + expert(mixed)</text>
+<line x1="204.0" y1="502" x2="204.0" y2="516" stroke="#666" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="64" y="518" width="280" height="34" rx="8" fill="#f3f3f3" stroke="#999" stroke-width="1.6"/>
+<text x="204.0" y="540.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">LayerNorm</text>
+<circle cx="640" cy="535.0" r="11" fill="#D55E00"/>
+<text x="640" y="540.0" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">✗</text>
+<text x="660" y="540.0" font-size="13" fill="#222" text-anchor="start">省略 LayerNorm</text>
+<rect x="356" y="394" width="150" height="64" rx="7" fill="#fff" stroke="#999" stroke-dasharray="4,3"/>
+<text x="431" y="414" font-size="12" fill="#333" text-anchor="middle" font-weight="bold">Sparse-MoE 版（§3.4）</text>
+<text x="431" y="432" font-size="12" fill="#555" text-anchor="middle">ReLU 路由</text>
+<text x="431" y="449" font-size="12" fill="#555" text-anchor="middle">稠密训练、稀疏推理</text>
+<line x1="344" y1="426" x2="356" y2="426" stroke="#999" stroke-dasharray="3,2"/>
+<line x1="260.0" y1="572" x2="260.0" y2="592" stroke="#666" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="60" y="594" width="400" height="48" rx="8" fill="#eaf3fa" stroke="#0072B2" stroke-width="1.6"/>
+<text x="260.0" y="614.0" font-size="14" fill="#222" text-anchor="middle" font-weight="bold">④ 对 T 个 token 均值池化</text>
+<text x="260.0" y="632.0" font-size="12" fill="#444" text-anchor="middle">→ finish / skip 等任务头（§3.1，图 1）</text>
+<circle cx="640" cy="617" r="11" fill="#D55E00"/>
+<text x="640" y="622" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">✗</text>
+<text x="660" y="622" font-size="13" fill="#222" text-anchor="start">省略池化与任务头</text>
+<text x="660" y="640" font-size="12" fill="#555" text-anchor="start">只对输出平方均值求梯度，检查每个 FFN 有梯度</text>
+<circle cx="80" cy="675" r="10" fill="#009E73"/>
+<text x="80" y="680" font-size="12" fill="#fff" text-anchor="middle" font-weight="bold">✓</text>
+<text x="96" y="680" font-size="13" fill="#333" text-anchor="start">与论文相同</text>
+<circle cx="220" cy="675" r="10" fill="#D55E00"/>
+<text x="220" y="680" font-size="12" fill="#fff" text-anchor="middle" font-weight="bold">△</text>
+<text x="236" y="680" font-size="13" fill="#333" text-anchor="start">改动</text>
+<circle cx="310" cy="675" r="10" fill="#D55E00"/>
+<text x="310" y="680" font-size="12" fill="#fff" text-anchor="middle" font-weight="bold">✗</text>
+<text x="326" y="680" font-size="13" fill="#333" text-anchor="start">省略（左列灰框）</text>
+<text x="960" y="680" font-size="12" fill="#666" text-anchor="end">论文 §3.3.1 取 H=T，重排后 token 数不变，残差才能直接相加</text>
+</svg>

@@ -1,0 +1,185 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 600" width="980" height="600" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>adaLN-Zero 的第一步梯度</title>
+<desc>教学 AdaptiveBlock 零初始化后第一次反传（dit.py，seed 7）：调制头输出六份 shift1、scale1、gate1、shift2、scale2、gate2，其中只有 gate1、gate2 对应的权重有梯度，绝对值之和为 0.224 和 0.205，其余四份为 0；注意力和 FFN 被零门挡住，梯度为 0；时间编码被零权重挡住，梯度为 0；残差直通的 patch 投影、位置参数以及 block 之后的输出头 Linear(16,16) 有梯度。更新一步后各路径都变为非零。顶部示意 gate 对同一样本的 16 个 token 相同。</desc>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>
+<rect width="980" height="600" fill="#ffffff"/>
+<rect x="20" y="14" width="940" height="74" rx="8" fill="#f6f6f6" stroke="#ddd"/>
+<rect x="40" y="34" width="150" height="34" rx="5" fill="#ffffff" stroke="#E69F00" stroke-width="1.6"/>
+<text x="115" y="56" text-anchor="middle" font-size="13" fill="#222">gate1（16 维）</text>
+<text x="115" y="82" text-anchor="middle" font-size="12" fill="#555">每个样本只有一组</text>
+<rect x="330" y="34" width="24" height="34" rx="3" fill="#E69F00" fill-opacity="0.35" stroke="#E69F00"/>
+<text x="342" y="56" text-anchor="middle" font-size="12" fill="#222">0</text>
+<rect x="360" y="34" width="24" height="34" rx="3" fill="#E69F00" fill-opacity="0.35" stroke="#E69F00"/>
+<text x="372" y="56" text-anchor="middle" font-size="12" fill="#222">1</text>
+<rect x="390" y="34" width="24" height="34" rx="3" fill="#E69F00" fill-opacity="0.35" stroke="#E69F00"/>
+<text x="402" y="56" text-anchor="middle" font-size="12" fill="#222">2</text>
+<rect x="420" y="34" width="24" height="34" rx="3" fill="#E69F00" fill-opacity="0.35" stroke="#E69F00"/>
+<text x="432" y="56" text-anchor="middle" font-size="12" fill="#222">3</text>
+<rect x="450" y="34" width="24" height="34" rx="3" fill="#E69F00" fill-opacity="0.35" stroke="#E69F00"/>
+<text x="462" y="56" text-anchor="middle" font-size="12" fill="#222">4</text>
+<rect x="480" y="34" width="24" height="34" rx="3" fill="#E69F00" fill-opacity="0.35" stroke="#E69F00"/>
+<text x="492" y="56" text-anchor="middle" font-size="12" fill="#222">5</text>
+<rect x="510" y="34" width="24" height="34" rx="3" fill="#E69F00" fill-opacity="0.35" stroke="#E69F00"/>
+<text x="522" y="56" text-anchor="middle" font-size="12" fill="#222">6</text>
+<rect x="540" y="34" width="24" height="34" rx="3" fill="#E69F00" fill-opacity="0.35" stroke="#E69F00"/>
+<text x="552" y="56" text-anchor="middle" font-size="12" fill="#222">7</text>
+<rect x="570" y="34" width="24" height="34" rx="3" fill="#E69F00" fill-opacity="0.35" stroke="#E69F00"/>
+<text x="582" y="56" text-anchor="middle" font-size="12" fill="#222">8</text>
+<rect x="600" y="34" width="24" height="34" rx="3" fill="#E69F00" fill-opacity="0.35" stroke="#E69F00"/>
+<text x="612" y="56" text-anchor="middle" font-size="12" fill="#222">9</text>
+<rect x="630" y="34" width="24" height="34" rx="3" fill="#E69F00" fill-opacity="0.35" stroke="#E69F00"/>
+<text x="642" y="56" text-anchor="middle" font-size="12" fill="#222">10</text>
+<rect x="660" y="34" width="24" height="34" rx="3" fill="#E69F00" fill-opacity="0.35" stroke="#E69F00"/>
+<text x="672" y="56" text-anchor="middle" font-size="12" fill="#222">11</text>
+<rect x="690" y="34" width="24" height="34" rx="3" fill="#E69F00" fill-opacity="0.35" stroke="#E69F00"/>
+<text x="702" y="56" text-anchor="middle" font-size="12" fill="#222">12</text>
+<rect x="720" y="34" width="24" height="34" rx="3" fill="#E69F00" fill-opacity="0.35" stroke="#E69F00"/>
+<text x="732" y="56" text-anchor="middle" font-size="12" fill="#222">13</text>
+<rect x="750" y="34" width="24" height="34" rx="3" fill="#E69F00" fill-opacity="0.35" stroke="#E69F00"/>
+<text x="762" y="56" text-anchor="middle" font-size="12" fill="#222">14</text>
+<rect x="780" y="34" width="24" height="34" rx="3" fill="#E69F00" fill-opacity="0.35" stroke="#E69F00"/>
+<text x="792" y="56" text-anchor="middle" font-size="12" fill="#222">15</text>
+<line x1="194" y1="51" x2="322" y2="51" stroke="#555" stroke-width="1.6" marker-end="url(#ar)"/>
+<text x="258" y="44" text-anchor="middle" font-size="12" fill="#555">[:, None] 广播</text>
+<text x="810" y="56" font-size="12" fill="#444">token 0–15 乘同一组门</text>
+<text x="245" y="122" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">第 1 次反传（零初始化）</text>
+<text x="100" y="150" text-anchor="middle" font-size="13" fill="#222">时间 t</text>
+<line x1="100" y1="155" x2="100" y2="166" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="30" y="168" width="140" height="42" rx="5" fill="#9a9a9a" fill-opacity="0.12" stroke="#9a9a9a" stroke-width="1.6"/>
+<text x="100.0" y="186.0" text-anchor="middle" font-size="13" fill="#222">time Linear</text>
+<text x="100.0" y="202.0" text-anchor="middle" font-size="12" fill="#444">梯度 0（被零权重挡住）</text>
+<line x1="100" y1="210" x2="100" y2="224" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="30" y="226" width="140" height="42" rx="5" fill="#9a9a9a" fill-opacity="0.12" stroke="#9a9a9a" stroke-width="1.6"/>
+<text x="100.0" y="244.0" text-anchor="middle" font-size="13" fill="#222">调制头 16→96</text>
+<text x="100.0" y="260.0" text-anchor="middle" font-size="12" fill="#444">权重 = 0（零初始化）</text>
+<line x1="100" y1="268" x2="100" y2="280" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<text x="100" y="486" text-anchor="middle" font-size="12" fill="#444">调制头输出按 chunk(6) 切成六份</text>
+<rect x="30" y="282" width="140" height="24" rx="3" fill="#9a9a9a" fill-opacity="0.12" stroke="#9a9a9a"/>
+<text x="38" y="299" font-size="12" fill="#222">shift1</text>
+<text x="162" y="299" text-anchor="end" font-size="12" fill="#222" font-weight="normal">0</text>
+<rect x="30" y="310" width="140" height="24" rx="3" fill="#9a9a9a" fill-opacity="0.12" stroke="#9a9a9a"/>
+<text x="38" y="327" font-size="12" fill="#222">scale1</text>
+<text x="162" y="327" text-anchor="end" font-size="12" fill="#222" font-weight="normal">0</text>
+<rect x="30" y="338" width="140" height="24" rx="3" fill="#009E73" fill-opacity="0.3" stroke="#009E73"/>
+<text x="38" y="355" font-size="12" fill="#222">gate1</text>
+<text x="162" y="355" text-anchor="end" font-size="12" fill="#222" font-weight="bold">0.224</text>
+<rect x="30" y="384" width="140" height="24" rx="3" fill="#9a9a9a" fill-opacity="0.12" stroke="#9a9a9a"/>
+<text x="38" y="401" font-size="12" fill="#222">shift2</text>
+<text x="162" y="401" text-anchor="end" font-size="12" fill="#222" font-weight="normal">0</text>
+<rect x="30" y="412" width="140" height="24" rx="3" fill="#9a9a9a" fill-opacity="0.12" stroke="#9a9a9a"/>
+<text x="38" y="429" font-size="12" fill="#222">scale2</text>
+<text x="162" y="429" text-anchor="end" font-size="12" fill="#222" font-weight="normal">0</text>
+<rect x="30" y="440" width="140" height="24" rx="3" fill="#009E73" fill-opacity="0.3" stroke="#009E73"/>
+<text x="38" y="457" font-size="12" fill="#222">gate2</text>
+<text x="162" y="457" text-anchor="end" font-size="12" fill="#222" font-weight="bold">0.205</text>
+<rect x="360" y="140" width="110" height="42" rx="5" fill="#009E73" fill-opacity="0.16" stroke="#009E73" stroke-width="1.6"/>
+<text x="415.0" y="158.0" text-anchor="middle" font-size="13" fill="#222">patch 投影</text>
+<text x="415.0" y="174.0" text-anchor="middle" font-size="13" fill="#222">+ 位置参数</text>
+<line x1="415" y1="182" x2="415" y2="476" stroke="#009E73" stroke-width="5"/>
+<text x="436" y="360" font-size="12" fill="#009E73" transform="rotate(90 436 360)" text-anchor="middle">残差直通：有梯度</text>
+<path d="M 415 196 H 265 V 206" fill="none" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="195" y="206" width="140" height="32" rx="5" fill="#9a9a9a" fill-opacity="0.12" stroke="#9a9a9a" stroke-width="1.6"/>
+<text x="265.0" y="227.0" text-anchor="middle" font-size="12" fill="#222">LN·(1+scale)+shift</text>
+<line x1="265" y1="238" x2="265" y2="250" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="195" y="252" width="140" height="36" rx="5" fill="#9a9a9a" fill-opacity="0.12" stroke="#9a9a9a" stroke-width="1.6"/>
+<text x="265.0" y="267.0" text-anchor="middle" font-size="13" fill="#222">注意力</text>
+<text x="265.0" y="283.0" text-anchor="middle" font-size="12" fill="#444">梯度 0（被零门挡住）</text>
+<line x1="265" y1="288" x2="265" y2="287" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<circle cx="265" cy="300" r="13" fill="#ffffff" stroke="#555" stroke-width="1.3"/>
+<text x="265" y="305" text-anchor="middle" font-size="14" fill="#222">×</text>
+<line x1="278" y1="300" x2="402" y2="300" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<circle cx="415" cy="300" r="12" fill="#ffffff" stroke="#009E73" stroke-width="2"/>
+<text x="415" y="305" text-anchor="middle" font-size="15" fill="#009E73">+</text>
+<path d="M 170 350 C 210 350, 225 300, 252 300" fill="none" stroke="#E69F00" stroke-width="1.2" stroke-dasharray="4 3"/>
+<path d="M 170 294 C 185 294, 180 222, 195 222" fill="none" stroke="#888" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M 170 322 C 185 322, 180 222, 195 222" fill="none" stroke="#888" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M 415 330 H 265 V 340" fill="none" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="195" y="340" width="140" height="32" rx="5" fill="#9a9a9a" fill-opacity="0.12" stroke="#9a9a9a" stroke-width="1.6"/>
+<text x="265.0" y="361.0" text-anchor="middle" font-size="12" fill="#222">LN·(1+scale)+shift</text>
+<line x1="265" y1="372" x2="265" y2="384" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="195" y="386" width="140" height="36" rx="5" fill="#9a9a9a" fill-opacity="0.12" stroke="#9a9a9a" stroke-width="1.6"/>
+<text x="265.0" y="401.0" text-anchor="middle" font-size="13" fill="#222">FFN</text>
+<text x="265.0" y="417.0" text-anchor="middle" font-size="12" fill="#444">梯度 0（被零门挡住）</text>
+<line x1="265" y1="422" x2="265" y2="421" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<circle cx="265" cy="434" r="13" fill="#ffffff" stroke="#555" stroke-width="1.3"/>
+<text x="265" y="439" text-anchor="middle" font-size="14" fill="#222">×</text>
+<line x1="278" y1="434" x2="402" y2="434" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<circle cx="415" cy="434" r="12" fill="#ffffff" stroke="#009E73" stroke-width="2"/>
+<text x="415" y="439" text-anchor="middle" font-size="15" fill="#009E73">+</text>
+<path d="M 170 452 C 210 452, 225 434, 252 434" fill="none" stroke="#E69F00" stroke-width="1.2" stroke-dasharray="4 3"/>
+<path d="M 170 396 C 185 396, 180 356, 195 356" fill="none" stroke="#888" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M 170 424 C 185 424, 180 356, 195 356" fill="none" stroke="#888" stroke-width="1" stroke-dasharray="3 3"/>
+<rect x="360" y="476" width="110" height="40" rx="5" fill="#009E73" fill-opacity="0.16" stroke="#009E73" stroke-width="1.6"/><text x="415" y="493" text-anchor="middle" font-size="13" fill="#222">输出头 16→16</text><text x="415" y="509" text-anchor="middle" font-size="12" fill="#444">梯度非零</text><line x1="415" y1="516" x2="415" y2="540" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/><text x="415" y="560" text-anchor="middle" font-size="13" fill="#222">输出（还原为 latent）</text>
+<line x1="490" y1="110" x2="490" y2="560" stroke="#ddd"/>
+<text x="735" y="122" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">更新一步之后（门 ≠ 0）</text>
+<text x="590" y="150" text-anchor="middle" font-size="13" fill="#222">时间 t</text>
+<line x1="590" y1="155" x2="590" y2="166" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="520" y="168" width="140" height="42" rx="5" fill="#009E73" fill-opacity="0.16" stroke="#009E73" stroke-width="1.6"/>
+<text x="590.0" y="186.0" text-anchor="middle" font-size="13" fill="#222">time Linear</text>
+<text x="590.0" y="202.0" text-anchor="middle" font-size="12" fill="#444">梯度非零</text>
+<line x1="590" y1="210" x2="590" y2="224" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="520" y="226" width="140" height="42" rx="5" fill="#009E73" fill-opacity="0.16" stroke="#009E73" stroke-width="1.6"/>
+<text x="590.0" y="244.0" text-anchor="middle" font-size="13" fill="#222">调制头 16→96</text>
+<text x="590.0" y="260.0" text-anchor="middle" font-size="12" fill="#444">权重已更新</text>
+<line x1="590" y1="268" x2="590" y2="280" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<text x="590" y="486" text-anchor="middle" font-size="12" fill="#444">调制头输出按 chunk(6) 切成六份</text>
+<rect x="520" y="282" width="140" height="24" rx="3" fill="#009E73" fill-opacity="0.3" stroke="#009E73"/>
+<text x="528" y="299" font-size="12" fill="#222">shift1</text>
+<text x="652" y="299" text-anchor="end" font-size="12" fill="#222" font-weight="bold">非零</text>
+<rect x="520" y="310" width="140" height="24" rx="3" fill="#009E73" fill-opacity="0.3" stroke="#009E73"/>
+<text x="528" y="327" font-size="12" fill="#222">scale1</text>
+<text x="652" y="327" text-anchor="end" font-size="12" fill="#222" font-weight="bold">非零</text>
+<rect x="520" y="338" width="140" height="24" rx="3" fill="#009E73" fill-opacity="0.3" stroke="#009E73"/>
+<text x="528" y="355" font-size="12" fill="#222">gate1</text>
+<text x="652" y="355" text-anchor="end" font-size="12" fill="#222" font-weight="bold">非零</text>
+<rect x="520" y="384" width="140" height="24" rx="3" fill="#009E73" fill-opacity="0.3" stroke="#009E73"/>
+<text x="528" y="401" font-size="12" fill="#222">shift2</text>
+<text x="652" y="401" text-anchor="end" font-size="12" fill="#222" font-weight="bold">非零</text>
+<rect x="520" y="412" width="140" height="24" rx="3" fill="#009E73" fill-opacity="0.3" stroke="#009E73"/>
+<text x="528" y="429" font-size="12" fill="#222">scale2</text>
+<text x="652" y="429" text-anchor="end" font-size="12" fill="#222" font-weight="bold">非零</text>
+<rect x="520" y="440" width="140" height="24" rx="3" fill="#009E73" fill-opacity="0.3" stroke="#009E73"/>
+<text x="528" y="457" font-size="12" fill="#222">gate2</text>
+<text x="652" y="457" text-anchor="end" font-size="12" fill="#222" font-weight="bold">非零</text>
+<rect x="850" y="140" width="110" height="42" rx="5" fill="#009E73" fill-opacity="0.16" stroke="#009E73" stroke-width="1.6"/>
+<text x="905.0" y="158.0" text-anchor="middle" font-size="13" fill="#222">patch 投影</text>
+<text x="905.0" y="174.0" text-anchor="middle" font-size="13" fill="#222">+ 位置参数</text>
+<line x1="905" y1="182" x2="905" y2="476" stroke="#009E73" stroke-width="5"/>
+<text x="926" y="360" font-size="12" fill="#009E73" transform="rotate(90 926 360)" text-anchor="middle">残差直通：有梯度</text>
+<path d="M 905 196 H 755 V 206" fill="none" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="685" y="206" width="140" height="32" rx="5" fill="#009E73" fill-opacity="0.16" stroke="#009E73" stroke-width="1.6"/>
+<text x="755.0" y="227.0" text-anchor="middle" font-size="12" fill="#222">LN·(1+scale)+shift</text>
+<line x1="755" y1="238" x2="755" y2="250" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="685" y="252" width="140" height="36" rx="5" fill="#009E73" fill-opacity="0.16" stroke="#009E73" stroke-width="1.6"/>
+<text x="755.0" y="267.0" text-anchor="middle" font-size="13" fill="#222">注意力</text>
+<text x="755.0" y="283.0" text-anchor="middle" font-size="12" fill="#444">梯度非零</text>
+<line x1="755" y1="288" x2="755" y2="287" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<circle cx="755" cy="300" r="13" fill="#ffffff" stroke="#555" stroke-width="1.3"/>
+<text x="755" y="305" text-anchor="middle" font-size="14" fill="#222">×</text>
+<line x1="768" y1="300" x2="892" y2="300" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<circle cx="905" cy="300" r="12" fill="#ffffff" stroke="#009E73" stroke-width="2"/>
+<text x="905" y="305" text-anchor="middle" font-size="15" fill="#009E73">+</text>
+<path d="M 660 350 C 700 350, 715 300, 742 300" fill="none" stroke="#E69F00" stroke-width="1.2" stroke-dasharray="4 3"/>
+<path d="M 660 294 C 675 294, 670 222, 685 222" fill="none" stroke="#888" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M 660 322 C 675 322, 670 222, 685 222" fill="none" stroke="#888" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M 905 330 H 755 V 340" fill="none" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="685" y="340" width="140" height="32" rx="5" fill="#009E73" fill-opacity="0.16" stroke="#009E73" stroke-width="1.6"/>
+<text x="755.0" y="361.0" text-anchor="middle" font-size="12" fill="#222">LN·(1+scale)+shift</text>
+<line x1="755" y1="372" x2="755" y2="384" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<rect x="685" y="386" width="140" height="36" rx="5" fill="#009E73" fill-opacity="0.16" stroke="#009E73" stroke-width="1.6"/>
+<text x="755.0" y="401.0" text-anchor="middle" font-size="13" fill="#222">FFN</text>
+<text x="755.0" y="417.0" text-anchor="middle" font-size="12" fill="#444">梯度非零</text>
+<line x1="755" y1="422" x2="755" y2="421" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<circle cx="755" cy="434" r="13" fill="#ffffff" stroke="#555" stroke-width="1.3"/>
+<text x="755" y="439" text-anchor="middle" font-size="14" fill="#222">×</text>
+<line x1="768" y1="434" x2="892" y2="434" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/>
+<circle cx="905" cy="434" r="12" fill="#ffffff" stroke="#009E73" stroke-width="2"/>
+<text x="905" y="439" text-anchor="middle" font-size="15" fill="#009E73">+</text>
+<path d="M 660 452 C 700 452, 715 434, 742 434" fill="none" stroke="#E69F00" stroke-width="1.2" stroke-dasharray="4 3"/>
+<path d="M 660 396 C 675 396, 670 356, 685 356" fill="none" stroke="#888" stroke-width="1" stroke-dasharray="3 3"/>
+<path d="M 660 424 C 675 424, 670 356, 685 356" fill="none" stroke="#888" stroke-width="1" stroke-dasharray="3 3"/>
+<rect x="850" y="476" width="110" height="40" rx="5" fill="#009E73" fill-opacity="0.16" stroke="#009E73" stroke-width="1.6"/><text x="905" y="493" text-anchor="middle" font-size="13" fill="#222">输出头 16→16</text><text x="905" y="509" text-anchor="middle" font-size="12" fill="#444">梯度非零</text><line x1="905" y1="516" x2="905" y2="540" stroke="#555" stroke-width="1.3" marker-end="url(#ar)"/><text x="905" y="560" text-anchor="middle" font-size="13" fill="#222">输出（还原为 latent）</text>
+<rect x="20" y="574" width="16" height="14" fill="#009E73" fill-opacity="0.3" stroke="#009E73"/><text x="42" y="586" font-size="12" fill="#222">非零梯度</text>
+<rect x="110" y="574" width="16" height="14" fill="#9a9a9a" fill-opacity="0.12" stroke="#9a9a9a"/><text x="132" y="586" font-size="12" fill="#222">梯度精确为 0</text>
+<text x="240" y="586" font-size="12" fill="#444">左幅数字：dit.py 在 seed 7 下第一次反传时，调制头各份权重梯度的绝对值之和；右幅只表示“非零”，不标数值。</text>
+</svg>

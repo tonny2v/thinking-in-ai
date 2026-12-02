@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 400" width="820" height="400" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>自回归生成</title>
+  <desc>一排 token 经过单向（从左到右）的横向混合，在最后一个位置读出下一个 token 的分布，抽中的 token 接回输入末尾。</desc>
   <defs>
     <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
@@ -41,7 +43,7 @@
   <line x1="463" y1="206" x2="523" y2="206" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
   <path d="M80,148 Q310.0,90 546,146" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
   <path d="M264,148 Q402.0,112 528,149" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <text x="310.0" y="88" text-anchor="middle" font-size="12" fill="#B37A00">横向混合只向右：每个单元只看见左边的单元</text>
+  <text x="310.0" y="88" text-anchor="middle" font-size="12" fill="#B37A00">横向混合单向：每个单元只看见自己和左边</text>
   <line x1="556" y1="206" x2="598" y2="206" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
   <rect x="605" y="40" width="200" height="215" rx="10" fill="#009E73" fill-opacity="0.08" stroke="#009E73" stroke-width="2"/>
   <text x="705" y="64" text-anchor="middle" font-size="14" font-weight="bold" fill="#009E73">读出：下一个 token 的分布</text>

@@ -1,15 +1,23 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.14　注意力：从查询、匹配到加权读取 · Thinking in Artificial Intelligence</title>
-<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · Attention：读取与交互</p><h1>2.14　注意力：从查询、匹配到加权读取</h1><p class="lead">查询表达现在要找什么，键用于匹配，值是实际搬运的内容。先看一张权重表如何产生，再把这张表乘上内容。注意力的数学不神秘，但轴、缩放和掩码的小错误足以让模型看到答案。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch41.svg" alt="2.14　注意力：从查询、匹配到加权读取的计算示意"><figcaption>Q 查询，K 匹配，V 内容；分数 QKᵀ / √d + 掩码；按键位置归一化权重；读取 AV，并对未来隔离做干预</figcaption></figure><!-- lesson-generated:end -->
+<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · Attention：读取与交互</p><h1>2.14　注意力：从查询、匹配到加权读取</h1><p class="lead">查询表达现在要找什么，键用于匹配，值是实际搬运的内容。先看一张权重表如何产生，再把这张表乘上内容。注意力的数学不神秘，但归一化轴或掩码的一个小错误就足以让模型看到答案；缩放写错不会泄漏信息，却会悄悄改变权重的尖锐程度和梯度大小。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch41.svg" alt="2.14　注意力：从查询、匹配到加权读取的计算示意"><figcaption>Q 查询，K 匹配，V 内容；分数 QKᵀ / √d + 掩码；按键位置归一化权重；读取 AV，并对未来隔离做干预</figcaption></figure><!-- lesson-generated:end -->
 <h2 id="section-2-14-1">2.14.1　查找与内容分开</h2>
 <p>设查询 Q 为 B×H×Lq×d，键 K 为 B×H×Lk×d，值 V 为 B×H×Lk×dv。Q 与每个 K 点积形成 Lq×Lk 分数，按键轴归一化，再加权读取 V。自注意力的 Q/K/V 来自同一组输入，交叉注意力的查询与键值来自不同来源。</p>
 <span class="math-block">\[A=\operatorname{softmax}(QK^{\mathsf T}/\sqrt d+M),\qquad Y=AV\]</span>
-<p>每一行是一条查询如何分配读取比例；内容不一定被完整复制，也可能被平均而丢失差别。缩放控制点积随维度变化的尺度，不是保证所有实际输入都有同一方差的定理。</p>
+<p>式中 M 是掩码，在允许位置为 0、屏蔽位置为 −∞；d 是每头键向量的维度，本章代码 d=3，所以写 <code>math.sqrt(3)</code>。A 的每一行是一条查询如何分配读取比例；内容不一定被完整复制，也可能被平均而丢失差别。图 2.14-1 用本章脚本的真实数值走一遍这四步。</p>
+<figure class="lesson-diagram"><img src="../figures/ch41-weight-table.svg" alt="4×4 注意力分数经加掩码、逐行 softmax 得到下三角权重表，再与 V 相乘的过程图。第 0 行权重 1.00；第 1 行 0.44、0.56；第 2 行 0.21、0.51、0.28；第 3 行 0.08、0.73、0.03、0.16，上三角为 0；第 3 行的输出是 0.08·v0+0.73·v1+0.03·v2+0.16·v3"><figcaption>图 2.14-1　一次因果注意力的四步。分数先加上掩码（屏蔽位置为 −∞），再沿键轴逐行 softmax，所以每行和为 1、未来位置恰为 0；输出是值向量按这一行权重的加权和。数值取自本章脚本第一条样本的第一个头，保留两位小数（教学设定，随机输入）。</figcaption></figure>
+<p>除以 √d 的理由来自初始化时的一个假设：若 q、k 各分量独立、均值 0、方差 1，点积方差就是 d，除以 √d 后回到 1。不缩放时 d 越大，softmax 越接近只选一个键：教学设定下，d=64、8 个键时，最大权重平均约 0.88，缩放后约 0.36（图 2.14-2）。原论文对此只说“我们推测”：d 大时点积量级变大，把 softmax 推进梯度极小的区域（Vaswani 等 2017，§3.2.1）。</p>
+<p>这个论证只在初始化时成立。训练后 q、k 不再独立，所以 1/√d 是初始化尺度的约定，不是定理，也不是唯一选择。例如 μP（一套让模型变宽时学习率等超参数可以直接沿用的参数化规则）就改用 qᵀk/d（Tensor Programs V，定义 4.1）。</p>
+<figure class="lesson-diagram"><img src="../figures/ch41-scaling.svg" alt="左图为对数坐标：标准正态 q、k 的点积方差在 d=3、64、512 时约为 3、64、512，除以 √d 后都约为 1.0。右图为柱状图：8 个键里最大的 softmax 权重平均值，d=64 时未缩放 0.881、缩放后 0.364，d=512 时未缩放 0.954、缩放后 0.356，均匀分配为 0.125"><figcaption>图 2.14-2　为什么除以 √d。在独立、单位方差的初始化假设下，点积方差等于 d，除以 √d 后回到 1；不缩放时维度越高，softmax 越接近只选一个键。这是初始化尺度的约定，不是定理。数值为随机抽样的教学设定（左图每个 d 抽 10 万对向量；右图只调用一次 torch.manual_seed(1)，再依次为 d=64、d=512 抽样，q 为 1000×d，k 为 1000×8×d，即 1000 条查询各对 8 个键；换抽样顺序，各值在第二位小数上会有出入）。</figcaption></figure>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/attention.py" data-snippet="1"><figcaption>片段 1 · 先写清四条轴</figcaption><p>每个头各有查询、键和值；allowed 的含义遵循 SDPA。</p><pre><code class="language-python"># 形状是 [批次, 头, 位置, 每头维度]；先明确每条轴。
 q, k, v = [torch.randn(2, 2, 4, 3, requires_grad=True) for _ in range(3)]
 allowed = torch.ones(4, 4, dtype=torch.bool).tril()
 </code></pre><p class="snippet-source">摘自 foundations/attention.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-14-2">2.14.2　因果掩码：不是把未来权重设成小一点</h2>
-<p>不允许的位置在 softmax 前填负无穷，归一化后权重为零。若整行都被屏蔽，显式 softmax 可能出现 NaN，应设计合法可见位置并遵循具体算子约定。补齐掩码、因果掩码和跨模态块掩码解决不同问题。</p>
-<p>注意 API 的布尔方向：<code>scaled_dot_product_attention</code> 的布尔 True 表示允许；<code>MultiheadAttention</code> 的布尔 attn_mask True 表示屏蔽。不要在两者之间不加转换地复制掩码。本章脚本对显式计算与 SDPA 比对，并修改未来的 V 验证前缀隔离。</p>
+<p>不允许的位置在 softmax 前填负无穷，归一化后权重为零。若某条查询整行都被屏蔽，显式写法在 softmax 前全是 −∞，exp 全为 0，必然得到 0/0=NaN。各实现的约定并不相同：PyTorch 2.5 起，<code>scaled_dot_product_attention</code> 对这种行输出 0；用有限极小值（如 <code>torch.finfo(dtype).min</code>）代替 −∞ 时，softmax 给出均匀权重，等于平均读取被屏蔽的位置。哪种都不能直接使用：要么保证每条查询至少有一个合法可见位置，要么把这些行（通常是填充位置）的输出从损失和后续读取中丢掉。补齐掩码、因果掩码和跨模态块掩码解决不同问题。</p>
+<p>注意 API 的布尔方向：<code>scaled_dot_product_attention</code> 的布尔 True 表示允许；<code>MultiheadAttention</code> 的布尔 attn_mask True 表示屏蔽。不要在两者之间不加转换地复制掩码。本章脚本对显式计算与 SDPA 比对，同时修改未来位置的 Q/K/V 验证前缀隔离，并检查 MHA 的反向掩码约定。</p>
+<p>方向弄反的后果很具体：把 SDPA 风格的 allowed 原样传给 <code>MultiheadAttention</code>，对角线和过去都会被屏蔽，每条查询只读严格位于未来的位置；最后一条查询整行被屏蔽，输出 NaN（torch 2.9.1 单独实测，不在本章脚本中，见图 2.14-3）。跨接口传递时，可以先转换成加性浮点掩码（允许为 0，屏蔽为 −∞）。两个接口都把浮点掩码直接加到分数上，不存在方向歧义。</p>
+<figure class="lesson-diagram"><img src="../figures/ch41-mask-conventions.svg" alt="三行图。上行：同一个下三角可见关系在 SDPA 布尔掩码中下三角为 True，在 MultiheadAttention 布尔 attn_mask 中上三角为 True，在浮点加性掩码中下三角为 0、上三角为负无穷。中行：MultiheadAttention 传 ~allowed 得到正常的下三角权重；误传 allowed 时前三行只读严格未来的位置，例如第 0 行为 0、0.22、0.25、0.53，最后一行全为 NaN。下行：整行被屏蔽时，显式负无穷加 softmax 得到 NaN，SDPA 输出 0，有限极小值得到 1/3 的均匀权重"><figcaption>图 2.14-3　掩码的方向与边界情形。SDPA 的布尔 True 表示参与，MultiheadAttention 的 True 表示屏蔽；把前者原样传给后者，得到只读未来的注意力，最后一行变成 NaN。整行被屏蔽时，三种常见写法分别给出 NaN、0 和均匀权重。矩阵为 torch 2.9.1 实测，教学设定。</figcaption></figure>
+<p>查询比键短时（如带 KV 缓存的逐步解码，见 <a href="ch92.html">9.2</a>），“因果”还有对齐方向。PyTorch 的 <code>is_causal=True</code> 与 <code>torch.ones(Lq, Lk).tril()</code> 都按左上角对齐，第 i 条查询只看前 i+1 个键；解码时新查询位于序列末尾，需要按右下角对齐，可用 <code>torch.nn.attention.bias.causal_lower_right(Lq, Lk)</code> 构造（FlashAttention 2.1 起的 <code>causal=True</code> 也按右下对齐）。两种对齐在 Lq=Lk 时完全相同，只用方阵测试发现不了（图 2.14-4）。</p>
+<figure class="lesson-diagram"><img src="../figures/ch41-causal-alignment.svg" alt="两个 2×4 掩码网格。k0、k1 是缓存中的旧 token，k2、k3 是新 token，q0、q1 是新 token 的查询，位于位置 2 和 3。左上对齐（is_causal=True、tril()）下 q0 只见 k0，q1 只见 k0、k1，连自己的位置都被屏蔽；右下对齐（causal_lower_right(2,4)）下 q0 见 k0 到 k2，q1 见全部四个键"><figcaption>图 2.14-4　查询比键短时，“因果”有两种对齐方向。PyTorch 的 is_causal 按左上角对齐，带 KV 缓存逐步生成时新查询位于序列末尾，需要右下对齐。两种掩码的形状都合法，用错不会报错（torch 2.9.1 实测，教学设定）。</figcaption></figure>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/attention.py" data-snippet="2"><figcaption>片段 2 · 打分、屏蔽、归一化、读取</figcaption><p>这四行就是一次核心注意力；后面核对行和及 SDPA。</p><pre><code class="language-python"># 先打分，再屏蔽，最后沿键的位置归一化。
 scores = (q @ k.transpose(-1, -2)) / math.sqrt(3)
 weights = scores.masked_fill(~allowed, float(&quot;-inf&quot;)).softmax(-1)
@@ -23,17 +31,23 @@ torch.testing.assert_close(
 <p>注意力一般不是输入的线性函数，因为 Q/K 和权重也随输入变化。固定 A 后，对 V 的汇集才是线性的。注意力权重也不是完整的因果解释，值投影、输出投影和残差都会改变最终影响。</p>
 <h2 id="section-2-14-4">2.14.4　从显式矩阵到高效算子</h2>
 <p>脚本打印第一条样本第一个头的四行权重，检查行和、未来屏蔽和 Q/K/V 梯度。再与 PyTorch SDPA 比较。高效实现可能改变内存访问、融合和数值路径，正确性应在容差内验证；并不要求显式保存整张注意力矩阵。</p>
-<p>练习：让两个 key 完全相同但 value 不同，预测它们怎样被平均；保持 V 不变只改 Q，观察匹配；最后把查询长度改为 2、键长保持 4，完成交叉注意力。理解这些变化后再进入完整 Transformer。</p>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/attention.py" data-snippet="3"><figcaption>片段 3 · 扰动未来检查可见性</figcaption><p>若掩码正确，前两个查询不依赖未来值。</p><pre><code class="language-python"># SDPA 的 True 是允许；MHA 的布尔掩码约定相反。
-# 扰动未来的值向量，检查较早的查询结果是否保持不变。
-changed = v.detach().clone()
-changed[:, :, 2:] += 100
+<p>能不存整张矩阵，靠的是在线 softmax。对一条查询，把键分块扫描，只保留三项：目前见过的最大分数 m、分母 l=Σe<sup>s−m</sup>、未归一化的读取 acc=Σe<sup>s−m</sup>v。新块出现更大的分数 m′ 时，把旧的 l 和 acc 都乘以 e<sup>m−m′</sup> 再累加。教学设定：分数 [2,1,3,0]、值 [1,2,3,4]。前两个键得到 m=2、l=1.3679、acc=1.7358；后两个键使 m 变为 3，旧量乘以 e<sup>−1</sup>=0.3679，最终 l=1.5530、acc=3.8377，输出 2.4711，数学上与一次性 softmax 相同（浮点结果在容差内一致，图 2.14-5）。算术量仍是 O(L²d)，节省的是显存读写，所以它是同一个算子的精确高效实现；<a href="ch60.html">2.24</a> 的线性注意力则改变了算子本身。</p>
+<figure class="lesson-diagram"><img src="../figures/ch41-online-softmax.svg" alt="一条查询对 4 个键的分数为 2、1、3、0，值为 1、2、3、4，分两块扫描。块 1 后 m=2、l=1.3679、acc=1.7358；块 2 出现新最大值 3，旧的 l 和 acc 乘以 0.3679，得到 m=3、l=1.5530、acc=3.8377，输出 acc/l=2.4711，与一次性 softmax 的结果相同"><figcaption>图 2.14-5　在线 softmax：分块读取键值，遇到更大的分数就把旧的分母和累加量按 e<sup>m旧−m新</sup> 重新标定，结果与一次性 softmax 完全相同。FlashAttention 在这一机制上加入分块与算子融合，减少显存读写（教学设定）。</figcaption></figure>
+<p>练习：让两个 key 完全相同但 value 不同，预测它们怎样被平均；保持 V 不变只改 Q，观察匹配；最后把查询长度改为 2、键长保持 4，完成交叉注意力：掩码形状必须是 2×4，直接复用 4×4 的 allowed 会报错；交叉注意力通常不加因果掩码。若要模拟解码时新增的两个 token，再比较 <code>tril()</code> 与 <code>causal_lower_right(2, 4)</code> 的结果。理解这些变化后再进入完整 Transformer。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/attention.py" data-snippet="3"><figcaption>片段 3 · 扰动未来的 Q/K/V 检查可见性</figcaption><p>未来 token 会同时改变 Q、K、V；前两个查询都不应受影响。MHA 需要 ~allowed。</p><pre><code class="language-python"># 扰动未来位置的查询、键和值，检查较早的查询结果是否保持不变；
+# 只改 V 查不出经由 Q/K 的泄漏，例如沿查询轴做 softmax。
+future = [t.detach().clone() for t in (q, k, v)]
+for t in future:
+    t[:, :, 2:] += 100
 torch.testing.assert_close(
     output[:, :, :2],
-    F.scaled_dot_product_attention(q, k, changed, attn_mask=allowed)[
-        :, :, :2
-    ],
+    F.scaled_dot_product_attention(*future, attn_mask=allowed)[:, :, :2],
 )
+# SDPA 的 True 是允许；MHA 的布尔 True 是屏蔽，所以这里传 ~allowed。
+mha = torch.nn.MultiheadAttention(6, 2, batch_first=True)
+x = torch.randn(2, 4, 6)
+mha_weights = mha(x, x, x, attn_mask=~allowed, average_attn_weights=False)[1]
+assert (mha_weights[..., ~allowed] == 0).all()
 </code></pre><p class="snippet-source">摘自 foundations/attention.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>运行与检查</h2><p>在仓库根目录、配置好的 Python 环境中执行：</p><pre><code class="language-bash">python examples/part_b/foundations/attention.py</code></pre><p>下载完整源码：<a href="../examples/part_b/foundations/attention.py">attention.py</a>。先预测形状与输出，再运行代码；下面是同一份源文件。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/foundations/attention.py">下载 foundations/attention.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/attention.py</code></pre><details class="code-example" open><summary>foundations/attention.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;手算注意力，与 SDPA 对比，检查因果掩码和 Q/K/V 梯度。&quot;&quot;&quot;
 
 import math
@@ -55,16 +69,20 @@ def main():
     torch.testing.assert_close(
         output, F.scaled_dot_product_attention(q, k, v, attn_mask=allowed)
     )
-    # SDPA 的 True 是允许；MHA 的布尔掩码约定相反。
-    # 扰动未来的值向量，检查较早的查询结果是否保持不变。
-    changed = v.detach().clone()
-    changed[:, :, 2:] += 100
+    # 扰动未来位置的查询、键和值，检查较早的查询结果是否保持不变；
+    # 只改 V 查不出经由 Q/K 的泄漏，例如沿查询轴做 softmax。
+    future = [t.detach().clone() for t in (q, k, v)]
+    for t in future:
+        t[:, :, 2:] += 100
     torch.testing.assert_close(
         output[:, :, :2],
-        F.scaled_dot_product_attention(q, k, changed, attn_mask=allowed)[
-            :, :, :2
-        ],
+        F.scaled_dot_product_attention(*future, attn_mask=allowed)[:, :, :2],
     )
+    # SDPA 的 True 是允许；MHA 的布尔 True 是屏蔽，所以这里传 ~allowed。
+    mha = torch.nn.MultiheadAttention(6, 2, batch_first=True)
+    x = torch.randn(2, 4, 6)
+    mha_weights = mha(x, x, x, attn_mask=~allowed, average_attn_weights=False)[1]
+    assert (mha_weights[..., ~allowed] == 0).all()
     output.square().mean().backward()
     assert all(t.grad.abs().sum() &gt; 0 for t in [q, k, v])
     print(&quot;first-head causal weights =&quot;, weights[0, 0].detach().tolist())
@@ -75,4 +93,4 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.functional.scaled_dot_product_attention.html">SDPA：掩码与算子定义</a></li><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.MultiheadAttention.html">MultiheadAttention：不同的布尔掩码约定</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch40.html">上一页：2.13 生成训练的诊断</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch42.html">下一页：2.15 多头与交叉注意力</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/1706.03762">Vaswani et al. 2017：缩放点积与多头（§3.2.1 及脚注 4）</a></li><li><a href="https://arxiv.org/abs/1805.02867">Milakov &amp; Gimelshein 2018：在线 softmax 归一化（Algorithm 3）</a></li><li><a href="https://arxiv.org/abs/2203.03466">Yang et al. 2022：Tensor Programs V（定义 4.1：1/d 注意力；脚注 8）</a></li><li><a href="https://arxiv.org/abs/2205.14135">Dao et al. 2022：FlashAttention（§3.1，Algorithm 1）</a></li><li><a href="https://docs.pytorch.org/docs/2.9/generated/torch.nn.functional.scaled_dot_product_attention.html">PyTorch 2.9 SDPA：布尔 True 表示参与；is_causal 左上对齐</a></li><li><a href="https://docs.pytorch.org/docs/2.9/generated/torch.nn.MultiheadAttention.html">PyTorch 2.9 MultiheadAttention：布尔 True 表示屏蔽</a></li><li><a href="https://docs.pytorch.org/docs/2.9/nn.attention.bias.html">PyTorch 2.9 torch.nn.attention.bias：causal_upper_left / causal_lower_right</a></li><li><a href="https://github.com/pytorch/pytorch/releases/tag/v2.5.0">PyTorch 2.5 发布说明：SDPA 整行屏蔽改为输出 0（#131863）</a></li><li><a href="https://github.com/Dao-AILab/flash-attention/blob/v2.7.4/README.md">FlashAttention README v2.7.4：2.1 起 causal 右下对齐</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch40.html">上一页：2.13 生成训练的诊断</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch42.html">下一页：2.15 多头与交叉注意力</a></nav></main></body></html>

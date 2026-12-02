@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 370" width="820" height="370" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>为什么线性注意力能把历史累加成固定大小</title>
+  <desc>上行：softmax 注意力在查询到来后，逐个计算 exp(q·k_s)，分子和分母都要等查询来了才能算，所有键值都得保留。下行：线性注意力把每个 φ(k_s)v_sᵀ 和 φ(k_s) 预先累加成 64×64 的矩阵 S 和 64 维向量 z，共 4,160 个数，查询来了只读 S 和 z。</desc>
+  <defs>
+    <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
+    </marker>
+    <marker id="hot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
+    </marker>
+  </defs>
+  <rect width="820" height="370" fill="#ffffff"/>
+  <text x="20" y="28" font-size="15" font-weight="bold" fill="#333">softmax 注意力：查询来了，再和每个键逐个算</text>
+  <rect x="20" y="82" width="56" height="36" rx="4" fill="#E69F00" fill-opacity="0.85" stroke="#B37A00"/>
+  <text x="48" y="105" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">q<tspan font-size="0.75em" baseline-shift="sub">t</tspan></text>
+  <text x="48" y="136" text-anchor="middle" font-size="12" fill="#B37A00">新查询</text>
+  <rect x="120" y="44" width="420" height="102" rx="6" fill="none" stroke="#888888" stroke-dasharray="4 3"/>
+  <line x1="77" y1="100" x2="118" y2="100" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
+  <text x="158" y="62" text-anchor="middle" font-size="12" fill="#333">exp(q<tspan font-size="0.75em" baseline-shift="sub">t</tspan>·k₁)</text>
+  <rect x="136" y="70" width="44" height="26" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2"/>
+  <text x="158" y="88" text-anchor="middle" font-size="13" fill="#0072B2">k₁</text>
+  <rect x="136" y="108" width="44" height="26" fill="#009E73" fill-opacity="0.15" stroke="#009E73"/>
+  <text x="158" y="126" text-anchor="middle" font-size="13" fill="#007A5A">v₁</text>
+  <line x1="158" y1="96" x2="158" y2="106" stroke="#888888" stroke-width="1" marker-end="url(#flow)"/>
+  <text x="226" y="62" text-anchor="middle" font-size="12" fill="#333">exp(q<tspan font-size="0.75em" baseline-shift="sub">t</tspan>·k₂)</text>
+  <rect x="204" y="70" width="44" height="26" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2"/>
+  <text x="226" y="88" text-anchor="middle" font-size="13" fill="#0072B2">k₂</text>
+  <rect x="204" y="108" width="44" height="26" fill="#009E73" fill-opacity="0.15" stroke="#009E73"/>
+  <text x="226" y="126" text-anchor="middle" font-size="13" fill="#007A5A">v₂</text>
+  <line x1="226" y1="96" x2="226" y2="106" stroke="#888888" stroke-width="1" marker-end="url(#flow)"/>
+  <text x="294" y="62" text-anchor="middle" font-size="12" fill="#333">exp(q<tspan font-size="0.75em" baseline-shift="sub">t</tspan>·k₃)</text>
+  <rect x="272" y="70" width="44" height="26" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2"/>
+  <text x="294" y="88" text-anchor="middle" font-size="13" fill="#0072B2">k₃</text>
+  <rect x="272" y="108" width="44" height="26" fill="#009E73" fill-opacity="0.15" stroke="#009E73"/>
+  <text x="294" y="126" text-anchor="middle" font-size="13" fill="#007A5A">v₃</text>
+  <line x1="294" y1="96" x2="294" y2="106" stroke="#888888" stroke-width="1" marker-end="url(#flow)"/>
+  <text x="362" y="62" text-anchor="middle" font-size="12" fill="#333">exp(q<tspan font-size="0.75em" baseline-shift="sub">t</tspan>·k₄)</text>
+  <rect x="340" y="70" width="44" height="26" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2"/>
+  <text x="362" y="88" text-anchor="middle" font-size="13" fill="#0072B2">k₄</text>
+  <rect x="340" y="108" width="44" height="26" fill="#009E73" fill-opacity="0.15" stroke="#009E73"/>
+  <text x="362" y="126" text-anchor="middle" font-size="13" fill="#007A5A">v₄</text>
+  <line x1="362" y1="96" x2="362" y2="106" stroke="#888888" stroke-width="1" marker-end="url(#flow)"/>
+  <text x="430" y="62" text-anchor="middle" font-size="12" fill="#333">exp(q<tspan font-size="0.75em" baseline-shift="sub">t</tspan>·k₅)</text>
+  <rect x="408" y="70" width="44" height="26" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2"/>
+  <text x="430" y="88" text-anchor="middle" font-size="13" fill="#0072B2">k₅</text>
+  <rect x="408" y="108" width="44" height="26" fill="#009E73" fill-opacity="0.15" stroke="#009E73"/>
+  <text x="430" y="126" text-anchor="middle" font-size="13" fill="#007A5A">v₅</text>
+  <line x1="430" y1="96" x2="430" y2="106" stroke="#888888" stroke-width="1" marker-end="url(#flow)"/>
+  <text x="498" y="100" text-anchor="middle" font-size="18" fill="#666">…</text>
+  <line x1="542" y1="95" x2="586" y2="95" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
+  <rect x="590" y="62" width="210" height="66" rx="6" fill="#ffffff" stroke="#555555"/>
+  <text x="695" y="86" text-anchor="middle" font-size="13" fill="#222">输出 = Σ e<tspan font-size="0.75em" baseline-shift="sub">s</tspan>v<tspan font-size="0.75em" baseline-shift="sub">s</tspan> ⁄ Σ e<tspan font-size="0.75em" baseline-shift="sub">s</tspan></text>
+  <text x="695" y="106" text-anchor="middle" font-size="12" fill="#666">e<tspan font-size="0.75em" baseline-shift="sub">s</tspan> = exp(q<tspan font-size="0.75em" baseline-shift="sub">t</tspan>·k<tspan font-size="0.75em" baseline-shift="sub">s</tspan>)</text>
+  <text x="695" y="122" text-anchor="middle" font-size="12" fill="#666">分子、分母都在 q<tspan font-size="0.75em" baseline-shift="sub">t</tspan> 之后才算</text>
+  <text x="20" y="172" font-size="12" fill="#D55E00">exp(q·k) 拆不成“只看 q”乘“只看 k”，查询来之前什么也合并不了，k、v 只能全部留着（随长度增长）</text>
+  <line x1="20" y1="192" x2="800" y2="192" stroke="#dddddd"/>
+  <text x="410" y="210" text-anchor="middle" font-size="12" fill="#666">两种都要归一化；差别在于相似度能不能拆开</text>
+  <line x1="20" y1="220" x2="800" y2="220" stroke="#dddddd"/>
+  <text x="20" y="246" font-size="15" font-weight="bold" fill="#333">线性注意力：先把历史合成一份，查询来了只读这一份</text>
+  <rect x="20" y="270" width="58" height="22" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2"/>
+  <text x="49" y="286" text-anchor="middle" font-size="12" fill="#0072B2">φ(k₁)</text>
+  <rect x="20" y="296" width="58" height="22" fill="#009E73" fill-opacity="0.15" stroke="#009E73"/>
+  <text x="49" y="312" text-anchor="middle" font-size="12" fill="#007A5A">v₁</text>
+  <rect x="86" y="270" width="58" height="22" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2"/>
+  <text x="115" y="286" text-anchor="middle" font-size="12" fill="#0072B2">φ(k₂)</text>
+  <rect x="86" y="296" width="58" height="22" fill="#009E73" fill-opacity="0.15" stroke="#009E73"/>
+  <text x="115" y="312" text-anchor="middle" font-size="12" fill="#007A5A">v₂</text>
+  <rect x="152" y="270" width="58" height="22" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2"/>
+  <text x="181" y="286" text-anchor="middle" font-size="12" fill="#0072B2">φ(k₃)</text>
+  <rect x="152" y="296" width="58" height="22" fill="#009E73" fill-opacity="0.15" stroke="#009E73"/>
+  <text x="181" y="312" text-anchor="middle" font-size="12" fill="#007A5A">v₃</text>
+  <rect x="218" y="270" width="58" height="22" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2"/>
+  <text x="247" y="286" text-anchor="middle" font-size="12" fill="#0072B2">φ(k₄)</text>
+  <rect x="218" y="296" width="58" height="22" fill="#009E73" fill-opacity="0.15" stroke="#009E73"/>
+  <text x="247" y="312" text-anchor="middle" font-size="12" fill="#007A5A">v₄</text>
+  <rect x="284" y="270" width="58" height="22" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2"/>
+  <text x="313" y="286" text-anchor="middle" font-size="12" fill="#0072B2">φ(k₅)</text>
+  <rect x="284" y="296" width="58" height="22" fill="#009E73" fill-opacity="0.15" stroke="#009E73"/>
+  <text x="313" y="312" text-anchor="middle" font-size="12" fill="#007A5A">v₅</text>
+  <text x="370" y="300" text-anchor="middle" font-size="18" fill="#666">…</text>
+  <text x="180" y="340" text-anchor="middle" font-size="12" fill="#666">每读一个，就加进去一份 φ(k<tspan font-size="0.75em" baseline-shift="sub">s</tspan>)v<tspan font-size="0.75em" baseline-shift="sub">s</tspan>ᵀ 和 φ(k<tspan font-size="0.75em" baseline-shift="sub">s</tspan>)</text>
+  <line x1="378" y1="294" x2="398" y2="294" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
+  <circle cx="412" cy="294" r="12" fill="#ffffff" stroke="#555555"/>
+  <text x="412" y="300" text-anchor="middle" font-size="16" fill="#222">+</text>
+  <line x1="425" y1="294" x2="443" y2="294" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
+  <rect x="447" y="262" width="62" height="62" fill="#E69F00" fill-opacity="0.3" stroke="#B37A00" stroke-width="1.5"/>
+  <text x="478" y="290" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">S</text>
+  <text x="478" y="308" text-anchor="middle" font-size="12" fill="#333">64×64</text>
+  <rect x="515" y="262" width="16" height="62" fill="#E69F00" fill-opacity="0.3" stroke="#B37A00" stroke-width="1.5"/>
+  <text x="523" y="297" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">z</text>
+  <text x="489" y="344" text-anchor="middle" font-size="12" fill="#B37A00">状态：4,160 个数，与长度无关</text>
+  <rect x="590" y="276" width="44" height="36" rx="4" fill="#E69F00" fill-opacity="0.85" stroke="#B37A00"/>
+  <text x="612" y="299" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">q<tspan font-size="0.75em" baseline-shift="sub">t</tspan></text>
+  <line x1="588" y1="294" x2="536" y2="294" stroke="#E69F00" stroke-width="1.5" marker-end="url(#hot)"/>
+  <text x="562" y="286" text-anchor="middle" font-size="12" fill="#B37A00">读</text>
+  <line x1="636" y1="294" x2="660" y2="294" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
+  <rect x="664" y="270" width="136" height="48" rx="6" fill="#ffffff" stroke="#555555"/>
+  <text x="732" y="292" text-anchor="middle" font-size="13" fill="#222">φ(q<tspan font-size="0.75em" baseline-shift="sub">t</tspan>)ᵀS ⁄ φ(q<tspan font-size="0.75em" baseline-shift="sub">t</tspan>)ᵀz</text>
+  <text x="732" y="310" text-anchor="middle" font-size="12" fill="#666">输出</text>
+</svg>

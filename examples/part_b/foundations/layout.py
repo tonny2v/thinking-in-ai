@@ -22,9 +22,11 @@ def main():
     torch.testing.assert_close(bias.grad, torch.full((3,), 4.0))
 
     # Q 的行是查询、K 的行是候选；公共的最后一维被求和。
-    q = torch.arange(12.0).reshape(1, 2, 2, 3)
-    k = torch.arange(18.0).reshape(1, 2, 3, 3)
+    # 四条轴长度互不相同（H=2、Lq=3、Lk=5、d=4），漏写转置或换错轴会直接报错。
+    q = torch.arange(24.0).reshape(1, 2, 3, 4)
+    k = torch.arange(40.0).reshape(1, 2, 5, 4)
     score = q @ k.transpose(-1, -2)
+    assert score.shape == (1, 2, 3, 5)
     torch.testing.assert_close(score, torch.einsum("bhqd,bhkd->bhqk", q, k))
 
     # 重复读取同一位置会在反向中累积，而不是覆盖。

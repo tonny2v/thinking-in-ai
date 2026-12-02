@@ -9,7 +9,8 @@
 <tr><td>转置 x.T</td><td>[[0,3],[1,4],[2,5]]</td><td>交换行与列的角色</td></tr>
 <tr><td>x.sum(dim=1)</td><td>[3,12]</td><td>把每行内部的列汇成一个数</td></tr>
 </tbody></table>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/tensors.py" data-snippet="1"><figcaption>片段 1 · 创建与重排：先看具体数值</figcaption><p>reshape 与转置输出不同；先手算两张表，再比较打印。</p><pre><code class="language-python">x = torch.arange(6, dtype=torch.float32).reshape(2, 3)
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/tensors.py" data-snippet="1"><figcaption>片段 1 · 创建与重排：先看具体数值</figcaption><p>reshape 与转置输出不同；先手算两张表，再比较打印。</p><pre><code class="language-python"># 创建两行三列的数表；每行代表一个对象，每列代表一个坐标。
+x = torch.arange(6, dtype=torch.float32).reshape(2, 3)
 print(&quot;x =&quot;, x.tolist())
 print(&quot;reshape(3,2) =&quot;, x.reshape(3, 2).tolist())
 print(&quot;transpose =&quot;, x.T.tolist())
@@ -19,18 +20,22 @@ torch.testing.assert_close(
     x.T.contiguous().view(-1), torch.tensor([0.0, 3.0, 1.0, 4.0, 2.0, 5.0])
 )
 </code></pre><p class="snippet-source">摘自 foundations/tensors.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-1-2">2.1.2　形状、步长与存储不是同一件事</h2>
-<p><code>transpose/permute</code> 通常只改索引到存储的解释，不重排底层数据。转置后常不连续；<code>view</code> 要求步长兼容，<code>reshape</code> 则在必要时复制。<code>contiguous()</code> 为当前轴顺序建立连续布局。不要把所有 reshape 都当成零成本，也不要用 reshape 代替轴交换。</p>
-<p>基本切片通常共享存储，改切片可能改原张量；高级索引通常产生新张量。需要独立数值副本时用 <code>clone()</code>。<code>unsqueeze</code> 加长度为 1 的轴；<code>squeeze(dim)</code> 删除指定单例轴。无参数 squeeze 可能在批次为 1 时误删批次轴。</p>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/tensors.py" data-snippet="2"><figcaption>片段 2 · 视图与副本</figcaption><p>view 共享原表存储；copy 的改动不会反写 x。</p><pre><code class="language-python"># 基本切片是视图；要独立改值时先复制。
-# 基本切片共享存储；需要独立修改时先 clone。
+<p><code>transpose/permute</code> 通常只改索引到存储的解释，不重排底层数据。转置后常不连续；<code>view</code> 要求步长兼容，<code>reshape</code> 则在必要时复制。<code>reshape</code> 何时返回视图、何时复制由步长决定，官方文档明确说代码不应依赖这一点：不要通过 <code>reshape</code> 的结果原地修改来改写原张量。步长与存储位置的对应见 <a href="ch29.html#section-2-2-1">2.2.1</a>；<code>view</code> 在什么步长条件下可用，见 <a href="https://docs.pytorch.org/docs/2.9/generated/torch.Tensor.view.html">PyTorch 文档 Tensor.view</a>。<code>contiguous()</code> 为当前轴顺序建立连续布局。不要把所有 reshape 都当成零成本，也不要用 reshape 代替轴交换。图 2.1-1 把 2.1.1 表格里的两个 \(3\times2\) 结果并排画出：形状相同，按行读出时访问存储的顺序却不同。</p>
+<figure class="lesson-diagram"><img src="../figures/ch28-reshape-vs-transpose.svg" alt="三张卡片对照同一张 2×3 表 x、x.reshape(3,2) 与 x.T。x 为 [[0,1,2],[3,4,5]]，stride (3,1)；reshape(3,2) 为 [[0,1],[2,3],[4,5]]，stride (2,1)，按行读出依次访问存储位置 0 到 5，连续；x.T 为 [[0,3],[1,4],[2,5]]，stride (1,3)，按行读出访问 0,3,1,4,2,5，步长 +3 与 −2 交替，不连续。两者形状同为 (3,2) 但值不同。"><figcaption>图 2.1-1　同一张 2×3 表的两种 (3,2) 读法。reshape(3,2) 按原逻辑顺序重新分组，转置只交换两条轴的步长；两者形状相同、值不同。卡片下方的小条是按行读出时访问的存储位置：x.T 要跳着读，所以不连续，展平前必须复制。stride 以元素计，数值为 torch 2.9.1 实测。</figcaption></figure>
+<p>基本切片通常共享存储，改切片可能改原张量；高级索引通常产生新张量。这里说的是读取。高级索引出现在赋值左侧时，例如 <code>x[x&gt;2] = 0</code>，PyTorch 会原地写回 <code>x</code>；先取出 <code>y = x[x&gt;2]</code> 再改 <code>y</code>，才不影响 <code>x</code>。需要独立数值副本时用 <code>clone()</code>。<code>unsqueeze</code> 加长度为 1 的轴；<code>squeeze(dim)</code> 删除指定单例轴。无参数 squeeze 可能在批次为 1 时误删批次轴。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/tensors.py" data-snippet="2"><figcaption>片段 2 · 视图与副本</figcaption><p>改视图会写回 x，改 clone 不会。</p><pre><code class="language-python"># 基本切片共享存储：改视图会写回原表；需要独立修改时先 clone。
 view = x[:, :1]
 assert view.untyped_storage().data_ptr() == x.untyped_storage().data_ptr()
 copy = view.clone()
 copy.add_(100)
 assert x[0, 0] == 0
+view.add_(100)
+assert x[0, 0] == 100  # 视图的改动直接出现在 x 中
+view.sub_(100)  # 复原，后面的算例沿用原值
 </code></pre><p class="snippet-source">摘自 foundations/tensors.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-1-3">2.1.3　广播：同一份规则作用在多个位置</h2>
-<p>给每行加 [10,20,30]，结果是 [[10,21,32],[13,24,35]]。广播从末尾对齐轴，长度相同或某一方为 1 时兼容。它不是“自动理解我想给每个样本加什么”；例如两个长度为 \(B\) 的向量与 \(B\times1\) 混算，可能意外产生 \(B\times B\)。</p>
-<p><code>expand</code> 可用步长 0 共享同一数据，<code>repeat</code> 则实际复制。不要向扩展出的重叠位置原地写入。沿特征求均值后保留 <code>keepdim=True</code>，再减回原表，形状就明确表达“每一行减自己的均值”。</p>
+<p>给每行加 [10,20,30]，结果是 [[10,21,32],[13,24,35]]。广播从末尾对齐轴，长度相同或某一方为 1 时兼容。它不是“自动理解我想给每个样本加什么”。例如模型输出形状为 \((B,1)\)、标签形状为 \((B,)\)，两者都满足广播条件，相减却得到 \(B\times B\) 的两两差值。取 \(B=3\)、预测与标签都是 1,2,3：正确的均方误差是 0，广播后变成 \(12/9\approx1.33\)。<code>F.mse_loss</code> 会对这种尺寸不一致发出警告，手写的 <code>((pred-y)**2).mean()</code> 不会。图 2.1-2 把这一正一误两种对齐画在一起。</p>
+<figure class="lesson-diagram"><img src="../figures/ch28-broadcast-align.svg" alt="左右两栏对照广播。左栏：x 形状 (2,3) 加 bias 形状 (3,)，bias 缺失的前置轴按 1 扩到 2，扩出的第二行以虚线表示 stride 0 的同一份数据，结果 [[10,21,32],[13,24,35]]。右栏：pred 形状 (3,1) 减 tgt 形状 (3,)，两个对齐位都合规则，pred 沿列复制、tgt 沿行复制，得到 3×3 差值 [[0,-1,-2],[1,0,-1],[2,1,0]]，只有对角线是本应比较的 3 对；平方均值 12/9≈1.33，squeeze 后正确值为 0。"><figcaption>图 2.1-2　广播从末尾轴对齐。左：偏置沿行复用，expand 用步长 0 共享同一行。右：预测 (3,1) 与标签 (3,) 都满足广播条件，却得到 3×3 的两两差值，均方误差从 0 变为 1.33（教学设定，torch 2.9.1 实测）。</figcaption></figure>
+<p><code>expand</code> 可用步长 0 共享同一数据，<code>repeat</code> 则实际复制。不要向扩展出的重叠位置原地写入；原地运算如 <code>a.add_(b)</code> 也不能借广播改变 <code>a</code> 自身的形状。沿特征求均值后保留 <code>keepdim=True</code>，再减回原表，形状就明确表达“每一行减自己的均值”。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/tensors.py" data-snippet="3"><figcaption>片段 3 · 广播与沿轴归约</figcaption><p>偏置沿行复用；keepdim 保留可广播的轴。</p><pre><code class="language-python"># 把同一组列偏置广播到每一行，不是复制规则。
 bias = torch.tensor([10.0, 20.0, 30.0])
 print(&quot;broadcast x+bias =&quot;, (x + bias).tolist())
@@ -45,8 +50,9 @@ print(&quot;sum over columns =&quot;, x.sum(dim=1).tolist())
 centered = x - x.mean(dim=1, keepdim=True)
 torch.testing.assert_close(centered.sum(1), torch.zeros(2))
 </code></pre><p class="snippet-source">摘自 foundations/tensors.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-1-4">2.1.4　乘法的两种含义</h2>
-<p><code>x * x</code> 逐位置相乘，不交换信息。矩阵乘法则沿公共轴求和：\(Y_{bo}=\sum_f X_{bf}W_{fo}\)。输入字段贡献被合成到输出坐标，公共轴在结果里消失。<code>einsum('bf,fo-&gt;bo', x,w)</code> 把保留与求和的轴直接写出来。批量矩阵乘法只在最后两轴收缩，前面的批次轴按规则广播。</p>
-<p>例子里 \(W=[[1,0],[0,1],[1,1]]\)，输出是 [[2,3],[8,9]]。不要背乘法符号，直接追踪“谁和谁相乘、沿谁求和”。这正是线性层、卷积和注意力后面共同的动作。</p>
+<p><code>x * x</code> 逐位置相乘，不交换信息。矩阵乘法则沿公共轴求和：\(Y_{bo}=\sum_f X_{bf}W_{fo}\)。输入字段贡献被合成到输出坐标，公共轴在结果里消失。<code>einsum('bf,fo-&gt;bo', x,w)</code> 把保留与求和的轴直接写出来。<code>@</code>（<code>torch.matmul</code>）遇到三维以上输入时，把最后两轴当作矩阵：只收缩第一个张量的最后一轴与第二个张量的倒数第二轴，前面的批次轴按广播规则对齐，例如 \((2,4,3)\) @ \((3,2)\) 得到 \((2,4,2)\)。批量转置用 <code>x.mT</code>；<code>torch.bmm</code> 不广播。</p>
+<p>例子里 \(W=[[1,0],[0,1],[1,1]]\)，输出是 [[2,3],[8,9]]。以第二行第一列为例，\(Y_{10}=3\cdot1+4\cdot0+5\cdot1=8\)。不要背乘法符号，直接追踪“谁和谁相乘、沿谁求和”。这正是线性层、卷积和注意力后面共同的动作。图 2.1-3 把逐位置乘法、单个输出元素的来源和批次轴放在一张图里。</p>
+<figure class="lesson-diagram"><img src="../figures/ch28-matmul-contraction.svg" alt="左上：x*x 逐位置相乘，(2,3) 仍为 (2,3)，结果 [[0,1,4],[9,16,25]]。右上：X (2,3) 与 W (3,2) 相乘，X 第 1 行 [3,4,5] 与 W 第 0 列 [1,0,1] 高亮，按 f=0,1,2 配对得到 3·1+4·0+5·1=8，即 Y[1,0]；Y=[[2,3],[8,9]]，f 轴在结果中消失。中间：einsum('bf,fo->bo')，b、o 保留，f 求和。下方：(2,4,3) @ (3,2) 得 (2,4,2)，批次轴 2 不求和，W 被每个批次复用，收缩轴为 3。"><figcaption>图 2.1-3　矩阵乘法只沿一条公共轴求和：每个输出元素是输入一行与权重一列的点积，公共轴 f 在结果中消失。批次轴不参与求和，W 被每个批次复用。数值与片段 4 相同。</figcaption></figure>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/tensors.py" data-snippet="4"><figcaption>片段 4 · 同一矩阵乘法的两种写法</figcaption><p>@ 和 einsum 沿同一个特征轴求和，结果应相同。</p><pre><code class="language-python"># 沿公共的特征轴求和，三个输入坐标组合成两个输出坐标。
 weight = torch.tensor([[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]])
 product = x @ weight
@@ -56,15 +62,24 @@ assert torch.equal(x * x, x.square())  # 逐元素相乘，不是矩阵乘法
 assert torch.stack([x, x]).shape == (2, 2, 3)
 assert torch.cat([x, x], dim=0).shape == (4, 3)
 </code></pre><p class="snippet-source">摘自 foundations/tensors.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-1-5">2.1.5　选择、拼接与汇集</h2>
-<p><code>cat</code> 沿已有轴连接，<code>stack</code> 新建一条轴。布尔索引筛出满足条件的值，可能失去原来的网格结构；<code>gather</code> 按索引表读取，索引重复就会重复读取；<code>scatter_add</code> 按目标索引累加，重复目标需要合并而不能简单覆盖。嵌入查表与注意力选取都可以用这些基本操作理解。</p>
+<p><code>cat</code> 沿已有轴连接，<code>stack</code> 新建一条轴。布尔索引筛出满足条件的值，可能失去原来的网格结构；<code>gather</code> 按索引表读取，索引重复就会重复读取；<code>scatter_add</code> 按目标索引累加，重复目标需要合并而不能简单覆盖。最容易写错的是 <code>c[idx] += 1</code>：它展开为 <code>c[idx] = c[idx] + 1</code>，即 <code>accumulate=False</code> 的 <code>index_put_</code>。先按 <code>idx</code> 读出两份旧值 0，各加一得到两份 1，再写回同一位置。文档只说明重复下标时最后留下哪一份值不作保证；这里每份都是 1，所以结果总是 [0,1,0] 而不是 [0,2,0]，两次加法只留下一次。计数或汇总要用 <code>index_add_</code>、<code>scatter_add_</code> 或 <code>index_put_(..., accumulate=True)</code>。反向传播中重复索引的梯度累加见 <a href="ch29.html#section-2-2-4">2.2.4</a>。图 2.1-4 用片段 5 的数值对照这几种情况。</p>
+<figure class="lesson-diagram"><img src="../figures/ch28-gather-scatter.svg" alt="三部分。① gather(dim=1)：x=[[0,1,2],[3,4,5]]，index=[[2,0],[1,1]]，蓝色箭头从 x 指向输出，结果 [[2,0],[4,4]]，x[1][1]=4 被读两次。② scatter_add(dim=1)：src 全为 1，用同一 index 写入 zeros(2,3)，橙色箭头从 src 指向目标，第 1 行两份贡献汇入列 1 得 2，结果 [[1,0,1],[0,2,0]]。③ c=zeros(3)，idx=[1,1]：c[idx]+=1 得 [0,1,0]，只写回一次；c.index_add_(0,idx,ones(2)) 得 [0,2,0]。"><figcaption>图 2.1-4　gather 从源表按索引取值，索引重复就重复读取；scatter_add 把源值加到目标位置，重复目标的贡献相加。直接写 c[idx] += 1 遇到重复下标只生效一次，计数要用累加算子。数值为 torch 2.9.1（CPU）实测。</figcaption></figure>
+<p>嵌入查表就是按整数索引取行，等价于用独热向量乘嵌入矩阵。注意力的“选取”是软的：先算出一行和为 1 的权重，再用矩阵乘法对值向量加权求和（Vaswani 等 2017，第 3.2.1 节式 (1)），所以它属于 2.1.4 的收缩，而不是 gather。</p>
 <p>运行下面的脚本，先手算输出再看打印。它检查数值、存储、广播、降维、矩阵乘法及索引，不需要训练。练习：把批次设为 1，检查哪些不带 dim 的 squeeze 或求均值会改变语义；在每次操作后写出 shape 和轴含义。</p>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/tensors.py" data-snippet="5"><figcaption>片段 5 · 重复索引与累加</figcaption><p>gather 重复读取；scatter_add 把重复目标的贡献合并。</p><pre><code class="language-python"># gather 是按表读取；scatter_add 在重复目标位置累加。
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/tensors.py" data-snippet="5"><figcaption>片段 5 · 重复索引与累加</figcaption><p>gather 重复读取；c[idx] += 1 遇重复下标只写回一次，scatter_add / index_add_ 才合并重复目标。</p><pre><code class="language-python"># gather 是按表读取；scatter_add 在重复目标位置累加。
 index = torch.tensor([[2, 0], [1, 1]], dtype=torch.long)
 gathered = x.gather(1, index)
 assert gathered.tolist() == [[2.0, 0.0], [4.0, 4.0]]
 counts = torch.zeros(2, 3).scatter_add(1, index, torch.ones(2, 2))
 assert counts.tolist() == [[1.0, 0.0, 1.0], [0.0, 2.0, 0.0]]
 assert x[x &gt; 2].tolist() == [3.0, 4.0, 5.0]
+# 重复目标：c[idx] += 1 只写回一次；累加算子 index_add_ 才把贡献合并。
+idx = torch.tensor([1, 1])
+naive = torch.zeros(3)
+naive[idx] += 1
+assert naive.tolist() == [0.0, 1.0, 0.0]
+summed = torch.zeros(3).index_add_(0, idx, torch.ones(2))
+assert summed.tolist() == [0.0, 2.0, 0.0]
 batch = torch.arange(24.0).reshape(2, 4, 3)
 assert (batch @ weight).shape == (2, 4, 2)
 </code></pre><p class="snippet-source">摘自 foundations/tensors.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2>运行与检查</h2><p>在仓库根目录、配置好的 Python 环境中执行：</p><pre><code class="language-bash">python examples/part_b/foundations/tensors.py</code></pre><p>下载完整源码：<a href="../examples/part_b/foundations/tensors.py">tensors.py</a>。先预测形状与输出，再运行代码；下面是同一份源文件。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/foundations/tensors.py">下载 foundations/tensors.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/tensors.py</code></pre><details class="code-example" open><summary>foundations/tensors.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;从具体数值理解张量的轴、布局、广播、矩阵乘法与索引。&quot;&quot;&quot;
@@ -73,8 +88,8 @@ import torch
 
 
 def main():
-    # 创建两行三列的数表；每行代表一个对象，每列代表一个坐标。
     &quot;&quot;&quot;准备数据、执行本节实验，并用断言核对数值或梯度。&quot;&quot;&quot;
+    # 创建两行三列的数表；每行代表一个对象，每列代表一个坐标。
     x = torch.arange(6, dtype=torch.float32).reshape(2, 3)
     print(&quot;x =&quot;, x.tolist())
     print(&quot;reshape(3,2) =&quot;, x.reshape(3, 2).tolist())
@@ -84,13 +99,15 @@ def main():
     torch.testing.assert_close(
         x.T.contiguous().view(-1), torch.tensor([0.0, 3.0, 1.0, 4.0, 2.0, 5.0])
     )
-    # 基本切片是视图；要独立改值时先复制。
-    # 基本切片共享存储；需要独立修改时先 clone。
+    # 基本切片共享存储：改视图会写回原表；需要独立修改时先 clone。
     view = x[:, :1]
     assert view.untyped_storage().data_ptr() == x.untyped_storage().data_ptr()
     copy = view.clone()
     copy.add_(100)
     assert x[0, 0] == 0
+    view.add_(100)
+    assert x[0, 0] == 100  # 视图的改动直接出现在 x 中
+    view.sub_(100)  # 复原，后面的算例沿用原值
     # 把同一组列偏置广播到每一行，不是复制规则。
     bias = torch.tensor([10.0, 20.0, 30.0])
     print(&quot;broadcast x+bias =&quot;, (x + bias).tolist())
@@ -119,6 +136,13 @@ def main():
     counts = torch.zeros(2, 3).scatter_add(1, index, torch.ones(2, 2))
     assert counts.tolist() == [[1.0, 0.0, 1.0], [0.0, 2.0, 0.0]]
     assert x[x &gt; 2].tolist() == [3.0, 4.0, 5.0]
+    # 重复目标：c[idx] += 1 只写回一次；累加算子 index_add_ 才把贡献合并。
+    idx = torch.tensor([1, 1])
+    naive = torch.zeros(3)
+    naive[idx] += 1
+    assert naive.tolist() == [0.0, 1.0, 0.0]
+    summed = torch.zeros(3).index_add_(0, idx, torch.ones(2))
+    assert summed.tolist() == [0.0, 2.0, 0.0]
     batch = torch.arange(24.0).reshape(2, 4, 3)
     assert (batch @ weight).shape == (2, 4, 2)
     print(
@@ -128,4 +152,4 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://docs.pytorch.org/tutorials/beginner/basics/tensorqs_tutorial.html">PyTorch：Tensor 基础</a></li><li><a href="https://docs.pytorch.org/docs/stable/tensor_view.html">Tensor Views 与布局</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="b-intro.html">上一页：第 2 篇导读</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch29.html">下一页：2.2 布局与轴</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://docs.pytorch.org/tutorials/beginner/basics/tensorqs_tutorial.html">PyTorch：Tensor 基础</a></li><li><a href="https://docs.pytorch.org/docs/2.9/tensor_view.html">PyTorch 2.9：Tensor Views（视图、副本与连续性）</a></li><li><a href="https://docs.pytorch.org/docs/2.9/notes/broadcasting.html">PyTorch 2.9：Broadcasting semantics</a></li><li><a href="https://docs.pytorch.org/docs/2.9/generated/torch.reshape.html">PyTorch 2.9：torch.reshape</a>（是否返回视图不应被依赖）</li><li><a href="https://docs.pytorch.org/docs/2.9/generated/torch.matmul.html">PyTorch 2.9：torch.matmul</a> 与 <a href="https://docs.pytorch.org/docs/2.9/generated/torch.bmm.html">torch.bmm</a></li><li><a href="https://docs.pytorch.org/docs/2.9/generated/torch.Tensor.index_put_.html">PyTorch 2.9：Tensor.index_put_</a>（重复索引与 accumulate）</li><li>Vaswani 等，<a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a>，NeurIPS 2017，第 3.2.1 节式 (1)</li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="b-intro.html">上一页：第 2 篇导读</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch29.html">下一页：2.2 布局与轴</a></nav></main></body></html>

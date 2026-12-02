@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.7　卷积网络的深度：感受野、ResNet 与迁移 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · 卷积：局部、深度与迁移</p><h1>2.7　卷积网络的深度：感受野、ResNet 与迁移</h1><p class="lead">本章将概念、数学关系、图示和可运行代码放在一起，通过可核对的中间结果理解结构。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch34.svg" alt="2.7　卷积网络的深度：感受野、ResNet 与迁移的计算示意"><figcaption>输入 B×4×8×8；主路 3×3 stride2 → B×8×4×4；捷径 1×1 stride2 → 同形状；逐坐标相加 → 激活 → 分类读出</figcaption></figure><!-- lesson-generated:end --><h2 id="section-2-7-1">2.7.1　范围怎样随深度增长</h2><p>设输入跳距 j₀=1、感受野 r₀=1。卷积后 jₗ=jₗ₋₁sₗ，rₗ=rₗ₋₁+(kₗ−1)dₗjₗ₋₁。步长改变后续跳距，膨胀扩大本层采样范围；扩大理论可达范围不保证训练模型真的利用全部位置。画出每个输出对应的输入集合，比只背层数更可靠。</p><h2 id="section-2-7-2">2.7.2　残差相加要求两个分支对齐</h2><p>本例主支路把 [B,4,8,8] 下采样为 [B,8,4,4]，捷径用 1×1、stride=2 做相同变换。相加既要求尺寸匹配，也要求两路位置约定一致。它不是 U-Net 的通道拼接：相加保留通道数，拼接扩大通道数，后续参数也随之变化。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/cnn_resnet.py" data-snippet="1"><figcaption>片段 1 · 捷径也需要匹配尺寸</figcaption><p>主分支和 1×1 捷径同时改变通道与分辨率。</p><pre><code class="language-python">class DownsampleBlock(nn.Module):
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.7　卷积网络的深度：感受野、ResNet 与迁移 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · 卷积：局部、深度与迁移</p><h1>2.7　卷积网络的深度：感受野、ResNet 与迁移</h1><p class="lead">本章将概念、数学关系、图示和可运行代码放在一起，通过可核对的中间结果理解结构。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch34.svg" alt="2.7　卷积网络的深度：感受野、ResNet 与迁移的计算示意"><figcaption>输入 B×4×8×8；主支路 3×3 s2 → ReLU → 3×3 → B×8×4×4；并行捷径 1×1 s2 → B×8×4×4；两路逐坐标相加 → ReLU → 分类读出</figcaption></figure><!-- lesson-generated:end --><h2 id="section-2-7-1">2.7.1　范围怎样随深度增长</h2><p>设输入跳距 j₀=1、感受野 r₀=1。卷积后 jₗ=jₗ₋₁sₗ，rₗ=rₗ₋₁+(kₗ−1)dₗjₗ₋₁（单路径网络的这组递推及多路径时的对齐条件，见 Araujo 等 2019）。步长改变后续跳距，膨胀扩大本层采样范围；扩大理论可达范围不保证训练模型真的利用全部位置。画出每个输出对应的输入集合，比只背层数更可靠。</p><p>以本章残差块（片段 1，代码见 2.7.2 节末）的主支路为例：第一层 k=3、s=2，得 j₁=2、r₁=1+2·1=3；第二层 k=3、s=1，得 r₂=3+2·2=7。所以 4×4 输出上的每一格，理论上看 7×7 的输入窗口，相邻输出格的窗口中心相距 2 个像素。padding 不改变窗口大小，只改变窗口位置：对输出 (2,2) 求梯度，依赖的输入行列正好是 1..7；对角落附近的输出 (1,1) 求梯度，窗口有一行一列落在零填充上，实际只剩 6×6（图 2.7-1 左）。捷径的感受野是 1。理论值只是上界：Luo 等（2016）在 CamVid 上测量一个理论感受野为 505×505 的网络，有效影响区域的直径在训练初约 100，训练后约 150。</p><figure class="lesson-diagram"><img src="../figures/ch34-receptive-field.svg" alt="左：8×8 输入，外圈虚线为零填充。主支路输出 (2,2) 的窗口是行列 1..7，共 7×7＝49 格，中心 (4,4)；输出 (1,1) 的理论窗口是行列 −1..5，其中下标 −1 的一行一列是补的 0，实际依赖行列 0..5，共 6×6＝36 格。中：捷径 1×1、stride=2 只读偶数坐标，共 16/64 个位置；捷径输出 (2,2) 只读输入 (4,4)，正是主支路 7×7 窗口的中心。右：递推表，输入 j=1 r=1；conv1 k=3 s=2 得 j=2 r=3；conv2 k=3 s=1 得 j=2 r=7；捷径 k=1 s=2 得 j=2 r=1"><figcaption>图 2.7-1　片段 1 的感受野（由梯度依赖复算，torch 2.9.1）。padding 只移动窗口，不改变大小；捷径的感受野为 1，有效步长与主支路相同，读取点正好落在主支路窗口的中心。</figcaption></figure><h2 id="section-2-7-2">2.7.2　残差相加要求两个分支对齐</h2><p>ResNet 要解决的是退化问题：网络加深后，训练误差反而升高。He 等（2016）在 ImageNet 上发现，34 层 plain 网络在整个训练过程中，训练误差都高于 18 层（原文图 4），所以这不是过拟合。这些网络带有 BN，作者核查过反向梯度的范数正常，因此认为这种困难不太可能由梯度消失引起（§4.1）。残差块把要学的 H(x) 改写为 F(x)=H(x)−x：新增层只要把 F 推向 0，就得到恒等映射，所以存在一个不比浅层差的解；作者假设优化器更容易找到这个解，表 2 与图 4 的结果支持这一点。论文表 2（验证集 top-1 错误率，10-crop）：plain 网络从 18 层加深到 34 层，错误率从 27.94% 升到 28.54%；加入不增加参数的恒等捷径后，错误率从 27.88% 降到 25.03%（图 2.7-2）。形状不一致时，可以像方案 A 那样零填充补通道，也可以用投影捷径 W_s。表 3 中，零填充、只在升维处投影、全部投影三种方案的错误率分别为 25.03%、24.52%、24.19%，所以投影不是解决退化的关键。</p><figure class="lesson-diagram"><img src="../figures/ch34-plain-vs-residual.svg" alt="斜率图，纵轴为 ImageNet 验证集 top-1 错误率（%），从 24 开始。plain 网络 18 层 27.94、34 层 28.54，加深后升高 0.60；ResNet（恒等捷径、零填充，参数与 plain 相同）18 层 27.88、34 层 25.03，下降 2.85。34 层处另有两个空心点：只在升维处投影 24.52，全部投影 24.19。三种捷径之间相差不超过 0.84，同为 34 层的 plain 与恒等捷径相差 3.51"><figcaption>图 2.7-2　加深 18→34 层时的验证集错误率（He 等 2016，表 2、表 3；10-crop）。plain 网络加深后，训练误差在整个训练过程中也更高（同文图 4），所以退化不是过拟合；加入恒等捷径后，深网络重新受益于深度。三种捷径之间的差距（≤0.84）远小于捷径与 plain 网络的差距（3.51）。</figcaption></figure><p>本例主支路用两层 3×3 卷积（第一层 stride=2）把 [B,4,8,8] 下采样为 [B,8,4,4]；捷径用一次 1×1、stride=2 的投影卷积得到同样的形状。两路只是形状相同，计算并不相同。相加既要求尺寸匹配，也要求两路位置约定一致。本例可以直接核对：主支路第一层 3×3、stride=2、padding=1，输出 (i,j) 的窗口以输入 (2i,2j) 为中心；捷径 1×1、stride=2 正好读取输入 (2i,2j)。两路的有效步长都是 2，中心也重合，所以逐坐标相加有明确的空间含义（图 2.7-1 中）。代价是捷径只读取四分之一的输入位置。ResNet-D（He 等 2019，Bag of Tricks）在捷径上先做 2×2 平均池化，再接 stride=1 的 1×1 卷积，让所有位置都进入捷径。在已含 B、C 两项改动的 ResNet-50-C 上，只改捷径这一项把 ImageNet top-1 准确率从 76.87% 提高到 77.16%（原始 ResNet-50 为 76.21%，表 5）。</p><p>它不是 U-Net 的通道拼接：相加保留通道数，拼接扩大通道数，后续参数也随之变化。原始 U-Net 用无填充卷积，编码端特征图比解码端大一圈，所以拼接前要先按对应位置裁剪。无论相加还是拼接，都要先约定两路的坐标如何对齐。</p><p>片段 1 在相加之后再做 ReLU，这是原始 ResNet 的写法。He 等在后续工作（2016）中把 BN 和 ReLU 移到卷积之前，称为“预激活”，让恒等路径上只剩加法。在 CIFAR-10 上，1001 层网络的测试错误率由此从 7.61% 降到 4.92%（表 3）。<a href="ch43.html">2.16 节</a> Transformer 的 pre-norm 采用同样的思路。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/cnn_resnet.py" data-snippet="1"><figcaption>片段 1 · 捷径也需要匹配尺寸</figcaption><p>主分支和 1×1 捷径同时改变通道与分辨率。</p><pre><code class="language-python">class DownsampleBlock(nn.Module):
     def __init__(self):
         super().__init__()
         # 主支路和捷径同时把 8×8、4 通道变成 4×4、8 通道。
@@ -11,13 +11,35 @@
 
     def forward(self, x):
         return torch.relu(self.branch(x) + self.skip(x))
-</code></pre><p class="snippet-source">摘自 foundations/cnn_resnet.py · DownsampleBlock；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-7-3">2.7.3　平移等变为什么有边界条件</h2><p>共享卷积核在对应内部窗口产生相同结果；padding、裁剪、stride 和下采样会改变边界或采样相位。脚本只比较有效区域的一格平移，不作全图无条件等变声明。分类的全局汇总可以增加某些平移不变性，但也可能丢失定位所需结构。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/cnn_resnet.py" data-snippet="2"><figcaption>片段 2 · 只比较对应的内部位置</figcaption><p>这个检查避免把边界或 stride 的差异混入等变性。</p><pre><code class="language-python"># 边界不参与平移比较：有效卷积在对应内部位置保持等变。
+</code></pre><p class="snippet-source">摘自 foundations/cnn_resnet.py · DownsampleBlock；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-7-3">2.7.3　平移等变为什么有边界条件</h2><p>共享卷积核在对应内部窗口产生相同结果；padding、裁剪、stride 和下采样会改变边界或采样相位。脚本先比较有效区域的一格平移，再给出 stride=2 与零填充两个反例，不作全图无条件等变声明。分类的全局汇总可以增加某些平移不变性，但也可能丢失定位所需结构。</p><p>这些边界条件在真实网络里影响明显。上一章<a href="ch33.html">图 2.6-4</a> 已用一维台阶演示过 stride 的相位问题。Zhang（2019）把 ImageNet 上的 ResNet50 输入同一张图的两个随机平移版本，只有约 89.2% 的情况下 top-1 预测相同（附录表 6）。原因是带步长的卷积和池化在下采样前没有做低通滤波，会产生混叠；在下采样前插入固定模糊后，一致性最高升到约 91.3%（三种模糊核中最强的 5×5 二项滤波 Bin-5）。零填充还会泄露绝对位置：Kayhan 和 van Gemert（2020）用一层 5×5 卷积、零填充和全局最大池化，就能完美判断同一图块位于左上角还是右下角（原文图 1）：他们的卷积核是学出来的，能利用边界处补的 0。图 2.7-3(c) 用固定的全 1 核，两个位置的最大值相同，只有求和能区分。所以全局汇总带来的不变性有前提，不是卷积结构自带的。图 2.7-3 用三个最小算例把这三种情形并排画出。</p><figure class="lesson-diagram"><img src="../figures/ch34-shift-boundary.svg" alt="(a) 核 [1,1,1]、stride 1：长度 9 的脉冲从位置 3 移到 4，7 个输出从 [0,1,1,1,0,0,0] 变为 [0,0,1,1,1,0,0]，同样右移一格。(b) 同一核、stride 2，窗口 0–2、2–4、4–6、6–8：脉冲在 3、4、5 时输出分别为 [0,1,0,0]、[0,1,1,0]、[0,0,1,0]；平移 1 格时输出不是平移，总和从 1 变为 2；平移 2 格时输出整体右移 1 格。底注 Zhang 2019：ResNet50 随机平移下 top-1 一致性 89.2%，下采样前加 5×5 二项滤波（Bin-5）抗混叠后 91.3%。(c) 全 1 的 3×3 核、padding=1、8×8 图：2×2 图块在中心时四格各被读 9 次，总和 36；在左上角时分别被读 4、6、6、9 次，总和 25；全 1 核下两者输出最大值都是 4，只有求和能区分。底注 Kayhan 与 van Gemert 2020：学出来的 5×5 核能利用边界处补的 0，所以一层卷积、零填充和全局最大池化也能区分左上与右下"><figcaption>图 2.7-3　平移等变只在内部、步长对齐、没有填充效应时成立。(a) 用一维 conv1d 复算，(b)(c) 的数值与 cnn_resnet.py 中的断言同源（torch 2.9.1）；底注为论文结果。</figcaption></figure><!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/cnn_resnet.py" data-snippet="2"><figcaption>片段 2 · 只比较对应的内部位置</figcaption><p>内部位置保持等变；stride 与零填充两个反例给出等变的边界。</p><pre><code class="language-python"># 边界不参与平移比较：有效卷积在对应内部位置保持等变。
 conv = nn.Conv2d(1, 1, 3, bias=False)
 image = torch.randn(1, 1, 9, 9)
 torch.testing.assert_close(
     conv(image[:, :, :, 1:]), conv(image)[:, :, :, 1:]
 )
-</code></pre><p class="snippet-source">摘自 foundations/cnn_resnet.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-7-4">2.7.4　冻结、微调与数据增强</h2><p>冻结参数不等于设置 eval；带 BatchNorm 的主干还可能更新运行统计。先冻结主干训练读出，再按验证结果解冻部分层，是一种预算安排。数据增强必须保存标签语义，医学图像、字符与自然图片不能共享所有增强假设。小脚本验证冻结后的梯度边界，真实迁移则要在独立数据上比较随机、监督与自监督初始化。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/cnn_resnet.py" data-snippet="3"><figcaption>片段 3 · 冻结主干，保留读出梯度</figcaption><p>分类头仍学习；主干参数不保存梯度。</p><pre><code class="language-python">block = DownsampleBlock()
+# stride=2 改变采样相位：平移 1 格不再是输出的平移，平移 2 格才对应输出移动 1 格。
+pulse = torch.zeros(1, 1, 9)
+pulse[..., 3] = 1.0
+box = torch.ones(1, 1, 3)
+
+def strided(signal):
+    return nn.functional.conv1d(signal, box, stride=2).flatten().tolist()
+
+assert strided(pulse) == [0.0, 1.0, 0.0, 0.0]
+assert strided(torch.roll(pulse, 1, -1)) == [0.0, 1.0, 1.0, 0.0]
+assert strided(torch.roll(pulse, 2, -1)) == [0.0, 0.0, 1.0, 0.0]
+# 零填充使全局汇总依赖位置：同一 2×2 图案放在中心与角落，求和不同，最大值相同。
+ones = nn.Conv2d(1, 1, 3, padding=1, bias=False)
+nn.init.ones_(ones.weight)
+center = torch.zeros(1, 1, 8, 8)
+center[..., 3:5, 3:5] = 1.0
+corner = torch.zeros(1, 1, 8, 8)
+corner[..., 0:2, 0:2] = 1.0
+with torch.no_grad():
+    assert ones(center).sum().item() == 36.0
+    assert ones(corner).sum().item() == 25.0
+    assert ones(center).max().item() == ones(corner).max().item() == 4.0
+</code></pre><p class="snippet-source">摘自 foundations/cnn_resnet.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-7-4">2.7.4　冻结、微调与数据增强</h2><p>冻结参数不等于设置 eval；带 BatchNorm 的主干还可能更新运行统计。requires_grad 和 train()/eval() 是两个独立的开关，四种组合见表 2.7-1。</p><table><caption>表 2.7-1　requires_grad 与 train/eval 是两个开关</caption><thead><tr><th>设置</th><th>权重得到梯度</th><th>BN 更新 running_mean/var</th><th>BN 归一化所用统计</th><th>Dropout</th></tr></thead><tbody><tr><td>requires_grad=True + train()</td><td>是</td><td>是</td><td>当前批</td><td>随机屏蔽</td></tr><tr><td>requires_grad=True + eval()</td><td>是</td><td>否</td><td>缓冲区</td><td>关闭</td></tr><tr><td>requires_grad=False + train()</td><td>否</td><td>是（常见陷阱：参数冻结了，统计仍在漂移）</td><td>当前批</td><td>随机屏蔽</td></tr><tr><td>requires_grad=False + eval()</td><td>否</td><td>否</td><td>缓冲区</td><td>关闭（完全固定的特征提取器）</td></tr></tbody></table><p>依据：PyTorch 2.9.1 的 _BatchNorm.forward 只在 training 且 track_running_stats 为真时更新缓冲区，与 requires_grad 无关。</p><p>先冻结主干训练读出，再按验证结果解冻部分层，是一种预算安排。数据增强必须保存标签语义，医学图像、字符与自然图片不能共享所有增强假设。小脚本验证冻结后的梯度边界和 BN 统计仍会更新，真实迁移则要在独立数据上比较随机、监督与自监督初始化。</p><p>几项实证可以帮助安排这份预算。Yosinski 等（2014）发现，从中间层切开网络时，上下层原本相互适应的特征会被拆散，只重训上层可能明显掉点；把迁移来的权重当作初始化再整体微调，收益仍然保留。He 等（2019，Rethinking ImageNet Pre-training）在 COCO 检测上比较：用 1 万张图像时，预训练模型 60k 次迭代达到 26.0 AP，从头训练要到 220k 次迭代（约 3.7 倍）才达到 25.9 AP；只有 1 千张图像时，从头训练为 3.5 AP，预训练为 9.9 AP（§5.2）。同一篇论文也说明了检测微调为什么常把 BN 冻结：高分辨率输入让每张卡上的批量很小，批统计不可靠，于是把预训练得到的均值和方差当作固定参数（§3.1），逐通道的仿射参数也一并固定（§4）。这正说明冻结参数与固定统计是两个需要分别设置的开关。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/cnn_resnet.py" data-snippet="3"><figcaption>片段 3 · 冻结主干，保留读出梯度</figcaption><p>分类头仍学习；主干不存梯度，但训练模式下 BN 统计照常更新。</p><pre><code class="language-python">block = DownsampleBlock()
 x = torch.randn(2, 4, 8, 8)
 assert block(x).shape == (2, 8, 4, 4)
 # 冻结特征层后，下游头仍可训练，但不会给主干存储梯度。
@@ -26,6 +48,15 @@ head = nn.Sequential(nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Linear(8, 2))
 nn.functional.cross_entropy(head(block(x)), torch.tensor([0, 1])).backward()
 assert all(p.grad is None for p in block.parameters())
 assert head[-1].weight.grad.abs().sum() &gt; 0
+# requires_grad_(False) 只停梯度；训练模式下 BatchNorm 仍更新运行统计，eval() 才停止。
+norm = nn.BatchNorm2d(8).requires_grad_(False)
+before = norm.running_mean.clone()
+norm(block(x))
+assert not torch.equal(before, norm.running_mean)
+norm.eval()
+before = norm.running_mean.clone()
+norm(block(x))
+assert torch.equal(before, norm.running_mean)
 </code></pre><p class="snippet-source">摘自 foundations/cnn_resnet.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/foundations/cnn_resnet.py">下载 foundations/cnn_resnet.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/cnn_resnet.py</code></pre><details class="code-example" open><summary>foundations/cnn_resnet.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;残差、降采样和冻结的形状与梯度实验；不是完整 ResNet 训练。&quot;&quot;&quot;
 
 import torch
@@ -58,17 +89,48 @@ def main():
     nn.functional.cross_entropy(head(block(x)), torch.tensor([0, 1])).backward()
     assert all(p.grad is None for p in block.parameters())
     assert head[-1].weight.grad.abs().sum() &gt; 0
+    # requires_grad_(False) 只停梯度；训练模式下 BatchNorm 仍更新运行统计，eval() 才停止。
+    norm = nn.BatchNorm2d(8).requires_grad_(False)
+    before = norm.running_mean.clone()
+    norm(block(x))
+    assert not torch.equal(before, norm.running_mean)
+    norm.eval()
+    before = norm.running_mean.clone()
+    norm(block(x))
+    assert torch.equal(before, norm.running_mean)
     # 边界不参与平移比较：有效卷积在对应内部位置保持等变。
     conv = nn.Conv2d(1, 1, 3, bias=False)
     image = torch.randn(1, 1, 9, 9)
     torch.testing.assert_close(
         conv(image[:, :, :, 1:]), conv(image)[:, :, :, 1:]
     )
+    # stride=2 改变采样相位：平移 1 格不再是输出的平移，平移 2 格才对应输出移动 1 格。
+    pulse = torch.zeros(1, 1, 9)
+    pulse[..., 3] = 1.0
+    box = torch.ones(1, 1, 3)
+
+    def strided(signal):
+        return nn.functional.conv1d(signal, box, stride=2).flatten().tolist()
+
+    assert strided(pulse) == [0.0, 1.0, 0.0, 0.0]
+    assert strided(torch.roll(pulse, 1, -1)) == [0.0, 1.0, 1.0, 0.0]
+    assert strided(torch.roll(pulse, 2, -1)) == [0.0, 0.0, 1.0, 0.0]
+    # 零填充使全局汇总依赖位置：同一 2×2 图案放在中心与角落，求和不同，最大值相同。
+    ones = nn.Conv2d(1, 1, 3, padding=1, bias=False)
+    nn.init.ones_(ones.weight)
+    center = torch.zeros(1, 1, 8, 8)
+    center[..., 3:5, 3:5] = 1.0
+    corner = torch.zeros(1, 1, 8, 8)
+    corner[..., 0:2, 0:2] = 1.0
+    with torch.no_grad():
+        assert ones(center).sum().item() == 36.0
+        assert ones(corner).sum().item() == 25.0
+        assert ones(center).max().item() == ones(corner).max().item() == 4.0
     print(
-        &quot;cnn_resnet PASS: projected shortcut, freezing, interior translation equivariance&quot;
+        &quot;cnn_resnet PASS: projected shortcut, freezing, BN buffers, interior equivariance, stride phase, padding&quot;
     )
 
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/1512.03385">ResNet</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch33.html">上一页：2.6 卷积</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch35.html">下一页：2.8 RNN</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/1411.1792">2014 Yosinski 等，How Transferable Are Features in Deep Neural Networks?，NeurIPS 2014（层间协同适应与微调）</a></li><li><a href="https://arxiv.org/abs/1505.04597">2015 Ronneberger 等，U-Net: Convolutional Networks for Biomedical Image Segmentation，MICCAI 2015（§2 无填充卷积，裁剪后拼接）</a></li><li><a href="https://arxiv.org/abs/1512.03385">2016 He 等，Deep Residual Learning for Image Recognition，CVPR 2016（§3.1–3.2、§4.1，图 4，表 2–3）</a></li><li><a href="https://arxiv.org/abs/1603.05027">2016 He 等，Identity Mappings in Deep Residual Networks，ECCV 2016（预激活，表 3）</a></li><li><a href="https://arxiv.org/abs/1701.04128">2016 Luo 等，Understanding the Effective Receptive Field in Deep Convolutional Neural Networks，NeurIPS 2016（CamVid 实验）</a></li><li><a href="https://distill.pub/2019/computing-receptive-fields/">2019 Araujo 等，Computing Receptive Fields of Convolutional Neural Networks，Distill（单路径递推与多路径对齐条件）</a></li><li><a href="https://arxiv.org/abs/1812.01187">2019 He 等，Bag of Tricks for Image Classification with Convolutional Neural Networks，CVPR 2019（ResNet-D，表 5）</a></li><li><a href="https://arxiv.org/abs/1811.08883">2019 He、Girshick、Dollár，Rethinking ImageNet Pre-training，ICCV 2019（§3.1、§4 冻结 BN；§5.2 少量数据）</a></li><li><a href="https://arxiv.org/abs/1904.11486">2019 Zhang，Making Convolutional Networks Shift-Invariant Again，ICML 2019（Bin-5 等模糊核，附录表 6）</a></li><li><a href="https://arxiv.org/abs/2003.07064">2020 Kayhan、van Gemert，On Translation Invariance in CNNs: Convolutional Layers Can Exploit Absolute Spatial Location，CVPR 2020（图 1）</a></li><li><a href="https://github.com/pytorch/pytorch/blob/v2.9.1/torch/nn/modules/batchnorm.py">PyTorch 2.9.1 BatchNorm 源码（运行统计的更新条件）</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch33.html">上一页：2.6 卷积</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch35.html">下一页：2.8 RNN</a></nav></main></body></html>

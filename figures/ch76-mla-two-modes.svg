@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>MLA 的两种计算模式</title>
+<desc>左为 MHA 模式：逐头展开 K/V 计算，V3 参考实现 naive 路径缓存 40,960 元素（V3.1-Terminus/V3.2 的 MHA prefill 仍只缓存 576 维潜向量），每个查询每条历史 40,960 次乘加；右为 MQA 模式（absorb）：只缓存 576 元素，每条历史 139,264 次乘加。</desc>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker></defs>
+<rect width="960" height="560" fill="#ffffff"/>
+<text x="480" y="28" font-size="17" fill="#222" text-anchor="middle" font-weight="bold">MLA 的两种计算模式（V3 671B 配置，每 token、每层）</text>
+<text x="20" y="63" font-size="14" fill="#333" text-anchor="start" font-weight="bold">历史位置 s 的共享输入</text>
+<rect x="300" y="44" width="384" height="28" rx="0" fill="#0072B2" stroke="none" stroke-width="1.5"/>
+<text x="492" y="63" font-size="13" fill="#fff" text-anchor="middle">c<tspan dy="4" font-size="9.4">s</tspan><tspan dy="-4">：512 维内容（RMSNorm 后）</tspan></text>
+<rect x="684" y="44" width="48" height="28" rx="0" fill="#E69F00" stroke="none" stroke-width="1.5"/>
+<text x="708" y="63" font-size="13" fill="#222" text-anchor="middle">64</text>
+<text x="742" y="63" font-size="12" fill="#333" text-anchor="start">k<tspan dy="-5" font-size="8.6">R</tspan><tspan dy="9" font-size="8.6">s</tspan><tspan dy="-4">：64 维位置键（已旋转）</tspan></text>
+<text x="480" y="103" font-size="13" fill="#333" text-anchor="middle">两条路径数学上相等：q<tspan dy="4" font-size="9.4">t,h</tspan><tspan dy="-4">(c</tspan><tspan dy="4" font-size="9.4">s</tspan><tspan dy="-4">K</tspan><tspan dy="4" font-size="9.4">h</tspan><tspan dy="-4">)</tspan><tspan dy="-5" font-size="9.4">⊤</tspan><tspan dy="5"> = (q</tspan><tspan dy="4" font-size="9.4">t,h</tspan><tspan dy="-4">K</tspan><tspan dy="4" font-size="9.4">h</tspan><tspan dy="-9" font-size="9.4">⊤</tspan><tspan dy="5">)c</tspan><tspan dy="4" font-size="9.4">s</tspan><tspan dy="-9" font-size="9.4">⊤</tspan><tspan dy="5">​</tspan></text>
+<line x1="306" y1="74" x2="200" y2="116" stroke="#888" stroke-width="1.5" marker-end="url(#arr)"/>
+<line x1="726" y1="74" x2="780" y2="116" stroke="#888" stroke-width="1.5" marker-end="url(#arr)"/>
+<rect x="20" y="120" width="440" height="346" rx="10" fill="#fbfbfb" stroke="#bbbbbb" stroke-width="1.2"/>
+<rect x="500" y="120" width="440" height="346" rx="10" fill="#fbfbfb" stroke="#bbbbbb" stroke-width="1.2"/>
+<text x="240" y="144" font-size="14" fill="#222" text-anchor="middle" font-weight="bold">MHA 模式（展开计算；V3.1-Terminus 训练、prefill）</text>
+<text x="240" y="166" font-size="12" fill="#555" text-anchor="middle">c<tspan dy="4" font-size="8.6">s</tspan><tspan dy="-4"> × W</tspan><tspan dy="-5" font-size="8.6">UK</tspan><tspan dy="5">、× W</tspan><tspan dy="-5" font-size="8.6">UV</tspan><tspan dy="5">：逐头升维成 K/V 再计算</tspan></text>
+<rect x="36" y="176" width="408" height="106" rx="6" fill="#ffffff" stroke="#666" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="46" y="193" font-size="12" fill="#666" text-anchor="start">V3 参考实现 naive 路径的缓存（40,960）</text>
+<rect x="54" y="198" width="128" height="24" rx="0" fill="#0072B2" stroke="#fff" stroke-width="1" fill-opacity="0.35"/>
+<rect x="182" y="198" width="64" height="24" rx="0" fill="#E69F00" stroke="#fff" stroke-width="1" fill-opacity="0.35"/>
+<rect x="264" y="198" width="128" height="24" rx="0" fill="#009E73" stroke="#fff" stroke-width="1" fill-opacity="0.35"/>
+<rect x="50" y="202" width="128" height="24" rx="0" fill="#0072B2" stroke="#fff" stroke-width="1" fill-opacity="0.6"/>
+<rect x="178" y="202" width="64" height="24" rx="0" fill="#E69F00" stroke="#fff" stroke-width="1" fill-opacity="0.6"/>
+<rect x="260" y="202" width="128" height="24" rx="0" fill="#009E73" stroke="#fff" stroke-width="1" fill-opacity="0.6"/>
+<rect x="46" y="206" width="128" height="24" rx="0" fill="#0072B2" stroke="#fff" stroke-width="1" fill-opacity="1.0"/>
+<rect x="174" y="206" width="64" height="24" rx="0" fill="#E69F00" stroke="#fff" stroke-width="1" fill-opacity="1.0"/>
+<rect x="256" y="206" width="128" height="24" rx="0" fill="#009E73" stroke="#fff" stroke-width="1" fill-opacity="1.0"/>
+<text x="110" y="223" font-size="12" fill="#fff" text-anchor="middle">K 内容 128</text>
+<text x="206" y="223" font-size="12" fill="#222" text-anchor="middle">位置 64</text>
+<text x="320" y="223" font-size="12" fill="#fff" text-anchor="middle">V 128</text>
+<text x="396" y="223" font-size="12" fill="#333" text-anchor="start">×128 头</text>
+<text x="52" y="252" font-size="12" fill="#555" text-anchor="start">橙色位置键是同一个 k<tspan dy="-5" font-size="8.6">R</tspan><tspan dy="9" font-size="8.6">s</tspan><tspan dy="-4"> 复制给 128 个头</tspan></text>
+<text x="52" y="273" font-size="13" fill="#222" text-anchor="start" font-weight="bold">128×(192+128) = 40,960 元素 · BF16 81,920 B</text>
+<text x="52" y="302" font-size="12" fill="#D55E00" text-anchor="start">注意：V3.1-Terminus/V3.2 的 MHA 模式 prefill 仍只缓存</text>
+<text x="52" y="320" font-size="12" fill="#D55E00" text-anchor="start">576 维潜向量，K/V 在计算时临时展开，不写入缓存。</text>
+<text x="52" y="346" font-size="12" fill="#333" text-anchor="start">查询 q<tspan dy="4" font-size="8.6">t,h</tspan><tspan dy="-4">：每头 192 维（128 内容 + 64 位置）</tspan></text>
+<text x="52" y="364" font-size="12" fill="#333" text-anchor="start">汇集：权重 × V → 每头 128 维输出</text>
+<rect x="36" y="376" width="408" height="54" rx="6" fill="#ffffff" stroke="#999" stroke-width="1.2"/>
+<text x="52" y="398" font-size="13" fill="#222" text-anchor="start">每个查询、每条历史：128×(192+128) = 40,960 MAC</text>
+<text x="52" y="420" font-size="14" fill="#0072B2" text-anchor="start" font-weight="bold">→ 约 1 MAC / 读入元素</text>
+<text x="240" y="454" font-size="12" fill="#555" text-anchor="middle">缓存大、计算少：读进来的数据几乎不复用</text>
+<text x="720" y="144" font-size="14" fill="#222" text-anchor="middle" font-weight="bold">MQA 模式（absorb；解码）</text>
+<text x="720" y="166" font-size="12" fill="#555" text-anchor="middle">W<tspan dy="-5" font-size="8.6">UK</tspan><tspan dy="9" font-size="8.6">h</tspan><tspan dy="-4"> 移到查询侧，W</tspan><tspan dy="-5" font-size="8.6">UV</tspan><tspan dy="9" font-size="8.6">h</tspan><tspan dy="-4"> 移到汇集之后</tspan></text>
+<rect x="516" y="176" width="408" height="106" rx="6" fill="#ffffff" stroke="#666" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="526" y="193" font-size="12" fill="#666" text-anchor="start">缓存（每个历史位置）</text>
+<rect x="532" y="206" width="307" height="24" rx="0" fill="#0072B2" stroke="#fff" stroke-width="1"/>
+<rect x="839" y="206" width="38" height="24" rx="0" fill="#E69F00" stroke="#fff" stroke-width="1"/>
+<text x="685" y="223" font-size="12" fill="#fff" text-anchor="middle">c<tspan dy="4" font-size="8.6">s</tspan><tspan dy="-4">：512</tspan></text>
+<text x="858" y="223" font-size="12" fill="#222" text-anchor="middle">64</text>
+<text x="886" y="223" font-size="12" fill="#333" text-anchor="start">×1</text>
+<text x="532" y="252" font-size="12" fill="#555" text-anchor="start">128 个头共用同一份，不按头复制</text>
+<text x="532" y="273" font-size="13" fill="#222" text-anchor="start" font-weight="bold">512 + 64 = 576 元素 · BF16 1,152 B</text>
+<text x="532" y="346" font-size="12" fill="#333" text-anchor="start">查询：q<tspan dy="-5" font-size="8.6">C</tspan><tspan dy="9" font-size="8.6">t,h</tspan><tspan dy="-4">（128）× W</tspan><tspan dy="-5" font-size="8.6">UK</tspan><tspan dy="9" font-size="8.6">h</tspan><tspan dy="-4"> → 512 维，拼上 q</tspan><tspan dy="-5" font-size="8.6">R</tspan><tspan dy="9" font-size="8.6">t,h</tspan><tspan dy="-4">（64）→ 576</tspan></text>
+<text x="532" y="364" font-size="12" fill="#333" text-anchor="start">汇集：权重 × c<tspan dy="4" font-size="8.6">s</tspan><tspan dy="-4"> → 512 维，再 × W</tspan><tspan dy="-5" font-size="8.6">UV</tspan><tspan dy="9" font-size="8.6">h</tspan><tspan dy="-4"> → 128 维输出</tspan></text>
+<rect x="516" y="376" width="408" height="54" rx="6" fill="#ffffff" stroke="#999" stroke-width="1.2"/>
+<text x="532" y="398" font-size="13" fill="#222" text-anchor="start">每个查询、每条历史：128×(576+512) = 139,264 MAC</text>
+<text x="532" y="420" font-size="14" fill="#D55E00" text-anchor="start" font-weight="bold">→ 约 242 MAC / 读入元素（139,264 ÷ 576）</text>
+<text x="720" y="454" font-size="12" fill="#555" text-anchor="middle">缓存小 71 倍，每条历史的乘加多 3.4 倍</text>
+<rect x="20" y="478" width="920" height="70" rx="8" fill="#f3f7fb" stroke="none" stroke-width="1.5"/>
+<text x="480" y="504" font-size="13" fill="#222" text-anchor="middle">解码每步只有 1 个新查询，瓶颈在读缓存，右栏划算；整段 prefill 和训练的瓶颈在计算，稠密时左栏划算。</text>
+<text x="480" y="532" font-size="12" fill="#555" text-anchor="middle">V3.2 的稀疏注意力建立在右栏上（短序列 prefill 另用 masked MHA 模拟）。乘加按每个查询计；数值为 V3 671B 配置逻辑量。</text>
+</svg>

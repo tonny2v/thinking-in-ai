@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 556" width="960" height="556" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>星形图寻路：教师强制下的捷径</title>
+<desc>左：中心 S 有 3 条臂、每臂 4 个节点的星形图，终点 63。中：答案 S 17 42 08 63，后三个节点都能从前一个节点查表写出，第一步 17 必须从终点倒推。右：预训练 GPT-2 Large 在 G2,5、G5,5、G10,5 上的整条路径准确率：标准训练 48.9、19.4、10.3；teacherless 99.9、99.0、97.8；反向目标 99.9、99.6、99.8；随机猜 1/d 为 50、20、10。只取路径长 5、d≤10 的三张图；在 G2,20 与 G20,5 上 teacherless 也为 0。数据来自 Bachmann 与 Nagarajan 2024 附录表 2–4。</desc>
+<defs>
+<marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker>
+<marker id="blu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+<marker id="ver" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+<marker id="dk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555555"/></marker>
+</defs>
+<rect width="960" height="556" fill="#ffffff"/>
+<text x="150.0" y="30.0" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">① 题目</text>
+<text x="455.0" y="30.0" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">② 教师强制下的捷径</text>
+<text x="795.0" y="30.0" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">③ 同分布测试准确率（整条路径）</text>
+<line x1="296" y1="16" x2="296" y2="505" stroke="#e3e3e3"/>
+<line x1="618" y1="16" x2="618" y2="500" stroke="#e3e3e3"/>
+<line x1="140.0" y1="250.0" x2="174.0" y2="250.0" stroke="#009E73" stroke-width="2.5"/>
+<line x1="174.0" y1="250.0" x2="208.0" y2="250.0" stroke="#009E73" stroke-width="2.5"/>
+<line x1="208.0" y1="250.0" x2="242.0" y2="250.0" stroke="#009E73" stroke-width="2.5"/>
+<line x1="242.0" y1="250.0" x2="276.0" y2="250.0" stroke="#009E73" stroke-width="2.5"/>
+<circle cx="174.0" cy="250.0" r="13" fill="#ffffff" stroke="#333" stroke-width="1.3"/>
+<text x="174.0" y="254.5" font-size="12" fill="#222" text-anchor="middle">17</text>
+<circle cx="208.0" cy="250.0" r="13" fill="#ffffff" stroke="#333" stroke-width="1.3"/>
+<text x="208.0" y="254.5" font-size="12" fill="#222" text-anchor="middle">42</text>
+<circle cx="242.0" cy="250.0" r="13" fill="#ffffff" stroke="#333" stroke-width="1.3"/>
+<text x="242.0" y="254.5" font-size="12" fill="#222" text-anchor="middle">08</text>
+<circle cx="276.0" cy="250.0" r="13" fill="#e6f5ef" stroke="#009E73" stroke-width="3"/>
+<text x="276.0" y="254.5" font-size="12" fill="#222" text-anchor="middle">63</text>
+<line x1="140.0" y1="250.0" x2="123.0" y2="220.6" stroke="#999999" stroke-width="1.5"/>
+<line x1="123.0" y1="220.6" x2="106.0" y2="191.1" stroke="#999999" stroke-width="1.5"/>
+<line x1="106.0" y1="191.1" x2="89.0" y2="161.7" stroke="#999999" stroke-width="1.5"/>
+<line x1="89.0" y1="161.7" x2="72.0" y2="132.2" stroke="#999999" stroke-width="1.5"/>
+<circle cx="123.0" cy="220.6" r="13" fill="#ffffff" stroke="#888" stroke-width="1.3"/>
+<text x="123.0" y="225.1" font-size="12" fill="#222" text-anchor="middle">55</text>
+<circle cx="106.0" cy="191.1" r="13" fill="#ffffff" stroke="#888" stroke-width="1.3"/>
+<text x="106.0" y="195.6" font-size="12" fill="#222" text-anchor="middle">21</text>
+<circle cx="89.0" cy="161.7" r="13" fill="#ffffff" stroke="#888" stroke-width="1.3"/>
+<text x="89.0" y="166.2" font-size="12" fill="#222" text-anchor="middle">90</text>
+<circle cx="72.0" cy="132.2" r="13" fill="#ffffff" stroke="#888" stroke-width="1.3"/>
+<text x="72.0" y="136.7" font-size="12" fill="#222" text-anchor="middle">34</text>
+<line x1="140.0" y1="250.0" x2="123.0" y2="279.4" stroke="#999999" stroke-width="1.5"/>
+<line x1="123.0" y1="279.4" x2="106.0" y2="308.9" stroke="#999999" stroke-width="1.5"/>
+<line x1="106.0" y1="308.9" x2="89.0" y2="338.3" stroke="#999999" stroke-width="1.5"/>
+<line x1="89.0" y1="338.3" x2="72.0" y2="367.8" stroke="#999999" stroke-width="1.5"/>
+<circle cx="123.0" cy="279.4" r="13" fill="#ffffff" stroke="#888" stroke-width="1.3"/>
+<text x="123.0" y="283.9" font-size="12" fill="#222" text-anchor="middle">71</text>
+<circle cx="106.0" cy="308.9" r="13" fill="#ffffff" stroke="#888" stroke-width="1.3"/>
+<text x="106.0" y="313.4" font-size="12" fill="#222" text-anchor="middle">06</text>
+<circle cx="89.0" cy="338.3" r="13" fill="#ffffff" stroke="#888" stroke-width="1.3"/>
+<text x="89.0" y="342.8" font-size="12" fill="#222" text-anchor="middle">88</text>
+<circle cx="72.0" cy="367.8" r="13" fill="#ffffff" stroke="#888" stroke-width="1.3"/>
+<text x="72.0" y="372.3" font-size="12" fill="#222" text-anchor="middle">13</text>
+<circle cx="140" cy="250" r="15" fill="#d9d9d9" stroke="#555" stroke-width="1.5"/>
+<text x="140.0" y="255.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">S</text>
+<text x="276.0" y="228.0" font-size="12" fill="#009E73" text-anchor="middle" font-weight="bold">终点</text>
+<text x="112.0" y="255.0" font-size="12" fill="#555" text-anchor="end">起点</text>
+<text x="24.0" y="70.0" font-size="12" fill="#555" text-anchor="start">d = 3 条臂，每臂 4 个节点（路径长 l = 5）</text>
+<text x="24.0" y="400.0" font-size="12" fill="#333" text-anchor="start">输入：整张图的边列表（打乱顺序）</text>
+<text x="24.0" y="420.0" font-size="12" fill="#333" text-anchor="start">　　　+ 起点 S + 终点 63</text>
+<text x="24.0" y="446.0" font-size="12" fill="#009E73" text-anchor="start" font-weight="bold">要输出：S → 17 → 42 → 08 → 63</text>
+<text x="24.0" y="472.0" font-size="12" fill="#666" text-anchor="start">节点编号为示意（教学设定）</text>
+<rect x="315" y="210" width="46" height="36" rx="6" fill="#eeeeee" stroke="#888" stroke-width="1.8"/>
+<text x="338.0" y="233.0" font-size="14" fill="#222" text-anchor="middle" font-weight="bold">S</text>
+<rect x="373" y="210" width="46" height="36" rx="6" fill="#fdeee6" stroke="#D55E00" stroke-width="1.8"/>
+<text x="396.0" y="233.0" font-size="14" fill="#222" text-anchor="middle" font-weight="bold">17</text>
+<rect x="431" y="210" width="46" height="36" rx="6" fill="#e8f1f8" stroke="#0072B2" stroke-width="1.8"/>
+<text x="454.0" y="233.0" font-size="14" fill="#222" text-anchor="middle" font-weight="bold">42</text>
+<rect x="489" y="210" width="46" height="36" rx="6" fill="#e8f1f8" stroke="#0072B2" stroke-width="1.8"/>
+<text x="512.0" y="233.0" font-size="14" fill="#222" text-anchor="middle" font-weight="bold">08</text>
+<rect x="547" y="210" width="46" height="36" rx="6" fill="#e8f1f8" stroke="#0072B2" stroke-width="1.8"/>
+<text x="570.0" y="233.0" font-size="14" fill="#222" text-anchor="middle" font-weight="bold">63</text>
+<text x="315.0" y="266.0" font-size="12" fill="#666" text-anchor="start">位置：</text>
+<text x="396.0" y="266.0" font-size="12" fill="#666" text-anchor="middle">第 1 步</text>
+<text x="454.0" y="266.0" font-size="12" fill="#666" text-anchor="middle">第 2 步</text>
+<text x="512.0" y="266.0" font-size="12" fill="#666" text-anchor="middle">第 3 步</text>
+<text x="570.0" y="266.0" font-size="12" fill="#666" text-anchor="middle">第 4 步</text>
+<path d="M406.1,208 Q427.8,170 449.4,206" fill="none" stroke="#0072B2" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#blu)"/>
+<path d="M464.1,208 Q485.8,170 507.4,206" fill="none" stroke="#0072B2" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#blu)"/>
+<path d="M522.1,208 Q543.8,170 565.4,206" fill="none" stroke="#0072B2" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#blu)"/>
+<text x="512.0" y="146.0" font-size="12" fill="#0072B2" text-anchor="middle" font-weight="bold">查“上一个节点连向谁”即可</text>
+<text x="512.0" y="164.0" font-size="12" fill="#0072B2" text-anchor="middle">（聪明的汉斯式捷径）</text>
+<text x="315.0" y="72.0" font-size="12" fill="#333" text-anchor="start">教师强制：写第 i 步时，</text>
+<text x="315.0" y="90.0" font-size="12" fill="#333" text-anchor="start">前面的正确答案都已摆在输入里</text>
+<path d="M570.0,274 Q483.0,340 396.0,276" fill="none" stroke="#D55E00" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#ver)"/>
+<text x="386.8" y="202.0" font-size="22" fill="#D55E00" text-anchor="middle" font-weight="bold">?</text>
+<text x="483.0" y="326.0" font-size="12" fill="#D55E00" text-anchor="middle">要从终点倒推</text>
+<text x="315.0" y="360.0" font-size="12" fill="#D55E00" text-anchor="start" font-weight="bold">第 1 步是唯一要从终点倒推的一步，</text>
+<text x="315.0" y="378.0" font-size="12" fill="#D55E00" text-anchor="start" font-weight="bold">它的监督被捷径吃掉了。</text>
+<text x="315.0" y="398.0" font-size="12" fill="#333" text-anchor="start">S 的邻居有 17 / 55 / 71，只能三选一瞎猜</text>
+<rect x="311" y="416" width="292" height="50" rx="6" fill="#f6f6f6" stroke="#bbbbbb"/>
+<text x="457.0" y="437.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">训练集拟合 100%</text>
+<text x="457.0" y="456.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">同分布新图上第一步只对约 1/d</text>
+<rect x="640" y="44" width="12" height="12" fill="#7a7a7a"/>
+<text x="656.0" y="54.0" font-size="12" fill="#333" text-anchor="start">标准 next-token</text>
+<rect x="790" y="44" width="12" height="12" fill="#E69F00"/>
+<text x="806.0" y="54.0" font-size="12" fill="#333" text-anchor="start">teacherless</text>
+<rect x="640" y="66" width="12" height="12" fill="#009E73"/>
+<text x="656.0" y="76.0" font-size="12" fill="#333" text-anchor="start">反向目标（倒着写）</text>
+<line x1="790" y1="72" x2="814" y2="72" stroke="#222" stroke-width="1.6" stroke-dasharray="4,3"/>
+<text x="820.0" y="76.0" font-size="12" fill="#333" text-anchor="start">随机猜 1/d</text>
+<line x1="680" y1="410.0" x2="945" y2="410.0" stroke="#eeeeee"/>
+<text x="674.0" y="414.0" font-size="12" fill="#444" text-anchor="end">0</text>
+<line x1="680" y1="350.0" x2="945" y2="350.0" stroke="#eeeeee"/>
+<text x="674.0" y="354.0" font-size="12" fill="#444" text-anchor="end">20</text>
+<line x1="680" y1="290.0" x2="945" y2="290.0" stroke="#eeeeee"/>
+<text x="674.0" y="294.0" font-size="12" fill="#444" text-anchor="end">40</text>
+<line x1="680" y1="230.0" x2="945" y2="230.0" stroke="#eeeeee"/>
+<text x="674.0" y="234.0" font-size="12" fill="#444" text-anchor="end">60</text>
+<line x1="680" y1="170.0" x2="945" y2="170.0" stroke="#eeeeee"/>
+<text x="674.0" y="174.0" font-size="12" fill="#444" text-anchor="end">80</text>
+<line x1="680" y1="110.0" x2="945" y2="110.0" stroke="#eeeeee"/>
+<text x="674.0" y="114.0" font-size="12" fill="#444" text-anchor="end">100</text>
+<line x1="680" y1="110" x2="680" y2="410" stroke="#555"/>
+<line x1="680" y1="410" x2="945" y2="410" stroke="#555"/>
+<text x="648.0" y="260.0" font-size="12" fill="#444" text-anchor="middle" transform="rotate(-90 648 260.0)">准确率（%）</text>
+<rect x="684.2" y="263.3" width="24" height="146.7" fill="#7a7a7a"/>
+<text x="700.2" y="271.3" font-size="12" fill="#ffffff" text-anchor="end" font-weight="bold" transform="rotate(-90 700.2 271.3)">48.9</text>
+<rect x="712.2" y="110.3" width="24" height="299.7" fill="#E69F00"/>
+<text x="728.2" y="118.3" font-size="12" fill="#222" text-anchor="end" font-weight="bold" transform="rotate(-90 728.2 118.3)">99.9</text>
+<rect x="740.2" y="110.3" width="24" height="299.7" fill="#009E73"/>
+<text x="756.2" y="118.3" font-size="12" fill="#ffffff" text-anchor="end" font-weight="bold" transform="rotate(-90 756.2 118.3)">99.9</text>
+<line x1="679.2" y1="260.0" x2="769.2" y2="260.0" stroke="#222" stroke-width="1.6" stroke-dasharray="4,3"/>
+<text x="724.2" y="430.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">G2,5</text>
+<text x="724.2" y="447.0" font-size="12" fill="#555" text-anchor="middle">d = 2</text>
+<text x="724.2" y="464.0" font-size="12" fill="#555" text-anchor="middle">1/d = 50%</text>
+<rect x="772.5" y="351.8" width="24" height="58.2" fill="#7a7a7a"/>
+<text x="788.5" y="359.8" font-size="12" fill="#ffffff" text-anchor="end" font-weight="bold" transform="rotate(-90 788.5 359.8)">19.4</text>
+<rect x="800.5" y="113.0" width="24" height="297.0" fill="#E69F00"/>
+<text x="816.5" y="121.0" font-size="12" fill="#222" text-anchor="end" font-weight="bold" transform="rotate(-90 816.5 121.0)">99.0</text>
+<rect x="828.5" y="111.2" width="24" height="298.8" fill="#009E73"/>
+<text x="844.5" y="119.2" font-size="12" fill="#ffffff" text-anchor="end" font-weight="bold" transform="rotate(-90 844.5 119.2)">99.6</text>
+<line x1="767.5" y1="350.0" x2="857.5" y2="350.0" stroke="#222" stroke-width="1.6" stroke-dasharray="4,3"/>
+<text x="812.5" y="430.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">G5,5</text>
+<text x="812.5" y="447.0" font-size="12" fill="#555" text-anchor="middle">d = 5</text>
+<text x="812.5" y="464.0" font-size="12" fill="#555" text-anchor="middle">1/d = 20%</text>
+<rect x="860.8" y="379.1" width="24" height="30.9" fill="#7a7a7a"/>
+<text x="876.8" y="375.1" font-size="12" fill="#222" text-anchor="start" font-weight="bold" transform="rotate(-90 876.8 375.1)">10.3</text>
+<rect x="888.8" y="116.6" width="24" height="293.4" fill="#E69F00"/>
+<text x="904.8" y="124.6" font-size="12" fill="#222" text-anchor="end" font-weight="bold" transform="rotate(-90 904.8 124.6)">97.8</text>
+<rect x="916.8" y="110.6" width="24" height="299.4" fill="#009E73"/>
+<text x="932.8" y="118.6" font-size="12" fill="#ffffff" text-anchor="end" font-weight="bold" transform="rotate(-90 932.8 118.6)">99.8</text>
+<line x1="855.8" y1="380.0" x2="945.8" y2="380.0" stroke="#222" stroke-width="1.6" stroke-dasharray="4,3"/>
+<text x="900.8" y="430.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">G10,5</text>
+<text x="900.8" y="447.0" font-size="12" fill="#555" text-anchor="middle">d = 10</text>
+<text x="900.8" y="464.0" font-size="12" fill="#555" text-anchor="middle">1/d = 10%</text>
+<text x="640.0" y="486.0" font-size="12" fill="#555" text-anchor="start">预训练 GPT-2 Large；附录表 2–4</text>
+<text x="640.0" y="504.0" font-size="12" fill="#555" text-anchor="start">只取路径长 5、d ≤ 10 的三张图</text>
+<text x="640.0" y="522.0" font-size="12" fill="#D55E00" text-anchor="start">G2,20 与 G20,5 上 teacherless 也为 0</text>
+<text x="640.0" y="540.0" font-size="12" fill="#555" text-anchor="start">从头训练的 Mamba 用 teacherless 全部为 0</text>
+</svg>

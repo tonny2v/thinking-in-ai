@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 640" width="920" height="640" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>拆开一个注意力层</title>
+  <desc>以单元 3 的更新为例：三个单元各自投影出 q、k、v；q3 与各 k 打分经 softmax 得权重 0.2、0.1、0.7；各单元（含单元 3 自己）的 v 按权重沿水平橙色箭头汇入 Σ，线越粗权重越大；再经 W_O 输出投影得到单元 3 的新向量。</desc>
   <defs>
     <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
@@ -57,14 +59,16 @@
   <rect x="526" y="292" width="44" height="24" rx="4" fill="#ffffff" stroke="#888888"/>
   <text x="548" y="309" text-anchor="middle" font-size="13" fill="#222">0.7</text>
   <text x="128" y="309" text-anchor="end" font-size="12" fill="#666">权重</text>
+  <text x="660" y="339" text-anchor="start" font-size="12" fill="#666">0.2 + 0.1 + 0.7 = 1（softmax 按行归一）</text>
   <line x1="202" y1="246" x2="202" y2="372" stroke="#888888" stroke-width="1.2"/>
-  <line x1="202" y1="372" x2="524.0" y2="372" stroke="#E69F00" stroke-width="2.2" marker-end="url(#mixu)"/>
-  <text x="210" y="367" text-anchor="start" font-size="11" fill="#B37A00">×0.2</text>
+  <path d="M202,372 H510 L531,387" fill="none" stroke="#E69F00" stroke-width="2.2" marker-end="url(#mixu)"/>
+  <text x="210" y="367" text-anchor="start" font-size="12" fill="#B37A00">×0.2</text>
   <line x1="392" y1="246" x2="392" y2="388" stroke="#888888" stroke-width="1.2"/>
-  <line x1="392" y1="388" x2="524.0" y2="388" stroke="#E69F00" stroke-width="1.2" marker-end="url(#mixu)"/>
-  <text x="400" y="383" text-anchor="start" font-size="11" fill="#B37A00">×0.1</text>
-  <path d="M582,246 V340 H556.0 V378" fill="none" stroke="#888888" stroke-width="1.2"/>
-  <text x="588" y="334" text-anchor="start" font-size="11" fill="#B37A00">×0.7</text>
+  <line x1="392" y1="388" x2="530.0" y2="388" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mixu)"/>
+  <text x="400" y="383" text-anchor="start" font-size="12" fill="#B37A00">×0.1</text>
+  <path d="M582,246 V340 H624 V400" fill="none" stroke="#888888" stroke-width="1.2"/>
+  <line x1="624" y1="400" x2="570" y2="400" stroke="#E69F00" stroke-width="5.2" marker-end="url(#mixu)"/>
+  <text x="576" y="420" text-anchor="start" font-size="12" fill="#B37A00">×0.7（自身）</text>
   <circle cx="548.0" cy="400" r="20" fill="#ffffff" stroke="#E69F00" stroke-width="2"/>
   <text x="548.0" y="407" text-anchor="middle" font-size="19" fill="#B37A00">Σ</text>
   <line x1="548.0" y1="422" x2="548.0" y2="452" stroke="#E69F00" stroke-width="2.5" marker-end="url(#mix)"/>
@@ -72,17 +76,17 @@
   <rect x="520" y="500" width="56" height="32" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
   <rect x="520" y="542" width="56" height="32" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
   <text x="510" y="520" text-anchor="end" font-size="13" fill="#333">单元 3 的新向量</text>
-  <text x="660" y="196" text-anchor="start" font-size="13" fill="#222" font-weight="bold">① 投影：W_Q、W_K、W_V</text>
+  <text x="660" y="196" text-anchor="start" font-size="13" fill="#222" font-weight="bold">① 投影：W<tspan baseline-shift="sub" font-size="10">Q</tspan>、W<tspan baseline-shift="sub" font-size="10">K</tspan>、W<tspan baseline-shift="sub" font-size="10">V</tspan></text>
   <text x="660" y="215" text-anchor="start" font-size="12" fill="#B37A00">每个单元各自做，纵向混合</text>
   <text x="660" y="300" text-anchor="start" font-size="13" fill="#222" font-weight="bold">② 打分：q₃ 与每个 k 比较</text>
   <text x="660" y="319" text-anchor="start" font-size="12" fill="#666">softmax 后得到权重：决定怎么混</text>
   <text x="660" y="385" text-anchor="start" font-size="13" fill="#222" font-weight="bold">③ 加权求和：把各单元的 v</text>
   <text x="660" y="404" text-anchor="start" font-size="12" fill="#B37A00">按权重汇到单元 3，横向混合</text>
-  <text x="660" y="470" text-anchor="start" font-size="13" fill="#222" font-weight="bold">④ 输出投影：W_O</text>
+  <text x="660" y="470" text-anchor="start" font-size="13" fill="#222" font-weight="bold">④ 输出投影：W<tspan baseline-shift="sub" font-size="10">O</tspan></text>
   <text x="660" y="489" text-anchor="start" font-size="12" fill="#B37A00">单元 3 自己做，纵向混合</text>
   <line x1="40" y1="598" x2="70" y2="598" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
   <text x="78" y="603" text-anchor="start" font-size="12" fill="#333">水平：横向混合</text>
-  <line x1="210" y1="610" x2="210" y2="586" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <line x1="210" y1="586" x2="210" y2="610" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
   <text x="222" y="603" text-anchor="start" font-size="12" fill="#333">竖直：纵向混合</text>
   <line x1="350" y1="598" x2="380" y2="598" stroke="#888888" stroke-width="1.2"/>
   <text x="388" y="603" text-anchor="start" font-size="12" fill="#333">灰色细线：纵向混合的结果被送去算权重、或作为被混合的内容</text>

@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>缓存续算的三种算法</title>
+<desc>同一组后两格的三种算法；(a)(b) 中的括号表示两个新查询读取全部四个缓存位置。(a) 缓存位置 0–3，新编号标为位置 4、5，与整段一次计算一致；(b) 缓存位置 0–3，新编号错标为位置 0、1，结果改变；(c) 不用缓存，只算两个新编号，位置 0、1，看不到前缀，结果改变。</desc>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker></defs>
+<rect width="960" height="400" fill="#ffffff"/>
+<text x="30" y="30" font-size="16" font-weight="bold" fill="#222">同一组后两格，三种算法</text>
+<rect x="330" y="17" width="18" height="16" fill="#0072B2" fill-opacity="0.2" stroke="#0072B2"/><text x="354" y="30" font-size="12.5" fill="#222">已缓存的 K/V</text>
+<rect x="460" y="17" width="18" height="16" fill="#009E73" fill-opacity="0.2" stroke="#009E73"/><text x="484" y="30" font-size="12.5" fill="#222">本次新算</text>
+<rect x="570" y="17" width="18" height="16" fill="#ffffff" stroke="#999" stroke-dasharray="3 2"/><text x="594" y="30" font-size="12.5" fill="#222">不在输入里</text>
+<text x="690" y="30" font-size="12.5" fill="#666">格下数字：位置编号</text>
+<text x="40" y="68" font-size="13.5" font-weight="bold" fill="#222">(a) 缓存位置 0–3，新编号接位置 4、5</text>
+<rect x="40" y="90" width="62" height="34" fill="#0072B2" fill-opacity="0.18" stroke="#0072B2" stroke-width="1.4"/>
+<text x="71.0" y="112" text-anchor="middle" font-size="14" fill="#222">3</text>
+<text x="71.0" y="142" text-anchor="middle" font-size="12.5" fill="#444">0</text>
+<rect x="110" y="90" width="62" height="34" fill="#0072B2" fill-opacity="0.18" stroke="#0072B2" stroke-width="1.4"/>
+<text x="141.0" y="112" text-anchor="middle" font-size="14" fill="#222">5</text>
+<text x="141.0" y="142" text-anchor="middle" font-size="12.5" fill="#444">1</text>
+<rect x="180" y="90" width="62" height="34" fill="#0072B2" fill-opacity="0.18" stroke="#0072B2" stroke-width="1.4"/>
+<text x="211.0" y="112" text-anchor="middle" font-size="14" fill="#222">7</text>
+<text x="211.0" y="142" text-anchor="middle" font-size="12.5" fill="#444">2</text>
+<rect x="250" y="90" width="62" height="34" fill="#0072B2" fill-opacity="0.18" stroke="#0072B2" stroke-width="1.4"/>
+<text x="281.0" y="112" text-anchor="middle" font-size="14" fill="#222">9</text>
+<text x="281.0" y="142" text-anchor="middle" font-size="12.5" fill="#444">3</text>
+<rect x="320" y="90" width="62" height="34" fill="#009E73" fill-opacity="0.18" stroke="#009E73" stroke-width="1.6"/>
+<text x="351.0" y="112" text-anchor="middle" font-size="14" fill="#222">11</text>
+<text x="351.0" y="142" text-anchor="middle" font-size="13" font-weight="normal" fill="#444">4</text>
+<rect x="390" y="90" width="62" height="34" fill="#009E73" fill-opacity="0.18" stroke="#009E73" stroke-width="1.6"/>
+<text x="421.0" y="112" text-anchor="middle" font-size="14" fill="#222">13</text>
+<text x="421.0" y="142" text-anchor="middle" font-size="13" font-weight="normal" fill="#444">5</text>
+<path d="M40,87 L40,81 L312,81 L312,87" stroke="#0072B2" stroke-width="1.3" fill="none"/><path d="M386,90 L386,81 L314,81" stroke="#0072B2" stroke-width="1.3" fill="none" marker-end="url(#ar)"/>
+<text x="476" y="105" font-size="12.5" fill="#444">位置编号与整段一致</text>
+<text x="476" y="123" font-size="12.5" fill="#444">两个新查询都读位置 0–3 的 K/V</text>
+<rect x="700" y="92" width="240" height="30" rx="15" fill="#009E73" fill-opacity="0.12" stroke="#009E73" stroke-width="1.6"/>
+<text x="820" y="112" text-anchor="middle" font-size="13" font-weight="bold" fill="#00684b">与整段一次计算一致</text>
+<text x="40" y="178" font-size="13.5" font-weight="bold" fill="#222">(b) 缓存位置 0–3，新编号错标为位置 0、1</text>
+<rect x="40" y="200" width="62" height="34" fill="#0072B2" fill-opacity="0.18" stroke="#0072B2" stroke-width="1.4"/>
+<text x="71.0" y="222" text-anchor="middle" font-size="14" fill="#222">3</text>
+<text x="71.0" y="252" text-anchor="middle" font-size="12.5" fill="#444">0</text>
+<rect x="110" y="200" width="62" height="34" fill="#0072B2" fill-opacity="0.18" stroke="#0072B2" stroke-width="1.4"/>
+<text x="141.0" y="222" text-anchor="middle" font-size="14" fill="#222">5</text>
+<text x="141.0" y="252" text-anchor="middle" font-size="12.5" fill="#444">1</text>
+<rect x="180" y="200" width="62" height="34" fill="#0072B2" fill-opacity="0.18" stroke="#0072B2" stroke-width="1.4"/>
+<text x="211.0" y="222" text-anchor="middle" font-size="14" fill="#222">7</text>
+<text x="211.0" y="252" text-anchor="middle" font-size="12.5" fill="#444">2</text>
+<rect x="250" y="200" width="62" height="34" fill="#0072B2" fill-opacity="0.18" stroke="#0072B2" stroke-width="1.4"/>
+<text x="281.0" y="222" text-anchor="middle" font-size="14" fill="#222">9</text>
+<text x="281.0" y="252" text-anchor="middle" font-size="12.5" fill="#444">3</text>
+<rect x="320" y="200" width="62" height="34" fill="#009E73" fill-opacity="0.18" stroke="#009E73" stroke-width="1.6"/>
+<text x="351.0" y="222" text-anchor="middle" font-size="14" fill="#222">11</text>
+<text x="351.0" y="252" text-anchor="middle" font-size="13" font-weight="bold" fill="#D55E00">0</text>
+<rect x="390" y="200" width="62" height="34" fill="#009E73" fill-opacity="0.18" stroke="#009E73" stroke-width="1.6"/>
+<text x="421.0" y="222" text-anchor="middle" font-size="14" fill="#222">13</text>
+<text x="421.0" y="252" text-anchor="middle" font-size="13" font-weight="bold" fill="#D55E00">1</text>
+<path d="M40,197 L40,191 L312,191 L312,197" stroke="#0072B2" stroke-width="1.3" fill="none"/><path d="M386,200 L386,191 L314,191" stroke="#0072B2" stroke-width="1.3" fill="none" marker-end="url(#ar)"/>
+<text x="476" y="215" font-size="12.5" fill="#444">新编号拿到的是 P[0]、P[1]</text>
+<text x="476" y="233" font-size="12.5" fill="#444">两个新查询都读位置 0–3 的 K/V</text>
+<rect x="700" y="202" width="240" height="30" rx="15" fill="#D55E00" fill-opacity="0.12" stroke="#D55E00" stroke-width="1.6"/>
+<text x="820" y="222" text-anchor="middle" font-size="13" font-weight="bold" fill="#B04A00">结果改变（位置错标）</text>
+<text x="40" y="288" font-size="13.5" font-weight="bold" fill="#222">(c) 不用缓存，只把两个新编号当独立输入</text>
+<rect x="40" y="310" width="62" height="34" fill="#ffffff" stroke="#999" stroke-dasharray="4 3"/>
+<text x="71.0" y="332" text-anchor="middle" font-size="13" fill="#666">3</text>
+<text x="71.0" y="362" text-anchor="middle" font-size="12.5" fill="#666">—</text>
+<rect x="110" y="310" width="62" height="34" fill="#ffffff" stroke="#999" stroke-dasharray="4 3"/>
+<text x="141.0" y="332" text-anchor="middle" font-size="13" fill="#666">5</text>
+<text x="141.0" y="362" text-anchor="middle" font-size="12.5" fill="#666">—</text>
+<rect x="180" y="310" width="62" height="34" fill="#ffffff" stroke="#999" stroke-dasharray="4 3"/>
+<text x="211.0" y="332" text-anchor="middle" font-size="13" fill="#666">7</text>
+<text x="211.0" y="362" text-anchor="middle" font-size="12.5" fill="#666">—</text>
+<rect x="250" y="310" width="62" height="34" fill="#ffffff" stroke="#999" stroke-dasharray="4 3"/>
+<text x="281.0" y="332" text-anchor="middle" font-size="13" fill="#666">9</text>
+<text x="281.0" y="362" text-anchor="middle" font-size="12.5" fill="#666">—</text>
+<rect x="320" y="310" width="62" height="34" fill="#009E73" fill-opacity="0.18" stroke="#009E73" stroke-width="1.6"/>
+<text x="351.0" y="332" text-anchor="middle" font-size="14" fill="#222">11</text>
+<text x="351.0" y="362" text-anchor="middle" font-size="13" font-weight="bold" fill="#D55E00">0</text>
+<rect x="390" y="310" width="62" height="34" fill="#009E73" fill-opacity="0.18" stroke="#009E73" stroke-width="1.6"/>
+<text x="421.0" y="332" text-anchor="middle" font-size="14" fill="#222">13</text>
+<text x="421.0" y="362" text-anchor="middle" font-size="13" font-weight="bold" fill="#D55E00">1</text>
+<text x="476" y="325" font-size="12.5" fill="#444">注意力只在两格之间</text>
+<text x="476" y="343" font-size="12.5" fill="#444">前四个编号不可见</text>
+<rect x="700" y="312" width="240" height="30" rx="15" fill="#D55E00" fill-opacity="0.12" stroke="#D55E00" stroke-width="1.6"/>
+<text x="820" y="332" text-anchor="middle" font-size="13" font-weight="bold" fill="#B04A00">结果改变（看不到前缀且位置重来）</text>
+</svg>

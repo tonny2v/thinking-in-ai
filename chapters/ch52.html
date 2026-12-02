@@ -13,19 +13,22 @@
 <p>图像张量按批次×通道×高×宽排列。卷积在每个空间位置复用相同核，同时组合邻域和输入通道；非线性与下采样把局部模式逐步组织成更大范围的特征。平移等变来自共享结构，但边界、步长与采样会改变严格性质；数据增强也不是架构本身的证明。</p>
 <p>先做分类闭环：接收像素，经卷积提取特征，全局平均后接线性分类头，用交叉熵训练。本例区分有噪声的横条纹与竖条纹，训练与测试图像独立生成。它验证模型能学局部方向，不代表自然图像识别能力。</p>
 <h2 id="section-4-3-2">4.3.2　ResNet：改变优化路径，保留卷积结构</h2>
-<p>残差块输出 \(y=\operatorname{ReLU}(x+F(x))\)。同尺寸块直接相加，通道数或分辨率变化时通常要用投影捷径匹配形状。残差使恒等或接近恒等的映射更易表示，仍不能保证总梯度一定不消失。这里不把“有捷径”直接解释成“学得更好” <a class="cite" href="#ref-1">[S4.3-6]</a>。</p>
-<p>脚本实现两个同通道卷积的最小残差块，省略标准 ResNet 的 BatchNorm、stage 下采样与深层配置。它与普通 CNN 在同一条纹任务上训练；把残差支路置零时，对非负输入应等于恒等映射，这个限定来自相加后的 ReLU。</p>
+<p>残差块输出 \(y=\operatorname{ReLU}(x+F(x))\)。同尺寸块直接相加，通道数或分辨率变化时通常要用投影捷径匹配形状。残差使恒等或接近恒等的映射更易表示。原论文要解决的是“退化”：在 ImageNet 上，34 层 plain 网络的验证集 top-1 错误率高于 18 层（28.54% 对 27.94%，10-crop，表 2），训练误差同样更高（原文图 4），说明这不是过拟合；加捷径后，34 层降到 25.03%，低于 18 层的 27.88%（图 4.3-1 左）。作者还检查到，用了 BN 的 plain 网络反向梯度范数正常，因此认为这种优化困难“不太可能由梯度消失引起”（§4.1） <a class="cite" href="#ref-1">[S4.3-6]</a>。</p>
+<figure class="lesson-diagram"><img src="../figures/ch52-resnet-degradation.svg" alt="左栏斜率图：ImageNet 验证集 top-1 错误率，plain 网络从 18 层的 27.94% 升到 34 层的 28.54%，ResNet 从 27.88% 降到 25.03%；右栏对比原始残差单元（相加后再 ReLU，只对非负输入恒等）与 full pre-activation 单元（激活移入分支，相加后无激活，y = x + F(x) 严格成立）"><figcaption>图 4.3-1　左：ImageNet 上更深的 plain 网络错误率更高，加捷径后 34 层优于 18 层（He et al. 2016，表 2、图 4）。右：相加后的 ReLU 使捷径只对非负输入恒等；把激活移入分支后，相加后不再激活，\(y=x+F(x)\) 严格成立（He et al. 2016b）。</figcaption></figure>
+<p>脚本实现两个同通道卷积的最小残差块，省略标准 ResNet 的 BatchNorm、stage 下采样与深层配置。它与普通 CNN 在同一条纹任务上训练；把残差支路置零时，对非负输入应等于恒等映射，这个限定来自相加后的 ReLU。原始结构的捷径上本来没有运算，破坏恒等的是相加之后的 ReLU。作者后来把 BN 与 ReLU 移入分支、相加之后不再激活（full pre-activation），\(x_{l+1}=x_l+F(x_l)\) 才严格成立；这只保证信号有一条直通路径，不保证各分支学得更好，也不保证总梯度一定不会变小。CIFAR-10 上 ResNet-164 的错误率由 5.93% 降到 5.46%（图 4.3-1 右） <a class="cite" href="#ref-2">[S4.3-10]</a>。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="classic_vision.py" data-snippet="1"><figcaption>片段 1 · 残差与激活的顺序</figcaption><p>当前例子没有降采样，分支直接逐坐标相加。</p><pre><code class="language-python">def forward(self, x):
     &quot;&quot;&quot;输入与分支形状相同，先相加再激活；此例没有下采样。&quot;&quot;&quot;
     return torch.relu(x + self.branch(x))
 </code></pre><p class="snippet-source">摘自 classic_vision.py · ResidualBlock.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-3-3">4.3.3　迁移学习与 ViT：先分清结构，再分清权重来源</h2>
-<p>冻结主干、只训练分类头是迁移学习的一种方式；解冻末端 stage、再小学习率全量微调，是另外两档预算。<code>requires_grad_(False)</code> 决定哪些参数求梯度，<code>eval()</code> 决定 dropout/归一化行为，两者不能互相替代。本例只在已经训练的条纹主干上演示冻结，不声称使用了 ImageNet 预训练。</p>
-<p>ViT 将图块当作单元，经位置编码与全局注意力处理。与 CNN 相比，位置共享、局部性与数据增强的归纳偏置不同；全局可达不等于少数据时必然占优。下面的实验用同一组权重比较步幅卷积与逐个 patch 的线性投影。这两种写法给出相同的图块向量，接下来的差异取决于模型怎样让图块交互、怎样预训练 <a class="cite" href="#ref-2">[S4.3-7]</a>。</p>
-<p>分类只要给整张图一个标签，实例分割却要分别画出图里两辆车的轮廓。Mask R-CNN 在主干上先提出候选区域，通过 RoIAlign 在连续坐标上对齐并采样区域特征，再并行预测类别、框和掩码。以作者的 ResNet-FPN 配置为例，同一组多尺度特征先服务候选框，再服务这几个输出头。把候选框中的局部像素对齐放进架构里，来自任务本身的要求；给分类主干增加深度并不会带来这一接口 <a class="cite" href="#ref-8">[S4.3-8]</a>。</p>
+<p>冻结主干、只训练分类头是迁移学习的一种方式；解冻末端 stage、再小学习率全量微调，是另外两档预算。<code>requires_grad_(False)</code> 决定哪些参数求梯度；<code>eval()</code> 关闭 Dropout，并让 BatchNorm 改用滑动统计量；LayerNorm 不受影响。两者不能互相替代：主干参数冻结后，若仍处于 <code>train()</code>，BatchNorm 的滑动均值和方差照样会被下游数据改写。本例只在已经训练的条纹主干上演示冻结，不声称使用了 ImageNet 预训练。</p>
+<p>ViT 将图块当作单元，经位置编码与全局注意力处理。与 CNN 相比，位置共享、局部性与数据增强的归纳偏置不同；全局可达不等于少数据时必然占优。原文附录表 5（ImageNet top-1，384 分辨率微调）显示：只在 ImageNet-1k 上预训练时，ViT-L/16（76.5%）不如 ViT-B/16（77.9%）；预训练数据换成 ImageNet-21k，两者分别为 85.2% 与 84.0%；换成 JFT-300M，分别为 87.1% 与 84.2%，大模型的优势才完全显现（图 4.3-2） <a class="cite" href="#ref-4">[S4.3-7]</a>。反过来，DeiT 只用 ImageNet-1k，在与 ViT 相同的 300 轮训练下，配合强增强（RandAugment、Mixup、CutMix 等）、随机深度与调过的优化超参，让 ViT-B 在 224 分辨率下达到 81.8%（表 5），说明训练配方能部分替代数据规模 <a class="cite" href="#ref-5">[S4.3-11]</a>。比较两种骨干时，数据量、增强和训练轮数要一并固定。</p>
+<figure class="lesson-diagram"><img src="../figures/ch52-vit-data-scale.svg" alt="折线图：横轴为预训练数据集 ImageNet-1k、ImageNet-21k、JFT-300M，纵轴为 ImageNet top-1；ViT-B/16 为 77.91、83.97、84.15，ViT-L/16 为 76.53、85.15、87.12，ViT-H/14 为未报告、85.13、88.04；另有 DeiT-B 81.8 的灰色菱形"><figcaption>图 4.3-2　ViT 在不同预训练数据规模下的 ImageNet top-1（Dosovitskiy et al. 2021，附录表 5，384 分辨率微调）。数据越少，大模型越吃亏；DeiT 说明增强与正则能部分弥补（Touvron et al. 2021，表 5）。</figcaption></figure>
+<p>下面的实验用同一组权重比较步幅卷积与逐个 patch 的线性投影。这两种写法给出相同的图块向量，接下来的差异取决于模型怎样让图块交互、怎样预训练 <a class="cite" href="#ref-4">[S4.3-7]</a>。</p>
+<p>分类只要给整张图一个标签，实例分割却要分别画出图里两辆车的轮廓。Mask R-CNN 在主干上先提出候选区域，通过 RoIAlign 在连续坐标上对齐并采样区域特征，再并行预测类别、框和掩码。以作者的 ResNet-FPN 配置为例，同一组多尺度特征先服务候选框，再服务这几个输出头。把候选框中的局部像素对齐放进架构里，来自任务本身的要求；给分类主干增加深度并不会带来这一接口 <a class="cite" href="#ref-3">[S4.3-8]</a>。</p>
 <h2 id="section-4-3-4">4.3.4　运行卷积与残差实验</h2>
 <p>执行 <code>python examples/part_b/classic_vision.py</code>，训练 CNN 与小型残差分类器，报告保留图像的准确率，检查捷径和冻结参数。真实项目再替换为独立来源、主体去重的数据，并比较随机初始化、监督预训练和自监督预训练。</p>
 <p>继续学习检测、分割和视频时，需要增加保留空间位置的预测头、密集标签与时间交互；分类头不能直接替代这些任务。SAM 的提示接口和流式记忆，正是在经典密集预测任务上增加新的可迁移能力。</p><p>完整源码：<a href="../examples/part_b/classic_vision.py">classic_vision.py</a>。</p>
-<h2 id="foundation-route">4.3.5　patch 是接口，预训练决定接口里有什么</h2><figure><img src="../figures/partb-ch31-architecture.svg" alt="第 4.3 章扩展机制实验的数据流"><figcaption>坐标提示查询冻结 ViT 的 16 个图块表示，输出低分辨率掩码。</figcaption></figure>
+<h2 id="foundation-route">4.3.5　patch 是接口，预训练决定接口里有什么</h2><figure class="lesson-diagram"><img src="../figures/ch52-prompt-readout.svg" alt="横向数据流：32×32 输入图像经冻结的 ViT 得到 17 个 token，丢弃 CLS 后留下 16 个 patch token；坐标提示经 Linear(2→32) 成为 query，在交叉注意力中读取 patch token，再与 patch token 点积得到 4×4 掩码 logits，上采样到 32×32 后与固定的中心 16×16 方块计算 BCE；橙红虚线表示梯度流经提示编码与注意力层；主干参数关闭 requires_grad，不接收梯度"><figcaption>图 4.3-3　教学设定：坐标提示经交叉注意力读出冻结 ViT 的 16 个 patch token，生成 4 × 4 掩码 logits 再上采样；梯度流经提示编码与注意力层；主干参数已关闭 <code>requires_grad</code>，前向不放在 <code>no_grad</code> 里；脚本断言提示编码有梯度、主干参数没有梯度。这里没有 SAM 的多掩码歧义处理、专用提示编码和训练。</figcaption></figure>
 <p>一张 \(B\times3\times H\times W\) 图像按边长 \(P\) 切分，得到 \(N=HW/P^2\) 个 patch。把每个 patch 展平再线性投影，与核大小和步长都为 \(P\) 的卷积等价。加入位置后，ViT 在 patch 间混合；分类 token、全局平均或逐 patch 的密集预测则服务不同目标。</p>
 <p>用随机初始化的 ViT 跑通前向，只证明接口存在。要获得可迁移语义，还需预训练数据、目标、增强和优化。比较架构前，应控制是否使用预训练及其数据规模。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="vision.py" data-snippet="2"><figcaption>片段 2 · 卷积切块等于线性 patch 投影</figcaption><p>相同权重下比较两种实现，而不是两个随机网络。</p><pre><code class="language-python">patch = nn.Conv2d(3, 32, kernel_size=8, stride=8)
@@ -33,22 +36,26 @@ patches = nn.functional.unfold(image, 8, stride=8).transpose(1, 2)
 linear = nn.functional.linear(patches, patch.weight.flatten(1), patch.bias)
 torch.testing.assert_close(linear, patch(image).flatten(2).transpose(1, 2))
 </code></pre><p class="snippet-source">摘自 vision.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-3-6">4.3.6　DINO 系列：监督信号来自另一个视图</h2>
-<p>DINO 路线用同一图像的不同裁剪建立教师—学生目标，教师通常由学生参数的指数移动平均更新。学生要预测教师输出的分布，教师分支不通过该损失反传；温度、中心化等机制帮助避免所有输入都得到同一个输出。这里的“无标签”不是没有学习目标。</p>
-<p>DINOv2 结合图像级与 patch 级自监督训练 <a class="cite" href="#ref-4">[S4.3-2]</a>；DINOv3 进一步把大规模、可迁移且空间上有用的特征作为重点，并引入 Gram anchoring 等机制维护密集特征质量。应分别检查全局向量和 patch 向量：分类好，不保证边界、对应点和小目标同样好。DINOv3 家族还包含 ViT 与 ConvNeXt 主干，不能把家族名称等同于一种骨干架构 <a class="cite" href="#ref-3">[S4.3-1]</a>。</p>
+<p>DINO 用同一图像的不同裁剪建立教师—学生目标：教师只看两张 224² 的全局裁剪，学生还要看多张 96² 的局部裁剪，并预测教师在全局视图上的输出分布；教师参数是学生参数的指数移动平均，动量从 0.996 按余弦升到 1 <a class="cite" href="#ref-6">[S4.3-12]</a>。教师分支不通过该损失反传；温度、中心化等机制帮助避免所有输入都得到同一个输出（图 4.3-4 上）。这里的“无标签”不是没有学习目标。</p>
+<figure class="lesson-diagram"><img src="../figures/ch52-dino-views.svg" alt="上半部分：一张图像裁出 2 个 224² 全局视图和若干 96² 局部视图（图中画 4 个示意，数量是可调超参），只有全局视图进入教师，全部视图进入学生；教师输出经中心化、低温锐化和 softmax，学生输出经 softmax，损失为交叉熵，教师分支 stop-grad，教师参数为学生参数的 EMA。下半部分三格：DINO 只有图像级目标，DINOv2 加入 iBOT 掩码 patch 预测、Sinkhorn-Knopp 与 KoLeo，DINOv3 加入 Gram anchoring，并附分类上升、patch 分割先升后降的趋势示意"><figcaption>图 4.3-4　教师只看全局视图、不接收梯度，由学生参数的滑动平均得到；中心化与锐化共同防止塌缩。DINOv2/v3 逐步加入 patch 级约束，因为全局分类变好时，patch 特征可能在变差。</figcaption></figure>
+<p>DINOv2 在 DINO 的图像级目标外，加入 iBOT 式的掩码 patch 预测，再配合 Sinkhorn-Knopp 中心化与 KoLeo 正则 <a class="cite" href="#ref-11">[S4.3-2]</a>。DINOv3 进一步把大规模、可迁移且空间上有用的特征作为重点，并记录了全局特征与密集特征的分离：ViT-g 和 ViT-7B 训练得越久，ImageNet 线性分类（CLS token）一直上升，Pascal VOC 上的 patch 线性分割却都在约 20 万步后下降，7B 模型甚至跌破早期水平（§4.1，图 5）。Gram anchoring 不直接约束特征值，而是让学生 patch 特征两两余弦相似度构成的 Gram 矩阵，靠近一个早期迭代教师的 Gram 矩阵；这一项在训练 100 万步之后才加入 <a class="cite" href="#ref-13">[S4.3-1]</a>。所以应分别检查全局向量和 patch 向量：分类好，不保证边界、对应点和小目标同样好。DINOv3 家族还包含 ViT 与 ConvNeXt 主干，不能把家族名称等同于一种骨干架构 <a class="cite" href="#ref-13">[S4.3-1]</a>。</p>
 <p>实际使用先冻结主干做线性探测，再尝试近邻检索与少量微调。这样可以区分“预训练已经给出了什么”与“下游训练又学到了什么”。预处理分辨率、归一化和 token 选择必须与检查点一致。</p>
 <h2 id="section-4-3-7">4.3.7　SAM：提示不是分类标签</h2>
-<p>SAM 把图像编码器、提示编码器和掩码解码器分开。图像可先编码并缓存；点、框或已有掩码作为提示，参与后续交互，输出一组候选掩码及质量相关估计。交互式追加提示时，不必把整张图反复编码，这是一种架构带来的计算复用。</p>
-<p>SAM 2 把流式记忆引入视频分割，历史状态成为当前帧预测的条件 <a class="cite" href="#ref-6">[S4.3-4]</a>。SAM 3 扩展到以文字或视觉样例指定开放词汇概念，官方架构强调 presence token 与分离的 detector–tracker；3.1 又更新了多对象共享记忆 <a class="cite" href="#ref-5">[S4.3-3]</a>。点选一个对象、识别某个概念的所有实例、在视频里跟踪对象，是不同的任务，不能用一个 IoU 数字替代全部评测。</p>
-<p>视频也可以先学一个可供多个下游任务读取的表征。V-JEPA 2.1 对遮住的和可见的 token 都施加稠密特征预测损失，还在中间层加入监督。公开模型用共享的下游表征接口处理图像与视频，具体的图像和视频输入各有 token 化路径。对照实验可以抽同样的帧，保留顺序和打乱顺序各跑一次，再用同一个探针检查同一对象在相邻帧上的特征能否对应。SAM 的提示分割则可以固定点击或文字提示，用掩码随时间的准确率评估。两组实验分别询问时间结构在表征和在任务输出里是否发挥作用 <a class="cite" href="#ref-9">[S4.3-9]</a>。</p>
+<p>SAM 把重的图像编码器（MAE 预训练的 ViT-H）和轻的提示编码器、掩码解码器分开。图像嵌入预先算好后，后两者在浏览器的 CPU 上约 50 ms 完成一次预测，所以交互式追加提示时不必重新编码整张图，这是一种架构带来的计算复用。点、框或已有掩码都可以作为提示；一个点可能指整体、部件或子部件，所以单个提示时模型默认输出三个候选掩码（多个提示时歧义较小，只输出一个），各带一个预测 IoU 用于排序 <a class="cite" href="#ref-9">[S4.3-14]</a>。</p>
+<p>SAM 2 把流式记忆引入视频分割，历史状态成为当前帧预测的条件 <a class="cite" href="#ref-12">[S4.3-4]</a>。SAM 3 扩展到以简单名词短语或图像样例指定开放词汇概念，并找出全部实例；官方架构让检测器与跟踪器共享同一个视觉编码器，用 presence token 把“有没有这个概念”和“在哪里”分开预测。更复杂的指代描述要靠多模态大模型把 SAM 3 当工具调用。3.1 又加入了多对象共享记忆 <a class="cite" href="#ref-14">[S4.3-3]</a>。点选一个对象、识别某个概念的所有实例、在视频里跟踪对象，是不同的任务。三代模型的主指标也不同：SAM 在图像上用 mIoU，SAM 2 的视频评测用 J&amp;F，SAM 3 用 cgF1，即只计置信度高于 0.5 的预测，把“是否存在该概念”的判别与定位质量相乘（图 4.3-5）。一个 IoU 数字不能替代全部评测。</p>
+<figure class="lesson-diagram"><img src="../figures/ch52-sam-family.svg" alt="三列对照 SAM、SAM 2、SAM 3/3.1 的输入、计算结构、输出与主指标：SAM 用一次编码可缓存的 ViT-H 加约 50 ms 的轻量解码，单个提示时输出 3 个候选掩码与预测 IoU，指标 mIoU；SAM 2 用 Hiera 编码器、记忆注意力与记忆库，输出逐帧掩码，指标 J&amp;F；SAM 3 以名词短语或样例框为输入，检测器与跟踪器共享视觉编码器，带 presence token，输出概念的全部实例，指标 cgF1"><figcaption>图 4.3-5　三代 SAM 的接口、缓存/记忆与主指标。数字取自各自论文：SAM §3，SAM 2 §4，SAM 3 §5。</figcaption></figure>
+<p>视频也可以先学一个可供多个下游任务读取的表征。V-JEPA 2.1 对遮住的和可见的 token 都施加稠密特征预测损失，还在中间层加入监督。公开模型用共享的下游表征接口处理图像与视频，具体的图像和视频输入各有 token 化路径。对照实验可以抽同样的帧，保留顺序和打乱顺序各跑一次，再用同一个探针检查同一对象在相邻帧上的特征能否对应。SAM 的提示分割则可以固定点击或文字提示，用掩码随时间的准确率评估。两组实验分别询问时间结构在表征和在任务输出里是否发挥作用 <a class="cite" href="#ref-15">[S4.3-9]</a>。</p>
 <h2 id="section-4-3-8">4.3.8　生成路线：从潜变量到 DiT</h2>
-<p>潜空间生成先用图像自编码器把像素压成空间 latent，再在 latent 上做扩散或流匹配。DiT 以 Transformer 处理带噪 latent patch，时间步和条件信息通过额外嵌入、调制或交叉注意力影响计算。DiT 是骨干架构选择，不等于某一种噪声调度或训练目标 <a class="cite" href="#ref-7">[S4.3-5]</a>。</p>
+<p>潜空间生成先用图像自编码器把像素压成空间 latent，再在 latent 上做扩散 <a class="cite" href="#ref-7">[S4.3-13]</a>；流匹配同样可以在 latent 上进行。DiT 以 Transformer 处理带噪 latent patch。原文比较了上下文拼接、交叉注意力、adaLN 和 adaLN-Zero 四种注入时间步与类别的方式，最终采用 adaLN-Zero；训练目标仍是 DDPM 式的噪声预测（1000 步线性方差调度），另外学习协方差 <a class="cite" href="#ref-8">[S4.3-5]</a>。DiT 是骨干架构选择，不等于某一种噪声调度或训练目标：本章的小模型把时间嵌入直接加到 token 上，并改用流匹配目标，在条件注入和训练目标两处都与 DiT 不同。</p>
 <span class="math-block">\[x_t=(1-t)x_0+t\epsilon,\qquad v^*=\epsilon-x_0\]</span>
-<p>上式是一条示例性的直线路径：从数据走向噪声，流匹配模型学习该路径的速度。若从噪声生成数据，积分方向要反过来；一些实现采用相反的时间定义，不能直接复制符号。常见扩散模型还可以预测噪声、干净样本或其他参数化。把“预测什么”与“如何采样”分开，才能比较架构。</p>
+<p>上式是一条示例性的直线路径：从数据走向噪声，\(\epsilon-x_0\) 是给定一对 \((x_0,\epsilon)\) 时的条件速度。网络看不到配对，用均方误差回归它，最优解是条件期望 \(\mathbb{E}[\epsilon-x_0\mid x_t]\)，即边际速度场；回归条件速度与回归边际速度的梯度相同 <a class="cite" href="#ref-10">[S4.3-15]</a>。不同配对的直线会相交，所以边际场的积分轨迹一般是弯的。在教学设定下，数据只有 ±1 两个点时，从纯噪声做一步 Euler 会把所有样本送到均值 0（图 4.3-6）。</p>
+<figure class="lesson-diagram"><img src="../figures/ch52-flow-paths.svg" alt="三栏教学图，数据只有 ±1 两点：(a) 从 +1 和 −1 出发的条件直线路径终止于随机噪声，彼此相交；(b) 边际速度场的箭头与三条弯曲的积分轨迹，分别收敛到 +1 或 −1；(c) 从 t=1 用 1、2、4、8 步 Euler 积分到 t=0 的终点直方图，距 ±1 不到 0.1 的样本比例依次为 0%、14.1%、89.3%、99.8%"><figcaption>图 4.3-6　教学设定（\(x_0\in\{-1,+1\}\) 等概率，\(\epsilon\sim\mathcal N(0,1)\)，20 万个样本）。网络回归条件速度 \(\epsilon-x_0\)，学到的是它的条件期望；边际轨迹是弯的，一步 Euler 会把双峰数据压到均值。</figcaption></figure>
+<p>脚本最后用已知配对的速度反向积分，只核对符号与方向，不代表已经学会生成。若从噪声生成数据，积分方向要反过来；一些实现采用相反的时间定义，不能直接复制符号。常见扩散模型还可以预测噪声、干净样本或其他参数化。把“预测什么”与“如何采样”分开，才能比较架构。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="vision.py" data-snippet="3"><figcaption>片段 3 · 时间条件 latent 处理</figcaption><p>输入是四通道 latent；恢复时注意通道和空间轴。</p><pre><code class="language-python">def forward(self, latent, time):
     &quot;&quot;&quot;输入 [批次, 4, 8, 8] latent 和每条样本的时间，输出同形速度。&quot;&quot;&quot;
     tokens = self.patch(latent).flatten(2).transpose(1, 2)
     tokens = tokens + self.position + self.time(time[:, None])[:, None]
-    # 手工展开 patch，与卷积投影结果比较。
+    # 线性层把每个 token 映成 4 通道 × 2 × 2 的速度块，再拼回 8 × 8 网格。
     patches = self.out(self.blocks(tokens))
     return (
         patches.reshape(-1, 4, 4, 4, 2, 2)
@@ -56,14 +63,14 @@ torch.testing.assert_close(linear, patch(image).flatten(2).transpose(1, 2))
         .reshape(-1, 4, 8, 8)
     )
 </code></pre><p class="snippet-source">摘自 vision.py · TinyFlowTransformer.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-3-9">4.3.9　离线实验：追踪 token 与提示路径</h2>
-<p>脚本首先数值验证 patch 卷积和线性投影等价，再调用真实 Transformers ViT 实现，得到 16 个 patch 加一个 CLS token。随后冻结 ViT，用一个二维坐标提示查询图像 token，生成低分辨率掩码并上采样。反传后检查提示分支有梯度、主干没有梯度。</p>
+<p>脚本首先数值验证 patch 卷积和线性投影等价，再调用真实 Transformers ViT 实现，得到 16 个 patch 加一个 CLS token。随后冻结 ViT，用一个二维坐标提示查询图像 token，生成低分辨率掩码并上采样（图 4.3-3）。反传后检查提示分支有梯度、主干没有梯度。主干前向特意不放在 <code>torch.no_grad()</code> 里，主干参数是否接收梯度只由 <code>requires_grad_(False)</code> 决定：去掉这一行，同一脚本的“主干参数没有梯度”断言就会失败。</p>
 <p>这是解释“缓存图像特征、轻量提示解码”的简化模型，没有 SAM 的多掩码歧义处理、专用提示编码和训练数据，也没有训练出分割能力。损失能反传不代表掩码正确。</p>
 <p>完整可运行源码：<a href="../examples/part_b/vision.py">vision.py</a>。</p>
 <h2 id="section-4-3-10">4.3.10　真实模型实验怎样分组</h2>
-<p>真实权重脚本提供 DINOv3 特征提取入口，使用本地图像及 Transformers 的官方处理器。SAM 与生成模型则进入各自官方环境：先完成一次标准推理，再改变提示、分辨率或采样步数。本版未执行这些权重下载与实际图像评测。</p>
+<p>真实权重脚本提供 DINOv3 特征提取入口：默认加载蒸馏得到的 ConvNeXt-Tiny 检查点（不是 ViT），使用本地图像和 Transformers 的官方处理器，只输出池化后的全局向量。要检查 patch 级特征，应换用 DINOv3 ViT 检查点并读取 <code>last_hidden_state</code> 中的 patch token。SAM 与生成模型则进入各自官方环境：先完成一次标准推理，再改变提示、分辨率或采样步数。本版未执行这些权重下载与实际图像评测。</p>
 <table><thead><tr><th>任务</th><th>固定的条件</th><th>值得改变的架构因素</th><th>指标</th></tr></thead><tbody>
 <tr><td>表征迁移</td><td>训练划分、解码预算</td><td>CLS / patch pooling、冻结 / 微调</td><td>准确率、检索 Recall、吞吐</td></tr>
-<tr><td>提示分割</td><td>提示生成规则、对象集合</td><td>点数、记忆长度、缓存策略</td><td>IoU、边界质量、交互延迟</td></tr>
+<tr><td>提示分割</td><td>提示生成规则、对象集合</td><td>点数、记忆长度、缓存策略</td><td>mIoU（图像）/ J&amp;F（视频）、边界质量、交互延迟</td></tr>
 <tr><td>图像生成</td><td>提示集合、分辨率、种子</td><td>条件注入、采样步数、引导强度</td><td>条件遵循、质量、多样性、耗时</td></tr>
 </tbody></table>
 <p>不要把 CLIP 相似度当作完整图像质量标准，也不要用单张挑选后的漂亮样例证明生成稳定性。涉及文字、空间关系和计数时，应该专门构造失败样例，并保存完整样本集合。</p>
@@ -187,7 +194,7 @@ class TinyFlowTransformer(nn.Module):
         &quot;&quot;&quot;输入 [批次, 4, 8, 8] latent 和每条样本的时间，输出同形速度。&quot;&quot;&quot;
         tokens = self.patch(latent).flatten(2).transpose(1, 2)
         tokens = tokens + self.position + self.time(time[:, None])[:, None]
-        # 手工展开 patch，与卷积投影结果比较。
+        # 线性层把每个 token 映成 4 通道 × 2 × 2 的速度块，再拼回 8 × 8 网格。
         patches = self.out(self.blocks(tokens))
         return (
             patches.reshape(-1, 4, 4, 4, 2, 2)
@@ -216,8 +223,8 @@ def main():
     )
     # 主干冻结，但提示头仍可学习。
     model.requires_grad_(False).eval()
-    with torch.no_grad():
-        tokens = model(pixel_values=image).last_hidden_state
+    # 不用 no_grad：主干是否冻结只由 requires_grad 决定，下面“主干无梯度”的断言才有意义。
+    tokens = model(pixel_values=image).last_hidden_state
     assert tokens.shape == (2, 17, 32)  # CLS + 4x4 patches
     # A coordinate prompt reads image tokens and becomes a mask query.
     prompt = nn.Linear(2, 32)
@@ -262,14 +269,20 @@ if __name__ == &quot;__main__&quot;:
 <p class="ref-note">官方仓库与论文；资料核对日期：2026-11-28。代码依赖与权重实验状态见Part D 导读。</p>
 <ol>
   <li id="ref-1"><span class="ref-year">2016</span> Kaiming He, Xiangyu Zhang, Shaoqing Ren, Jian Sun. <cite>Deep Residual Learning for Image Recognition</cite>. CVPR 2016. <a href="https://arxiv.org/abs/1512.03385">arXiv:1512.03385</a>. <span class="ref-ids">S4.3-6</span></li>
-  <li id="ref-8"><span class="ref-year">2017</span> Kaiming He, Georgia Gkioxari, Piotr Dollár, Ross Girshick. <cite>Mask R-CNN</cite>. ICCV 2017. <a href="https://arxiv.org/abs/1703.06870">arXiv:1703.06870</a>，<a href="https://github.com/facebookresearch/Detectron/blob/main/configs/12_2017_baselines/e2e_mask_rcnn_R-50-FPN_1x.yaml">作者 ResNet-FPN 配置</a>. <span class="ref-ids">S4.3-8</span></li>
-  <li id="ref-2"><span class="ref-year">2021</span> Alexey Dosovitskiy, Lucas Beyer, Alexander Kolesnikov 等. <cite>An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale</cite>. ICLR 2021. <a href="https://arxiv.org/abs/2010.11929">arXiv:2010.11929</a>. <span class="ref-ids">S4.3-7</span></li>
-  <li id="ref-9"><span class="ref-year">2026</span> Lorenzo Mur-Labadia, Matthew Muckley, Amir Bar, Mahmoud Assran 等. <cite>V-JEPA 2.1: Unlocking Dense Features in Video Self-Supervised Learning</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2603.14482">arXiv:2603.14482</a>，<a href="https://github.com/facebookresearch/vjepa2">官方实现与发布记录</a>. <span class="ref-ids">S4.3-9</span></li>
-  <li id="ref-3"><span class="ref-year">—</span> Meta AI. <cite>DINOv3</cite>. 官方仓库（架构与检查点）. <a href="https://github.com/facebookresearch/dinov3">GitHub</a>. <span class="ref-ids">S4.3-1</span></li>
-  <li id="ref-4"><span class="ref-year">—</span> Meta AI. <cite>DINOv2: Learning Robust Visual Features without Supervision</cite>. 官方仓库. <a href="https://github.com/facebookresearch/dinov2">GitHub</a>. <span class="ref-ids">S4.3-2</span></li>
-  <li id="ref-5"><span class="ref-year">—</span> Meta AI. <cite>SAM 3: Segment Anything with Concepts</cite>. 官方仓库（模型版本与示例）. <a href="https://github.com/facebookresearch/sam3">GitHub</a>. <span class="ref-ids">S4.3-3</span></li>
-  <li id="ref-6"><span class="ref-year">—</span> Meta AI. <cite>SAM 2: Segment Anything in Images and Videos</cite>. 官方仓库（视频分割与记忆）. <a href="https://github.com/facebookresearch/sam2">GitHub</a>. <span class="ref-ids">S4.3-4</span></li>
-  <li id="ref-7"><span class="ref-year">—</span> William Peebles, Saining Xie. <cite>Diffusion Transformer (DiT)</cite>. 官方仓库（模型与论文入口）. <a href="https://github.com/facebookresearch/DiT">GitHub</a>. <span class="ref-ids">S4.3-5</span></li>
+  <li id="ref-2"><span class="ref-year">2016</span> Kaiming He, Xiangyu Zhang, Shaoqing Ren, Jian Sun. <cite>Identity Mappings in Deep Residual Networks</cite>. ECCV 2016. <a href="https://arxiv.org/abs/1603.05027">arXiv:1603.05027</a>. <span class="ref-ids">S4.3-10</span></li>
+  <li id="ref-3"><span class="ref-year">2017</span> Kaiming He, Georgia Gkioxari, Piotr Dollár, Ross Girshick. <cite>Mask R-CNN</cite>. ICCV 2017. <a href="https://arxiv.org/abs/1703.06870">arXiv:1703.06870</a>，<a href="https://github.com/facebookresearch/Detectron/blob/04155a01a6ea68f22ac27c79a822066457941ece/configs/12_2017_baselines/e2e_mask_rcnn_R-50-FPN_1x.yaml">作者 ResNet-FPN 配置</a>. <span class="ref-ids">S4.3-8</span></li>
+  <li id="ref-4"><span class="ref-year">2021</span> Alexey Dosovitskiy, Lucas Beyer, Alexander Kolesnikov 等. <cite>An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale</cite>. ICLR 2021. <a href="https://arxiv.org/abs/2010.11929">arXiv:2010.11929</a>. <span class="ref-ids">S4.3-7</span></li>
+  <li id="ref-5"><span class="ref-year">2021</span> Hugo Touvron, Matthieu Cord, Matthijs Douze 等. <cite>Training Data-Efficient Image Transformers &amp; Distillation through Attention</cite>. ICML 2021. <a href="https://arxiv.org/abs/2012.12877">arXiv:2012.12877</a>. <span class="ref-ids">S4.3-11</span></li>
+  <li id="ref-6"><span class="ref-year">2021</span> Mathilde Caron, Hugo Touvron, Ishan Misra 等. <cite>Emerging Properties in Self-Supervised Vision Transformers</cite>. ICCV 2021. <a href="https://arxiv.org/abs/2104.14294">arXiv:2104.14294</a>. <span class="ref-ids">S4.3-12</span></li>
+  <li id="ref-7"><span class="ref-year">2022</span> Robin Rombach, Andreas Blattmann, Dominik Lorenz 等. <cite>High-Resolution Image Synthesis with Latent Diffusion Models</cite>. CVPR 2022. <a href="https://arxiv.org/abs/2112.10752">arXiv:2112.10752</a>. <span class="ref-ids">S4.3-13</span></li>
+  <li id="ref-8"><span class="ref-year">2023</span> William Peebles, Saining Xie. <cite>Scalable Diffusion Models with Transformers</cite>. ICCV 2023. <a href="https://arxiv.org/abs/2212.09748">arXiv:2212.09748</a>，<a href="https://github.com/facebookresearch/DiT">官方实现</a>. <span class="ref-ids">S4.3-5</span></li>
+  <li id="ref-9"><span class="ref-year">2023</span> Alexander Kirillov, Eric Mintun, Nikhila Ravi 等. <cite>Segment Anything</cite>. ICCV 2023. <a href="https://arxiv.org/abs/2304.02643">arXiv:2304.02643</a>. <span class="ref-ids">S4.3-14</span></li>
+  <li id="ref-10"><span class="ref-year">2023</span> Yaron Lipman, Ricky T. Q. Chen, Heli Ben-Hamu 等. <cite>Flow Matching for Generative Modeling</cite>. ICLR 2023. <a href="https://arxiv.org/abs/2210.02747">arXiv:2210.02747</a>. <span class="ref-ids">S4.3-15</span></li>
+  <li id="ref-11"><span class="ref-year">2024</span> Maxime Oquab, Timothée Darcet, Théo Moutakanni 等. <cite>DINOv2: Learning Robust Visual Features without Supervision</cite>. TMLR 2024. <a href="https://arxiv.org/abs/2304.07193">arXiv:2304.07193</a>，<a href="https://github.com/facebookresearch/dinov2">官方仓库</a>. <span class="ref-ids">S4.3-2</span></li>
+  <li id="ref-12"><span class="ref-year">2025</span> Nikhila Ravi, Valentin Gabeur, Yuan-Ting Hu 等. <cite>SAM 2: Segment Anything in Images and Videos</cite>. ICLR 2025. <a href="https://arxiv.org/abs/2408.00714">arXiv:2408.00714</a>，<a href="https://github.com/facebookresearch/sam2">官方仓库</a>. <span class="ref-ids">S4.3-4</span></li>
+  <li id="ref-13"><span class="ref-year">2026</span> Oriane Siméoni, Huy V. Vo, Maximilian Seitzer 等. <cite>DINOv3</cite>. TMLR 2026（arXiv 2025）. <a href="https://arxiv.org/abs/2508.10104">arXiv:2508.10104</a>，<a href="https://github.com/facebookresearch/dinov3">官方仓库（架构与检查点）</a>. <span class="ref-ids">S4.3-1</span></li>
+  <li id="ref-14"><span class="ref-year">2026</span> Nicolas Carion, Laura Gustafson, Yuan-Ting Hu 等. <cite>SAM 3: Segment Anything with Concepts</cite>. ICLR 2026（arXiv 2025）. <a href="https://arxiv.org/abs/2511.16719">arXiv:2511.16719</a>，<a href="https://github.com/facebookresearch/sam3">官方仓库（含 2026-03-27 发布的 SAM 3.1）</a>. <span class="ref-ids">S4.3-3</span></li>
+  <li id="ref-15"><span class="ref-year">2026</span> Lorenzo Mur-Labadia, Matthew Muckley, Amir Bar, Mido Assran 等. <cite>V-JEPA 2.1: Unlocking Dense Features in Video Self-Supervised Learning</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2603.14482">arXiv:2603.14482</a>，<a href="https://github.com/facebookresearch/vjepa2">官方实现与发布记录</a>. <span class="ref-ids">S4.3-9</span></li>
 </ol>
 </section>
 <nav class="chapter-nav"><a class="nav-prev" href="ch51.html">上一页：4.2 时间序列</a><a class="nav-toc" href="../index.html#part-d">第 4 篇目录</a><a class="nav-next" href="ch53.html">下一页：4.4 自然语言</a></nav></main></body></html>

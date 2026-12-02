@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.17　Transformer 的任务：编码、条件生成与预训练 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · Transformer：结构与目标</p><h1>2.17　Transformer 的任务：编码、条件生成与预训练</h1><p class="lead">本章将概念、数学关系、图示和可运行代码放在一起，通过可核对的中间结果理解结构。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch44.svg" alt="2.17　Transformer 的任务：编码、条件生成与预训练的计算示意"><figcaption>编码器：双向输入 → 表示；MLM：遮挡位置提供监督；条件生成：源编码 → 交叉读取；目标：因果掩码 → 下一个 token</figcaption></figure><!-- lesson-generated:end --><h2 id="section-2-17-1">2.17.1　同一个 block，三种可见性</h2><p>编码器双向读取输入，decoder-only 只读因果前缀，encoder–decoder 在目标因果路径之外读取源编码。掩码决定访问，不由类名或训练脚本自动决定。示例 nn.Transformer 只检查数值访问关系，没有位置编码、分词与真实训练，不应当成可用翻译器。</p><h2 id="section-2-17-2">2.17.2　MLM 只监督被选择的位置</h2><p>把两个 token 替换成特殊 mask，双向编码器可利用两侧条件预测原 token。损失只在 chosen 位置计算；若把未遮挡的答案也大量计入损失，会改变学习目标，甚至让复制变成捷径。真实 BERT 还有采样、替换与训练细节，本例仅保留核心计算关系。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/transformer_tasks.py" data-snippet="1"><figcaption>片段 1 · MLM 只监督人工遮挡位置</figcaption><p>双向表示合法，但答案只从 selected 位置产生监督。</p><pre><code class="language-python">embedding = nn.Embedding(8, 12)
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.17　Transformer 的任务：编码、条件生成与预训练 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · Transformer：结构与目标</p><h1>2.17　Transformer 的任务：编码、条件生成与预训练</h1><p class="lead">本章将概念、数学关系、图示和可运行代码放在一起，通过可核对的中间结果理解结构。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch44.svg" alt="2.17　Transformer 的任务：编码、条件生成与预训练的计算示意"><figcaption>定条件：源序列 / 前缀 / 无；选可见性：全可见 · 因果 · 前缀 + 因果 · 交叉读取；选监督位置：被选中的位置 / 错开一位后的每个位置；扰动未来或答案，核对早期输出不变</figcaption></figure><!-- lesson-generated:end --><h2 id="section-2-17-1">2.17.1　同一个 block，三种可见性</h2><p>编码器双向读取输入，decoder-only 只读因果前缀，encoder–decoder 在目标因果路径之外读取源编码。本章用到的自注意力掩码只有两种基本形状：全可见和因果。encoder–decoder 多出的是一条读取源编码的交叉注意力；prefix LM 则是两种形状的拼合：在同一个 decoder 栈里，前缀（如源句）内部全可见，目标部分仍是因果的（Raffel 等，2020，§3.2.1，图 3 右）。只改掩码就能在 decoder-only 和 prefix LM 之间切换：访问关系由掩码决定，不由类名或训练脚本决定。图 2.17-1 上排把四种用法画成同一种矩阵，下排对应 2.17.3 的代码。示例 nn.Transformer 只检查数值访问关系，没有位置编码、分词与真实训练，不应当成可用翻译器。</p><figure class="lesson-diagram"><img src="../figures/ch44-attention-visibility.svg" alt="上排四个注意力可见性矩阵，行是输出位置、列是可读位置，源长 4、目标长 3：(a) 编码器 4×4 全部允许，x2 行标出 mask 位置读两侧；(b) decoder-only 7×7 下三角允许；(c) prefix LM 7×7，前 4 列对所有行允许、前缀行不读目标列、目标列为下三角；(d) encoder–decoder 目标自注意力 3×3 下三角加交叉注意力 3×4 全部允许。下排同一个 3×3 因果约束的三种写法：nn.Transformer 布尔掩码对角线以上为 True 表示屏蔽，scaled_dot_product_attention 布尔掩码对角线及以下为 True 表示允许，generate_square_subsequent_mask(3) 对角线以上为负无穷、其余为 0；前两者之间的红色双向箭头标明极性相反。"><figcaption>图 2.17-1　可见性由掩码决定。上排：行是输出位置，列是可读取的位置，深色表示允许；(a)–(c) 依 Raffel 等 2020 图 3，(d) 依图 4 左。下排：同一因果约束在 PyTorch 2.9 中的三种写法，布尔极性的区别见 2.14。</figcaption></figure><h2 id="section-2-17-2">2.17.2　MLM 只监督被选择的位置</h2><p>把两个 token 替换成特殊 mask，双向编码器可利用两侧条件预测原 token。损失只在被选择（selected）的位置计算，代码里 logits[selected] 只取这两行；断言直接核对未选位置的 logits 梯度严格为 0，并核对只改遮挡位置右侧的 token 时，遮挡位置的预测也会改变，即编码器确实双向可见。若把未遮挡的位置也大量计入损失，这些位置的答案就直接摆在输入里，模型复制输入就能得分，学习目标随之改变。BERT 用“see itself”说明为什么不能直接训练双向的条件语言模型（Devlin 等，2019，§3.1），这里的道理相同。真实 BERT 在每条序列中随机选 15% 的位置，被选位置 80% 换成 [MASK]、10% 换成随机 token、10% 保持原样，三类都计入损失。保持原样的位置是有意保留的，但只占全部 token 的 1.5%，而且模型不知道哪些位置会被考，仍要为每个位置保留依赖上下文的表示（Devlin 等，2019，附录 A.1）。因此受监督的位置不一定被换成了 [MASK]：按期望算，200 个 token 中有 30 个受监督，只有 24 个是 [MASK]（图 2.17-2 左）。本例把被选位置全部换成 mask，只保留核心计算关系（图 2.17-2 右）。</p><figure class="lesson-diagram"><img src="../figures/ch44-mlm-selection.svg" alt="左栏：20×10 的方格代表 BERT 的 200 个 token，按期望 170 格灰色不计损失，24 格蓝色换成 [MASK]（12%），3 格橙色换成随机 token（1.5%），3 格绿色保持原样但仍计损失（1.5%），计入损失的 30 格加黑框，旁注受监督 15% 不等于被换成 [MASK] 的 12%。右栏：本章算例原序列 [1,2,3,4] 与 [1,3,4,2]，遮挡后为 [1,7,3,4] 与 [1,3,7,2]，下方 2×4 损失掩码只有第 0 条位置 1 和第 1 条位置 2 为实心，8 个位置中只有 2 个进入 cross_entropy。"><figcaption>图 2.17-2　MLM 监督的是被选中的位置，不只是被换成 [MASK] 的位置。左栏依 Devlin 等 2019 §3.1：被选数量按序列长度的 15% 取整（原实现另设每条序列的上限，见 Google 发布的 create_pretraining_data.py），80/10/10 对每个被选位置独立抽样，所以 24/3/3 是期望值，单条序列不一定恰好如此；右栏为本章代码（教学设定）。</figcaption></figure><!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/transformer_tasks.py" data-snippet="1"><figcaption>片段 1 · MLM 只监督人工遮挡位置</figcaption><p>双向表示合法；断言核对未选位置的 logits 梯度为 0，且右侧 token 会影响遮挡位置。</p><pre><code class="language-python">embedding = nn.Embedding(8, 12)
 # 双向编码器能看两侧，但损失只监督人工遮挡的位置。
 layer = nn.TransformerEncoderLayer(12, 3, 24, dropout=0.0, batch_first=True)
 encoder = nn.TransformerEncoder(layer, 1, enable_nested_tensor=False)
@@ -8,10 +8,20 @@ selected = torch.tensor(
 )
 masked = ids.clone()
 masked[selected] = 7
-logits = nn.Linear(12, 8)(encoder(embedding(masked)))
+head = nn.Linear(12, 8)
+logits = head(encoder(embedding(masked)))
+logits.retain_grad()
 nn.functional.cross_entropy(logits[selected], ids[selected]).backward()
-assert embedding.weight.grad.abs().sum() &gt; 0
-</code></pre><p class="snippet-source">摘自 foundations/transformer_tasks.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-17-3">2.17.3　encoder–decoder 仍需要目标因果掩码</h2><p>源句可以全部可见，目标端却不能读取未来答案。脚本保持源不变、扰动目标最后位置，核对早期目标输出不变。交叉注意力读取源不违反这个约束，因为源属于预测时可用条件。是否存在源端泄漏，则由任务数据定义。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/transformer_tasks.py" data-snippet="2"><figcaption>片段 2 · 目标端仍需因果掩码</figcaption><p>源序列保持不变，修改未来目标检查早期输出。</p><pre><code class="language-python"># 条件生成另有源序列；目标端仍需因果掩码。
+# 只有被选择的位置收到损失梯度；其余位置的 logits 梯度严格为 0。
+assert logits.grad[~selected].abs().max() == 0
+assert (logits.grad[selected].abs().sum(-1) &gt; 0).all()
+# 双向可见：只改遮挡位置右侧的 token，遮挡位置的预测也随之改变。
+with torch.no_grad():
+    right = masked.clone()
+    right[0, 3] = 5
+    moved = head(encoder(embedding(right)))[0, 1] - logits[0, 1]
+assert moved.abs().max() &gt; 1e-4
+</code></pre><p class="snippet-source">摘自 foundations/transformer_tasks.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-17-3">2.17.3　encoder–decoder 仍需要目标因果掩码</h2><p>源句可以全部可见，目标端却不能读取未来答案。脚本保持源不变、扰动目标最后位置，核对早期目标输出不变；作为反例，去掉 tgt_mask 后同样的扰动会改变早期输出（脚本中 leaked 的断言）。交叉注意力读取源不违反这个约束，因为源属于预测时可用条件。是否存在源端泄漏，则由任务数据定义。</p><p>代码里的 blocked 沿用 nn.Transformer 和 MultiheadAttention 的约定：布尔 True 表示屏蔽，与 <a href="ch41.html#section-2-14-2">2.14.2</a> 中 scaled_dot_product_attention 的约定相反（图 2.17-1 下排）。tgt_is_causal=True 只是告诉框架“tgt_mask 是因果掩码”，不会替你生成掩码；在 PyTorch 2.9.1 中只传它、不传 tgt_mask 会直接报错。因果掩码只保证看不到右边，训练成下一个 token 预测时，目标端输入仍要像 <a href="ch43.html#section-2-16-3">2.16.3</a> 那样错开一位（Vaswani 等，2017，§3.1）。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/transformer_tasks.py" data-snippet="2"><figcaption>片段 2 · 目标端仍需因果掩码</figcaption><p>源序列不变、扰动未来目标；有掩码时早期输出不变，去掉掩码后输出改变。</p><pre><code class="language-python"># 条件生成另有源序列；目标端仍需因果掩码。
 model = nn.Transformer(
     d_model=12,
     nhead=3,
@@ -29,7 +39,10 @@ changed[:, 2:] += 100
 torch.testing.assert_close(
     baseline[:, :2], model(source, changed, tgt_mask=blocked)[:, :2]
 )
-</code></pre><p class="snippet-source">摘自 foundations/transformer_tasks.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-17-4">2.17.4　架构、目标与适配分开比较</h2><p>预训练解决权重从何而来，监督微调与偏好训练改变行为，LoRA 限制可训练参数，RAG 扩展输入上下文。它们不能合称为一种新 Transformer 架构。后面的案例会逐层跟踪 Llama 与 Qwen，领域篇再把这些选择放回文本、图像、推荐等约束中。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/foundations/transformer_tasks.py">下载 foundations/transformer_tasks.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/transformer_tasks.py</code></pre><details class="code-example" open><summary>foundations/transformer_tasks.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;对比双向掩码建模和 encoder-decoder 的因果目标。&quot;&quot;&quot;
+# 反例：去掉 tgt_mask，未来目标会泄漏到早期输出。
+leaked = model(source, changed)[:, :2] - model(source, target)[:, :2]
+assert leaked.abs().max() &gt; 1e-3
+</code></pre><p class="snippet-source">摘自 foundations/transformer_tasks.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-17-4">2.17.4　架构、目标与适配分开比较</h2><p>预训练解决权重从何而来，监督微调与偏好训练改变行为；LoRA 冻结原权重、只训练低秩增量，训练后可以合并回原矩阵；RAG 把检索到的文档拼进生成器的输入。它们都不构成一种新的 Transformer 架构。</p><p>架构与目标也要分开比较。T5 让五种结构分别搭配去噪和语言模型两种目标（各组参数量或计算量相当），去噪目标在每种结构的 GLUE 与 SQuAD 上都更好，例如 encoder–decoder 的 GLUE 均分为 83.28 对 79.56（Raffel 等，2020，表 2；见图 2.17-3）。同一张表的 SuperGLUE 和翻译列有个别反例，差距都很小：纯语言模型结构的 SuperGLUE 是语言模型目标更高（56.51 对 55.02），共享参数的 encoder–decoder 在英法翻译上也是语言模型目标略高（39.17 对 39.03）。BigScience 在 5B 级模型上发现，结论还取决于后续适配：只做无监督预训练时，因果 decoder 配自回归目标的零样本泛化最强；加上多任务微调后，对输入非因果可见（即上面的 prefix LM 式 decoder）、以 MLM 预训练的模型最好（Wang 等，2022，摘要与 §1）。后面的案例会逐层跟踪 <a href="ch56.html">4.10 Llama</a> 与 <a href="ch57.html">4.11 Qwen</a>，领域篇再把这些选择放回文本、图像、推荐等约束中。</p><figure class="lesson-diagram"><img src="../figures/ch44-architecture-objective-grid.svg" alt="两个并排热力图，行为五种结构，列为去噪与语言模型两种目标。左为 GLUE 均分：Encoder-decoder 83.28 对 79.56，Enc-dec shared 82.81 对 79.60，Enc-dec 6 layers 80.88 对 78.67，Prefix LM 81.82 对 79.68，Language model 74.70 对 73.78；右为 SQuAD exact match：80.88 对 76.02，80.63 对 76.35，77.59 对 75.32，78.94 对 76.87，61.14 对 53.81。每行两格之间的箭头标明同一结构换目标，右侧竖向箭头标明同一目标换结构；左右两图各自从最小值到最大值着色。"><figcaption>图 2.17-3　架构与目标是两个独立的轴。T5 让五种结构分别搭配两种目标，各组参数量或计算量相当（Raffel 等 2020 表 2；P 为 12 层 base 栈的参数量，M 为 encoder–decoder 处理一条序列的 FLOPs）。去噪目标在每一行都更高。</figcaption></figure><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/foundations/transformer_tasks.py">下载 foundations/transformer_tasks.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/transformer_tasks.py</code></pre><details class="code-example" open><summary>foundations/transformer_tasks.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;对比双向掩码建模和 encoder-decoder 的因果目标。&quot;&quot;&quot;
 
 import torch
 from torch import nn
@@ -47,9 +60,19 @@ def main():
     )
     masked = ids.clone()
     masked[selected] = 7
-    logits = nn.Linear(12, 8)(encoder(embedding(masked)))
+    head = nn.Linear(12, 8)
+    logits = head(encoder(embedding(masked)))
+    logits.retain_grad()
     nn.functional.cross_entropy(logits[selected], ids[selected]).backward()
-    assert embedding.weight.grad.abs().sum() &gt; 0
+    # 只有被选择的位置收到损失梯度；其余位置的 logits 梯度严格为 0。
+    assert logits.grad[~selected].abs().max() == 0
+    assert (logits.grad[selected].abs().sum(-1) &gt; 0).all()
+    # 双向可见：只改遮挡位置右侧的 token，遮挡位置的预测也随之改变。
+    with torch.no_grad():
+        right = masked.clone()
+        right[0, 3] = 5
+        moved = head(encoder(embedding(right)))[0, 1] - logits[0, 1]
+    assert moved.abs().max() &gt; 1e-4
 
     # 条件生成另有源序列；目标端仍需因果掩码。
     model = nn.Transformer(
@@ -69,6 +92,9 @@ def main():
     torch.testing.assert_close(
         baseline[:, :2], model(source, changed, tgt_mask=blocked)[:, :2]
     )
+    # 反例：去掉 tgt_mask，未来目标会泄漏到早期输出。
+    leaked = model(source, changed)[:, :2] - model(source, target)[:, :2]
+    assert leaked.abs().max() &gt; 1e-3
     print(
         &quot;transformer_tasks PASS: selected-token MLM loss; encoder-decoder target causality&quot;
     )
@@ -76,4 +102,4 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/1706.03762">Transformer</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch43.html">上一页：2.16 Transformer</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch45.html">下一页：2.18 U-Net</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/1706.03762v7">2017 Vaswani 等，Attention Is All You Need，NeurIPS 2017（§3.1 解码器自注意力屏蔽后续位置、输出嵌入右移一位）</a></li><li><a href="https://aclanthology.org/N19-1423/">2019 Devlin 等，BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding，NAACL 2019（§3.1 选 15% 位置与 80/10/10 替换、“see itself”；附录 A.1）</a></li><li><a href="https://github.com/google-research/bert/blob/eedf5716ce1268e56f0a50264a88cafad334ac61/create_pretraining_data.py#L369-L370">2019 Google Research，bert 仓库 create_pretraining_data.py（L369–370：每条序列的预测数为 min(max_predictions_per_seq, max(1, round(长度 × 0.15)))）</a></li><li><a href="https://jmlr.org/papers/v21/20-074.html">2020 Raffel 等，Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer，JMLR 21(140)（§3.2.1、图 3 与图 4 的注意力掩码与结构，表 2 结构 × 目标对照）</a></li><li><a href="https://arxiv.org/abs/2005.11401v4">2020 Lewis 等，Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks，NeurIPS 2020（§2.4 生成器把输入与检索到的文档拼接）</a></li><li><a href="https://arxiv.org/abs/2106.09685v2">2022 Hu 等，LoRA: Low-Rank Adaptation of Large Language Models，ICLR 2022（§4.1 冻结原权重、训练低秩增量，部署时可合并）</a></li><li><a href="https://proceedings.mlr.press/v162/wang22u.html">2022 Wang 等，What Language Model Architecture and Pretraining Objective Works Best for Zero-Shot Generalization?，ICML 2022（摘要与 §1）</a></li><li><a href="https://docs.pytorch.org/docs/2.9/generated/torch.nn.Transformer.html">PyTorch 2.9：torch.nn.Transformer（布尔 tgt_mask True 表示屏蔽；tgt_is_causal 只是提示）</a></li><li><a href="https://docs.pytorch.org/docs/2.9/generated/torch.nn.functional.scaled_dot_product_attention.html">PyTorch 2.9：scaled_dot_product_attention（布尔 True 表示参与）</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch43.html">上一页：2.16 Transformer</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch45.html">下一页：2.18 U-Net</a></nav></main></body></html>

@@ -1,3 +1,99 @@
+# 第 1–4 篇事实审阅与代码修订（2026-12-02）
+
+- 范围：逐章复核第 2 篇 2.1–2.24 和第 4 篇 4.3–4.16 的实验脚本，以及 3.4 的分词实测。章节代理只改各自的脚本，`snippets.json`、`render.py`、运行器和本记录统一由集成步骤修改。环境：macOS CPU，Python 3.11，Torch 2.9.1，Transformers 4.57.6，tokenizers 0.22.2。
+- 基础课程（foundations/）：
+  - 2.1 `tensors.py`：片段 2 新增断言，改视图写回原表（`view.add_(100)` 后 `x[0,0]==100`，随后复原）；片段 5 新增重复下标对照（`c[idx]+=1` 得 [0,1,0]，`index_add_` 得 [0,2,0]）。描述 x 的注释移到 docstring 之后，并删除重复注释。
+  - 2.2 `layout.py`：片段 3 改为 H=2、Lq=3、Lk=5、d=4，并断言形状 (1,2,3,5)，各轴长度不同，轴错位会直接暴露。lesson-ch29 改为“一份存储、三个视图”的 stride/offset 图。
+  - 2.3 `autograd.py`：拆出 VJP 片段和梯度累积片段，共 5 段。说明中注明代码里的 `scalar` 就是正文的 z=2，沿 [3,4] 反传得到 19。
+  - 2.4 `mlp.py`：删除重复注释；`XORModel` 增加 `width` 参数（默认 8，种子 7 输出不变）。新增 `mlp_seeds.py`，复现 2.4.4 的宽度与种子扫描，已加入运行器并列入章末完整代码。扫描在教学设定下进行，不代表 MLP 一般的可训练性。
+  - 2.5 `training.py`：裁剪部分改为检查 `previous_norm > 0.1` 且方向不变；累积部分同时比较 weight 和 bias；dropout 加入 {0,2} 重缩放断言和 eval 下的 `requires_grad` 断言。随机数消耗不变。片段 1/3 的分界前缀改为 `before =`。
+  - 2.6 `convolution.py`：新增断言：翻转核得到 −3；padding=1 时输出整张 4×4，末行为 [−2,−3,−3,−2]；unfold 形状为 2×18×16；权重数为 54/864/4704（不计偏置）。lesson-ch33 的说明随 flow 更正。
+  - 2.7 `cnn_resnet.py`：新增三组断言。BN 缓冲区：`requires_grad=False`，train 模式下 running_mean 更新，eval 模式下不更新。stride=2 采样相位：[0,1,0,0]→[0,1,1,0]→[0,0,1,0]。零填充依赖位置：中心总和 36，角落 25。lesson-ch34 改为专门的并行残差块图。
+  - 2.8 `recurrent.py`：更正 MemoryGRU 的注释。新增 `recurrent_jacobian.py`，即图 2.8-2 的数据来源（k=5 时手工雅可比连乘与 autograd 一致）；新增 `recurrent_length_sweep.py`，复现 2.8.3 的长度扫描。两者均已加入运行器。lesson-ch35 中 h0 的标注改为“初始状态”。
+  - 2.9 `sequences.py`：补齐位置置零；新增断言：按末位置 gather 的结果等于 h_n；不 pack 时有效前缀输出不变，但短序列末状态偏离超过 1e-2。损失值不变（0.8154 / 0.8031 / 0.7755 / 0.7156）。新增片段“按末位置取状态，并与不 pack 对照”；lesson-ch36 改为本章专用的四栏图。
+  - 2.10 `autoencoder.py`：只用重建项检查 VAE 的 mu/logvar 梯度，用 detach 切断采样路径的变异体现在会失败；瓶颈重建与秩 1 PCA 保留集参照对比（0.00059 vs 0.00033，断言小于 3 倍）。
+  - 2.11 `vae.py`：单独检查采样项梯度，并与链式法则手算结果对照；总梯度拆成采样项和 KL 解析梯度两路核对。z.detach、σ.detach 变异体都会报错。新增片段“只对采样项求导”；lesson-ch38 改为带前向/梯度双线的计算图（`arrow()` 新增可选 `dash`/`marker` 参数，默认输出不变，lesson-ch39 字节不变）。
+  - 2.12 新增 `gan_counterfactuals.py`，已加入运行器：去掉 detach、去掉冻结、对 D 前向套 no_grad 三个反事实。新增 `gan_trajectory.py`，约 20 秒，不加入运行器，单独运行通过。片段说明改为“冻结 D 只省去 D 参数的梯度，no_grad 会切断 G 的梯度”。
+  - 2.13 `gan_diagnostics.py`：加入“挤在两峰之间”的反例、3σ 覆盖统计，以及只对惩罚项求参数梯度的二阶路径断言。create_graph=False 的变异体会失败。
+  - 2.14 `attention.py`：扰动未来位置时 Q/K/V 一起改；新增 MHA 掩码取反断言。变异检查：沿查询轴做 softmax 时，只扰动 V 的最大变化为 0，Q/K/V 一起扰动为 1.87；把 `allowed` 直接传给 MHA，断言失败。
+  - 2.15 `multihead.py`：新增两项断言：直接 reshape 形状合法但数值不同；逐头乘对应 4 列后相加，结果等于 out_proj。
+  - 2.16 `transformer.py`：测试 NLL 下限断言，floor=4·ln2/72≈0.0385，允许区间 [0.9·floor, floor+0.01]。新增 `transformer_shift_probe.py`，即图 2.16-2 的复算脚本，已加入运行器并列入章末完整代码。
+  - 2.17 `transformer_tasks.py`：新增三项断言：未选位置的 logits 梯度为 0；右侧 token 影响遮挡位置；去掉 tgt_mask 后早期输出改变（反例）。运行时仍有原本就存在的 `enable_nested_tensor` UserWarning，来自 nn.Transformer 内部编码器（nhead=3），不影响断言。
+- 生成与架构（architectures/）：
+  - 2.18 `unet.py`：在融合层分别检查 skip 通道（0–3）和上采样通道（4–11）的梯度。原因：浅层 `local` 是两条支路的共同上游，它有梯度不能证明 skip 被用到。新增 `unet_ablation.py`（约 45 秒），已加入运行器，列入章末代码，并新增片段“移去一条通路的干预”。
+  - 2.19 `diffusion.py`：只改注释，PASS 行不变。lesson-ch46 改为 Algorithm 1/2 并列的训练与采样图。
+  - 2.20 `flow_matching.py`：新增闭式边缘速度场断言：MSE 下界约为 π/2；Euler 积分 1/4/16/64 步的尺度为 0/0.72/0.9227/0.9801。新增片段 4。
+  - 2.21 `dit.py`：零门控首次反向时，调制头只有两个写入门行获得梯度（块范数 [0,0,0.2237,0,0,0.2050]）；shift/scale、注意力、FFN 和时间编码的梯度均为 0。
+  - 2.22 `loop_transformer.py`：逐个核对全部共享参数的梯度，并补上 norm1/norm2。
+  - 2.24 `linear_attention.py`：新增分块形式（C=3、L=8，按 3/3/2 分块），chunk=1/2/3/8/16 时都与递推等价；把块内掩码改成 `tril(-1)` 的变异会被检出。PASS 文案由“chunk state”改为“state carry; chunkwise form”。
+  - 4.10 `llama.py`：先扰动 RMSNorm 权重再重算；手工错位交叉熵；GQA 缓存形状与字节数 8192 B。新增片段“缓存形状与字节数”。
+  - 4.11 `qwen.py`：Q/K norm 权重改为非平凡值；删除 MoE 中未使用的 intermediate_size；设置 norm_topk_prob=True；断言 loss = CE + coef·aux。片段 3 拆出新片段“返回损失 = 交叉熵 + 辅助项”。
+  - 4.12 `rankmixer.py`：新增断言：交换 x_0^(1) 与 x_1^(0) 后输出逐位相等。把残差改为 2x+P(x) 的变异会失败。lesson-ch58 的两行说明下移，避免贴住网格。
+  - 4.13 `gpt2.py`：缓存位置反例：新 ID 错标为位置 0、1 时，logits 最大差 0.2196；正确续算差为 0。
+  - 4.16 `sasrec.py`：无标签格即使误填负例也拿不到梯度。
+- 领域（part_b/ 与 domains/）：4.3 `vision.py` 去掉冻结断言外层的 `no_grad`（原断言为空检查）；4.4 `classic_language.py` 改用词频与末字相同、只有前文顺序不同的对照，lesson-ch53 随之改为三栏图；4.5 `recommendation.py` 加入 RQ 误差、码字数、非法码、前缀约束和碰撞候选；4.6 `multimodal.py` 设置 eos_token_id=3，断言 EOS 位置池化，以及文本批次翻转时 logits_per_image 列交换；4.7 `ai4s_molecules.py` 补键角几何断言；4.8 lesson-ch62 横轴移到曲线中线 y=195。
+- 共享文件：`snippets.json` 更新 29 章的片段说明、分界前缀、flow 或章末程序列表；片段由 219 段增至 227 段，完整程序由 86 份增至 89 份（新增 `mlp_seeds.py`、`transformer_shift_probe.py`、`unet_ablation.py`）。`render.py` 新增或重写第 29、34、36、38、46、53 章的示意图分支，修改第 28、35、58、62 章的分支。第 33、49、77 章只有 SVG 的 `<desc>` 随 flow 变化，第 44、56 章的通用流程框随 flow 改写，其余 lesson 图字节不变。`foundations/run_all.py` 增至 22 个脚本（17 课 + 5 个复现检查）；`architectures/run_all.py` 增至 16 项。README 的 2.4–2.5 行补入 `mlp_seeds.py`。`RESEARCH_D_F.md` 中的 DLRMv3 链接固定到提交 3fbc329（旧链接 404，新链接 200）。
+- 保守处理：下文历史记录里的旧 PASS 行保持原样，不改写（2.10、2.11、2.13、2.20、4.5、4.10 曾请求改写，2.15、2.16、2.24 要求保留）；新 PASS 行一律记在本条。以下可选项未采纳：4.12 的对称性片段、4.4 的全书节点标签改名、2.9 图中的偏差数值行。2.8、2.12 的新脚本未列入章末代码（两位代理均不建议）。
+- lesson-ch28/29/34/35/36/38/44/46/53/56/58/62 已用 `rsvg-convert -w 1600` 转成 PNG 目检：白底、Okabe-Ito 色系，文字无重叠或截断。lesson-ch29 的 stride 算式原本被箭头穿过，已移到各视图下方；下标改写为 `stride[0]`，因为 `₀` 在 rsvg 字体下显示异常。
+- `render.py` 重复执行后，HTML、SVG 与目录哈希不变；`git diff --check` 通过。
+
+```text
+mlp_seeds PASS: solved/100 by width {1: 0, 2: 21, 3: 51, 4: 65, 8: 94} ; width 8 no ReLU 0 ; width-8 failures {5: 'all-0.5', 17: 'two-stuck', 19: 'two-stuck', 36: 'two-stuck', 56: 'all-0.5', 81: 'all-0.5'} ; rescued at 3000 steps [56]
+convolution PASS: local edge; flip and padding; unfold equivalence; output size; weight count; depthwise isolation; gradients
+cnn_resnet PASS: projected shortcut, freezing, BN buffers, interior equivariance, stride phase, padding
+recurrent_jacobian PASS: manual chain = autograd; rho=0.5 vanishes, rho=3.0 explodes; GRU update-gate bias +3 keeps k=20 gradient
+50 GRU 1.000 1.000 1.000 0.500 1.000 mean=0.900
+recurrent_length_sweep PASS: RNN 15/15 runs at 1.000; GRU length-50 mean=0.900
+sequences PASS: packed/individual agreement, last-position state, unpacked contrast, valid-token loss, gradients
+autoencoder PASS: 3->1->3 reconstruction MSE=0.00059 (rank-1 PCA 0.00033); VAE reparameterization/KL gradients (untrained)
+vae PASS: stochastic samples, sample-path gradients dmu=[0.917, -1.078] dlogvar=[0.430, 0.430], analytic KL, deterministic decoding
+gan_diagnostics PASS: mode collapse and off-mode counterexamples; penalty-only second-order path
+no-detach first step: |leak|=0.0526, |g|=0.0570, cos=-0.9945, |leak+g|/|g|=0.127
+no-detach Adam first update: |dG|=0.0242 (correct 0.0242), cos=0.29, sign flips=35%; after 120 steps mean=1.73, std=0.13
+gan_counterfactuals PASS (teaching setup: seed 7, CPU)
+multihead PASS: split/merge equivalence; wrong reshape differs; heads add; cross-attention axes; query gradients
+transformer PASS: pre-norm causal decoder; shifted loss at floor 0.0385; future isolation; synthetic NLL 1.8305->0.0390
+shift0 1.9747->0.0008 / shift1 1.8305->0.0390 / shift2 1.4967->0.0215
+transformer_shift_probe PASS: shift-1 floor 0.0385; shift-2 floor 0.0210; only shift-1 lands in its band
+All seventeen foundation lessons and five reproducibility checks passed; no external data or checkpoints.
+
+step 2500: D(real)=0.497, D(fake)=0.498, q05=1.847, q95=2.183; 2ln2=1.386, ln2=0.693
+seeds 0-9 std at 3000: 0.47,0.12,0.10,0.28,0.32,0.07,0.12,0.09,0.16,0.09
+gan_trajectory PASS (teaching setup; not a convergence claim)
+
+full     boundary_err=0.1819 interior_err=0.0113
+no_skip  boundary_err=0.2108 interior_err=0.0079
+no_deep  boundary_err=0.1882 interior_err=0.0156
+unet ablation PASS: skip helps boundaries, deep path helps interiors
+flow_matching PASS: path endpoints, conditional velocity gradient, reverse-time oracle integration, marginal-field Euler error
+linear_attention PASS: matrix=recurrent; Q/K/V gradients; state carry; chunkwise form; delta correction
+llama PASS: real tiny Llama, RMSNorm, SwiGLU, shifted causal loss, GQA cache 8192 B
+qwen PASS: real dense/MoE configs, per-head weighted Q/K RMSNorm, router axes/top-k, loss = CE + aux
+All sixteen architecture experiments passed; no pretrained checkpoints.
+
+recommendation PASS: causality; next-item gradient; RQ error [7.62, 5.08, 3.14]; 14 codes for 24 items; 2 invalid codes; prefix 2 allows [1, 3]; collision (0, 0) -> [1, 15, 17]
+All twelve offline experiments passed. No pretrained checkpoints were evaluated.
+All three AI4S/embodied mechanism experiments passed; no pretrained models or hardware actions.
+
+PASS: 123 HTML pages; 5750 local links/anchors; 864 unique local resources; 227 source-derived snippets; 89 complete programs; 118 numbered chapters; 670 linked bibliography entries in Part D–L.
+```
+
+## 3.4 字节级 BPE 实测（第 3.4.3 节、图 3.4-4）
+
+- 分词器：Qwen/Qwen2.5-1.5B 的 tokenizer.json，快照 8faed761d45a263340a0528343f099c05c9a4323，tokenizers 0.22.2。文件取自本地 HF 缓存，不属于离线运行器。
+- 命令：`python3 -I -c "import sys; from tokenizers import Tokenizer; t=Tokenizer.from_file(sys.argv[1]); print(t.get_vocab_size()); e=t.encode('我不喜欢免费试用'); print([t.decode([i]) for i in e.ids]); print(t.encode('龘').tokens)" <snapshot>/tokenizer.json`
+- 输出：词表大小 151665（含特殊符号）；切分为 ['我不', '喜欢', '免费', '试', '用']。'龘'（UTF-8 为 e9 be 98）切成 2 个单元，tokens ['é¾', 'ĺ']（ids 82912、246），按字节级映射分别对应 [e9 be] 和 [98]。“我不喜欢免费试用”共 24 字节：e6 88 91 e4 b8 8d e5 96 9c e6 ac a2 e5 85 8d e8 b4 b9 e8 af 95 e7 94 a8。
+- 2026-12-02 集成时再次运行，结果一致。
+
+## 未验证项
+
+- 扫描与轨迹数字只在 Torch 2.9.1 CPU（2 线程）上测得，未在其他 PyTorch 版本、线程数或 GPU 上复测。种子计数、长度扫描和 U-Net 消融都是教学设定，不代表一般结论；循环网络雅可比只在单一种子、初始化时测量，不代表训练后的行为。
+- 正文没有链接到 `recurrent_jacobian.py`、`recurrent_length_sweep.py`、`gan_counterfactuals.py`、`gan_trajectory.py` 的路径，这几个脚本也不在章末代码中，读者目前只能从仓库找到它们；需由章节作者在正文或图注中补出处。
+- 浏览器内渲染（390/1280 宽度、Prism 高亮、KaTeX）本轮没有截图复查；SVG 只经 rsvg-convert 目检。
+- 第 6、7 篇等其他运行器（part_f、part_g 等）不在本轮范围，未重跑。
+
+---
+
 # 语言与推荐深入案例（2026-11-29）
 
 - 新增 4.13 GPT-2、4.14 DeepSeek-V3、4.15 DLRM、4.16 SASRec，保留既有章号与链接。各章有本地图、正文引用、短片段与可下载的完整程序。

@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 500" width="1180" height="500" role="img" aria-labelledby="t d" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title id="t">RoPE 的两种坐标配对约定</title>
+<desc id="d">以 head_dim=8 为例。上行为 Meta 参考实现，相邻两维 (0,1)(2,3)(4,5)(6,7) 成对，分别用频率 θ0 到 θ3 旋转。下行为 Transformers 的 rotate_half，第 i 维与第 i+4 维成对，同样用 θi。中间的连线是权重转换脚本对 wq、wk 每个头的行置换：第 2i 行移到第 i 行，第 2i+1 行移到第 i+4 行。右侧提示 K 先旋转后写入缓存。</desc>
+<rect width="1180" height="500" fill="#ffffff"/>
+<text x="24" y="34" font-size="18" fill="#222" text-anchor="start" font-weight="bold">同一个 RoPE，两种坐标配对（以 head_dim = 8 为例）</text>
+<text x="24" y="148" font-size="15" fill="#222" text-anchor="start" font-weight="bold">Meta 参考实现</text>
+<text x="24" y="168" font-size="12" fill="#444" text-anchor="start">llama3 model.py</text>
+<text x="150.0" y="68" font-size="13" fill="#444" text-anchor="start">view_as_complex：相邻两维当作一个复数</text>
+<path d="M181.0 130 C 181.0 94, 251.0 94, 251.0 130" fill="none" stroke="#0072B2" stroke-width="3"/>
+<text x="216.0" y="100" font-size="14" fill="#0072B2" text-anchor="middle" font-weight="bold">θ0</text>
+<path d="M321.0 130 C 321.0 94, 391.0 94, 391.0 130" fill="none" stroke="#E69F00" stroke-width="3"/>
+<text x="356.0" y="100" font-size="14" fill="#E69F00" text-anchor="middle" font-weight="bold">θ1</text>
+<path d="M461.0 130 C 461.0 94, 531.0 94, 531.0 130" fill="none" stroke="#009E73" stroke-width="3"/>
+<text x="496.0" y="100" font-size="14" fill="#009E73" text-anchor="middle" font-weight="bold">θ2</text>
+<path d="M601.0 130 C 601.0 94, 671.0 94, 671.0 130" fill="none" stroke="#D55E00" stroke-width="3"/>
+<text x="636.0" y="100" font-size="14" fill="#D55E00" text-anchor="middle" font-weight="bold">θ3</text>
+<rect x="150.0" y="130" width="62" height="44" rx="5" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="1.6"/>
+<text x="181.0" y="150" font-size="14" fill="#222" text-anchor="middle">维 0</text>
+<text x="181.0" y="168" font-size="12" fill="#0072B2" text-anchor="middle" font-weight="bold">θ0</text>
+<rect x="220.0" y="130" width="62" height="44" rx="5" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="1.6"/>
+<text x="251.0" y="150" font-size="14" fill="#222" text-anchor="middle">维 1</text>
+<text x="251.0" y="168" font-size="12" fill="#0072B2" text-anchor="middle" font-weight="bold">θ0</text>
+<rect x="290.0" y="130" width="62" height="44" rx="5" fill="#E69F00" fill-opacity="0.15" stroke="#E69F00" stroke-width="1.6"/>
+<text x="321.0" y="150" font-size="14" fill="#222" text-anchor="middle">维 2</text>
+<text x="321.0" y="168" font-size="12" fill="#9a6a00" text-anchor="middle" font-weight="bold">θ1</text>
+<rect x="360.0" y="130" width="62" height="44" rx="5" fill="#E69F00" fill-opacity="0.15" stroke="#E69F00" stroke-width="1.6"/>
+<text x="391.0" y="150" font-size="14" fill="#222" text-anchor="middle">维 3</text>
+<text x="391.0" y="168" font-size="12" fill="#9a6a00" text-anchor="middle" font-weight="bold">θ1</text>
+<rect x="430.0" y="130" width="62" height="44" rx="5" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="1.6"/>
+<text x="461.0" y="150" font-size="14" fill="#222" text-anchor="middle">维 4</text>
+<text x="461.0" y="168" font-size="12" fill="#009E73" text-anchor="middle" font-weight="bold">θ2</text>
+<rect x="500.0" y="130" width="62" height="44" rx="5" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="1.6"/>
+<text x="531.0" y="150" font-size="14" fill="#222" text-anchor="middle">维 5</text>
+<text x="531.0" y="168" font-size="12" fill="#009E73" text-anchor="middle" font-weight="bold">θ2</text>
+<rect x="570.0" y="130" width="62" height="44" rx="5" fill="#D55E00" fill-opacity="0.15" stroke="#D55E00" stroke-width="1.6"/>
+<text x="601.0" y="150" font-size="14" fill="#222" text-anchor="middle">维 6</text>
+<text x="601.0" y="168" font-size="12" fill="#D55E00" text-anchor="middle" font-weight="bold">θ3</text>
+<rect x="640.0" y="130" width="62" height="44" rx="5" fill="#D55E00" fill-opacity="0.15" stroke="#D55E00" stroke-width="1.6"/>
+<text x="671.0" y="150" font-size="14" fill="#222" text-anchor="middle">维 7</text>
+<text x="671.0" y="168" font-size="12" fill="#D55E00" text-anchor="middle" font-weight="bold">θ3</text>
+<text x="24" y="348" font-size="15" fill="#222" text-anchor="start" font-weight="bold">Transformers</text>
+<text x="24" y="368" font-size="12" fill="#444" text-anchor="start">rotate_half</text>
+<path d="M181.0 374 C 181.0 408, 461.0 408, 461.0 374" fill="none" stroke="#0072B2" stroke-width="3"/>
+<path d="M251.0 374 C 251.0 424, 531.0 424, 531.0 374" fill="none" stroke="#E69F00" stroke-width="3"/>
+<path d="M321.0 374 C 321.0 440, 601.0 440, 601.0 374" fill="none" stroke="#009E73" stroke-width="3"/>
+<path d="M391.0 374 C 391.0 456, 671.0 456, 671.0 374" fill="none" stroke="#D55E00" stroke-width="3"/>
+<text x="150.0" y="476" font-size="13" fill="#444" text-anchor="start">前一半与后一半配对：第 i 维和第 i+4 维用同一个 θᵢ</text>
+<rect x="150.0" y="330" width="62" height="44" rx="5" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="1.6"/>
+<text x="181.0" y="350" font-size="14" fill="#222" text-anchor="middle">维 0</text>
+<text x="181.0" y="368" font-size="12" fill="#0072B2" text-anchor="middle" font-weight="bold">θ0</text>
+<rect x="220.0" y="330" width="62" height="44" rx="5" fill="#E69F00" fill-opacity="0.15" stroke="#E69F00" stroke-width="1.6"/>
+<text x="251.0" y="350" font-size="14" fill="#222" text-anchor="middle">维 1</text>
+<text x="251.0" y="368" font-size="12" fill="#9a6a00" text-anchor="middle" font-weight="bold">θ1</text>
+<rect x="290.0" y="330" width="62" height="44" rx="5" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="1.6"/>
+<text x="321.0" y="350" font-size="14" fill="#222" text-anchor="middle">维 2</text>
+<text x="321.0" y="368" font-size="12" fill="#009E73" text-anchor="middle" font-weight="bold">θ2</text>
+<rect x="360.0" y="330" width="62" height="44" rx="5" fill="#D55E00" fill-opacity="0.15" stroke="#D55E00" stroke-width="1.6"/>
+<text x="391.0" y="350" font-size="14" fill="#222" text-anchor="middle">维 3</text>
+<text x="391.0" y="368" font-size="12" fill="#D55E00" text-anchor="middle" font-weight="bold">θ3</text>
+<rect x="430.0" y="330" width="62" height="44" rx="5" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="1.6"/>
+<text x="461.0" y="350" font-size="14" fill="#222" text-anchor="middle">维 4</text>
+<text x="461.0" y="368" font-size="12" fill="#0072B2" text-anchor="middle" font-weight="bold">θ0</text>
+<rect x="500.0" y="330" width="62" height="44" rx="5" fill="#E69F00" fill-opacity="0.15" stroke="#E69F00" stroke-width="1.6"/>
+<text x="531.0" y="350" font-size="14" fill="#222" text-anchor="middle">维 5</text>
+<text x="531.0" y="368" font-size="12" fill="#9a6a00" text-anchor="middle" font-weight="bold">θ1</text>
+<rect x="570.0" y="330" width="62" height="44" rx="5" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="1.6"/>
+<text x="601.0" y="350" font-size="14" fill="#222" text-anchor="middle">维 6</text>
+<text x="601.0" y="368" font-size="12" fill="#009E73" text-anchor="middle" font-weight="bold">θ2</text>
+<rect x="640.0" y="330" width="62" height="44" rx="5" fill="#D55E00" fill-opacity="0.15" stroke="#D55E00" stroke-width="1.6"/>
+<text x="671.0" y="350" font-size="14" fill="#222" text-anchor="middle">维 7</text>
+<text x="671.0" y="368" font-size="12" fill="#D55E00" text-anchor="middle" font-weight="bold">θ3</text>
+<line x1="181.0" y1="176" x2="181.0" y2="328" stroke="#0072B2" stroke-width="1.6" stroke-opacity="0.8"/>
+<line x1="251.0" y1="176" x2="461.0" y2="328" stroke="#0072B2" stroke-width="1.6" stroke-opacity="0.8"/>
+<line x1="321.0" y1="176" x2="251.0" y2="328" stroke="#E69F00" stroke-width="1.6" stroke-opacity="0.8"/>
+<line x1="391.0" y1="176" x2="531.0" y2="328" stroke="#E69F00" stroke-width="1.6" stroke-opacity="0.8"/>
+<line x1="461.0" y1="176" x2="321.0" y2="328" stroke="#009E73" stroke-width="1.6" stroke-opacity="0.8"/>
+<line x1="531.0" y1="176" x2="601.0" y2="328" stroke="#009E73" stroke-width="1.6" stroke-opacity="0.8"/>
+<line x1="601.0" y1="176" x2="391.0" y2="328" stroke="#D55E00" stroke-width="1.6" stroke-opacity="0.8"/>
+<line x1="671.0" y1="176" x2="671.0" y2="328" stroke="#D55E00" stroke-width="1.6" stroke-opacity="0.8"/>
+<text x="716.0" y="244" font-size="13" fill="#222" text-anchor="start" font-weight="bold">转换脚本对 wq、wk</text>
+<text x="716.0" y="264" font-size="13" fill="#222" text-anchor="start" font-weight="bold">每个头的行做置换：</text>
+<text x="716.0" y="286" font-size="13" fill="#333" text-anchor="start">view(d/2, 2)</text>
+<text x="716.0" y="304" font-size="13" fill="#333" text-anchor="start">→ transpose(1, 2)</text>
+<text x="716.0" y="322" font-size="13" fill="#333" text-anchor="start">→ reshape</text>
+<text x="716.0" y="346" font-size="13" fill="#444" text-anchor="start">第 2i 行 → 第 i 行</text>
+<text x="716.0" y="364" font-size="13" fill="#444" text-anchor="start">第 2i+1 行 → 第 i+4 行</text>
+<rect x="880" y="70" width="276" height="150" rx="10" fill="#56B4E9" fill-opacity="0.12" stroke="#0072B2" stroke-width="1.4"/>
+<text x="894" y="100" font-size="14" fill="#0b4f7a" text-anchor="start" font-weight="bold">K 先旋转、后写入缓存</text>
+<text x="894" y="128" font-size="13" fill="#333" text-anchor="start">缓存里的键已带绝对位置 n。</text>
+<text x="894" y="154" font-size="13" fill="#333" text-anchor="start">若给这些键换新的位置编号</text>
+<text x="894" y="178" font-size="13" fill="#333" text-anchor="start">（挪动、拼接独立算出的缓存），</text>
+<text x="894" y="202" font-size="13" fill="#333" text-anchor="start">要按新位置重新旋转。</text>
+<rect x="880" y="240" width="276" height="150" rx="10" fill="#D55E00" fill-opacity="0.08" stroke="#D55E00" stroke-width="1.4"/>
+<text x="894" y="270" font-size="14" fill="#8a3c00" text-anchor="start" font-weight="bold">两种约定数学上等价</text>
+<text x="894" y="296" font-size="13" fill="#333" text-anchor="start">前提是权重按约定配套置换。</text>
+<text x="894" y="322" font-size="13" fill="#333" text-anchor="start">把 Meta 原始权重直接放进</text>
+<text x="894" y="348" font-size="13" fill="#333" text-anchor="start">rotate_half 代码，配对错位，</text>
+<text x="894" y="374" font-size="13" fill="#333" text-anchor="start">注意力分数随之错误。</text>
+</svg>

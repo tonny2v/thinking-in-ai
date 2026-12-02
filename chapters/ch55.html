@@ -10,8 +10,9 @@
 <h1>4.6　多模态：从特征融合到对齐与统一生成</h1><p class="lead">一张图上同时有杯子和书。找出与整张图匹配的一句话，和回答“杯子在书的哪一边”，都要用到图像与文字，但需要保留的信息不同。从两路特征的简单融合出发，再看 CLIP、视觉语言模型和统一生成模型让两种输入在哪里相遇。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch55.svg" alt="4.6　多模态：从特征融合到对齐与统一生成的计算示意"><figcaption>CLIP 分别编码图片与描述，用归一化后的相似度在候选中寻找匹配项。</figcaption></figure><!-- lesson-generated:end -->
 <aside class="deep"><span class="deep-label">本章路线</span><p><a href="#classic-route">早期、后期与门控融合</a> → <a href="#foundation-route">图文对齐与条件生成</a></p></aside>
 <h2 id="classic-route">4.6.1　早期与后期融合：交互放在哪里</h2>
-<p>早期融合先拼接各路特征，再用共享网络输出。它允许模型在预测前学习跨模态关系，但要求解决尺度、缺失和对齐。后期融合先各自产生分数，再加权合并；它便于复用独立模型，最终函数却可能限制跨路组合。早与晚的含义应明确到模型层级：特征级“早融合”不一定意味着从原始像素开始共享编码 <a class="cite" href="#ref-1">[S4.6-6]</a>。</p>
-<p>本例两路各有两个数，标签取决于两路首坐标乘积的符号。拼接后的非线性 MLP 能表达该关系；两个线性分类器的均值仍是线性边界，无法表达完整的异或型结构。这个反例针对指定的后期线性模型，不是证明所有后期融合都无效。</p>
+<p>早期融合先拼接各路特征，再用共享网络输出。它允许模型在预测前学习跨模态关系，但要求解决尺度、缺失和对齐。后期融合先各自产生分数，再加权合并；它便于复用独立模型，最终函数却可能限制跨路组合。早与晚的含义应明确到模型层级：特征级“早融合”不一定意味着从原始像素开始共享编码 <a class="cite" href="#ref-2">[S4.6-6]</a>。</p>
+<p>本例两路各有两个数，标签取决于两路首坐标乘积的符号。拼接后的非线性 MLP 能表达该关系；两个线性分类器的均值仍是线性边界，无法表达完整的异或型结构（图 4.6-1）。这个反例针对指定的后期线性模型，不是证明所有后期融合都无效。</p>
+<figure class="lesson-diagram"><img src="../figures/ch55-fusion-xor.svg" alt="左：300 个保留样本中 |a0|,|b0|&lt;2 的 271 个按两路首坐标 a0、b0 画成散点，第一、三象限为正类、第二、四象限为负类，线性后期融合训练后的边界是一条斜线，无法分开对角象限。右：保留集准确率，早期融合 0.977、线性后期 0.523、门控 0.957，须线为种子 0–9 的范围，灰色虚线为随机水平 0.5"><figcaption>图 4.6-1　两路首坐标同号为正类，单看任一路，正类概率都是 1/2。两路线性分数取平均只能给出线性边界；拼接后的 MLP 和以两路拼接为输入的门控都能表达跨路交互。数据来自 classic_multimodal.py（教学设定，种子 7），须线为种子 0–9 的复跑范围。</figcaption></figure>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="classic_multimodal.py" data-snippet="1"><figcaption>片段 1 · 融合特征后做非线性预测</figcaption><p>两路信号先拼在一起，允许后续学习跨路关系。</p><pre><code class="language-python">def forward(self, a, b):
     &quot;&quot;&quot;先拼接两路信号，再学习跨路非线性交互。&quot;&quot;&quot;
     return self.net(torch.cat([a, b], -1))
@@ -20,26 +21,33 @@
     &quot;&quot;&quot;两路各自打分后平均；这里的线性晚融合没有跨路乘积项。&quot;&quot;&quot;
     return (self.a(a) + self.b(b)) / 2
 </code></pre><p class="snippet-source">摘自 classic_multimodal.py · LateFusion.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-6-2">4.6.2　门控与交叉注意力：根据当前输入决定怎样融合</h2>
-<p>门控网络从当前输入产生 \(g\in(0,1)^D\)，组合两路表示 \(h=g\odot h_a+(1-g)\odot h_b\)。它可根据内容改变权重，但门控值不天然等于可靠性或因果解释；若训练数据偏向某一路，也可能学会忽略另一模态。缺失模态需显式标记并在训练中覆盖，而不是随意填零后默认可靠。</p>
-<p>交叉注意力把一路作为查询，另一路作为键和值，建立更细粒度的条件交互。这仍可以是小规模监督模型，并不要求先拥有基础模型。后文 Flamingo、LLaVA 的架构，正是在可迁移编码器与语言模型基础上组织这些交互。</p>
+<p>门控网络从当前输入产生 \(g\in(0,1)^D\)，组合两路表示 \(h=g\odot h_a+(1-g)\odot h_b\)，这就是 Gated Multimodal Unit 的形式 <a class="cite" href="#ref-1">[S4.6-10]</a>。本例的门控以两路拼接为输入，\(g\odot h_a\) 因此含有两路的乘积项，所以它在 4.6.1 的异或任务上也能接近早期融合。门控可根据内容改变权重，但门控值不天然等于可靠性或因果解释；若训练数据偏向某一路，也可能学会忽略另一模态。缺失模态需显式标记并在训练中覆盖，而不是随意填零后默认可靠。</p>
+<p>交叉注意力把一路作为查询，另一路作为键和值，建立更细粒度的条件交互。这仍可以是小规模监督模型，并不要求先拥有基础模型。后文的 Flamingo 在冻结的语言模型层之间插入交叉注意力层，每层输出先乘 \(\tanh(\alpha)\) 再加回残差。这里的 \(\alpha\) 是逐层学习的标量，不随输入变化，与上面的输入门控不同；它初始化为 0，使训练开始时模型与原语言模型一致 <a class="cite" href="#ref-4">[S4.6-3]</a>。LLaVA 则不用交叉注意力，只把投影后的视觉 token 放进语言模型的输入序列，由自注意力完成交互 <a class="cite" href="#ref-6">[S4.6-2]</a>。</p>
 <h2 id="section-4-6-3">4.6.3　运行融合对照，再进入预训练对齐</h2>
-<p>执行 <code>python examples/part_b/classic_multimodal.py</code>，在同一数据划分上训练早期、后期线性和门控融合，报告保留样本准确率。再把一路换成噪声，或只在测试时破坏配对，观察模型依赖了哪路信息；这些额外对照需要重新记录结果，不能从当前一次实验直接推断。</p>
+<p>执行 <code>python examples/part_b/classic_multimodal.py</code>，在同一数据划分上训练早期、后期线性和门控融合，报告保留样本准确率。教学设定（种子 7，300 个保留样本）下，三者的保留集准确率分别为 0.977、0.523、0.957（图 4.6-1 右）。把种子改为 0–9 复跑，早期融合在 0.957–0.993 之间，门控在 0.957–0.977 之间，线性后期融合在 0.41–0.57 之间，围绕随机水平 0.5 波动。这只说明该合成任务的计算路径成立，不代表真实多模态任务的表现。再把一路换成噪声，或只在测试时破坏配对，观察模型依赖了哪路信息；这些额外对照需要重新记录结果，不能从当前一次实验直接推断。</p>
 <p>把刚才两路信号换成图像与文字，还要选监督信号。图文对可以训练两个编码器找出彼此匹配的样本，带问题的图像则可以训练模型根据文字选取相关区域。</p><p>完整源码：<a href="../examples/part_b/classic_multimodal.py">classic_multimodal.py</a>。</p>
-<h2 id="foundation-route">4.6.4　双塔对齐：先独立表示，再匹配</h2><figure><img src="../figures/partb-ch34-architecture.svg" alt="第 4.6 章扩展机制实验的数据流"><figcaption>双塔分别编码图文，再用内积匹配。序列融合实验让两路 token 在注意力层交互。</figcaption></figure>
-<p>CLIP 分别编码图像和文本，经投影与归一化得到同维向量。一个批次里计算所有图文对的相似度，以正确配对为标签做双向交叉熵。训练目标让两种模态可比较，但单张图的表示在前向时不依赖当前提供的文字，因此没有词—区域级的条件化交互 <a class="cite" href="#ref-6">[S4.6-1]</a>。</p>
+<h2 id="foundation-route">4.6.4　双塔对齐：先独立表示，再匹配</h2><figure class="lesson-diagram"><img src="../figures/ch55-clip-tower-routing.svg" alt="左：随机小型 CLIP，图像 (2,3,32,32) 切成 16 个 patch 加 CLS 共 17 个 token，经 2 层 ViT 取 CLS 投影到 16 维；文字 ids (2,4) 经 2 层因果文本编码器，取 EOS 位置（本例为最后一个 token）投影到 16 维；两路只在末端形成 2×2 相似度矩阵，翻转文字顺序时图像向量不变，矩阵两列随之互换。右：x (2,6,32) 前 3 个 token 为类型 0、后 3 个为类型 1，先过共享 4 头注意力和残差，再按类型进入 FFN0 或 FFN1，两者都有非零梯度"><figcaption>图 4.6-2　multimodal.py 的两项检查。左：双塔各自编码，翻转文字顺序时图像向量不变（脚本断言）；相似度两列随之交换（也有断言）。文本塔取 EOS 位置（本例为末位 token）的隐状态作为句向量（脚本断言）。右：两类 token 共享一次注意力，再按事先给定的类型进入各自的 FFN。随机小配置，只检验计算路径。</figcaption></figure>
+<p>CLIP 分别编码图像和文本，经投影与归一化得到同维向量（图 4.6-2 左）。一个批次里计算所有图文对的相似度，以正确配对为标签做双向交叉熵 <a class="cite" href="#ref-3">[S4.6-7]</a>。训练目标让两种模态可比较，但单张图的表示在前向时不依赖当前提供的文字，因此没有词—区域级的条件化交互 <a class="cite" href="#ref-11">[S4.6-1]</a>。</p>
 <span class="math-block">\[S_{ij}=\exp(a)\,\frac{v_i^{\mathsf T}t_j}{\lVert v_i\rVert\lVert t_j\rVert},\qquad L=\tfrac12\bigl[\operatorname{CE}(S,I)+\operatorname{CE}(S^{\mathsf T},I)\bigr]\]</span>
-<p>批次内其他配对承担负例角色，却可能有未标出的真匹配；数据去重、批次构造和温度参数会改变监督。零样本分类还依赖候选描述与模板，不能把模板选择用掉的验证预算忽略。</p>
-<p>CLIP 的一批训练数据可以画成一张配对表：行是图像，列是文字，第 \(i\) 张图与第 \(i\) 段描述对应。编码并归一化后，内积给出两两相似度。训练时每一行做一次「为图找字」，每一列做一次「为字找图」，两次交叉熵的目标都落在对角线上。测试时把类别名写成短句，就能借同一张相似度表做零样本分类。更换短句模板能够改变结果，因为它也改变了被比较的文本向量。在问「杯子在书的哪一侧」时，一个向量代表整张图，保留的局部关系可能不足以回答；这正是下面融合路线要处理的事 <a class="cite" href="#ref-7">[S4.6-7]</a>。</p>
+<p>公式里的 \(\exp(a)\) 是温度的倒数，在训练中学习。CLIP 把它初始化为 \(1/0.07\approx14.3\)，并截断在 100 以内，以免训练不稳定；批大小为 32,768，所以每一行除对角线外有 32,767 个批内负例（arXiv 版 §2.5）<a class="cite" href="#ref-3">[S4.6-7]</a>。</p>
+<p>批次内其他配对承担负例角色，却可能有未标出的真匹配；数据去重、批次构造和温度参数会改变监督。零样本分类还依赖候选描述与模板。CLIP 原文报告，在 ImageNet 上把类别名写成“A photo of a {label}.”就能提升 1.3 个百分点，再集成 80 个模板又提升 3.5 个百分点；作者也承认开发中反复查询过常含数千样本的完整验证集（arXiv 版 §3.1.4、§6）<a class="cite" href="#ref-3">[S4.6-7]</a>。模板选择本身就在消耗验证预算，报告零样本结果时应写明模板来源和选择过程。</p>
+<p>CLIP 的一批训练数据可以画成一张配对表（图 4.6-3）：行是图像，列是文字，第 \(i\) 张图与第 \(i\) 段描述对应。编码并归一化后，内积给出两两相似度。训练时每一行做一次「为图找字」，每一列做一次「为字找图」，两次交叉熵的目标都落在对角线上。测试时把类别名写成短句，就能借同一张相似度表做零样本分类。更换短句模板能够改变结果，因为它也改变了被比较的文本向量。在问「杯子在书的哪一侧」时，一个向量代表整张图，保留的局部关系可能不足以回答；这正是下面融合路线要处理的事 <a class="cite" href="#ref-3">[S4.6-7]</a>。</p>
+<figure class="lesson-diagram"><img src="../figures/ch55-clip-batch-matrix.svg" alt="左：4 张图与 4 段文字的余弦相似度矩阵（教学设定），对角线粗框为训练目标，图 1 与文 4 的格子用斜线标为未标注的真匹配。右上：第 1 行 softmax 在 exp(a)=14.3 时为 0.614、0.026、0.013、0.347，在 exp(a)=100 时为 0.982、约 0、约 0、0.018。右下：双向交叉熵 L 分别为 0.321 和 0.011"><figcaption>图 4.6-3　行方向为每张图找文字，列方向为每段文字找图，目标都在对角线上。exp(a)（温度的倒数）越大、温度越低，相同的余弦差距被放得越大；批内的近似重复会被错误地当作负例。矩阵数值为教学设定；温度初值、上限与批大小见 CLIP arXiv 版 §2.5。</figcaption></figure>
 <h2 id="section-4-6-5">4.6.5　融合：让表示依赖于问题</h2>
-<p>LLaVA 一类路线把视觉编码器输出经投影或连接器接到语言模型，图像 token 与文本在后续层交互 <a class="cite" href="#ref-5">[S4.6-2]</a>。Flamingo 一类路线则使用压缩视觉表示与插入式交叉注意力 <a class="cite" href="#ref-2">[S4.6-3]</a>。前者要关注视觉 token 数和上下文预算，后者要关注交互层频率、记忆接口与哪些模态参数被冻结。</p>
+<p>LLaVA 一类路线把视觉编码器输出经投影或连接器接到语言模型，图像 token 与文本在后续层交互 <a class="cite" href="#ref-6">[S4.6-2]</a>。最初的 LLaVA 用一个线性矩阵，把 224 像素输入的 16×16 网格特征变成 256 个视觉 token；LLaVA-1.5 改用两层 MLP，并把输入提高到 336 像素，每张图变成 24×24=576 个 token（两个数都由分辨率和 14 像素 patch 推得）<a class="cite" href="#ref-6">[S4.6-2]</a>。Flamingo 一类路线则使用压缩视觉表示与插入式交叉注意力 <a class="cite" href="#ref-4">[S4.6-3]</a>。前者要关注视觉 token 数和上下文预算，后者要关注交互层频率、记忆接口与哪些模态参数被冻结（图 4.6-4）。</p>
+<p>以 Flamingo 为例：Perceiver Resampler 把每张图压成固定 64 个视觉 token，经交叉注意力读取，不占语言模型的上下文位置；3B、9B、80B 三个模型分别每层、每 4 层、每 7 层插入一个门控交叉注意力层（附录 Table 5）。在缩短训练的 3B 消融中，改为每 4 层插入一次，训练提速 66%，总分只降 1.9 分（70.7→68.8）；解冻语言模型（预训练初始化）后，总分反而从 70.7 降到 62.7（Table 3）。每个文字 token 只直接交叉注意它之前最近的一张图，更早的图像只能经语言模型的自注意力间接起作用 <a class="cite" href="#ref-4">[S4.6-3]</a>。</p>
 <p>当问题改变时，同一张图在融合模型里的后续状态可以变化；这与双塔缓存固定向量有根本区别。代价是条件化交互通常需要对每个问题再计算，不能直接复用全部融合后状态。缓存应该明确保存的是视觉编码、前缀 K/V 还是检索向量。</p>
-<p>BLIP-2 把「图片很大，语言模型一次要读多少」做成了显式设计。训练保留冻结的图像编码器和语言模型，用可训练的 Q-Former 查询图像特征。原论文用 32 个查询向量提取固定长度的视觉表示，先学习图文对齐，再把查询输出投影到语言模型的输入空间来生成文本。固定的查询数控制了接口成本，也决定了能向语言模型传什么。保持语言模型固定，用小字密集的截图与普通场景图分别测问答，就能观察这一接口在不同任务上的取舍 <a class="cite" href="#ref-8">[S4.6-8]</a>。</p>
+<p>BLIP-2 把「图片很大，语言模型一次要读多少」做成了显式设计。训练保留冻结的图像编码器和语言模型，用可训练的 Q-Former 查询图像特征。原论文用 32 个查询向量提取固定长度的视觉表示，先学习图文对齐，再把查询输出投影到语言模型的输入空间来生成文本。固定的查询数控制了接口成本，也决定了能向语言模型传什么。以 ViT-L/14 为例，冻结编码器输出 257×1024 的特征，Q-Former 只交出 32×768，数据量约为原来的 1/10.7。零样本生成时，这 32 个向量不看问题，可以按图缓存；论文做 VQA 微调时，又把问题 token 送进 Q-Former，让查询偏向与问题相关的区域，这时同一张图的接口表示随问题变化，不能再跨问题复用 <a class="cite" href="#ref-5">[S4.6-8]</a>。保持语言模型固定，用小字密集的截图与普通场景图分别测问答，就能观察这一接口在不同任务上的取舍 <a class="cite" href="#ref-5">[S4.6-8]</a>。</p>
+<p>新模型也可以沿用「视觉编码器—投影—语言模型」的分工，把变化放在时空表征和训练阶段。Kimi K2.5 的任务分派机制另见 <a href="ch88.html#planning">10.2</a>。Kimi K2.5 在 K2 检查点上继续混合图文训练。MoonViT-3D 将最多四个连续帧的二维 patch 联合组织成一段时空序列，在送往 MLP 投影之前，对每个时间块做轻量池化，时间维压缩 4 倍（§4.2）。这样，供后续语言模型读取的 token 可以携带局部帧间关系，进入主干的视频 token 也约减为逐帧编码的四分之一 <a class="cite" href="#ref-10">[S4.6-9]</a>。比较它与逐帧编码模型时，可为两者固定源视频与采帧数，逐项记录视觉 token 数、加载图像和视频后的首 token 延迟，以及静态画面和动作先后两类问题的得分。</p>
+<figure class="lesson-diagram"><img src="../figures/ch55-visual-interface-budget.svg" alt="对数横轴的条形图：占用语言模型上下文位置的有 BLIP-2 32、LLaVA 256、LLaVA-1.5 576、Chameleon 1024；作为交叉注意力 K/V、不占上下文的有 Flamingo 64；不进入语言模型的有 CLIP 的 1 个向量。每条旁注冻结状态，BAGEL 的 token 数随分辨率变化，未画"><figcaption>图 4.6-4　接口规模相差三个数量级，但这些 token 进入模型的方式不同：有的占上下文位置，有的只作为交叉注意力的记忆，CLIP 则只在末端比相似度。LLaVA 两个数由分辨率与 14 像素 patch 推得。</figcaption></figure>
 <h2 id="section-4-6-6">4.6.6　统一生成：离散词表与连续潜变量</h2>
-<p>Chameleon 类路线把图像量化为离散 token，与文本共用序列预测接口。统一了词表和损失形式，却要承担图像分词器的重建瓶颈与长序列成本。另一条路线让文本继续自回归，图像 latent 使用扩散或流匹配，主干部分共享，各模态的编码、生成方式和注意力掩码按任务变化 <a class="cite" href="#ref-3">[S4.6-4]</a>。</p>
-<p>训练混合序列时，文本通常遵循因果生成，待生成图像组可能允许组内双向交互，图像噪声时间步也需进入模型。必须把“每个位置能看到哪些内容”画成块掩码，不能给整个图文串套一个无条件双向注意力后仍声称没有答案泄漏。</p>
+<p>Chameleon 类路线把图像量化为离散 token，与文本共用序列预测接口。统一了词表和损失形式，却要承担图像分词器的重建瓶颈与长序列成本。Chameleon 把一张 512×512 的图编码成 1024 个 token，码本大小为 8192；在 4k 的上下文里，一张图就占去四分之一。作者也指出，分词器难以重建含大量文字的图像，这限制了 OCR 类任务的上限（§2.1、Table 1）<a class="cite" href="#ref-7">[S4.6-4]</a>。另一条路线让文本继续自回归，图像 latent 使用扩散（Transfusion）或流匹配（BAGEL），主干部分共享，各模态的编码、生成方式和注意力掩码按任务变化 <a class="cite" href="#ref-8">[S4.6-11]</a><a class="cite" href="#ref-9">[S4.6-5]</a>。</p>
+<p>训练混合序列时，文本通常遵循因果生成，待生成图像组可能允许组内双向交互，图像噪声时间步也需进入模型。Transfusion 的消融给出了量化证据：0.76B 模型、线性 patch 编码下，图像内只用因果注意力时 MS-COCO FID 为 61.3，允许图像内双向交互后降到 20.3；换成自身带双向注意力的 U-Net 编码层时，两者几乎相同（16.8 对 16.7，Table 5）<a class="cite" href="#ref-8">[S4.6-11]</a>。必须把“每个位置能看到哪些内容”画成块掩码（图 4.6-5），不能给整个图文串套一个无条件双向注意力后仍声称没有答案泄漏。BAGEL 的做法可以作为具体例子：训练时每张图同时放进三组 token。加噪的 VAE latent 只用来计算流匹配损失；干净的 VAE latent 和 ViT 特征则作为后续文字与图像的条件。后续 token 可以看前面图像的干净 latent 和 ViT token，但看不到加噪的那一组。推理时 K/V 缓存只保存干净的两组；一张图生成完，就用干净 latent 替换加噪版本 <a class="cite" href="#ref-9">[S4.6-5]</a>。</p>
+<figure class="lesson-diagram"><img src="../figures/ch55-mixed-attention-mask.svg" alt="两张注意力掩码矩阵，行为查询、列为键。左：Transfusion 序列 A、cute、cat、BOI、p1 到 p4、EOI、What、color，下三角可见，p1 到 p4 的 4×4 块整体可见并标为图像内双向。右：BAGEL 序列 文1、文2、噪VAE1、噪VAE2、净VAE1、净VAE2、ViT1、ViT2、文3、文4；加噪 VAE 行看不到同一张图的干净 VAE 与 ViT，干净 VAE、ViT 和后文行看不到加噪 VAE，被掩掉的格子画红叉"><figcaption>图 4.6-5　掩码决定每个位置能看到什么。图像内部可以双向；正在去噪的 latent 看不到同一张图的干净版本，后文也看不到加噪版本。左栏数据见 Transfusion Table 5；右栏规则见 BAGEL §2.2–2.3 与附录图 15(a)，干净 VAE 看不到 ViT，ViT 可看干净 VAE。</figcaption></figure>
 <h2 id="section-4-6-7">4.6.7　BAGEL：共享交互，不要求所有参数相同</h2>
-<p>BAGEL 使用 Mixture-of-Transformer-Experts（MoT）与不同视觉编码路径，将理解用的语义信息和生成用的像素 latent 纳入一个系统。官方称其训练组织为 Next Group of Token Prediction。文字与视觉单元能够在序列中交互，同时按类型选择部分 Transformer 参数；“统一”不等于每一个线性矩阵都共享 <a class="cite" href="#ref-4">[S4.6-5]</a>。</p>
-<p>这里的按类型选择与 MoE 的按内容 top-k 路由不同：类型在输入协议中已经给定，不需要路由器临时发现“这个 token 是图像”。真实 MoT 在注意力投影等处也可能分开参数。下面只演示共享注意力加类型 FFN，不是 BAGEL 的完整块，更没有它的图像生成器。</p>
+<p>BAGEL 使用 Mixture-of-Transformer-Experts（MoT）与不同视觉编码路径，将理解用的语义信息和生成用的像素 latent 纳入一个系统。官方称其训练组织为 Next Group of Token Prediction。所有 token 在每层共享同一次自注意力运算，但每个 token 只经过所属专家的整套参数；“统一”不等于每一个线性矩阵都共享。BAGEL 的划分不是“文字对图像”，而是“理解对生成”：文字 token 和 SigLIP2 编码的 ViT token 走理解专家，只有 FLUX VAE 的 latent 走生成专家 <a class="cite" href="#ref-9">[S4.6-5]</a>。</p>
+<p>这里的按类型选择与 MoE 的按内容 top-k 路由不同：类型在输入协议中已经给定，不需要路由器临时发现“这个 token 是图像”。BAGEL 的 MoT 把注意力的 Q/K/V/O 投影、归一化层和 FFN 都按专家各复制一份，只共享在整条序列上进行的注意力运算（图 4.6-6）。下面的代码只复制 FFN，相当于 BAGEL 消融里的“MoE 变体”。在 1.5B、FLOPs 相同的对照中，这一变体的生成损失高于 MoT，理解损失总体上也不如 MoT（论文图 3），但这一对照没有控制总参数量。演示代码也没有 BAGEL 的图像生成器。</p>
+<figure class="lesson-diagram"><img src="../figures/ch55-mot-parameter-split.svg" alt="三列 Transformer 块对照：Dense 全部模块共享；MoE 变体只把 FFN 按理解与生成专家各复制一份，近似本章 TypeRoutedBlock；MoT 除注意力运算外，RMSNorm、Q/K/V 投影、O 投影和 FFN 都复制。下方说明 BAGEL 按类型硬路由：文字与 ViT token 进理解专家，VAE latent 进生成专家"><figcaption>图 4.6-6　“统一”指共享注意力上下文，不指共享全部参数。BAGEL 按理解/生成分专家，而不是按文字/图像；本章演示代码只分 FFN，且没有归一化层。消融结论见 BAGEL §2.4 与图 3。</figcaption></figure>
 <table><thead><tr><th>设计</th><th>模态在哪里相遇</th><th>能直接支持什么接口</th><th>主要瓶颈</th></tr></thead><tbody>
 <tr><td>双塔对齐</td><td>末端相似度</td><td>检索、开放词汇匹配</td><td>前向缺少细粒度条件化交互</td></tr>
 <tr><td>视觉接入语言模型</td><td>连接器后的注意力</td><td>图像条件文本生成</td><td>视觉分辨率与 token 预算</td></tr>
@@ -56,10 +64,9 @@
         out[mask] = out[mask] + expert(h[mask])
     return out
 </code></pre><p class="snippet-source">摘自 multimodal.py · TypeRoutedBlock.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-6-8">4.6.8　离线实验：检查“相遇”发生在哪里</h2>
-<p>脚本构建随机的小型 Transformers CLIP，计算图文匹配矩阵与双向损失。将文字批次翻转后，图像向量应保持相同，验证双塔前向独立；相似度则随文字配对变化。接着把两类 token 放进同一序列，注意力混合后分别经过两组 FFN，并检查两个分支都有梯度。</p>
+<p>脚本构建随机的小型 Transformers CLIP，计算图文匹配矩阵与双向损失。将文字批次翻转后，图像向量应保持相同，验证双塔前向独立；相似度矩阵的两列则随之互换，脚本也断言了这一点；文本塔在 EOS 位置池化，同样有断言（图 4.6-2 左）。接着把两类 token 放进同一序列，注意力混合后分别经过两组 FFN，并检查两个分支都有梯度（图 4.6-2 右）。</p>
 <p>随机 CLIP 没有可用语义；随机专家也没有理解与生成分工。断言验证的是计算路径，而非多模态任务质量。要证明分工有益，应控制总参数、激活计算、数据和训练预算做真实训练对照。</p>
 <p>完整可运行源码：<a href="../examples/part_b/multimodal.py">multimodal.py</a>。</p>
-<p>新模型也可以沿用「视觉编码器—投影—语言模型」的分工，把变化放在时空表征和训练阶段。Kimi K2.5 的任务分派机制另见 <a href="ch88.html#planning">10.2</a>。Kimi K2.5 在 K2 检查点上继续混合图文训练。MoonViT-3D 将最多四个连续帧的二维 patch 联合组织成一段时空序列，在送往 MLP 投影之前再做时间池化。这样，供后续语言模型读取的 token 可以携带局部帧间关系，同时减少进入主干的 token 数。比较它与逐帧编码模型时，可为两者固定源视频与采帧数，逐项记录视觉 token 数、加载图像和视频后的首 token 延迟，以及静态画面和动作先后两类问题的得分 <a class="cite" href="#ref-9">[S4.6-9]</a>。</p>
 <h2 id="section-4-6-9">4.6.9　真实模型与组合任务</h2>
 <p>预训练入口提供 CLIP 的本地图像—候选文字比较示例。它不输出开放式图像描述；回答图像问题需换用视觉语言生成模型及其专用处理器。BAGEL 等统一模型按官方环境运行，记录模型 revision、图像预处理、随机种子与图像采样参数。本版不声称验证了这些真实权重任务。</p>
 <p><strong>综合实验：</strong>准备同一组图像，先做检索，再做带空间关系的问答，最后做局部编辑。分别记录正确率或人工核验规则，测量图像重编码与缓存复用的成本。增加模态不一定提高表现：不相关图像可能造成干扰，模态不平衡可能损害文字任务，统一损失也可能掩盖某一路退化。</p>
@@ -190,7 +197,8 @@ def main():
                 num_attention_heads=4,
                 max_position_embeddings=16,
                 bos_token_id=1,
-                eos_token_id=2,
+                # 避开 2：Transformers 对 eos_token_id == 2 保留旧检查点的 argmax 池化。
+                eos_token_id=3,
                 pad_token_id=0,
             ),
             vision_config=dict(
@@ -204,16 +212,21 @@ def main():
         )
     ).eval()
     # 真实 CLIP 结构使用随机小配置，匹配分数不具备真实语义。
-    ids = torch.tensor([[1, 4, 5, 2], [1, 8, 9, 2]])
+    ids = torch.tensor([[1, 4, 5, 3], [1, 8, 9, 3]])
     pixels = torch.randn(2, 3, 32, 32)
     out = model(input_ids=ids, pixel_values=pixels, return_loss=True)
     torch.testing.assert_close(out.logits_per_image, out.logits_per_text.T)
+    # 文本塔取 EOS 位置（本例为最后一个 token）的隐状态作为句向量。
+    text = out.text_model_output
+    torch.testing.assert_close(text.pooler_output, text.last_hidden_state[:, -1])
     out.loss.backward()
     assert model.visual_projection.weight.grad.abs().sum() &gt; 0
     # 改文字不改变图像编码，验证双塔在前向时相互独立。
     with torch.no_grad():
         changed = model(input_ids=ids.flip(0), pixel_values=pixels)
         torch.testing.assert_close(out.image_embeds, changed.image_embeds)
+        # 相似度矩阵的列随文字顺序一起交换。
+        torch.testing.assert_close(changed.logits_per_image, out.logits_per_image.flip(-1))
     # 类型事先给定；这不是按内容打分的 top-k 路由。
     routed = TypeRoutedBlock()
     x = torch.randn(2, 6, 32)
@@ -233,15 +246,17 @@ if __name__ == &quot;__main__&quot;:
 <p class="ref-note">论文按发表年份排列，未标年的软件和文档列于其后。条目末尾是正文引用编号。</p>
 <p class="ref-note">官方仓库与论文；资料核对日期：2026-11-28。代码依赖与权重实验状态见Part D 导读。</p>
 <ol>
-  <li id="ref-1"><span class="ref-year">2019</span> Tadas Baltrušaitis, Chaitanya Ahuja, Louis-Philippe Morency. <cite>Multimodal Machine Learning: A Survey and Taxonomy</cite>. IEEE Transactions on Pattern Analysis and Machine Intelligence 41(2), 423–443. <a href="https://arxiv.org/abs/1705.09406">arXiv:1705.09406</a>. <span class="ref-ids">S4.6-6</span></li>
-  <li id="ref-7"><span class="ref-year">2021</span> Alec Radford, Jong Wook Kim, Chris Hallacy 等. <cite>Learning Transferable Visual Models From Natural Language Supervision</cite>. ICML 2021，PMLR 139, 8748–8763. <a href="https://proceedings.mlr.press/v139/radford21a.html">PMLR 论文</a>. <span class="ref-ids">S4.6-7</span></li>
-  <li id="ref-2"><span class="ref-year">2022</span> Jean-Baptiste Alayrac, Jeff Donahue, Pauline Luc 等. <cite>Flamingo: a Visual Language Model for Few-Shot Learning</cite>. NeurIPS 2022. <a href="https://arxiv.org/abs/2204.14198">arXiv:2204.14198</a>. <span class="ref-ids">S4.6-3</span></li>
-  <li id="ref-8"><span class="ref-year">2023</span> Junnan Li, Dongxu Li, Silvio Savarese, Steven Hoi. <cite>BLIP-2: Bootstrapping Language-Image Pre-training with Frozen Image Encoders and Large Language Models</cite>. ICML 2023，PMLR 202, 19730–19742. <a href="https://proceedings.mlr.press/v202/li23q.html">PMLR 论文</a>. <span class="ref-ids">S4.6-8</span></li>
-  <li id="ref-3"><span class="ref-year">2024</span> Chameleon Team. <cite>Chameleon: Mixed-Modal Early-Fusion Foundation Models</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2405.09818">arXiv:2405.09818</a>. <span class="ref-ids">S4.6-4</span></li>
-  <li id="ref-9"><span class="ref-year">2026</span> Kimi Team. <cite>Kimi K2.5: Visual Agentic Intelligence</cite>. 技术报告. <a href="https://github.com/MoonshotAI/Kimi-K2.5/blob/master/tech_report.pdf">作者报告 PDF</a>，<a href="https://github.com/MoonshotAI/Kimi-K2.5">官方实现</a>. <span class="ref-ids">S4.6-9</span></li>
-  <li id="ref-4"><span class="ref-year">—</span> ByteDance Seed. <cite>BAGEL: Unified Multimodal Model with Mixture-of-Transformers</cite>. 官方仓库（架构与生成接口）. <a href="https://github.com/ByteDance-Seed/Bagel">GitHub</a>. <span class="ref-ids">S4.6-5</span></li>
-  <li id="ref-5"><span class="ref-year">—</span> Haotian Liu, Chunyuan Li, Qingyang Wu, Yong Jae Lee. <cite>LLaVA: Large Language and Vision Assistant</cite>. 官方仓库（视觉连接器与训练接口）. <a href="https://github.com/haotian-liu/LLaVA">GitHub</a>. <span class="ref-ids">S4.6-2</span></li>
-  <li id="ref-6"><span class="ref-year">—</span> OpenAI. <cite>CLIP: Contrastive Language–Image Pre-training</cite>. 官方仓库（模型与编码接口）. <a href="https://github.com/openai/CLIP">GitHub</a>. <span class="ref-ids">S4.6-1</span></li>
+  <li id="ref-1"><span class="ref-year">2017</span> John Arevalo, Thamar Solorio, Manuel Montes-y-Gómez, Fabio A. González. <cite>Gated Multimodal Units for Information Fusion</cite>. ICLR 2017 Workshop. <a href="https://arxiv.org/abs/1702.01992">arXiv:1702.01992</a>. <span class="ref-ids">S4.6-10</span></li>
+  <li id="ref-2"><span class="ref-year">2019</span> Tadas Baltrušaitis, Chaitanya Ahuja, Louis-Philippe Morency. <cite>Multimodal Machine Learning: A Survey and Taxonomy</cite>. IEEE Transactions on Pattern Analysis and Machine Intelligence 41(2), 423–443. <a href="https://arxiv.org/abs/1705.09406">arXiv:1705.09406</a>. <span class="ref-ids">S4.6-6</span></li>
+  <li id="ref-3"><span class="ref-year">2021</span> Alec Radford, Jong Wook Kim, Chris Hallacy 等. <cite>Learning Transferable Visual Models From Natural Language Supervision</cite>. ICML 2021，PMLR 139, 8748–8763. <a href="https://proceedings.mlr.press/v139/radford21a.html">PMLR 论文</a>；<a href="https://arxiv.org/abs/2103.00020v1">arXiv:2103.00020（含训练细节与提示工程的扩展版）</a>. <span class="ref-ids">S4.6-7</span></li>
+  <li id="ref-4"><span class="ref-year">2022</span> Jean-Baptiste Alayrac, Jeff Donahue, Pauline Luc 等. <cite>Flamingo: a Visual Language Model for Few-Shot Learning</cite>. NeurIPS 2022. <a href="https://arxiv.org/abs/2204.14198">arXiv:2204.14198</a>. <span class="ref-ids">S4.6-3</span></li>
+  <li id="ref-5"><span class="ref-year">2023</span> Junnan Li, Dongxu Li, Silvio Savarese, Steven Hoi. <cite>BLIP-2: Bootstrapping Language-Image Pre-training with Frozen Image Encoders and Large Language Models</cite>. ICML 2023，PMLR 202, 19730–19742. <a href="https://proceedings.mlr.press/v202/li23q.html">PMLR 论文</a>. <span class="ref-ids">S4.6-8</span></li>
+  <li id="ref-6"><span class="ref-year">2023</span> Haotian Liu, Chunyuan Li, Qingyang Wu, Yong Jae Lee. <cite>Visual Instruction Tuning</cite>. NeurIPS 2023. <a href="https://arxiv.org/abs/2304.08485">arXiv:2304.08485</a>；改进版 <a href="https://arxiv.org/abs/2310.03744">arXiv:2310.03744</a>；<a href="https://github.com/haotian-liu/LLaVA/tree/c121f0432da27facab705978f83c4ada465e46fd">官方仓库</a>. <span class="ref-ids">S4.6-2</span></li>
+  <li id="ref-7"><span class="ref-year">2024</span> Chameleon Team. <cite>Chameleon: Mixed-Modal Early-Fusion Foundation Models</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2405.09818">arXiv:2405.09818</a>. <span class="ref-ids">S4.6-4</span></li>
+  <li id="ref-8"><span class="ref-year">2025</span> Chunting Zhou, Lili Yu, Arun Babu 等. <cite>Transfusion: Predict the Next Token and Diffuse Images with One Multi-Modal Model</cite>. ICLR 2025. <a href="https://arxiv.org/abs/2408.11039">arXiv:2408.11039</a>. <span class="ref-ids">S4.6-11</span></li>
+  <li id="ref-9"><span class="ref-year">2025</span> Chaorui Deng, Deyao Zhu, Kunchang Li 等（ByteDance Seed）. <cite>Emerging Properties in Unified Multimodal Pretraining</cite>（BAGEL 技术报告）. <a href="https://arxiv.org/abs/2505.14683">arXiv:2505.14683</a>；<a href="https://github.com/ByteDance-Seed/Bagel/tree/a2fa77dd8caeefc41e6607ae0ec17408d3f4ee9f">官方仓库（固定提交）</a>. <span class="ref-ids">S4.6-5</span></li>
+  <li id="ref-10"><span class="ref-year">2026</span> Kimi Team. <cite>Kimi K2.5: Visual Agentic Intelligence</cite>. 技术报告. <a href="https://arxiv.org/abs/2602.02276">arXiv:2602.02276</a>，<a href="https://github.com/MoonshotAI/Kimi-K2.5/blob/master/tech_report.pdf">作者报告 PDF</a>，<a href="https://github.com/MoonshotAI/Kimi-K2.5">官方实现</a>. <span class="ref-ids">S4.6-9</span></li>
+  <li id="ref-11"><span class="ref-year">—</span> OpenAI. <cite>CLIP: Contrastive Language–Image Pre-training</cite>. 官方仓库（模型与编码接口）. <a href="https://github.com/openai/CLIP">GitHub</a>. <span class="ref-ids">S4.6-1</span></li>
 </ol>
 </section>
 <nav class="chapter-nav"><a class="nav-prev" href="ch54.html">上一页：4.5 推荐系统</a><a class="nav-toc" href="../index.html#part-d">第 4 篇目录</a><a class="nav-next" href="ch61.html">下一页：4.7 AI4S</a></nav></main></body></html>

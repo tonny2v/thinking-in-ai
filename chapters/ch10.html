@@ -22,94 +22,118 @@
 
 <p>先看只做局部混合的情形。九个单元排成一排，每一层里，每个单元只和左右各一个邻居混合。单元 5 在第 1 层能拿到单元 4、6 的信息。到第 2 层，单元 4 已经带上了单元 3 的信息，单元 5 再从单元 4 那里拿，就间接拿到了单元 3。照这样下去，每多一层，可达范围向两边各扩一格。这是步长为 1、不做下采样时的情形；卷积网络常用的步长、池化或空洞卷积会让可达范围随层数成倍扩大，但“要靠叠层才能走远”这一点不变。</p>
 
-<figure>
-  <img src="../figures/ch10-reach.svg" alt="左侧九个单元四层，浅橙色标出能影响第 3 层单元 5 的范围逐层收窄；右侧全局注意力一层就覆盖全部单元">
-  <figcaption>图 3.11-1　深度与可达范围。左：局部窗口，每层只和左右各 1 个单元混合（每行的水平橙色箭头），灰色箭头表示进入下一层。浅橙色标出能影响第 3 层单元 5 的单元：第 2 层 3 个，第 1 层 5 个，第 0 层 7 个。要让一个单元的输入到达相距 \(k\) 的位置，至少需要 \(k\) 层。右：全局注意力在一层之内就让任意两个单元直接混合。</figcaption>
+<figure class="lesson-diagram">
+  <img src="../figures/ch10-reach.svg" alt="左侧九个单元四层，橙色斜线从每层单元连到下一层的左、自、右邻居，组成一个倒三角：能影响第 3 层单元 5 的单元在第 2、1、0 层分别有 3、5、7 个；右侧全局注意力一层就覆盖全部单元">
+  <figcaption>图 3.11-1　深度与可达范围。左：局部窗口，每层只和左右各 1 个单元混合；斜线表示第 \(l\) 层的单元把信息交给下一层的左、自、右三个邻居。橙色斜线组成的倒三角是第 3 层单元 5 的依赖范围：第 2 层 3 个，第 1 层 5 个，第 0 层 7 个。要让一个单元的输入到达相距 \(k\) 的位置，至少需要 \(k\) 层。右：全局注意力在一层之内就让任意两个单元直接混合。</figcaption>
 </figure>
 
-<p>卷积网络需要很深，这是原因之一。Transformer 原论文在比较各种层时指出：核宽度为 \(k\) 的单层卷积不能连接所有的输入输出位置对，要连接全部位置需要叠很多层，从而拉长任意两个位置之间的最长路径；而路径越短，长程依赖越容易学 <a class="cite" href="#ref-3">[S7-1]</a>。Longformer 的滑动窗口注意力也是靠叠层扩大视野：多层窗口注意力叠起来，感受野变大，顶层可以访问全部输入位置 <a class="cite" href="#ref-4">[S8-1]</a>。</p>
+<p>卷积网络需要很深，这是原因之一。Transformer 原论文在比较各种层时指出：核宽度为 \(k\) 的单层卷积不能连接所有的输入输出位置对，要连接全部位置需要叠很多层，从而拉长任意两个位置之间的最长路径；而路径越短，长程依赖越容易学 <a class="cite" href="#ref-5">[S7-1]</a>。Longformer 的滑动窗口注意力也是靠叠层扩大视野：多层窗口注意力叠起来，感受野变大，顶层可以访问全部输入位置 <a class="cite" href="#ref-7">[S8-1]</a>。</p>
 
 <p>全局注意力一层就能让任意两个单元相遇。照这个逻辑，Transformer 似乎一层就够了。可事实并非如此。再看一个例子：</p>
 
 <blockquote class="example">……哈利 波特 走进 了 礼堂……　……哈利 ___</blockquote>
 
-<p>要猜出空格是“波特”，模型得这样推理：找到上文里出现过的另一个“哈利”，看它后面跟着什么，照抄过来。这需要<em>两步</em>横向混合，而且第二步依赖第一步的结果：</p>
+<p>要猜出空格是“波特”，模型得这样推理：找到上文里出现过的另一个“哈利”，看它后面跟着什么，照抄过来。这需要<em>两步</em>横向混合，而且第二步依赖第一步的结果（图 3.11-2）：</p>
 
 <ol>
   <li>第一层：每个单元从紧挨在它前面的单元那里拿信息。“波特”由此知道了“我前面是哈利”。</li>
   <li>第二层：末尾的“哈利”去找“前面是哈利”的单元，找到了“波特”，把它的信息搬过来。</li>
 </ol>
 
-<p>第二步的“找”，靠的是第一步之后“波特”的向量里多出来的那条信息。只有一层时，“波特”的 key 只能由它自己的向量算出，它不知道自己前面是谁，末尾的“哈利”也就无从找起。Transformer 电路框架一文分析的“归纳头”（induction head）就是这个机制。它的关键在于，key 是用前移了一位的单元的信息算出来的 <a class="cite" href="#ref-5">[S6-3]</a>，而这必须由前一层的注意力先把前一个单元的信息搬过来。顺便一提，这篇文章研究的主要是没有 FFN 的“纯注意力”模型，两层这样的模型就能形成归纳头 <a class="cite" href="#ref-5">[S10-3]</a>。在那里，下文说的“把找到的信息加工成下一轮查找的依据”，由注意力里的 \(q\)、\(k\)、\(v\) 投影和残差流承担，FFN 并不参与。</p>
+<figure class="lesson-diagram">
+  <img src="../figures/ch10-induction-two-step.svg" alt="横排七个单元“哈利 波特 走进 了 礼堂 …… 哈利”。上半是第 1 层，每个单元从左邻拿信息，加粗的“哈利→波特”在波特的残差流上写入“前面是哈利”；下半是第 2 层，末尾的哈利用 query“我是哈利”匹配波特的 key“前面是哈利”，再把 value“波特”复制回末尾">
+  <figcaption>图 3.11-2　归纳头的两步。第 1 层的前一个词头把“哈利”写进“波特”的残差流；第 2 层的归纳头用当前词“哈利”去匹配“前面是哈利”的 key，找到“波特”并复制 <a class="cite" href="#ref-8">[S6-3]</a>。第二步依赖第一步写入的信息，所以在标准结构、常数规模下，全局注意力也需要两层。</figcaption>
+</figure>
+
+<p>第二步的“找”，靠的是第一步之后“波特”的向量里多出来的那条信息。只有一层时，“波特”的 key 只能由它自己的向量算出，它不知道自己前面是谁，末尾的“哈利”也就无从找起。Transformer 电路框架一文分析的“归纳头”（induction head）就是这个机制。它的关键在于，key 是用前移了一位的单元的信息算出来的 <a class="cite" href="#ref-8">[S6-3]</a>；在标准结构里，这只能由前一层的注意力先把前一个单元的信息搬过来。这一点有严格的证明：一层 Transformer 要完成这个任务，头数、向量维数和数值精度（比特数）的乘积至少要和序列长度同阶；两层则只需要常数个头、常数维，精度随序列长度对数增长即可 <a class="cite" href="#ref-16">[S10-13]</a>。真正的条件是 key 里先要有前一个单元的信息。Olsson 等人把每个 key 改成当前单元与前一个单元的 key 的加权和，单层模型也出现了原先只在两层以上才出现的上下文学习 <a class="cite" href="#ref-13">[S10-15]</a>。顺便一提，电路框架一文研究的主要是没有 FFN 的“纯注意力”模型，两层这样的模型就能形成归纳头 <a class="cite" href="#ref-8">[S10-3]</a>。在那里，下文说的“把找到的信息加工成下一轮查找的依据”，由注意力里的 \(q\)、\(k\)、\(v\) 投影和残差流承担，FFN 并不参与。</p>
 
 <p>所以深度至少有两层含义。对局部混合，深度决定<strong>信息能走多远</strong>。对全局混合，距离已经不成问题，深度决定的是<strong>能连续做几轮“沟通—思考”</strong>。每一轮的横向混合，根据上一轮想到的东西去找新的信息；每一轮的纵向混合，把找到的信息加工成下一轮查找的依据。第 3.10 章说过，注意力的比例由纵向混合算出。正因为这样，多轮之间才形成了反馈，后一轮的“找谁”取决于前一轮“想到了什么”。</p>
 
-<p>视觉模型里也能看到这两层含义同时存在。ViT 的作者测量了每个注意力头的“注意力距离”，即按注意力权重加权平均，看一个单元平均从多远的地方汇集信息。结果是：在最低几层，有的头已经关注图像的大部分区域，有的头却一直只看很近的范围；随着深度增加，所有头的注意力距离都在增大 <a class="cite" href="#ref-6">[S11-2]</a>。全局混合的能力从第一层就有，模型却仍然选择先局部、后全局地逐层组织信息。</p>
+<p>视觉模型里也能看到这两层含义同时存在。ViT 的作者测量了每个注意力头的“注意力距离”，即按注意力权重加权平均，看一个单元平均从多远的地方汇集信息。结果是：在最低几层，有的头已经关注图像的大部分区域，有的头却一直只看很近的范围；随着深度增加，所有头的注意力距离都在增大 <a class="cite" href="#ref-9">[S11-2]</a>。全局混合的能力从第一层就有，模型却仍然选择先局部、后全局地逐层组织信息。</p>
 
 <h2 id="section-3-11-2">3.11.2　残差流：各层共享的通道</h2>
 
-<p>把混合重复几十层，会遇到一个实际的麻烦：每层都把单元的向量整个重写一遍，前面层的信息很容易在后面被搅乱。更糟的是，网络越深越难训练。ResNet 的作者在 2015 年观察到一个反直觉的“退化”现象：网络加深后，准确率先饱和，再迅速下降。这并非过拟合造成的（过拟合指在训练数据上表现好、在新数据上表现差，3.12.3 节会举例说明），因为更深的网络连训练误差都更高 <a class="cite" href="#ref-1">[S10-1]</a>。按理说，多出来的层只要学成“什么都不做”，也就是恒等映射，深网络至少不会比浅网络差。退化说明，优化器连“什么都不做”都很难学会 <a class="cite" href="#ref-1">[S10-1]</a>。</p>
+<p>把混合重复几十层，会遇到一个实际的麻烦：每层都把单元的向量整个重写一遍，前面层的信息很容易在后面被搅乱。更糟的是，网络越深越难训练。ResNet 的作者在 2015 年系统地验证了一个此前已有报道的反直觉现象，称为“退化”：网络加深后，准确率先饱和，再迅速下降。这并非过拟合造成的（过拟合指在训练数据上表现好、在新数据上表现差，3.12.3 节会举例说明），因为更深的网络连训练误差都更高 <a class="cite" href="#ref-2">[S10-1]</a>。按理说，多出来的层只要学成“什么都不做”，也就是恒等映射，深网络至少不会比浅网络差。作者认为，退化说明优化器可能很难用一叠非线性层学会“什么都不做” <a class="cite" href="#ref-2">[S10-1]</a>。</p>
 
-<p>他们的解法是换掉每一组层要学的东西。不让它直接学出目标映射 \(H(x)\)，而是学它与输入的差 \(F(x) = H(x) - x\)，输出写成 \(F(x) + x\)。这样一来，“什么都不做”只需把 \(F\) 推向 0，比用一堆非线性层拟合恒等映射容易得多 <a class="cite" href="#ref-1">[S10-1]</a>。实现上只要加一条把输入直接加到输出上的“捷径”，不增加任何参数和计算 <a class="cite" href="#ref-1">[S10-1]</a>。这条捷径就是<strong>残差连接</strong>。Transformer 沿用了它，每层的注意力和 FFN 两个子层外面都套了残差连接 <a class="cite" href="#ref-3">[S7-1]</a>。</p>
+<p>他们的解法是换掉每一组层要学的东西。不让它直接学出目标映射 \(H(x)\)，而是学它与输入的差 \(F(x) = H(x) - x\)，输出写成 \(F(x) + x\)。这样一来，“什么都不做”只需把 \(F\) 推向 0，比用一堆非线性层拟合恒等映射容易得多 <a class="cite" href="#ref-2">[S10-1]</a>。实现上只要加一条把输入直接加到输出上的“捷径”，不增加任何参数和计算 <a class="cite" href="#ref-2">[S10-1]</a>。这条捷径就是<strong>残差连接</strong>。跨层捷径并非 ResNet 首创：同年稍早的 Highway Networks 已经用一个门在“加工后的结果”和“原样的输入”之间插值，训练了上百层的网络 <a class="cite" href="#ref-1">[S10-10]</a>。ResNet 去掉了门，捷径固定为恒等、直接相加，不带参数 <a class="cite" href="#ref-2">[S10-1]</a>。</p>
 
-<p>Transformer 电路框架一文换了一个角度看残差连接，提出了<strong>残差流</strong>（residual stream）这个说法。每一层都把自己的结果加进残差流，残差流就是原始嵌入加上之前所有层输出的总和；它自己不做任何加工，所有层都通过它通信 <a class="cite" href="#ref-5">[S6-3]</a>。这说的是标准 Transformer 的残差流；3.11.3 节的「深入一层」会讲到一种让残差流自己也做一点混合的新设计。每一层用一个线性投影从残差流里“读”出输入，算完再用一个线性投影把结果“写”回去，也就是加到残差流上 <a class="cite" href="#ref-5">[S6-3]</a>。</p>
+<p>Transformer 沿用了这种做法，每层的注意力和 FFN 两个子层外面都各套一条捷径 <a class="cite" href="#ref-5">[S7-1]</a>。原论文把层归一化放在相加之后，每个子层的输出是 LayerNorm(x + 子层(x))，归一化直接作用在主干上，称为 Post-LN <a class="cite" href="#ref-5">[S7-1]</a>。GPT-2 等模型改为只对子层的输入做层归一化，再把结果加回主干 <a class="cite" href="#ref-6">[S10-19]</a>，这种做法称为 Pre-LN，后来成为主流 <a class="cite" href="#ref-19">[S10-6]</a>（图 3.11-3）。下面说的“只加不改”的残差流，以及「深入一层」里的公式，指的都是 Pre-LN 结构。</p>
 
-<figure>
-  <img src="../figures/ch10-residual-stream.svg" alt="三条竖直的灰色粗线代表三个单元的残差流，注意力块之间有水平橙色箭头，FFN 块内部有竖直橙色箭头，结果都通过加号写回残差流">
-  <figcaption>图 3.11-2　残差流。每个单元有一条自己的残差流（灰色粗线），从读入的嵌入向量开始，一直通到读出。注意力子层从各单元的残差流取用信息，在单元之间搬运（水平橙色箭头，横向混合），结果加回各自的残差流；FFN 子层在每个单元内部加工（竖直橙色箭头，纵向混合），结果同样加回去。两种子层交替出现。层数越多，加进来的东西越多，但残差流本身从不被整个覆盖。</figcaption>
+<figure class="lesson-diagram">
+  <img src="../figures/ch10-preln-postln.svg" alt="左右两栏对照。左栏 Post-LN：子层输出经加号加回主干后，主干上紧接着一个 LN 方块，整条流每层被重新缩放；右栏 Pre-LN：LN 方块位于分支上、子层之前，主干上只有加号；两栏底部分别写出各自的递推公式">
+  <figcaption>图 3.11-3　层归一化放在哪里，决定了残差流是不是“只加不改”。原始 Transformer 把它放在主干上（Post-LN）<a class="cite" href="#ref-5">[S7-1]</a>；GPT-2 等后来的模型把它挪到每个子层的入口（Pre-LN）<a class="cite" href="#ref-6">[S10-19]</a>。本章的公式和图 3.11-4 都以后者为准。</figcaption>
+</figure>
+
+<p>Transformer 电路框架一文换了一个角度看残差连接，提出了<strong>残差流</strong>（residual stream）这个说法。每一层都把自己的结果加进残差流，残差流就是原始嵌入加上之前所有层输出的总和；它自己不做任何加工，所有层都通过它通信 <a class="cite" href="#ref-8">[S6-3]</a>。这说的是标准 Transformer 的残差流；3.11.3 节的「深入一层」会讲到一种让残差流自己也做一点混合的新设计。每一层用一个线性投影从残差流里“读”出输入，算完再用一个线性投影把结果“写”回去，也就是加到残差流上 <a class="cite" href="#ref-8">[S6-3]</a>。</p>
+
+<figure class="lesson-diagram">
+  <img src="../figures/ch10-residual-stream.svg" alt="三条竖直的灰色粗线代表三个单元的残差流，注意力块之间有水平橙色箭头和连接单元 1 与单元 3 的橙色弧线，FFN 块内部有竖直橙色箭头，结果都通过加号写回残差流">
+  <figcaption>图 3.11-4　残差流。每个单元有一条自己的残差流（灰色粗线），从读入的嵌入向量开始，一直通到读出。注意力子层从各单元的残差流取用信息，在单元之间搬运（水平橙色箭头，横向混合），结果加回各自的残差流；FFN 子层在每个单元内部加工（竖直橙色箭头，纵向混合），结果同样加回去。两种子层交替出现，注意力在一层之内可以连接任意两个单元（上方的弧线）。图中省略了层归一化；按 Pre-LN 结构，它只出现在读入的分支上，各层之间主干只做加法（读出前另有一次最终归一化）。层数越多，加进来的东西越多，但残差流本身从不被整个覆盖。</figcaption>
 </figure>
 
 <p>放进本书的框架，残差流的角色就很清楚了：<strong>残差流就是第 3.7 章那张“单元 × 维度”的表本身</strong>，只不过它在各层之间一直存在。每个单元在表里有自己的一列。横向混合把别的单元的信息写进这一列，纵向混合把这一列加工出的新特征写回这一列。拿“苹果”来说，它的那一列一开始只有读入的 (1, 1, 0)。第一个注意力层之后，多了“上下文里有手机”；第一个 FFN 之后，又多了“品牌义”；再往后，还可能多出“这是一个公司名，后面可能接型号”。每一层只做增量，从不推倒重来。</p>
 
-<p><a class="cite" href="#ref-5">[S6-3]</a> 还指出了残差流的几个性质，从这个角度看都很自然。信息一旦写入残差流的某个子空间，就会一直留在那里，直到被另一层主动删除 <a class="cite" href="#ref-5">[S6-3]</a>。用表来说，表里的内容只增不减，除非有人专门擦掉。残差流的带宽也很紧张：能读写它的“计算维度”（神经元、注意力头的输出维度）远多于它自己的维度，单单一个 MLP 层的神经元数通常就是残差流维度的四倍 <a class="cite" href="#ref-5">[S6-3]</a>。表的行数有限，各层得争抢空间。他们甚至观察到，有些神经元和注意力头似乎在做“内存管理”，把别的层写入的维度清掉 <a class="cite" href="#ref-5">[S6-3]</a>。</p>
+<p><a class="cite" href="#ref-8">[S6-3]</a> 还指出了残差流的几个性质，从这个角度看都很自然。信息一旦写入残差流的某个子空间，就会一直留在那里，直到被另一层主动删除 <a class="cite" href="#ref-8">[S6-3]</a>。用表来说，表里的内容只增不减，除非有人专门擦掉。残差流的带宽也很紧张：能读写它的“计算维度”（神经元、注意力头的输出维度）远多于它自己的维度，单单一个 MLP 层的神经元数通常就是残差流维度的四倍 <a class="cite" href="#ref-8">[S6-3]</a>。表的行数有限，各层得争抢空间。他们甚至观察到，有些神经元和注意力头似乎在做“内存管理”，把别的层写入的维度清掉 <a class="cite" href="#ref-8">[S6-3]</a>。</p>
 
 <h2 id="section-3-11-3">3.11.3　残差让深度变得可训练</h2>
 
 <p>残差流的另一面，是梯度的通道。训练时，读出端的误差信号要沿着前向计算的路径逆流而上，传回每一层的参数（第 5.2 章会详细讨论梯度）。没有残差连接时，信号必须穿过每一层的变换，层数一多，就可能在途中被一再缩小或放大。有了残差连接，从读出到任何一层，总有一条只经过“相加”的直通路径。</p>
 
-<p>Veit 等人把这一点表述为：残差网络可以展开成许多长度不同的路径的集合 <a class="cite" href="#ref-2">[S10-2]</a>。每经过一个残差块，路径就分叉一次，要么穿过这个块，要么走捷径绕过它。他们做了一个“损伤实验”：测试时删掉残差网络中的单个层，性能几乎不受影响；而在 VGG 这样的传统网络里删掉一层，性能会急剧下降 <a class="cite" href="#ref-2">[S10-2]</a>。他们的结论是，残差网络之所以能训练得很深，是因为引入了能把梯度传过整个网络的短路径；训练时真正贡献梯度的主要是这些短路径 <a class="cite" href="#ref-2">[S10-2]</a>。</p>
+<p>Veit 等人从这条直通路径出发，把残差网络表述为可以展开成许多长度不同的路径的集合 <a class="cite" href="#ref-3">[S10-2]</a>。每经过一个残差块，路径就分叉一次，要么穿过这个块，要么走捷径绕过它。他们做了一个“损伤实验”：测试时去掉残差网络中某一个残差块的分支，只留捷径。除了几个负责下采样的块，性能几乎不受影响；而在 VGG 里删掉任何一层，性能都会跌到随机猜的水平 <a class="cite" href="#ref-3">[S10-2]</a>。他们的结论是，残差网络之所以能训练得很深，是因为引入了能把梯度传过整个网络的短路径；训练时真正贡献梯度的主要是这些短路径 <a class="cite" href="#ref-3">[S10-2]</a>。在 CIFAR-10 上一个 110 层、54 个残差块的网络里，长度为 5 到 17 个块的路径只占全部路径的 0.45%，却贡献了几乎全部梯度（图 3.11-5）。每批只随机启用 23 个块、只训练这些短路径，误差是 5.96%，完整训练是 6.10%，两者没有统计上的显著差别 <a class="cite" href="#ref-3">[S10-2]</a>。</p>
 
-<p>“删掉一层影响不大”，在今天的大语言模型里也看得到，只是被读成了另一种信号。Sun 等人在 Qwen3、LLaMA2、DeepSeek 等模型上一次删掉一层、不做任何微调，发现多数模型对删掉深层出奇地不敏感，而且模型越大，能删掉而不明显掉分的层越多 <a class="cite" href="#ref-13">[S10-6]</a>。他们把原因指向 Pre-LN，也就是先对子层的输入做层归一化（第 3.12 章会讲到），再交给注意力或 FFN 的做法：残差流的方差随深度不断累积，深层的层（连同残差的直通路径在内）整体的导数趋近恒等矩阵，也就是说，子层本身的贡献相对于直通路径趋于零，这些层就很难做出有意义的变换 <a class="cite" href="#ref-13">[S10-6]</a>。这是一种机制解释，他们的修正办法只验证到 7B。按本书的读法，这和上面说的是同一个结构的两面：恒等的直通路径让深度变得可训练，也让深层容易退化成近似的“什么都不做”。</p>
+<p>这和 ResNet 作者自己的判断并不矛盾，但侧重点不同。他们检查过没有捷径、用了批归一化的深网络：批归一化保证前向信号的方差不为零，他们也确认了反向梯度的范数正常，因此认为这些网络难训练不太可能是梯度消失造成的，更可能是收敛变得极慢 <a class="cite" href="#ref-2">[S10-1]</a>。Veit 等人则从路径的角度说明，残差网络里的梯度主要靠短路径传递。前者说的是平直网络为什么难训练，后者说的是残差网络的梯度实际从哪里来。</p>
 
-<p>对注意力网络，残差连接还有一层更特殊的作用，第 3.12 章会详细讨论。如果只叠注意力层而没有残差连接和 FFN，所有单元的向量会随层数增加迅速变得一模一样 <a class="cite" href="#ref-7">[S11-1]</a>。MetaFormer 的消融实验从反面印证了残差的重要：去掉残差连接，模型根本无法收敛，准确率只有 0.1% <a class="cite" href="#ref-9">[S6-2]</a>。</p>
+<figure class="lesson-diagram">
+  <img src="../figures/ch10-gradient-paths.svg" alt="柱状图：横轴是路径经过的残差块数 0 到 54，灰色柱按二项分布 C(54,k)/2^54 计算，峰值在 27 块处约 10.8%；5 到 17 块的区间用浅橙色竖带标出，只占全部路径的 0.45%；右上角小图示意单条路径的梯度量级随路径长度大致指数衰减">
+  <figcaption>图 3.11-5　残差网络的路径从哪里来、梯度从哪里来。CIFAR-10 上一个 110 层、54 个残差块的网络有 \(2^{54}\) 条路径，路径长度服从二项分布，集中在 27 块附近；单条路径的梯度随长度大致指数衰减，两者相乘，真正贡献梯度的是 5–17 块的短路径 <a class="cite" href="#ref-3">[S10-2]</a>。柱高按二项分布精确计算，橙色区间取自原文图 6(c)，右上角小图只是定性示意（见原文图 6(b)）。</figcaption>
+</figure>
+
+<p>“删掉一层影响不大”，在今天的大语言模型里也看得到，只是被读成了另一种信号。Sun 等人在 Qwen3、LLaMA2、DeepSeek 等模型上一次删掉一层、不做任何微调，在 MMLU 上评测，发现多数模型对删掉深层出奇地不敏感，而且模型越大，能删掉而不明显掉分的层越多 <a class="cite" href="#ref-19">[S10-6]</a>。他们把原因指向 Pre-LN，也就是 3.11.2 节说的、先对子层的输入做层归一化再交给注意力或 FFN 的做法（层归一化本身第 3.12 章会讲到）：残差流的方差随深度不断累积，深层的层（连同残差的直通路径在内）整体的导数趋近恒等矩阵，也就是说，子层本身的贡献相对于直通路径趋于零，这些层就很难做出有意义的变换 <a class="cite" href="#ref-19">[S10-6]</a>。这是一种机制解释，他们的修正办法只验证到 7B。按本书的读法，这和上面说的是同一个结构的两面：恒等的直通路径让深度变得可训练，也让深层容易退化成近似的“什么都不做”。</p>
+
+<p>对注意力网络，残差连接还有一层更特殊的作用，第 3.12 章会详细讨论。如果只叠注意力层而没有残差连接和 FFN，所有单元的向量会随层数增加迅速变得一模一样 <a class="cite" href="#ref-10">[S11-1]</a>。MetaFormer 的消融从另一个角度印证了残差的重要，不过实验对象不是注意力网络。他们的 PoolFormer-S12 用池化代替注意力做横向混合，在 ImageNet-1K 上的 top-1 准确率是 77.2%。去掉残差连接后，模型无法收敛，只剩 0.1%，相当于在 1000 类里随机猜；去掉 FFN（通道 MLP）后只剩 5.7% <a class="cite" href="#ref-12">[S6-2]</a>。</p>
 
 <aside class="deep">
   <span class="deep-label">深入一层</span>
   <h3>残差流的公式与梯度</h3>
   <p>记第 \(l\) 个子层（注意力或 FFN）为 \(f_l\)，残差流在第 \(l\) 个子层之后的状态为 \(x_l\)：</p>
   <span class="math-block">\[x_l = x_{l-1} + f_l(x_{l-1}) \quad\Rightarrow\quad x_L = x_0 + \sum_{l=1}^{L} f_l(x_{l-1})\]</span>
-  <p>这就是 <a class="cite" href="#ref-5">[S6-3]</a> 所说的“残差流是原始嵌入加上之前所有层输出的总和”。对 \(x_0\) 求导：</p>
-  <span class="math-block">\[\frac{\partial x_L}{\partial x_0} = \prod_l \left(I + \frac{\partial f_l}{\partial x_{l-1}}\right) = I + \sum_l \frac{\partial f_l}{\partial x_{l-1}} + \text{（两两乘积项）} + \dots\]</span>
-<p>展开后共有 \(2^L\) 项，每一项对应一条路径：在每个子层上选择“穿过”（乘上 \(\partial f_l / \partial x\)）或“绕过”（乘上 \(I\)）。这正是 <a class="cite" href="#ref-2">[S10-2]</a> 的“展开视角”。其中的恒等项说明，梯度有一条不必逐层穿过子层变换的直通路径；这改善了优化条件，却不保证总梯度原样到达。因为总导数是所有路径的和，别的项仍可能放大、缩小，甚至抵消这条直通项。</p>
-<p>一个一维的极端例子足够说明这一点：若某一层 \(f(x)=-x\)，则 \(x+f(x)=0\)，总导数也是 0，恒等项恰好被 \(\partial f/\partial x=-1\) 抵消；若每层 \(f(x)=-0.9x\)，经过 \(L\) 层的导数是 \(0.1^L\)。残差连接提供的是一条较短的候选路径，不是“不消失”的代数保证（本书的推导）。</p>
-  <p>本书的图把一个子层画成“读—算—写”。<a class="cite" href="#ref-5">[S6-3]</a> 说明，忽略层归一化后，读和写都是线性投影，因此任意两层之间可以定义“虚拟权重”：把前一层的输出矩阵和后一层的输入矩阵相乘，就得到前一层经由残差流对后一层的直接影响。层与层之间除了串联关系，还有大量跨层的直连通信，残差流是它们共享的总线。</p>
-  <p>另外，同一文献指出，Transformer 的残差流本身是完全线性的，而 ResNet 的残差流上仍有非线性激活 <a class="cite" href="#ref-5">[S6-3]</a>。图 3.11-2 画的是 Transformer 式的残差流。</p>
-  <p><strong>残差流自己也可以混合。</strong>上面说的“只加不改”，是标准 Transformer 的情形。DeepSeek 的 mHC 把每个单元的残差流加宽成 \(n\) 路（实验里 \(n = 4\)）。每层先按一组权重从 \(n\) 路里取出子层的输入，算完再按另一组权重写回 \(n\) 路，同时用一个 \(n \times n\) 的矩阵 \(H^{\text{res}}_l\) 把 \(n\) 路彼此重新组合 <a class="cite" href="#ref-12">[S10-7]</a>：</p>
+  <p>这个展开最早由 ResNet 的作者在“预激活”残差网络（捷径和相加之后都不再接非线性）中写出 <a class="cite" href="#ref-4">[S10-11]</a>，也就是 <a class="cite" href="#ref-8">[S6-3]</a> 所说的“残差流是原始嵌入加上之前所有层输出的总和”。对 \(x_0\) 求导（雅可比矩阵连乘的顺序从后往前，第 \(L\) 个子层的因子在最左边）：</p>
+  <span class="math-block">\[\frac{\partial x_L}{\partial x_0} = \Big(I + \tfrac{\partial f_L}{\partial x_{L-1}}\Big)\cdots\Big(I + \tfrac{\partial f_1}{\partial x_0}\Big) = I + \sum_l \frac{\partial f_l}{\partial x_{l-1}} + \text{（两两乘积项）} + \dots\]</span>
+<p>展开后共有 \(2^L\) 项，每一项对应一条路径：在每个子层上选择“穿过”（乘上 \(\partial f_l / \partial x\)）或“绕过”（乘上 \(I\)）。这正是 <a class="cite" href="#ref-3">[S10-2]</a> 的“展开视角”。其中的恒等项说明，梯度有一条不必逐层穿过子层变换的直通路径；这改善了优化条件，却不保证总梯度原样到达。因为总导数是所有路径的和，别的项仍可能放大、缩小，甚至抵消这条直通项。</p>
+<p>一个一维的极端例子足够说明这一点：若某一层 \(f(x)=-x\)，则 \(x+f(x)=0\)，总导数也是 0，恒等项恰好被 \(\partial f/\partial x=-1\) 抵消；若每层 \(f(x)=-0.9x\)，经过 \(L\) 层的导数是 \(0.1^L\)。残差连接提供的是一条较短的候选路径，不是“不消失”的代数保证（本书的推导）。原作者认为这种抵消在实践中不太可能发生：要让一个 mini-batch 的梯度被抵消，每个样本上后续所有残差分支的总导数都得恰好是 −1 <a class="cite" href="#ref-4">[S10-11]</a>。上面的例子只说明代数上没有保证，不说明实际训练中常见。</p>
+  <p>本书的图把一个子层画成“读—算—写”。<a class="cite" href="#ref-8">[S6-3]</a> 说明，忽略层归一化后，读和写都是线性投影，因此任意两层之间可以定义“虚拟权重”：把前一层的输出矩阵和后一层的输入矩阵相乘，就得到前一层经由残差流对后一层的直接影响。层与层之间除了串联关系，还有大量跨层的直连通信，残差流是它们共享的总线。</p>
+  <p>另外，同一文献指出，Transformer 的残差流本身是完全线性的，而原始 ResNet 的残差流上有非线性激活，预激活 ResNet 则在每次从残差流读取时施加非线性 <a class="cite" href="#ref-8">[S6-3]</a>；这里的 Transformer 指他们研究的 Pre-LN 结构。图 3.11-4 画的是这种 Transformer 式的残差流。</p>
+  <p><strong>残差流自己也可以混合。</strong>上面说的“只加不改”，是标准 Transformer 的情形。DeepSeek 的 mHC 把每个单元的残差流加宽成 \(n\) 路（实验里 \(n = 4\)）。每层先按一组权重从 \(n\) 路里取出子层的输入，算完再按另一组权重写回 \(n\) 路，同时用一个 \(n \times n\) 的矩阵 \(H^{\text{res}}_l\) 把 \(n\) 路彼此重新组合 <a class="cite" href="#ref-18">[S10-7]</a>：</p>
   <span class="math-block">\[x_{l+1} = H^{\text{res}}_l x_l + (H^{\text{post}}_l)^\top f_l\big(H^{\text{pre}}_l x_l\big)\]</span>
-  <p>这些系数一部分由当前单元的内容算出，一部分是全局参数 <a class="cite" href="#ref-12">[S10-7]</a>。这个形式沿用自更早的 Hyper-Connections（HC）。作者报告，不加约束的 HC 在多层连乘之后会把信号放大，衡量放大程度的增益最高到 3000 左右，训练中出现损失突增 <a class="cite" href="#ref-12">[S10-8]</a>。mHC 的办法是把 \(H^{\text{res}}_l\) 投影成双随机矩阵：元素非负，每行、每列之和都是 1。这样 \(H^{\text{res}}_l x_l\) 就是各路的凸组合，矩阵的谱范数不超过 1，多层连乘以后仍是双随机矩阵 <a class="cite" href="#ref-12">[S10-8]</a>。作者在 27B 模型上报告 mHC 比基线和 HC 都好，例如 BBH 上基线 43.8、HC 48.9、mHC 51.0，扩成 4 路带来的额外训练时间为 6.7% <a class="cite" href="#ref-12">[S10-9]</a>。这是单一机构的预印本，数字来自作者自己的训练。</p>
-  <p>按本书的定义，\(H^{\text{res}}_l\) 只在一个单元内部、在 \(n\) 路之间做组合，权重部分由内容算出，可以算作一种纵向混合；不过它组合的是“路”，不是维度，同一组系数作用在每一路的全部维度上（本书的归类）。论文自己不这样归类，它把这类设计算作“宏观设计”，讲的是层与层之间的信息怎样传播、汇合，有别于计算块内部怎样加工特征 <a class="cite" href="#ref-12">[S10-7]</a>。还有一处对照（本书的解读）：第 3.12 章会讲到，非负、加起来为 1 的加权平均放在横向混合里，会让单元越混越像；mHC 要的恰恰是加权平均“不放大”的性质，用它保住残差流原样往下传的稳定性。同一个数学性质，放在一处是缺陷，放在另一处是需要的保守。</p>
+  <p>这些系数一部分由当前单元的内容算出，一部分是全局参数 <a class="cite" href="#ref-18">[S10-7]</a>。这个形式沿用自字节跳动更早提出的 Hyper-Connections（HC）<a class="cite" href="#ref-20">[S10-18]</a>。作者报告，不加约束的 HC 在多层连乘之后会把信号放大，衡量放大程度的增益最高到 3000 左右，训练中出现损失突增 <a class="cite" href="#ref-18">[S10-8]</a>。mHC 的办法是把 \(H^{\text{res}}_l\) 投影成双随机矩阵：元素非负，每行、每列之和都是 1。这样 \(H^{\text{res}}_l x_l\) 就是各路的凸组合，矩阵的谱范数不超过 1，多层连乘以后仍是双随机矩阵 <a class="cite" href="#ref-18">[S10-8]</a>。实际训练里，投影用 20 次 Sinkhorn-Knopp 迭代近似完成，并不精确。作者测得，mHC 多层连乘后的反向梯度增益最高约 1.6 <a class="cite" href="#ref-18">[S10-8]</a>。只有一路（\(n=1\)）时，双随机矩阵就是数 1，退回普通的残差连接。作者在 27B 模型上报告 mHC 比基线和 HC 都好，例如 BBH 上基线 43.8、HC 48.9、mHC 51.0，扩成 4 路带来的额外训练时间为 6.7% <a class="cite" href="#ref-18">[S10-9]</a>。这是单一机构的预印本，数字来自作者自己的训练。</p>
+  <p>按本书的定义，\(H^{\text{res}}_l\) 只在一个单元内部、在 \(n\) 路之间做组合，权重部分由内容算出，可以算作一种纵向混合；不过它组合的是“路”，不是维度，同一组系数作用在每一路的全部维度上（本书的归类）。论文自己不这样归类，它把这类设计算作“宏观设计”，讲的是层与层之间的信息怎样传播、汇合，有别于计算块内部怎样加工特征 <a class="cite" href="#ref-18">[S10-7]</a>。还有一处对照（本书的解读）：第 3.12 章会讲到，非负、加起来为 1 的加权平均放在横向混合里，会让单元越混越像；mHC 要的恰恰是加权平均“不放大”的性质，用它保住残差流原样往下传的稳定性。同一个数学性质，放在一处是缺陷，放在另一处是需要的保守。</p>
 </aside>
 
 <h2 id="section-3-11-4">3.11.4　深度意味着什么</h2>
 
 <p>把这一章的线索收拢起来，层叠的意义可以从三个角度看。</p>
 
-<p><strong>深度是混合的次数。</strong>每一层做一次横向混合、一次纵向混合，层数就是结构允许的“沟通—思考”的最多轮数。需要多步才能完成的推理，比如先搞清楚每个词前面是谁、再根据这个去找，至少需要相应的轮数。第 3.10 章的「深入一层」从反面给了一个例子：单层多头注意力被证明算不了“找两个数和我凑成 0”这类三元关系；多层是否也算不了，原作者猜想如此，但尚未证明 <a class="cite" href="#ref-10">[S9-1]</a>。</p>
+<p><strong>深度是混合的次数。</strong>每一层做一次横向混合、一次纵向混合，层数就是结构允许的“沟通—思考”的最多轮数。需要多步才能完成的推理，比如先搞清楚每个词前面是谁、再根据这个去找，后一步要用前一步的结果，至少需要两轮。但轮数不必和推理步数一样多。一轮之内，所有单元可以同时各自往前“跳”一步；下一轮，每个单元再沿着别人已经跳好的那一段接着跳，能跳的步数每轮翻倍（图 3.11-6）。Sanford 等人证明，“连跳 \(k\) 次”的归纳头任务用 \(\lfloor \log_2 k \rfloor + 2\) 层、每层一个头就能完成。他们训练的小模型（每层 4 个头）也呈现同样的翻倍规律：2、3 层分别能学会 \(k = 1\)、\(k \le 2\)，4、5、6 层分别能学会 \(k \le 4\)、\(k \le 8\)、\(k \le 16\) <a class="cite" href="#ref-15">[S10-14]</a>。所以，层数限制的是“沟通—思考”的轮数，不是推理的步数。第 3.10 章的「深入一层」从反面给了一个例子：单层多头注意力被证明算不了“找两个数和我凑成 0”这类三元关系，除非头数或向量维数随序列长度按多项式增长；多层在同样的规模限制下是否也算不了，原作者猜想如此，但尚未证明 <a class="cite" href="#ref-14">[S9-1]</a>。</p>
 
-<p>结构允许这么多轮，训练出来的模型用了多少，是另一个问题。Csordás 等人在 Llama 3.1 70B 上逐层做因果干预：跳过某一层，看后面的计算受多大影响。前半网络的层彼此依赖，像是在整合信息、在前面层的结果上继续加工；后半网络的层对后续位置的计算几乎没有影响，主要在把当前这个词的预测分布磨得更准 <a class="cite" href="#ref-11">[S10-4]</a>。问题需要的推理步数更多时，他们也没有找到模型用更深的层去组合中间结果的证据 <a class="cite" href="#ref-11">[S10-4]</a>。拿一浅一深两个模型做比较，深模型更像是把浅模型的那套计算拉长，摊到了更多的层上 <a class="cite" href="#ref-11">[S10-5]</a>。所以，“层数就是轮数”说的是上限；训练出来的模型能不能让后一轮真正建立在前一轮之上，还取决于训练本身（本书的解读）。实验的细节和局限见下面的「深入一层」。</p>
+<figure class="lesson-diagram">
+  <img src="../figures/ch10-khop-log-depth.svg" alt="左半：一行 16 个单元，8 条橙色弧线从右往左逐个相连，标第 1 轮到第 8 轮，一轮只前进一跳；右半：第 1 层看前一个词、第 2 层找上一次出现，此后第 3 到第 6 层的指针跨度依次为 2、4、8、16 跳；底部数据条列出层数 2 到 6、构造中的指针跨度 1、2、4、8、16 和论文训练实验可学会的 k：1、≤2、≤4、≤8、≤16">
+  <figcaption>图 3.11-6　轮数不等于步数。左：一轮只前进一跳，\(k\) 跳要 \(k\) 轮。右：Sanford 等人的构造里，第 1、2 层完成一跳；此后每层让每个单元沿已有的指针再取一次对方的指针，跨度翻倍。\(k\) 不是 2 的幂时，按二进制把几段拼起来，共需 \(\lfloor \log_2 k \rfloor + 2\) 层 <a class="cite" href="#ref-15">[S10-14]</a>。实验数据来自他们在长度 100、字母表大小 4 的合成序列上训练的 2–6 层小模型（L=2、3 见原文附录 G.2，L=4–6 见 §4.2 与图 2）<a class="cite" href="#ref-15">[S10-14]</a>。教学示意，弧长不按比例。</figcaption>
+</figure>
 
-<p><strong>深度决定信息可达的范围。</strong>对局部横向混合，步长为 1、不下采样时，可达范围随层数线性增长（图 3.11-1），加上步长、池化或空洞卷积则可以随层数指数增长；对全局横向混合，一层之内就全部可达。这也解释了一个设计上的取舍：用局部或稀疏的横向混合省了计算，就要准备用深度把可达范围补回来。第 3.9 章的滑动窗口注意力正是如此 <a class="cite" href="#ref-4">[S8-1]</a>。</p>
+<p>结构允许这么多轮，训练出来的模型用了多少，是另一个问题。Csordás 等人在 Llama 3.1 70B 上逐层做因果干预：跳过某一层，看后面的计算受多大影响。前半网络的层彼此依赖，像是在整合信息、在前面层的结果上继续加工；后半网络的层对后续位置的计算几乎没有影响，主要在把当前这个词的预测分布磨得更准 <a class="cite" href="#ref-17">[S10-4]</a>。问题需要的推理步数更多时，他们也没有找到模型用更深的层去组合中间结果的证据 <a class="cite" href="#ref-17">[S10-4]</a>。拿一浅一深两个模型做比较，深模型更像是把浅模型的那套计算拉长，摊到了更多的层上 <a class="cite" href="#ref-17">[S10-5]</a>。所以，“层数就是轮数”说的是上限；训练出来的模型能不能让后一轮真正建立在前一轮之上，还取决于训练本身（本书的解读）。实验的细节和局限见下面的「深入一层」。</p>
 
-<p><strong>深度是逐步写入的过程。</strong>有了残差流，每一层都只是往同一张表里添加内容。浅层写入的多是局部、表面的信息，深层写入的多是组合起来的、抽象的信息。第 3.8 章提到的 FFN 研究就发现，低层的键捕捉浅层模式，高层的键捕捉更偏语义的模式 <a class="cite" href="#ref-8">[S7-2]</a>。这张表从读入开始，到读出结束，中间所有的处理都在往里写字。</p>
+<p><strong>深度决定信息可达的范围。</strong>对局部横向混合，步长为 1、不下采样时，可达范围随层数线性增长（图 3.11-1），加上步长、池化或空洞卷积则可以随层数指数增长；对全局横向混合，一层之内就全部可达。这也解释了一个设计上的取舍：用局部或稀疏的横向混合省了计算，就要准备用深度把可达范围补回来。第 3.9 章的滑动窗口注意力正是如此 <a class="cite" href="#ref-7">[S8-1]</a>。</p>
+
+<p><strong>深度是逐步写入的过程。</strong>有了残差流，每一层都只是往同一张表里添加内容。浅层写入的多是局部、表面的信息，深层写入的多是组合起来的、抽象的信息。第 3.8 章提到的 FFN 研究就发现，低层的键捕捉浅层模式，高层的键捕捉更偏语义的模式 <a class="cite" href="#ref-11">[S7-2]</a>。这张表从读入开始，到读出结束，中间所有的处理都在往里写字。</p>
 
 <p>三个角度说的是同一件事：<strong>结构上，每一轮混合都可以建立在上一轮混合的结果之上</strong>，层叠并不是把同一件事重复做很多遍。至于训练出来的模型把这个可能用了多少，上面的实验说明不能想当然。横向混合把一个单元的发现传给别的单元，纵向混合把收到的信息变成新的发现，残差流把每一轮的发现保存下来，供后面的所有层取用。</p>
 
 <aside class="deep">
   <span class="deep-label">深入一层</span>
   <h3>深度利用率的实验与局限</h3>
-  <p>Csordás 等人的主要实验在 Llama 3.1 70B 上做，除非另外说明，结果都在 GSM8K 的 10 个随机样本上算出；附录里在 Llama、Qwen、OLMo 2 等模型上重复了主要结果 <a class="cite" href="#ref-11">[S10-5]</a>。度量后续影响的办法是：随机选一个位置，只对它及它之前的位置跳过某一层，只看它之后位置的变化。结果是，除了最顶上几个特殊的层，后半网络几乎不影响后续的计算 <a class="cite" href="#ref-11">[S10-4]</a>。用 Logit Lens（把中间层的残差流直接接到读出头上看预测）测量，预测分布开始向最终分布收拢的位置，正好落在层不再影响后续位置的那个分界附近 <a class="cite" href="#ref-11">[S10-5]</a>。</p>
-  <p>“摊薄”的证据来自线性映射：从 Qwen 2.5 1.5B 每一层的残差流，训练线性映射去预测 Qwen 2.5 14B 每一层的残差流，相对深度相同的层对得最好 <a class="cite" href="#ref-11">[S10-5]</a>。作者在局限一节承认，这部分只用了一对模型，需要在更多、更深的模型上验证 <a class="cite" href="#ref-11">[S10-5]</a>。他们由此推测，后半层的操作彼此独立，意味着所需的信息必须同时放在残差流里，残差流的宽度可能是一个重要瓶颈 <a class="cite" href="#ref-11">[S10-5]</a>，这和 3.11.2 节说的“残差流的带宽也很紧张”是同一个方向。</p>
-  <p>Sun 等人的解释和 Csordás 等人的观察来自不同的模型和实验，本书把它们放在一起，是因为两者描述的现象相近。两者的解释并不完全吻合：Csordás 等人分析的模型都是 Pre-LN 的 Transformer，他们另外检查了层归一化结构不同的 OLMo 2 系列，结论相似 <a class="cite" href="#ref-11">[S10-5]</a>。所以 Pre-LN 至多是原因之一（本书的解读）。</p>
+  <p>Csordás 等人的主要实验在 Llama 3.1 70B 上做，除非另外说明，结果都在 GSM8K 的 10 个随机样本上算出；附录用 50 个样本和 MATH 数据集复核，结论不变。他们在 Llama、Qwen 3、OLMo 2 上重复了主要结果，后两个系列的效应较弱，但仍然存在 <a class="cite" href="#ref-17">[S10-5]</a>。度量后续影响的办法是：随机选一个位置，只对它及它之前的位置跳过某一层，只看它之后位置的变化。结果是，除了最顶上几个特殊的层，后半网络几乎不影响后续的计算 <a class="cite" href="#ref-17">[S10-4]</a>。用 Logit Lens（把中间层的残差流直接接到读出头上看预测）测量，预测分布开始向最终分布收拢的位置，正好落在层不再影响后续位置的那个分界附近 <a class="cite" href="#ref-17">[S10-5]</a>。</p>
+  <p>“摊薄”的证据来自线性映射：从 Qwen 2.5 1.5B 每一层的残差流，训练线性映射去预测 Qwen 2.5 14B 每一层的残差流，相对深度相同的层对得最好 <a class="cite" href="#ref-17">[S10-5]</a>。作者在局限一节承认，这部分只用了一对模型，需要在更多、更深的模型上验证 <a class="cite" href="#ref-17">[S10-5]</a>。他们由此推测，后半层的操作彼此独立，意味着所需的信息必须同时放在残差流里，残差流的宽度可能是一个重要瓶颈 <a class="cite" href="#ref-17">[S10-5]</a>，这和 3.11.2 节说的“残差流的带宽也很紧张”是同一个方向。</p>
+  <p>Sun 等人的解释和 Csordás 等人的观察来自不同的模型和实验，本书把它们放在一起，是因为两者描述的现象相近。两者的解释并不完全吻合：Csordás 等人分析的模型都是 Pre-LN 的 Transformer，他们另外检查了层归一化结构不同的 OLMo 2 系列，结论相似 <a class="cite" href="#ref-17">[S10-5]</a>。所以 Pre-LN 至多是原因之一（本书的解读）。</p>
 </aside>
 
 <h2 id="section-3-11-5">3.11.5　放进框架</h2>
@@ -135,19 +159,26 @@
 <h2>参考文献</h2>
 <p class="ref-note">本章引用的文献，按发表年份排列。条目末尾是正文里的引用编号。</p>
 <ol>
-  <li id="ref-1"><span class="ref-year">2016</span> Kaiming He, Xiangyu Zhang, Shaoqing Ren 等. <cite>Deep Residual Learning for Image Recognition</cite>. CVPR 2016. <a href="https://arxiv.org/abs/1512.03385">arXiv:1512.03385</a>. <span class="ref-ids">S10-1</span></li>
-  <li id="ref-2"><span class="ref-year">2016</span> Andreas Veit, Michael Wilber, Serge Belongie. <cite>Residual Networks Behave Like Ensembles of Relatively Shallow Networks</cite>. NIPS 2016. <a href="https://arxiv.org/abs/1605.06431">arXiv:1605.06431</a>. <span class="ref-ids">S10-2</span></li>
-  <li id="ref-3"><span class="ref-year">2017</span> Ashish Vaswani, Noam Shazeer, Niki Parmar 等. <cite>Attention Is All You Need</cite>. NIPS 2017. <a href="https://arxiv.org/abs/1706.03762">arXiv:1706.03762</a>. <span class="ref-ids">S7-1</span></li>
-  <li id="ref-4"><span class="ref-year">2020</span> Iz Beltagy, Matthew E. Peters, Arman Cohan. <cite>Longformer: The Long-Document Transformer</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2004.05150">arXiv:2004.05150</a>. <span class="ref-ids">S8-1</span></li>
-  <li id="ref-5"><span class="ref-year">2021</span> Nelson Elhage, Neel Nanda, Catherine Olsson 等. <cite>A Mathematical Framework for Transformer Circuits</cite>. 技术报告/长文（Transformer Circuits Thread, Anthropic）. <a href="https://transformer-circuits.pub/2021/framework/index.html">transformer-circuits.pub</a>. <span class="ref-ids">S6-3、S10-3</span></li>
-  <li id="ref-6"><span class="ref-year">2021</span> Alexey Dosovitskiy, Lucas Beyer, Alexander Kolesnikov 等. <cite>An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale</cite>. ICLR 2021. <a href="https://arxiv.org/abs/2010.11929">arXiv:2010.11929</a>. <span class="ref-ids">S11-2</span></li>
-  <li id="ref-7"><span class="ref-year">2021</span> Yihe Dong, Jean-Baptiste Cordonnier, Andreas Loukas. <cite>Attention is not all you need: pure attention loses rank doubly exponentially with depth</cite>. ICML 2021 (PMLR 139). <a href="https://arxiv.org/abs/2103.03404">arXiv:2103.03404</a>. <span class="ref-ids">S11-1</span></li>
-  <li id="ref-8"><span class="ref-year">2021</span> Mor Geva, Roei Schuster, Jonathan Berant 等. <cite>Transformer Feed-Forward Layers Are Key-Value Memories</cite>. EMNLP 2021. <a href="https://arxiv.org/abs/2012.14913">arXiv:2012.14913</a>. <span class="ref-ids">S7-2</span></li>
-  <li id="ref-9"><span class="ref-year">2022</span> Weihao Yu 等. <cite>MetaFormer Is Actually What You Need for Vision</cite>. CVPR 2022. <a href="https://arxiv.org/abs/2111.11418">arXiv:2111.11418</a>. <span class="ref-ids">S6-2</span></li>
-  <li id="ref-10"><span class="ref-year">2023</span> Clayton Sanford, Daniel Hsu, Matus Telgarsky. <cite>Representational Strengths and Limitations of Transformers</cite>. NeurIPS 2023. <a href="https://arxiv.org/abs/2306.02896">arXiv:2306.02896</a>. <span class="ref-ids">S9-1</span></li>
-  <li id="ref-11"><span class="ref-year">2025</span> Róbert Csordás, Christopher D. Manning, Christopher Potts. <cite>Do Language Models Use Their Depth Efficiently?</cite>. NeurIPS 2025. <a href="https://arxiv.org/abs/2505.13898">arXiv:2505.13898</a>. <span class="ref-ids">S10-4、S10-5</span></li>
-  <li id="ref-12"><span class="ref-year">2025</span> Zhenda Xie, Yixuan Wei, Huanqi Cao 等. <cite>mHC: Manifold-Constrained Hyper-Connections</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2512.24880">arXiv:2512.24880</a>. <span class="ref-ids">S10-7、S10-8、S10-9</span></li>
-  <li id="ref-13"><span class="ref-year">2025</span> Wenfang Sun, Xinyuan Song, Pengxiang Li 等. <cite>The Curse of Depth in Large Language Models</cite>. NeurIPS 2025. <a href="https://arxiv.org/abs/2502.05795">arXiv:2502.05795</a>. <span class="ref-ids">S10-6</span></li>
+  <li id="ref-1"><span class="ref-year">2015</span> Rupesh Kumar Srivastava, Klaus Greff, Jürgen Schmidhuber. <cite>Highway Networks</cite>. ICML 2015 Deep Learning Workshop. <a href="https://arxiv.org/abs/1505.00387">arXiv:1505.00387</a>. <span class="ref-ids">S10-10</span></li>
+  <li id="ref-2"><span class="ref-year">2016</span> Kaiming He, Xiangyu Zhang, Shaoqing Ren 等. <cite>Deep Residual Learning for Image Recognition</cite>. CVPR 2016. <a href="https://arxiv.org/abs/1512.03385">arXiv:1512.03385</a>. <span class="ref-ids">S10-1</span></li>
+  <li id="ref-3"><span class="ref-year">2016</span> Andreas Veit, Michael Wilber, Serge Belongie. <cite>Residual Networks Behave Like Ensembles of Relatively Shallow Networks</cite>. NIPS 2016. <a href="https://arxiv.org/abs/1605.06431">arXiv:1605.06431</a>. <span class="ref-ids">S10-2</span></li>
+  <li id="ref-4"><span class="ref-year">2016</span> Kaiming He, Xiangyu Zhang, Shaoqing Ren 等. <cite>Identity Mappings in Deep Residual Networks</cite>. ECCV 2016. <a href="https://arxiv.org/abs/1603.05027">arXiv:1603.05027</a>. <span class="ref-ids">S10-11</span></li>
+  <li id="ref-5"><span class="ref-year">2017</span> Ashish Vaswani, Noam Shazeer, Niki Parmar 等. <cite>Attention Is All You Need</cite>. NIPS 2017. <a href="https://arxiv.org/abs/1706.03762">arXiv:1706.03762</a>. <span class="ref-ids">S7-1</span></li>
+  <li id="ref-6"><span class="ref-year">2019</span> Alec Radford, Jeffrey Wu, Rewon Child 等. <cite>Language Models are Unsupervised Multitask Learners</cite>. 技术报告（OpenAI）. <a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">PDF</a>. <span class="ref-ids">S10-19</span></li>
+  <li id="ref-7"><span class="ref-year">2020</span> Iz Beltagy, Matthew E. Peters, Arman Cohan. <cite>Longformer: The Long-Document Transformer</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2004.05150">arXiv:2004.05150</a>. <span class="ref-ids">S8-1</span></li>
+  <li id="ref-8"><span class="ref-year">2021</span> Nelson Elhage, Neel Nanda, Catherine Olsson 等. <cite>A Mathematical Framework for Transformer Circuits</cite>. 技术报告/长文（Transformer Circuits Thread, Anthropic）. <a href="https://transformer-circuits.pub/2021/framework/index.html">transformer-circuits.pub</a>. <span class="ref-ids">S6-3、S10-3</span></li>
+  <li id="ref-9"><span class="ref-year">2021</span> Alexey Dosovitskiy, Lucas Beyer, Alexander Kolesnikov 等. <cite>An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale</cite>. ICLR 2021. <a href="https://arxiv.org/abs/2010.11929">arXiv:2010.11929</a>. <span class="ref-ids">S11-2</span></li>
+  <li id="ref-10"><span class="ref-year">2021</span> Yihe Dong, Jean-Baptiste Cordonnier, Andreas Loukas. <cite>Attention is not all you need: pure attention loses rank doubly exponentially with depth</cite>. ICML 2021 (PMLR 139). <a href="https://arxiv.org/abs/2103.03404">arXiv:2103.03404</a>. <span class="ref-ids">S11-1</span></li>
+  <li id="ref-11"><span class="ref-year">2021</span> Mor Geva, Roei Schuster, Jonathan Berant 等. <cite>Transformer Feed-Forward Layers Are Key-Value Memories</cite>. EMNLP 2021. <a href="https://arxiv.org/abs/2012.14913">arXiv:2012.14913</a>. <span class="ref-ids">S7-2</span></li>
+  <li id="ref-12"><span class="ref-year">2022</span> Weihao Yu 等. <cite>MetaFormer Is Actually What You Need for Vision</cite>. CVPR 2022. <a href="https://arxiv.org/abs/2111.11418">arXiv:2111.11418</a>. <span class="ref-ids">S6-2</span></li>
+  <li id="ref-13"><span class="ref-year">2022</span> Catherine Olsson, Nelson Elhage, Neel Nanda 等. <cite>In-context Learning and Induction Heads</cite>. 技术报告/长文（Transformer Circuits Thread, Anthropic）. <a href="https://transformer-circuits.pub/2022/in-context-learning-and-induction-heads/index.html">transformer-circuits.pub</a>. <span class="ref-ids">S10-15</span></li>
+  <li id="ref-14"><span class="ref-year">2023</span> Clayton Sanford, Daniel Hsu, Matus Telgarsky. <cite>Representational Strengths and Limitations of Transformers</cite>. NeurIPS 2023. <a href="https://arxiv.org/abs/2306.02896">arXiv:2306.02896</a>. <span class="ref-ids">S9-1</span></li>
+  <li id="ref-15"><span class="ref-year">2024</span> Clayton Sanford, Daniel Hsu, Matus Telgarsky. <cite>Transformers, Parallel Computation, and Logarithmic Depth</cite>. ICML 2024 (PMLR 235). <a href="https://arxiv.org/abs/2402.09268">arXiv:2402.09268</a>. <span class="ref-ids">S10-14</span></li>
+  <li id="ref-16"><span class="ref-year">2024</span> Clayton Sanford, Daniel Hsu, Matus Telgarsky. <cite>One-layer transformers fail to solve the induction heads task</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2408.14332">arXiv:2408.14332</a>. <span class="ref-ids">S10-13</span></li>
+  <li id="ref-17"><span class="ref-year">2025</span> Róbert Csordás, Christopher D. Manning, Christopher Potts. <cite>Do Language Models Use Their Depth Efficiently?</cite>. NeurIPS 2025. <a href="https://arxiv.org/abs/2505.13898">arXiv:2505.13898</a>. <span class="ref-ids">S10-4、S10-5</span></li>
+  <li id="ref-18"><span class="ref-year">2025</span> Zhenda Xie, Yixuan Wei, Huanqi Cao 等. <cite>mHC: Manifold-Constrained Hyper-Connections</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2512.24880">arXiv:2512.24880</a>. <span class="ref-ids">S10-7、S10-8、S10-9</span></li>
+  <li id="ref-19"><span class="ref-year">2025</span> Wenfang Sun, Xinyuan Song, Pengxiang Li 等. <cite>The Curse of Depth in Large Language Models</cite>. NeurIPS 2025. <a href="https://arxiv.org/abs/2502.05795">arXiv:2502.05795</a>. <span class="ref-ids">S10-6</span></li>
+  <li id="ref-20"><span class="ref-year">2025</span> Defa Zhu, Hongzhi Huang, Zihao Huang 等. <cite>Hyper-Connections</cite>. ICLR 2025. <a href="https://arxiv.org/abs/2409.19606">arXiv:2409.19606</a>. <span class="ref-ids">S10-18</span></li>
 </ol>
 </section>
 <!-- /参考文献 -->

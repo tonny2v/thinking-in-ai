@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 660" width="1600" height="660" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>同一个 top-k，两条轴</title>
+  <desc>同一张 6 个 token × 4 个专家的路由分数矩阵。左：每行取前 2，token 选专家，只依赖自己这一行。右：每列取前 2，专家选 token，t3 是否入选要和后面的 t5 比较，违反因果。</desc>
+  <defs>
+    <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker>
+    <marker id="vdown" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+  </defs>
+  <rect width="1600" height="660" fill="#ffffff"/>
+  <text x="378" y="60" font-size="22" fill="#222" text-anchor="middle" font-weight="bold">token 选专家（每行取前 2）</text>
+  <text x="378" y="92" font-size="14" fill="#555" text-anchor="middle">Mixtral、Switch 等：每个 token 各挑自己的专家</text>
+  <text x="1168" y="60" font-size="22" fill="#222" text-anchor="middle" font-weight="bold">专家选 token（每列取前 2）</text>
+  <text x="1168" y="92" font-size="14" fill="#555" text-anchor="middle">Expert Choice、Mixture-of-Depths：每个专家（路径）在所有 token 里挑</text>
+  <line x1="74" y1="158" x2="74" y2="490" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
+  <text x="62" y="324" font-size="14" fill="#666" text-anchor="middle" transform="rotate(-90 62 324)">时间</text>
+  <line x1="864" y1="158" x2="864" y2="490" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
+  <text x="852" y="324" font-size="14" fill="#666" text-anchor="middle" transform="rotate(-90 852 324)">时间</text>
+  <text x="222.0" y="136" font-size="16" fill="#333" text-anchor="middle" font-weight="bold">E1</text>
+  <text x="326.0" y="136" font-size="16" fill="#333" text-anchor="middle" font-weight="bold">E2</text>
+  <text x="430.0" y="136" font-size="16" fill="#333" text-anchor="middle" font-weight="bold">E3</text>
+  <text x="534.0" y="136" font-size="16" fill="#333" text-anchor="middle" font-weight="bold">E4</text>
+  <text x="118" y="185.0" font-size="16" fill="#333" text-anchor="end" font-weight="bold">t1</text>
+  <rect x="170" y="150" width="104" height="58" fill="#E69F00" fill-opacity="0.85" stroke="#999999" stroke-width="1"/>
+  <text x="222.0" y="186.0" font-size="19" fill="#111" text-anchor="middle" font-weight="bold">2.0</text>
+  <rect x="274" y="150" width="104" height="58" fill="#ffffff" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+  <text x="326.0" y="186.0" font-size="19" fill="#444" text-anchor="middle">0.5</text>
+  <rect x="378" y="150" width="104" height="58" fill="#E69F00" fill-opacity="0.85" stroke="#999999" stroke-width="1"/>
+  <text x="430.0" y="186.0" font-size="19" fill="#111" text-anchor="middle" font-weight="bold">1.0</text>
+  <rect x="482" y="150" width="104" height="58" fill="#ffffff" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+  <text x="534.0" y="186.0" font-size="19" fill="#444" text-anchor="middle">−1.0</text>
+  <text x="118" y="243.0" font-size="16" fill="#333" text-anchor="end" font-weight="bold">t2</text>
+  <rect x="170" y="208" width="104" height="58" fill="#ffffff" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+  <text x="222.0" y="244.0" font-size="19" fill="#444" text-anchor="middle">0.3</text>
+  <rect x="274" y="208" width="104" height="58" fill="#E69F00" fill-opacity="0.85" stroke="#999999" stroke-width="1"/>
+  <text x="326.0" y="244.0" font-size="19" fill="#111" text-anchor="middle" font-weight="bold">1.8</text>
+  <rect x="378" y="208" width="104" height="58" fill="#ffffff" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+  <text x="430.0" y="244.0" font-size="19" fill="#444" text-anchor="middle">−0.2</text>
+  <rect x="482" y="208" width="104" height="58" fill="#E69F00" fill-opacity="0.85" stroke="#999999" stroke-width="1"/>
+  <text x="534.0" y="244.0" font-size="19" fill="#111" text-anchor="middle" font-weight="bold">0.9</text>
+  <text x="118" y="301.0" font-size="16" fill="#333" text-anchor="end" font-weight="bold">t3</text>
+  <rect x="170" y="266" width="104" height="58" fill="#E69F00" fill-opacity="0.85" stroke="#999999" stroke-width="1"/>
+  <text x="222.0" y="302.0" font-size="19" fill="#111" text-anchor="middle" font-weight="bold">1.5</text>
+  <rect x="274" y="266" width="104" height="58" fill="#E69F00" fill-opacity="0.85" stroke="#999999" stroke-width="1"/>
+  <text x="326.0" y="302.0" font-size="19" fill="#111" text-anchor="middle" font-weight="bold">1.2</text>
+  <rect x="378" y="266" width="104" height="58" fill="#ffffff" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+  <text x="430.0" y="302.0" font-size="19" fill="#444" text-anchor="middle">0.1</text>
+  <rect x="482" y="266" width="104" height="58" fill="#ffffff" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+  <text x="534.0" y="302.0" font-size="19" fill="#444" text-anchor="middle">0.0</text>
+  <text x="118" y="359.0" font-size="16" fill="#333" text-anchor="end" font-weight="bold">t4</text>
+  <rect x="170" y="324" width="104" height="58" fill="#ffffff" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+  <text x="222.0" y="360.0" font-size="19" fill="#444" text-anchor="middle">−0.5</text>
+  <rect x="274" y="324" width="104" height="58" fill="#ffffff" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+  <text x="326.0" y="360.0" font-size="19" fill="#444" text-anchor="middle">0.4</text>
+  <rect x="378" y="324" width="104" height="58" fill="#E69F00" fill-opacity="0.85" stroke="#999999" stroke-width="1"/>
+  <text x="430.0" y="360.0" font-size="19" fill="#111" text-anchor="middle" font-weight="bold">2.2</text>
+  <rect x="482" y="324" width="104" height="58" fill="#E69F00" fill-opacity="0.85" stroke="#999999" stroke-width="1"/>
+  <text x="534.0" y="360.0" font-size="19" fill="#111" text-anchor="middle" font-weight="bold">1.1</text>
+  <text x="118" y="417.0" font-size="16" fill="#333" text-anchor="end" font-weight="bold">t5</text>
+  <rect x="170" y="382" width="104" height="58" fill="#E69F00" fill-opacity="0.85" stroke="#999999" stroke-width="1"/>
+  <text x="222.0" y="418.0" font-size="19" fill="#111" text-anchor="middle" font-weight="bold">1.9</text>
+  <rect x="274" y="382" width="104" height="58" fill="#ffffff" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+  <text x="326.0" y="418.0" font-size="19" fill="#444" text-anchor="middle">−0.3</text>
+  <rect x="378" y="382" width="104" height="58" fill="#E69F00" fill-opacity="0.85" stroke="#999999" stroke-width="1"/>
+  <text x="430.0" y="418.0" font-size="19" fill="#111" text-anchor="middle" font-weight="bold">0.6</text>
+  <rect x="482" y="382" width="104" height="58" fill="#ffffff" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+  <text x="534.0" y="418.0" font-size="19" fill="#444" text-anchor="middle">0.2</text>
+  <text x="118" y="475.0" font-size="16" fill="#333" text-anchor="end" font-weight="bold">t6</text>
+  <rect x="170" y="440" width="104" height="58" fill="#ffffff" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+  <text x="222.0" y="476.0" font-size="19" fill="#444" text-anchor="middle">0.8</text>
+  <rect x="274" y="440" width="104" height="58" fill="#E69F00" fill-opacity="0.85" stroke="#999999" stroke-width="1"/>
+  <text x="326.0" y="476.0" font-size="19" fill="#111" text-anchor="middle" font-weight="bold">1.6</text>
+  <rect x="378" y="440" width="104" height="58" fill="#E69F00" fill-opacity="0.85" stroke="#999999" stroke-width="1"/>
+  <text x="430.0" y="476.0" font-size="19" fill="#111" text-anchor="middle" font-weight="bold">1.4</text>
+  <rect x="482" y="440" width="104" height="58" fill="#ffffff" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+  <text x="534.0" y="476.0" font-size="19" fill="#444" text-anchor="middle">−0.4</text>
+  <line x1="612" y1="160" x2="612" y2="198" stroke="#E69F00" stroke-width="2.5" marker-end="url(#vdown)"/>
+  <line x1="612" y1="218" x2="612" y2="256" stroke="#E69F00" stroke-width="2.5" marker-end="url(#vdown)"/>
+  <line x1="612" y1="276" x2="612" y2="314" stroke="#E69F00" stroke-width="2.5" marker-end="url(#vdown)"/>
+  <line x1="612" y1="334" x2="612" y2="372" stroke="#E69F00" stroke-width="2.5" marker-end="url(#vdown)"/>
+  <line x1="612" y1="392" x2="612" y2="430" stroke="#E69F00" stroke-width="2.5" marker-end="url(#vdown)"/>
+  <line x1="612" y1="450" x2="612" y2="488" stroke="#E69F00" stroke-width="2.5" marker-end="url(#vdown)"/>
+  <text x="630" y="295.0" font-size="14" fill="#333" text-anchor="start">每行各取前 2，</text>
+  <text x="630" y="317.0" font-size="14" fill="#333" text-anchor="start">只看自己这一行</text>
+  <text x="630" y="345.0" font-size="16" fill="#B37A00" text-anchor="start" font-weight="bold">→ 纵向</text>
+  <text x="378" y="538" font-size="15" fill="#333" text-anchor="middle">只看自己这一行 → 纵向：t3 选 E1、E2，与 t5 的分数无关</text>
+  <text x="1012.0" y="136" font-size="16" fill="#333" text-anchor="middle" font-weight="bold">E1</text>
+  <text x="1116.0" y="136" font-size="16" fill="#333" text-anchor="middle" font-weight="bold">E2</text>
+  <text x="1220.0" y="136" font-size="16" fill="#333" text-anchor="middle" font-weight="bold">E3</text>
+  <text x="1324.0" y="136" font-size="16" fill="#333" text-anchor="middle" font-weight="bold">E4</text>
+  <text x="908" y="185.0" font-size="16" fill="#333" text-anchor="end" font-weight="bold">t1</text>
+  <rect x="960" y="150" width="104" height="58" fill="#E69F00" fill-opacity="0.85" stroke="#999999" stroke-width="1"/>
+  <text x="1012.0" y="186.0" font-size="19" fill="#111" text-anchor="middle" font-weight="bold">2.0</text>
+  <rect x="1064" y="150" width="104" height="58" fill="#ffffff" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+  <text x="1116.0" y="186.0" font-size="19" fill="#444" text-anchor="middle">0.5</text>
+  <rect x="1168" y="150" width="104" height="58" fill="#ffffff" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+  <text x="1220.0" y="186.0" font-size="19" fill="#444" text-anchor="middle">1.0</text>
+  <rect x="1272" y="150" width="104" height="58" fill="#ffffff" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+  <text x="1324.0" y="186.0" font-size="19" fill="#444" text-anchor="middle">−1.0</text>
+  <text x="908" y="243.0" font-size="16" fill="#333" text-anchor="end" font-weight="bold">t2</text>
+  <rect x="960" y="208" width="104" height="58" fill="#ffffff" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+  <text x="1012.0" y="244.0" font-size="19" fill="#444" text-anchor="middle">0.3</text>
+  <rect x="1064" y="208" width="104" height="58" fill="#E69F00" fill-opacity="0.85" stroke="#999999" stroke-width="1"/>
+  <text x="1116.0" y="244.0" font-size="19" fill="#111" text-anchor="middle" font-weight="bold">1.8</text>
+  <rect x="1168" y="208" width="104" height="58" fill="#ffffff" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+  <text x="1220.0" y="244.0" font-size="19" fill="#444" text-anchor="middle">−0.2</text>
+  <rect x="1272" y="208" width="104" height="58" fill="#E69F00" fill-opacity="0.85" stroke="#999999" stroke-width="1"/>
+  <text x="1324.0" y="244.0" font-size="19" fill="#111" text-anchor="middle" font-weight="bold">0.9</text>
+  <text x="908" y="301.0" font-size="16" fill="#999" text-anchor="end" font-weight="bold">t3</text>
+  <rect x="960" y="266" width="104" height="58" fill="#e6e6e6" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+  <text x="1012.0" y="302.0" font-size="19" fill="#777" text-anchor="middle">1.5</text>
+  <rect x="1064" y="266" width="104" height="58" fill="#e6e6e6" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+  <text x="1116.0" y="302.0" font-size="19" fill="#777" text-anchor="middle">1.2</text>
+  <rect x="1168" y="266" width="104" height="58" fill="#e6e6e6" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+  <text x="1220.0" y="302.0" font-size="19" fill="#777" text-anchor="middle">0.1</text>
+  <rect x="1272" y="266" width="104" height="58" fill="#e6e6e6" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+  <text x="1324.0" y="302.0" font-size="19" fill="#777" text-anchor="middle">0.0</text>
+  <text x="908" y="359.0" font-size="16" fill="#333" text-anchor="end" font-weight="bold">t4</text>
+  <rect x="960" y="324" width="104" height="58" fill="#ffffff" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+  <text x="1012.0" y="360.0" font-size="19" fill="#444" text-anchor="middle">−0.5</text>
+  <rect x="1064" y="324" width="104" height="58" fill="#ffffff" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+  <text x="1116.0" y="360.0" font-size="19" fill="#444" text-anchor="middle">0.4</text>
+  <rect x="1168" y="324" width="104" height="58" fill="#E69F00" fill-opacity="0.85" stroke="#999999" stroke-width="1"/>
+  <text x="1220.0" y="360.0" font-size="19" fill="#111" text-anchor="middle" font-weight="bold">2.2</text>
+  <rect x="1272" y="324" width="104" height="58" fill="#E69F00" fill-opacity="0.85" stroke="#999999" stroke-width="1"/>
+  <text x="1324.0" y="360.0" font-size="19" fill="#111" text-anchor="middle" font-weight="bold">1.1</text>
+  <text x="908" y="417.0" font-size="16" fill="#333" text-anchor="end" font-weight="bold">t5</text>
+  <rect x="960" y="382" width="104" height="58" fill="#E69F00" fill-opacity="0.85" stroke="#999999" stroke-width="1"/>
+  <text x="1012.0" y="418.0" font-size="19" fill="#111" text-anchor="middle" font-weight="bold">1.9</text>
+  <rect x="1064" y="382" width="104" height="58" fill="#ffffff" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+  <text x="1116.0" y="418.0" font-size="19" fill="#444" text-anchor="middle">−0.3</text>
+  <rect x="1168" y="382" width="104" height="58" fill="#ffffff" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+  <text x="1220.0" y="418.0" font-size="19" fill="#444" text-anchor="middle">0.6</text>
+  <rect x="1272" y="382" width="104" height="58" fill="#ffffff" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+  <text x="1324.0" y="418.0" font-size="19" fill="#444" text-anchor="middle">0.2</text>
+  <text x="908" y="475.0" font-size="16" fill="#333" text-anchor="end" font-weight="bold">t6</text>
+  <rect x="960" y="440" width="104" height="58" fill="#ffffff" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+  <text x="1012.0" y="476.0" font-size="19" fill="#444" text-anchor="middle">0.8</text>
+  <rect x="1064" y="440" width="104" height="58" fill="#E69F00" fill-opacity="0.85" stroke="#999999" stroke-width="1"/>
+  <text x="1116.0" y="476.0" font-size="19" fill="#111" text-anchor="middle" font-weight="bold">1.6</text>
+  <rect x="1168" y="440" width="104" height="58" fill="#E69F00" fill-opacity="0.85" stroke="#999999" stroke-width="1"/>
+  <text x="1220.0" y="476.0" font-size="19" fill="#111" text-anchor="middle" font-weight="bold">1.4</text>
+  <rect x="1272" y="440" width="104" height="58" fill="#ffffff" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+  <text x="1324.0" y="476.0" font-size="19" fill="#444" text-anchor="middle">−0.4</text>
+  <rect x="956" y="262" width="112" height="66" fill="none" stroke="#D55E00" stroke-width="2.5" stroke-dasharray="7 4"/>
+  <rect x="956" y="378" width="112" height="66" fill="none" stroke="#D55E00" stroke-width="2.5" stroke-dasharray="7 4"/>
+  <path d="M954,411.0 C916,393.6 916,312.4 954,295.0" fill="none" stroke="#D55E00" stroke-width="2" marker-end="url(#red)"/>
+  <text x="1400" y="288" font-size="14" fill="#D55E00" text-anchor="start" font-weight="bold">没有后来的 t5（1.9），</text>
+  <text x="1400" y="310" font-size="14" fill="#D55E00" text-anchor="start" font-weight="bold">t3（1.5）本可入选 E1</text>
+  <text x="1400" y="332" font-size="14" fill="#D55E00" text-anchor="start" font-weight="bold">→ 取决于未来，违反因果</text>
+  <text x="1400" y="318" font-size="12" fill="#333" text-anchor="start"></text>
+  <text x="1400" y="374" font-size="14" fill="#555" text-anchor="start">t3 整行变灰：</text>
+  <text x="1400" y="396" font-size="14" fill="#555" text-anchor="start">没被任何专家选中，</text>
+  <text x="1400" y="418" font-size="14" fill="#555" text-anchor="start">这一层跳过</text>
+  <text x="1168" y="538" font-size="14" fill="#333" text-anchor="middle">沿列比较不同 token → 横向：每列前 2 是 E1{t1,t5} E2{t2,t6} E3{t4,t6} E4{t2,t4}</text>
+  <line x1="80" y1="586" x2="1520" y2="586" stroke="#dddddd" stroke-width="1"/>
+  <text x="800.0" y="622" font-size="18" fill="#222" text-anchor="middle" font-weight="bold">看 top-k 沿哪条轴取：沿行 → 纵向；沿列 → 横向，要查因果。（分数为教学设定）</text>
+</svg>

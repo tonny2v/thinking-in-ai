@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>TimeSformer 的联合与分解时空注意力</title>
+  <desc>4 帧、每帧 3×3 图块，查询图块为第 2 帧中心。联合时空：与 36 个图块和分类单元比较，NF+1=37 次。分解时空：时间步与 4 帧的同位置图块及分类单元比较（F+1=5），空间步与本帧 9 个图块及分类单元比较（N+1=10），合计 N+F+2=15 次。</desc>
+  <defs>
+    <marker id="mixu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="mixs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker>
+  </defs>
+  <rect width="960" height="470" fill="#ffffff"/>
+  <text x="30" y="40" text-anchor="start" font-size="15" fill="#B37A00" font-weight="bold">联合时空注意力</text>
+  <text x="30" y="62" text-anchor="start" font-size="12" fill="#444">query 图块和所有帧的所有图块比较</text>
+  <rect x="30" y="158" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <text x="39.0" y="212" text-anchor="middle" font-size="12" fill="#666666">分类</text>
+  <text x="39.0" y="227" text-anchor="middle" font-size="12" fill="#666666">单元</text>
+  <rect x="70" y="140" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="88" y="140" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="106" y="140" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="70" y="158" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="88" y="158" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="106" y="158" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="70" y="176" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="88" y="176" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="106" y="176" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="70" y="140" width="54" height="54" fill="none" stroke="#666666" stroke-width="1.2"/>
+  <text x="97.0" y="212" text-anchor="middle" font-size="12" fill="#666666">第 1 帧</text>
+  <rect x="142" y="140" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="160" y="140" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="178" y="140" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="142" y="158" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="160" y="158" width="18" height="18" fill="#fdf1da" stroke="#B37A00" stroke-width="2.5"/>
+  <rect x="178" y="158" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="142" y="176" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="160" y="176" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="178" y="176" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="142" y="140" width="54" height="54" fill="none" stroke="#666666" stroke-width="1.2"/>
+  <text x="169.0" y="212" text-anchor="middle" font-size="12" fill="#666666">第 2 帧</text>
+  <rect x="214" y="140" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="232" y="140" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="250" y="140" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="214" y="158" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="232" y="158" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="250" y="158" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="214" y="176" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="232" y="176" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="250" y="176" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="214" y="140" width="54" height="54" fill="none" stroke="#666666" stroke-width="1.2"/>
+  <text x="241.0" y="212" text-anchor="middle" font-size="12" fill="#666666">第 3 帧</text>
+  <rect x="286" y="140" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="304" y="140" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="322" y="140" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="286" y="158" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="304" y="158" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="322" y="158" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="286" y="176" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="304" y="176" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="322" y="176" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="286" y="140" width="54" height="54" fill="none" stroke="#666666" stroke-width="1.2"/>
+  <text x="313.0" y="212" text-anchor="middle" font-size="12" fill="#666666">第 4 帧</text>
+  <text x="30" y="285" text-anchor="start" font-size="14" fill="#222" font-weight="bold">NF + 1 = 4 × 9 + 1 = 37 次比较</text>
+  <line x1="470" y1="25" x2="470" y2="385" stroke="#dddddd"/>
+  <text x="500" y="40" text-anchor="start" font-size="15" fill="#B37A00" font-weight="bold">分解时空注意力：先时间、后空间</text>
+  <text x="500" y="76" text-anchor="start" font-size="12" fill="#444">第 1 步 · 时间：只和各帧同位置的图块比较</text>
+  <rect x="500" y="108" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <text x="509.0" y="162" text-anchor="middle" font-size="12" fill="#666666">分类</text>
+  <text x="509.0" y="177" text-anchor="middle" font-size="12" fill="#666666">单元</text>
+  <rect x="540" y="90" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="558" y="90" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="576" y="90" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="540" y="108" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="558" y="108" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="576" y="108" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="540" y="126" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="558" y="126" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="576" y="126" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="540" y="90" width="54" height="54" fill="none" stroke="#666666" stroke-width="1.2"/>
+  <rect x="612" y="90" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="630" y="90" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="648" y="90" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="612" y="108" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="630" y="108" width="18" height="18" fill="#fdf1da" stroke="#B37A00" stroke-width="2.5"/>
+  <rect x="648" y="108" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="612" y="126" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="630" y="126" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="648" y="126" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="612" y="90" width="54" height="54" fill="none" stroke="#666666" stroke-width="1.2"/>
+  <rect x="684" y="90" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="702" y="90" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="720" y="90" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="684" y="108" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="702" y="108" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="720" y="108" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="684" y="126" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="702" y="126" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="720" y="126" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="684" y="90" width="54" height="54" fill="none" stroke="#666666" stroke-width="1.2"/>
+  <rect x="756" y="90" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="774" y="90" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="792" y="90" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="756" y="108" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="774" y="108" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="792" y="108" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="756" y="126" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="774" y="126" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="792" y="126" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="756" y="90" width="54" height="54" fill="none" stroke="#666666" stroke-width="1.2"/>
+  <text x="870" y="128" text-anchor="start" font-size="13" fill="#222" font-weight="bold">F + 1 = 5</text>
+  <line x1="540" y1="156" x2="810" y2="156" stroke="#888888" stroke-width="1.2" marker-end="url(#grey)"/>
+  <text x="818" y="160" text-anchor="start" font-size="12" fill="#666666">时间</text>
+  <text x="500" y="216" text-anchor="start" font-size="12" fill="#444">第 2 步 · 空间：只和本帧的图块比较</text>
+  <rect x="500" y="248" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <text x="509.0" y="302" text-anchor="middle" font-size="12" fill="#666666">分类</text>
+  <text x="509.0" y="317" text-anchor="middle" font-size="12" fill="#666666">单元</text>
+  <rect x="540" y="230" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="558" y="230" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="576" y="230" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="540" y="248" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="558" y="248" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="576" y="248" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="540" y="266" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="558" y="266" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="576" y="266" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="540" y="230" width="54" height="54" fill="none" stroke="#666666" stroke-width="1.2"/>
+  <text x="567.0" y="302" text-anchor="middle" font-size="12" fill="#666666">第 1 帧</text>
+  <rect x="612" y="230" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="630" y="230" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="648" y="230" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="612" y="248" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="630" y="248" width="18" height="18" fill="#fdf1da" stroke="#B37A00" stroke-width="2.5"/>
+  <rect x="648" y="248" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="612" y="266" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="630" y="266" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="648" y="266" width="18" height="18" fill="#E69F00" fill-opacity="0.6" stroke="#888888" stroke-width="1"/>
+  <rect x="612" y="230" width="54" height="54" fill="none" stroke="#666666" stroke-width="1.2"/>
+  <text x="639.0" y="302" text-anchor="middle" font-size="12" fill="#666666">第 2 帧</text>
+  <rect x="684" y="230" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="702" y="230" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="720" y="230" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="684" y="248" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="702" y="248" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="720" y="248" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="684" y="266" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="702" y="266" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="720" y="266" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="684" y="230" width="54" height="54" fill="none" stroke="#666666" stroke-width="1.2"/>
+  <text x="711.0" y="302" text-anchor="middle" font-size="12" fill="#666666">第 3 帧</text>
+  <rect x="756" y="230" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="774" y="230" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="792" y="230" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="756" y="248" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="774" y="248" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="792" y="248" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="756" y="266" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="774" y="266" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="792" y="266" width="18" height="18" fill="#f4f4f4" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="756" y="230" width="54" height="54" fill="none" stroke="#666666" stroke-width="1.2"/>
+  <text x="783.0" y="302" text-anchor="middle" font-size="12" fill="#666666">第 4 帧</text>
+  <text x="870" y="268" text-anchor="start" font-size="13" fill="#222" font-weight="bold">N + 1 = 10</text>
+  <text x="500" y="352" text-anchor="start" font-size="14" fill="#222" font-weight="bold">(F + 1) + (N + 1) = N + F + 2 = 15 次比较</text>
+  <text x="500" y="375" text-anchor="start" font-size="12" fill="#666666">两步串联：经同位置的中间图块，信息仍能到达任意帧任意位置</text>
+  <rect x="30" y="405" width="16" height="16" fill="#fdf1da" stroke="#B37A00" stroke-width="2.5"/>
+  <text x="54" y="418" text-anchor="start" font-size="12" fill="#444">query 图块（第 2 帧中心）</text>
+  <rect x="260" y="405" width="16" height="16" fill="#E69F00" fill-opacity="0.6" stroke="#888888"/>
+  <text x="284" y="418" text-anchor="start" font-size="12" fill="#444">参与比较</text>
+  <rect x="380" y="405" width="16" height="16" fill="#f4f4f4" stroke="#bbbbbb"/>
+  <text x="404" y="418" text-anchor="start" font-size="12" fill="#444">本步不参与</text>
+  <text x="30" y="452" text-anchor="start" font-size="12" fill="#666666">示意设定 N = 9、F = 4。论文默认 224×224 帧、16×16 图块、8 帧，即 N = 196、F = 8：联合 1569 次，分解 206 次。</text>
+</svg>

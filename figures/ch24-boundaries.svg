@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 430" width="820" height="430" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>框架的五个边界在哪里</title>
+  <desc>读入、处理（横向混合、纵向混合）、读出三个阶段，以及读出回到读入的回路。五处边界：①处理与学习的界线；②读出回到读入；③选择模块，指向横向混合里的索引器（DSA）和纵向混合里的路由器（MoE）；④同一格里能力不同；⑤函数还是算法，指向横向混合。</desc>
   <defs>
     <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
@@ -11,12 +13,15 @@
   <rect x="40" y="170" width="140" height="70" rx="6" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2" stroke-width="1.5"/>
   <text x="110.0" y="210.0" text-anchor="middle" font-size="16" fill="#222">读入</text>
   <rect x="250" y="130" width="320" height="150" rx="6" fill="#E69F00" fill-opacity="0.15" stroke="#E69F00" stroke-width="1.5"/>
-  <text x="410.0" y="210.0" text-anchor="middle" font-size="13" fill="#222"></text>
-  <text x="410" y="160" text-anchor="middle" font-size="16" font-weight="bold" fill="#B37A00">处理</text>
+    <text x="410" y="160" text-anchor="middle" font-size="16" font-weight="bold" fill="#B37A00">处理</text>
   <rect x="275" y="180" width="125" height="60" rx="6" fill="#E69F00" fill-opacity="0.15" stroke="#E69F00" stroke-width="1.5"/>
-  <text x="337.5" y="215.0" text-anchor="middle" font-size="14" fill="#222">横向混合</text>
+  <text x="337.5" y="207" text-anchor="middle" font-size="14" fill="#222">横向混合</text>
+  <text x="337.5" y="229" text-anchor="middle" font-size="12" fill="#555">含索引器（DSA）</text>
+  <path d="M275,171 L284,180 L275,189 L266,180 Z" fill="#CC79A7" stroke="#8a4a70" stroke-width="1"/>
   <rect x="420" y="180" width="125" height="60" rx="6" fill="#E69F00" fill-opacity="0.15" stroke="#E69F00" stroke-width="1.5"/>
-  <text x="482.5" y="215.0" text-anchor="middle" font-size="14" fill="#222">纵向混合</text>
+  <text x="482.5" y="207" text-anchor="middle" font-size="14" fill="#222">纵向混合</text>
+  <text x="482.5" y="229" text-anchor="middle" font-size="12" fill="#555">含路由器（MoE）</text>
+  <path d="M420,171 L429,180 L420,189 L411,180 Z" fill="#CC79A7" stroke="#8a4a70" stroke-width="1"/>
   <rect x="640" y="170" width="140" height="70" rx="6" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="1.5"/>
   <text x="710.0" y="210.0" text-anchor="middle" font-size="16" fill="#222">读出</text>
   <line x1="180" y1="205" x2="248" y2="205" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
@@ -42,7 +47,8 @@
   <text x="600" y="305" text-anchor="middle" font-size="14" font-weight="bold" fill="#333">5</text>
   <text x="620" y="298" font-size="12" fill="#333">函数还是算法</text>
   <text x="620" y="315" font-size="12" fill="#666">同一混合可落两格</text>
-  <line x1="290" y1="75" x2="320" y2="128" stroke="#bbbbbb" stroke-width="1"/>
-  <line x1="575" y1="75" x2="520" y2="128" stroke="#bbbbbb" stroke-width="1"/>
-  <line x1="338" y1="242" x2="600" y2="290" stroke="#bbbbbb" stroke-width="1"/>
+  <line x1="294" y1="82" x2="320" y2="128" stroke="#999999" stroke-width="1"/>
+  <polyline points="575,80 560,100 277,170" fill="none" stroke="#999999" stroke-width="1"/>
+  <line x1="560" y1="100" x2="422" y2="170" stroke="#999999" stroke-width="1"/>
+  <line x1="400" y1="240" x2="586" y2="296" stroke="#999999" stroke-width="1"/>
 </svg>

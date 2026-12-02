@@ -1,0 +1,249 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 540" width="1240" height="540" role="img" aria-labelledby="t d" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title id="t">GQA 的头分组与 GQA 论文的计时</title>
+<desc id="d">a 栏为 Llama 3 8B 的头布局：32 个查询头按 4 个一组分成 8 组，MHA 有 32 组 K/V，GQA-8 有 8 组，MQA 有 1 组；放大第 1 组，4 个查询头共享同一组 K/V，但各自的注意力权重不同。b 栏为 GQA 论文中 T5-XXL 的结果：解码器 K/V 缩小 8 倍与 64 倍时，每样本时间分别只加快约 5.4 倍与 6.3 倍。</desc>
+<rect width="1240" height="540" fill="#ffffff"/>
+<text x="20" y="32" font-size="17" fill="#222" text-anchor="start" font-weight="bold">a　Llama 3 8B 的头布局：三种布局的查询头都是 32 个，变的是 K/V 组数</text>
+<rect x="234" y="50" width="67" height="168" fill="#0072B2" fill-opacity="0.06"/>
+<text x="268" y="236" font-size="12" fill="#444" text-anchor="middle">组 1</text>
+<rect x="302" y="50" width="67" height="168" fill="#56B4E9" fill-opacity="0.06"/>
+<text x="336" y="236" font-size="12" fill="#444" text-anchor="middle">组 2</text>
+<rect x="370" y="50" width="67" height="168" fill="#0072B2" fill-opacity="0.06"/>
+<text x="404" y="236" font-size="12" fill="#444" text-anchor="middle">组 3</text>
+<rect x="438" y="50" width="67" height="168" fill="#56B4E9" fill-opacity="0.06"/>
+<text x="472" y="236" font-size="12" fill="#444" text-anchor="middle">组 4</text>
+<rect x="506" y="50" width="67" height="168" fill="#0072B2" fill-opacity="0.06"/>
+<text x="540" y="236" font-size="12" fill="#444" text-anchor="middle">组 5</text>
+<rect x="574" y="50" width="67" height="168" fill="#56B4E9" fill-opacity="0.06"/>
+<text x="608" y="236" font-size="12" fill="#444" text-anchor="middle">组 6</text>
+<rect x="642" y="50" width="67" height="168" fill="#0072B2" fill-opacity="0.06"/>
+<text x="676" y="236" font-size="12" fill="#444" text-anchor="middle">组 7</text>
+<rect x="710" y="50" width="67" height="168" fill="#56B4E9" fill-opacity="0.06"/>
+<text x="744" y="236" font-size="12" fill="#444" text-anchor="middle">组 8</text>
+<text x="24" y="72" font-size="14" fill="#0b4f7a" text-anchor="start" font-weight="bold">查询头 Q（32 个）</text>
+<rect x="236" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="253" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="270" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="287" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="304" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="321" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="338" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="355" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="372" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="389" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="406" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="423" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="440" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="457" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="474" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="491" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="508" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="525" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="542" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="559" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="576" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="593" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="610" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="627" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="644" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="661" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="678" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="695" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="712" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="729" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="746" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<rect x="763" y="56" width="14" height="22" rx="2" fill="#0072B2"/>
+<text x="24" y="118" font-size="14" fill="#222" text-anchor="start">MHA：32 组 K/V</text>
+<rect x="236" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="253" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="270" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="287" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="304" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="321" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="338" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="355" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="372" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="389" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="406" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="423" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="440" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="457" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="474" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="491" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="508" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="525" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="542" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="559" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="576" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="593" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="610" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="627" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="644" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="661" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="678" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="695" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="712" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="729" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="746" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<rect x="763" y="102" width="14" height="22" rx="2" fill="#CC79A7"/>
+<text x="24" y="164" font-size="14" fill="#9a6a00" text-anchor="start" font-weight="bold">GQA-8：8 组 K/V</text>
+<text x="24" y="182" font-size="12" fill="#444" text-anchor="start">（Llama 3 8B 实际配置）</text>
+<rect x="236" y="148" width="64" height="22" rx="3" fill="#E69F00" stroke="#9a6a00" stroke-width="1"/>
+<rect x="304" y="148" width="64" height="22" rx="3" fill="#E69F00" stroke="#9a6a00" stroke-width="1"/>
+<rect x="372" y="148" width="64" height="22" rx="3" fill="#E69F00" stroke="#9a6a00" stroke-width="1"/>
+<rect x="440" y="148" width="64" height="22" rx="3" fill="#E69F00" stroke="#9a6a00" stroke-width="1"/>
+<rect x="508" y="148" width="64" height="22" rx="3" fill="#E69F00" stroke="#9a6a00" stroke-width="1"/>
+<rect x="576" y="148" width="64" height="22" rx="3" fill="#E69F00" stroke="#9a6a00" stroke-width="1"/>
+<rect x="644" y="148" width="64" height="22" rx="3" fill="#E69F00" stroke="#9a6a00" stroke-width="1"/>
+<rect x="712" y="148" width="64" height="22" rx="3" fill="#E69F00" stroke="#9a6a00" stroke-width="1"/>
+<text x="24" y="210" font-size="14" fill="#222" text-anchor="start">MQA：1 组 K/V</text>
+<rect x="236" y="194" width="541" height="22" rx="3" fill="#009E73"/>
+<text x="788" y="72" font-size="12" fill="#444" text-anchor="start">×32</text>
+<text x="788" y="118" font-size="12" fill="#444" text-anchor="start">×32</text>
+<text x="788" y="164" font-size="12" fill="#444" text-anchor="start">×8</text>
+<text x="788" y="210" font-size="12" fill="#444" text-anchor="start">×1</text>
+<text x="508" y="262" font-size="12" fill="#444" text-anchor="middle">同一竖列：查询头读取正下方那组 K/V（四对一即 GQA-8）。每位置缓存字节见图 9.2-3。</text>
+<rect x="233" y="49" width="69" height="170" fill="none" stroke="#9a6a00" stroke-width="1.6" stroke-dasharray="5 4"/>
+<rect x="24" y="286" width="776" height="236" rx="10" fill="#E69F00" fill-opacity="0.05" stroke="#9a6a00" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="40" y="312" font-size="14" fill="#222" text-anchor="start" font-weight="bold">放大组 1：4 个查询头共享同一组 K/V，注意力权重仍各不相同（教学示意数值）</text>
+<rect x="40" y="336" width="128" height="152" rx="8" fill="#E69F00" fill-opacity="0.85" stroke="#9a6a00"/>
+<text x="104" y="392" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">K/V 组 1</text>
+<text x="104" y="414" font-size="12" fill="#222" text-anchor="middle">8 个位置的</text>
+<text x="104" y="432" font-size="12" fill="#222" text-anchor="middle">K 与 V</text>
+<text x="104" y="452" font-size="12" fill="#222" text-anchor="middle">只缓存一份</text>
+<text x="323.0" y="346" font-size="12" fill="#444" text-anchor="middle">k1</text>
+<text x="369.0" y="346" font-size="12" fill="#444" text-anchor="middle">k2</text>
+<text x="415.0" y="346" font-size="12" fill="#444" text-anchor="middle">k3</text>
+<text x="461.0" y="346" font-size="12" fill="#444" text-anchor="middle">k4</text>
+<text x="507.0" y="346" font-size="12" fill="#444" text-anchor="middle">k5</text>
+<text x="553.0" y="346" font-size="12" fill="#444" text-anchor="middle">k6</text>
+<text x="599.0" y="346" font-size="12" fill="#444" text-anchor="middle">k7</text>
+<text x="645.0" y="346" font-size="12" fill="#444" text-anchor="middle">k8</text>
+<rect x="196" y="354" width="74" height="26" rx="3" fill="#0072B2"/>
+<text x="233" y="372" font-size="13" fill="#ffffff" text-anchor="middle">Q 头 1</text>
+<line x1="168" y1="367" x2="196" y2="367" stroke="#9a6a00" stroke-width="1.2"/>
+<rect x="300" y="354" width="44" height="26" fill="#0072B2" fill-opacity="0.09"/>
+<text x="322.0" y="372" font-size="12" fill="#222" text-anchor="middle">0.02</text>
+<rect x="346" y="354" width="44" height="26" fill="#0072B2" fill-opacity="0.11"/>
+<text x="368.0" y="372" font-size="12" fill="#222" text-anchor="middle">0.03</text>
+<rect x="392" y="354" width="44" height="26" fill="#0072B2" fill-opacity="0.15"/>
+<text x="414.0" y="372" font-size="12" fill="#222" text-anchor="middle">0.05</text>
+<rect x="438" y="354" width="44" height="26" fill="#0072B2" fill-opacity="0.23"/>
+<text x="460.0" y="372" font-size="12" fill="#222" text-anchor="middle">0.10</text>
+<rect x="484" y="354" width="44" height="26" fill="#0072B2" fill-opacity="0.23"/>
+<text x="506.0" y="372" font-size="12" fill="#222" text-anchor="middle">0.10</text>
+<rect x="530" y="354" width="44" height="26" fill="#0072B2" fill-opacity="0.32"/>
+<text x="552.0" y="372" font-size="12" fill="#222" text-anchor="middle">0.15</text>
+<rect x="576" y="354" width="44" height="26" fill="#0072B2" fill-opacity="0.40"/>
+<text x="598.0" y="372" font-size="12" fill="#222" text-anchor="middle">0.20</text>
+<rect x="622" y="354" width="44" height="26" fill="#0072B2" fill-opacity="0.66"/>
+<text x="644.0" y="372" font-size="12" fill="#ffffff" text-anchor="middle">0.35</text>
+<text x="678" y="372" font-size="12" fill="#444" text-anchor="start">偏向最近位置</text>
+<rect x="196" y="388" width="74" height="26" rx="3" fill="#0072B2"/>
+<text x="233" y="406" font-size="13" fill="#ffffff" text-anchor="middle">Q 头 2</text>
+<line x1="168" y1="401" x2="196" y2="401" stroke="#9a6a00" stroke-width="1.2"/>
+<rect x="300" y="388" width="44" height="26" fill="#0072B2" fill-opacity="0.74"/>
+<text x="322.0" y="406" font-size="12" fill="#ffffff" text-anchor="middle">0.40</text>
+<rect x="346" y="388" width="44" height="26" fill="#0072B2" fill-opacity="0.15"/>
+<text x="368.0" y="406" font-size="12" fill="#222" text-anchor="middle">0.05</text>
+<rect x="392" y="388" width="44" height="26" fill="#0072B2" fill-opacity="0.15"/>
+<text x="414.0" y="406" font-size="12" fill="#222" text-anchor="middle">0.05</text>
+<rect x="438" y="388" width="44" height="26" fill="#0072B2" fill-opacity="0.15"/>
+<text x="460.0" y="406" font-size="12" fill="#222" text-anchor="middle">0.05</text>
+<rect x="484" y="388" width="44" height="26" fill="#0072B2" fill-opacity="0.23"/>
+<text x="506.0" y="406" font-size="12" fill="#222" text-anchor="middle">0.10</text>
+<rect x="530" y="388" width="44" height="26" fill="#0072B2" fill-opacity="0.15"/>
+<text x="552.0" y="406" font-size="12" fill="#222" text-anchor="middle">0.05</text>
+<rect x="576" y="388" width="44" height="26" fill="#0072B2" fill-opacity="0.23"/>
+<text x="598.0" y="406" font-size="12" fill="#222" text-anchor="middle">0.10</text>
+<rect x="622" y="388" width="44" height="26" fill="#0072B2" fill-opacity="0.40"/>
+<text x="644.0" y="406" font-size="12" fill="#222" text-anchor="middle">0.20</text>
+<text x="678" y="406" font-size="12" fill="#444" text-anchor="start">偏向开头位置</text>
+<rect x="196" y="422" width="74" height="26" rx="3" fill="#0072B2"/>
+<text x="233" y="440" font-size="13" fill="#ffffff" text-anchor="middle">Q 头 3</text>
+<line x1="168" y1="435" x2="196" y2="435" stroke="#9a6a00" stroke-width="1.2"/>
+<rect x="300" y="422" width="44" height="26" fill="#0072B2" fill-opacity="0.15"/>
+<text x="322.0" y="440" font-size="12" fill="#222" text-anchor="middle">0.05</text>
+<rect x="346" y="422" width="44" height="26" fill="#0072B2" fill-opacity="0.15"/>
+<text x="368.0" y="440" font-size="12" fill="#222" text-anchor="middle">0.05</text>
+<rect x="392" y="422" width="44" height="26" fill="#0072B2" fill-opacity="0.91"/>
+<text x="414.0" y="440" font-size="12" fill="#ffffff" text-anchor="middle">0.50</text>
+<rect x="438" y="422" width="44" height="26" fill="#0072B2" fill-opacity="0.15"/>
+<text x="460.0" y="440" font-size="12" fill="#222" text-anchor="middle">0.05</text>
+<rect x="484" y="422" width="44" height="26" fill="#0072B2" fill-opacity="0.15"/>
+<text x="506.0" y="440" font-size="12" fill="#222" text-anchor="middle">0.05</text>
+<rect x="530" y="422" width="44" height="26" fill="#0072B2" fill-opacity="0.40"/>
+<text x="552.0" y="440" font-size="12" fill="#222" text-anchor="middle">0.20</text>
+<rect x="576" y="422" width="44" height="26" fill="#0072B2" fill-opacity="0.15"/>
+<text x="598.0" y="440" font-size="12" fill="#222" text-anchor="middle">0.05</text>
+<rect x="622" y="422" width="44" height="26" fill="#0072B2" fill-opacity="0.15"/>
+<text x="644.0" y="440" font-size="12" fill="#222" text-anchor="middle">0.05</text>
+<text x="678" y="440" font-size="12" fill="#444" text-anchor="start">偏向位置 3</text>
+<rect x="196" y="456" width="74" height="26" rx="3" fill="#0072B2"/>
+<text x="233" y="474" font-size="13" fill="#ffffff" text-anchor="middle">Q 头 4</text>
+<line x1="168" y1="469" x2="196" y2="469" stroke="#9a6a00" stroke-width="1.2"/>
+<rect x="300" y="456" width="44" height="26" fill="#0072B2" fill-opacity="0.26"/>
+<text x="322.0" y="474" font-size="12" fill="#222" text-anchor="middle">0.12</text>
+<rect x="346" y="456" width="44" height="26" fill="#0072B2" fill-opacity="0.28"/>
+<text x="368.0" y="474" font-size="12" fill="#222" text-anchor="middle">0.13</text>
+<rect x="392" y="456" width="44" height="26" fill="#0072B2" fill-opacity="0.26"/>
+<text x="414.0" y="474" font-size="12" fill="#222" text-anchor="middle">0.12</text>
+<rect x="438" y="456" width="44" height="26" fill="#0072B2" fill-opacity="0.28"/>
+<text x="460.0" y="474" font-size="12" fill="#222" text-anchor="middle">0.13</text>
+<rect x="484" y="456" width="44" height="26" fill="#0072B2" fill-opacity="0.26"/>
+<text x="506.0" y="474" font-size="12" fill="#222" text-anchor="middle">0.12</text>
+<rect x="530" y="456" width="44" height="26" fill="#0072B2" fill-opacity="0.28"/>
+<text x="552.0" y="474" font-size="12" fill="#222" text-anchor="middle">0.13</text>
+<rect x="576" y="456" width="44" height="26" fill="#0072B2" fill-opacity="0.26"/>
+<text x="598.0" y="474" font-size="12" fill="#222" text-anchor="middle">0.12</text>
+<rect x="622" y="456" width="44" height="26" fill="#0072B2" fill-opacity="0.28"/>
+<text x="644.0" y="474" font-size="12" fill="#222" text-anchor="middle">0.13</text>
+<text x="678" y="474" font-size="12" fill="#444" text-anchor="start">近似均匀</text>
+<text x="300" y="508" font-size="12" fill="#444" text-anchor="start">每行是一个查询头在 8 个键上的 softmax 权重，行和为 1。Q 不同，权重就不同。</text>
+<line x1="822" y1="20" x2="822" y2="520" stroke="#cccccc" stroke-width="1.2"/>
+<rect x="836" y="44" width="390" height="478" rx="10" fill="#f6f7f9"/>
+<text x="846" y="32" font-size="17" fill="#222" text-anchor="start" font-weight="bold">b　另一模型：GQA 论文的 T5-XXL</text>
+<text x="852" y="70" font-size="13" fill="#444" text-anchor="start">64 个头，编码器-解码器；只改解码器的 K/V</text>
+<text x="852" y="116" font-size="14" fill="#222" text-anchor="start" font-weight="bold">GQA-8（8 组）：每样本 0.28 s</text>
+<rect x="876" y="130" width="144.5" height="26" fill="#999999" fill-opacity="0.55"/>
+<text x="1026.494397918711" y="148" font-size="13" fill="#444" text-anchor="start">K/V ×8</text>
+<circle cx="993.1" cy="143" r="8" fill="#E69F00" stroke="#9a6a00" stroke-width="1.2"/>
+<text x="993.091026552152" y="180" font-size="13" fill="#9a6a00" text-anchor="middle" font-weight="bold">时间 ×5.4</text>
+<text x="852" y="206" font-size="14" fill="#222" text-anchor="start" font-weight="bold">MQA（1 组）：每样本 0.24 s</text>
+<rect x="876" y="220" width="289.0" height="26" fill="#999999" fill-opacity="0.55"/>
+<text x="1170.988795837422" y="238" font-size="13" fill="#444" text-anchor="start">K/V ×64</text>
+<circle cx="1003.8" cy="233" r="8" fill="#E69F00" stroke="#9a6a00" stroke-width="1.2"/>
+<text x="1003.8025128930501" y="270" font-size="13" fill="#9a6a00" text-anchor="middle" font-weight="bold">时间 ×6.3</text>
+<line x1="876" y1="300" x2="1196" y2="300" stroke="#555" stroke-width="1.2"/>
+<line x1="876.0" y1="300" x2="876.0" y2="306" stroke="#555"/>
+<text x="876.0" y="322" font-size="12" fill="#444" text-anchor="middle">1</text>
+<line x1="876.0" y1="104" x2="876.0" y2="300" stroke="#dddddd" stroke-width="1"/>
+<line x1="924.2" y1="300" x2="924.2" y2="306" stroke="#555"/>
+<text x="924.164799306237" y="322" font-size="12" fill="#444" text-anchor="middle">2</text>
+<line x1="924.2" y1="104" x2="924.2" y2="300" stroke="#dddddd" stroke-width="1"/>
+<line x1="987.8" y1="300" x2="987.8" y2="306" stroke="#555"/>
+<text x="987.835200693763" y="322" font-size="12" fill="#444" text-anchor="middle">5</text>
+<line x1="987.8" y1="104" x2="987.8" y2="300" stroke="#dddddd" stroke-width="1"/>
+<line x1="1036.0" y1="300" x2="1036.0" y2="306" stroke="#555"/>
+<text x="1036.0" y="322" font-size="12" fill="#444" text-anchor="middle">10</text>
+<line x1="1036.0" y1="104" x2="1036.0" y2="300" stroke="#dddddd" stroke-width="1"/>
+<line x1="1084.2" y1="300" x2="1084.2" y2="306" stroke="#555"/>
+<text x="1084.164799306237" y="322" font-size="12" fill="#444" text-anchor="middle">20</text>
+<line x1="1084.2" y1="104" x2="1084.2" y2="300" stroke="#dddddd" stroke-width="1"/>
+<line x1="1147.8" y1="300" x2="1147.8" y2="306" stroke="#555"/>
+<text x="1147.835200693763" y="322" font-size="12" fill="#444" text-anchor="middle">50</text>
+<line x1="1147.8" y1="104" x2="1147.8" y2="300" stroke="#dddddd" stroke-width="1"/>
+<line x1="1196.0" y1="300" x2="1196.0" y2="306" stroke="#555"/>
+<text x="1196.0" y="322" font-size="12" fill="#444" text-anchor="middle">100</text>
+<line x1="1196.0" y1="104" x2="1196.0" y2="300" stroke="#dddddd" stroke-width="1"/>
+<text x="1036.0" y="342" font-size="13" fill="#444" text-anchor="middle">相对 MHA 的倍数（对数轴）</text>
+<rect x="852" y="362" width="18" height="12" fill="#999999" fill-opacity="0.55"/>
+<text x="876" y="373" font-size="13" fill="#222" text-anchor="start">解码器 K/V 缩减倍数</text>
+<circle cx="1040" cy="368" r="7" fill="#E69F00" stroke="#9a6a00"/>
+<text x="1052" y="373" font-size="13" fill="#222" text-anchor="start">每样本时间加速</text>
+<text x="852" y="404" font-size="12" fill="#333" text-anchor="start">表 1，单个 TPUv4 芯片，每样本推理时间：</text>
+<text x="852" y="423" font-size="12" fill="#333" text-anchor="start">MHA 1.51 s　GQA-8 0.28 s　MQA 0.24 s</text>
+<text x="852" y="442" font-size="12" fill="#333" text-anchor="start">平均分 47.2 / 47.1 / 46.6</text>
+<text x="852" y="461" font-size="12" fill="#333" text-anchor="start">GQA、MQA 由 MHA 检查点继续训练，</text>
+<text x="852" y="480" font-size="12" fill="#333" text-anchor="start">用量为原预训练计算的 5%。</text>
+<text x="852" y="499" font-size="12" fill="#333" text-anchor="start">论文未拆分耗时，可能还含编码器等不变部分。</text>
+</svg>

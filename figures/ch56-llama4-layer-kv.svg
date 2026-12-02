@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 460" width="1180" height="460" role="img" aria-labelledby="t d" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title id="t">Llama 4 各层的缓存长度</title>
+<desc id="d">a 栏为 48 层的层带：索引 3、7、…、47 共 12 层不用位置编码、做全局注意力，缓存随上下文长度增长；其余 36 层用 RoPE 并做 8192 长度的分块注意力，逻辑上只需当前块。b 栏为 BF16、上下文 2 的 20 次方个位置时的缓存：所有层按全长缓存为 192 GiB；分块层只保留当前块时为 49.1 GiB，其中全局层 48 GiB、分块层 1.1 GiB。</desc>
+<rect width="1180" height="460" fill="#ffffff"/>
+<text x="20" y="32" font-size="17" fill="#222" text-anchor="start" font-weight="bold">a　48 层的层类型（Transformers 中以 Scout 为例的默认配置）</text>
+<rect x="40" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="53" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="66" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="79" y="70" width="10" height="130" rx="2" fill="#0072B2" fill-opacity="1"/>
+<text x="84.0" y="218" font-size="12" fill="#222" text-anchor="middle">3</text>
+<rect x="92" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="105" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="118" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="131" y="70" width="10" height="130" rx="2" fill="#0072B2" fill-opacity="1"/>
+<text x="136.0" y="218" font-size="12" fill="#222" text-anchor="middle">7</text>
+<rect x="144" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="157" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="170" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="183" y="70" width="10" height="130" rx="2" fill="#0072B2" fill-opacity="1"/>
+<text x="188.0" y="218" font-size="12" fill="#222" text-anchor="middle">11</text>
+<rect x="196" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="209" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="222" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="235" y="70" width="10" height="130" rx="2" fill="#0072B2" fill-opacity="1"/>
+<text x="240.0" y="218" font-size="12" fill="#222" text-anchor="middle">15</text>
+<rect x="248" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="261" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="274" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="287" y="70" width="10" height="130" rx="2" fill="#0072B2" fill-opacity="1"/>
+<text x="292.0" y="218" font-size="12" fill="#222" text-anchor="middle">19</text>
+<rect x="300" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="313" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="326" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="339" y="70" width="10" height="130" rx="2" fill="#0072B2" fill-opacity="1"/>
+<text x="344.0" y="218" font-size="12" fill="#222" text-anchor="middle">23</text>
+<rect x="352" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="365" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="378" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="391" y="70" width="10" height="130" rx="2" fill="#0072B2" fill-opacity="1"/>
+<text x="396.0" y="218" font-size="12" fill="#222" text-anchor="middle">27</text>
+<rect x="404" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="417" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="430" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="443" y="70" width="10" height="130" rx="2" fill="#0072B2" fill-opacity="1"/>
+<text x="448.0" y="218" font-size="12" fill="#222" text-anchor="middle">31</text>
+<rect x="456" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="469" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="482" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="495" y="70" width="10" height="130" rx="2" fill="#0072B2" fill-opacity="1"/>
+<text x="500.0" y="218" font-size="12" fill="#222" text-anchor="middle">35</text>
+<rect x="508" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="521" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="534" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="547" y="70" width="10" height="130" rx="2" fill="#0072B2" fill-opacity="1"/>
+<text x="552.0" y="218" font-size="12" fill="#222" text-anchor="middle">39</text>
+<rect x="560" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="573" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="586" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="599" y="70" width="10" height="130" rx="2" fill="#0072B2" fill-opacity="1"/>
+<text x="604.0" y="218" font-size="12" fill="#222" text-anchor="middle">43</text>
+<rect x="612" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="625" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="638" y="70" width="10" height="130" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<rect x="651" y="70" width="10" height="130" rx="2" fill="#0072B2" fill-opacity="1"/>
+<text x="656.0" y="218" font-size="12" fill="#222" text-anchor="middle">47</text>
+<text x="40" y="238" font-size="12" fill="#444" text-anchor="start">↑ 层索引（深色层：3, 7, 11, …, 47）</text>
+<rect x="40" y="276" width="18" height="18" rx="2" fill="#0072B2"/>
+<text x="68" y="290" font-size="14" fill="#222" text-anchor="start">NoPE 层，12 层：不用位置编码，做全局注意力，缓存随长度 L 增长</text>
+<rect x="40" y="306" width="18" height="18" rx="2" fill="#56B4E9" fill-opacity="0.45"/>
+<text x="68" y="320" font-size="14" fill="#222" text-anchor="start">RoPE 层，36 层：8192 长度的分块注意力，逻辑上只需当前块（≤ 8192 个位置）</text>
+<text x="40" y="356" font-size="13" fill="#333" text-anchor="start">每层每个位置的 K/V：2 × 8 组 × 128 维 × 2 字节（BF16）= 4096 字节。</text>
+<text x="40" y="380" font-size="12" fill="#444" text-anchor="start">Scout 每层都是 MoE；Maverick 的稠密层与 MoE 层交替。层类型与缓存长度由注意力决定，与是否 MoE 无关。</text>
+<line x1="700" y1="20" x2="700" y2="440" stroke="#cccccc" stroke-width="1.2"/>
+<text x="720" y="32" font-size="17" fill="#222" text-anchor="start" font-weight="bold">b　BF16，上下文 2²⁰ = 1,048,576 个位置</text>
+<line x1="790" y1="380" x2="1160" y2="380" stroke="#555" stroke-width="1.2"/>
+<line x1="790" y1="380" x2="790" y2="74" stroke="#555" stroke-width="1.2"/>
+<line x1="785" y1="380.0" x2="790" y2="380.0" stroke="#555"/>
+<text x="781" y="384.0" font-size="12" fill="#444" text-anchor="end">0</text>
+<line x1="785" y1="305.0" x2="790" y2="305.0" stroke="#555"/>
+<line x1="790" y1="305.0" x2="1160" y2="305.0" stroke="#e6e6e6"/>
+<text x="781" y="309.0" font-size="12" fill="#444" text-anchor="end">50</text>
+<line x1="785" y1="230.0" x2="790" y2="230.0" stroke="#555"/>
+<line x1="790" y1="230.0" x2="1160" y2="230.0" stroke="#e6e6e6"/>
+<text x="781" y="234.0" font-size="12" fill="#444" text-anchor="end">100</text>
+<line x1="785" y1="155.0" x2="790" y2="155.0" stroke="#555"/>
+<line x1="790" y1="155.0" x2="1160" y2="155.0" stroke="#e6e6e6"/>
+<text x="781" y="159.0" font-size="12" fill="#444" text-anchor="end">150</text>
+<line x1="785" y1="80.0" x2="790" y2="80.0" stroke="#555"/>
+<line x1="790" y1="80.0" x2="1160" y2="80.0" stroke="#e6e6e6"/>
+<text x="781" y="84.0" font-size="12" fill="#444" text-anchor="end">200</text>
+<text x="748" y="230" font-size="13" fill="#444" text-anchor="middle" transform="rotate(-90 748 230)">缓存（GiB）</text>
+<rect x="830" y="92.0" width="120" height="288.0" fill="#999999" fill-opacity="0.6"/>
+<text x="890.0" y="84.0" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">192 GiB</text>
+<text x="890.0" y="116.0" font-size="13" fill="#222" text-anchor="middle">48 层 × 全长</text>
+<text x="890.0" y="134.0" font-size="13" fill="#222" text-anchor="middle">= 48 × 4 GiB</text>
+<rect x="1010" y="308.0" width="120" height="72.0" fill="#0072B2"/>
+<rect x="1010" y="306.3125" width="120" height="1.6875" fill="#56B4E9" stroke="#0072B2" stroke-width="0.8"/>
+<text x="1070.0" y="276.3125" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">49.1 GiB</text>
+<text x="1070.0" y="294.3125" font-size="12" fill="#444" text-anchor="middle">（下限）</text>
+<text x="1070.0" y="349.0" font-size="13" fill="#ffffff" text-anchor="middle">12 层全长</text>
+<text x="1070.0" y="367.0" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="bold">48 GiB</text>
+<text x="1070.0" y="224.3125" font-size="12" fill="#333" text-anchor="middle">顶部浅色细条：36 层 × 8192</text>
+<text x="1070.0" y="240.3125" font-size="12" fill="#333" text-anchor="middle">= 1.1 GiB</text>
+<text x="890.0" y="402" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">所有层按全长缓存</text>
+<text x="890.0" y="420" font-size="12" fill="#444" text-anchor="middle">Meta 参考实现按 max_seq_len</text>
+<text x="890.0" y="436" font-size="12" fill="#444" text-anchor="middle">为每层预分配</text>
+<text x="1070.0" y="402" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">分块层只保留当前块</text>
+<text x="1070.0" y="420" font-size="12" fill="#444" text-anchor="middle">需要推理框架丢弃</text>
+<text x="1070.0" y="436" font-size="12" fill="#444" text-anchor="middle">已结束的块</text>
+</svg>

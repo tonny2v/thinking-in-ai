@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>detach 只切一条边；backward(v) 计算向量—雅可比乘积</title>
+  <desc>左：z=2 的 3z 分支在 detach 处断开成为常数 6，再与 z 相乘，前向 out=12，反向只沿直接路径回到 z，导数为 6；不切断时 out=3z²，导数 6z=12。右：z=2 产生 y1=z 与 y2=z²，局部导数 1 与 4，上游方向 v=[3,4] 沿各边相乘得 3 与 16，在 z 处汇合为 19。</desc>
+  <defs>
+    <marker id="fwd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker>
+    <marker id="bwd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+  </defs>
+  <rect width="960" height="420" fill="#ffffff"/>
+  <line x1="480" y1="20" x2="480" y2="400" stroke="#cccccc" stroke-width="1"/>
+
+  <!-- ===== 左栏 ===== -->
+  <text x="16" y="30" font-size="16" font-weight="bold" fill="#222">左：detach 只切一条边</text>
+  <text x="16" y="52" font-size="12.5" fill="#444">stopped = (3·z).detach()；out = stopped · z</text>
+
+  <circle cx="70" cy="220" r="30" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="2"/>
+  <text x="70" y="226" text-anchor="middle" font-size="15" fill="#222">z = 2</text>
+
+  <line x1="90" y1="198" x2="152" y2="136" stroke="#333" stroke-width="1.8" marker-end="url(#fwd)"/>
+  <circle cx="170" cy="120" r="24" fill="#ffffff" stroke="#333" stroke-width="1.8"/>
+  <text x="170" y="126" text-anchor="middle" font-size="15" fill="#222">×3</text>
+
+  <line x1="194" y1="120" x2="222" y2="120" stroke="#333" stroke-width="1.8"/>
+  <line x1="238" y1="120" x2="258" y2="120" stroke="#D55E00" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#fwd)"/>
+  <line x1="220" y1="108" x2="232" y2="132" stroke="#D55E00" stroke-width="3"/>
+  <line x1="232" y1="108" x2="220" y2="132" stroke="#D55E00" stroke-width="3"/>
+  <text x="226" y="98" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">detach</text>
+
+  <rect x="262" y="100" width="96" height="40" rx="8" fill="#f4f4f4" stroke="#666" stroke-width="1.5"/>
+  <text x="310" y="126" text-anchor="middle" font-size="14" fill="#222">常数 6</text>
+  <text x="322" y="162" text-anchor="end" font-size="12.5" fill="#444">detach 后为常数 6</text>
+  <text x="322" y="178" text-anchor="end" font-size="12.5" fill="#444">这条边不传梯度</text>
+
+  <line x1="340" y1="140" x2="378" y2="198" stroke="#333" stroke-width="1.8" marker-end="url(#fwd)"/>
+  <line x1="100" y1="220" x2="362" y2="220" stroke="#333" stroke-width="1.8" marker-end="url(#fwd)"/>
+  <circle cx="390" cy="220" r="26" fill="#ffffff" stroke="#333" stroke-width="1.8"/>
+  <text x="390" y="226" text-anchor="middle" font-size="16" fill="#222">×</text>
+  <text x="390" y="276" text-anchor="middle" font-size="13" fill="#222">前向：out = 6·z = 12</text>
+
+  <!-- 反向 -->
+  <line x1="366" y1="236" x2="102" y2="236" stroke="#E69F00" stroke-width="3.5" marker-end="url(#bwd)"/>
+  <text x="215" y="262" text-anchor="middle" font-size="15" font-weight="bold" fill="#A85F00">反向：∂out/∂z = 6</text>
+
+  <rect x="16" y="304" width="448" height="80" rx="8" fill="#f7f7f7" stroke="#bbbbbb"/>
+  <text x="30" y="328" font-size="13" fill="#444">对比：不切断时 out = 3z²，两条路径都传梯度，</text>
+  <text x="30" y="348" font-size="13" fill="#444">导数 <tspan font-weight="bold" fill="#A85F00">6z = 12</tspan>。</text>
+  <text x="30" y="370" font-size="12.5" fill="#666">黑字是前向值，橙字是导数，红叉是切断点；12 与 12 只是数值相同。</text>
+
+  <!-- ===== 右栏 ===== -->
+  <text x="500" y="30" font-size="16" font-weight="bold" fill="#222">右：backward(v) 计算 vᵀJ，而不构建 J</text>
+  <text x="500" y="52" font-size="12.5" fill="#444">output = [z, z²]；output.backward(v)，v = [3, 4]</text>
+
+  <circle cx="560" cy="220" r="30" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="2"/>
+  <text x="560" y="226" text-anchor="middle" font-size="15" fill="#222">z = 2</text>
+
+  <rect x="700" y="108" width="120" height="40" rx="8" fill="#ffffff" stroke="#333" stroke-width="1.8"/>
+  <text x="760" y="134" text-anchor="middle" font-size="14" fill="#222">y₁ = z = 2</text>
+  <rect x="700" y="292" width="120" height="40" rx="8" fill="#ffffff" stroke="#333" stroke-width="1.8"/>
+  <text x="760" y="318" text-anchor="middle" font-size="14" fill="#222">y₂ = z² = 4</text>
+
+  <!-- 前向 -->
+  <line x1="584" y1="202" x2="696" y2="126" stroke="#333" stroke-width="1.8" marker-end="url(#fwd)"/>
+  <line x1="584" y1="238" x2="696" y2="312" stroke="#333" stroke-width="1.8" marker-end="url(#fwd)"/>
+  <text x="694" y="104" text-anchor="end" font-size="13" fill="#222">∂y₁/∂z = 1</text>
+  <text x="694" y="346" text-anchor="end" font-size="13" fill="#222">∂y₂/∂z = 2z = 4</text>
+
+  <!-- 反向 -->
+  <line x1="704" y1="150" x2="594" y2="215" stroke="#E69F00" stroke-width="3.5" marker-end="url(#bwd)"/>
+  <line x1="704" y1="290" x2="594" y2="226" stroke="#E69F00" stroke-width="3.5" marker-end="url(#bwd)"/>
+  <text x="662" y="200" font-size="13" font-weight="bold" fill="#A85F00">3 × 1 = 3</text>
+  <text x="662" y="250" font-size="13" font-weight="bold" fill="#A85F00">4 × 4 = 16</text>
+
+  <!-- v -->
+  <text x="890" y="92" text-anchor="middle" font-size="13" fill="#A85F00">上游方向 v</text>
+  <rect x="868" y="110" width="40" height="36" rx="4" fill="#E69F00" fill-opacity="0.25" stroke="#E69F00" stroke-width="2"/>
+  <text x="888" y="134" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">3</text>
+  <rect x="868" y="294" width="40" height="36" rx="4" fill="#E69F00" fill-opacity="0.25" stroke="#E69F00" stroke-width="2"/>
+  <text x="888" y="318" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">4</text>
+  <line x1="866" y1="128" x2="824" y2="128" stroke="#E69F00" stroke-width="3" marker-end="url(#bwd)"/>
+  <line x1="866" y1="312" x2="824" y2="312" stroke="#E69F00" stroke-width="3" marker-end="url(#bwd)"/>
+  <text x="918" y="134" font-size="12.5" fill="#A85F00">v₁</text>
+  <text x="918" y="318" font-size="12.5" fill="#A85F00">v₂</text>
+
+  <text x="548" y="276" text-anchor="middle" font-size="15" font-weight="bold" fill="#A85F00">z.grad</text><text x="548" y="296" text-anchor="middle" font-size="15" font-weight="bold" fill="#A85F00">= 3 + 16 = 19</text>
+
+  <text x="500" y="384" font-size="12.5" fill="#444">每条边只用自己的局部导数，完整的 J = [1, 4]ᵀ 从不组装。</text>
+  <text x="500" y="404" font-size="12.5" fill="#444">标量损失相当于 v = 1，所以 loss.backward() 不需要传 v。</text>
+</svg>

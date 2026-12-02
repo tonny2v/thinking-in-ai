@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>梯度随时间距离的变化</title>
+  <desc>两幅对数纵轴折线图，横轴是时间距离 k（1 到 59），纵轴是 ‖∂h_T/∂h_{T−k}‖₂。左图：普通 tanh RNN，W_h 缩放到谱半径 ρ=0.5、0.9、1.0、1.5、3.0；ρ=0.5 在 k=59 时降到 1.4e-18，ρ=0.9 降到 8.6e-4，ρ=1.0 为 0.21，ρ=1.5 升到 354，ρ=3.0 升到 1.9e8。右图：PyTorch 默认初始化的 nn.RNNCell 与 nn.GRUCell，以及把更新门偏置设为 +3 的 GRUCell；k=20 时分别为 1.2e-4、5.8e-4、0.55。教学设定：H=32，T=60，输入 0.1·N(0,1)，单一种子，在初始化时测量。</desc>
+  <defs></defs>
+  <rect width="960" height="500" fill="#ffffff"/>
+
+<text xml:space="preserve" x="265.0" y="38" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">tanh RNN：W<tspan dy="4" font-size="12">h</tspan><tspan dy="-4"> 的尺度决定趋势</tspan></text>
+<line x1="100" y1="390.0" x2="430" y2="390.0" stroke="#eeeeee"/>
+<text xml:space="preserve" x="94" y="394.0" font-size="13" fill="#555" text-anchor="end">10<tspan dy="-5" font-size="12">−18</tspan></text>
+<line x1="100" y1="353.3" x2="430" y2="353.3" stroke="#eeeeee"/>
+<text xml:space="preserve" x="94" y="357.3" font-size="13" fill="#555" text-anchor="end">10<tspan dy="-5" font-size="12">−15</tspan></text>
+<line x1="100" y1="316.7" x2="430" y2="316.7" stroke="#eeeeee"/>
+<text xml:space="preserve" x="94" y="320.7" font-size="13" fill="#555" text-anchor="end">10<tspan dy="-5" font-size="12">−12</tspan></text>
+<line x1="100" y1="280.0" x2="430" y2="280.0" stroke="#eeeeee"/>
+<text xml:space="preserve" x="94" y="284.0" font-size="13" fill="#555" text-anchor="end">10<tspan dy="-5" font-size="12">−9</tspan></text>
+<line x1="100" y1="243.3" x2="430" y2="243.3" stroke="#eeeeee"/>
+<text xml:space="preserve" x="94" y="247.3" font-size="13" fill="#555" text-anchor="end">10<tspan dy="-5" font-size="12">−6</tspan></text>
+<line x1="100" y1="206.7" x2="430" y2="206.7" stroke="#eeeeee"/>
+<text xml:space="preserve" x="94" y="210.7" font-size="13" fill="#555" text-anchor="end">10<tspan dy="-5" font-size="12">−3</tspan></text>
+<line x1="100" y1="170.0" x2="430" y2="170.0" stroke="#eeeeee"/>
+<text xml:space="preserve" x="94" y="174.0" font-size="13" fill="#555" text-anchor="end">10<tspan dy="-5" font-size="12">0</tspan></text>
+<line x1="100" y1="133.3" x2="430" y2="133.3" stroke="#eeeeee"/>
+<text xml:space="preserve" x="94" y="137.3" font-size="13" fill="#555" text-anchor="end">10<tspan dy="-5" font-size="12">3</tspan></text>
+<line x1="100" y1="96.7" x2="430" y2="96.7" stroke="#eeeeee"/>
+<text xml:space="preserve" x="94" y="100.7" font-size="13" fill="#555" text-anchor="end">10<tspan dy="-5" font-size="12">6</tspan></text>
+<line x1="100" y1="60.0" x2="430" y2="60.0" stroke="#eeeeee"/>
+<text xml:space="preserve" x="94" y="64.0" font-size="13" fill="#555" text-anchor="end">10<tspan dy="-5" font-size="12">9</tspan></text>
+<line x1="100.0" y1="390" x2="100.0" y2="395" stroke="#555"/>
+<text x="100.0" y="410" font-size="12" fill="#555" text-anchor="middle">0</text>
+<line x1="155.0" y1="390" x2="155.0" y2="395" stroke="#555"/>
+<text x="155.0" y="410" font-size="12" fill="#555" text-anchor="middle">10</text>
+<line x1="210.0" y1="390" x2="210.0" y2="395" stroke="#555"/>
+<text x="210.0" y="410" font-size="12" fill="#555" text-anchor="middle">20</text>
+<line x1="265.0" y1="390" x2="265.0" y2="395" stroke="#555"/>
+<text x="265.0" y="410" font-size="12" fill="#555" text-anchor="middle">30</text>
+<line x1="320.0" y1="390" x2="320.0" y2="395" stroke="#555"/>
+<text x="320.0" y="410" font-size="12" fill="#555" text-anchor="middle">40</text>
+<line x1="375.0" y1="390" x2="375.0" y2="395" stroke="#555"/>
+<text x="375.0" y="410" font-size="12" fill="#555" text-anchor="middle">50</text>
+<line x1="430.0" y1="390" x2="430.0" y2="395" stroke="#555"/>
+<text x="430.0" y="410" font-size="12" fill="#555" text-anchor="middle">60</text>
+<rect x="100" y="60" width="330" height="330" fill="none" stroke="#999"/>
+<line x1="100" y1="170.0" x2="430" y2="170.0" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text xml:space="preserve" x="265.0" y="430" font-size="13" fill="#333" text-anchor="middle">时间距离 k（步）</text>
+<text x="50" y="225.0" font-size="13" fill="#333" text-anchor="middle" transform="rotate(-90 50 225.0)">‖∂h<tspan dy="4" font-size="12">T</tspan><tspan dy="-4">/∂h</tspan><tspan dy="4" font-size="12">T−k</tspan><tspan dy="-4">‖</tspan><tspan dy="4" font-size="12">2</tspan><tspan dy="-4">（对数轴）</tspan></text>
+<polyline points="105.5,170.2 111.0,173.1 116.5,176.0 122.0,180.0 127.5,183.4 133.0,187.6 138.5,191.5 144.0,195.8 149.5,198.7 155.0,203.1 160.5,206.4 166.0,210.4 171.5,214.4 177.0,218.0 182.5,221.8 188.0,225.8 193.5,229.0 199.0,232.6 204.5,236.7 210.0,240.6 215.5,244.4 221.0,248.1 226.5,251.4 232.0,255.4 237.5,259.5 243.0,263.3 248.5,267.3 254.0,270.5 259.5,274.1 265.0,278.1 270.5,281.8 276.0,285.5 281.5,289.9 287.0,293.7 292.5,297.5 298.0,301.2 303.5,304.7 309.0,308.5 314.5,312.5 320.0,316.4 325.5,320.0 331.0,323.3 336.5,326.8 342.0,330.8 347.5,334.8 353.0,338.9 358.5,342.8 364.0,346.1 369.5,349.7 375.0,353.5 380.5,357.5 386.0,361.5 391.5,365.9 397.0,369.9 402.5,373.5 408.0,377.0 413.5,380.5 419.0,384.4 424.5,388.3" fill="none" stroke="#0072B2" stroke-width="2.2" stroke-linejoin="round"/>
+<text xml:space="preserve" x="430.5" y="392.31746771177933" font-size="13" fill="#0072B2" text-anchor="start" font-weight="bold">ρ=0.5</text>
+<polyline points="105.5,167.1 111.0,166.9 116.5,166.7 122.0,167.6 127.5,167.9 133.0,169.0 138.5,169.7 144.0,170.9 149.5,170.8 155.0,172.0 160.5,172.3 166.0,173.1 171.5,174.1 177.0,174.6 182.5,175.4 188.0,176.2 193.5,176.3 199.0,176.8 204.5,177.9 210.0,178.7 215.5,179.6 221.0,180.1 226.5,180.3 232.0,181.5 237.5,182.4 243.0,183.3 248.5,183.9 254.0,183.9 259.5,184.5 265.0,185.4 270.5,186.0 276.0,186.9 281.5,188.3 287.0,189.2 292.5,190.0 298.0,190.6 303.5,190.8 309.0,191.7 314.5,192.5 320.0,193.5 325.5,194.2 331.0,194.2 336.5,194.6 342.0,195.7 347.5,196.8 353.0,198.1 358.5,198.7 364.0,198.5 369.5,199.3 375.0,200.2 380.5,201.2 386.0,202.4 391.5,203.9 397.0,204.9 402.5,205.7 408.0,205.7 413.5,206.0 419.0,206.7 424.5,207.5" fill="none" stroke="#2b86b8" stroke-width="2.2" stroke-linejoin="round"/>
+<text xml:space="preserve" x="430.5" y="211.48049682232696" font-size="13" fill="#2b86b8" text-anchor="start" font-weight="bold">ρ=0.9</text>
+<polyline points="105.5,166.6 111.0,165.8 116.5,165.1 122.0,165.5 127.5,165.4 133.0,165.9 138.5,166.3 144.0,166.7 149.5,166.3 155.0,166.9 160.5,166.7 166.0,167.1 171.5,167.5 177.0,167.4 182.5,167.7 188.0,167.8 193.5,167.6 199.0,167.8 204.5,168.4 210.0,168.8 215.5,169.3 221.0,168.9 226.5,168.7 232.0,169.4 237.5,169.7 243.0,170.2 248.5,170.2 254.0,169.7 259.5,169.9 265.0,170.3 270.5,170.2 276.0,170.7 281.5,171.5 287.0,172.2 292.5,172.5 298.0,172.5 303.5,172.1 309.0,172.7 314.5,173.1 320.0,173.6 325.5,174.1 331.0,173.5 336.5,173.4 342.0,174.1 347.5,174.8 353.0,175.4 358.5,175.6 364.0,175.0 369.5,175.2 375.0,175.7 380.5,176.0 386.0,176.9 391.5,178.1 397.0,178.4 402.5,178.8 408.0,178.3 413.5,177.9 419.0,178.1 424.5,178.3" fill="none" stroke="#007a5a" stroke-width="2.2" stroke-linejoin="round"/>
+<text xml:space="preserve" x="430.5" y="182.279640698567" font-size="13" fill="#007a5a" text-anchor="start" font-weight="bold">ρ=1.0</text>
+<polyline points="105.5,165.6 111.0,164.1 116.5,163.0 122.0,162.8 127.5,162.4 133.0,161.7 138.5,161.4 144.0,161.6 149.5,162.0 155.0,161.8 160.5,161.1 166.0,160.4 171.5,159.8 177.0,160.3 182.5,159.0 188.0,158.7 193.5,159.2 199.0,159.6 204.5,159.9 210.0,157.4 215.5,156.2 221.0,155.8 226.5,155.5 232.0,155.6 237.5,156.6 243.0,156.3 248.5,155.1 254.0,155.2 259.5,154.2 265.0,153.2 270.5,153.1 276.0,153.0 281.5,152.2 287.0,151.7 292.5,151.4 298.0,149.7 303.5,150.6 309.0,150.7 314.5,151.1 320.0,151.0 325.5,150.0 331.0,151.1 336.5,150.1 342.0,148.8 347.5,148.2 353.0,148.3 358.5,149.2 364.0,149.3 369.5,148.5 375.0,149.6 380.5,149.6 386.0,149.1 391.5,149.6 397.0,148.2 402.5,146.5 408.0,145.2 413.5,143.1 419.0,141.4 424.5,138.8" fill="none" stroke="#B37A00" stroke-width="2.2" stroke-linejoin="round"/>
+<text xml:space="preserve" x="430.5" y="142.84518027979846" font-size="13" fill="#B37A00" text-anchor="start" font-weight="bold">ρ=1.5</text>
+<polyline points="105.5,164.2 111.0,160.2 116.5,158.3 122.0,157.2 127.5,153.6 133.0,153.9 138.5,150.6 144.0,151.0 149.5,148.5 155.0,146.0 160.5,144.9 166.0,143.2 171.5,142.6 177.0,141.7 182.5,139.4 188.0,135.3 193.5,133.5 199.0,131.8 204.5,132.4 210.0,131.6 215.5,132.9 221.0,130.1 226.5,128.7 232.0,126.8 237.5,123.5 243.0,122.1 248.5,119.9 254.0,116.4 259.5,116.5 265.0,115.3 270.5,116.2 276.0,115.9 281.5,114.9 287.0,112.5 292.5,111.3 298.0,109.8 303.5,113.7 309.0,112.2 314.5,111.2 320.0,109.8 325.5,107.4 331.0,104.2 336.5,102.8 342.0,102.0 347.5,99.9 353.0,97.0 358.5,99.7 364.0,96.0 369.5,92.7 375.0,91.3 380.5,90.1 386.0,89.6 391.5,87.5 397.0,84.1 402.5,82.3 408.0,82.2 413.5,79.6 419.0,74.0 424.5,68.9" fill="none" stroke="#D55E00" stroke-width="2.2" stroke-linejoin="round"/>
+<text xml:space="preserve" x="430.5" y="72.88093637832492" font-size="13" fill="#D55E00" text-anchor="start" font-weight="bold">ρ=3.0</text>
+<text xml:space="preserve" x="111.0" y="310.55555555555554" font-size="12" fill="#555" text-anchor="start">ρ：W<tspan dy="4" font-size="12">h</tspan><tspan dy="-4"> 的谱半径</tspan></text>
+<text xml:space="preserve" x="111.0" y="328.8888888888889" font-size="12" fill="#555" text-anchor="start">（不是 ‖W<tspan dy="4" font-size="12">h</tspan><tspan dy="-4">‖</tspan><tspan dy="4" font-size="12">2</tspan><tspan dy="-4">；本例中</tspan></text>
+<text xml:space="preserve" x="111.0" y="347.22222222222223" font-size="12" fill="#555" text-anchor="start">‖W<tspan dy="4" font-size="12">h</tspan><tspan dy="-4">‖</tspan><tspan dy="4" font-size="12">2</tspan><tspan dy="-4"> ≈ 1.94ρ）</tspan></text>
+<text xml:space="preserve" x="111.0" y="84.44444444444446" font-size="12" fill="#333" text-anchor="start">虚线 =1：梯度既不消失也不爆炸</text>
+<text xml:space="preserve" x="660.0" y="38" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">门控要处在保留区间</text>
+<line x1="560" y1="390.0" x2="760" y2="390.0" stroke="#eeeeee"/>
+<text xml:space="preserve" x="554" y="394.0" font-size="13" fill="#555" text-anchor="end">10<tspan dy="-5" font-size="12">−13</tspan></text>
+<line x1="560" y1="342.9" x2="760" y2="342.9" stroke="#eeeeee"/>
+<text xml:space="preserve" x="554" y="346.9" font-size="13" fill="#555" text-anchor="end">10<tspan dy="-5" font-size="12">−11</tspan></text>
+<line x1="560" y1="295.7" x2="760" y2="295.7" stroke="#eeeeee"/>
+<text xml:space="preserve" x="554" y="299.7" font-size="13" fill="#555" text-anchor="end">10<tspan dy="-5" font-size="12">−9</tspan></text>
+<line x1="560" y1="248.6" x2="760" y2="248.6" stroke="#eeeeee"/>
+<text xml:space="preserve" x="554" y="252.6" font-size="13" fill="#555" text-anchor="end">10<tspan dy="-5" font-size="12">−7</tspan></text>
+<line x1="560" y1="201.4" x2="760" y2="201.4" stroke="#eeeeee"/>
+<text xml:space="preserve" x="554" y="205.4" font-size="13" fill="#555" text-anchor="end">10<tspan dy="-5" font-size="12">−5</tspan></text>
+<line x1="560" y1="154.3" x2="760" y2="154.3" stroke="#eeeeee"/>
+<text xml:space="preserve" x="554" y="158.3" font-size="13" fill="#555" text-anchor="end">10<tspan dy="-5" font-size="12">−3</tspan></text>
+<line x1="560" y1="107.1" x2="760" y2="107.1" stroke="#eeeeee"/>
+<text xml:space="preserve" x="554" y="111.1" font-size="13" fill="#555" text-anchor="end">10<tspan dy="-5" font-size="12">−1</tspan></text>
+<line x1="560" y1="60.0" x2="760" y2="60.0" stroke="#eeeeee"/>
+<text xml:space="preserve" x="554" y="64.0" font-size="13" fill="#555" text-anchor="end">10<tspan dy="-5" font-size="12">1</tspan></text>
+<line x1="560.0" y1="390" x2="560.0" y2="395" stroke="#555"/>
+<text x="560.0" y="410" font-size="12" fill="#555" text-anchor="middle">0</text>
+<line x1="593.3" y1="390" x2="593.3" y2="395" stroke="#555"/>
+<text x="593.3" y="410" font-size="12" fill="#555" text-anchor="middle">10</text>
+<line x1="626.7" y1="390" x2="626.7" y2="395" stroke="#555"/>
+<text x="626.7" y="410" font-size="12" fill="#555" text-anchor="middle">20</text>
+<line x1="660.0" y1="390" x2="660.0" y2="395" stroke="#555"/>
+<text x="660.0" y="410" font-size="12" fill="#555" text-anchor="middle">30</text>
+<line x1="693.3" y1="390" x2="693.3" y2="395" stroke="#555"/>
+<text x="693.3" y="410" font-size="12" fill="#555" text-anchor="middle">40</text>
+<line x1="726.7" y1="390" x2="726.7" y2="395" stroke="#555"/>
+<text x="726.7" y="410" font-size="12" fill="#555" text-anchor="middle">50</text>
+<line x1="760.0" y1="390" x2="760.0" y2="395" stroke="#555"/>
+<text x="760.0" y="410" font-size="12" fill="#555" text-anchor="middle">60</text>
+<rect x="560" y="60" width="200" height="330" fill="none" stroke="#999"/>
+<line x1="560" y1="83.6" x2="760" y2="83.6" stroke="#333" stroke-width="1.2" stroke-dasharray="6 4"/>
+<text xml:space="preserve" x="660.0" y="430" font-size="13" fill="#333" text-anchor="middle">时间距离 k（步）</text>
+<text x="510" y="225.0" font-size="13" fill="#333" text-anchor="middle" transform="rotate(-90 510 225.0)">‖∂h<tspan dy="4" font-size="12">T</tspan><tspan dy="-4">/∂h</tspan><tspan dy="4" font-size="12">T−k</tspan><tspan dy="-4">‖</tspan><tspan dy="4" font-size="12">2</tspan><tspan dy="-4">（对数轴）</tspan></text>
+<polyline points="563.3,82.8 566.7,85.9 570.0,90.3 573.3,93.6 576.7,97.8 580.0,103.8 583.3,109.1 586.7,113.3 590.0,118.6 593.3,124.4 596.7,129.1 600.0,134.3 603.3,140.3 606.7,144.8 610.0,149.6 613.3,155.7 616.7,160.6 620.0,164.8 623.3,170.5 626.7,176.1 630.0,179.9 633.3,185.0 636.7,191.2 640.0,195.2 643.3,199.8 646.7,205.9 650.0,210.6 653.3,214.9 656.7,220.6 660.0,226.1 663.3,230.1 666.7,235.5 670.0,241.6 673.3,245.5 676.7,250.4 680.0,256.5 683.3,260.9 686.7,265.4 690.0,271.2 693.3,276.4 696.7,280.5 700.0,285.9 703.3,291.9 706.7,295.8 710.0,300.8 713.3,307.0 716.7,311.2 720.0,315.8 723.3,321.7 726.7,326.7 730.0,330.9 733.3,336.5 736.7,342.2 740.0,346.1 743.3,351.3 746.7,357.5 750.0,361.5 753.3,366.2 756.7,372.3" fill="none" stroke="#666666" stroke-width="2.2" stroke-linejoin="round"/>
+<text xml:space="preserve" x="762.6666666666666" y="376.27926509009734" font-size="13" fill="#666666" text-anchor="start" font-weight="bold">RNNCell 默认</text>
+<polyline points="563.3,87.0 566.7,90.5 570.0,94.0 573.3,97.7 576.7,101.4 580.0,105.1 583.3,108.9 586.7,112.7 590.0,116.5 593.3,120.4 596.7,124.2 600.0,128.1 603.3,132.0 606.7,136.0 610.0,139.9 613.3,143.9 616.7,147.9 620.0,151.8 623.3,155.9 626.7,159.9 630.0,163.9 633.3,168.0 636.7,172.0 640.0,176.1 643.3,180.2 646.7,184.3 650.0,188.5 653.3,192.6 656.7,196.7 660.0,200.9 663.3,205.0 666.7,209.2 670.0,213.4 673.3,217.5 676.7,221.7 680.0,225.9 683.3,230.1 686.7,234.3 690.0,238.5 693.3,242.7 696.7,246.9 700.0,251.1 703.3,255.3 706.7,259.4 710.0,263.6 713.3,267.8 716.7,272.0 720.0,276.2 723.3,280.4 726.7,284.6 730.0,288.8 733.3,292.9 736.7,297.1 740.0,301.3 743.3,305.5 746.7,309.6 750.0,313.8 753.3,318.0 756.7,322.2" fill="none" stroke="#C27C00" stroke-width="2.2" stroke-linejoin="round"/>
+<text xml:space="preserve" x="762.6666666666666" y="326.2302774374887" font-size="13" fill="#C27C00" text-anchor="start" font-weight="bold">GRUCell 默认</text>
+<polyline points="563.3,83.9 566.7,84.2 570.0,84.5 573.3,84.8 576.7,85.1 580.0,85.4 583.3,85.7 586.7,86.0 590.0,86.3 593.3,86.6 596.7,86.9 600.0,87.2 603.3,87.5 606.7,87.8 610.0,88.1 613.3,88.5 616.7,88.8 620.0,89.1 623.3,89.4 626.7,89.7 630.0,90.0 633.3,90.3 636.7,90.6 640.0,90.9 643.3,91.2 646.7,91.5 650.0,91.8 653.3,92.1 656.7,92.5 660.0,92.8 663.3,93.1 666.7,93.4 670.0,93.7 673.3,94.0 676.7,94.3 680.0,94.6 683.3,94.9 686.7,95.3 690.0,95.6 693.3,95.9 696.7,96.2 700.0,96.5 703.3,96.8 706.7,97.1 710.0,97.5 713.3,97.8 716.7,98.1 720.0,98.4 723.3,98.7 726.7,99.1 730.0,99.4 733.3,99.7 736.7,100.0 740.0,100.3 743.3,100.7 746.7,101.0 750.0,101.3 753.3,101.6 756.7,102.0" fill="none" stroke="#007a5a" stroke-width="2.2" stroke-linejoin="round"/>
+<text xml:space="preserve" x="762.6666666666666" y="105.95717613692437" font-size="13" fill="#007a5a" text-anchor="start" font-weight="bold">GRUCell 更新门偏置 +3</text>
+<circle cx="626.7" cy="176.1" r="4" fill="#666666"/>
+<text xml:space="preserve" x="618.6666666666666" y="194.07088054082692" font-size="12" fill="#666666" text-anchor="end" font-weight="bold">1.2e-4</text>
+<circle cx="626.7" cy="159.9" r="4" fill="#C27C00"/>
+<text xml:space="preserve" x="634.6666666666666" y="151.87735310036314" font-size="12" fill="#C27C00" text-anchor="start" font-weight="bold">5.8e-4</text>
+<circle cx="626.7" cy="89.7" r="4" fill="#007a5a"/>
+<text xml:space="preserve" x="626.6666666666666" y="77.67956703449704" font-size="12" fill="#007a5a" text-anchor="start" font-weight="bold">0.55</text>
+<line x1="626.7" y1="390.0" x2="626.7" y2="60.0" stroke="#bbbbbb" stroke-dasharray="2 3"/>
+<text xml:space="preserve" x="630.0" y="373.5" font-size="12" fill="#555" text-anchor="start">k=20</text>
+<rect x="20" y="452" width="920" height="36" rx="6" fill="#f6f7f9" stroke="#cccccc"/>
+<text xml:space="preserve" x="36" y="475" font-size="13" fill="#444" text-anchor="start">教学设定：H=32，T=60，输入 0.1·N(0,1)，单一种子，在初始化时测量，不代表训练后的模型。更新门偏置 +3 时 z≈σ(3)≈0.95。</text>
+</svg>

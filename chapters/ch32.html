@@ -1,29 +1,34 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.5　训练的细节：梯度累积、正则化与验证 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · MLP：表达与训练</p><h1>2.5　训练的细节：梯度累积、正则化与验证</h1><p class="lead">本章将概念、数学关系、图示和可运行代码放在一起，通过可核对的中间结果理解结构。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch32.svg" alt="2.5　训练的细节：梯度累积、正则化与验证的计算示意"><figcaption>前向：预测 → 训练损失；微批次按样本比例加权；backward → 累积 → 裁剪 → step；验证曲线选择检查点，测试最后使用</figcaption></figure><!-- lesson-generated:end --><h2 id="section-2-5-1">2.5.1　从一次下降到一条可信的学习曲线</h2><p>训练 loss 只说明当前目标是否被拟合。训练和验证都很差，可能是特征不足、模型表达不足或优化失败；训练好而验证差，则需检查过拟合、切分与分布漂移。先固定一个小批次尝试拟合，再扩大数据，是诊断路径，不是正式成绩。</p><p>训练集更新参数，验证集选择超参数与停止点，测试集最后评估。每次比较记录数据、特征、步数和随机种子；不能看测试结果不断调结构，再把同一测试数值当作无偏泛化估计。</p><h2 id="section-2-5-2">2.5.2　微批次损失不能随意相加</h2><p>六条样本分成大小 2 与 4 两个微批次。如果每批损失是均值，要分别乘 2/6 与 4/6，再累计梯度，才对应完整批次均值。两个均值直接相加，会改变样本权重。脚本用无 dropout、无跨样本统计的线性模型核对等价；含 BatchNorm 或随机算子时，不应据此断言整套训练逐位相同。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/training.py" data-snippet="1"><figcaption>片段 1 · 按样本数加权微批次</figcaption><p>两个大小不等的微批次不能直接把平均损失相加。</p><pre><code class="language-python"># 完整批次的平均损失，与按样本数加权的微批次梯度相同。
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.5　训练的细节：梯度累积、正则化与验证 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · MLP：表达与训练</p><h1>2.5　训练的细节：梯度累积、正则化与验证</h1><p class="lead">本章将概念、数学关系、图示和可运行代码放在一起，通过可核对的中间结果理解结构。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch32.svg" alt="2.5　训练的细节：梯度累积、正则化与验证的计算示意"><figcaption>前向：预测 → 训练损失；微批次按样本比例加权；backward → 累积 → 裁剪 → step；验证曲线选择检查点，测试最后使用</figcaption></figure><!-- lesson-generated:end --><h2 id="section-2-5-1">2.5.1　从一次下降到一条可信的学习曲线</h2><p>训练 loss 只说明当前目标是否被拟合。训练和验证都很差，可能是特征不足、模型表达不足或优化失败；训练好而验证差，则需检查过拟合、切分与分布漂移。先固定一个小批次尝试拟合，再扩大数据，是诊断路径，不是正式成绩。Zhang 等（2017）把 CIFAR-10 的标签随机打乱，小型 Inception、AlexNet 和 MLP 的训练准确率都在 99% 以上，测试准确率只有约 10%，即十分类的随机水平（表 1）；开启权重衰减后，Inception 和 MLP 仍能拟合随机标签，AlexNet 则不再收敛。在 ImageNet 上，Inception V3 同时使用 dropout 和权重衰减，随机标签下训练 top-1 准确率仍有 91.18%，测试只有 0.09%（附录表 2）。可见训练损失低只说明网络记得住；按论文的说法，正则化可能改善泛化，但它既不是泛化的必要条件，单靠它也不够。小批次检查的另一面同样有用：模型连两三条样本都拟合不了时，问题在实现或优化，而不在数据量。</p><p>训练集更新参数，验证集选择超参数与停止点，测试集最后评估。每次比较记录数据、特征、步数和随机种子；不能看测试结果不断调结构，再把同一测试数值当作无偏泛化估计。图 2.5-1 把三份数据的分工和两种典型曲线放在一起。</p><figure class="lesson-diagram"><img src="../figures/ch32-splits-and-curves.svg" alt="上半部：训练集每步更新参数 θ，验证集每 M 步用于选择超参数与检查点、可以反复看，测试集只看一次、用于报告数字；从测试集回到超参数的红色虚线打叉，表示反复调参后测试数字不再无偏。下半部两幅示意学习曲线：(a) 训练与验证损失都停在高处且彼此接近，对应特征不足、表达不足或优化失败；(b) 训练损失持续下降，验证损失先降后升，在验证最低点选择检查点"><figcaption>图 2.5-1　训练集更新参数，验证集做选择，测试集只在最后报告一次。下方两幅曲线是示意，不来自真实数据。</figcaption></figure><h2 id="section-2-5-2">2.5.2　微批次损失不能随意相加</h2><p>六条样本分成大小 2 与 4 两个微批次。如果每批损失是均值，要分别乘 2/6 与 4/6，再累计梯度，才对应完整批次均值。两个均值直接相加，会改变样本权重。图 2.5-2 先把一次参数更新的完整顺序画出来：K 个微批次各做一次 forward 和 backward，梯度在 <code>.grad</code> 里累加，之后只裁剪一次、step 一次。</p><figure class="lesson-diagram"><img src="../figures/ch32-train-step-loop.svg" alt="左侧虚线框是微批次循环 k=1…K：forward（model.train()）→ 损失乘 n_k/N → backward 把梯度累加进 .grad，k 小于 K 时回到 forward。k 等于 K 时进入右侧：clip_grad_norm_ 把全部参数的梯度拼成一个向量裁剪 → optimizer.step() → optimizer.zero_grad()，再回到下一个有效批次。旁边灰框说明 fp16 加 GradScaler 时的额外步骤。底部绿色条：每 M 步在 model.eval() 和 torch.no_grad() 下算验证指标并保存或选择检查点；全部结束后测试集评估一次"><figcaption>图 2.5-2　一次有效批次的完整顺序：K 次 forward/backward 只对应一次裁剪与一次 step；验证按固定间隔、在 eval 与 no_grad 下进行，测试只在最后使用一次。</figcaption></figure><p>一般地，若完整批次目标是 \(L=\frac{1}{N}\sum_{i=1}^{N}\ell_i\)，第 \(k\) 个微批次含 \(n_k\) 个计数单位、均值为 \(\bar L_k\)，则 \(L=\sum_k \frac{n_k}{N}\bar L_k\)。本例两批均值为 2.204 与 0.626，按 2/6、4/6 加权得 1.152，与整批一致；直接平均得 1.415。图 2.5-3 把这三种做法换算成每条样本的权重：直接平均让小批 A 的每条样本从 1/6 变成 1/4，直接相加则在此基础上整体翻倍；两种做法的梯度方向相同，都偏离了整批梯度。计数单位由目标的分母决定：语言模型按有效 token 求均值时，\(n_k\) 是该微批次的非填充 token 数，而不是序列数，<a href="ch95.html#microbatch-denominator">8.1.2</a> 会用一次真实的框架缺陷说明这一点。</p><figure class="lesson-diagram"><img src="../figures/ch32-microbatch-weighting.svg" alt="六条样本分成 A（2 条，均值损失 2.204）和 B（4 条，均值损失 0.626）。三行条形显示每条样本的权重：按样本数加权时六条都是 1/6，损失 1.152 与整批相同；两批均值直接平均时 A 每条 1/4、B 每条 1/8，损失 1.415；直接相加时 A 每条 1/2、B 每条 1/4，等于直接平均乘 2。底部对比 weight 梯度：参考 [1.366, −0.104, −0.755]，直接相加 [2.888, −0.031, −2.602]，夹角约 13.5°"><figcaption>图 2.5-3　权重由完整批次目标的分母决定：直接平均或相加微批次均值，会让小批 A 的每条样本权重变大。数值来自本节脚本（seed=7）。</figcaption></figure><p>脚本用无 dropout、无跨样本统计的线性模型核对等价。这里的等价指数学上相等：两条路径的浮点求和顺序不同，本例 weight 与 bias 梯度最大差分别约 6e-8 与 3e-8，所以脚本对两组参数都用带容差的 assert_close，而不是逐位比较。含 BatchNorm 时，统计量按微批次计算，连数学等价也不成立；含 dropout 等随机算子时，两条路径抽到的掩码不同，只在分布上等价。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/training.py" data-snippet="1"><figcaption>片段 1 · 按样本数加权微批次</figcaption><p>两个大小不等的微批次不能直接把平均损失相加。</p><pre><code class="language-python"># 完整批次的平均损失，与按样本数加权的微批次梯度相同（浮点求和顺序不同，只能近似相等）。
 x, y = torch.randn(6, 3), torch.randn(6, 1)
 model = nn.Linear(3, 1)
 nn.functional.mse_loss(model(x), y).backward()
-reference = model.weight.grad.clone()
+reference = [p.grad.clone() for p in model.parameters()]
 model.zero_grad(set_to_none=True)
 for start, stop in [(0, 2), (2, 6)]:
     loss = nn.functional.mse_loss(model(x[start:stop]), y[start:stop])
     (loss * (stop - start) / len(x)).backward()
-torch.testing.assert_close(model.weight.grad, reference)
-</code></pre><p class="snippet-source">摘自 foundations/training.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-5-3">2.5.3　dropout、权重衰减与梯度裁剪</h2><p>dropout 训练时随机屏蔽激活并重缩放，eval 时关闭；权重衰减约束参数更新；裁剪限制当前梯度范数。三者作用位置不同。裁剪应在反传后、step 前；混合精度通常先 unscale。脚本只检查总范数被限制，不声称它自动提升验证成绩。</p>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/training.py" data-snippet="2"><figcaption>片段 2 · 训练状态改变 dropout</figcaption><p>eval 关闭随机屏蔽，不等于关闭自动求导。</p><pre><code class="language-python"># dropout 训练时随机，评估时关闭；eval 本身不会禁用求导。
+for p, ref in zip(model.parameters(), reference):
+    torch.testing.assert_close(p.grad, ref)
+</code></pre><p class="snippet-source">摘自 foundations/training.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-5-3">2.5.3　dropout、权重衰减与梯度裁剪</h2><p>dropout 训练时以概率 p 把激活置零，并把保留值乘 1/(1−p)，使期望不变；eval 时为恒等映射。注意符号：PyTorch 的 p 是丢弃概率，Srivastava 等（2014）原文的 p 是保留概率。权重衰减每步把参数朝零收缩：普通 SGD 下，它等价于在损失里加 L2 项；在 Adam 中两者不等价，AdamW 把衰减与梯度尺度解耦（见 <a href="ch74.html#section-6-11-3">6.11.3</a>）。梯度裁剪把所有参数的梯度拼成一个向量，总范数超过阈值时整体乘同一系数，方向不变（图 2.5-4 左）。三者作用位置不同：dropout 改 forward，裁剪改梯度，权重衰减改更新规则。裁剪应在全部微批次反传累积之后、step 之前；float16 混合精度使用 GradScaler 时，先调用 scaler.unscale_(optimizer)，阈值才对应真实梯度的尺度。脚本检查三件事：裁剪前范数确实超过阈值、裁剪后总范数不超过 0.1、裁剪后梯度等于原梯度乘 0.1/(原范数+1e-6)，即方向不变；它不声称裁剪会自动提升验证成绩。</p><figure class="lesson-diagram"><img src="../figures/ch32-clip-and-dropout.svg" alt="左面板：二维梯度平面上，原梯度 g=(3,4)、范数 5；按总范数裁剪到 max_norm=1 得到 (0.6,0.8)，落在单位圆上、方向不变；逐元素截断到 [−1,1] 得到 (1,1)，方向由 53.1° 变为 45°；本节脚本的总范数由 1.587 降到 0.100。右面板：dropout(p=0.5) 作用于 256 个 1，train 模式第一次调用得到 137 个 0（53.5%）和 119 个 2（46.5%），均值 0.930；eval 模式输出 256 个 1"><figcaption>图 2.5-4　按总范数裁剪只缩放、不转向；dropout 训练时随机置零并放大保留值，eval 时恒等。</figcaption></figure>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/training.py" data-snippet="2"><figcaption>片段 2 · 训练状态改变 dropout</figcaption><p>eval 关闭随机屏蔽，不等于关闭自动求导。</p><pre><code class="language-python"># dropout 训练时随机屏蔽并把保留值乘 1/(1-p)，评估时恒等；eval 本身不会禁用求导。
 dropout = nn.Dropout(0.5)
 ones = torch.ones(256)
 dropout.train()
-assert not torch.equal(dropout(ones), dropout(ones))
+masked = dropout(ones)
+assert not torch.equal(masked, dropout(ones))
+assert set(masked.unique().tolist()) &lt;= {0.0, 2.0}
 dropout.eval()
 torch.testing.assert_close(dropout(ones), ones)
+assert dropout(ones.clone().requires_grad_()).requires_grad
 </code></pre><p class="snippet-source">摘自 foundations/training.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/training.py" data-snippet="3"><figcaption>片段 3 · 在 step 前裁剪梯度</figcaption><p>这里改变梯度范数，不改变模型的 forward。</p><pre><code class="language-python"># 裁剪总梯度范数，不改变 forward；先反传，再裁剪，再 step。
+before = torch.cat([p.grad.flatten() for p in model.parameters()])
 previous_norm = nn.utils.clip_grad_norm_(model.parameters(), 0.1)
-total = torch.linalg.vector_norm(
-    torch.cat([p.grad.flatten() for p in model.parameters()])
-)
-assert total &lt;= 0.10001 and previous_norm &gt; 0
-</code></pre><p class="snippet-source">摘自 foundations/training.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-5-4">2.5.4　保存实验，而不是只保存最后一个 loss</h2><p>保存模型参数、优化器状态、训练步数、数据划分与预处理。恢复训练还要考虑调度器和随机状态；部署只需推理所需部分。早停依据验证目标选择检查点，不能每轮窥视测试集。练习：画出改变学习率、正则化强度与数据量后的两条曲线，并解释你排除了哪些失败原因。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/foundations/training.py">下载 foundations/training.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/training.py</code></pre><details class="code-example" open><summary>foundations/training.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;检查训练状态、梯度累积与验证选择；不把训练准确率当泛化。&quot;&quot;&quot;
+after = torch.cat([p.grad.flatten() for p in model.parameters()])
+assert previous_norm &gt; 0.1  # 确实触发了裁剪
+assert torch.linalg.vector_norm(after) &lt;= 0.10001
+torch.testing.assert_close(after, before * 0.1 / (previous_norm + 1e-6))  # 方向不变
+</code></pre><p class="snippet-source">摘自 foundations/training.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-5-4">2.5.4　保存实验，而不是只保存最后一个 loss</h2><p>保存模型参数、优化器状态、训练步数、数据划分与预处理。恢复训练还要恢复学习率调度器、随机数状态和数据读取进度，使用 fp16 与 GradScaler 时还有 GradScaler 的状态（见 <a href="ch95.html#resume-training">8.1.4</a>）；部署只需推理所需部分。早停依据验证目标选择检查点，不能每轮窥视测试集。练习：画出改变学习率、正则化强度与数据量后的两条曲线，并解释你排除了哪些失败原因。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/foundations/training.py">下载 foundations/training.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/training.py</code></pre><details class="code-example" open><summary>foundations/training.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;检查训练状态、梯度累积与验证选择；不把训练准确率当泛化。&quot;&quot;&quot;
 
 import torch
 from torch import nn
@@ -31,31 +36,36 @@ from torch import nn
 
 def main():
     torch.manual_seed(7)
-    # dropout 训练时随机，评估时关闭；eval 本身不会禁用求导。
+    # dropout 训练时随机屏蔽并把保留值乘 1/(1-p)，评估时恒等；eval 本身不会禁用求导。
     dropout = nn.Dropout(0.5)
     ones = torch.ones(256)
     dropout.train()
-    assert not torch.equal(dropout(ones), dropout(ones))
+    masked = dropout(ones)
+    assert not torch.equal(masked, dropout(ones))
+    assert set(masked.unique().tolist()) &lt;= {0.0, 2.0}
     dropout.eval()
     torch.testing.assert_close(dropout(ones), ones)
+    assert dropout(ones.clone().requires_grad_()).requires_grad
 
-    # 完整批次的平均损失，与按样本数加权的微批次梯度相同。
+    # 完整批次的平均损失，与按样本数加权的微批次梯度相同（浮点求和顺序不同，只能近似相等）。
     x, y = torch.randn(6, 3), torch.randn(6, 1)
     model = nn.Linear(3, 1)
     nn.functional.mse_loss(model(x), y).backward()
-    reference = model.weight.grad.clone()
+    reference = [p.grad.clone() for p in model.parameters()]
     model.zero_grad(set_to_none=True)
     for start, stop in [(0, 2), (2, 6)]:
         loss = nn.functional.mse_loss(model(x[start:stop]), y[start:stop])
         (loss * (stop - start) / len(x)).backward()
-    torch.testing.assert_close(model.weight.grad, reference)
+    for p, ref in zip(model.parameters(), reference):
+        torch.testing.assert_close(p.grad, ref)
 
     # 裁剪总梯度范数，不改变 forward；先反传，再裁剪，再 step。
+    before = torch.cat([p.grad.flatten() for p in model.parameters()])
     previous_norm = nn.utils.clip_grad_norm_(model.parameters(), 0.1)
-    total = torch.linalg.vector_norm(
-        torch.cat([p.grad.flatten() for p in model.parameters()])
-    )
-    assert total &lt;= 0.10001 and previous_norm &gt; 0
+    after = torch.cat([p.grad.flatten() for p in model.parameters()])
+    assert previous_norm &gt; 0.1  # 确实触发了裁剪
+    assert torch.linalg.vector_norm(after) &lt;= 0.10001
+    torch.testing.assert_close(after, before * 0.1 / (previous_norm + 1e-6))  # 方向不变
     print(
         &quot;training PASS: train/eval behavior, correctly weighted accumulation, clipping&quot;
     )
@@ -63,4 +73,4 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://docs.pytorch.org/tutorials/beginner/basics/optimization_tutorial.html">优化教程</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch31.html">上一页：2.4 MLP</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch33.html">下一页：2.6 卷积</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://jmlr.org/papers/volume15/srivastava14a/srivastava14a.pdf">2014 Srivastava 等，Dropout: A Simple Way to Prevent Neural Networks from Overfitting，JMLR 15:1929–1958（§1、§4 保留概率 p；§10 训练时乘 1/p 重缩放）</a></li><li><a href="https://arxiv.org/abs/1611.03530">2017 Zhang 等，Understanding deep learning requires rethinking generalization，ICLR 2017（§3，表 1，附录表 2）</a></li><li><a href="https://arxiv.org/abs/1711.05101">2019 Loshchilov、Hutter，Decoupled Weight Decay Regularization，ICLR 2019</a></li><li><a href="https://docs.pytorch.org/docs/2.9/generated/torch.nn.Dropout.html">PyTorch 2.9：torch.nn.Dropout</a></li><li><a href="https://docs.pytorch.org/docs/2.9/generated/torch.nn.utils.clip_grad_norm_.html">PyTorch 2.9：clip_grad_norm_（总范数）</a></li><li><a href="https://docs.pytorch.org/docs/2.9/notes/amp_examples.html">PyTorch 2.9：AMP Examples（Gradient clipping / accumulation）</a></li><li><a href="https://docs.pytorch.org/docs/2.9/notes/autograd.html">PyTorch 2.9：Autograd mechanics（Evaluation Mode 与 no_grad）</a></li><li><a href="https://docs.pytorch.org/tutorials/beginner/basics/optimization_tutorial.html">PyTorch 优化教程</a>（仅作训练循环入门；它每轮在测试集上评估，不应照搬）</li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch31.html">上一页：2.4 MLP</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch33.html">下一页：2.6 卷积</a></nav></main></body></html>

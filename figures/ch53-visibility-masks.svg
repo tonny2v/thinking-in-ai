@@ -1,0 +1,246 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">三种可见矩阵：BERT、GPT-2 与 LLaDA</title>
+<desc id="d">三个 7×7 注意力可见矩阵，行是查询位置、列是键位置。BERT 掩码预测全部 49 格可见；GPT-2 下一 token 只看下三角 28 格；LLaDA 掩码扩散全部可见，但只在被遮的第 3、5 个位置计损失。</desc>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker><marker id="arB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker><marker id="arO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker><marker id="arG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#ffffff"/><line x1="0" y1="0" x2="0" y2="6" stroke="#D55E00" stroke-width="2.2"/></pattern></defs>
+<rect width="960" height="420" fill="#ffffff"/>
+<text x="170" y="32" font-size="16" fill="#0072B2" text-anchor="middle" font-weight="bold">① BERT 掩码预测</text>
+<text x="155.0" y="58" font-size="12" fill="#555" text-anchor="middle">键位置（被读取）→</text>
+<text x="58" y="84" font-size="12" fill="#555" text-anchor="end">查询↓</text>
+<text x="77.0" y="84" font-size="13" fill="#222" text-anchor="middle">我</text>
+<text x="56" y="110.0" font-size="13" fill="#222" text-anchor="end">我</text>
+<text x="103.0" y="84" font-size="13" fill="#222" text-anchor="middle">到</text>
+<text x="56" y="136.0" font-size="13" fill="#222" text-anchor="end">到</text>
+<text x="129.0" y="84" font-size="13" fill="#222" text-anchor="middle">银</text>
+<text x="56" y="162.0" font-size="13" fill="#222" text-anchor="end">银</text>
+<text x="155.0" y="84" font-size="13" fill="#222" text-anchor="middle">行</text>
+<text x="56" y="188.0" font-size="13" fill="#222" text-anchor="end">行</text>
+<text x="181.0" y="84" font-size="12" fill="#D55E00" text-anchor="middle">[M]</text>
+<text x="56" y="214.0" font-size="12" fill="#D55E00" text-anchor="end">[M]</text>
+<text x="207.0" y="84" font-size="13" fill="#222" text-anchor="middle">了</text>
+<text x="56" y="240.0" font-size="13" fill="#222" text-anchor="end">了</text>
+<text x="233.0" y="84" font-size="13" fill="#222" text-anchor="middle">钱</text>
+<text x="56" y="266.0" font-size="13" fill="#222" text-anchor="end">钱</text>
+<rect x="64" y="92" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="90" y="92" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="116" y="92" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="142" y="92" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="168" y="92" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="194" y="92" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="220" y="92" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="64" y="118" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="90" y="118" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="116" y="118" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="142" y="118" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="168" y="118" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="194" y="118" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="220" y="118" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="64" y="144" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="90" y="144" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="116" y="144" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="142" y="144" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="168" y="144" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="194" y="144" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="220" y="144" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="64" y="170" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="90" y="170" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="116" y="170" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="142" y="170" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="168" y="170" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="194" y="170" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="220" y="170" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="64" y="196" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="90" y="196" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="116" y="196" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="142" y="196" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="168" y="196" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="194" y="196" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="220" y="196" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="64" y="222" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="90" y="222" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="116" y="222" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="142" y="222" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="168" y="222" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="194" y="222" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="220" y="222" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="64" y="248" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="90" y="248" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="116" y="248" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="142" y="248" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="168" y="248" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="194" y="248" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="220" y="248" width="26" height="26" rx="0" fill="#0072B2" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="64" y="92" width="182" height="182" rx="0" fill="none" stroke="#888" stroke-width="1"/>
+<rect x="64" y="196" width="182" height="26" rx="0" fill="none" stroke="#222" stroke-width="2.6"/>
+<rect x="220" y="196" width="26" height="26" rx="0" fill="none" stroke="#D55E00" stroke-width="2.6"/>
+<text x="254" y="214" font-size="12" fill="#222" text-anchor="start">← 目标行</text>
+<text x="28" y="308" font-size="12.5" fill="#444" text-anchor="start">第 5 行 [M]：目标是「取」或「存」，</text>
+<text x="28" y="328" font-size="12.5" fill="#444" text-anchor="start">可以读右侧的「钱」（橙框）。</text>
+<text x="28" y="348" font-size="12.5" fill="#444" text-anchor="start">49 格全部可见：双向读整句，</text>
+<text x="28" y="368" font-size="12.5" fill="#444" text-anchor="start">适合已知整段文本的理解任务。</text>
+<text x="490" y="32" font-size="16" fill="#E69F00" text-anchor="middle" font-weight="bold">② GPT-2 下一 token</text>
+<text x="475.0" y="58" font-size="12" fill="#555" text-anchor="middle">键位置（被读取）→</text>
+<text x="378" y="84" font-size="12" fill="#555" text-anchor="end">查询↓</text>
+<text x="397.0" y="84" font-size="13" fill="#222" text-anchor="middle">我</text>
+<text x="376" y="110.0" font-size="13" fill="#222" text-anchor="end">我</text>
+<text x="423.0" y="84" font-size="13" fill="#222" text-anchor="middle">到</text>
+<text x="376" y="136.0" font-size="13" fill="#222" text-anchor="end">到</text>
+<text x="449.0" y="84" font-size="13" fill="#222" text-anchor="middle">银</text>
+<text x="376" y="162.0" font-size="13" fill="#222" text-anchor="end">银</text>
+<text x="475.0" y="84" font-size="13" fill="#222" text-anchor="middle">行</text>
+<text x="376" y="188.0" font-size="13" fill="#222" text-anchor="end">行</text>
+<text x="501.0" y="84" font-size="13" fill="#222" text-anchor="middle">取</text>
+<text x="376" y="214.0" font-size="13" fill="#222" text-anchor="end">取</text>
+<text x="527.0" y="84" font-size="13" fill="#222" text-anchor="middle">了</text>
+<text x="376" y="240.0" font-size="13" fill="#222" text-anchor="end">了</text>
+<text x="553.0" y="84" font-size="13" fill="#222" text-anchor="middle">钱</text>
+<text x="376" y="266.0" font-size="13" fill="#222" text-anchor="end">钱</text>
+<rect x="384" y="92" width="26" height="26" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="410" y="92" width="26" height="26" rx="0" fill="#f2f2f2" stroke="#ffffff" stroke-width="1"/>
+<rect x="436" y="92" width="26" height="26" rx="0" fill="#f2f2f2" stroke="#ffffff" stroke-width="1"/>
+<rect x="462" y="92" width="26" height="26" rx="0" fill="#f2f2f2" stroke="#ffffff" stroke-width="1"/>
+<rect x="488" y="92" width="26" height="26" rx="0" fill="#f2f2f2" stroke="#ffffff" stroke-width="1"/>
+<rect x="514" y="92" width="26" height="26" rx="0" fill="#f2f2f2" stroke="#ffffff" stroke-width="1"/>
+<rect x="540" y="92" width="26" height="26" rx="0" fill="#f2f2f2" stroke="#ffffff" stroke-width="1"/>
+<rect x="384" y="118" width="26" height="26" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="410" y="118" width="26" height="26" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="436" y="118" width="26" height="26" rx="0" fill="#f2f2f2" stroke="#ffffff" stroke-width="1"/>
+<rect x="462" y="118" width="26" height="26" rx="0" fill="#f2f2f2" stroke="#ffffff" stroke-width="1"/>
+<rect x="488" y="118" width="26" height="26" rx="0" fill="#f2f2f2" stroke="#ffffff" stroke-width="1"/>
+<rect x="514" y="118" width="26" height="26" rx="0" fill="#f2f2f2" stroke="#ffffff" stroke-width="1"/>
+<rect x="540" y="118" width="26" height="26" rx="0" fill="#f2f2f2" stroke="#ffffff" stroke-width="1"/>
+<rect x="384" y="144" width="26" height="26" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="410" y="144" width="26" height="26" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="436" y="144" width="26" height="26" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="462" y="144" width="26" height="26" rx="0" fill="#f2f2f2" stroke="#ffffff" stroke-width="1"/>
+<rect x="488" y="144" width="26" height="26" rx="0" fill="#f2f2f2" stroke="#ffffff" stroke-width="1"/>
+<rect x="514" y="144" width="26" height="26" rx="0" fill="#f2f2f2" stroke="#ffffff" stroke-width="1"/>
+<rect x="540" y="144" width="26" height="26" rx="0" fill="#f2f2f2" stroke="#ffffff" stroke-width="1"/>
+<rect x="384" y="170" width="26" height="26" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="410" y="170" width="26" height="26" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="436" y="170" width="26" height="26" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="462" y="170" width="26" height="26" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="488" y="170" width="26" height="26" rx="0" fill="#f2f2f2" stroke="#ffffff" stroke-width="1"/>
+<rect x="514" y="170" width="26" height="26" rx="0" fill="#f2f2f2" stroke="#ffffff" stroke-width="1"/>
+<rect x="540" y="170" width="26" height="26" rx="0" fill="#f2f2f2" stroke="#ffffff" stroke-width="1"/>
+<rect x="384" y="196" width="26" height="26" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="410" y="196" width="26" height="26" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="436" y="196" width="26" height="26" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="462" y="196" width="26" height="26" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="488" y="196" width="26" height="26" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="514" y="196" width="26" height="26" rx="0" fill="#f2f2f2" stroke="#ffffff" stroke-width="1"/>
+<rect x="540" y="196" width="26" height="26" rx="0" fill="#f2f2f2" stroke="#ffffff" stroke-width="1"/>
+<rect x="384" y="222" width="26" height="26" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="410" y="222" width="26" height="26" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="436" y="222" width="26" height="26" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="462" y="222" width="26" height="26" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="488" y="222" width="26" height="26" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="514" y="222" width="26" height="26" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="540" y="222" width="26" height="26" rx="0" fill="#f2f2f2" stroke="#ffffff" stroke-width="1"/>
+<rect x="384" y="248" width="26" height="26" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="410" y="248" width="26" height="26" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="436" y="248" width="26" height="26" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="462" y="248" width="26" height="26" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="488" y="248" width="26" height="26" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="514" y="248" width="26" height="26" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="540" y="248" width="26" height="26" rx="0" fill="#E69F00" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="384" y="92" width="182" height="182" rx="0" fill="none" stroke="#888" stroke-width="1"/>
+<rect x="384" y="170" width="104" height="26" rx="0" fill="none" stroke="#222" stroke-width="2.6"/>
+<line x1="492" y1="183.0" x2="572" y2="183.0" stroke="#222" stroke-width="1.6" marker-end="url(#ar)"/>
+<text x="576" y="179.0" font-size="12" fill="#222" text-anchor="start">预测第 5</text>
+<text x="576" y="195.0" font-size="12" fill="#222" text-anchor="start">个字「取」</text>
+<text x="348" y="308" font-size="12.5" fill="#444" text-anchor="start">下三角 28 格可见：只读左侧前缀。</text>
+<text x="348" y="328" font-size="12.5" fill="#444" text-anchor="start">第 4 行「行」读前 4 个字，预测下一个字。</text>
+<text x="348" y="348" font-size="12.5" fill="#444" text-anchor="start">训练时 7 个位置并行，</text>
+<text x="348" y="368" font-size="12.5" fill="#444" text-anchor="start">生成时逐个追加。</text>
+<text x="810" y="32" font-size="16" fill="#009E73" text-anchor="middle" font-weight="bold">③ LLaDA 掩码扩散</text>
+<text x="795.0" y="58" font-size="12" fill="#555" text-anchor="middle">键位置（被读取）→</text>
+<text x="698" y="84" font-size="12" fill="#555" text-anchor="end">查询↓</text>
+<text x="717.0" y="84" font-size="13" fill="#222" text-anchor="middle">我</text>
+<text x="696" y="110.0" font-size="13" fill="#222" text-anchor="end">我</text>
+<text x="743.0" y="84" font-size="13" fill="#222" text-anchor="middle">到</text>
+<text x="696" y="136.0" font-size="13" fill="#222" text-anchor="end">到</text>
+<text x="769.0" y="84" font-size="12" fill="#D55E00" text-anchor="middle">[M]</text>
+<text x="696" y="162.0" font-size="12" fill="#D55E00" text-anchor="end">[M]</text>
+<text x="795.0" y="84" font-size="13" fill="#222" text-anchor="middle">行</text>
+<text x="696" y="188.0" font-size="13" fill="#222" text-anchor="end">行</text>
+<text x="821.0" y="84" font-size="12" fill="#D55E00" text-anchor="middle">[M]</text>
+<text x="696" y="214.0" font-size="12" fill="#D55E00" text-anchor="end">[M]</text>
+<text x="847.0" y="84" font-size="13" fill="#222" text-anchor="middle">了</text>
+<text x="696" y="240.0" font-size="13" fill="#222" text-anchor="end">了</text>
+<text x="873.0" y="84" font-size="13" fill="#222" text-anchor="middle">钱</text>
+<text x="696" y="266.0" font-size="13" fill="#222" text-anchor="end">钱</text>
+<rect x="704" y="92" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="730" y="92" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="756" y="92" width="26" height="26" rx="0" fill="url(#hatch)" stroke="#ffffff" stroke-width="1"/>
+<rect x="756" y="92" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.22"/>
+<rect x="782" y="92" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="808" y="92" width="26" height="26" rx="0" fill="url(#hatch)" stroke="#ffffff" stroke-width="1"/>
+<rect x="808" y="92" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.22"/>
+<rect x="834" y="92" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="860" y="92" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="704" y="118" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="730" y="118" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="756" y="118" width="26" height="26" rx="0" fill="url(#hatch)" stroke="#ffffff" stroke-width="1"/>
+<rect x="756" y="118" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.22"/>
+<rect x="782" y="118" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="808" y="118" width="26" height="26" rx="0" fill="url(#hatch)" stroke="#ffffff" stroke-width="1"/>
+<rect x="808" y="118" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.22"/>
+<rect x="834" y="118" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="860" y="118" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="704" y="144" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="730" y="144" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="756" y="144" width="26" height="26" rx="0" fill="url(#hatch)" stroke="#ffffff" stroke-width="1"/>
+<rect x="756" y="144" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.22"/>
+<rect x="782" y="144" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="808" y="144" width="26" height="26" rx="0" fill="url(#hatch)" stroke="#ffffff" stroke-width="1"/>
+<rect x="808" y="144" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.22"/>
+<rect x="834" y="144" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="860" y="144" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="704" y="170" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="730" y="170" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="756" y="170" width="26" height="26" rx="0" fill="url(#hatch)" stroke="#ffffff" stroke-width="1"/>
+<rect x="756" y="170" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.22"/>
+<rect x="782" y="170" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="808" y="170" width="26" height="26" rx="0" fill="url(#hatch)" stroke="#ffffff" stroke-width="1"/>
+<rect x="808" y="170" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.22"/>
+<rect x="834" y="170" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="860" y="170" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="704" y="196" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="730" y="196" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="756" y="196" width="26" height="26" rx="0" fill="url(#hatch)" stroke="#ffffff" stroke-width="1"/>
+<rect x="756" y="196" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.22"/>
+<rect x="782" y="196" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="808" y="196" width="26" height="26" rx="0" fill="url(#hatch)" stroke="#ffffff" stroke-width="1"/>
+<rect x="808" y="196" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.22"/>
+<rect x="834" y="196" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="860" y="196" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="704" y="222" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="730" y="222" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="756" y="222" width="26" height="26" rx="0" fill="url(#hatch)" stroke="#ffffff" stroke-width="1"/>
+<rect x="756" y="222" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.22"/>
+<rect x="782" y="222" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="808" y="222" width="26" height="26" rx="0" fill="url(#hatch)" stroke="#ffffff" stroke-width="1"/>
+<rect x="808" y="222" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.22"/>
+<rect x="834" y="222" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="860" y="222" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="704" y="248" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="730" y="248" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="756" y="248" width="26" height="26" rx="0" fill="url(#hatch)" stroke="#ffffff" stroke-width="1"/>
+<rect x="756" y="248" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.22"/>
+<rect x="782" y="248" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="808" y="248" width="26" height="26" rx="0" fill="url(#hatch)" stroke="#ffffff" stroke-width="1"/>
+<rect x="808" y="248" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.22"/>
+<rect x="834" y="248" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="860" y="248" width="26" height="26" rx="0" fill="#009E73" stroke="#ffffff" stroke-width="1" fill-opacity="0.45"/>
+<rect x="704" y="92" width="182" height="182" rx="0" fill="none" stroke="#888" stroke-width="1"/>
+<circle cx="900" cy="157.0" r="6" fill="#D55E00" stroke="#D55E00" stroke-width="1.6"/>
+<circle cx="900" cy="209.0" r="6" fill="#D55E00" stroke="#D55E00" stroke-width="1.6"/>
+<text x="910" y="161.0" font-size="12" fill="#D55E00" text-anchor="start">计损失</text>
+<text x="910" y="213.0" font-size="12" fill="#D55E00" text-anchor="start">计损失</text>
+<text x="668" y="308" font-size="12.5" fill="#444" text-anchor="start">斜纹列：该位置输入是 [M]。</text>
+<text x="668" y="328" font-size="12.5" fill="#444" text-anchor="start">遮蔽比例随机抽取，只在被遮位置计损失。</text>
+<text x="668" y="348" font-size="12.5" fill="#444" text-anchor="start">无因果掩码：已生成部分的 K/V 每轮都变，</text>
+<text x="668" y="368" font-size="12.5" fill="#444" text-anchor="start">从左到右的 KV 缓存不能直接复用。</text>
+<line x1="320" y1="20" x2="320" y2="400" stroke="#dddddd" stroke-width="1"/>
+<line x1="640" y1="20" x2="640" y2="400" stroke="#dddddd" stroke-width="1"/>
+</svg>

@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 580" width="760" height="580" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>Dense、MoE 变体与 MoT 的参数划分</title>
+  <desc>三列各画一个 Transformer 块：RMSNorm、Q/K/V 投影、注意力运算、O 投影、RMSNorm、FFN。灰色为共享，蓝橙两层卡片为按专家复制（蓝为理解专家，橙为生成专家）。Dense 全部共享；MoE 变体只复制 FFN，与本章 TypeRoutedBlock 同类；MoT 除注意力运算外全部复制。BAGEL 按类型硬路由：文字与 ViT token 走理解专家，VAE latent 走生成专家。1.5B 消融中三者 FLOPs 相同，生成 MSE 以 MoT 最低，理解 CE 总体也以 MoT 最好。</desc>
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>
+  <rect width="760" height="580" fill="#ffffff"/>
+  <text x="135.0" y="46.0" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">① Dense</text>
+  <rect x="55.0" y="82.0" width="160.0" height="32.0" fill="#E4E4E4" stroke="#9a9a9a" stroke-width="1" rx="4"/>
+  <text x="135.0" y="103.0" font-size="13" fill="#333" text-anchor="middle">RMSNorm</text>
+  <rect x="55.0" y="128.0" width="160.0" height="32.0" fill="#E4E4E4" stroke="#9a9a9a" stroke-width="1" rx="4"/>
+  <text x="135.0" y="149.0" font-size="13" fill="#333" text-anchor="middle">Q / K / V 投影</text>
+  <line x1="135.0" y1="114.0" x2="135.0" y2="127.0" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="55.0" y="174.0" width="160.0" height="32.0" fill="#E4E4E4" stroke="#9a9a9a" stroke-width="1" rx="4"/>
+  <text x="135.0" y="195.0" font-size="13" fill="#333" text-anchor="middle" font-weight="bold">注意力运算（整条序列）</text>
+  <line x1="135.0" y1="160.0" x2="135.0" y2="173.0" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="55.0" y="220.0" width="160.0" height="32.0" fill="#E4E4E4" stroke="#9a9a9a" stroke-width="1" rx="4"/>
+  <text x="135.0" y="241.0" font-size="13" fill="#333" text-anchor="middle">O 投影</text>
+  <line x1="135.0" y1="206.0" x2="135.0" y2="219.0" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="55.0" y="266.0" width="160.0" height="32.0" fill="#E4E4E4" stroke="#9a9a9a" stroke-width="1" rx="4"/>
+  <text x="135.0" y="287.0" font-size="13" fill="#333" text-anchor="middle">RMSNorm</text>
+  <line x1="135.0" y1="252.0" x2="135.0" y2="265.0" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="55.0" y="312.0" width="160.0" height="32.0" fill="#E4E4E4" stroke="#9a9a9a" stroke-width="1" rx="4"/>
+  <text x="135.0" y="333.0" font-size="13" fill="#333" text-anchor="middle">FFN</text>
+  <line x1="135.0" y1="298.0" x2="135.0" y2="311.0" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+  <text x="380.0" y="46.0" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">② “MoE 变体”</text>
+  <rect x="300.0" y="82.0" width="160.0" height="32.0" fill="#E4E4E4" stroke="#9a9a9a" stroke-width="1" rx="4"/>
+  <text x="380.0" y="103.0" font-size="13" fill="#333" text-anchor="middle">RMSNorm</text>
+  <rect x="300.0" y="128.0" width="160.0" height="32.0" fill="#E4E4E4" stroke="#9a9a9a" stroke-width="1" rx="4"/>
+  <text x="380.0" y="149.0" font-size="13" fill="#333" text-anchor="middle">Q / K / V 投影</text>
+  <line x1="380.0" y1="114.0" x2="380.0" y2="127.0" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="300.0" y="174.0" width="160.0" height="32.0" fill="#E4E4E4" stroke="#9a9a9a" stroke-width="1" rx="4"/>
+  <text x="380.0" y="195.0" font-size="13" fill="#333" text-anchor="middle" font-weight="bold">注意力运算（整条序列）</text>
+  <line x1="380.0" y1="160.0" x2="380.0" y2="173.0" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="300.0" y="220.0" width="160.0" height="32.0" fill="#E4E4E4" stroke="#9a9a9a" stroke-width="1" rx="4"/>
+  <text x="380.0" y="241.0" font-size="13" fill="#333" text-anchor="middle">O 投影</text>
+  <line x1="380.0" y1="206.0" x2="380.0" y2="219.0" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="300.0" y="266.0" width="160.0" height="32.0" fill="#E4E4E4" stroke="#9a9a9a" stroke-width="1" rx="4"/>
+  <text x="380.0" y="287.0" font-size="13" fill="#333" text-anchor="middle">RMSNorm</text>
+  <line x1="380.0" y1="252.0" x2="380.0" y2="265.0" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="307.0" y="306.0" width="160.0" height="32.0" fill="#E69F00" stroke="#9A6A00" stroke-width="1" rx="4" fill-opacity="0.9"/>
+  <rect x="300.0" y="312.0" width="160.0" height="32.0" fill="#0072B2" stroke="#004B75" stroke-width="1" rx="4" fill-opacity="0.92"/>
+  <text x="380.0" y="333.0" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="bold">FFN</text>
+  <line x1="380.0" y1="298.0" x2="380.0" y2="305.0" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+  <text x="625.0" y="46.0" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">③ MoT（BAGEL 采用）</text>
+  <rect x="552.0" y="76.0" width="160.0" height="32.0" fill="#E69F00" stroke="#9A6A00" stroke-width="1" rx="4" fill-opacity="0.9"/>
+  <rect x="545.0" y="82.0" width="160.0" height="32.0" fill="#0072B2" stroke="#004B75" stroke-width="1" rx="4" fill-opacity="0.92"/>
+  <text x="625.0" y="103.0" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="bold">RMSNorm</text>
+  <rect x="552.0" y="122.0" width="160.0" height="32.0" fill="#E69F00" stroke="#9A6A00" stroke-width="1" rx="4" fill-opacity="0.9"/>
+  <rect x="545.0" y="128.0" width="160.0" height="32.0" fill="#0072B2" stroke="#004B75" stroke-width="1" rx="4" fill-opacity="0.92"/>
+  <text x="625.0" y="149.0" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="bold">Q / K / V 投影</text>
+  <line x1="625.0" y1="114.0" x2="625.0" y2="121.0" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="545.0" y="174.0" width="160.0" height="32.0" fill="#E4E4E4" stroke="#9a9a9a" stroke-width="1" rx="4"/>
+  <text x="625.0" y="195.0" font-size="13" fill="#333" text-anchor="middle" font-weight="bold">注意力运算（整条序列）</text>
+  <line x1="625.0" y1="160.0" x2="625.0" y2="173.0" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="552.0" y="214.0" width="160.0" height="32.0" fill="#E69F00" stroke="#9A6A00" stroke-width="1" rx="4" fill-opacity="0.9"/>
+  <rect x="545.0" y="220.0" width="160.0" height="32.0" fill="#0072B2" stroke="#004B75" stroke-width="1" rx="4" fill-opacity="0.92"/>
+  <text x="625.0" y="241.0" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="bold">O 投影</text>
+  <line x1="625.0" y1="206.0" x2="625.0" y2="213.0" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="552.0" y="260.0" width="160.0" height="32.0" fill="#E69F00" stroke="#9A6A00" stroke-width="1" rx="4" fill-opacity="0.9"/>
+  <rect x="545.0" y="266.0" width="160.0" height="32.0" fill="#0072B2" stroke="#004B75" stroke-width="1" rx="4" fill-opacity="0.92"/>
+  <text x="625.0" y="287.0" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="bold">RMSNorm</text>
+  <line x1="625.0" y1="252.0" x2="625.0" y2="259.0" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+  <rect x="552.0" y="306.0" width="160.0" height="32.0" fill="#E69F00" stroke="#9A6A00" stroke-width="1" rx="4" fill-opacity="0.9"/>
+  <rect x="545.0" y="312.0" width="160.0" height="32.0" fill="#0072B2" stroke="#004B75" stroke-width="1" rx="4" fill-opacity="0.92"/>
+  <text x="625.0" y="333.0" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="bold">FFN</text>
+  <line x1="625.0" y1="298.0" x2="625.0" y2="305.0" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+  <text x="135.0" y="368.0" font-size="12" fill="#444" text-anchor="middle">所有 token 共用全部参数</text>
+  <text x="380.0" y="368.0" font-size="12" fill="#0072B2" text-anchor="middle" font-weight="bold">≈ 本章 TypeRoutedBlock</text>
+  <text x="380.0" y="386.0" font-size="12" fill="#444" text-anchor="middle">（只分 FFN；演示代码无归一化层）</text>
+  <text x="625.0" y="368.0" font-size="12" fill="#444" text-anchor="middle">只有注意力运算共享：</text>
+  <text x="625.0" y="386.0" font-size="12" fill="#444" text-anchor="middle">所有 token 在同一次注意力里相互可见</text>
+  <rect x="20.0" y="404.0" width="720.0" height="82.0" fill="#F7F7F7" stroke="#dddddd" stroke-width="1" rx="6"/>
+  <text x="36.0" y="422.0" font-size="13" fill="#222" text-anchor="start" font-weight="bold">BAGEL 的路由：按 token 类型硬分配，不是按内容 top-k</text>
+  <rect x="36.0" y="438.0" width="96.0" height="26.0" fill="#0072B2" stroke="none" stroke-width="1" rx="13" fill-opacity="0.18"/>
+  <rect x="36.0" y="438.0" width="96.0" height="26.0" fill="none" stroke="#0072B2" stroke-width="1.5" rx="13"/>
+  <text x="84.0" y="456.0" font-size="12" fill="#222" text-anchor="middle">文字 token</text>
+  <rect x="140.0" y="438.0" width="96.0" height="26.0" fill="#0072B2" stroke="none" stroke-width="1" rx="13" fill-opacity="0.18"/>
+  <rect x="140.0" y="438.0" width="96.0" height="26.0" fill="none" stroke="#0072B2" stroke-width="1.5" rx="13"/>
+  <text x="188.0" y="456.0" font-size="12" fill="#222" text-anchor="middle">ViT token</text>
+  <line x1="242.0" y1="451.0" x2="300.0" y2="451.0" stroke="#555" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="306.0" y="436.0" width="118.0" height="30.0" fill="#0072B2" stroke="none" stroke-width="1" rx="4" fill-opacity="0.92"/>
+  <text x="365.0" y="456.0" font-size="13" fill="#fff" text-anchor="middle" font-weight="bold">理解专家</text>
+  <rect x="452.0" y="438.0" width="96.0" height="26.0" fill="#E69F00" stroke="none" stroke-width="1" rx="13" fill-opacity="0.18"/>
+  <rect x="452.0" y="438.0" width="96.0" height="26.0" fill="none" stroke="#E69F00" stroke-width="1.5" rx="13"/>
+  <text x="500.0" y="456.0" font-size="12" fill="#222" text-anchor="middle">VAE latent</text>
+  <line x1="554.0" y1="451.0" x2="600.0" y2="451.0" stroke="#555" stroke-width="1.5" marker-end="url(#ar)"/>
+  <rect x="606.0" y="436.0" width="118.0" height="30.0" fill="#E69F00" stroke="none" stroke-width="1" rx="4" fill-opacity="0.95"/>
+  <text x="665.0" y="456.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">生成专家</text>
+  <text x="380.0" y="512.0" font-size="12" fill="#444" text-anchor="middle">BAGEL 1.5B 消融：三者 FLOPs 相同；MoT 复制全部 Transformer 参数，总量约为基线 2 倍，“MoE 变体”只复制 FFN。</text>
+  <text x="380.0" y="531.0" font-size="12" fill="#444" text-anchor="middle">生成 MSE 以 MoT 最低，理解 CE 总体也以 MoT 最好（论文 §2.4、图 3）。该对照没有控制总参数量。</text>
+  <rect x="40.0" y="546.0" width="14.0" height="14.0" fill="#E4E4E4" stroke="#9a9a9a" stroke-width="1" rx="3"/>
+  <text x="60.0" y="558.0" font-size="12" fill="#333" text-anchor="start">共享</text>
+  <rect x="110.0" y="544.0" width="14.0" height="14.0" fill="#E69F00" stroke="none" stroke-width="1" rx="3"/>
+  <rect x="106.0" y="548.0" width="14.0" height="14.0" fill="#0072B2" stroke="none" stroke-width="1" rx="3"/>
+  <text x="130.0" y="558.0" font-size="12" fill="#333" text-anchor="start">按专家各复制一份（蓝 = 理解，橙 = 生成）</text>
+</svg>

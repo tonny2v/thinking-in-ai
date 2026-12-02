@@ -13,6 +13,7 @@ def main():
             vocab_size=32, n_positions=16, n_embd=24, n_head=4, n_layer=2
         )
     ).eval()
+    # GPT2LMHeadModel 的类名不含 ForCausalLM；不显式指定时库会打印警告并回退到同一个损失。
     model.loss_type = "ForCausalLM"
     tokens = torch.tensor([[3, 5, 7, 9, 11, 13]])
     assert model.transformer.wte.weight is model.lm_head.weight
@@ -32,7 +33,7 @@ def main():
             model(changed, use_cache=False).logits[:, :4], output.logits[:, :4]
         )
 
-        # 缓存四步历史，新增两步的位置应从 4 接着计算。
+        # 一次前向缓存前四个位置，再送入两个新编号，位置应从 4 接续。
         prefix = model(tokens[:, :4], use_cache=True)
         continuation = model(
             tokens[:, 4:],
@@ -42,6 +43,14 @@ def main():
         torch.testing.assert_close(
             continuation.logits, output.logits[:, 4:], atol=1e-6, rtol=1e-5
         )
+        # 反例：续算会就地追加缓存，故重新缓存前缀；把新编号错标为位置 0、1，预测应改变。
+        wrong = model(
+            tokens[:, 4:],
+            past_key_values=model(tokens[:, :4], use_cache=True).past_key_values,
+            position_ids=torch.tensor([[0, 1]]),
+            use_cache=True,
+        )
+        assert not torch.allclose(wrong.logits, output.logits[:, 4:], atol=1e-3)
     print("gpt2 PASS: tied embeddings, shifted CE, causality and cache offsets")
 
 

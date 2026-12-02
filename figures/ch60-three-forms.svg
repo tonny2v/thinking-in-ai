@@ -1,0 +1,211 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 580" width="1000" height="580" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>线性注意力的三种计算形式</title><desc>同一个正核线性注意力的并行、递推、分块三种算法，L=8，分块 C=3；复杂度依据 Yang 等 2024 第 2.1 节。</desc>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>
+<rect width="1000" height="580" fill="#ffffff"/>
+<rect x="12" y="14" width="976" height="170" rx="10" fill="#0072B2" fill-opacity="0.05" stroke="#0072B2" stroke-width="1.5"/>
+<text x="28" y="44" font-size="17" font-weight="bold" fill="#0072B2">并行形式</text>
+<line x1="720" y1="28" x2="720" y2="170" stroke="#bbb" stroke-dasharray="4 3"/>
+<rect x="12" y="196" width="976" height="170" rx="10" fill="#009E73" fill-opacity="0.05" stroke="#009E73" stroke-width="1.5"/>
+<text x="28" y="226" font-size="17" font-weight="bold" fill="#009E73">递推形式</text>
+<line x1="720" y1="210" x2="720" y2="352" stroke="#bbb" stroke-dasharray="4 3"/>
+<rect x="12" y="378" width="976" height="170" rx="10" fill="#E69F00" fill-opacity="0.05" stroke="#E69F00" stroke-width="1.5"/>
+<text x="28" y="408" font-size="17" font-weight="bold" fill="#B37A00">分块形式（C=3）</text>
+<line x1="720" y1="392" x2="720" y2="534" stroke="#bbb" stroke-dasharray="4 3"/>
+<text x="360" y="40" text-anchor="middle" font-size="12" fill="#444">写入位置 s →</text>
+<text x="290" y="112" text-anchor="end" font-size="12" fill="#444">读取位置 t ↓</text>
+<rect x="300" y="48" width="15" height="15" fill="#0072B2" fill-opacity="0.25" stroke="#999" stroke-width="0.6"/>
+<rect x="315" y="48" width="15" height="15" fill="#ffffff" fill-opacity="1.00" stroke="#999" stroke-width="0.6"/>
+<rect x="330" y="48" width="15" height="15" fill="#ffffff" fill-opacity="1.00" stroke="#999" stroke-width="0.6"/>
+<rect x="345" y="48" width="15" height="15" fill="#ffffff" fill-opacity="1.00" stroke="#999" stroke-width="0.6"/>
+<rect x="360" y="48" width="15" height="15" fill="#ffffff" fill-opacity="1.00" stroke="#999" stroke-width="0.6"/>
+<rect x="375" y="48" width="15" height="15" fill="#ffffff" fill-opacity="1.00" stroke="#999" stroke-width="0.6"/>
+<rect x="390" y="48" width="15" height="15" fill="#ffffff" fill-opacity="1.00" stroke="#999" stroke-width="0.6"/>
+<rect x="405" y="48" width="15" height="15" fill="#ffffff" fill-opacity="1.00" stroke="#999" stroke-width="0.6"/>
+<rect x="300" y="63" width="15" height="15" fill="#0072B2" fill-opacity="0.46" stroke="#999" stroke-width="0.6"/>
+<rect x="315" y="63" width="15" height="15" fill="#0072B2" fill-opacity="0.25" stroke="#999" stroke-width="0.6"/>
+<rect x="330" y="63" width="15" height="15" fill="#ffffff" fill-opacity="1.00" stroke="#999" stroke-width="0.6"/>
+<rect x="345" y="63" width="15" height="15" fill="#ffffff" fill-opacity="1.00" stroke="#999" stroke-width="0.6"/>
+<rect x="360" y="63" width="15" height="15" fill="#ffffff" fill-opacity="1.00" stroke="#999" stroke-width="0.6"/>
+<rect x="375" y="63" width="15" height="15" fill="#ffffff" fill-opacity="1.00" stroke="#999" stroke-width="0.6"/>
+<rect x="390" y="63" width="15" height="15" fill="#ffffff" fill-opacity="1.00" stroke="#999" stroke-width="0.6"/>
+<rect x="405" y="63" width="15" height="15" fill="#ffffff" fill-opacity="1.00" stroke="#999" stroke-width="0.6"/>
+<rect x="300" y="78" width="15" height="15" fill="#0072B2" fill-opacity="0.67" stroke="#999" stroke-width="0.6"/>
+<rect x="315" y="78" width="15" height="15" fill="#0072B2" fill-opacity="0.46" stroke="#999" stroke-width="0.6"/>
+<rect x="330" y="78" width="15" height="15" fill="#0072B2" fill-opacity="0.25" stroke="#999" stroke-width="0.6"/>
+<rect x="345" y="78" width="15" height="15" fill="#ffffff" fill-opacity="1.00" stroke="#999" stroke-width="0.6"/>
+<rect x="360" y="78" width="15" height="15" fill="#ffffff" fill-opacity="1.00" stroke="#999" stroke-width="0.6"/>
+<rect x="375" y="78" width="15" height="15" fill="#ffffff" fill-opacity="1.00" stroke="#999" stroke-width="0.6"/>
+<rect x="390" y="78" width="15" height="15" fill="#ffffff" fill-opacity="1.00" stroke="#999" stroke-width="0.6"/>
+<rect x="405" y="78" width="15" height="15" fill="#ffffff" fill-opacity="1.00" stroke="#999" stroke-width="0.6"/>
+<rect x="300" y="93" width="15" height="15" fill="#0072B2" fill-opacity="0.32" stroke="#999" stroke-width="0.6"/>
+<rect x="315" y="93" width="15" height="15" fill="#0072B2" fill-opacity="0.67" stroke="#999" stroke-width="0.6"/>
+<rect x="330" y="93" width="15" height="15" fill="#0072B2" fill-opacity="0.46" stroke="#999" stroke-width="0.6"/>
+<rect x="345" y="93" width="15" height="15" fill="#0072B2" fill-opacity="0.25" stroke="#999" stroke-width="0.6"/>
+<rect x="360" y="93" width="15" height="15" fill="#ffffff" fill-opacity="1.00" stroke="#999" stroke-width="0.6"/>
+<rect x="375" y="93" width="15" height="15" fill="#ffffff" fill-opacity="1.00" stroke="#999" stroke-width="0.6"/>
+<rect x="390" y="93" width="15" height="15" fill="#ffffff" fill-opacity="1.00" stroke="#999" stroke-width="0.6"/>
+<rect x="405" y="93" width="15" height="15" fill="#ffffff" fill-opacity="1.00" stroke="#999" stroke-width="0.6"/>
+<rect x="300" y="108" width="15" height="15" fill="#0072B2" fill-opacity="0.53" stroke="#999" stroke-width="0.6"/>
+<rect x="315" y="108" width="15" height="15" fill="#0072B2" fill-opacity="0.32" stroke="#999" stroke-width="0.6"/>
+<rect x="330" y="108" width="15" height="15" fill="#0072B2" fill-opacity="0.67" stroke="#999" stroke-width="0.6"/>
+<rect x="345" y="108" width="15" height="15" fill="#0072B2" fill-opacity="0.46" stroke="#999" stroke-width="0.6"/>
+<rect x="360" y="108" width="15" height="15" fill="#0072B2" fill-opacity="0.25" stroke="#999" stroke-width="0.6"/>
+<rect x="375" y="108" width="15" height="15" fill="#ffffff" fill-opacity="1.00" stroke="#999" stroke-width="0.6"/>
+<rect x="390" y="108" width="15" height="15" fill="#ffffff" fill-opacity="1.00" stroke="#999" stroke-width="0.6"/>
+<rect x="405" y="108" width="15" height="15" fill="#ffffff" fill-opacity="1.00" stroke="#999" stroke-width="0.6"/>
+<rect x="300" y="123" width="15" height="15" fill="#0072B2" fill-opacity="0.74" stroke="#999" stroke-width="0.6"/>
+<rect x="315" y="123" width="15" height="15" fill="#0072B2" fill-opacity="0.53" stroke="#999" stroke-width="0.6"/>
+<rect x="330" y="123" width="15" height="15" fill="#0072B2" fill-opacity="0.32" stroke="#999" stroke-width="0.6"/>
+<rect x="345" y="123" width="15" height="15" fill="#0072B2" fill-opacity="0.67" stroke="#999" stroke-width="0.6"/>
+<rect x="360" y="123" width="15" height="15" fill="#0072B2" fill-opacity="0.46" stroke="#999" stroke-width="0.6"/>
+<rect x="375" y="123" width="15" height="15" fill="#0072B2" fill-opacity="0.25" stroke="#999" stroke-width="0.6"/>
+<rect x="390" y="123" width="15" height="15" fill="#ffffff" fill-opacity="1.00" stroke="#999" stroke-width="0.6"/>
+<rect x="405" y="123" width="15" height="15" fill="#ffffff" fill-opacity="1.00" stroke="#999" stroke-width="0.6"/>
+<rect x="300" y="138" width="15" height="15" fill="#0072B2" fill-opacity="0.39" stroke="#999" stroke-width="0.6"/>
+<rect x="315" y="138" width="15" height="15" fill="#0072B2" fill-opacity="0.74" stroke="#999" stroke-width="0.6"/>
+<rect x="330" y="138" width="15" height="15" fill="#0072B2" fill-opacity="0.53" stroke="#999" stroke-width="0.6"/>
+<rect x="345" y="138" width="15" height="15" fill="#0072B2" fill-opacity="0.32" stroke="#999" stroke-width="0.6"/>
+<rect x="360" y="138" width="15" height="15" fill="#0072B2" fill-opacity="0.67" stroke="#999" stroke-width="0.6"/>
+<rect x="375" y="138" width="15" height="15" fill="#0072B2" fill-opacity="0.46" stroke="#999" stroke-width="0.6"/>
+<rect x="390" y="138" width="15" height="15" fill="#0072B2" fill-opacity="0.25" stroke="#999" stroke-width="0.6"/>
+<rect x="405" y="138" width="15" height="15" fill="#ffffff" fill-opacity="1.00" stroke="#999" stroke-width="0.6"/>
+<rect x="300" y="153" width="15" height="15" fill="#0072B2" fill-opacity="0.60" stroke="#999" stroke-width="0.6"/>
+<rect x="315" y="153" width="15" height="15" fill="#0072B2" fill-opacity="0.39" stroke="#999" stroke-width="0.6"/>
+<rect x="330" y="153" width="15" height="15" fill="#0072B2" fill-opacity="0.74" stroke="#999" stroke-width="0.6"/>
+<rect x="345" y="153" width="15" height="15" fill="#0072B2" fill-opacity="0.53" stroke="#999" stroke-width="0.6"/>
+<rect x="360" y="153" width="15" height="15" fill="#0072B2" fill-opacity="0.32" stroke="#999" stroke-width="0.6"/>
+<rect x="375" y="153" width="15" height="15" fill="#0072B2" fill-opacity="0.67" stroke="#999" stroke-width="0.6"/>
+<rect x="390" y="153" width="15" height="15" fill="#0072B2" fill-opacity="0.46" stroke="#999" stroke-width="0.6"/>
+<rect x="405" y="153" width="15" height="15" fill="#0072B2" fill-opacity="0.25" stroke="#999" stroke-width="0.6"/>
+<rect x="330" y="123" width="15" height="15" fill="none" stroke="#D55E00" stroke-width="2.5"/>
+<line x1="330" y1="130.5" x2="220" y2="158.5" stroke="#D55E00" stroke-width="1.2"/>
+<text x="28" y="164.5" font-size="14" fill="#D55E00">一个格子 = φ(q<tspan baseline-shift="sub" font-size="12">t</tspan>)ᵀφ(k<tspan baseline-shift="sub" font-size="12">s</tspan>)</text>
+<text x="28" y="66" font-size="12" fill="#555">上三角被因果掩码置 0</text>
+<line x1="425" y1="130.5" x2="475" y2="130.5" stroke="#555" stroke-width="1.5" marker-end="url(#ar)"/>
+<text x="482" y="122.5" font-size="13" fill="#333">每行求和 = 分母</text>
+<text x="482" y="142.5" font-size="13" fill="#333">矩阵 × V = 分子</text>
+<text x="482" y="78" font-size="13" fill="#333">L×L 分数矩阵一次算出，</text>
+<text x="482" y="96" font-size="13" fill="#333">全部 8 个输出同时得到</text>
+<rect x="200" y="230" width="44" height="28" rx="4" fill="#fff" stroke="#009E73" stroke-width="1.5"/>
+<text x="222" y="249" text-anchor="middle" font-size="13" fill="#222">x₁</text>
+<rect x="260" y="230" width="44" height="28" rx="4" fill="#fff" stroke="#009E73" stroke-width="1.5"/>
+<text x="282" y="249" text-anchor="middle" font-size="13" fill="#222">x₂</text>
+<rect x="320" y="230" width="44" height="28" rx="4" fill="#fff" stroke="#009E73" stroke-width="1.5"/>
+<text x="342" y="249" text-anchor="middle" font-size="13" fill="#222">x₃</text>
+<rect x="380" y="230" width="44" height="28" rx="4" fill="#fff" stroke="#009E73" stroke-width="1.5"/>
+<text x="402" y="249" text-anchor="middle" font-size="13" fill="#222">x₄</text>
+<rect x="440" y="230" width="44" height="28" rx="4" fill="#fff" stroke="#009E73" stroke-width="1.5"/>
+<text x="462" y="249" text-anchor="middle" font-size="13" fill="#222">x₅</text>
+<rect x="500" y="230" width="44" height="28" rx="4" fill="#fff" stroke="#009E73" stroke-width="1.5"/>
+<text x="522" y="249" text-anchor="middle" font-size="13" fill="#222">x₆</text>
+<rect x="560" y="230" width="44" height="28" rx="4" fill="#fff" stroke="#009E73" stroke-width="1.5"/>
+<text x="582" y="249" text-anchor="middle" font-size="13" fill="#222">x₇</text>
+<rect x="620" y="230" width="44" height="28" rx="4" fill="#fff" stroke="#009E73" stroke-width="1.5"/>
+<text x="642" y="249" text-anchor="middle" font-size="13" fill="#222">x₈</text>
+<rect x="198" y="310" width="48" height="26" rx="13" fill="#009E73" fill-opacity="0.18" stroke="#009E73"/>
+<text x="222" y="327" text-anchor="middle" font-size="12" fill="#1d5e48">S₁,z₁</text>
+<line x1="222" y1="258" x2="222" y2="308" stroke="#777" stroke-width="1.2" marker-end="url(#ar)"/>
+<line x1="246" y1="323" x2="258" y2="323" stroke="#555" stroke-width="1.5" marker-end="url(#ar)"/>
+<rect x="258" y="310" width="48" height="26" rx="13" fill="#009E73" fill-opacity="0.18" stroke="#009E73"/>
+<text x="282" y="327" text-anchor="middle" font-size="12" fill="#1d5e48">S₂,z₂</text>
+<line x1="282" y1="258" x2="282" y2="308" stroke="#777" stroke-width="1.2" marker-end="url(#ar)"/>
+<line x1="306" y1="323" x2="318" y2="323" stroke="#555" stroke-width="1.5" marker-end="url(#ar)"/>
+<rect x="318" y="310" width="48" height="26" rx="13" fill="#009E73" fill-opacity="0.18" stroke="#009E73"/>
+<text x="342" y="327" text-anchor="middle" font-size="12" fill="#1d5e48">S₃,z₃</text>
+<line x1="342" y1="258" x2="342" y2="308" stroke="#777" stroke-width="1.2" marker-end="url(#ar)"/>
+<line x1="366" y1="323" x2="378" y2="323" stroke="#555" stroke-width="1.5" marker-end="url(#ar)"/>
+<rect x="378" y="310" width="48" height="26" rx="13" fill="#009E73" fill-opacity="0.18" stroke="#009E73"/>
+<text x="402" y="327" text-anchor="middle" font-size="12" fill="#1d5e48">S₄,z₄</text>
+<line x1="402" y1="258" x2="402" y2="308" stroke="#777" stroke-width="1.2" marker-end="url(#ar)"/>
+<line x1="426" y1="323" x2="438" y2="323" stroke="#555" stroke-width="1.5" marker-end="url(#ar)"/>
+<rect x="438" y="310" width="48" height="26" rx="13" fill="#009E73" fill-opacity="0.18" stroke="#009E73"/>
+<text x="462" y="327" text-anchor="middle" font-size="12" fill="#1d5e48">S₅,z₅</text>
+<line x1="462" y1="258" x2="462" y2="308" stroke="#777" stroke-width="1.2" marker-end="url(#ar)"/>
+<line x1="486" y1="323" x2="498" y2="323" stroke="#555" stroke-width="1.5" marker-end="url(#ar)"/>
+<rect x="498" y="310" width="48" height="26" rx="13" fill="#009E73" fill-opacity="0.18" stroke="#009E73"/>
+<text x="522" y="327" text-anchor="middle" font-size="12" fill="#1d5e48">S₆,z₆</text>
+<line x1="522" y1="258" x2="522" y2="308" stroke="#777" stroke-width="1.2" marker-end="url(#ar)"/>
+<line x1="546" y1="323" x2="558" y2="323" stroke="#555" stroke-width="1.5" marker-end="url(#ar)"/>
+<rect x="558" y="310" width="48" height="26" rx="13" fill="#009E73" fill-opacity="0.18" stroke="#009E73"/>
+<text x="582" y="327" text-anchor="middle" font-size="12" fill="#1d5e48">S₇,z₇</text>
+<line x1="582" y1="258" x2="582" y2="308" stroke="#777" stroke-width="1.2" marker-end="url(#ar)"/>
+<line x1="606" y1="323" x2="618" y2="323" stroke="#555" stroke-width="1.5" marker-end="url(#ar)"/>
+<rect x="618" y="310" width="48" height="26" rx="13" fill="#009E73" fill-opacity="0.18" stroke="#009E73"/>
+<text x="642" y="327" text-anchor="middle" font-size="12" fill="#1d5e48">S₈,z₈</text>
+<line x1="642" y1="258" x2="642" y2="308" stroke="#777" stroke-width="1.2" marker-end="url(#ar)"/>
+<text x="228" y="280" font-size="12" fill="#333" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round">写入：φ(k)vᵀ→S，φ(k)→z</text>
+<text x="28" y="252" font-size="12" fill="#555">每来一个 token：</text>
+<text x="28" y="270" font-size="12" fill="#555">先写状态，再读出</text>
+<rect x="28" y="296" width="150" height="56" rx="6" fill="#fff" stroke="#009E73"/>
+<text x="103" y="318" text-anchor="middle" font-size="13" fill="#222">读出 y<tspan baseline-shift="sub" font-size="12">t</tspan> =</text>
+<text x="103" y="340" text-anchor="middle" font-size="13" fill="#222">φ(q)ᵀS ／ φ(q)ᵀz</text>
+<text x="200" y="356" font-size="12" fill="#555">状态带：只把 (S<tspan baseline-shift="sub" font-size="12">t</tspan>, z<tspan baseline-shift="sub" font-size="12">t</tspan>) 传给下一步，形状不随 t 增长</text>
+<rect x="200" y="410" width="142" height="120" rx="8" fill="#fff" stroke="#E69F00" stroke-width="1.5"/>
+<text x="271.0" y="428" text-anchor="middle" font-size="12" fill="#8a5d00">块 1</text>
+<rect x="208" y="436" width="36" height="22" rx="3" fill="#fff" stroke="#E69F00"/>
+<text x="226" y="452" text-anchor="middle" font-size="12" fill="#222">x₁</text>
+<rect x="250" y="436" width="36" height="22" rx="3" fill="#fff" stroke="#E69F00"/>
+<text x="268" y="452" text-anchor="middle" font-size="12" fill="#222">x₂</text>
+<rect x="292" y="436" width="36" height="22" rx="3" fill="#fff" stroke="#E69F00"/>
+<text x="310" y="452" text-anchor="middle" font-size="12" fill="#222">x₃</text>
+<rect x="250.0" y="468" width="14" height="14" fill="#E69F00" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="264.0" y="468" width="14" height="14" fill="#fff" fill-opacity="1" stroke="#999" stroke-width="0.6"/>
+<rect x="278.0" y="468" width="14" height="14" fill="#fff" fill-opacity="1" stroke="#999" stroke-width="0.6"/>
+<rect x="250.0" y="482" width="14" height="14" fill="#E69F00" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="264.0" y="482" width="14" height="14" fill="#E69F00" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="278.0" y="482" width="14" height="14" fill="#fff" fill-opacity="1" stroke="#999" stroke-width="0.6"/>
+<rect x="250.0" y="496" width="14" height="14" fill="#E69F00" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="264.0" y="496" width="14" height="14" fill="#E69F00" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="278.0" y="496" width="14" height="14" fill="#E69F00" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<text x="271.0" y="522" text-anchor="middle" font-size="12" fill="#555">块内 3×3 矩阵</text>
+<rect x="404" y="410" width="142" height="120" rx="8" fill="#fff" stroke="#E69F00" stroke-width="1.5"/>
+<text x="475.0" y="428" text-anchor="middle" font-size="12" fill="#8a5d00">块 2</text>
+<rect x="412" y="436" width="36" height="22" rx="3" fill="#fff" stroke="#E69F00"/>
+<text x="430" y="452" text-anchor="middle" font-size="12" fill="#222">x₄</text>
+<rect x="454" y="436" width="36" height="22" rx="3" fill="#fff" stroke="#E69F00"/>
+<text x="472" y="452" text-anchor="middle" font-size="12" fill="#222">x₅</text>
+<rect x="496" y="436" width="36" height="22" rx="3" fill="#fff" stroke="#E69F00"/>
+<text x="514" y="452" text-anchor="middle" font-size="12" fill="#222">x₆</text>
+<rect x="454.0" y="468" width="14" height="14" fill="#E69F00" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="468.0" y="468" width="14" height="14" fill="#fff" fill-opacity="1" stroke="#999" stroke-width="0.6"/>
+<rect x="482.0" y="468" width="14" height="14" fill="#fff" fill-opacity="1" stroke="#999" stroke-width="0.6"/>
+<rect x="454.0" y="482" width="14" height="14" fill="#E69F00" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="468.0" y="482" width="14" height="14" fill="#E69F00" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="482.0" y="482" width="14" height="14" fill="#fff" fill-opacity="1" stroke="#999" stroke-width="0.6"/>
+<rect x="454.0" y="496" width="14" height="14" fill="#E69F00" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="468.0" y="496" width="14" height="14" fill="#E69F00" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="482.0" y="496" width="14" height="14" fill="#E69F00" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<text x="475.0" y="522" text-anchor="middle" font-size="12" fill="#555">块内 3×3 矩阵</text>
+<rect x="608" y="410" width="100" height="120" rx="8" fill="#fff" stroke="#E69F00" stroke-width="1.5"/>
+<text x="658.0" y="428" text-anchor="middle" font-size="12" fill="#8a5d00">块 3</text>
+<rect x="616" y="436" width="36" height="22" rx="3" fill="#fff" stroke="#E69F00"/>
+<text x="634" y="452" text-anchor="middle" font-size="12" fill="#222">x₇</text>
+<rect x="658" y="436" width="36" height="22" rx="3" fill="#fff" stroke="#E69F00"/>
+<text x="676" y="452" text-anchor="middle" font-size="12" fill="#222">x₈</text>
+<rect x="644.0" y="468" width="14" height="14" fill="#E69F00" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="658.0" y="468" width="14" height="14" fill="#fff" fill-opacity="1" stroke="#999" stroke-width="0.6"/>
+<rect x="644.0" y="482" width="14" height="14" fill="#E69F00" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="658.0" y="482" width="14" height="14" fill="#E69F00" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<text x="658.0" y="522" text-anchor="middle" font-size="12" fill="#555">块内 2×2 矩阵</text>
+<line x1="346" y1="470" x2="398" y2="470" stroke="#555" stroke-width="2" marker-end="url(#ar)"/>
+<text x="372" y="462" text-anchor="middle" font-size="12" fill="#333">(S, z)</text>
+<line x1="550" y1="470" x2="602" y2="470" stroke="#555" stroke-width="2" marker-end="url(#ar)"/>
+<text x="576" y="462" text-anchor="middle" font-size="12" fill="#333">(S, z)</text>
+<text x="28" y="436" font-size="12" fill="#555">8 个 token 切成</text>
+<text x="28" y="454" font-size="12" fill="#555">[3, 3, 2] 三块；</text>
+<text x="28" y="480" font-size="12" fill="#555">块内并行，</text>
+<text x="28" y="498" font-size="12" fill="#555">块间只传状态</text>
+<text x="738" y="60" font-size="20" font-weight="bold" fill="#222">O(L²d + Ld²)</text>
+<text x="738" y="94" font-size="14" fill="#333">1 步完成</text>
+<text x="738" y="118" font-size="14" fill="#333">适合训练、中短序列</text>
+<text x="738" y="142" font-size="13" fill="#555">L×L 矩阵随长度平方增长</text>
+<text x="738" y="242" font-size="20" font-weight="bold" fill="#222">O(Ld²)</text>
+<text x="738" y="276" font-size="14" fill="#333">串行 L 步（此处 8 步）</text>
+<text x="738" y="300" font-size="14" fill="#333">适合逐步 decode</text>
+<text x="738" y="324" font-size="13" fill="#555">难用上矩阵乘单元</text>
+<text x="738" y="424" font-size="20" font-weight="bold" fill="#222">O(LCd + Ld²)</text>
+<text x="738" y="458" font-size="14" fill="#333">串行 L/C 步（此处 3 步）</text>
+<text x="738" y="482" font-size="14" fill="#333">适合 prefill、训练</text>
+<text x="738" y="506" font-size="13" fill="#555">实际内核 C=64 或 128</text>
+<text x="500" y="566" text-anchor="middle" font-size="13" fill="#333">三者在精确算术下输出相同（脚本断言 C=3）；差别在计算量、并行度与访存。C=L 退回并行形式，C=1 退回递推形式。复杂度见 Yang 等 2024 §2.1。</text>
+</svg>

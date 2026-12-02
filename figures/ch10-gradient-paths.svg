@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 390" width="960" height="390" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>残差网络中路径长度与梯度来源</title>
+  <desc>柱状图：54 个残差块的网络共有 2 的 54 次方条路径，按经过的块数 k 的占比为二项分布 C(54,k)/2^54，峰值在 k=27，约 10.8%。浅橙色竖带标出 k=5 到 17 的区间，这些路径只占 0.45%，却贡献了几乎全部梯度（Veit 等人图 6c）。右上角小图定性示意单条路径的梯度量级随路径长度大致指数衰减。</desc>
+  <defs>
+    <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
+    </marker>
+    <marker id="mixs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
+    </marker>
+    <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
+    </marker>
+    <marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/>
+    </marker>
+  </defs>
+  <rect width="960" height="390" fill="#ffffff"/>
+  <rect x="163.6" y="60" width="191.5" height="270" fill="#E69F00" fill-opacity="0.16"/>
+  <line x1="90" y1="330.0" x2="900" y2="330.0" stroke="#eeeeee"/>
+  <text x="82" y="334.0" text-anchor="end" font-size="12" fill="#666">0%</text>
+  <line x1="90" y1="285.0" x2="900" y2="285.0" stroke="#eeeeee"/>
+  <text x="82" y="289.0" text-anchor="end" font-size="12" fill="#666">2%</text>
+  <line x1="90" y1="240.0" x2="900" y2="240.0" stroke="#eeeeee"/>
+  <text x="82" y="244.0" text-anchor="end" font-size="12" fill="#666">4%</text>
+  <line x1="90" y1="195.0" x2="900" y2="195.0" stroke="#eeeeee"/>
+  <text x="82" y="199.0" text-anchor="end" font-size="12" fill="#666">6%</text>
+  <line x1="90" y1="150.0" x2="900" y2="150.0" stroke="#eeeeee"/>
+  <text x="82" y="153.99999999999997" text-anchor="end" font-size="12" fill="#666">8%</text>
+  <line x1="90" y1="105.0" x2="900" y2="105.0" stroke="#eeeeee"/>
+  <text x="82" y="109.0" text-anchor="end" font-size="12" fill="#666">10%</text>
+  <line x1="90" y1="60.0" x2="900" y2="60.0" stroke="#eeeeee"/>
+  <text x="82" y="64.0" text-anchor="end" font-size="12" fill="#666">12%</text>
+  <rect x="282.9" y="329.86" width="11.8" height="0.14" fill="#9a9a9a"/>
+  <rect x="297.7" y="329.59" width="11.8" height="0.41" fill="#9a9a9a"/>
+  <rect x="312.4" y="328.92" width="11.8" height="1.08" fill="#9a9a9a"/>
+  <rect x="327.1" y="327.37" width="11.8" height="2.63" fill="#9a9a9a"/>
+  <rect x="341.8" y="324.11" width="11.8" height="5.89" fill="#9a9a9a"/>
+  <rect x="356.6" y="317.89" width="11.8" height="12.11" fill="#9a9a9a"/>
+  <rect x="371.3" y="307.06" width="11.8" height="22.94" fill="#9a9a9a"/>
+  <rect x="386.0" y="289.86" width="11.8" height="40.14" fill="#9a9a9a"/>
+  <rect x="400.7" y="265.01" width="11.8" height="64.99" fill="#9a9a9a"/>
+  <rect x="415.5" y="232.51" width="11.8" height="97.49" fill="#9a9a9a"/>
+  <rect x="430.2" y="194.37" width="11.8" height="135.63" fill="#9a9a9a"/>
+  <rect x="444.9" y="154.81" width="11.8" height="175.19" fill="#9a9a9a"/>
+  <rect x="459.7" y="119.77" width="11.8" height="210.23" fill="#9a9a9a"/>
+  <rect x="474.4" y="95.51" width="11.8" height="234.49" fill="#9a9a9a"/>
+  <rect x="489.1" y="86.83" width="11.8" height="243.17" fill="#9a9a9a"/>
+  <rect x="503.8" y="95.51" width="11.8" height="234.49" fill="#9a9a9a"/>
+  <rect x="518.6" y="119.77" width="11.8" height="210.23" fill="#9a9a9a"/>
+  <rect x="533.3" y="154.81" width="11.8" height="175.19" fill="#9a9a9a"/>
+  <rect x="548.0" y="194.37" width="11.8" height="135.63" fill="#9a9a9a"/>
+  <rect x="562.7" y="232.51" width="11.8" height="97.49" fill="#9a9a9a"/>
+  <rect x="577.5" y="265.01" width="11.8" height="64.99" fill="#9a9a9a"/>
+  <rect x="592.2" y="289.86" width="11.8" height="40.14" fill="#9a9a9a"/>
+  <rect x="606.9" y="307.06" width="11.8" height="22.94" fill="#9a9a9a"/>
+  <rect x="621.7" y="317.89" width="11.8" height="12.11" fill="#9a9a9a"/>
+  <rect x="636.4" y="324.11" width="11.8" height="5.89" fill="#9a9a9a"/>
+  <rect x="651.1" y="327.37" width="11.8" height="2.63" fill="#9a9a9a"/>
+  <rect x="665.8" y="328.92" width="11.8" height="1.08" fill="#9a9a9a"/>
+  <rect x="680.6" y="329.59" width="11.8" height="0.41" fill="#9a9a9a"/>
+  <rect x="695.3" y="329.86" width="11.8" height="0.14" fill="#9a9a9a"/>
+  <line x1="90" y1="330" x2="900" y2="330" stroke="#555" stroke-width="1.2"/>
+  <line x1="90" y1="330" x2="90" y2="60" stroke="#555" stroke-width="1.2"/>
+  <line x1="97.4" y1="330" x2="97.4" y2="335" stroke="#555"/>
+  <text x="97.4" y="350" text-anchor="middle" font-size="12" fill="#444">0</text>
+  <line x1="185.7" y1="330" x2="185.7" y2="335" stroke="#555"/>
+  <text x="185.7" y="350" text-anchor="middle" font-size="12" fill="#444">6</text>
+  <line x1="274.1" y1="330" x2="274.1" y2="335" stroke="#555"/>
+  <text x="274.1" y="350" text-anchor="middle" font-size="12" fill="#444">12</text>
+  <line x1="362.5" y1="330" x2="362.5" y2="335" stroke="#555"/>
+  <text x="362.5" y="350" text-anchor="middle" font-size="12" fill="#444">18</text>
+  <line x1="450.8" y1="330" x2="450.8" y2="335" stroke="#555"/>
+  <text x="450.8" y="350" text-anchor="middle" font-size="12" fill="#444">24</text>
+  <line x1="539.2" y1="330" x2="539.2" y2="335" stroke="#555"/>
+  <text x="539.2" y="350" text-anchor="middle" font-size="12" fill="#444">30</text>
+  <line x1="627.5" y1="330" x2="627.5" y2="335" stroke="#555"/>
+  <text x="627.5" y="350" text-anchor="middle" font-size="12" fill="#444">36</text>
+  <line x1="715.9" y1="330" x2="715.9" y2="335" stroke="#555"/>
+  <text x="715.9" y="350" text-anchor="middle" font-size="12" fill="#444">42</text>
+  <line x1="804.3" y1="330" x2="804.3" y2="335" stroke="#555"/>
+  <text x="804.3" y="350" text-anchor="middle" font-size="12" fill="#444">48</text>
+  <line x1="892.6" y1="330" x2="892.6" y2="335" stroke="#555"/>
+  <text x="892.6" y="350" text-anchor="middle" font-size="12" fill="#444">54</text>
+  <line x1="892.6" y1="330" x2="892.6" y2="335" stroke="#555"/>
+  <text x="892.6" y="350" text-anchor="middle" font-size="12" fill="#444">54</text>
+  <text x="495.0" y="374" text-anchor="middle" font-size="13" fill="#333">路径经过的残差块数 k（共 54 块）</text>
+  <text x="24" y="195.0" text-anchor="middle" font-size="13" fill="#333" transform="rotate(-90 24 195.0)">路径占比 C(54,k)/2⁵⁴</text>
+  <text x="495.0" y="80.8" text-anchor="middle" font-size="12" fill="#333" font-weight="bold">10.8%</text>
+  <text x="436.1" y="92" text-anchor="end" font-size="12" fill="#333">多数路径约 27 块（54 的一半）</text>
+  <text x="436.1" y="108" text-anchor="end" font-size="12" fill="#666">均值 27，标准差约 3.7</text>
+  <line x1="440.1" y1="92" x2="488.4" y2="94.8" stroke="#888" stroke-width="1"/>
+  <text x="259.4" y="176" text-anchor="middle" font-size="12" fill="#B37A00" font-weight="bold">贡献几乎全部梯度的路径</text>
+  <text x="259.4" y="193" text-anchor="middle" font-size="12" fill="#B37A00" font-weight="bold">k = 5–17 块</text>
+  <text x="259.4" y="210" text-anchor="middle" font-size="12" fill="#B37A00">只占全部路径的 0.45%</text>
+  <text x="259.4" y="227" text-anchor="middle" font-size="12" fill="#8a6200">（柱子矮到几乎看不见）</text>
+  <text x="347.7" y="294.1" text-anchor="middle" font-size="12" fill="#666">k=17：0.26%</text>
+  <line x1="347.7" y1="298.1" x2="347.7" y2="321.1" stroke="#888" stroke-width="1"/>
+  <rect x="660" y="48" width="240" height="178" fill="#ffffff" stroke="#cccccc"/>
+  <text x="780.0" y="64" text-anchor="middle" font-size="12" fill="#333" font-weight="bold">单条路径的梯度量级（对数刻度）</text>
+  <line x1="682" y1="172" x2="884" y2="172" stroke="#555" marker-end="url(#flow)"/>
+  <line x1="682" y1="172" x2="682" y2="76" stroke="#555" marker-end="url(#flow)"/>
+  <line x1="688" y1="84" x2="870" y2="162" stroke="#0072B2" stroke-width="2.2"/>
+  <text x="880" y="188" text-anchor="end" font-size="12" fill="#444" font-style="italic">k</text>
+  <text x="780.0" y="204" text-anchor="middle" font-size="12" fill="#666">路径越长，梯度越小（大致指数衰减）</text>
+  <text x="780.0" y="220" text-anchor="middle" font-size="12" fill="#666">定性示意，见原文 Fig. 6b</text>
+</svg>

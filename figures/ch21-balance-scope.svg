@@ -1,0 +1,225 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 800" width="1600" height="800" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>负载均衡在多大范围内统计</title>
+  <desc>上：示意图，按微批次统计时一条代码序列的 token 被平摊到四个专家；按全局批统计时代码、数学、文学 token 可以各自集中到不同专家，每个专家总数仍是 6。下：Qwen 表 1 的困惑度与 DeepSeek-V3 第 4.5.3 节的验证损失。</desc>
+  <defs>
+    <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker>
+    <marker id="vdown" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+  </defs>
+  <rect width="1600" height="800" fill="#ffffff"/>
+  <text x="800.0" y="34" font-size="16" fill="#555" text-anchor="middle">机制示意（top-1 路由，4 个专家；教学设定）</text>
+  <rect x="70" y="56" width="690" height="380" fill="none" stroke="#cccccc" rx="8"/>
+  <text x="90" y="86" font-size="20" fill="#222" text-anchor="start" font-weight="bold">按微批次统计</text>
+  <text x="90" y="110" font-size="14" fill="#555" text-anchor="start">极端情形：微批次里只有 1 条代码序列</text>
+  <rect x="90" y="124" width="240" height="40" fill="none" stroke="#888" stroke-dasharray="5 3" rx="4"/>
+  <rect x="98" y="132" width="24" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <rect x="126" y="132" width="24" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <rect x="154" y="132" width="24" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <rect x="182" y="132" width="24" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <rect x="210" y="132" width="24" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <rect x="238" y="132" width="24" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <rect x="266" y="132" width="24" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <rect x="294" y="132" width="24" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <text x="344" y="150" font-size="14" fill="#0072B2" text-anchor="start" font-weight="bold">代码</text>
+  <rect x="100" y="373" width="48" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <rect x="100" y="346" width="48" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <line x1="90" y1="402" x2="158" y2="402" stroke="#666" stroke-width="1.5"/>
+  <text x="124" y="424" font-size="15" fill="#333" text-anchor="middle" font-weight="bold">E1</text>
+  <text x="124" y="338" font-size="13" fill="#555" text-anchor="middle">2</text>
+  <rect x="210" y="373" width="48" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <rect x="210" y="346" width="48" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <line x1="200" y1="402" x2="268" y2="402" stroke="#666" stroke-width="1.5"/>
+  <text x="234" y="424" font-size="15" fill="#333" text-anchor="middle" font-weight="bold">E2</text>
+  <text x="234" y="338" font-size="13" fill="#555" text-anchor="middle">2</text>
+  <rect x="320" y="373" width="48" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <rect x="320" y="346" width="48" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <line x1="310" y1="402" x2="378" y2="402" stroke="#666" stroke-width="1.5"/>
+  <text x="344" y="424" font-size="15" fill="#333" text-anchor="middle" font-weight="bold">E3</text>
+  <text x="344" y="338" font-size="13" fill="#555" text-anchor="middle">2</text>
+  <rect x="430" y="373" width="48" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <rect x="430" y="346" width="48" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <line x1="420" y1="402" x2="488" y2="402" stroke="#666" stroke-width="1.5"/>
+  <text x="454" y="424" font-size="15" fill="#333" text-anchor="middle" font-weight="bold">E4</text>
+  <text x="454" y="338" font-size="13" fill="#555" text-anchor="middle">2</text>
+  <text x="560" y="260" font-size="15" fill="#333" text-anchor="start">约束：这一小批里要平均</text>
+  <text x="560" y="284" font-size="15" fill="#D55E00" text-anchor="start" font-weight="bold">→ 代码 token 也得平摊</text>
+  <text x="560" y="308" font-size="14" fill="#555" text-anchor="start">四个专家各 2 个</text>
+  <rect x="830" y="56" width="700" height="380" fill="none" stroke="#cccccc" rx="8"/>
+  <text x="850" y="86" font-size="20" fill="#222" text-anchor="start" font-weight="bold">按全局批统计</text>
+  <text x="850" y="110" font-size="14" fill="#555" text-anchor="start">全局批里有代码、数学、英文文学三条序列</text>
+  <rect x="858" y="124" width="24" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <rect x="886" y="124" width="24" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <rect x="914" y="124" width="24" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <rect x="942" y="124" width="24" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <rect x="970" y="124" width="24" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <rect x="998" y="124" width="24" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <rect x="1026" y="124" width="24" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <rect x="1054" y="124" width="24" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <text x="1104" y="142" font-size="14" fill="#0072B2" text-anchor="start" font-weight="bold">代码</text>
+  <rect x="858" y="154" width="24" height="24" fill="#009E73" fill-opacity="0.85"/>
+  <rect x="886" y="154" width="24" height="24" fill="#009E73" fill-opacity="0.85"/>
+  <rect x="914" y="154" width="24" height="24" fill="#009E73" fill-opacity="0.85"/>
+  <rect x="942" y="154" width="24" height="24" fill="#009E73" fill-opacity="0.85"/>
+  <rect x="970" y="154" width="24" height="24" fill="#009E73" fill-opacity="0.85"/>
+  <rect x="998" y="154" width="24" height="24" fill="#009E73" fill-opacity="0.85"/>
+  <rect x="1026" y="154" width="24" height="24" fill="#009E73" fill-opacity="0.85"/>
+  <rect x="1054" y="154" width="24" height="24" fill="#009E73" fill-opacity="0.85"/>
+  <text x="1104" y="172" font-size="14" fill="#009E73" text-anchor="start" font-weight="bold">数学</text>
+  <rect x="858" y="184" width="24" height="24" fill="#CC79A7" fill-opacity="0.85"/>
+  <rect x="886" y="184" width="24" height="24" fill="#CC79A7" fill-opacity="0.85"/>
+  <rect x="914" y="184" width="24" height="24" fill="#CC79A7" fill-opacity="0.85"/>
+  <rect x="942" y="184" width="24" height="24" fill="#CC79A7" fill-opacity="0.85"/>
+  <rect x="970" y="184" width="24" height="24" fill="#CC79A7" fill-opacity="0.85"/>
+  <rect x="998" y="184" width="24" height="24" fill="#CC79A7" fill-opacity="0.85"/>
+  <rect x="1026" y="184" width="24" height="24" fill="#CC79A7" fill-opacity="0.85"/>
+  <rect x="1054" y="184" width="24" height="24" fill="#CC79A7" fill-opacity="0.85"/>
+  <text x="1104" y="202" font-size="14" fill="#A0527F" text-anchor="start" font-weight="bold">文学</text>
+  <rect x="850" y="118" width="240" height="96" fill="none" stroke="#888" stroke-dasharray="5 3" rx="4"/>
+  <rect x="860" y="373" width="48" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <rect x="860" y="346" width="48" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <rect x="860" y="319" width="48" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <rect x="860" y="292" width="48" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <rect x="860" y="265" width="48" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <rect x="860" y="238" width="48" height="24" fill="#009E73" fill-opacity="0.85"/>
+  <line x1="850" y1="402" x2="918" y2="402" stroke="#666" stroke-width="1.5"/>
+  <text x="884" y="424" font-size="15" fill="#333" text-anchor="middle" font-weight="bold">E1</text>
+  <text x="884" y="230" font-size="13" fill="#555" text-anchor="middle">6</text>
+  <rect x="970" y="373" width="48" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <rect x="970" y="346" width="48" height="24" fill="#009E73" fill-opacity="0.85"/>
+  <rect x="970" y="319" width="48" height="24" fill="#CC79A7" fill-opacity="0.85"/>
+  <rect x="970" y="292" width="48" height="24" fill="#CC79A7" fill-opacity="0.85"/>
+  <rect x="970" y="265" width="48" height="24" fill="#CC79A7" fill-opacity="0.85"/>
+  <rect x="970" y="238" width="48" height="24" fill="#CC79A7" fill-opacity="0.85"/>
+  <line x1="960" y1="402" x2="1028" y2="402" stroke="#666" stroke-width="1.5"/>
+  <text x="994" y="424" font-size="15" fill="#333" text-anchor="middle" font-weight="bold">E2</text>
+  <text x="994" y="230" font-size="13" fill="#555" text-anchor="middle">6</text>
+  <rect x="1080" y="373" width="48" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <rect x="1080" y="346" width="48" height="24" fill="#009E73" fill-opacity="0.85"/>
+  <rect x="1080" y="319" width="48" height="24" fill="#009E73" fill-opacity="0.85"/>
+  <rect x="1080" y="292" width="48" height="24" fill="#009E73" fill-opacity="0.85"/>
+  <rect x="1080" y="265" width="48" height="24" fill="#009E73" fill-opacity="0.85"/>
+  <rect x="1080" y="238" width="48" height="24" fill="#009E73" fill-opacity="0.85"/>
+  <line x1="1070" y1="402" x2="1138" y2="402" stroke="#666" stroke-width="1.5"/>
+  <text x="1104" y="424" font-size="15" fill="#333" text-anchor="middle" font-weight="bold">E3</text>
+  <text x="1104" y="230" font-size="13" fill="#555" text-anchor="middle">6</text>
+  <rect x="1190" y="373" width="48" height="24" fill="#0072B2" fill-opacity="0.85"/>
+  <rect x="1190" y="346" width="48" height="24" fill="#009E73" fill-opacity="0.85"/>
+  <rect x="1190" y="319" width="48" height="24" fill="#CC79A7" fill-opacity="0.85"/>
+  <rect x="1190" y="292" width="48" height="24" fill="#CC79A7" fill-opacity="0.85"/>
+  <rect x="1190" y="265" width="48" height="24" fill="#CC79A7" fill-opacity="0.85"/>
+  <rect x="1190" y="238" width="48" height="24" fill="#CC79A7" fill-opacity="0.85"/>
+  <line x1="1180" y1="402" x2="1248" y2="402" stroke="#666" stroke-width="1.5"/>
+  <text x="1214" y="424" font-size="15" fill="#333" text-anchor="middle" font-weight="bold">E4</text>
+  <text x="1214" y="230" font-size="13" fill="#555" text-anchor="middle">6</text>
+  <text x="1320" y="260" font-size="15" fill="#333" text-anchor="start">约束：整批平均即可</text>
+  <text x="1320" y="284" font-size="15" fill="#009E73" text-anchor="start" font-weight="bold">→ 允许按领域分工</text>
+  <text x="1320" y="308" font-size="14" fill="#555" text-anchor="start">四个专家仍各 6 个</text>
+  <text x="1320" y="332" font-size="14" fill="#555" text-anchor="start">E1 多是代码，E3 多是数学</text>
+  <text x="90" y="478" font-size="15" fill="#222" text-anchor="start" font-weight="bold">(a) Qwen MoE-3.4A0.6B，训练 120B tokens：均衡统计范围 vs 平均困惑度</text>
+  <text x="90" y="500" font-size="13" fill="#666" text-anchor="start">数据：Qiu 等（2025）表 1；越低越好</text>
+  <line x1="170" y1="510" x2="170" y2="700" stroke="#666" stroke-width="1.2"/>
+  <line x1="170" y1="700" x2="720" y2="700" stroke="#666" stroke-width="1.2"/>
+  <line x1="165" y1="686.1538461538462" x2="170" y2="686.1538461538462" stroke="#666"/>
+  <line x1="170" y1="686.1538461538462" x2="720" y2="686.1538461538462" stroke="#eeeeee"/>
+  <text x="161" y="691.1538461538462" font-size="13" fill="#555" text-anchor="end">8.0</text>
+  <line x1="165" y1="658.4615384615386" x2="170" y2="658.4615384615386" stroke="#666"/>
+  <line x1="170" y1="658.4615384615386" x2="720" y2="658.4615384615386" stroke="#eeeeee"/>
+  <text x="161" y="663.4615384615386" font-size="13" fill="#555" text-anchor="end">8.1</text>
+  <line x1="165" y1="630.769230769231" x2="170" y2="630.769230769231" stroke="#666"/>
+  <line x1="170" y1="630.769230769231" x2="720" y2="630.769230769231" stroke="#eeeeee"/>
+  <text x="161" y="635.769230769231" font-size="13" fill="#555" text-anchor="end">8.2</text>
+  <line x1="165" y1="603.0769230769229" x2="170" y2="603.0769230769229" stroke="#666"/>
+  <line x1="170" y1="603.0769230769229" x2="720" y2="603.0769230769229" stroke="#eeeeee"/>
+  <text x="161" y="608.0769230769229" font-size="13" fill="#555" text-anchor="end">8.3</text>
+  <line x1="165" y1="575.3846153846152" x2="170" y2="575.3846153846152" stroke="#666"/>
+  <line x1="170" y1="575.3846153846152" x2="720" y2="575.3846153846152" stroke="#eeeeee"/>
+  <text x="161" y="580.3846153846152" font-size="13" fill="#555" text-anchor="end">8.4</text>
+  <line x1="165" y1="547.6923076923076" x2="170" y2="547.6923076923076" stroke="#666"/>
+  <line x1="170" y1="547.6923076923076" x2="720" y2="547.6923076923076" stroke="#eeeeee"/>
+  <text x="161" y="552.6923076923076" font-size="13" fill="#555" text-anchor="end">8.5</text>
+  <line x1="165" y1="520.0" x2="170" y2="520.0" stroke="#666"/>
+  <line x1="170" y1="520.0" x2="720" y2="520.0" stroke="#eeeeee"/>
+  <text x="161" y="525.0" font-size="13" fill="#555" text-anchor="end">8.6</text>
+  <path d="M165,699 L175,695 M165,695 L175,691" stroke="#666" stroke-width="1.5" fill="none"/>
+  <text x="114" y="610.0" font-size="14" fill="#444" text-anchor="middle" transform="rotate(-90 114 610.0)">平均困惑度</text>
+  <text x="260" y="724" font-size="14" fill="#333" text-anchor="middle">4</text>
+  <text x="440" y="724" font-size="14" fill="#333" text-anchor="middle">32</text>
+  <text x="620" y="724" font-size="14" fill="#333" text-anchor="middle">512</text>
+  <text x="445.0" y="746" font-size="13" fill="#555" text-anchor="middle">Balance BSZ（统计负载时覆盖的序列数；三个取值等距排列，非比例刻度）</text>
+  <polyline points="260,639.9 440,669.0 620,675.6" fill="none" stroke="#0072B2" stroke-width="2.2"/>
+  <circle cx="260" cy="639.9" r="6" fill="#0072B2"/>
+  <text x="274" y="661.9076923076924" font-size="13" fill="#0072B2" text-anchor="start" font-weight="bold">8.167</text>
+  <circle cx="440" cy="669.0" r="6" fill="#0072B2"/>
+  <text x="440" y="656.9846153846156" font-size="13" fill="#0072B2" text-anchor="middle" font-weight="bold">8.062</text>
+  <circle cx="620" cy="675.6" r="6" fill="#0072B2"/>
+  <text x="632" y="693.6307692307691" font-size="13" fill="#0072B2" text-anchor="start" font-weight="bold">8.038</text>
+  <polyline points="260,541.9 620,664.0" fill="none" stroke="#D55E00" stroke-width="2.2" stroke-dasharray="6 4"/>
+  <circle cx="260" cy="541.9" r="6" fill="#D55E00"/>
+  <text x="272" y="531.8769230769228" font-size="13" fill="#D55E00" text-anchor="start" font-weight="bold">8.521</text>
+  <circle cx="620" cy="664.0" r="6" fill="#D55E00"/>
+  <text x="632" y="654.0" font-size="13" fill="#D55E00" text-anchor="start" font-weight="bold">8.080</text>
+  <line x1="550" y1="524" x2="580" y2="524" stroke="#0072B2" stroke-width="2.2"/><circle cx="565" cy="524" r="5" fill="#0072B2"/>
+  <text x="588" y="529" font-size="13" fill="#333" text-anchor="start">辅助损失（LBL）</text>
+  <line x1="550" y1="548" x2="580" y2="548" stroke="#D55E00" stroke-width="2.2" stroke-dasharray="6 4"/><circle cx="565" cy="548" r="5" fill="#D55E00"/>
+  <text x="588" y="553" font-size="13" fill="#333" text-anchor="start">偏置法（Aux Free）</text>
+  <text x="880" y="478" font-size="15" fill="#222" text-anchor="start" font-weight="bold">(b) DeepSeek-V3 消融：三种均衡方式的验证损失</text>
+  <text x="880" y="500" font-size="13" fill="#666" text-anchor="start">数据：DeepSeek-V3 技术报告 §4.5.3；越低越好；两种规模纵轴各自截断</text>
+  <line x1="980" y1="510" x2="980" y2="700" stroke="#666" stroke-width="1.2"/>
+  <line x1="980" y1="700" x2="1210" y2="700" stroke="#666" stroke-width="1.2"/>
+  <path d="M973,686 L987,680 M973,692 L987,686" stroke="#666" stroke-width="1.5" fill="none"/>
+  <line x1="975" y1="700.0" x2="980" y2="700.0" stroke="#666"/><line x1="980" y1="700.0" x2="1210" y2="700.0" stroke="#eeeeee"/>
+  <text x="971" y="705.0" font-size="12" fill="#555" text-anchor="end">2.250</text>
+  <line x1="975" y1="664.0000000000032" x2="980" y2="664.0000000000032" stroke="#666"/><line x1="980" y1="664.0000000000032" x2="1210" y2="664.0000000000032" stroke="#eeeeee"/>
+  <text x="971" y="669.0000000000032" font-size="12" fill="#555" text-anchor="end">2.252</text>
+  <line x1="975" y1="627.9999999999984" x2="980" y2="627.9999999999984" stroke="#666"/><line x1="980" y1="627.9999999999984" x2="1210" y2="627.9999999999984" stroke="#eeeeee"/>
+  <text x="971" y="632.9999999999984" font-size="12" fill="#555" text-anchor="end">2.254</text>
+  <line x1="975" y1="592.0000000000016" x2="980" y2="592.0000000000016" stroke="#666"/><line x1="980" y1="592.0000000000016" x2="1210" y2="592.0000000000016" stroke="#eeeeee"/>
+  <text x="971" y="597.0000000000016" font-size="12" fill="#555" text-anchor="end">2.256</text>
+  <line x1="975" y1="555.9999999999968" x2="980" y2="555.9999999999968" stroke="#666"/><line x1="980" y1="555.9999999999968" x2="1210" y2="555.9999999999968" stroke="#eeeeee"/>
+  <text x="971" y="560.9999999999968" font-size="12" fill="#555" text-anchor="end">2.258</text>
+  <line x1="975" y1="520.0" x2="980" y2="520.0" stroke="#666"/><line x1="980" y1="520.0" x2="1210" y2="520.0" stroke="#eeeeee"/>
+  <text x="971" y="525.0" font-size="12" fill="#555" text-anchor="end">2.260</text>
+  <line x1="1025" y1="700" x2="1025" y2="556.0" stroke="#56B4E9" stroke-width="1.5" stroke-dasharray="2 3"/>
+  <circle cx="1025" cy="556.0" r="7" fill="#56B4E9"/>
+  <text x="1025" y="542.9999999999968" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">2.258</text>
+  <line x1="1095" y1="700" x2="1095" y2="646.0" stroke="#D55E00" stroke-width="1.5" stroke-dasharray="2 3"/>
+  <circle cx="1095" cy="646.0" r="7" fill="#D55E00"/>
+  <text x="1095" y="632.9999999999968" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">2.253</text>
+  <line x1="1165" y1="700" x2="1165" y2="646.0" stroke="#0072B2" stroke-width="1.5" stroke-dasharray="2 3"/>
+  <circle cx="1165" cy="646.0" r="7" fill="#0072B2"/>
+  <text x="1165" y="632.9999999999968" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">2.253</text>
+  <text x="1095" y="724" font-size="14" fill="#333" text-anchor="middle" font-weight="bold">1B 模型</text>
+  <line x1="1270" y1="510" x2="1270" y2="700" stroke="#666" stroke-width="1.2"/>
+  <line x1="1270" y1="700" x2="1500" y2="700" stroke="#666" stroke-width="1.2"/>
+  <path d="M1263,686 L1277,680 M1263,692 L1277,686" stroke="#666" stroke-width="1.5" fill="none"/>
+  <line x1="1265" y1="700.0" x2="1270" y2="700.0" stroke="#666"/><line x1="1270" y1="700.0" x2="1500" y2="700.0" stroke="#eeeeee"/>
+  <text x="1261" y="705.0" font-size="12" fill="#555" text-anchor="end">2.077</text>
+  <line x1="1265" y1="664.0000000000048" x2="1270" y2="664.0000000000048" stroke="#666"/><line x1="1270" y1="664.0000000000048" x2="1500" y2="664.0000000000048" stroke="#eeeeee"/>
+  <text x="1261" y="669.0000000000048" font-size="12" fill="#555" text-anchor="end">2.079</text>
+  <line x1="1265" y1="628.0000000000016" x2="1270" y2="628.0000000000016" stroke="#666"/><line x1="1270" y1="628.0000000000016" x2="1500" y2="628.0000000000016" stroke="#eeeeee"/>
+  <text x="1261" y="633.0000000000016" font-size="12" fill="#555" text-anchor="end">2.081</text>
+  <line x1="1265" y1="592.0000000000064" x2="1270" y2="592.0000000000064" stroke="#666"/><line x1="1270" y1="592.0000000000064" x2="1500" y2="592.0000000000064" stroke="#eeeeee"/>
+  <text x="1261" y="597.0000000000064" font-size="12" fill="#555" text-anchor="end">2.083</text>
+  <line x1="1265" y1="556.0000000000032" x2="1270" y2="556.0000000000032" stroke="#666"/><line x1="1270" y1="556.0000000000032" x2="1500" y2="556.0000000000032" stroke="#eeeeee"/>
+  <text x="1261" y="561.0000000000032" font-size="12" fill="#555" text-anchor="end">2.085</text>
+  <line x1="1265" y1="520.000000000008" x2="1270" y2="520.000000000008" stroke="#666"/><line x1="1270" y1="520.000000000008" x2="1500" y2="520.000000000008" stroke="#eeeeee"/>
+  <text x="1261" y="525.000000000008" font-size="12" fill="#555" text-anchor="end">2.087</text>
+  <line x1="1315" y1="700" x2="1315" y2="556.0" stroke="#56B4E9" stroke-width="1.5" stroke-dasharray="2 3"/>
+  <circle cx="1315" cy="556.0" r="7" fill="#56B4E9"/>
+  <text x="1315" y="543.0000000000032" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">2.085</text>
+  <line x1="1385" y1="700" x2="1385" y2="646.0" stroke="#D55E00" stroke-width="1.5" stroke-dasharray="2 3"/>
+  <circle cx="1385" cy="646.0" r="7" fill="#D55E00"/>
+  <text x="1385" y="632.9999999999992" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">2.080</text>
+  <line x1="1455" y1="700" x2="1455" y2="646.0" stroke="#0072B2" stroke-width="1.5" stroke-dasharray="2 3"/>
+  <circle cx="1455" cy="646.0" r="7" fill="#0072B2"/>
+  <text x="1455" y="632.9999999999992" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">2.080</text>
+  <text x="1385" y="724" font-size="14" fill="#333" text-anchor="middle" font-weight="bold">3B 模型</text>
+  <text x="904" y="610.0" font-size="14" fill="#444" text-anchor="middle" transform="rotate(-90 904 610.0)">验证损失</text>
+  <circle cx="980" cy="746" r="6" fill="#56B4E9"/>
+  <text x="992" y="751" font-size="13" fill="#333" text-anchor="start">序列级辅助损失</text>
+  <circle cx="1155" cy="746" r="6" fill="#D55E00"/>
+  <text x="1167" y="751" font-size="13" fill="#333" text-anchor="start">偏置法</text>
+  <circle cx="1330" cy="746" r="6" fill="#0072B2"/>
+  <text x="1342" y="751" font-size="13" fill="#333" text-anchor="start">批级辅助损失</text>
+  <text x="800.0" y="784" font-size="18" fill="#222" text-anchor="middle" font-weight="bold">扩大统计范围，两种办法都变好；范围小时偏置法更差，按整批统计时两者几乎无差（V3）。</text>
+</svg>

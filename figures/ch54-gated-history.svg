@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 720" width="780" height="720" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>本章 GatedHistory 的数据流</title>
+  <desc>X 经 Linear(32→128) 切成 Q、K、V、U 四路；Q 与 K 得到 QKᵀ/√d，减去 0.01|i−j|，再经 SiLU 和因果掩码得到 S；S 乘 V 得到 Z，经 LayerNorm 后与 SiLU(U) 逐元素相乘，经输出线性层，再与 X 残差相加得到 Y。另有一个独立的语义编码实验：物品向量经两级残差量化、合法前缀，映射到候选列表。</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#777777"/>
+    </marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#555555"/>
+    </marker>
+  </defs>
+  <rect width="780" height="720" fill="#ffffff"/>
+  <text x="20" y="30" font-size="16" font-weight="bold" fill="#222">GatedHistory（本章脚本，单层、单头）</text>
+
+  <g font-size="13" text-anchor="middle">
+    <!-- X -->
+    <rect x="290" y="48" width="180" height="38" rx="8" fill="#f4f4f4" stroke="#555" stroke-width="1.5"/>
+    <text x="380" y="72" fill="#222" font-weight="bold">X（批 × 长度 × 32）</text>
+    <!-- Linear -->
+    <rect x="250" y="112" width="260" height="38" rx="8" fill="#f4f4f4" stroke="#888"/>
+    <text x="380" y="136" fill="#222">Linear(32 → 128)，切成四份</text>
+    <!-- QKVU -->
+    <rect x="100" y="182" width="80" height="34" rx="6" fill="#0072B2" fill-opacity="0.1" stroke="#0072B2" stroke-width="1.5"/><text x="140" y="204" fill="#0072B2" font-weight="bold">Q</text>
+    <rect x="210" y="182" width="80" height="34" rx="6" fill="#0072B2" fill-opacity="0.1" stroke="#0072B2" stroke-width="1.5"/><text x="250" y="204" fill="#0072B2" font-weight="bold">K</text>
+    <rect x="390" y="182" width="80" height="34" rx="6" fill="#009E73" fill-opacity="0.1" stroke="#009E73" stroke-width="1.5"/><text x="430" y="204" fill="#00664A" font-weight="bold">V</text>
+    <rect x="560" y="182" width="80" height="34" rx="6" fill="#CC79A7" fill-opacity="0.12" stroke="#CC79A7" stroke-width="1.5"/><text x="600" y="204" fill="#8A3F6C" font-weight="bold">U</text>
+    <!-- QK -->
+    <rect x="80" y="250" width="230" height="52" rx="8" fill="#0072B2" fill-opacity="0.06" stroke="#0072B2"/>
+    <text x="195" y="272" fill="#222">QKᵀ / √d</text>
+    <text x="195" y="292" fill="#333" font-size="12">− 0.01·|i − j|（相对位置偏置）</text>
+    <!-- S -->
+    <rect x="80" y="330" width="230" height="52" rx="8" fill="#E69F00" fill-opacity="0.12" stroke="#E69F00" stroke-width="2"/>
+    <text x="195" y="352" fill="#222">SiLU，再因果掩码（上三角置 0）</text>
+    <text x="195" y="372" fill="#8A5C00" font-weight="bold">→ S（不做 softmax）</text>
+    <!-- Z -->
+    <rect x="350" y="400" width="160" height="36" rx="8" fill="#009E73" fill-opacity="0.08" stroke="#009E73"/>
+    <text x="430" y="423" fill="#222">Z = S V</text>
+    <!-- LN -->
+    <rect x="350" y="462" width="160" height="36" rx="8" fill="#f4f4f4" stroke="#888"/>
+    <text x="430" y="485" fill="#222">LayerNorm(Z)</text>
+    <!-- SiLU(U) -->
+    <rect x="540" y="400" width="120" height="36" rx="8" fill="#CC79A7" fill-opacity="0.12" stroke="#CC79A7"/>
+    <text x="600" y="423" fill="#222">SiLU(U)</text>
+    <!-- gate -->
+    <circle cx="600" cy="480" r="14" fill="#ffffff" stroke="#555" stroke-width="1.5"/>
+    <text x="600" y="485" fill="#222" font-size="15">⊙</text>
+    <!-- Wo -->
+    <rect x="540" y="520" width="120" height="36" rx="8" fill="#f4f4f4" stroke="#888"/>
+    <text x="600" y="543" fill="#222">Linear W<tspan dy="4" font-size="11">o</tspan></text>
+    <!-- add -->
+    <circle cx="600" cy="592" r="14" fill="#ffffff" stroke="#555" stroke-width="2"/>
+    <text x="600" y="598" fill="#222" font-size="16">⊕</text>
+    <text x="600" y="640" fill="#222" font-weight="bold">Y</text>
+  </g>
+
+  <!-- 箭头 -->
+  <g stroke="#777" stroke-width="1.5" fill="none" marker-end="url(#a)">
+    <line x1="380" y1="86" x2="380" y2="110"/>
+    <path d="M300,150 L140,180"/>
+    <path d="M340,150 L250,180"/>
+    <path d="M410,150 L430,180"/>
+    <path d="M460,150 L600,180"/>
+    <line x1="140" y1="216" x2="140" y2="248"/>
+    <line x1="250" y1="216" x2="250" y2="248"/>
+    <line x1="195" y1="302" x2="195" y2="328"/>
+    <path d="M195,382 L195,418 L348,418"/>
+    <line x1="430" y1="216" x2="430" y2="398"/>
+    <line x1="430" y1="436" x2="430" y2="460"/>
+    <line x1="600" y1="216" x2="600" y2="398"/>
+    <path d="M510,480 L584,480"/>
+    <line x1="600" y1="436" x2="600" y2="464"/>
+    <line x1="600" y1="494" x2="600" y2="518"/>
+    <line x1="600" y1="556" x2="600" y2="576"/>
+    <line x1="600" y1="606" x2="600" y2="624"/>
+  </g>
+  <!-- 残差 -->
+  <path d="M470,67 L720,67 L720,592 L616,592" fill="none" stroke="#555" stroke-width="3.5" marker-end="url(#ab)"/>
+  <text x="728" y="330" font-size="13" fill="#333" font-weight="bold">残</text>
+  <text x="728" y="348" font-size="13" fill="#333" font-weight="bold">差</text>
+
+  <text x="206" y="402" font-size="12" fill="#A33F00">权重可为负，不是概率</text>
+  <text x="620" y="470" font-size="12" fill="#555">逐元素门控</text>
+
+  <!-- 独立实验 -->
+  <rect x="20" y="604" width="500" height="54" rx="8" fill="#ffffff" stroke="#888" stroke-width="1.5" stroke-dasharray="6,4"/>
+  <text x="34" y="626" font-size="13" font-weight="bold" fill="#333">另一组独立实验（语义编码）</text>
+  <text x="34" y="646" font-size="12" fill="#333">物品向量 → 两级残差量化（4×4）→ 合法前缀 → 候选列表</text>
+
+  <text x="20" y="696" font-size="12" fill="#555">与 HSTU 论文式 (1)–(3) 及官方实现的差异（各路 SiLU、除以 n、输入 LayerNorm、时间偏置）见 4.5.6</text>
+</svg>

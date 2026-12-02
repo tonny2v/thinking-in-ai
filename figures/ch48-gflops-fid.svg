@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" width="900" height="520" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>DiT 的计算量与 FID</title>
+<desc>DiT 论文表 4，ImageNet 256×256，adaLN-Zero，训练 400K 步，不加引导，FID-50K。S/8 0.36 GFLOPs 33M FID 153.6；S/4 1.41 GFLOPs 33M FID 100.41；S/2 6.06 GFLOPs 33M FID 68.4；B/8 1.42 GFLOPs 131M FID 122.74；B/4 5.56 GFLOPs 130M FID 68.38；B/2 23.01 GFLOPs 130M FID 43.47；L/8 5.01 GFLOPs 459M FID 118.87；L/4 19.7 GFLOPs 458M FID 45.64；L/2 80.71 GFLOPs 458M FID 23.33；XL/8 7.39 GFLOPs 676M FID 106.41；XL/4 29.05 GFLOPs 675M FID 43.01；XL/2 118.64 GFLOPs 675M FID 19.47。同一尺寸减小 patch，参数几乎不变，计算量约变为 4 倍，FID 下降；S/2 与 B/4 计算量相近，FID 都约为 68.4。</desc>
+<rect width="900" height="520" fill="#ffffff"/>
+<line x1="90.0" y1="50" x2="90.0" y2="440" stroke="#eeeeee"/>
+<text x="90.0" y="460" text-anchor="middle" font-size="12" fill="#444">0.3</text>
+<line x1="191.83874065562668" y1="50" x2="191.83874065562668" y2="440" stroke="#eeeeee"/>
+<text x="191.83874065562668" y="460" text-anchor="middle" font-size="12" fill="#444">1</text>
+<line x1="284.76550074917765" y1="50" x2="284.76550074917765" y2="440" stroke="#eeeeee"/>
+<text x="284.76550074917765" y="460" text-anchor="middle" font-size="12" fill="#444">3</text>
+<line x1="386.6042414048043" y1="50" x2="386.6042414048043" y2="440" stroke="#eeeeee"/>
+<text x="386.6042414048043" y="460" text-anchor="middle" font-size="12" fill="#444">10</text>
+<line x1="479.5310014983553" y1="50" x2="479.5310014983553" y2="440" stroke="#eeeeee"/>
+<text x="479.5310014983553" y="460" text-anchor="middle" font-size="12" fill="#444">30</text>
+<line x1="581.3697421539819" y1="50" x2="581.3697421539819" y2="440" stroke="#eeeeee"/>
+<text x="581.3697421539819" y="460" text-anchor="middle" font-size="12" fill="#444">100</text>
+<line x1="640.0" y1="50" x2="640.0" y2="440" stroke="#eeeeee"/>
+<text x="640.0" y="460" text-anchor="middle" font-size="12" fill="#444">200</text>
+<line x1="90" y1="440.0" x2="640" y2="440.0" stroke="#eeeeee"/>
+<text x="82" y="444.0" text-anchor="end" font-size="12" fill="#444">0</text>
+<line x1="90" y1="391.25" x2="640" y2="391.25" stroke="#eeeeee"/>
+<text x="82" y="395.25" text-anchor="end" font-size="12" fill="#444">20</text>
+<line x1="90" y1="342.5" x2="640" y2="342.5" stroke="#eeeeee"/>
+<text x="82" y="346.5" text-anchor="end" font-size="12" fill="#444">40</text>
+<line x1="90" y1="293.75" x2="640" y2="293.75" stroke="#eeeeee"/>
+<text x="82" y="297.75" text-anchor="end" font-size="12" fill="#444">60</text>
+<line x1="90" y1="245.0" x2="640" y2="245.0" stroke="#eeeeee"/>
+<text x="82" y="249.0" text-anchor="end" font-size="12" fill="#444">80</text>
+<line x1="90" y1="196.25" x2="640" y2="196.25" stroke="#eeeeee"/>
+<text x="82" y="200.25" text-anchor="end" font-size="12" fill="#444">100</text>
+<line x1="90" y1="147.5" x2="640" y2="147.5" stroke="#eeeeee"/>
+<text x="82" y="151.5" text-anchor="end" font-size="12" fill="#444">120</text>
+<line x1="90" y1="98.75" x2="640" y2="98.75" stroke="#eeeeee"/>
+<text x="82" y="102.75" text-anchor="end" font-size="12" fill="#444">140</text>
+<line x1="90" y1="50.0" x2="640" y2="50.0" stroke="#eeeeee"/>
+<text x="82" y="54.0" text-anchor="end" font-size="12" fill="#444">160</text>
+<rect x="90" y="50" width="550" height="390" fill="none" stroke="#888"/>
+<text x="365.0" y="484" text-anchor="middle" font-size="13" fill="#222">每张图前向计算量 GFLOPs（对数刻度）</text>
+<text x="30" y="245.0" text-anchor="middle" font-size="13" fill="#222" transform="rotate(-90 30 245.0)">FID-50K（越低越好）</text>
+<text x="90" y="32" font-size="15" font-weight="bold" fill="#222">DiT：同一尺寸只改 patch，FID 随计算量下降</text>
+<polyline points="105.4,65.6 220.9,195.3 344.2,273.3" fill="none" stroke="#888888" stroke-width="1.4"/>
+<polyline points="221.5,140.8 337.0,273.3 457.1,334.0" fill="none" stroke="#0072B2" stroke-width="1.4"/>
+<polyline points="328.1,150.3 444.0,328.8 563.2,383.1" fill="none" stroke="#E69F00" stroke-width="1.4"/>
+<polyline points="361.0,180.6 476.8,335.2 595.8,392.5" fill="none" stroke="#D55E00" stroke-width="1.4"/>
+<path d="M 105.4217750364095 57.60000000000002 L 112.9217750364095 71.10000000000002 L 97.9217750364095 71.10000000000002 Z" fill="#888888" stroke="#fff"/>
+<rect x="214.40147585329967" y="188.75062499999999" width="13" height="13" fill="#888888" stroke="#fff"/>
+<circle cx="344.2374131238965" cy="273.275" r="7" fill="#888888" stroke="#fff"/>
+<path d="M 221.49925630765588 132.82125000000002 L 228.99925630765588 146.32125000000002 L 213.99925630765588 146.32125000000002 Z" fill="#0072B2" stroke="#fff"/>
+<rect x="330.4536055336953" y="266.82375" width="13" height="13" fill="#0072B2" stroke="#fff"/>
+<circle cx="457.0931128692518" cy="334.041875" r="7" fill="#0072B2" stroke="#fff"/>
+<path d="M 328.1429857773265 142.25437499999998 L 335.6429857773265 155.75437499999998 L 320.6429857773265 155.75437499999998 Z" fill="#E69F00" stroke="#fff"/>
+<rect x="437.45610339688756" y="322.2525" width="13" height="13" fill="#E69F00" stroke="#fff"/>
+<circle cx="563.2424003465565" cy="383.133125" r="7" fill="#E69F00" stroke="#fff"/>
+<path d="M 361.0207096725831 172.625625 L 368.5207096725831 186.125625 L 353.5207096725831 186.125625 Z" fill="#D55E00" stroke="#fff"/>
+<rect x="470.3091306443589" y="328.663125" width="13" height="13" fill="#D55E00" stroke="#fff"/>
+<circle cx="595.827406921692" cy="392.541875" r="7" fill="#D55E00" stroke="#fff"/>
+<text x="115.4217750364095" y="57.60000000000002" text-anchor="start" font-size="12" fill="#222" stroke="#ffffff" stroke-width="3.5" paint-order="stroke">S/8 · 153.60</text>
+<text x="210.90147585329967" y="215.25062499999999" text-anchor="end" font-size="12" fill="#222" stroke="#ffffff" stroke-width="3.5" paint-order="stroke">S/4 · 100.41</text>
+<text x="318" y="321" text-anchor="end" font-size="12" fill="#222" stroke="#ffffff" stroke-width="3.5" paint-order="stroke">S/2 · 68.40</text>
+<text x="231.49925630765588" y="134.82125000000002" text-anchor="start" font-size="12" fill="#222" stroke="#ffffff" stroke-width="3.5" paint-order="stroke">B/8 · 122.74</text>
+<text x="318" y="303" text-anchor="end" font-size="12" fill="#222" stroke="#ffffff" stroke-width="3.5" paint-order="stroke">B/4 · 68.38</text>
+<text x="447" y="361" text-anchor="end" font-size="12" fill="#222" stroke="#ffffff" stroke-width="3.5" paint-order="stroke">B/2 · 43.47</text>
+<text x="338.1429857773265" y="154.25437499999998" text-anchor="start" font-size="12" fill="#222" stroke="#ffffff" stroke-width="3.5" paint-order="stroke">L/8 · 118.87</text>
+<text x="434" y="341" text-anchor="end" font-size="12" fill="#222" stroke="#ffffff" stroke-width="3.5" paint-order="stroke">L/4 · 45.64</text>
+<text x="566" y="370" text-anchor="start" font-size="12" fill="#222" stroke="#ffffff" stroke-width="3.5" paint-order="stroke">L/2 · 23.33</text>
+<text x="371.0207096725831" y="174.625625" text-anchor="start" font-size="12" fill="#222" stroke="#ffffff" stroke-width="3.5" paint-order="stroke">XL/8 · 106.41</text>
+<text x="488" y="329" text-anchor="start" font-size="12" fill="#222" stroke="#ffffff" stroke-width="3.5" paint-order="stroke">XL/4 · 43.01</text>
+<text x="587.827406921692" y="412.541875" text-anchor="end" font-size="12" fill="#222" stroke="#ffffff" stroke-width="3.5" paint-order="stroke">XL/2 · 19.47</text>
+<ellipse cx="340.59550932879586" cy="273.275" rx="26" ry="14" fill="none" stroke="#009E73" stroke-width="1.5" stroke-dasharray="4 3"/>
+<line x1="340" y1="287.5" x2="340" y2="352" stroke="#009E73" stroke-width="1.2"/>
+<text x="100.5869973218145" y="366.875" font-size="12" fill="#009E73">S/2（6.06 GF）与 B/4（5.56 GF）</text>
+<text x="100.5869973218145" y="384.875" font-size="12" fill="#009E73">计算量相近 → FID 相近</text>
+<text x="100.5869973218145" y="402.875" font-size="12" fill="#009E73">（68.40 与 68.38），参数却差约 4 倍</text>
+<text x="665" y="66" font-size="13" font-weight="bold" fill="#222">尺寸（颜色）与参数量</text>
+<line x1="665" y1="84" x2="687" y2="84" stroke="#888888" stroke-width="3"/>
+<text x="695" y="88" font-size="12" fill="#222">DiT-S，约 33M</text>
+<line x1="665" y1="106" x2="687" y2="106" stroke="#0072B2" stroke-width="3"/>
+<text x="695" y="110" font-size="12" fill="#222">DiT-B，约 130M</text>
+<line x1="665" y1="128" x2="687" y2="128" stroke="#E69F00" stroke-width="3"/>
+<text x="695" y="132" font-size="12" fill="#222">DiT-L，约 458M</text>
+<line x1="665" y1="150" x2="687" y2="150" stroke="#D55E00" stroke-width="3"/>
+<text x="695" y="154" font-size="12" fill="#222">DiT-XL，约 675M</text>
+<text x="665" y="200" font-size="13" font-weight="bold" fill="#222">patch（形状）与 token 数</text>
+<path d="M 675 212 L 682.5 225.5 L 667.5 225.5 Z" fill="#555" stroke="#fff"/>
+<text x="695" y="224" font-size="12" fill="#222">/8：16 个 token</text>
+<rect x="668.5" y="237.5" width="13" height="13" fill="#555" stroke="#fff"/>
+<text x="695" y="248" font-size="12" fill="#222">/4：64 个 token</text>
+<circle cx="675" cy="268" r="7" fill="#555" stroke="#fff"/>
+<text x="695" y="272" font-size="12" fill="#222">/2：256 个 token</text>
+<text x="665" y="304" font-size="12" fill="#444">32×32×4 latent，T = (32/p)²</text>
+<text x="665" y="324" font-size="12" fill="#444">同色细线：参数量不变，只改 p</text>
+<rect x="659" y="346" width="236" height="76" rx="6" fill="#f6f6f6" stroke="#ddd"/>
+<text x="669" y="368" font-size="12" fill="#222">XL/2 在 256×256 下，与 N² 成正比</text>
+<text x="669" y="388" font-size="12" fill="#222">的注意力配对占总计算不到 4%；</text>
+<text x="669" y="408" font-size="12" fill="#222">512×512（1024 token）约 13%</text>
+<text x="90" y="508" font-size="12" fill="#444">数据：DiT 论文表 4（ImageNet 256×256，adaLN-Zero，训练 400K 步，不加引导，FID-50K）。</text>
+</svg>

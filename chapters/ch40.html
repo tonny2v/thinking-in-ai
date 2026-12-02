@@ -1,10 +1,15 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.13　生成训练的诊断：模式塌缩与 critic · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · GAN 与生成诊断</p><h1>2.13　生成训练的诊断：模式塌缩与 critic</h1><p class="lead">本章将概念、数学关系、图示和可运行代码放在一起，通过可核对的中间结果理解结构。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch40.svg" alt="2.13　生成训练的诊断：模式塌缩与 critic的计算示意"><figcaption>真实：左峰 + 右峰；塌缩：只生成右峰 → 覆盖不足；插值点：真实 ↔ fake；输入梯度范数惩罚 → critic 参数</figcaption></figure><!-- lesson-generated:end --><p>状态与核的可运行推导见 <a href="ch59.html">2.23：SSM 与 Mamba</a>、<a href="ch60.html">2.24：Linear Attention 与 Delta 更新</a>；生成骨干全流程见 <a href="ch48.html">2.21：Diffusion Transformer</a>。</p><h2 id="section-2-13-1">2.13.1　会骗当前判别器，不等于覆盖了数据</h2><p>若真实分布有左右两个峰，生成器只输出右峰，看起来每个样本都“真实”，却漏掉一半分布。单张优质样例无法揭示这一点。脚本构造塌缩与均衡样本，按已知合成规则计算两侧比例。这个覆盖指标只适用于该可解释任务，不是通用图像质量指标。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/gan_diagnostics.py" data-snippet="1"><figcaption>片段 1 · 样例真实与分布覆盖是两回事</figcaption><p>两个候选集合都在真实峰附近，但一个漏掉左峰。</p><pre><code class="language-python">collapsed = torch.full((256, 1), 2.0)
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.13　生成训练的诊断：模式塌缩与 critic · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · GAN 与生成诊断</p><h1>2.13　生成训练的诊断：模式塌缩与 critic</h1><p class="lead">生成器骗过了当前判别器，不等于学到了数据分布。本章用一个双峰的一维问题区分覆盖和质量，再说明 WGAN 的 critic 分数在什么约束下才对应分布距离，以及梯度惩罚究竟约束的是哪一条导数。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch40.svg" alt="2.13　生成训练的诊断：模式塌缩与 critic的计算示意"><figcaption>真实：左峰 + 右峰；塌缩：只生成右峰 → 覆盖不足；插值点：真实 ↔ fake；输入梯度范数惩罚 → critic 参数</figcaption></figure><!-- lesson-generated:end --><p>交替更新与梯度路径见 <a href="ch39.html">2.12：GAN</a>；不依赖对抗训练的生成路线见 <a href="ch46.html">2.19：Diffusion</a> 与 <a href="ch47.html">2.20：Flow Matching</a>，那里同样需要本章的覆盖与质量诊断。</p><h2 id="section-2-13-1">2.13.1　会骗当前判别器，不等于覆盖了数据</h2><p>若真实分布有左右两个峰，生成器只输出右峰，看起来每个样本都“真实”，却漏掉一半分布。单张优质样例无法揭示这一点。</p><p>完全塌缩很少见，只覆盖部分峰的部分塌缩更常见。还有一种模式轮换：生成器每一时刻只输出一个峰，判别器学会拒绝它之后，生成器再跳到另一个峰（Goodfellow 教程 §5.1.1、图 22）。这时只在训练结束时测一次覆盖，可能刚好落在某一侧，所以覆盖应按训练步数记录成曲线。</p><p>脚本构造三组样本：塌缩到右峰、两峰均衡、全部挤在两峰之间。只按左右两侧计数，会把挤在两峰之间的样本也判成均衡，可其中没有一个样本像真实数据（图 2.13-1）。VEEGAN 的合成实验（Srivastava 等，2017，§5.1）把距最近峰 3 个标准差（3σ）以内的样本记为高质量样本，报告两个量：至少有一个高质量样本落在其附近的峰数，以及高质量样本占全部样本的比例。本章按峰分别统计 3σ 命中比例（脚本按此统计），是同一思路的细化，让覆盖和质量一起看。这类覆盖指标只适用于峰位置已知的合成任务，不是通用的图像质量指标。</p><figure class="lesson-diagram"><img src="../figures/ch40-mode-coverage.svg" alt="三个并排直方图，横轴 x 从 −3 到 3，灰色虚线是真实分布（−2 与 2 处两个标准差 0.1 的峰），绿色竖带是两峰的 3σ 命中区 [−2.3, −1.7] 与 [1.7, 2.3]。(a) 两峰均衡：按左右计数 (0.500, 0.500)，3σ 峰命中 (0.500, 0.496)；(b) 塌缩到右峰，256 个样本都在 x=2：两种计数都是 (0.000, 1.000)；(c) 挤在两峰之间，样本集中在 0 附近：按左右计数 (0.449, 0.551)，被误判为均衡，3σ 峰命中 (0.000, 0.000)"><figcaption>图 2.13-1　覆盖与质量要一起看。只按 x 的符号分左右，会把挤在两峰之间的样本判成均衡；借用 VEEGAN 的 3σ 判据，只把距最近峰 3σ 以内的样本算作命中，并按峰分别统计命中比例。教学设定：数值来自 gan_diagnostics.py（种子 7，每组 256 个样本）。</figcaption></figure><!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/gan_diagnostics.py" data-snippet="1"><figcaption>片段 1 · 样例真实与分布覆盖是两回事</figcaption><p>塌缩集合只命中右峰；挤在两峰之间的集合按左右计数会显得均衡，但没有一个样本落在峰上。</p><pre><code class="language-python">collapsed = torch.full((256, 1), 2.0)
 balanced = torch.cat(
     [-2 + 0.1 * torch.randn(128, 1), 2 + 0.1 * torch.randn(128, 1)]
 )
+# 挤在两峰之间：按左右两侧计数会显得均衡，但没有一个样本落在峰上。
+between = 0.05 * torch.randn(256, 1)
+assert abs(float((between &lt; 0).float().mean()) - 0.5) &lt; 0.1
 assert mode_coverage(collapsed) == (0.0, 1.0)
-assert mode_coverage(balanced) == (0.5, 0.5)
-</code></pre><p class="snippet-source">摘自 foundations/gan_diagnostics.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-13-2">2.13.2　为什么 WGAN 使用 critic 分数</h2><p>WGAN 不把输出当成真假概率，而用受约束函数比较真实与生成分布。critic 常以最小化 E[D(fake)]−E[D(real)] 训练；生成器朝提高 D(fake) 更新。约束条件决定这个分数与分布距离的关系，不能移去约束后仍沿用相同理论解释。</p><h2 id="section-2-13-3">2.13.3　梯度惩罚在约束哪条导数</h2><p>WGAN-GP 在真实与生成样本之间的插值上惩罚 (||∇xD(x)||₂−1)²。求输入导数时使用 create_graph=True，随后还要对这条导数影响的 critic 参数求导。它不是普通参数 weight decay，也不是对生成器更新做裁剪。脚本只验证这条二阶求导路径，不是完整 WGAN-GP 训练复现。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/gan_diagnostics.py" data-snippet="2"><figcaption>片段 2 · 梯度惩罚作用在输入导数上</figcaption><p>create_graph 保留对输入梯度继续求参数导数的路径。</p><pre><code class="language-python"># WGAN-GP 在插值点约束输入梯度范数，不是给概率加 BCE。
+left, right = mode_coverage(balanced)
+assert min(left, right) &gt; 0.45 and left + right &gt; 0.95
+assert mode_coverage(between) == (0.0, 0.0)
+</code></pre><p class="snippet-source">摘自 foundations/gan_diagnostics.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-13-2">2.13.2　为什么 WGAN 使用 critic 分数</h2><p>WGAN 不把输出当成真假概率，而用受约束函数比较真实与生成分布。critic 常以最小化 E[D(fake)]−E[D(real)] 训练；生成器朝提高 D(fake) 更新。约束条件决定这个分数与分布距离的关系，不能移去约束后仍沿用相同理论解释。</p><p>依据是 Kantorovich–Rubinstein 对偶：\(W_1(P_r,P_g)=\sup_{\|f\|_L\le 1}\mathbb E_{P_r}[f]-\mathbb E_{P_g}[f]\)。把函数类放宽成 K-Lipschitz，上确界就变成 \(K\cdot W_1\)。原 WGAN 用权重裁剪间接限制 K，K 的具体值未知；而且裁剪后的函数族只是 K-Lipschitz 函数类的一部分，只有当它能取到上确界时（论文自称这是很强的假设），critic 差值才等于 \(K\cdot W_1\)，否则只是它的下界（Arjovsky 等，2017，§3、§4.2）。梯度惩罚是软约束，差值也会偏离 \(W_1\)：图 2.13-2 取线性 critic \(D(x)=s\,x\)，真实与生成样本分别集中在 2 和 −2，\(W_1=4\)，差值等于 4s；λ=10 时带惩罚的 critic 目标 \(-4s+10(s-1)^2\) 在 s=1.2 处最小，差值是 4.8 而不是 4。因此 critic 差值只能在约束方式、惩罚系数和 critic 架构都相同的实验之间比较，不能当作 \(W_1\) 的绝对读数。</p><figure class="lesson-diagram"><img src="../figures/ch40-critic-constraints.svg" alt="三个并排面板，横轴 x 从 −3 到 3，底部标出生成样本在 −2、真实样本在 2、W₁ = 4。(a) 不加约束：斜率 s = 1、3、10 的三条直线，差值 4s 为 4、12、40，可以任意大；(b) 严格 1-Lipschitz：D(x) = x，D(2) = 2、D(−2) = −2，差值 4 = W₁，角注说明权重裁剪只得到 K·W₁；(c) 梯度惩罚 λ = 10：最优斜率 1.2，D(2) = 2.4，差值 4.8，与斜率 1 的参照线对比"><figcaption>图 2.13-2　critic 差值的含义由约束决定。真实与生成样本分别集中在 2 和 −2（W₁=4），取线性 critic 解析计算：不加约束时差值无上界；严格 1-Lipschitz 时等于 W₁；两侧梯度惩罚（λ=10）的最优斜率是 1.2，差值 4.8。教学设定，不代表图像任务中的数值。</figcaption></figure><h2 id="section-2-13-3">2.13.3　梯度惩罚在约束哪条导数</h2><p>WGAN-GP 在插值点 \(\hat x=\epsilon x+(1-\epsilon)\tilde x\)（\(\epsilon\sim U[0,1]\)，真实样本 x 与生成样本 \(\tilde x\) 随机配对）上惩罚 \((\|\nabla_{\hat x}D(\hat x)\|_2-1)^2\)。这只在这些连线上施加软约束，论文称其在实验上足够，并不保证 critic 处处 1-Lipschitz（Gulrajani 等，2017，§4）。求输入导数时使用 create_graph=True，随后还要对这条导数影响的 critic 参数求导（图 2.13-3）。它不是普通参数 weight decay，也不是对生成器更新做裁剪。</p><p>惩罚针对每个样本单独计算，所以 critic 中不能用 BatchNorm：它让一个样本的分数依赖同批其他样本，逐样本梯度范数失去意义。论文改用 LayerNorm。片段用 score.sum() 一次求出全部样本的输入梯度，也以样本之间互不影响为前提。脚本单独对惩罚项求 critic 参数的梯度：若漏写 create_graph=True，惩罚项会变成常数，没有 grad_fn，断言立即失败；只看总损失能否反传是查不出这个错误的。它不是完整的 WGAN-GP 训练复现。</p><p>梯度惩罚约束的是 critic 的几何，不保证对抗训练收敛：Mescheder 等（2018）在生成器和判别器各只有一个参数的 Dirac-GAN 上表明，WGAN 和 WGAN-GP 都不一定局部收敛到均衡点，而只对真实数据或生成数据施加零中心梯度惩罚（R1/R2）可以局部收敛（§3.1、§3.3、§4.1，Table 1）。</p><figure class="lesson-diagram"><img src="../figures/ch40-gp-autograd-path.svg" alt="计算图：真实样本 x、生成样本 x̃ 与 ε 得到插值点 x̂；score = D_w(x̂)；第一次求导 autograd.grad(score.sum(), x̂, create_graph=True) 得到带 grad_fn 的 g；惩罚项 λ(‖g‖₂ − 1)² 与 D_w(x̃) − D_w(x) 相加得 L。loss.backward() 沿蓝色一阶路径和红色粗线二阶路径把梯度送回 critic 参数 w。红叉说明漏写 create_graph=True 时 g 没有 grad_fn，惩罚项成为常数，红色路径消失，但一阶项照常反传。底部说明 Linear、LayerNorm 下 score.sum() 给出逐样本梯度，BatchNorm 训练模式下 ∂score_0/∂x̂_1 ≠ 0"><figcaption>图 2.13-3　梯度惩罚的两次求导。第一次对插值点 x̂ 求导并保留计算图，第二次把惩罚项对 critic 参数求导。漏写 create_graph=True 时惩罚静默失效；BatchNorm 让样本互相影响，逐样本梯度范数不再成立，所以 WGAN-GP 的 critic 改用 LayerNorm。</figcaption></figure><!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/gan_diagnostics.py" data-snippet="2"><figcaption>片段 2 · 梯度惩罚作用在输入导数上</figcaption><p>create_graph 保留对输入梯度继续求参数导数的路径；单独对惩罚项求参数梯度可以验证这条二阶路径。</p><pre><code class="language-python"># WGAN-GP 在插值点约束输入梯度范数，不是给概率加 BCE。
 critic = nn.Sequential(nn.Linear(1, 16), nn.Tanh(), nn.Linear(16, 1))
 real = 2 + 0.1 * torch.randn(32, 1)
 fake = -2 + 0.1 * torch.randn(32, 1)
@@ -13,19 +18,26 @@ mixed = (alpha * real + (1 - alpha) * fake).requires_grad_(True)
 score = critic(mixed)
 gradient = torch.autograd.grad(score.sum(), mixed, create_graph=True)[0]
 penalty = (gradient.norm(dim=1) - 1).square().mean()
+# 单独对惩罚项求参数梯度：去掉 create_graph=True，penalty 没有 grad_fn，这里会失败。
+assert penalty.grad_fn is not None
+penalty_grad = torch.autograd.grad(penalty, critic[0].weight, retain_graph=True)[0]
+assert penalty_grad.abs().sum() &gt; 0
 loss = critic(fake).mean() - critic(real).mean() + 10 * penalty
 loss.backward()
 assert critic[0].weight.grad.abs().sum() &gt; 0
-</code></pre><p class="snippet-source">摘自 foundations/gan_diagnostics.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-13-4">2.13.4　一份可比较的生成实验报告</h2><p>固定数据、预处理和采样预算，记录多随机种子失败率、样本覆盖、质量、稳定性和耗时。图像指标还依赖特征网络与实现版本。改变判别器更新比、谱归一化或梯度惩罚时，应重新训练并报告成本；不能只在一张图上替换公式。前章一维 GAN 没有收敛到目标分布的输出，正是需要这些诊断的例子。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/foundations/gan_diagnostics.py">下载 foundations/gan_diagnostics.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/gan_diagnostics.py</code></pre><details class="code-example" open><summary>foundations/gan_diagnostics.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;模式覆盖和 critic 梯度惩罚示例；二者都不是图像质量证明。&quot;&quot;&quot;
+</code></pre><p class="snippet-source">摘自 foundations/gan_diagnostics.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-13-4">2.13.4　一份可比较的生成实验报告</h2><p>固定数据、预处理和采样预算，记录多随机种子的失败率、覆盖、质量、稳定性和耗时。Lucic 等（2018）的大规模比较发现，调参预算和随机重启足够时，多数 GAN 变体能达到相近的分数，所以“新方法更好”必须在相同预算下比较。图像指标还依赖特征网络和实现细节：Parmar 等（2022）发现，仅图像缩放和压缩方式的差异就能明显改变 FID。分别报告 precision 和 recall（质量与覆盖，Kynkäänniemi 等，2019），比单个 FID 更容易判断问题出在塌缩还是样本质量。改变判别器更新比、谱归一化（Miyato 等，2018）或梯度惩罚时，应重新训练并报告成本，不能只在一张图上替换公式。前章一维 GAN 就是需要这些诊断的例子：训练到第 2500 轮，两项损失几乎等于理论均衡值（判别器损失约 2ln2），生成均值 1.98 也接近目标 2，标准差却只有 0.11，不到目标 0.5 的四分之一（教学设定，图 2.12-2）。只看损失会把这种方差塌缩误判为收敛。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/foundations/gan_diagnostics.py">下载 foundations/gan_diagnostics.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/gan_diagnostics.py</code></pre><details class="code-example" open><summary>foundations/gan_diagnostics.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;模式覆盖和 critic 梯度惩罚示例；二者都不是图像质量证明。&quot;&quot;&quot;
 
 import torch
 from torch import nn
 
 
-def mode_coverage(samples):
-    &quot;&quot;&quot;对已知的双峰合成问题，统计两侧是否都出现样本。&quot;&quot;&quot;
-    return float((samples &lt; 0).float().mean()), float(
-        (samples &gt;= 0).float().mean()
+def mode_coverage(samples, centers=(-2.0, 2.0), sigma=0.1, k=3.0):
+    &quot;&quot;&quot;已知双峰合成问题：距最近峰不超过 kσ 的样本按峰计数的比例。&quot;&quot;&quot;
+    distance = (samples - torch.tensor(centers)).abs()
+    nearest = distance.argmin(dim=1)
+    good = distance.min(dim=1).values &lt;= k * sigma
+    return tuple(
+        float(((nearest == i) &amp; good).float().mean()) for i in range(len(centers))
     )
 
 
@@ -35,8 +47,13 @@ def main():
     balanced = torch.cat(
         [-2 + 0.1 * torch.randn(128, 1), 2 + 0.1 * torch.randn(128, 1)]
     )
+    # 挤在两峰之间：按左右两侧计数会显得均衡，但没有一个样本落在峰上。
+    between = 0.05 * torch.randn(256, 1)
+    assert abs(float((between &lt; 0).float().mean()) - 0.5) &lt; 0.1
     assert mode_coverage(collapsed) == (0.0, 1.0)
-    assert mode_coverage(balanced) == (0.5, 0.5)
+    left, right = mode_coverage(balanced)
+    assert min(left, right) &gt; 0.45 and left + right &gt; 0.95
+    assert mode_coverage(between) == (0.0, 0.0)
     # WGAN-GP 在插值点约束输入梯度范数，不是给概率加 BCE。
     critic = nn.Sequential(nn.Linear(1, 16), nn.Tanh(), nn.Linear(16, 1))
     real = 2 + 0.1 * torch.randn(32, 1)
@@ -46,14 +63,19 @@ def main():
     score = critic(mixed)
     gradient = torch.autograd.grad(score.sum(), mixed, create_graph=True)[0]
     penalty = (gradient.norm(dim=1) - 1).square().mean()
+    # 单独对惩罚项求参数梯度：去掉 create_graph=True，penalty 没有 grad_fn，这里会失败。
+    assert penalty.grad_fn is not None
+    penalty_grad = torch.autograd.grad(penalty, critic[0].weight, retain_graph=True)[0]
+    assert penalty_grad.abs().sum() &gt; 0
     loss = critic(fake).mean() - critic(real).mean() + 10 * penalty
     loss.backward()
     assert critic[0].weight.grad.abs().sum() &gt; 0
     print(
-        &quot;gan_diagnostics PASS: mode collapse counterexample; gradient-penalty path&quot;
+        &quot;gan_diagnostics PASS: mode collapse and off-mode counterexamples; &quot;
+        &quot;penalty-only second-order path&quot;
     )
 
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/1704.00028">WGAN-GP</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch39.html">上一页：2.12 GAN</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch41.html">下一页：2.14 注意力</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li>Goodfellow, 2016. <a href="https://arxiv.org/abs/1701.00160">NIPS 2016 Tutorial: Generative Adversarial Networks</a>（§5.1.1 模式塌缩，图 22）</li><li>Arjovsky, Chintala, Bottou, ICML 2017. <a href="https://arxiv.org/abs/1701.07875">Wasserstein GAN</a>（§3，§4.2）</li><li>Gulrajani et al., NIPS 2017. <a href="https://arxiv.org/abs/1704.00028">Improved Training of Wasserstein GANs</a>（Algorithm 1，§4）</li><li>Srivastava et al., NIPS 2017. <a href="https://arxiv.org/abs/1705.07761">VEEGAN</a>（§5.1 3σ 覆盖指标）</li><li>Mescheder, Geiger, Nowozin, ICML 2018. <a href="https://arxiv.org/abs/1801.04406">Which Training Methods for GANs do actually Converge?</a>（§3.1、§3.3、§4.1，Table 1）</li><li>Miyato et al., ICLR 2018. <a href="https://arxiv.org/abs/1802.05957">Spectral Normalization for Generative Adversarial Networks</a></li><li>Lucic et al., NeurIPS 2018. <a href="https://arxiv.org/abs/1711.10337">Are GANs Created Equal? A Large-Scale Study</a></li><li>Kynkäänniemi et al., NeurIPS 2019. <a href="https://arxiv.org/abs/1904.06991">Improved Precision and Recall Metric for Assessing Generative Models</a></li><li>Parmar, Zhang, Zhu, CVPR 2022. <a href="https://arxiv.org/abs/2104.11222">On Aliased Resizing and Surprising Subtleties in GAN Evaluation</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch39.html">上一页：2.12 GAN</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch41.html">下一页：2.14 注意力</a></nav></main></body></html>

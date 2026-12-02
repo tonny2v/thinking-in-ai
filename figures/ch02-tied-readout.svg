@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 400" width="820" height="400" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>读入与读出共用一张嵌入表</title>
+  <desc>左上：读入时按编号 i 取嵌入表 W 的第 i 行，乘以 √d_model（此例 d_model=3）得到 h₀。左下：读出时拿处理结果 h 与 W 的每一行做内积，得到 V 个分数，再经 softmax 变成概率；两处的 W 是同一个矩阵，不共享时读出另用一张 V×D 的表 U。右：二维示意，四个词嵌入 A(1.0,0.2)、B(−0.4,0.9)、C(−0.6,−0.8)、D(0,0.1)，按内积最大把平面分成 A、B、C 三块扇形；D 在三角形凸包内部，没有自己的一块。</desc>
+  <defs><marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker></defs>
+  <rect width="820" height="400" fill="#ffffff"/>
+  <text x="16" y="24" font-size="14" font-weight="bold" fill="#222">(a) 读入：按编号取第 i 行</text>
+  <text x="207.0" y="42" text-anchor="middle" font-size="12" font-weight="bold" fill="#0072B2">嵌入表 W（V × D）</text>
+  <rect x="150" y="50" width="114" height="17" fill="#ffffff" fill-opacity="1" stroke="#0072B2" stroke-width="1"/>
+  <line x1="188" y1="50" x2="188" y2="67" stroke="#0072B2" stroke-width="0.6" stroke-opacity="0.5"/>
+  <line x1="226" y1="50" x2="226" y2="67" stroke="#0072B2" stroke-width="0.6" stroke-opacity="0.5"/>
+  <text x="169.0" y="63" text-anchor="middle" font-size="12" fill="#222">0.1</text>
+  <text x="207.0" y="63" text-anchor="middle" font-size="12" fill="#222">−0.3</text>
+  <text x="245.0" y="63" text-anchor="middle" font-size="12" fill="#222">0.5</text>
+  <text x="144" y="63" text-anchor="end" font-size="12" fill="#555">我</text>
+  <rect x="150" y="67" width="114" height="17" fill="#E69F00" fill-opacity="0.30" stroke="#0072B2" stroke-width="1"/>
+  <line x1="188" y1="67" x2="188" y2="84" stroke="#0072B2" stroke-width="0.6" stroke-opacity="0.5"/>
+  <line x1="226" y1="67" x2="226" y2="84" stroke="#0072B2" stroke-width="0.6" stroke-opacity="0.5"/>
+  <text x="169.0" y="80" text-anchor="middle" font-size="12" fill="#222" font-weight="bold">0.9</text>
+  <text x="207.0" y="80" text-anchor="middle" font-size="12" fill="#222" font-weight="bold">0.7</text>
+  <text x="245.0" y="80" text-anchor="middle" font-size="12" fill="#222" font-weight="bold">−0.2</text>
+  <text x="144" y="80" text-anchor="end" font-size="12" fill="#222" font-weight="bold">免费</text>
+  <rect x="150" y="84" width="114" height="17" fill="#ffffff" fill-opacity="1" stroke="#0072B2" stroke-width="1"/>
+  <line x1="188" y1="84" x2="188" y2="101" stroke="#0072B2" stroke-width="0.6" stroke-opacity="0.5"/>
+  <line x1="226" y1="84" x2="226" y2="101" stroke="#0072B2" stroke-width="0.6" stroke-opacity="0.5"/>
+  <text x="169.0" y="97" text-anchor="middle" font-size="12" fill="#222">0.8</text>
+  <text x="207.0" y="97" text-anchor="middle" font-size="12" fill="#222">0.6</text>
+  <text x="245.0" y="97" text-anchor="middle" font-size="12" fill="#222">−0.1</text>
+  <text x="144" y="97" text-anchor="end" font-size="12" fill="#555">领取</text>
+  <rect x="150" y="101" width="114" height="17" fill="#ffffff" fill-opacity="1" stroke="#0072B2" stroke-width="1"/>
+  <line x1="188" y1="101" x2="188" y2="118" stroke="#0072B2" stroke-width="0.6" stroke-opacity="0.5"/>
+  <line x1="226" y1="101" x2="226" y2="118" stroke="#0072B2" stroke-width="0.6" stroke-opacity="0.5"/>
+  <text x="169.0" y="114" text-anchor="middle" font-size="12" fill="#222">0.6</text>
+  <text x="207.0" y="114" text-anchor="middle" font-size="12" fill="#222">0.2</text>
+  <text x="245.0" y="114" text-anchor="middle" font-size="12" fill="#222">0.0</text>
+  <text x="144" y="114" text-anchor="end" font-size="12" fill="#555">链接</text>
+  <rect x="150" y="118" width="114" height="17" fill="#ffffff" fill-opacity="1" stroke="#0072B2" stroke-width="1"/>
+  <line x1="188" y1="118" x2="188" y2="135" stroke="#0072B2" stroke-width="0.6" stroke-opacity="0.5"/>
+  <line x1="226" y1="118" x2="226" y2="135" stroke="#0072B2" stroke-width="0.6" stroke-opacity="0.5"/>
+  <text x="169.0" y="131" text-anchor="middle" font-size="12" fill="#222">−0.5</text>
+  <text x="207.0" y="131" text-anchor="middle" font-size="12" fill="#222">0.1</text>
+  <text x="245.0" y="131" text-anchor="middle" font-size="12" fill="#222">0.9</text>
+  <text x="144" y="131" text-anchor="end" font-size="12" fill="#555">会议</text>
+  <rect x="150" y="135" width="114" height="17" fill="#ffffff" fill-opacity="1" stroke="#0072B2" stroke-width="1"/>
+  <line x1="188" y1="135" x2="188" y2="152" stroke="#0072B2" stroke-width="0.6" stroke-opacity="0.5"/>
+  <line x1="226" y1="135" x2="226" y2="152" stroke="#0072B2" stroke-width="0.6" stroke-opacity="0.5"/>
+  <text x="169.0" y="148" text-anchor="middle" font-size="12" fill="#222">0.0</text>
+  <text x="207.0" y="148" text-anchor="middle" font-size="12" fill="#222">−0.4</text>
+  <text x="245.0" y="148" text-anchor="middle" font-size="12" fill="#222">0.6</text>
+  <text x="144" y="148" text-anchor="end" font-size="12" fill="#555">你好</text>
+  <rect x="16" y="58.5" width="62" height="34" rx="6" fill="#f4f4f4" stroke="#888"/>
+  <text x="47" y="72.5" text-anchor="middle" font-size="12" fill="#444">编号</text><text x="47" y="87.5" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">i = 2</text>
+  <line x1="80" y1="75.5" x2="112" y2="75.5" stroke="#888" stroke-width="2" marker-end="url(#flow)"/>
+  <line x1="268" y1="75.5" x2="344" y2="75.5" stroke="#888" stroke-width="2" marker-end="url(#flow)"/>
+  <text x="304" y="67.5" text-anchor="middle" font-size="12" fill="#444">× √d_model</text>
+  <text x="304" y="91.5" text-anchor="middle" font-size="12" fill="#444">（此处 √3）</text>
+  <rect x="350" y="50" width="40" height="18" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="370" y="63" text-anchor="middle" font-size="12" fill="#222">1.56</text>
+  <rect x="350" y="68" width="40" height="18" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="370" y="81" text-anchor="middle" font-size="12" fill="#222">1.21</text>
+  <rect x="350" y="86" width="40" height="18" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="370" y="99" text-anchor="middle" font-size="12" fill="#222">−0.35</text>
+  <text x="370" y="120" text-anchor="middle" font-size="12" fill="#444">h₀</text>
+  <text x="400" y="74" font-size="12" fill="#444">送入</text><text x="400" y="90" font-size="12" fill="#444">处理层</text>
+  <line x1="207.0" y1="155" x2="207.0" y2="243" stroke="#0072B2" stroke-width="6" stroke-linecap="round"/>
+  <text x="219.0" y="197.0" font-size="13" font-weight="bold" fill="#0072B2">共享：</text>
+  <text x="219.0" y="214.0" font-size="13" font-weight="bold" fill="#0072B2">同一个 W</text>
+  <rect x="332" y="168" width="134" height="40" rx="4" fill="#ffffff" stroke="#666" stroke-dasharray="5 4"/>
+  <text x="399" y="184" text-anchor="middle" font-size="12" fill="#444">不共享时，读出另用</text>
+  <text x="399" y="200" text-anchor="middle" font-size="12" fill="#444">一张 V × D 的表 U</text>
+  <text x="16" y="212" font-size="14" font-weight="bold" fill="#222">(b) 读出：和每一行做内积</text>
+  <rect x="150" y="246" width="114" height="17" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2" stroke-width="1"/>
+  <line x1="188" y1="246" x2="188" y2="263" stroke="#0072B2" stroke-width="0.6" stroke-opacity="0.5"/>
+  <line x1="226" y1="246" x2="226" y2="263" stroke="#0072B2" stroke-width="0.6" stroke-opacity="0.5"/>
+  <text x="169.0" y="259" text-anchor="middle" font-size="12" fill="#222">0.1</text>
+  <text x="207.0" y="259" text-anchor="middle" font-size="12" fill="#222">−0.3</text>
+  <text x="245.0" y="259" text-anchor="middle" font-size="12" fill="#222">0.5</text>
+  <text x="144" y="259" text-anchor="end" font-size="12" fill="#222">我</text>
+  <rect x="150" y="263" width="114" height="17" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2" stroke-width="1"/>
+  <line x1="188" y1="263" x2="188" y2="280" stroke="#0072B2" stroke-width="0.6" stroke-opacity="0.5"/>
+  <line x1="226" y1="263" x2="226" y2="280" stroke="#0072B2" stroke-width="0.6" stroke-opacity="0.5"/>
+  <text x="169.0" y="276" text-anchor="middle" font-size="12" fill="#222">0.9</text>
+  <text x="207.0" y="276" text-anchor="middle" font-size="12" fill="#222">0.7</text>
+  <text x="245.0" y="276" text-anchor="middle" font-size="12" fill="#222">−0.2</text>
+  <text x="144" y="276" text-anchor="end" font-size="12" fill="#222">免费</text>
+  <rect x="150" y="280" width="114" height="17" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2" stroke-width="1"/>
+  <line x1="188" y1="280" x2="188" y2="297" stroke="#0072B2" stroke-width="0.6" stroke-opacity="0.5"/>
+  <line x1="226" y1="280" x2="226" y2="297" stroke="#0072B2" stroke-width="0.6" stroke-opacity="0.5"/>
+  <text x="169.0" y="293" text-anchor="middle" font-size="12" fill="#222">0.8</text>
+  <text x="207.0" y="293" text-anchor="middle" font-size="12" fill="#222">0.6</text>
+  <text x="245.0" y="293" text-anchor="middle" font-size="12" fill="#222">−0.1</text>
+  <text x="144" y="293" text-anchor="end" font-size="12" fill="#222">领取</text>
+  <rect x="150" y="297" width="114" height="17" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2" stroke-width="1"/>
+  <line x1="188" y1="297" x2="188" y2="314" stroke="#0072B2" stroke-width="0.6" stroke-opacity="0.5"/>
+  <line x1="226" y1="297" x2="226" y2="314" stroke="#0072B2" stroke-width="0.6" stroke-opacity="0.5"/>
+  <text x="169.0" y="310" text-anchor="middle" font-size="12" fill="#222">0.6</text>
+  <text x="207.0" y="310" text-anchor="middle" font-size="12" fill="#222">0.2</text>
+  <text x="245.0" y="310" text-anchor="middle" font-size="12" fill="#222">0.0</text>
+  <text x="144" y="310" text-anchor="end" font-size="12" fill="#222">链接</text>
+  <rect x="150" y="314" width="114" height="17" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2" stroke-width="1"/>
+  <line x1="188" y1="314" x2="188" y2="331" stroke="#0072B2" stroke-width="0.6" stroke-opacity="0.5"/>
+  <line x1="226" y1="314" x2="226" y2="331" stroke="#0072B2" stroke-width="0.6" stroke-opacity="0.5"/>
+  <text x="169.0" y="327" text-anchor="middle" font-size="12" fill="#222">−0.5</text>
+  <text x="207.0" y="327" text-anchor="middle" font-size="12" fill="#222">0.1</text>
+  <text x="245.0" y="327" text-anchor="middle" font-size="12" fill="#222">0.9</text>
+  <text x="144" y="327" text-anchor="end" font-size="12" fill="#222">会议</text>
+  <rect x="150" y="331" width="114" height="17" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2" stroke-width="1"/>
+  <line x1="188" y1="331" x2="188" y2="348" stroke="#0072B2" stroke-width="0.6" stroke-opacity="0.5"/>
+  <line x1="226" y1="331" x2="226" y2="348" stroke="#0072B2" stroke-width="0.6" stroke-opacity="0.5"/>
+  <text x="169.0" y="344" text-anchor="middle" font-size="12" fill="#222">0.0</text>
+  <text x="207.0" y="344" text-anchor="middle" font-size="12" fill="#222">−0.4</text>
+  <text x="245.0" y="344" text-anchor="middle" font-size="12" fill="#222">0.6</text>
+  <text x="144" y="344" text-anchor="end" font-size="12" fill="#222">你好</text>
+  <rect x="16" y="270" width="40" height="18" fill="#009E73" fill-opacity="0.08" stroke="#009E73" stroke-width="1.2"/>
+  <text x="36" y="283" text-anchor="middle" font-size="12" fill="#222">0.5</text>
+  <rect x="16" y="288" width="40" height="18" fill="#009E73" fill-opacity="0.08" stroke="#009E73" stroke-width="1.2"/>
+  <text x="36" y="301" text-anchor="middle" font-size="12" fill="#222">1.1</text>
+  <rect x="16" y="306" width="40" height="18" fill="#009E73" fill-opacity="0.08" stroke="#009E73" stroke-width="1.2"/>
+  <text x="36" y="319" text-anchor="middle" font-size="12" fill="#222">0.0</text>
+  <text x="36" y="340" text-anchor="middle" font-size="12" fill="#444">处理结果 h</text>
+  <line x1="60" y1="297" x2="112" y2="297" stroke="#888" stroke-width="2" marker-end="url(#flow)"/>
+  <text x="85.0" y="289" text-anchor="middle" font-size="12" fill="#444">逐行内积</text>
+  <text x="298" y="238" text-anchor="middle" font-size="12" fill="#444">分数</text>
+  <text x="380" y="238" text-anchor="middle" font-size="12" fill="#444">softmax 概率</text>
+  <line x1="266" y1="254.5" x2="272" y2="254.5" stroke="#999999" stroke-width="1"/>
+  <text x="320" y="259" text-anchor="end" font-size="12" fill="#222">−0.28</text>
+  <rect x="328" y="249" width="13.3" height="11" fill="#0072B2" fill-opacity="0.55"/>
+  <text x="345.3" y="259" font-size="12" fill="#222">0.07</text>
+  <line x1="266" y1="271.5" x2="272" y2="271.5" stroke="#999999" stroke-width="1"/>
+  <text x="320" y="276" text-anchor="end" font-size="12" fill="#222" font-weight="bold">1.22</text>
+  <rect x="328" y="266" width="59.6" height="11" fill="#E69F00" fill-opacity="0.9"/>
+  <text x="391.6" y="276" font-size="12" fill="#222">0.33</text>
+  <line x1="266" y1="288.5" x2="272" y2="288.5" stroke="#999999" stroke-width="1"/>
+  <text x="320" y="293" text-anchor="end" font-size="12" fill="#222">1.06</text>
+  <rect x="328" y="283" width="50.8" height="11" fill="#0072B2" fill-opacity="0.55"/>
+  <text x="382.8" y="293" font-size="12" fill="#222">0.28</text>
+  <line x1="266" y1="305.5" x2="272" y2="305.5" stroke="#999999" stroke-width="1"/>
+  <text x="320" y="310" text-anchor="end" font-size="12" fill="#222">0.52</text>
+  <rect x="328" y="300" width="29.6" height="11" fill="#0072B2" fill-opacity="0.55"/>
+  <text x="361.6" y="310" font-size="12" fill="#222">0.16</text>
+  <line x1="266" y1="322.5" x2="272" y2="322.5" stroke="#999999" stroke-width="1"/>
+  <text x="320" y="327" text-anchor="end" font-size="12" fill="#222">−0.14</text>
+  <rect x="328" y="317" width="15.3" height="11" fill="#0072B2" fill-opacity="0.55"/>
+  <text x="347.3" y="327" font-size="12" fill="#222">0.09</text>
+  <line x1="266" y1="339.5" x2="272" y2="339.5" stroke="#999999" stroke-width="1"/>
+  <text x="320" y="344" text-anchor="end" font-size="12" fill="#222">−0.44</text>
+  <rect x="328" y="334" width="11.3" height="11" fill="#0072B2" fill-opacity="0.55"/>
+  <text x="343.3" y="344" font-size="12" fill="#222">0.06</text>
+  <text x="16" y="374" font-size="12" fill="#555">W 沿用图 3.3-1 的 6 × 3 表，h 为教学设定；</text>
+  <text x="16" y="391" font-size="12" fill="#555">分数 = h 与该行的内积，最高的“免费”标成橙色</text>
+  <line x1="476" y1="16" x2="476" y2="390" stroke="#dddddd"/>
+  <text x="648" y="24" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">(c) h 落在哪块，就读出哪个词</text>
+  <text x="648" y="44" text-anchor="middle" font-size="12" fill="#555">按内积最大分块，至多 V 块（二维示意，非真实数据）</text>
+  <polygon points="648,200 776.0,200.0 776.0,196.5 775.8,192.9 775.6,189.4 775.2,185.9 774.8,182.3 774.2,178.8 773.6,175.3 772.9,171.9 772.0,168.4 771.1,165.0 770.1,161.6 769.0,158.3 767.8,154.9 766.5,151.6 765.1,148.4 763.6,145.1 762.1,142.0 760.4,138.8 758.7,135.7 756.9,132.7 755.0,129.7 753.0,126.8 750.9,123.9 748.8,121.1 746.5,118.3 744.2,115.6 741.9,113.0 739.4,110.4 736.9,107.9 734.3,105.5 731.7,103.1 729.0,100.9 726.2,98.7 723.4,96.5 720.5,94.5 717.5,92.5 714.5,90.6 711.5,88.8 708.4,87.1 705.2,85.5" fill="#0072B2" fill-opacity="0.13"/>
+  <polygon points="648,200 705.2,85.5 699.7,82.9 694.0,80.5 688.2,78.5 682.3,76.7 676.4,75.2 670.4,74.0 664.3,73.0 658.2,72.4 652.1,72.1 646.0,72.0 639.8,72.3 633.7,72.8 627.6,73.6 621.6,74.7 615.6,76.2 609.7,77.9 603.9,79.8 598.2,82.1 592.6,84.6 587.2,87.4 581.8,90.4 576.7,93.7 571.7,97.3 566.8,101.0 562.2,105.0 557.7,109.3 553.5,113.7 549.5,118.3 545.7,123.1 542.1,128.1 538.8,133.3 535.7,138.6 532.9,144.0 530.3,149.6 528.1,155.3 526.0,161.1 524.3,167.0 522.9,173.0 521.7,179.0 520.9,185.1" fill="#009E73" fill-opacity="0.13"/>
+  <polygon points="648,200 520.9,185.1 520.2,192.2 520.0,199.4 520.2,206.6 520.7,213.8 521.7,220.9 523.1,227.9 524.9,234.9 527.0,241.8 529.5,248.5 532.5,255.1 535.7,261.5 539.4,267.7 543.3,273.7 547.6,279.4 552.3,285.0 557.2,290.2 562.4,295.2 567.9,299.8 573.6,304.1 579.6,308.2 585.7,311.8 592.1,315.2 598.7,318.1 605.4,320.7 612.2,322.9 619.2,324.7 626.2,326.1 633.3,327.2 640.5,327.8 647.7,328.0 654.9,327.8 662.0,327.2 669.2,326.2 676.2,324.8 683.2,323.1 690.0,320.9 696.8,318.3 703.3,315.4 709.7,312.1 715.9,308.5" fill="#CC79A7" fill-opacity="0.13"/>
+  <polygon points="648,200 715.9,308.5 718.6,306.7 721.3,304.9 724.0,303.0 726.5,301.1 729.1,299.1 731.5,297.0 734.0,294.8 736.3,292.6 738.6,290.4 740.9,288.0 743.1,285.7 745.2,283.2 747.3,280.8 749.3,278.2 751.3,275.6 753.1,273.0 755.0,270.3 756.7,267.6 758.4,264.8 760.0,262.0 761.5,259.2 763.0,256.3 764.4,253.3 765.7,250.4 766.9,247.4 768.1,244.4 769.1,241.3 770.2,238.2 771.1,235.1 771.9,232.0 772.7,228.9 773.4,225.7 774.0,222.5 774.5,219.3 775.0,216.1 775.3,212.9 775.6,209.7 775.8,206.5 776.0,203.2 776.0,200.0" fill="#0072B2" fill-opacity="0.13"/>
+  <line x1="520" y1="200" x2="776" y2="200" stroke="#cccccc"/><line x1="648" y1="72" x2="648" y2="328" stroke="#cccccc"/>
+  <line x1="648" y1="200" x2="705.2" y2="85.5" stroke="#666" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <line x1="648" y1="200" x2="520.9" y2="185.1" stroke="#666" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <line x1="648" y1="200" x2="715.9" y2="308.5" stroke="#666" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <circle cx="648" cy="200" r="128" fill="none" stroke="#bbbbbb"/>
+  <polygon points="728.0,184.0 616.0,128.0 600.0,264.0" fill="#D55E00" fill-opacity="0.06" stroke="#444" stroke-width="1.3"/>
+  <circle cx="728.0" cy="184.0" r="5" fill="#0072B2" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="616.0" cy="128.0" r="5" fill="#009E73" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="600.0" cy="264.0" r="5" fill="#CC79A7" stroke="#ffffff" stroke-width="1.2"/>
+  <circle cx="648.0" cy="192.0" r="5" fill="#D55E00" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="737.0" y="188.0" text-anchor="start" font-size="12" font-weight="bold" fill="#0072B2" stroke="#ffffff" stroke-width="3" paint-order="stroke">A (1.0, 0.2)</text>
+  <text x="625.0" y="122.0" text-anchor="start" font-size="12" font-weight="bold" fill="#007A5A" stroke="#ffffff" stroke-width="3" paint-order="stroke">B (−0.4, 0.9)</text>
+  <text x="609.0" y="280.0" text-anchor="start" font-size="12" font-weight="bold" fill="#9E4A85" stroke="#ffffff" stroke-width="3" paint-order="stroke">C (−0.6, −0.8)</text>
+  <text x="657.0" y="185.0" text-anchor="start" font-size="12" font-weight="bold" fill="#B04800" stroke="#ffffff" stroke-width="3" paint-order="stroke">D (0, 0.1)</text>
+  <text x="739.8" y="253.8" text-anchor="middle" font-size="13" font-weight="bold" fill="#0072B2" stroke="#ffffff" stroke-width="3" paint-order="stroke">读出 A</text>
+  <text x="559.8" y="149.9" text-anchor="middle" font-size="13" font-weight="bold" fill="#007A5A" stroke="#ffffff" stroke-width="3" paint-order="stroke">读出 B</text>
+  <text x="553.7" y="249.0" text-anchor="middle" font-size="13" font-weight="bold" fill="#9E4A85" stroke="#ffffff" stroke-width="3" paint-order="stroke">读出 C</text>
+  <text x="648" y="350" text-anchor="middle" font-size="12" fill="#B04800">D 在凸包（三角形）内部，没有自己的一块：</text>
+  <text x="648" y="366" text-anchor="middle" font-size="12" fill="#B04800">任何 h 下，总有凸包上的词得分不比它低</text>
+</svg>

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 530" width="760" height="530" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>每张图的视觉接口规模与相遇方式</title>
+  <desc>对数横轴为每张图交给模型的视觉向量数。占用语言模型上下文位置：BLIP-2 32、LLaVA 256（推得）、LLaVA-1.5 576（推得）、Chameleon 1024（4k 上下文的 1/4）。作为交叉注意力 K/V、不占上下文：Flamingo 64，3B/9B/80B 分别每 1/4/7 层读取一次。不进入语言模型：CLIP 1 个向量，只用于相似度。BAGEL 的 ViT 与 VAE token 随分辨率变化，无固定瓶颈。</desc>
+  <rect width="760" height="530" fill="#ffffff"/>
+  <text x="380.0" y="30.0" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">每张图的视觉接口规模：同样是“token”，进入模型的方式不同</text>
+  <line x1="212.0" y1="60.0" x2="212.0" y2="410.0" stroke="#eeeeee" stroke-width="1"/>
+  <line x1="212.0" y1="410.0" x2="212.0" y2="415.0" stroke="#666" stroke-width="1"/>
+  <text x="212.0" y="429.0" font-size="12" fill="#444" text-anchor="middle">1</text>
+  <line x1="283.3" y1="60.0" x2="283.3" y2="410.0" stroke="#eeeeee" stroke-width="1"/>
+  <line x1="283.3" y1="410.0" x2="283.3" y2="415.0" stroke="#666" stroke-width="1"/>
+  <text x="283.3" y="429.0" font-size="12" fill="#444" text-anchor="middle">4</text>
+  <line x1="354.7" y1="60.0" x2="354.7" y2="410.0" stroke="#eeeeee" stroke-width="1"/>
+  <line x1="354.7" y1="410.0" x2="354.7" y2="415.0" stroke="#666" stroke-width="1"/>
+  <text x="354.7" y="429.0" font-size="12" fill="#444" text-anchor="middle">16</text>
+  <line x1="426.0" y1="60.0" x2="426.0" y2="410.0" stroke="#eeeeee" stroke-width="1"/>
+  <line x1="426.0" y1="410.0" x2="426.0" y2="415.0" stroke="#666" stroke-width="1"/>
+  <text x="426.0" y="429.0" font-size="12" fill="#444" text-anchor="middle">64</text>
+  <line x1="497.3" y1="60.0" x2="497.3" y2="410.0" stroke="#eeeeee" stroke-width="1"/>
+  <line x1="497.3" y1="410.0" x2="497.3" y2="415.0" stroke="#666" stroke-width="1"/>
+  <text x="497.3" y="429.0" font-size="12" fill="#444" text-anchor="middle">256</text>
+  <line x1="568.7" y1="60.0" x2="568.7" y2="410.0" stroke="#eeeeee" stroke-width="1"/>
+  <line x1="568.7" y1="410.0" x2="568.7" y2="415.0" stroke="#666" stroke-width="1"/>
+  <text x="568.7" y="429.0" font-size="12" fill="#444" text-anchor="middle">1024</text>
+  <line x1="640.0" y1="60.0" x2="640.0" y2="410.0" stroke="#eeeeee" stroke-width="1"/>
+  <line x1="640.0" y1="410.0" x2="640.0" y2="415.0" stroke="#666" stroke-width="1"/>
+  <text x="640.0" y="429.0" font-size="12" fill="#444" text-anchor="middle">4096</text>
+  <rect x="20.0" y="57.0" width="197.6" height="21.0" fill="#ffffff" stroke="none" stroke-width="1" rx="0"/>
+  <text x="24.0" y="72.0" font-size="13" fill="#0072B2" text-anchor="start" font-weight="bold">(a) 占用语言模型的上下文位置</text>
+  <text x="200.0" y="100.0" font-size="14" fill="#222" text-anchor="end" font-weight="bold">BLIP-2</text>
+  <text x="200.0" y="116.0" font-size="12" fill="#555" text-anchor="end">编码器与 LLM 冻结</text>
+  <rect x="212.0" y="91.0" width="178.3" height="22.0" fill="#0072B2" stroke="none" stroke-width="1" rx="0" fill-opacity="0.88"/>
+  <text x="397.3" y="107.0" font-size="13" fill="#222" text-anchor="start" font-weight="bold">32</text>
+  <text x="200.0" y="144.0" font-size="14" fill="#222" text-anchor="end" font-weight="bold">LLaVA</text>
+  <text x="200.0" y="160.0" font-size="12" fill="#555" text-anchor="end">编码器冻结，第二阶段微调 LLM</text>
+  <rect x="212.0" y="135.0" width="285.3" height="22.0" fill="#0072B2" stroke="none" stroke-width="1" rx="0" fill-opacity="0.88"/>
+  <text x="504.3" y="151.0" font-size="13" fill="#222" text-anchor="start" font-weight="bold">256*</text>
+  <text x="200.0" y="188.0" font-size="14" fill="#222" text-anchor="end" font-weight="bold">LLaVA-1.5</text>
+  <text x="200.0" y="204.0" font-size="12" fill="#555" text-anchor="end">编码器冻结，第二阶段微调 LLM</text>
+  <rect x="212.0" y="179.0" width="327.1" height="22.0" fill="#0072B2" stroke="none" stroke-width="1" rx="0" fill-opacity="0.88"/>
+  <text x="546.1" y="195.0" font-size="13" fill="#222" text-anchor="start" font-weight="bold">576*</text>
+  <text x="200.0" y="232.0" font-size="14" fill="#222" text-anchor="end" font-weight="bold">Chameleon</text>
+  <text x="200.0" y="248.0" font-size="12" fill="#555" text-anchor="end">分词器固定，主干全训</text>
+  <rect x="212.0" y="223.0" width="356.7" height="22.0" fill="#0072B2" stroke="none" stroke-width="1" rx="0" fill-opacity="0.88"/>
+  <text x="575.7" y="239.0" font-size="13" fill="#222" text-anchor="start" font-weight="bold">1024</text>
+  <rect x="617.5" y="225.0" width="109.1" height="19.0" fill="#ffffff" stroke="none" stroke-width="1" rx="0"/>
+  <text x="620.5" y="239.0" font-size="12" fill="#555" text-anchor="start">4k 上下文的 1/4</text>
+  <rect x="20.0" y="263.0" width="266.4" height="21.0" fill="#ffffff" stroke="none" stroke-width="1" rx="0"/>
+  <text x="24.0" y="278.0" font-size="13" fill="#B37A00" text-anchor="start" font-weight="bold">(b) 作为交叉注意力的 K/V，不占上下文位置</text>
+  <text x="200.0" y="306.0" font-size="14" fill="#222" text-anchor="end" font-weight="bold">Flamingo</text>
+  <text x="200.0" y="322.0" font-size="12" fill="#555" text-anchor="end">编码器与 LM 冻结</text>
+  <rect x="212.0" y="297.0" width="214.0" height="22.0" fill="#B37A00" stroke="none" stroke-width="1" rx="0" fill-opacity="0.88"/>
+  <text x="433.0" y="313.0" font-size="13" fill="#222" text-anchor="start" font-weight="bold">64</text>
+  <rect x="458.4" y="299.0" width="221.6" height="19.0" fill="#ffffff" stroke="none" stroke-width="1" rx="0"/>
+  <text x="461.4" y="313.0" font-size="12" fill="#555" text-anchor="start">3B/9B/80B 每 1/4/7 层读取一次</text>
+  <rect x="20.0" y="337.0" width="154.6" height="21.0" fill="#ffffff" stroke="none" stroke-width="1" rx="0"/>
+  <text x="24.0" y="352.0" font-size="13" fill="#555" text-anchor="start" font-weight="bold">(c) 不进入语言模型</text>
+  <text x="200.0" y="380.0" font-size="14" fill="#222" text-anchor="end" font-weight="bold">CLIP</text>
+  <text x="200.0" y="396.0" font-size="12" fill="#555" text-anchor="end">双塔，无语言模型</text>
+  <rect x="212.0" y="371.0" width="3.0" height="22.0" fill="#888888" stroke="none" stroke-width="1" rx="0" fill-opacity="0.88"/>
+  <text x="222.0" y="387.0" font-size="13" fill="#222" text-anchor="start" font-weight="bold">1 个向量</text>
+  <rect x="272.0" y="373.0" width="81.0" height="19.0" fill="#ffffff" stroke="none" stroke-width="1" rx="0"/>
+  <text x="275.0" y="387.0" font-size="12" fill="#555" text-anchor="start">只在末端算相似度</text>
+  <line x1="212.0" y1="410.0" x2="640.0" y2="410.0" stroke="#666" stroke-width="1"/>
+  <text x="426.0" y="448.0" font-size="13" fill="#333" text-anchor="middle">每张图的视觉向量数（对数刻度）</text>
+  <text x="24.0" y="474.0" font-size="12" fill="#444" text-anchor="start">BAGEL 未画：ViT（SigLIP2）与 VAE（FLUX）两路 token 都随分辨率变化，论文强调没有固定瓶颈。</text>
+  <text x="24.0" y="493.0" font-size="12" fill="#444" text-anchor="start">*由输入分辨率与 14 像素 patch 推得（224/14=16，16²=256；336/14=24，24²=576）。</text>
+  <text x="24.0" y="512.0" font-size="12" fill="#444" text-anchor="start">其余数字：BLIP-2 §3.1；Flamingo §2.1 与附录 Table 5；Chameleon §2.1 与 Table 1。</text>
+</svg>

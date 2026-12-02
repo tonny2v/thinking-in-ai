@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>注意力权重与实际写入量的对比</title>
+<desc>教学设定：seed 7，nn.MultiheadAttention(12,3)，未训练；对 x 的自注意力 mha(x,x,x)，样本 0、头 0、查询 0，键 0–4。注意力权重 α = 0.056、0.186、0.322、0.294、0.142，键 2 最大。被搬运向量长度 ‖f(x_j)‖ = ‖(x_j W_V^h + b_V^h) W_O^h‖ = 0.351、0.868、0.329、0.492、0.335，键 1 最长。实际写入量 ‖α_j f(x_j)‖ = 0.019、0.161、0.106、0.145、0.048，键 1 贡献最大，键 2 权重最大但贡献排第 3。2 个样本 × 3 个头 × 5 个查询共 30 行中，17 行两种口径选出的最大者不一致；随机初始化，比例不可外推。</desc>
+<rect width="960" height="560" fill="#ffffff"/>
+<text x="24" y="28" font-size="12.5" fill="#666">教学设定：seed 7，nn.MultiheadAttention(12, 3)，未训练；对 x 的自注意力 mha(x,x,x)，样本 0、头 0、查询 0，键从 0 计数。</text>
+<text x="185.0" y="62" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">注意力权重 α</text>
+<line x1="70" y1="380.0" x2="300" y2="380.0" stroke="#e6e6e6"/>
+<text x="64" y="384.0" text-anchor="end" font-size="12" fill="#555">0</text>
+<line x1="70" y1="315.0" x2="300" y2="315.0" stroke="#e6e6e6"/>
+<text x="64" y="319.0" text-anchor="end" font-size="12" fill="#555">0.1</text>
+<line x1="70" y1="250.0" x2="300" y2="250.0" stroke="#e6e6e6"/>
+<text x="64" y="254.0" text-anchor="end" font-size="12" fill="#555">0.2</text>
+<line x1="70" y1="185.00000000000003" x2="300" y2="185.00000000000003" stroke="#e6e6e6"/>
+<text x="64" y="189.00000000000003" text-anchor="end" font-size="12" fill="#555">0.3</text>
+<line x1="70" y1="120.0" x2="300" y2="120.0" stroke="#e6e6e6"/>
+<text x="64" y="124.0" text-anchor="end" font-size="12" fill="#555">0.4</text>
+<line x1="70" y1="120" x2="70" y2="380" stroke="#666"/>
+<line x1="70" y1="380" x2="300" y2="380" stroke="#666"/>
+<rect x="82" y="343.901756" width="32" height="36.098244" fill="#b9d7ec"/>
+<text x="98.0" y="337.901756" text-anchor="middle" font-size="12" fill="#222">0.056</text>
+<text x="98.0" y="398" text-anchor="middle" font-size="12.5" fill="#333">键 0</text>
+<rect x="126" y="259.26092700000004" width="32" height="120.73907299999999" fill="#b9d7ec"/>
+<text x="142.0" y="253.26092700000004" text-anchor="middle" font-size="12" fill="#222">0.186</text>
+<text x="142.0" y="398" text-anchor="middle" font-size="12.5" fill="#333">键 1</text>
+<rect x="170" y="170.5163425" width="32" height="209.4836575" fill="#0072B2"/>
+<text x="186.0" y="164.5163425" text-anchor="middle" font-size="12" fill="#222">0.322</text>
+<text x="186.0" y="398" text-anchor="middle" font-size="12.5" fill="#333">键 2</text>
+<rect x="214" y="188.7031475" width="32" height="191.2968525" fill="#b9d7ec"/>
+<text x="230.0" y="182.7031475" text-anchor="middle" font-size="12" fill="#222">0.294</text>
+<text x="230.0" y="398" text-anchor="middle" font-size="12.5" fill="#333">键 3</text>
+<rect x="258" y="287.6178335" width="32" height="92.3821665" fill="#b9d7ec"/>
+<text x="274.0" y="281.6178335" text-anchor="middle" font-size="12" fill="#222">0.142</text>
+<text x="274.0" y="398" text-anchor="middle" font-size="12.5" fill="#333">键 4</text>
+<text x="186" y="146.5163425" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#0072B2">权重最大</text>
+<text x="490.0" y="62" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">被搬运向量的长度 ‖f(x<tspan dy="4" font-size="10">j</tspan><tspan dy="-4">)‖</tspan></text>
+<text x="490.0" y="84" text-anchor="middle" font-size="12.5" fill="#555"><tspan>f(x) = (xW</tspan><tspan dy="-6" font-size="10">V</tspan><tspan dy="10" font-size="10">h</tspan><tspan dy="-4" dx="2">+ b</tspan><tspan dy="-6" font-size="10">V</tspan><tspan dy="10" font-size="10">h</tspan><tspan dy="-4">) W</tspan><tspan dy="-6" font-size="10">O</tspan><tspan dy="10" font-size="10">h</tspan><tspan dy="-4">，h 为头号</tspan></text>
+<line x1="375" y1="380.0" x2="605" y2="380.0" stroke="#e6e6e6"/>
+<text x="369" y="384.0" text-anchor="end" font-size="12" fill="#555">0</text>
+<line x1="375" y1="315.0" x2="605" y2="315.0" stroke="#e6e6e6"/>
+<text x="369" y="319.0" text-anchor="end" font-size="12" fill="#555">0.25</text>
+<line x1="375" y1="250.0" x2="605" y2="250.0" stroke="#e6e6e6"/>
+<text x="369" y="254.0" text-anchor="end" font-size="12" fill="#555">0.5</text>
+<line x1="375" y1="185.0" x2="605" y2="185.0" stroke="#e6e6e6"/>
+<text x="369" y="189.0" text-anchor="end" font-size="12" fill="#555">0.75</text>
+<line x1="375" y1="120.0" x2="605" y2="120.0" stroke="#e6e6e6"/>
+<text x="369" y="124.0" text-anchor="end" font-size="12" fill="#555">1</text>
+<line x1="375" y1="120" x2="375" y2="380" stroke="#666"/>
+<line x1="375" y1="380" x2="605" y2="380" stroke="#666"/>
+<rect x="387" y="288.7681086" width="32" height="91.2318914" fill="#f6dda6"/>
+<text x="403.0" y="282.7681086" text-anchor="middle" font-size="12" fill="#222">0.351</text>
+<text x="403.0" y="398" text-anchor="middle" font-size="12.5" fill="#333">键 0</text>
+<rect x="431" y="154.1985098" width="32" height="225.8014902" fill="#E69F00"/>
+<text x="447.0" y="148.1985098" text-anchor="middle" font-size="12" fill="#222">0.868</text>
+<text x="447.0" y="398" text-anchor="middle" font-size="12.5" fill="#333">键 1</text>
+<rect x="475" y="294.387018" width="32" height="85.61298199999999" fill="#f6dda6"/>
+<text x="491.0" y="288.387018" text-anchor="middle" font-size="12" fill="#222">0.329</text>
+<text x="491.0" y="398" text-anchor="middle" font-size="12.5" fill="#333">键 2</text>
+<rect x="519" y="252.0557576" width="32" height="127.9442424" fill="#f6dda6"/>
+<text x="535.0" y="246.0557576" text-anchor="middle" font-size="12" fill="#222">0.492</text>
+<text x="535.0" y="398" text-anchor="middle" font-size="12.5" fill="#333">键 3</text>
+<rect x="563" y="292.860272" width="32" height="87.13972799999999" fill="#f6dda6"/>
+<text x="579.0" y="286.860272" text-anchor="middle" font-size="12" fill="#222">0.335</text>
+<text x="579.0" y="398" text-anchor="middle" font-size="12.5" fill="#333">键 4</text>
+<text x="471" y="172.1985098" font-size="12.5" font-weight="bold" fill="#A36F00">最长</text>
+<text x="795.0" y="62" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">实际写入的量 ‖α<tspan dy="4" font-size="10">j</tspan><tspan dy="-4"> f(x</tspan><tspan dy="4" font-size="10">j</tspan><tspan dy="-4">)‖</tspan></text>
+<text x="795.0" y="84" text-anchor="middle" font-size="12.5" fill="#555">= α × ‖f‖</text>
+<line x1="680" y1="380.0" x2="910" y2="380.0" stroke="#e6e6e6"/>
+<text x="674" y="384.0" text-anchor="end" font-size="12" fill="#555">0</text>
+<line x1="680" y1="315.0" x2="910" y2="315.0" stroke="#e6e6e6"/>
+<text x="674" y="319.0" text-anchor="end" font-size="12" fill="#555">0.05</text>
+<line x1="680" y1="250.0" x2="910" y2="250.0" stroke="#e6e6e6"/>
+<text x="674" y="254.0" text-anchor="end" font-size="12" fill="#555">0.1</text>
+<line x1="680" y1="185.00000000000003" x2="910" y2="185.00000000000003" stroke="#e6e6e6"/>
+<text x="674" y="189.00000000000003" text-anchor="end" font-size="12" fill="#555">0.15</text>
+<line x1="680" y1="120.0" x2="910" y2="120.0" stroke="#e6e6e6"/>
+<text x="674" y="124.0" text-anchor="end" font-size="12" fill="#555">0.2</text>
+<line x1="680" y1="120" x2="680" y2="380" stroke="#666"/>
+<line x1="680" y1="380" x2="910" y2="380" stroke="#666"/>
+<rect x="692" y="354.666835" width="32" height="25.333164999999997" fill="#b3e2d4"/>
+<text x="708.0" y="348.666835" text-anchor="middle" font-size="12" fill="#222">0.019</text>
+<text x="708.0" y="398" text-anchor="middle" font-size="12.5" fill="#333">键 0</text>
+<rect x="736" y="170.28413000000003" width="32" height="209.71586999999997" fill="#009E73"/>
+<text x="752.0" y="164.28413000000003" text-anchor="middle" font-size="12" fill="#222">0.161</text>
+<text x="752.0" y="398" text-anchor="middle" font-size="12.5" fill="#333">键 1</text>
+<rect x="780" y="242.042141" width="32" height="137.957859" fill="#b3e2d4"/>
+<rect x="778.5" y="240.542141" width="35" height="139.457859" fill="none" stroke="#D55E00" stroke-width="2" stroke-dasharray="5 3"/>
+<text x="796.0" y="236.042141" text-anchor="middle" font-size="12" fill="#222">0.106</text>
+<text x="796.0" y="398" text-anchor="middle" font-size="12.5" fill="#333">键 2</text>
+<rect x="824" y="191.728215" width="32" height="188.271785" fill="#b3e2d4"/>
+<text x="840.0" y="185.728215" text-anchor="middle" font-size="12" fill="#222">0.145</text>
+<text x="840.0" y="398" text-anchor="middle" font-size="12.5" fill="#333">键 3</text>
+<rect x="868" y="318.075709" width="32" height="61.924291000000004" fill="#b3e2d4"/>
+<text x="884.0" y="312.075709" text-anchor="middle" font-size="12" fill="#222">0.048</text>
+<text x="884.0" y="398" text-anchor="middle" font-size="12.5" fill="#333">键 4</text>
+<text x="752" y="146.28413000000003" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#009E73">贡献最大</text>
+<text x="836" y="140" text-anchor="middle" font-size="12.5" fill="#D55E00">键 2：权重最大，</text>
+<text x="836" y="157" text-anchor="middle" font-size="12.5" fill="#D55E00">贡献只排第 3</text>
+<line x1="796" y1="163" x2="796" y2="220.042141" stroke="#D55E00" stroke-width="1.5"/>
+<text x="335" y="250.0" text-anchor="middle" font-size="20" fill="#333">×</text>
+<text x="640" y="250.0" text-anchor="middle" font-size="20" fill="#333">=</text>
+<line x1="24" y1="440" x2="936" y2="440" stroke="#cccccc"/>
+<text x="24" y="468" font-size="13.5" fill="#222">输出第 i 行是 Σ<tspan dy="4" font-size="10">j</tspan><tspan dy="-4"> α</tspan><tspan dy="4" font-size="10">ij</tspan><tspan dy="-4"> f(x</tspan><tspan dy="4" font-size="10">j</tspan><tspan dy="-4">)：权重决定“取多少份”，‖f(x</tspan><tspan dy="4" font-size="10">j</tspan><tspan dy="-4">)‖ 决定“每份有多长”，两者相乘才是写入量（Kobayashi 等，2020，§2.2、§3）。</tspan></text>
+<text x="24" y="494" font-size="13.5" fill="#222">2 个样本 × 3 个头 × 5 个查询共 30 行中，17 行按两种口径选出的最大者不一致。</text>
+<text x="24" y="520" font-size="12.5" fill="#666">随机初始化的教学设定，只说明机制，17/30 这个比例不能外推到训练后的模型。</text>
+</svg>

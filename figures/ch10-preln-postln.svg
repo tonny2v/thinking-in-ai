@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>Post-LN 与 Pre-LN 的对照</title>
+  <desc>左栏 Post-LN：子层从主干取输入，输出经加号加回主干后，主干上紧接着一个层归一化（LN）方块，每个子层之后整条流被重新缩放。右栏 Pre-LN：LN 位于分支上、子层之前，主干上只有加号。两栏底部分别写出递推公式，Pre-LN 可展开为 x_L = x_0 + Σ f_l；读出前另有一次最终归一化，图中未画。</desc>
+  <defs>
+    <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
+    </marker>
+    <marker id="mixs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
+    </marker>
+    <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
+    </marker>
+    <marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/>
+    </marker>
+  </defs>
+  <rect width="960" height="360" fill="#ffffff"/>
+  <line x1="480" y1="20" x2="480" y2="360" stroke="#dddddd"/>
+  <text x="240" y="30" text-anchor="middle" font-size="15" fill="#222" font-weight="bold">Post-LN（原始 Transformer）</text>
+  <text x="240" y="50" text-anchor="middle" font-size="12" fill="#666">归一化在主干上</text>
+  <line x1="160" y1="70" x2="160" y2="262" stroke="#d6d6d6" stroke-width="10"/>
+  <line x1="160" y1="252" x2="160" y2="272" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
+  <text x="134" y="84" text-anchor="middle" font-size="15" fill="#222" font-family="Times New Roman, serif" xml:space="preserve"><tspan dy="0">x</tspan><tspan font-size="12" dy="4" font-style="italic">l−1</tspan></text>
+  <text x="140" y="270" text-anchor="middle" font-size="15" fill="#222" font-family="Times New Roman, serif" xml:space="preserve"><tspan dy="0">x</tspan><tspan font-size="12" dy="4" font-style="italic">l</tspan></text>
+  <path d="M165,100 H280 V114" fill="none" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
+  <rect x="225" y="116" width="110" height="36" rx="6" fill="#E69F00" fill-opacity="0.10" stroke="#E69F00" stroke-width="1.5"/>
+  <text x="280" y="140" text-anchor="middle" font-size="14" fill="#B37A00" font-family="Times New Roman, serif" xml:space="preserve"><tspan dy="0">子层 f</tspan><tspan font-size="12" dy="4" font-style="italic">l</tspan></text>
+  <path d="M280,152 V172 H173" fill="none" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
+  <circle cx="160" cy="172" r="10" fill="#ffffff" stroke="#888888" stroke-width="1.5"/>
+  <text x="160" y="177" text-anchor="middle" font-size="15" fill="#555">+</text>
+  <rect x="136" y="196" width="48" height="28" rx="4" fill="#d9ebf6" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="160" y="215" text-anchor="middle" font-size="13" fill="#0072B2" font-weight="bold">LN</text>
+  <rect x="126" y="188" width="68" height="44" rx="6" fill="none" stroke="#D55E00" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <text x="206" y="204" text-anchor="start" font-size="12" fill="#D55E00">归一化作用在残差流本身：</text>
+  <text x="206" y="221" text-anchor="start" font-size="12" fill="#D55E00">每个子层之后，整条流被</text>
+  <text x="206" y="238" text-anchor="start" font-size="12" fill="#D55E00">重新缩放、平移</text>
+  <text x="240" y="310" text-anchor="middle" font-size="19" fill="#222" font-family="Times New Roman, serif" xml:space="preserve"><tspan dy="0">x</tspan><tspan font-size="13" dy="5" font-style="italic">l</tspan><tspan dy="-5"> = LN( x</tspan><tspan font-size="13" dy="5" font-style="italic">l−1</tspan><tspan dy="-5"> + f</tspan><tspan font-size="13" dy="5" font-style="italic">l</tspan><tspan dy="-5">(x</tspan><tspan font-size="13" dy="5" font-style="italic">l−1</tspan><tspan dy="-5">) )</tspan></text>
+  <text x="240" y="340" text-anchor="middle" font-size="12" fill="#666">主干上每层都有一次非线性的归一化</text>
+  <text x="720" y="30" text-anchor="middle" font-size="15" fill="#222" font-weight="bold">Pre-LN（今天的主流）</text>
+  <text x="720" y="50" text-anchor="middle" font-size="12" fill="#666">归一化在分支入口</text>
+  <line x1="640" y1="70" x2="640" y2="262" stroke="#d6d6d6" stroke-width="10"/>
+  <line x1="640" y1="252" x2="640" y2="272" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
+  <text x="614" y="84" text-anchor="middle" font-size="15" fill="#222" font-family="Times New Roman, serif" xml:space="preserve"><tspan dy="0">x</tspan><tspan font-size="12" dy="4" font-style="italic">l−1</tspan></text>
+  <text x="620" y="270" text-anchor="middle" font-size="15" fill="#222" font-family="Times New Roman, serif" xml:space="preserve"><tspan dy="0">x</tspan><tspan font-size="12" dy="4" font-style="italic">l</tspan></text>
+  <path d="M645,100 H670" fill="none" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
+  <rect x="672" y="86" width="48" height="28" rx="4" fill="#0072B2" fill-opacity="0.18" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="696" y="105" text-anchor="middle" font-size="13" fill="#0072B2" font-weight="bold">LN</text>
+  <path d="M720,100 H760 V114" fill="none" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
+  <rect x="705" y="116" width="110" height="36" rx="6" fill="#E69F00" fill-opacity="0.10" stroke="#E69F00" stroke-width="1.5"/>
+  <text x="760" y="140" text-anchor="middle" font-size="14" fill="#B37A00" font-family="Times New Roman, serif" xml:space="preserve"><tspan dy="0">子层 f</tspan><tspan font-size="12" dy="4" font-style="italic">l</tspan></text>
+  <path d="M760,152 V172 H653" fill="none" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
+  <circle cx="640" cy="172" r="10" fill="#ffffff" stroke="#888888" stroke-width="1.5"/>
+  <text x="640" y="177" text-anchor="middle" font-size="15" fill="#555">+</text>
+  <rect x="670" y="194" width="200" height="42" rx="6" fill="#009E73" fill-opacity="0.08" stroke="#009E73" stroke-width="1.2"/>
+  <text x="770" y="211" text-anchor="middle" font-size="12" fill="#009E73" font-weight="bold">各层之间主干只做加法：</text>
+  <text x="770" y="228" text-anchor="middle" font-size="12" fill="#009E73">前面写入的内容原样往下传</text>
+  <text x="720" y="300" text-anchor="middle" font-size="19" fill="#222" font-family="Times New Roman, serif" xml:space="preserve"><tspan dy="0">x</tspan><tspan font-size="13" dy="5" font-style="italic">l</tspan><tspan dy="-5"> = x</tspan><tspan font-size="13" dy="5" font-style="italic">l−1</tspan><tspan dy="-5"> + f</tspan><tspan font-size="13" dy="5" font-style="italic">l</tspan><tspan dy="-5">( LN(x</tspan><tspan font-size="13" dy="5" font-style="italic">l−1</tspan><tspan dy="-5">) )</tspan></text>
+  <text x="720" y="334" text-anchor="middle" font-size="17" fill="#333" font-family="Times New Roman, serif" xml:space="preserve"><tspan dy="0">展开：x</tspan><tspan font-size="12" dy="4" font-style="italic">L</tspan><tspan dy="-4"> = x</tspan><tspan font-size="12" dy="4" font-style="italic">0</tspan><tspan dy="-4"> + Σ</tspan><tspan font-size="12" dy="4" font-style="italic">l</tspan><tspan dy="-4"> f</tspan><tspan font-size="12" dy="4" font-style="italic">l</tspan><tspan dy="-4">( LN(x</tspan><tspan font-size="12" dy="4" font-style="italic">l−1</tspan><tspan dy="-4">) )</tspan></text>
+</svg>

@@ -1,4 +1,4 @@
-"""执行序列、生成、循环深度和具体架构的十五项 CPU 检查。"""
+"""执行序列、生成、循环深度和具体架构的十六项 CPU 检查。"""
 
 import os
 from pathlib import Path
@@ -15,6 +15,7 @@ env = dict(
 )
 for name in [
     "unet",
+    "unet_ablation",
     "diffusion",
     "flow_matching",
     "dit",
@@ -33,4 +34,4 @@ for name in [
     subprocess.run(
         [sys.executable, str(root / (name + ".py"))], env=env, check=True
     )
-print("All fifteen architecture experiments passed; no pretrained checkpoints.")
+print("All sixteen architecture experiments passed; no pretrained checkpoints.")

@@ -1,0 +1,175 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" width="900" height="420" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>RankMixer 的一层</title>
+  <desc>教学设定 T=H=4。左：四个单元各切成四个头 x_t^h，按单元着色。中：固定重排，新单元 s_h 由所有单元的第 h 个头拼成，没有参数。右：加残差和 LayerNorm 后，第 t 个槽位进入第 t 套参数的 FFN。</desc>
+  <defs>
+    <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666666"/></marker>
+    <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="mixs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="grn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+  </defs>
+  <rect width="900" height="420" fill="#ffffff"/>
+  <text x="20" y="28" font-size="14.5" fill="#222" text-anchor="start" font-weight="bold">RankMixer 的一层（示意：T = H = 4 个单元，每个单元切成 4 个头）</text>
+  <text x="156" y="72" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">输入单元 x₁…x₄</text>
+  <text x="516" y="72" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">重排后的新单元 s₁…s₄</text>
+  <path d="M252,101.0 C312,101.0 330,101.0 390,101.0" fill="none" stroke="#0072B2" stroke-opacity="0.8" stroke-width="1.4"/>
+  <path d="M252,108.3 C312,108.3 330,151.0 390,151.0" fill="none" stroke="#0072B2" stroke-opacity="0.8" stroke-width="1.4"/>
+  <path d="M252,115.6 C312,115.6 330,201.0 390,201.0" fill="none" stroke="#0072B2" stroke-opacity="0.8" stroke-width="1.4"/>
+  <path d="M252,122.9 C312,122.9 330,251.0 390,251.0" fill="none" stroke="#0072B2" stroke-opacity="0.8" stroke-width="1.4"/>
+  <path d="M252,151.0 C312,151.0 330,108.3 390,108.3" fill="none" stroke="#E69F00" stroke-opacity="0.8" stroke-width="1.4"/>
+  <path d="M252,158.3 C312,158.3 330,158.3 390,158.3" fill="none" stroke="#E69F00" stroke-opacity="0.8" stroke-width="1.4"/>
+  <path d="M252,165.6 C312,165.6 330,208.3 390,208.3" fill="none" stroke="#E69F00" stroke-opacity="0.8" stroke-width="1.4"/>
+  <path d="M252,172.9 C312,172.9 330,258.3 390,258.3" fill="none" stroke="#E69F00" stroke-opacity="0.8" stroke-width="1.4"/>
+  <path d="M252,201.0 C312,201.0 330,115.6 390,115.6" fill="none" stroke="#009E73" stroke-opacity="0.8" stroke-width="1.4"/>
+  <path d="M252,208.3 C312,208.3 330,165.6 390,165.6" fill="none" stroke="#009E73" stroke-opacity="0.8" stroke-width="1.4"/>
+  <path d="M252,215.6 C312,215.6 330,215.6 390,215.6" fill="none" stroke="#009E73" stroke-opacity="0.8" stroke-width="1.4"/>
+  <path d="M252,222.9 C312,222.9 330,265.6 390,265.6" fill="none" stroke="#009E73" stroke-opacity="0.8" stroke-width="1.4"/>
+  <path d="M252,251.0 C312,251.0 330,122.9 390,122.9" fill="none" stroke="#CC79A7" stroke-opacity="0.8" stroke-width="1.4"/>
+  <path d="M252,258.3 C312,258.3 330,172.9 390,172.9" fill="none" stroke="#CC79A7" stroke-opacity="0.8" stroke-width="1.4"/>
+  <path d="M252,265.6 C312,265.6 330,222.9 390,222.9" fill="none" stroke="#CC79A7" stroke-opacity="0.8" stroke-width="1.4"/>
+  <path d="M252,272.9 C312,272.9 330,272.9 390,272.9" fill="none" stroke="#CC79A7" stroke-opacity="0.8" stroke-width="1.4"/>
+  <text x="50" y="117" font-size="13" fill="#005A8C" text-anchor="end" font-weight="bold">x₁</text>
+  <rect x="60" y="96" width="48" height="32" fill="#ffffff"/>
+  <rect x="60" y="96" width="48" height="32" rx="0" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="84.0" y="117" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">1</tspan><tspan baseline-shift="super" font-size="10">1</tspan></text>
+  <rect x="108" y="96" width="48" height="32" fill="#ffffff"/>
+  <rect x="108" y="96" width="48" height="32" rx="0" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="132.0" y="117" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">1</tspan><tspan baseline-shift="super" font-size="10">2</tspan></text>
+  <rect x="156" y="96" width="48" height="32" fill="#ffffff"/>
+  <rect x="156" y="96" width="48" height="32" rx="0" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="180.0" y="117" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">1</tspan><tspan baseline-shift="super" font-size="10">3</tspan></text>
+  <rect x="204" y="96" width="48" height="32" fill="#ffffff"/>
+  <rect x="204" y="96" width="48" height="32" rx="0" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="228.0" y="117" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">1</tspan><tspan baseline-shift="super" font-size="10">4</tspan></text>
+  <text x="50" y="167" font-size="13" fill="#9A6700" text-anchor="end" font-weight="bold">x₂</text>
+  <rect x="60" y="146" width="48" height="32" fill="#ffffff"/>
+  <rect x="60" y="146" width="48" height="32" rx="0" fill="#E69F00" stroke="#E69F00" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="84.0" y="167" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">2</tspan><tspan baseline-shift="super" font-size="10">1</tspan></text>
+  <rect x="108" y="146" width="48" height="32" fill="#ffffff"/>
+  <rect x="108" y="146" width="48" height="32" rx="0" fill="#E69F00" stroke="#E69F00" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="132.0" y="167" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">2</tspan><tspan baseline-shift="super" font-size="10">2</tspan></text>
+  <rect x="156" y="146" width="48" height="32" fill="#ffffff"/>
+  <rect x="156" y="146" width="48" height="32" rx="0" fill="#E69F00" stroke="#E69F00" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="180.0" y="167" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">2</tspan><tspan baseline-shift="super" font-size="10">3</tspan></text>
+  <rect x="204" y="146" width="48" height="32" fill="#ffffff"/>
+  <rect x="204" y="146" width="48" height="32" rx="0" fill="#E69F00" stroke="#E69F00" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="228.0" y="167" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">2</tspan><tspan baseline-shift="super" font-size="10">4</tspan></text>
+  <text x="50" y="217" font-size="13" fill="#006B4F" text-anchor="end" font-weight="bold">x₃</text>
+  <rect x="60" y="196" width="48" height="32" fill="#ffffff"/>
+  <rect x="60" y="196" width="48" height="32" rx="0" fill="#009E73" stroke="#009E73" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="84.0" y="217" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">3</tspan><tspan baseline-shift="super" font-size="10">1</tspan></text>
+  <rect x="108" y="196" width="48" height="32" fill="#ffffff"/>
+  <rect x="108" y="196" width="48" height="32" rx="0" fill="#009E73" stroke="#009E73" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="132.0" y="217" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">3</tspan><tspan baseline-shift="super" font-size="10">2</tspan></text>
+  <rect x="156" y="196" width="48" height="32" fill="#ffffff"/>
+  <rect x="156" y="196" width="48" height="32" rx="0" fill="#009E73" stroke="#009E73" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="180.0" y="217" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">3</tspan><tspan baseline-shift="super" font-size="10">3</tspan></text>
+  <rect x="204" y="196" width="48" height="32" fill="#ffffff"/>
+  <rect x="204" y="196" width="48" height="32" rx="0" fill="#009E73" stroke="#009E73" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="228.0" y="217" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">3</tspan><tspan baseline-shift="super" font-size="10">4</tspan></text>
+  <text x="50" y="267" font-size="13" fill="#9C4F7C" text-anchor="end" font-weight="bold">x₄</text>
+  <rect x="60" y="246" width="48" height="32" fill="#ffffff"/>
+  <rect x="60" y="246" width="48" height="32" rx="0" fill="#CC79A7" stroke="#CC79A7" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="84.0" y="267" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">4</tspan><tspan baseline-shift="super" font-size="10">1</tspan></text>
+  <rect x="108" y="246" width="48" height="32" fill="#ffffff"/>
+  <rect x="108" y="246" width="48" height="32" rx="0" fill="#CC79A7" stroke="#CC79A7" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="132.0" y="267" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">4</tspan><tspan baseline-shift="super" font-size="10">2</tspan></text>
+  <rect x="156" y="246" width="48" height="32" fill="#ffffff"/>
+  <rect x="156" y="246" width="48" height="32" rx="0" fill="#CC79A7" stroke="#CC79A7" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="180.0" y="267" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">4</tspan><tspan baseline-shift="super" font-size="10">3</tspan></text>
+  <rect x="204" y="246" width="48" height="32" fill="#ffffff"/>
+  <rect x="204" y="246" width="48" height="32" rx="0" fill="#CC79A7" stroke="#CC79A7" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="228.0" y="267" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">4</tspan><tspan baseline-shift="super" font-size="10">4</tspan></text>
+  <text x="414" y="117" font-size="13" fill="#222" text-anchor="end" font-weight="bold">s₁</text>
+  <rect x="420" y="96" width="48" height="32" fill="#ffffff"/>
+  <rect x="420" y="96" width="48" height="32" rx="0" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="444.0" y="117" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">1</tspan><tspan baseline-shift="super" font-size="10">1</tspan></text>
+  <rect x="468" y="96" width="48" height="32" fill="#ffffff"/>
+  <rect x="468" y="96" width="48" height="32" rx="0" fill="#E69F00" stroke="#E69F00" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="492.0" y="117" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">2</tspan><tspan baseline-shift="super" font-size="10">1</tspan></text>
+  <rect x="516" y="96" width="48" height="32" fill="#ffffff"/>
+  <rect x="516" y="96" width="48" height="32" rx="0" fill="#009E73" stroke="#009E73" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="540.0" y="117" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">3</tspan><tspan baseline-shift="super" font-size="10">1</tspan></text>
+  <rect x="564" y="96" width="48" height="32" fill="#ffffff"/>
+  <rect x="564" y="96" width="48" height="32" rx="0" fill="#CC79A7" stroke="#CC79A7" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="588.0" y="117" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">4</tspan><tspan baseline-shift="super" font-size="10">1</tspan></text>
+  <text x="414" y="167" font-size="13" fill="#222" text-anchor="end" font-weight="bold">s₂</text>
+  <rect x="420" y="146" width="48" height="32" fill="#ffffff"/>
+  <rect x="420" y="146" width="48" height="32" rx="0" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="444.0" y="167" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">1</tspan><tspan baseline-shift="super" font-size="10">2</tspan></text>
+  <rect x="468" y="146" width="48" height="32" fill="#ffffff"/>
+  <rect x="468" y="146" width="48" height="32" rx="0" fill="#E69F00" stroke="#E69F00" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="492.0" y="167" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">2</tspan><tspan baseline-shift="super" font-size="10">2</tspan></text>
+  <rect x="516" y="146" width="48" height="32" fill="#ffffff"/>
+  <rect x="516" y="146" width="48" height="32" rx="0" fill="#009E73" stroke="#009E73" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="540.0" y="167" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">3</tspan><tspan baseline-shift="super" font-size="10">2</tspan></text>
+  <rect x="564" y="146" width="48" height="32" fill="#ffffff"/>
+  <rect x="564" y="146" width="48" height="32" rx="0" fill="#CC79A7" stroke="#CC79A7" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="588.0" y="167" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">4</tspan><tspan baseline-shift="super" font-size="10">2</tspan></text>
+  <text x="414" y="217" font-size="13" fill="#222" text-anchor="end" font-weight="bold">s₃</text>
+  <rect x="420" y="196" width="48" height="32" fill="#ffffff"/>
+  <rect x="420" y="196" width="48" height="32" rx="0" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="444.0" y="217" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">1</tspan><tspan baseline-shift="super" font-size="10">3</tspan></text>
+  <rect x="468" y="196" width="48" height="32" fill="#ffffff"/>
+  <rect x="468" y="196" width="48" height="32" rx="0" fill="#E69F00" stroke="#E69F00" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="492.0" y="217" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">2</tspan><tspan baseline-shift="super" font-size="10">3</tspan></text>
+  <rect x="516" y="196" width="48" height="32" fill="#ffffff"/>
+  <rect x="516" y="196" width="48" height="32" rx="0" fill="#009E73" stroke="#009E73" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="540.0" y="217" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">3</tspan><tspan baseline-shift="super" font-size="10">3</tspan></text>
+  <rect x="564" y="196" width="48" height="32" fill="#ffffff"/>
+  <rect x="564" y="196" width="48" height="32" rx="0" fill="#CC79A7" stroke="#CC79A7" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="588.0" y="217" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">4</tspan><tspan baseline-shift="super" font-size="10">3</tspan></text>
+  <text x="414" y="267" font-size="13" fill="#222" text-anchor="end" font-weight="bold">s₄</text>
+  <rect x="420" y="246" width="48" height="32" fill="#ffffff"/>
+  <rect x="420" y="246" width="48" height="32" rx="0" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="444.0" y="267" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">1</tspan><tspan baseline-shift="super" font-size="10">4</tspan></text>
+  <rect x="468" y="246" width="48" height="32" fill="#ffffff"/>
+  <rect x="468" y="246" width="48" height="32" rx="0" fill="#E69F00" stroke="#E69F00" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="492.0" y="267" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">2</tspan><tspan baseline-shift="super" font-size="10">4</tspan></text>
+  <rect x="516" y="246" width="48" height="32" fill="#ffffff"/>
+  <rect x="516" y="246" width="48" height="32" rx="0" fill="#009E73" stroke="#009E73" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="540.0" y="267" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">3</tspan><tspan baseline-shift="super" font-size="10">4</tspan></text>
+  <rect x="564" y="246" width="48" height="32" fill="#ffffff"/>
+  <rect x="564" y="246" width="48" height="32" rx="0" fill="#CC79A7" stroke="#CC79A7" stroke-width="1.2" fill-opacity="0.22"/>
+  <text x="588.0" y="267" font-size="13" fill="#222" text-anchor="middle">x<tspan baseline-shift="sub" font-size="10">4</tspan><tspan baseline-shift="super" font-size="10">4</tspan></text>
+  <text x="336.0" y="82" font-size="12" fill="#222" text-anchor="start"></text>
+  <text x="338.0" y="302" font-size="12.5" fill="#9A6700" text-anchor="middle" font-weight="bold">固定重排：0 个参数，与内容无关</text>
+  <text x="338.0" y="320" font-size="12.5" fill="#444" text-anchor="middle">新单元 s<tspan baseline-shift="sub" font-size="10">h</tspan> 的第 t 段 = 单元 x<tspan baseline-shift="sub" font-size="10">t</tspan> 的第 h 段</text>
+  <text x="338.0" y="338" font-size="12.5" fill="#444" text-anchor="middle">（例：s₁ = [x₁¹ x₂¹ x₃¹ x₄¹]）</text>
+  <circle cx="638" cy="112.0" r="10" fill="#ffffff" stroke="#666" stroke-width="1.3"/>
+  <text x="638" y="117.0" font-size="14" fill="#222" text-anchor="middle" font-weight="bold">+</text>
+  <line x1="614" y1="112.0" x2="627" y2="112.0" stroke="#666" stroke-width="1.2"/>
+  <line x1="648" y1="112.0" x2="667" y2="112.0" stroke="#666" stroke-width="1.3" marker-end="url(#flow)"/>
+  <rect x="670" y="96.0" width="96" height="32" rx="5" fill="#ffffff" stroke="#0072B2" stroke-width="2.4"/>
+  <text x="718" y="117.0" font-size="13" fill="#222" text-anchor="middle">FFN<tspan baseline-shift="sub" font-size="10">1</tspan>（W<tspan baseline-shift="sub" font-size="10">1</tspan>）</text>
+  <line x1="768" y1="112.0" x2="792" y2="112.0" stroke="#666" stroke-width="1.3" marker-end="url(#flow)"/>
+  <circle cx="638" cy="162.0" r="10" fill="#ffffff" stroke="#666" stroke-width="1.3"/>
+  <text x="638" y="167.0" font-size="14" fill="#222" text-anchor="middle" font-weight="bold">+</text>
+  <line x1="614" y1="162.0" x2="627" y2="162.0" stroke="#666" stroke-width="1.2"/>
+  <line x1="648" y1="162.0" x2="667" y2="162.0" stroke="#666" stroke-width="1.3" marker-end="url(#flow)"/>
+  <rect x="670" y="146.0" width="96" height="32" rx="5" fill="#ffffff" stroke="#E69F00" stroke-width="2.4"/>
+  <text x="718" y="167.0" font-size="13" fill="#222" text-anchor="middle">FFN<tspan baseline-shift="sub" font-size="10">2</tspan>（W<tspan baseline-shift="sub" font-size="10">2</tspan>）</text>
+  <line x1="768" y1="162.0" x2="792" y2="162.0" stroke="#666" stroke-width="1.3" marker-end="url(#flow)"/>
+  <circle cx="638" cy="212.0" r="10" fill="#ffffff" stroke="#666" stroke-width="1.3"/>
+  <text x="638" y="217.0" font-size="14" fill="#222" text-anchor="middle" font-weight="bold">+</text>
+  <line x1="614" y1="212.0" x2="627" y2="212.0" stroke="#666" stroke-width="1.2"/>
+  <line x1="648" y1="212.0" x2="667" y2="212.0" stroke="#666" stroke-width="1.3" marker-end="url(#flow)"/>
+  <rect x="670" y="196.0" width="96" height="32" rx="5" fill="#ffffff" stroke="#009E73" stroke-width="2.4"/>
+  <text x="718" y="217.0" font-size="13" fill="#222" text-anchor="middle">FFN<tspan baseline-shift="sub" font-size="10">3</tspan>（W<tspan baseline-shift="sub" font-size="10">3</tspan>）</text>
+  <line x1="768" y1="212.0" x2="792" y2="212.0" stroke="#666" stroke-width="1.3" marker-end="url(#flow)"/>
+  <circle cx="638" cy="262.0" r="10" fill="#ffffff" stroke="#666" stroke-width="1.3"/>
+  <text x="638" y="267.0" font-size="14" fill="#222" text-anchor="middle" font-weight="bold">+</text>
+  <line x1="614" y1="262.0" x2="627" y2="262.0" stroke="#666" stroke-width="1.2"/>
+  <line x1="648" y1="262.0" x2="667" y2="262.0" stroke="#666" stroke-width="1.3" marker-end="url(#flow)"/>
+  <rect x="670" y="246.0" width="96" height="32" rx="5" fill="#ffffff" stroke="#CC79A7" stroke-width="2.4"/>
+  <text x="718" y="267.0" font-size="13" fill="#222" text-anchor="middle">FFN<tspan baseline-shift="sub" font-size="10">4</tspan>（W<tspan baseline-shift="sub" font-size="10">4</tspan>）</text>
+  <line x1="768" y1="262.0" x2="792" y2="262.0" stroke="#666" stroke-width="1.3" marker-end="url(#flow)"/>
+  <path d="M156,280 L156,356 " fill="none" stroke="#666" stroke-width="1.3" stroke-dasharray="5 4"/>
+  <path d="M156,356 L638,356 L638,273.0" fill="none" stroke="#666" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#flow)"/>
+  <text x="656" y="304" font-size="12.5" fill="#444" text-anchor="start">+ 残差 x<tspan baseline-shift="sub" font-size="10">t</tspan>，再做 LayerNorm</text>
+  <text x="656" y="322" font-size="12.5" fill="#444" text-anchor="start">（第 t 个槽位加回原单元 x<tspan baseline-shift="sub" font-size="10">t</tspan>）</text>
+  <text x="718" y="60" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">逐单元 FFN</text>
+  <text x="718" y="88" font-size="12" fill="#222" text-anchor="start"></text>
+  <text x="718" y="80" font-size="12.5" fill="#444" text-anchor="middle">第 t 个槽位用第 t 套参数</text>
+  <text x="20" y="404" font-size="12.5" fill="#555" text-anchor="start">论文配置：100M 版 D=768、T=H=16，每个头 48 维；1B 版 D=1536、T=32。之后进入下一层，末层对全部单元做均值池化。</text>
+</svg>

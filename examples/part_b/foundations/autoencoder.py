@@ -48,16 +48,26 @@ def main():
         opt.step()
     with torch.no_grad():
         error = nn.functional.mse_loss(model(x[256:]), x[256:]).item()
-    assert error < 0.01
+        # 秩 1 PCA 是线性自编码器在训练集平方损失上的全局最优；这里只作保留集参照。
+        mean = x[:256].mean(0)
+        pc1 = torch.linalg.svd(x[:256] - mean, full_matrices=False).Vh[0]
+        pca = mean + ((x[256:] - mean) @ pc1)[:, None] * pc1
+        pca_error = nn.functional.mse_loss(pca, x[256:]).item()
+    assert error < 0.01 and error < 3 * pca_error
     # VAE 分支只检查重参数化和 KL 的求导，不宣称训练完成。
     vae = VAE()
     reconstructed, kl = vae(x[:16])
-    (nn.functional.mse_loss(reconstructed, x[:16]) + 0.01 * kl).backward()
-    assert kl >= 0 and vae.logvar.weight.grad.abs().sum() > 0
-    print(
-        f"autoencoder PASS: 3->1->3 reconstruction MSE={error:.5f}; VAE reparameterization/KL gradients (untrained)"
+    rec_loss = nn.functional.mse_loss(reconstructed, x[:16])
+    # 只对重建项求导：KL 自身也给 logvar 梯度，不能证明采样路径可导。
+    grads = torch.autograd.grad(
+        rec_loss, (vae.mu.weight, vae.logvar.weight), retain_graph=True, allow_unused=True
     )
-
+    assert all(g is not None and g.abs().sum() > 0 for g in grads)
+    (rec_loss + 0.01 * kl).backward()
+    assert kl >= 0
+    print(
+        f"autoencoder PASS: 3->1->3 reconstruction MSE={error:.5f} (rank-1 PCA {pca_error:.5f}); VAE reparameterization/KL gradients (untrained)"
+    )
 
 if __name__ == "__main__":
     main()

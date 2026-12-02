@@ -1,13 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 340" width="820" height="340" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 350" width="820" height="350" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>读哪几个单元</title>
+  <desc>左：逐单元读出，每个词的处理结果各读出一个标签。右：汇总读出，所有单元两两之间都有横向混合（橙色细弧），连到 [CLS] 的四条加粗表示训练后整句信息主要汇到这里，读出头只读 [CLS]。</desc>
   <defs>
     <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
     </marker>
-    <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.6" markerHeight="3.6" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
     </marker>
   </defs>
-  <rect width="820" height="340" fill="#ffffff"/>
+  <rect width="820" height="350" fill="#ffffff"/>
 
   <!-- 左：逐单元读出 -->
   <text x="200" y="28" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">逐单元读出：每个单元一个答案</text>
@@ -51,8 +53,16 @@
     <rect x="545" y="132" width="30" height="96"/><rect x="615" y="132" width="30" height="96"/>
     <rect x="685" y="132" width="30" height="96"/><rect x="755" y="132" width="30" height="96"/>
   </g>
-  <!-- 横向混合：汇向特殊单元（从下方绕行，避免穿过其他单元） -->
-  <g fill="none" stroke="#E69F00" stroke-width="2">
+  <!-- 横向混合：所有单元两两双向混合（细弧，无方向）；连到 [CLS] 的四条加粗，表示训练后信息主要汇到这里 -->
+  <g fill="none" stroke="#E69F00" stroke-width="1.3" stroke-opacity="0.6">
+    <path d="M560,230 Q595,265 630,230"/>
+    <path d="M560,230 Q630,300 700,230"/>
+    <path d="M560,230 Q665,335 770,230"/>
+    <path d="M630,230 Q665,265 700,230"/>
+    <path d="M630,230 Q700,300 770,230"/>
+    <path d="M700,230 Q735,265 770,230"/>
+  </g>
+  <g fill="none" stroke="#E69F00" stroke-width="2.5">
     <path d="M560,230 Q528,260 492,234" marker-end="url(#mix)"/>
     <path d="M630,230 Q560,282 484,238" marker-end="url(#mix)"/>
     <path d="M700,230 Q590,300 476,240" marker-end="url(#mix)"/>
@@ -61,5 +71,6 @@
   <g font-size="14" fill="#222" text-anchor="middle">
     <text x="452" y="186" text-anchor="end">[CLS]</text><text x="560" y="122">这部</text><text x="630" y="122">电影</text><text x="700" y="122">真</text><text x="770" y="122">好看</text>
   </g>
-  <text x="615" y="320" text-anchor="middle" font-size="12" fill="#666">处理中的横向混合（橙）把整句信息汇到 [CLS]，读出头只读它</text>
+  <text x="615" y="318" text-anchor="middle" font-size="12" fill="#666">横向混合对所有单元一视同仁（细弧）；</text>
+  <text x="615" y="336" text-anchor="middle" font-size="12" fill="#666">目标只从 [CLS] 读出，训练才把整句信息汇到这里（粗弧）</text>
 </svg>

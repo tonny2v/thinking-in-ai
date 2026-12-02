@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 480" width="880" height="480" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>历史怎么保存：压缩成一个状态与完整保留</title>
+  <desc>(a) Seq2Seq 把倒序的源句“书 读 喜欢 我”逐个读入，整句只剩最后一个状态 v，4 层 ×（1000 维 h + 1000 维 c）= 8000 个实数，交给解码器生成 I like reading。(b) Bahdanau 等的注意力：编码器双向读正序源句，每个位置的状态都保留；解码 s2 时按内容给每个 h 一个权重，从全部 h 中取回信息，“喜欢”的权重最大。</desc>
   <defs>
     <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
@@ -12,22 +14,23 @@
   </defs>
   <rect width="880" height="480" fill="#ffffff"/>
   <text x="20" y="52" font-size="15" fill="#222" text-anchor="start" font-weight="bold">(a) Seq2Seq：历史压缩成一个状态</text>
-  <text x="91.0" y="88" font-size="13" fill="#555" text-anchor="middle">我</text>
+  <text x="20" y="72" font-size="12" fill="#666" text-anchor="start">源句倒序读入：先读“书”，最后读“我”</text>
+  <text x="91.0" y="88" font-size="13" fill="#555" text-anchor="middle">书</text>
   <line x1="91.0" y1="94" x2="91.0" y2="107" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
   <rect x="60" y="110" width="62" height="38" rx="4" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
   <text x="91.0" y="134" font-size="13" fill="#222" text-anchor="middle">h1</text>
   <line x1="124" y1="129.0" x2="157" y2="129.0" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <text x="191.0" y="88" font-size="13" fill="#555" text-anchor="middle">喜欢</text>
+  <text x="191.0" y="88" font-size="13" fill="#555" text-anchor="middle">读</text>
   <line x1="191.0" y1="94" x2="191.0" y2="107" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
   <rect x="160" y="110" width="62" height="38" rx="4" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
   <text x="191.0" y="134" font-size="13" fill="#222" text-anchor="middle">h2</text>
   <line x1="224" y1="129.0" x2="257" y2="129.0" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <text x="291.0" y="88" font-size="13" fill="#555" text-anchor="middle">读</text>
+  <text x="291.0" y="88" font-size="13" fill="#555" text-anchor="middle">喜欢</text>
   <line x1="291.0" y1="94" x2="291.0" y2="107" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
   <rect x="260" y="110" width="62" height="38" rx="4" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
   <text x="291.0" y="134" font-size="13" fill="#222" text-anchor="middle">h3</text>
   <line x1="324" y1="129.0" x2="357" y2="129.0" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <text x="391.0" y="88" font-size="13" fill="#555" text-anchor="middle">书</text>
+  <text x="391.0" y="88" font-size="13" fill="#555" text-anchor="middle">我</text>
   <line x1="391.0" y1="94" x2="391.0" y2="107" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
   <rect x="360" y="110" width="62" height="38" rx="4" fill="#f4f4f4" stroke="#E69F00" stroke-width="2.5"/>
   <text x="391.0" y="134" font-size="13" fill="#222" text-anchor="middle">h4 = v</text>
@@ -48,28 +51,32 @@
   <text x="771.0" y="180" font-size="13" fill="#009E73" text-anchor="middle" font-weight="bold">reading</text>
   <text x="20" y="180" font-size="12" fill="#666" text-anchor="start">编码器（读源句）</text>
   <text x="860" y="206" font-size="12" fill="#666" text-anchor="end">解码器（逐词生成）</text>
-  <text x="391.0" y="180" font-size="12.5" fill="#B37A00" text-anchor="middle">整句只剩这一个固定长度的向量</text>
-  <text x="20" y="258" font-size="15" fill="#222" text-anchor="start" font-weight="bold">(b) 加上注意力：历史完整保留，按需取回</text>
+  <text x="391.0" y="200" font-size="12.5" fill="#B37A00" text-anchor="middle">整句只剩这一个固定长度的状态 v：</text>
+  <text x="391.0" y="218" font-size="12.5" fill="#B37A00" text-anchor="middle">4 层 ×（1000 维 h + 1000 维 c）= 8000 个实数</text>
+  <text x="20" y="282" font-size="12" fill="#666" text-anchor="start">源句正序读入，不倒序</text>
+  <text x="20" y="258" font-size="15" fill="#222" text-anchor="start" font-weight="bold">(b) 加上注意力（Bahdanau 等）：历史完整保留，按需取回</text>
   <text x="91.0" y="348" font-size="13" fill="#555" text-anchor="middle">我</text>
   <line x1="91.0" y1="354" x2="91.0" y2="367" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
   <rect x="60" y="370" width="62" height="38" rx="4" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
   <text x="91.0" y="394" font-size="13" fill="#222" text-anchor="middle">h1</text>
-  <line x1="124" y1="389.0" x2="157" y2="389.0" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <line x1="124" y1="384.0" x2="157" y2="384.0" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mixs)"/>
+  <line x1="157" y1="395.0" x2="124" y2="395.0" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mixs)"/>
   <text x="191.0" y="348" font-size="13" fill="#555" text-anchor="middle">喜欢</text>
   <line x1="191.0" y1="354" x2="191.0" y2="367" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
   <rect x="160" y="370" width="62" height="38" rx="4" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
   <text x="191.0" y="394" font-size="13" fill="#222" text-anchor="middle">h2</text>
-  <line x1="224" y1="389.0" x2="257" y2="389.0" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <line x1="224" y1="384.0" x2="257" y2="384.0" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mixs)"/>
+  <line x1="257" y1="395.0" x2="224" y2="395.0" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mixs)"/>
   <text x="291.0" y="348" font-size="13" fill="#555" text-anchor="middle">读</text>
   <line x1="291.0" y1="354" x2="291.0" y2="367" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
   <rect x="260" y="370" width="62" height="38" rx="4" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
   <text x="291.0" y="394" font-size="13" fill="#222" text-anchor="middle">h3</text>
-  <line x1="324" y1="389.0" x2="357" y2="389.0" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <line x1="324" y1="384.0" x2="357" y2="384.0" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mixs)"/>
+  <line x1="357" y1="395.0" x2="324" y2="395.0" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mixs)"/>
   <text x="391.0" y="348" font-size="13" fill="#555" text-anchor="middle">书</text>
   <line x1="391.0" y1="354" x2="391.0" y2="367" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
   <rect x="360" y="370" width="62" height="38" rx="4" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
   <text x="391.0" y="394" font-size="13" fill="#222" text-anchor="middle">h4</text>
-  <line x1="426" y1="389.0" x2="534" y2="389.0" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
   <rect x="540" y="370" width="62" height="38" rx="4" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
   <text x="571.0" y="394" font-size="13" fill="#222" text-anchor="middle">s1</text>
   <line x1="571.0" y1="410" x2="571.0" y2="424" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
@@ -84,12 +91,12 @@
   <text x="771.0" y="394" font-size="13" fill="#222" text-anchor="middle">s3</text>
   <line x1="771.0" y1="410" x2="771.0" y2="424" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
   <text x="771.0" y="440" font-size="13" fill="#009E73" text-anchor="middle" font-weight="bold">reading</text>
-  <text x="20" y="440" font-size="12" fill="#666" text-anchor="start">编码器（读源句）</text>
+  <text x="20" y="440" font-size="12" fill="#666" text-anchor="start">编码器（双向读源句，每个 h 拼接前后两个方向的状态）</text>
   <text x="860" y="466" font-size="12" fill="#666" text-anchor="end">解码器（逐词生成）</text>
   <path d="M114,368 C114,295 671.0,295 671.0,358" fill="none" stroke="#E69F00" stroke-width="1.95" stroke-opacity="0.9"/>
   <path d="M214,368 C214,295 671.0,295 671.0,358" fill="none" stroke="#E69F00" stroke-width="4.2" stroke-opacity="0.9"/>
   <path d="M314,368 C314,295 671.0,295 671.0,358" fill="none" stroke="#E69F00" stroke-width="1.95" stroke-opacity="0.9"/>
   <path d="M414,368 C414,295 671.0,295 671.0,358" fill="none" stroke="#E69F00" stroke-width="1.7" stroke-opacity="0.9"/>
   <path d="M664.0,356 L678.0,356 L671.0,368 z" fill="#E69F00"/>
-  <text x="470" y="288" font-size="12.5" fill="#B37A00" text-anchor="middle">解码 s2 时，按内容给每个 h 一个权重（线越粗权重越大），从全部 h 中取信息</text>
+  <text x="530" y="288" font-size="12.5" fill="#B37A00" text-anchor="middle">解码 s2 时，按内容给每个 h 一个权重（线越粗权重越大），从全部 h 中取信息</text>
 </svg>

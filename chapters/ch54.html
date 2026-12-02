@@ -12,16 +12,18 @@
 <h2 id="classic-route">4.5.1　从逻辑回归到 FM：让字段之间出现关系</h2>
 <p>点击率逻辑回归把字段特征线性相加，用户与物品的匹配通常需要交互。FM 用每个特征的隐向量表示二阶关系，输出包括偏置、一次项和两两内积项。对离散字段先查嵌入，对数值字段还需按数值缩放对应向量；脚本只验证给定字段向量的交互部分。</p>
 <span class="math-block">\[s_{\mathrm{FM}}=\frac12\sum_k\left[\left(\sum_i v_{i,k}\right)^2-\sum_i v_{i,k}^2\right]\]</span>
-<p>这个恒等式与显式枚举字段对等价，减少了重复计算。把字段嵌入拼接给 MLP，则得到另一类非线性交互；Wide &amp; Deep、DeepFM 等路线组合不同部分，应逐项检查输入与参数是否共享，不能都简写成一个不加区别的 MLP。</p>
-<p>Wide &amp; Deep 给出了离散字段交互的另一种经典做法。Wide 分支先显式指定需要记住的交叉项，例如「应用类别 × 用户已安装过的类别」，交叉之后走线性层。Deep 分支则把稀疏类别映射成稠密向量，让隐藏层在训练中发现其他组合，最后两支对同一个样本的点击概率联合贡献。与 FM 对照，问题变为哪些关系要由业务显式定义，哪些交给参数共享去发现；给一次曝光打分和从整个目录取回候选仍是两个接口 <a class="cite" href="#ref-7">[S4.5-7]</a>。</p>
+<p>这个恒等式与逐对枚举等价，把 n 个特征的二阶项成本从 O(kn²) 降到 O(kn)，稀疏输入只需遍历非零特征 <a class="cite" href="#ref-9">[S4.5-9]</a>。把字段嵌入拼接后交给 MLP，得到的是另一类非线性交互。DeepFM 让 FM 部分与 MLP 共享同一套字段嵌入，不再像下文的 Wide &amp; Deep 那样依赖人工指定的交叉特征 <a class="cite" href="#ref-10">[S4.5-10]</a>。比较这些路线时，应逐项检查输入与参数是否共享，不能都简写成一个不加区别的 MLP。</p>
+<p>具体看 Wide &amp; Deep：Wide 分支先显式指定需要记住的交叉项。论文在 Google Play 上线时，交叉的是「用户已安装的应用 × 本次曝光的应用」，例如 AND(已装 Netflix, 曝光 Pandora)，交叉结果直接进入线性层；改成「已装类别 × 曝光类别」能泛化到没见过的应用对，但这类组合要靠人工设计。Deep 分支把稀疏类别映射成稠密向量，让隐藏层在训练中发现其他组合。两支的 logit 相加后接同一个 sigmoid，一起反向传播（joint training，而不是分别训练再集成），预测的是曝光后安装该应用的概率，不是点击率。与 FM 对照，问题变为哪些关系要由业务显式定义，哪些交给参数共享去发现；给一次曝光打分和从整个目录取回候选仍是两个接口 <a class="cite" href="#ref-7">[S4.5-7]</a>。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="classic_recommendation.py" data-snippet="1"><figcaption>片段 1 · 快速 FM 恒等式</figcaption><p>平方和减去各自平方，恰好留下两两交互。</p><pre><code class="language-python">def fm_interaction(fields):
     &quot;&quot;&quot;沿字段轴计算 FM 二阶交互；输入为批次×字段×隐维。&quot;&quot;&quot;
     return 0.5 * (fields.sum(1).square() - fields.square().sum(1)).sum(-1)
 </code></pre><p class="snippet-source">摘自 classic_recommendation.py · fm_interaction；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-5-2">4.5.2　双塔召回与候选排序：两种不同成本</h2>
-<p>双塔分别编码用户和物品，再用内积匹配。物品向量可离线索引，在线用用户向量做近邻检索；代价是最终交互被限制在匹配函数里。一个批次的对角配对可用交叉熵训练，但批内其他物品不必都是真负例，也不代表已经解决曝光偏差 <a class="cite" href="#ref-6">[S4.5-6]</a>。</p>
+<p>双塔分别编码用户和物品，再用内积匹配。物品向量可离线索引，在线用用户向量做近邻检索；代价是最终交互被限制在匹配函数里。一个批次的对角配对可以用交叉熵训练：同批其他用户的正例物品充当负例。它们不一定是真负例，可能只是用户还没见过。更系统的偏差来自流行度：物品大致按流行度进入批次，热门物品被当作负例的次数远多于冷门物品，训练会系统性地压低它们的分数。Yi 等人在 YouTube 检索中把每个 logit 改为 s(x,y_j)−log p_j，p_j 是物品 j 进入批次的概率，用流式计数估计 <a class="cite" href="#ref-11">[S4.5-11]</a>。图 4.5-1 用四个物品演示这项修正：入批概率越小，logit 加得越多。这项修正针对的是采样偏差；从未曝光给用户的物品没有反馈，曝光偏差仍需另行处理。TFRS 教程给出了双塔训练与目录检索索引的可运行写法 <a class="cite" href="#ref-6">[S4.5-6]</a>。</p>
+<figure class="lesson-diagram"><img src="../figures/ch54-inbatch-logq.svg" alt="左侧是 4 个用户乘 4 个物品的批内分数矩阵，对角格为正例，其余为批内负例，列上方标出入批概率 0.5、0.25、0.15、0.1；右侧展开用户 u2 一行，原始 logit 均为 2.0，减去 log p_j 后依次为 2.69、3.39、3.90、4.30"><figcaption>图 4.5-1　批内 softmax 把同批其他用户的正例当作负例。物品按流行度入批，热门物品被惩罚得最多；Yi 等人把 logit 改为 s−log p_j。p_j 为教学设定，修正公式出自 RecSys 2019 论文第 3 节 <a class="cite" href="#ref-11">[S4.5-11]</a>。</figcaption></figure>
 <p>排序模型在少量候选上使用更丰富的字段交叉与历史条件化，可以牺牲单候选成本换效果。不能用只测排序的准确率声称召回系统同样改进；端到端还需检查候选覆盖和检索延迟。</p>
 <h2 id="section-4-5-3">4.5.3　DIN 与 SASRec：目标条件化和历史序列化</h2>
-<p>DIN 根据当前候选与每个历史行为的关系计算权重，汇集与当前候选相关的兴趣。本例用历史、候选、差与积构造打分输入，并用 softmax 汇集，是教学简化；真实 DIN 还涉及原论文的激活与训练细节。换候选后权重应改变，但这不自动使它适合全库逐候选计算 <a class="cite" href="#ref-1">[S4.5-5]</a>。</p>
+<p>DIN 根据当前候选与每个历史行为的关系计算权重，汇集与当前候选相关的兴趣。本例把历史、候选、二者之差与逐元素积拼成打分输入，再用 softmax 汇集。这与作者公开的 TensorFlow 代码一致，该代码还先按序列长度掩码，并把分数除以 √d。片段 2 沿用 softmax，只演示“换候选会改变权重”。换候选后权重应改变，但这不自动使它适合全库逐候选计算 <a class="cite" href="#ref-1">[S4.5-5]</a>。</p>
+<p>与这份代码不同，论文式 (3) 明确放弃了 softmax：权重之和不再固定为 1，而是当作被激活兴趣强度的近似。论文举的例子是：历史中九成是衣服、一成是电子产品时，T 恤候选激活的历史更多，得到的兴趣向量也更强，手机候选则较弱；softmax 会把两者都压成总和为 1 的比例，丢掉这层强度。4.5.6 中 HSTU 放弃 softmax 的第一条理由与此相同，图 4.5-3 换成同一候选、两位用户的设定给出数值对照。论文还提出 Dice 激活与 mini-batch aware 正则，本例都没有实现 <a class="cite" href="#ref-1">[S4.5-5]</a>。</p>
 <p>SASRec 则先用物品嵌入、位置与因果自注意力编码历史，再预测后续物品。用户状态可以先算好用于检索。代码使用通用 PyTorch 注意力块演示这条路径，并非逐项复现原论文的归一化、采样损失与训练配方。测试序列不含 padding；真实变长数据还需键掩码、损失掩码与一致的位置约定 <a class="cite" href="#ref-2">[S4.5-4]</a>。</p>
 <p>完整的字段点积排序器见 <a href="ch77.html">4.15 DLRM</a>，逐位置标签、负例和候选打分见 <a href="ch78.html">4.16 SASRec</a>。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="classic_recommendation.py" data-snippet="2"><figcaption>片段 2 · 候选参与历史权重计算</figcaption><p>换候选就应重新评估历史相关性。</p><pre><code class="language-python">def forward(self, history, target):
@@ -35,14 +37,16 @@
 </code></pre><p class="snippet-source">摘自 classic_recommendation.py · TargetAttention.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-5-4">4.5.4　运行经典机制，再扩展到 HSTU 与 TIGER</h2>
 <p>执行 <code>python examples/part_b/classic_recommendation.py</code>：验证 FM 恒等式、双塔两侧梯度、DIN 对候选的敏感性，以及 SASRec 简化块的因果性与下一物品损失。它不训练真实用户推荐系统，因此不报告 Recall 或 NDCG 成绩。</p>
 <p>完成这些接口后再读 HSTU，才能具体比较其汇集、门控和工程变化；读 TIGER 时则与传统物品 ID、双塔目录索引对比。生成式检索是新增路线，不抹去字段排序、召回与行为建模各自的作用。</p><p>完整源码：<a href="../examples/part_b/classic_recommendation.py">classic_recommendation.py</a>。</p>
-<h2 id="foundation-route">4.5.5　先确定生成的究竟是什么</h2><figure><img src="../figures/partb-ch33-architecture.svg" alt="第 4.5 章扩展机制实验的数据流"><figcaption>简化 HSTU 将历史事件汇集为状态，语义编码实验则把逐级生成的码字映回物品。</figcaption></figure>
+<h2 id="foundation-route">4.5.5　先确定生成的究竟是什么</h2><figure class="lesson-diagram"><img src="../figures/ch54-gated-history.svg" alt="本章 GatedHistory 的数据流：X 经 Linear(32→128) 切成 Q、K、V、U 四路，QKᵀ/√d 减去相对位置偏置后经 SiLU 与因果掩码得到 S，S 乘 V 得 Z，LayerNorm(Z) 与 SiLU(U) 逐元素相乘，经输出线性层后与 X 残差相加；下方虚线框是独立的语义编码实验"><figcaption>图 4.5-2　本章 GatedHistory 的数据流与残差连接；语义编码是独立的另一组实验。与论文的差异见 4.5.6。</figcaption></figure>
 <p>推荐至少包括候选召回、候选排序与交互反馈。序列模型可以输出用户状态，再与物品向量计算分数；生成式检索可以直接生成一个物品的编码。两者都能使用 next-item 目标，但推理算法、物品库更新和延迟约束不同。“生成式推荐”也不一定生成自然语言解释。</p>
 <p>单元可能是物品，也可能是“物品、动作、时间、上下文”的事件。点击、购买和跳过不能不加区分地混成同一标签。曝光决定哪些反馈可被观察，缺失反馈不必然是负偏好，离线数据也未必能识别新的推荐策略效果。</p>
 <h2 id="section-4-5-6">4.5.6　HSTU：不把所有证据压成概率平均</h2>
 <p>HSTU（Hierarchical Sequential Transduction Unit）沿行为序列进行高效建模。其关键机制包括从状态投影出多个分支，依据 Q/K 与相对位置、时间等偏置计算交互，用点式非线性权重汇集 V，再结合归一化、门控与输出投影。官方实现还涉及可变长序列、融合算子和训练采样；这些系统部分影响是否真的高效 <a class="cite" href="#ref-4">[S4.5-2]</a>。</p>
-<p>与标准 softmax 注意力相比，SiLU 一类点式权重不会把每行强制归一成总和为 1。重复证据因而可能改变总体强度，而不只是改变平均比例。但符号、尺度和稳定性也需要处理：SiLU 权重可以为负，不应再解释成概率。实际模型还可能使用长度相关归一化，不能只把 softmax 替换掉就声称复现了 HSTU。</p>
+<p>论文给出两条放弃 softmax 的理由：其一，与目标相关的历史有多少，本身就是兴趣强度的信号，softmax 归一后很难保留；其二，softmax 虽然对噪声稳健，却不太适合物品不断上新的流式词表。作者用 Dirichlet 过程合成了一个词表不断变化的流式数据集：同样去掉相对偏置，点式汇集的 HR@10 为 0.0893，换成 softmax 后为 0.0617，前者高 44.7%（论文表 2）。这是合成数据上的消融；论文在公开数据集和工业系统上报告的提升（表 4、表 7）来自整套架构与训练方式，不能单独归给点式汇集 <a class="cite" href="#ref-4">[S4.5-2]</a>。</p>
+<p>与标准 softmax 注意力相比，SiLU 一类点式权重不会把每行强制归一成总和为 1。重复证据因而可能改变总体强度，而不只是改变平均比例。图 4.5-3 中，同一个候选面对两位用户：A 有 1 条相关历史，B 有 5 条。softmax 下两人的汇集结果是 0.988 与 0.9995，几乎相同；点式权重下 B 的输出是 A 的 5 倍。但符号、尺度和稳定性也需要处理：SiLU 的最小值约为 −0.28，权重可以为负，不应再解释成概率。论文式 (1) 对 U、V、Q、K 四路投影都施加 SiLU，式 (2) 不除以 √d <a class="cite" href="#ref-4">[S4.5-2]</a>；官方研究版实现还把 SiLU(QKᵀ+rab) 除以填充后的最大序列长度 n，即配置常量 max_sequence_len 与 max_output_len 之和，而不是当前批次的最长序列 <a class="cite" href="#ref-5">[S4.5-1]</a>。除以常数 n 只统一了尺度，并不让每行权重之和为 1，所以相关历史越多，输出越强。只把 softmax 换成 SiLU、不处理这些尺度细节，不能算复现了 HSTU。</p>
+<figure class="lesson-diagram"><img src="../figures/ch54-pointwise-vs-softmax.svg" alt="上方是两位用户各 6 条历史：用户 A 1 条相关 5 条无关，用户 B 5 条相关 1 条无关，候选为 T 恤。左下 softmax 栏中两人的相关权重合计为 0.988 与 0.9995；右下 SiLU 栏中两人的汇集输出为 0.476 与 2.381，并标出单条无关历史的权重 silu(−3)/6≈−0.024（除以 n 前为 −0.142）"><figcaption>图 4.5-3　同一个候选，相关历史从 1 条增加到 5 条。softmax 把每行权重归一，两位用户的汇集结果几乎相同（0.988 与 0.9995）；SiLU 点式权重只除以常数 n，B 的输出是 A 的 5 倍。数值为教学设定：相关分数 3、无关分数 −3，相关历史的值向量取 1、无关历史取 0，n=6；机制出自 DIN 式 (3) <a class="cite" href="#ref-1">[S4.5-5]</a> 与 HSTU §3.1 <a class="cite" href="#ref-4">[S4.5-2]</a>。</figcaption></figure>
 <span class="math-block">\[S=\operatorname{SiLU}(QK^{\mathsf T}/\sqrt d+B),\quad Z=SV,\quad Y=X+W_o\bigl(\operatorname{LN}(Z)\odot\operatorname{SiLU}(U)\bigr)\]</span>
-<p>上式与下面的代码是教学简化，保留非 softmax 汇集与门控，不是论文的逐式实现。它省略真实时间偏置、多头布局、专用归一化和高效内核。HSTU 的规模化预训练也不自动意味着发布了一个能直接用于任意业务目录的通用检查点。</p>
+<p>上式与下面的代码是教学简化，保留非 softmax 汇集与门控，不是论文的逐式实现。它接近官方新版 STU 模块的写法（QKᵀ 乘 1/√d，只对 U 取 SiLU），省略了除以 n、输入 LayerNorm、真实时间偏置、多头布局和高效内核。HSTU 的规模化预训练也不自动意味着发布了一个能直接用于任意业务目录的通用检查点。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="recommendation.py" data-snippet="3"><figcaption>片段 3 · 非 softmax 汇集与门控</figcaption><p>权重可以为负，不能解释为概率。</p><pre><code class="language-python">def forward(self, x):
     &quot;&quot;&quot;先在历史位置间汇集，再用本位置门控加工；上三角始终屏蔽。&quot;&quot;&quot;
     q, k, v, u = self.qkvu(x).chunk(4, -1)
@@ -60,18 +64,19 @@
     )
     return x + self.out(self.norm(weight @ v) * nn.functional.silu(u))
 </code></pre><p class="snippet-source">摘自 recommendation.py · GatedHistory.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-5-7">4.5.7　TIGER：把物品变成可生成的语义编码</h2>
-<p>TIGER 使用物品内容表示，通过残差量化得到多级离散编码，再基于用户历史生成目标物品编码。第一级选择粗表示，后续级别编码前面尚未解释的残差。原方法结合 RQ-VAE 等训练过程；我们的脚本只演示固定码本下的逐级最近邻，不训练自编码器 <a class="cite" href="#ref-3">[S4.5-3]</a>。</p>
+<p>TIGER 使用物品内容表示，通过残差量化得到多级离散编码，再基于用户历史生成目标物品编码。第一级选择粗表示，后续级别编码前面尚未解释的残差。原方法结合 RQ-VAE 等训练过程；我们的脚本用残差上的几步 k-means 得到码本，再做逐级最近邻，不训练自编码器 <a class="cite" href="#ref-3">[S4.5-3]</a>。</p>
 <span class="math-block">\[r_0=z,\quad c_j=\arg\min_k\lVert r_{j-1}-e_{j,k}\rVert^2,\quad r_j=r_{j-1}-e_{j,c_j}\]</span>
-<p>模型不再必须对全部物品做一个巨大的平坦词表分类，而可以分步生成码字。但多级编码可能碰撞，任意码字组合也不一定对应目录中的物品。需要合法前缀约束、候选映射及消歧机制；束搜索只在允许的路径上展开，否则生成“语法正确”的码不代表得到真实物品。</p>
-<p>新物品也不是自动解决：它需要内容编码及码本分配，且分配要与历史索引、解码约束一致。若码本或内容编码器更新，旧交互中的物品编码与新目录可能失配。冷启动优势必须在严格的时间切分下测量。</p>
-<p>OpenOneRec 在语义 ID 检索上增加了指令条件。物品先通过层级量化获得离散 token，作为 Qwen3 语言模型可以读写的序列；共同预训练与指令后训练依次让模型接触推荐数据和任务写法。于是，同样的历史既可以被要求续写下一个物品，也可以被要求给出满足自然语言约束的几个物品。用作者提供的 RecIF-Bench 做对照时，分开看物品理解、下一物品预测、指令遵循和理由生成。推荐理由写得贴切，只证明文本符合这次输入的要求。要验证理由是否对排序有因果影响，还需要修改所述条件并重新比较排序结果 <a class="cite" href="#ref-8">[S4.5-8]</a>。</p>
+<figure class="lesson-diagram"><img src="../figures/ch54-semantic-id-tree.svg" alt="左侧是编码流程：物品文本经 Sentence-T5 得到 768 维向量，RQ-VAE 编码器 512-256-128 输出 32 维 z，再经三级码本逐级量化残差得到 c1=12、c2=24、c3=52；右侧是解码树：从 BOS 生成 12、24、52，再用第 4 码区分 (12,24,52,0) 与 (12,24,52,1)，另一条到 (12,24,7) 的虚线路径不对应任何物品；右下列出组合空间约 4.3×10^9、目录 1 万到 2 万物品、Top-10 无效 ID 0.1% 到 1.6%"><figcaption>图 4.5-4　TIGER 把内容向量逐级量化为 (c₁,c₂,c₃)，再追加第 4 码使每个物品的 ID 唯一。自回归解码可能走到不对应物品的路径；论文报告 Top-10 中这类 ID 占 0.1%–1.6%，可加大束宽后过滤。数值出自 TIGER §3.1、§4、§4.5 <a class="cite" href="#ref-3">[S4.5-3]</a>；组合空间按 256⁴ 复算。</figcaption></figure>
+<p>模型不再必须对全部物品做一个巨大的平坦词表分类，而可以分步生成码字。但多级编码可能碰撞，任意码字组合也不一定对应目录中的物品（图 4.5-4）。TIGER 给共享前三级码的物品追加第 4 个码，例如 (12, 24, 52, 0) 与 (12, 24, 52, 1)，使每个物品的 ID 唯一；没有碰撞的物品第 4 码也填 0。解码时不加约束：每级 256 个码、共 4 级，组合空间为 256⁴=2³²≈4.3×10⁹（论文正文写作“约 4 万亿”，按 256⁴ 复算约为 43 亿），而实验目录只有 1 万到 2 万个物品。即便如此，Top-10 中无效 ID 只占约 0.1%–1.6%，作者建议加大束宽再过滤，并把前缀匹配留作未来工作 <a class="cite" href="#ref-3">[S4.5-3]</a>。若要保证每个生成的码都对应真实物品，也可以用前缀树把束搜索限制在合法路径上，代价是每一步都要查表。本章脚本把碰撞保留为候选列表，更接近 TIGER 冷启动实验中“前三级码相同的新物品一并取回”的做法。</p>
+<p>新物品也不是自动解决：它需要内容编码及码本分配，且分配要与历史索引、解码约束一致。若码本或内容编码器更新，旧交互中的物品编码与新目录可能失配。冷启动优势必须在严格的时间切分下测量。TIGER 的物品内容向量由 Sentence-T5 编码标题、价格、品牌和类别拼成的句子得到。它的冷启动实验并不是时间切分：在 Amazon Beauty 上把 5% 的测试物品移出训练集，训练后再用 RQ-VAE 给它们分配语义 ID，前三级码与生成结果相同的新物品加入候选，ε 限制它们在 Top-K 中的最大比例，对照方法只有语义空间中的 KNN；主实验则用留一法，每个用户最后一次交互做测试、倒数第二次做验证 <a class="cite" href="#ref-3">[S4.5-3]</a>。</p>
+<p>OpenOneRec 在语义 ID 检索上增加了指令条件。物品的文本向量（Qwen3-8B-Embedding）先经 RQ-Kmeans 量化成三层、每层 8192 个码的 token，作为 Qwen3 主干（发布 1.7B 与 8B 两档）可以读写的序列。训练依次经过推荐数据与通用语料的共同预训练、多任务 SFT、on-policy 蒸馏和面向推荐的强化学习。于是，同样的历史既可以被要求续写下一个物品，也可以被要求给出满足自然语言约束的几个物品。用作者提供的 RecIF-Bench 做对照时，分开看物品理解、下一物品预测、指令遵循和理由生成。RecIF-Bench 共 4 层 8 项任务；其中推荐理由这一项的参考答案由 Gemini-2.5-Pro 生成，再由另一个 LLM 打分。推荐理由写得贴切，只证明文本符合这次输入的要求。要验证理由是否对排序有因果影响，还需要修改所述条件并重新比较排序结果 <a class="cite" href="#ref-8">[S4.5-8]</a>。</p>
 <h2 id="section-4-5-8">4.5.8　离线实验：因果汇集与语义前缀</h2>
-<p>脚本前半在物品序列上运行简化 HSTU 块。先改变后半段物品，确认前半状态不变，再对下一物品计算全目录交叉熵。真实大目录常用采样损失或检索索引，本例的小目录全 softmax 不模拟这些工程条件。</p>
-<p>后半将 24 个物品向量量化成两级码字，查出一个合法一级前缀允许的二级码，最后把完整码映射回候选列表。列表而非单一 ID 的设计，明确保留了碰撞；随机码本不具有学好的语义。</p>
+<p>脚本前半在物品序列上运行简化 HSTU 块（数据流见图 4.5-2）。先改变后半段物品，确认前半状态不变，再对下一物品计算全目录交叉熵。真实大目录常用采样损失或检索索引，本例的小目录全 softmax 不模拟这些工程条件。</p>
+<p>后半对 24 个随机向量做两级残差量化，每级 4 个码，码本由当前残差上的几步 k-means 得到。脚本检查重建误差逐级下降：在随机种子 7 下，平均平方残差从 7.62 降到第一级后的 5.08、第二级后的 3.14。随后找出一个确有非法续写的一级前缀并列出它允许的二级码：16 种组合中有 2 个不在目录里，前缀 2 只允许二级码 1 和 3。最后把一个被多个物品共用的完整码映射回候选列表：码 (0, 0) 对应物品 1、15、17。24 个物品只用到 14 个码，说明存在碰撞；列表而非单一 ID 的设计明确保留了碰撞。向量是随机的，码字没有语义；TIGER 的码本由 RQ-VAE 在内容向量上训练（图 4.5-4 左侧）。</p>
 <p>完整可运行源码：<a href="../examples/part_b/recommendation.py">recommendation.py</a>。</p>
 <h2 id="section-4-5-9">4.5.9　评测不能只写一个 Recall@K</h2>
-<p>训练、验证和测试按时间切分，用户在某个预测时刻的历史只能包含过去事件。热门度、物品向量和码本也需要遵循训练截止时间。报告全库评测还是采样候选评测，负样本从哪里来，是否排除历史消费，以及新物品是否可进入候选。候选集合不同，Recall@K 不可直接比较。</p>
-<p>至少比较热门推荐、矩阵分解或双塔、SASRec 类序列基线，再比较 HSTU 与语义 ID 路线。除 Recall/NDCG 外，报告覆盖率、长尾与新物品分组结果，以及端到端延迟。离线指标不能直接证明因果收益，在线实验还需考虑曝光与反馈回路。</p>
+<p>训练、验证和测试按时间切分，用户在某个预测时刻的历史只能包含过去事件。热门度、物品向量和码本也需要遵循训练截止时间。报告全库评测还是采样候选评测，负样本从哪里来，是否排除历史消费，以及新物品是否可进入候选。候选集合不同，Recall@K 不可直接比较。本章引用的论文就有两种口径：SASRec 原论文把真实下一物品与随机抽取的 100 个负例一起排序 <a class="cite" href="#ref-2">[S4.5-4]</a>，HSTU 论文表 4 则在全库上计算 HR 与 NDCG <a class="cite" href="#ref-4">[S4.5-2]</a>。Krichene 与 Rendle 证明，采样指标与全库指标不一致，连“模型 A 优于 B”这样的相对结论也可能不保持，即使取期望也一样 <a class="cite" href="#ref-12">[S4.5-12]</a>。</p>
+<p>至少比较热门推荐、矩阵分解或双塔、SASRec 类序列基线，再比较 HSTU 与语义 ID 路线。除 Recall/NDCG 外，报告覆盖率、长尾与新物品分组结果，以及端到端延迟。离线指标不能直接证明因果收益。Wide &amp; Deep 的上线记录是一个例子：只用 Deep 分支时，离线 AUC 为 0.722，低于原 Wide 模型的 0.726，在线应用获取率却提高了 2.9% <a class="cite" href="#ref-7">[S4.5-7]</a>。在线实验还需考虑曝光与反馈回路。</p>
 <h2 id="section-4-5-10">4.5.10　架构实验与真实工程入口</h2>
 <p><strong>对照实验：</strong>固定投影和训练预算，对比 softmax 与 SiLU 汇集；添加相同事件，测量输出的强度与方向变化；改变语义编码层数、每层码本大小，统计重建误差、碰撞率、合法束搜索耗时。改变非线性后应重新训练与调参，不能只比较未训练前向结果。</p>
 <p>真实 HSTU 实验应使用官方仓库的配置与数据说明，区分论文基线、开放实现与生产内核。TIGER 应复现物品表示、码本学习、序列训练和检索四段流程，不能只接一个语言模型就略过索引。本章实验的目录只有 24 个物品。对真实请求的吞吐量和召回效果，需要在目标目录和候选协议下另行测量 <a class="cite" href="#ref-5">[S4.5-1]</a>。</p>
@@ -200,6 +205,17 @@ class GatedHistory(nn.Module):
         return x + self.out(self.norm(weight @ v) * nn.functional.silu(u))
 
 
+def fit_codebook(x, size, steps=10):
+    &quot;&quot;&quot;在当前残差上做几步 k-means 得到码本（RQ-Kmeans 式做法）；不训练自编码器。&quot;&quot;&quot;
+    book = x[torch.randperm(len(x))[:size]].clone()
+    for _ in range(steps):
+        code = torch.cdist(x, book).argmin(-1)
+        for k in range(size):
+            if (code == k).any():
+                book[k] = x[code == k].mean(0)
+    return book
+
+
 def main():
     &quot;&quot;&quot;准备数据、执行本节实验，并用断言核对数值或梯度。&quot;&quot;&quot;
     torch.manual_seed(7)
@@ -216,25 +232,37 @@ def main():
     )
     loss.backward()
     assert items.weight.grad.abs().sum() &gt; 0
-    # 残差量化：每一级编码前一级尚未表达的部分。
-    # 语义码本随机初始化；这里检查流程，不宣称学到了语义。
     vectors = torch.randn(24, 8)
-    codebooks = torch.randn(2, 4, 8)
-    # 每一级只编码上一级尚未解释的残差。
+    # 残差量化：每一级只编码上一级尚未解释的残差。
+    # 码本由残差聚类得到，向量本身随机，码字不代表学到了语义。
     residual = vectors.clone()
-    codes = []
-    for book in codebooks:
+    codes, errors = [], [residual.square().sum(-1).mean()]
+    for _ in range(2):
+        book = fit_codebook(residual, 4)
         code = torch.cdist(residual, book).argmin(-1)
         codes.append(code)
         residual = residual - book[code]
+        errors.append(residual.square().sum(-1).mean())
     codes = torch.stack(codes, 1)
+    assert errors[0] &gt; errors[1] &gt; errors[2]  # 逐级重建误差下降
     # 只解码目录中合法的前缀；碰撞映射为候选列表。
-    prefix = int(codes[0, 0])
-    allowed = sorted(set(codes[codes[:, 0] == prefix, 1].tolist()))
-    candidate_ids = (codes == codes[0]).all(-1).nonzero().flatten().tolist()
-    assert 0 in candidate_ids and int(codes[0, 1]) in allowed
+    valid = {tuple(c) for c in codes.tolist()}
+    invalid = [(a, b) for a in range(4) for b in range(4) if (a, b) not in valid]
+    # 取一个目录中出现过、但确有非法续写的一级前缀。
+    prefix = next(a for a, _ in invalid if any(c[0] == a for c in valid))
+    allowed = sorted(b for a, b in valid if a == prefix)
+    assert 0 &lt; len(allowed) &lt; 4  # 前缀约束确实剪掉了部分二级码
+    shared = max(
+        sorted(valid),
+        key=lambda c: int((codes == torch.tensor(c)).all(-1).sum()),
+    )
+    candidate_ids = (codes == torch.tensor(shared)).all(-1).nonzero().flatten().tolist()
+    assert len(valid) &lt; 24 and len(candidate_ids) &gt; 1  # 存在碰撞：多个物品共用一个码
     print(
-        f&quot;recommendation PASS: causality; next-item gradient; valid semantic prefixes; collision candidates={candidate_ids}&quot;
+        f&quot;recommendation PASS: causality; next-item gradient; &quot;
+        f&quot;RQ error {[round(float(e), 2) for e in errors]}; &quot;
+        f&quot;{len(valid)} codes for 24 items; {len(invalid)} invalid codes; &quot;
+        f&quot;prefix {prefix} allows {allowed}; collision {shared} -&gt; {candidate_ids}&quot;
     )
 
 
@@ -243,15 +271,19 @@ if __name__ == &quot;__main__&quot;:
 </code></pre></details></section><section class="references">
 <h2>参考文献</h2>
 <p class="ref-note">论文按发表年份排列，未标年的软件和文档列于其后。条目末尾是正文引用编号。</p>
-<p class="ref-note">官方仓库与论文；资料核对日期：2026-11-28。代码依赖与权重实验状态见Part D 导读。</p>
+<p class="ref-note">官方仓库与论文；资料核对日期：2026-12-02。代码依赖与权重实验状态见Part D 导读。</p>
 <ol>
+  <li id="ref-9"><span class="ref-year">2010</span> Steffen Rendle. <cite>Factorization Machines</cite>. ICDM 2010. <a href="https://doi.org/10.1109/ICDM.2010.127">DOI:10.1109/ICDM.2010.127</a>. <span class="ref-ids">S4.5-9</span></li>
   <li id="ref-7"><span class="ref-year">2016</span> Heng-Tze Cheng 等. <cite>Wide &amp; Deep Learning for Recommender Systems</cite>. DLRS 2016. <a href="https://doi.org/10.1145/2988450.2988454">DOI:10.1145/2988450.2988454</a>，<a href="https://arxiv.org/abs/1606.07792">arXiv:1606.07792</a>. <span class="ref-ids">S4.5-7</span></li>
-  <li id="ref-1"><span class="ref-year">2018</span> Guorui Zhou, Chengru Song, Xiaoqiang Zhu 等. <cite>Deep Interest Network for Click-Through Rate Prediction</cite>. KDD 2018. <a href="https://arxiv.org/abs/1706.06978">arXiv:1706.06978</a>. <span class="ref-ids">S4.5-5</span></li>
+  <li id="ref-10"><span class="ref-year">2017</span> Huifeng Guo, Ruiming Tang, Yunming Ye 等. <cite>DeepFM: A Factorization-Machine based Neural Network for CTR Prediction</cite>. IJCAI 2017. <a href="https://arxiv.org/abs/1703.04247">arXiv:1703.04247</a>. <span class="ref-ids">S4.5-10</span></li>
+  <li id="ref-1"><span class="ref-year">2018</span> Guorui Zhou, Chengru Song, Xiaoqiang Zhu 等. <cite>Deep Interest Network for Click-Through Rate Prediction</cite>. KDD 2018. <a href="https://arxiv.org/abs/1706.06978">arXiv:1706.06978</a>，<a href="https://github.com/zhougr1993/DeepInterestNetwork/blob/9765f96202f849e59ff260c8b46931a0ddf01d77/din/model.py#L200-L226">作者代码</a>. <span class="ref-ids">S4.5-5</span></li>
   <li id="ref-2"><span class="ref-year">2018</span> Kang, McAuley. <cite>Self-Attentive Sequential Recommendation</cite>. ICDM 2018 (IEEE). <a href="https://arxiv.org/abs/1808.09781">arXiv:1808.09781</a>. <span class="ref-ids">S4.5-4</span></li>
+  <li id="ref-11"><span class="ref-year">2019</span> Xinyang Yi, Ji Yang, Lichan Hong 等. <cite>Sampling-Bias-Corrected Neural Modeling for Large Corpus Item Recommendations</cite>. RecSys 2019. <a href="https://doi.org/10.1145/3298689.3346996">DOI:10.1145/3298689.3346996</a>. <span class="ref-ids">S4.5-11</span></li>
+  <li id="ref-12"><span class="ref-year">2020</span> Walid Krichene, Steffen Rendle. <cite>On Sampled Metrics for Item Recommendation</cite>. KDD 2020. <a href="https://doi.org/10.1145/3394486.3403226">DOI:10.1145/3394486.3403226</a>. <span class="ref-ids">S4.5-12</span></li>
   <li id="ref-3"><span class="ref-year">2023</span> Shashank Rajput, Nikhil Mehta, Anima Singh 等. <cite>Recommender Systems with Generative Retrieval</cite>. NeurIPS 2023. <a href="https://arxiv.org/abs/2305.05065">arXiv:2305.05065</a>. <span class="ref-ids">S4.5-3</span></li>
   <li id="ref-4"><span class="ref-year">2024</span> Zhai 等. <cite>Actions Speak Louder than Words: Trillion-Parameter Sequential Transducers for Generative Recommendations</cite>. ICML 2024 (PMLR 235). <a href="https://arxiv.org/abs/2402.17152">arXiv:2402.17152</a>. <span class="ref-ids">S4.5-2</span></li>
   <li id="ref-8"><span class="ref-year">2025</span> Guorui Zhou, Honghui Bao, Jiaming Huang 等. <cite>OpenOneRec Technical Report</cite>. arXiv 预印本，2026 年官方开源. <a href="https://arxiv.org/abs/2512.24762">arXiv:2512.24762</a>，<a href="https://github.com/Kuaishou-OneRec/OpenOneRec">官方模型与评测</a>. <span class="ref-ids">S4.5-8</span></li>
-  <li id="ref-5"><span class="ref-year">—</span> Meta AI. <cite>Generative Recommenders</cite>. HSTU 官方仓库与配置说明. <a href="https://github.com/facebookresearch/generative-recommenders">GitHub</a>. <span class="ref-ids">S4.5-1</span></li>
+  <li id="ref-5"><span class="ref-year">—</span> Meta AI. <cite>Generative Recommenders</cite>. HSTU 官方仓库与配置说明. <a href="https://github.com/facebookresearch/generative-recommenders">GitHub</a>，<a href="https://github.com/facebookresearch/generative-recommenders/blob/8a4dd29eb587306f270ab9a26debbeaff35537ae/generative_recommenders/research/modeling/sequential/hstu.py#L160-L211">研究版 HSTU 注意力（固定提交 8a4dd29）</a>. <span class="ref-ids">S4.5-1</span></li>
   <li id="ref-6"><span class="ref-year">—</span> TensorFlow Recommenders 开发团队. <cite>Basic retrieval</cite>. 官方教程（双塔召回）. <a href="https://www.tensorflow.org/recommenders/examples/basic_retrieval">tensorflow.org</a>. <span class="ref-ids">S4.5-6</span></li>
 </ol>
 </section>

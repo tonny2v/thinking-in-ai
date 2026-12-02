@@ -1,0 +1,267 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" width="960" height="640" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>表格上下文学习的注意力划分</title>
+<desc>五列对照 TabPFN v1、TabPFN v2、TabICL/TabICLv2、TabPFN-3/3.5 与本章教学模型 ContextTable，每列四层：输入粒度、列内跨样本、行内跨字段、行级上下文学习。v1 每行一个 token，只做行级注意力。v2 按小组单元格编码（默认同一行两个特征共用一个表示），每层先做同行注意力再做同列样本注意力，没有单独的行级阶段。TabICL 先用诱导点集合 Transformer 在列内估计单元格表示，再用 CLS 在行内汇集，最后做行级上下文学习；TabPFN-3/3.5 采用同一套两阶段行压缩，3.5 每行 8 个 CLS。复杂度：v2 为 O(n²m+nm²)，TabICL 为 O(n²+nm²)（TabICLv2 §2.1、§3）。本章模型没有列内阶段，行内用均值汇集。除 v2 外各列的行级阶段都是测试行只读训练行；v2 在列内样本注意力中同样让测试只读训练。</desc>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B37A00"/></marker></defs>
+<rect width="960" height="640" fill="#ffffff"/>
+<text x="480" y="24" text-anchor="middle" font-size="16" font-weight="bold" fill="#222">表格上下文学习：注意力范围怎样划分</text>
+<path d="M452 60 V48 H774 V60" stroke="#E69F00" stroke-width="2.5" fill="none"/>
+<text x="613.0" y="42" text-anchor="middle" font-size="12.5" fill="#8a5f00" font-weight="bold">同一套两阶段行压缩（TabPFN-3 报告 §2.1）</text>
+<rect x="100" y="64" width="166" height="42" rx="6" fill="#eef1f5" stroke="#555555" stroke-width="1.2"/>
+<text x="183.0" y="82" text-anchor="middle" font-size="13" font-weight="bold" fill="#555555">TabPFN v1（2023）</text>
+<text x="183.0" y="99" text-anchor="middle" font-size="12" fill="#555">ICLR 2023</text>
+<rect x="272" y="64" width="166" height="42" rx="6" fill="#eef1f5" stroke="#555555" stroke-width="1.2"/>
+<text x="355.0" y="82" text-anchor="middle" font-size="13" font-weight="bold" fill="#555555">TabPFN v2（2025）</text>
+<text x="355.0" y="99" text-anchor="middle" font-size="12" fill="#555">Nature 2025</text>
+<rect x="444" y="64" width="166" height="42" rx="6" fill="#fdf3e1" stroke="#8a5f00" stroke-width="1.2"/>
+<text x="527.0" y="82" text-anchor="middle" font-size="13" font-weight="bold" fill="#8a5f00">TabICL / TabICLv2</text>
+<text x="527.0" y="99" text-anchor="middle" font-size="12" fill="#555">2025–26</text>
+<rect x="616" y="64" width="166" height="42" rx="6" fill="#fdf3e1" stroke="#8a5f00" stroke-width="1.2"/>
+<text x="699.0" y="82" text-anchor="middle" font-size="13" font-weight="bold" fill="#8a5f00">TabPFN-3 / 3.5（2026）</text>
+<text x="699.0" y="99" text-anchor="middle" font-size="12" fill="#555">技术报告</text>
+<rect x="788" y="64" width="166" height="42" rx="6" fill="#e6f5ef" stroke="#007a5a" stroke-width="1.2"/>
+<text x="871.0" y="82" text-anchor="middle" font-size="13" font-weight="bold" fill="#007a5a">本章 ContextTable</text>
+<text x="871.0" y="99" text-anchor="middle" font-size="12" fill="#555">教学设定</text>
+<text x="10" y="158.0" font-size="13" font-weight="bold" fill="#222">① 输入粒度</text>
+<text x="10" y="252.0" font-size="13" font-weight="bold" fill="#222">② 列内</text>
+<text x="10" y="270.0" font-size="12" fill="#555">（跨样本）</text>
+<text x="10" y="342.0" font-size="13" font-weight="bold" fill="#222">③ 行内</text>
+<text x="10" y="360.0" font-size="12" fill="#555">（跨字段）</text>
+<text x="10" y="455.0" font-size="13" font-weight="bold" fill="#222">④ 行级 ICL</text>
+<text x="10" y="473.0" font-size="12" fill="#555">（跨行）</text>
+<rect x="100" y="114" width="166" height="92" rx="6" fill="#f6f7f9" stroke="#0072B2" stroke-width="1.3"/>
+<text x="183.0" y="147.0" text-anchor="middle" font-size="12" fill="#222">每行 1 个 token</text>
+<text x="183.0" y="164.0" text-anchor="middle" font-size="12" fill="#222">特征向量线性嵌入</text>
+<text x="183.0" y="181.0" text-anchor="middle" font-size="12" fill="#222">+ 标签嵌入</text>
+<rect x="100" y="212" width="166" height="84" rx="6" fill="#ffffff" stroke="#E69F00" stroke-width="1.3" stroke-dasharray="4 3"/>
+<text x="183.0" y="258.0" text-anchor="middle" font-size="12" fill="#666">无</text>
+<rect x="100" y="302" width="166" height="84" rx="6" fill="#ffffff" stroke="#E69F00" stroke-width="1.3" stroke-dasharray="4 3"/>
+<text x="183.0" y="348.0" text-anchor="middle" font-size="12" fill="#666">无</text>
+<rect x="100" y="392" width="166" height="130" rx="6" fill="#f6f7f9" stroke="#009E73" stroke-width="1.3"/>
+<rect x="150.0" y="404" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="161.0" y="404" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="172.0" y="404" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="183.0" y="404" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="194.0" y="404" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="205.0" y="404" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="150.0" y="415" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="161.0" y="415" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="172.0" y="415" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="183.0" y="415" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="194.0" y="415" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="205.0" y="415" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="150.0" y="426" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="161.0" y="426" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="172.0" y="426" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="183.0" y="426" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="194.0" y="426" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="205.0" y="426" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="150.0" y="437" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="161.0" y="437" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="172.0" y="437" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="183.0" y="437" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="194.0" y="437" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="205.0" y="437" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="150.0" y="448" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="161.0" y="448" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="172.0" y="448" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="183.0" y="448" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="194.0" y="448" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="205.0" y="448" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="150.0" y="459" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="161.0" y="459" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="172.0" y="459" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="183.0" y="459" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="194.0" y="459" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="205.0" y="459" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="150.0" y="404" width="66" height="66" fill="none" stroke="#555" stroke-width="1"/>
+<text x="146.0" y="430" text-anchor="end" font-size="12" fill="#0072B2">训练</text>
+<text x="146.0" y="463" text-anchor="end" font-size="12" fill="#8a5f00">测试</text>
+<text x="183.0" y="496" text-anchor="middle" font-size="12" fill="#222">测试行只读训练行</text>
+<text x="183.0" y="512" text-anchor="middle" font-size="12" fill="#555">读入是整行 token</text>
+<rect x="272" y="114" width="166" height="92" rx="6" fill="#f6f7f9" stroke="#0072B2" stroke-width="1.3"/>
+<text x="355.0" y="155.5" text-anchor="middle" font-size="12" fill="#222">单元格小组 1 个表示</text>
+<text x="355.0" y="172.5" text-anchor="middle" font-size="12" fill="#222">（默认同行两个特征一组）</text>
+<rect x="272" y="212" width="166" height="84" rx="6" fill="#f6f7f9" stroke="#E69F00" stroke-width="1.3"/>
+<text x="343.0" y="232.5" text-anchor="middle" font-size="12" fill="#222">每层第二个子层：</text>
+<text x="343.0" y="249.5" text-anchor="middle" font-size="12" fill="#222">同列单元格做样本注意力</text>
+<text x="343.0" y="266.5" text-anchor="middle" font-size="12" fill="#222">测试只读训练</text>
+<text x="343.0" y="283.5" text-anchor="middle" font-size="12" fill="#222">= v2 的上下文学习</text>
+<rect x="272" y="302" width="166" height="84" rx="6" fill="#f6f7f9" stroke="#E69F00" stroke-width="1.3"/>
+<text x="343.0" y="339.5" text-anchor="middle" font-size="12" fill="#222">每层第一个子层：</text>
+<text x="343.0" y="356.5" text-anchor="middle" font-size="12" fill="#222">同行单元格互相注意</text>
+<rect x="272" y="392" width="166" height="130" rx="6" fill="#f6f7f9" stroke="#009E73" stroke-width="1.3" stroke-dasharray="4 3"/>
+<text x="355.0" y="435.5" text-anchor="middle" font-size="12" fill="#222">无行压缩，</text>
+<text x="355.0" y="452.5" text-anchor="middle" font-size="12" fill="#222">也无单独的行级 ICL：</text>
+<text x="355.0" y="469.5" text-anchor="middle" font-size="12" fill="#222">上下文学习在②中</text>
+<text x="355.0" y="486.5" text-anchor="middle" font-size="12" fill="#222">逐列完成</text>
+<rect x="444" y="114" width="166" height="92" rx="6" fill="#f6f7f9" stroke="#0072B2" stroke-width="1.3"/>
+<text x="527.0" y="138.5" text-anchor="middle" font-size="12" fill="#222">单元格；v2 起按</text>
+<text x="527.0" y="155.5" text-anchor="middle" font-size="12" fill="#222">(j, j+1, j+3) mod m</text>
+<text x="527.0" y="172.5" text-anchor="middle" font-size="12" fill="#222">三列一组；训练单元格</text>
+<text x="527.0" y="189.5" text-anchor="middle" font-size="12" fill="#222">加标签嵌入（v2）</text>
+<rect x="444" y="212" width="166" height="84" rx="6" fill="#f6f7f9" stroke="#E69F00" stroke-width="1.3"/>
+<text x="527.0" y="249.5" text-anchor="middle" font-size="12" fill="#222">集合 Transformer</text>
+<text x="527.0" y="266.5" text-anchor="middle" font-size="12" fill="#222">诱导点只读训练行</text>
+<rect x="444" y="302" width="166" height="84" rx="6" fill="#f6f7f9" stroke="#E69F00" stroke-width="1.3"/>
+<text x="527.0" y="339.5" text-anchor="middle" font-size="12" fill="#222">4 个 CLS + RoPE</text>
+<text x="527.0" y="356.5" text-anchor="middle" font-size="12" fill="#222">拼成行向量</text>
+<rect x="444" y="392" width="166" height="130" rx="6" fill="#f6f7f9" stroke="#009E73" stroke-width="1.3"/>
+<rect x="494.0" y="404" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="505.0" y="404" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="516.0" y="404" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="527.0" y="404" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="538.0" y="404" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="549.0" y="404" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="494.0" y="415" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="505.0" y="415" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="516.0" y="415" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="527.0" y="415" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="538.0" y="415" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="549.0" y="415" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="494.0" y="426" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="505.0" y="426" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="516.0" y="426" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="527.0" y="426" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="538.0" y="426" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="549.0" y="426" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="494.0" y="437" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="505.0" y="437" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="516.0" y="437" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="527.0" y="437" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="538.0" y="437" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="549.0" y="437" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="494.0" y="448" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="505.0" y="448" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="516.0" y="448" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="527.0" y="448" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="538.0" y="448" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="549.0" y="448" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="494.0" y="459" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="505.0" y="459" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="516.0" y="459" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="527.0" y="459" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="538.0" y="459" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="549.0" y="459" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="494.0" y="404" width="66" height="66" fill="none" stroke="#555" stroke-width="1"/>
+<text x="490.0" y="430" text-anchor="end" font-size="12" fill="#0072B2">训练</text>
+<text x="490.0" y="463" text-anchor="end" font-size="12" fill="#8a5f00">测试</text>
+<text x="527.0" y="496" text-anchor="middle" font-size="12" fill="#222">测试行只读训练行</text>
+<text x="527.0" y="512" text-anchor="middle" font-size="12" fill="#555">读入是压缩后的行向量</text>
+<rect x="616" y="114" width="166" height="92" rx="6" fill="#f6f7f9" stroke="#0072B2" stroke-width="1.3"/>
+<text x="699.0" y="138.5" text-anchor="middle" font-size="12" fill="#222">三列一组的单元格</text>
+<text x="699.0" y="155.5" text-anchor="middle" font-size="12" fill="#222">训练行加标签嵌入</text>
+<text x="699.0" y="172.5" text-anchor="middle" font-size="12" fill="#222">3.5 另加 NaN/Inf 指示</text>
+<text x="699.0" y="189.5" text-anchor="middle" font-size="12" fill="#222">与 ECDF 特征</text>
+<rect x="616" y="212" width="166" height="84" rx="6" fill="#f6f7f9" stroke="#E69F00" stroke-width="1.3"/>
+<text x="699.0" y="249.5" text-anchor="middle" font-size="12" fill="#222">distribution embedder</text>
+<text x="699.0" y="266.5" text-anchor="middle" font-size="12" fill="#222">（诱导点）</text>
+<rect x="616" y="302" width="166" height="84" rx="6" fill="#f6f7f9" stroke="#E69F00" stroke-width="1.3"/>
+<text x="699.0" y="339.5" text-anchor="middle" font-size="12" fill="#222">CLS 汇集</text>
+<text x="699.0" y="356.5" text-anchor="middle" font-size="12" fill="#222">3：4 个；3.5：8 个</text>
+<rect x="616" y="392" width="166" height="130" rx="6" fill="#f6f7f9" stroke="#009E73" stroke-width="1.3"/>
+<rect x="666.0" y="404" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="677.0" y="404" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="688.0" y="404" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="699.0" y="404" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="710.0" y="404" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="721.0" y="404" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="666.0" y="415" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="677.0" y="415" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="688.0" y="415" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="699.0" y="415" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="710.0" y="415" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="721.0" y="415" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="666.0" y="426" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="677.0" y="426" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="688.0" y="426" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="699.0" y="426" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="710.0" y="426" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="721.0" y="426" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="666.0" y="437" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="677.0" y="437" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="688.0" y="437" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="699.0" y="437" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="710.0" y="437" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="721.0" y="437" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="666.0" y="448" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="677.0" y="448" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="688.0" y="448" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="699.0" y="448" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="710.0" y="448" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="721.0" y="448" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="666.0" y="459" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="677.0" y="459" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="688.0" y="459" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="699.0" y="459" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="710.0" y="459" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="721.0" y="459" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="666.0" y="404" width="66" height="66" fill="none" stroke="#555" stroke-width="1"/>
+<text x="662.0" y="430" text-anchor="end" font-size="12" fill="#0072B2">训练</text>
+<text x="662.0" y="463" text-anchor="end" font-size="12" fill="#8a5f00">测试</text>
+<text x="699.0" y="496" text-anchor="middle" font-size="12" fill="#222">测试行只读训练行</text>
+<text x="699.0" y="512" text-anchor="middle" font-size="12" fill="#555">读入是压缩后的行向量</text>
+<rect x="788" y="114" width="166" height="92" rx="6" fill="#f6f7f9" stroke="#0072B2" stroke-width="1.3"/>
+<text x="871.0" y="155.5" text-anchor="middle" font-size="12" fill="#222">每个单元格 1 个 token</text>
+<text x="871.0" y="172.5" text-anchor="middle" font-size="12" fill="#222">value(x) + 字段嵌入</text>
+<rect x="788" y="212" width="166" height="84" rx="6" fill="#f6f7f9" stroke="#E69F00" stroke-width="1.3"/>
+<text x="871.0" y="249.5" text-anchor="middle" font-size="12" fill="#222">无；只用上下文</text>
+<text x="871.0" y="266.5" text-anchor="middle" font-size="12" fill="#222">做 z 标准化</text>
+<rect x="788" y="302" width="166" height="84" rx="6" fill="#f6f7f9" stroke="#E69F00" stroke-width="1.3"/>
+<text x="871.0" y="339.5" text-anchor="middle" font-size="12" fill="#222">字段自注意力</text>
+<text x="871.0" y="356.5" text-anchor="middle" font-size="12" fill="#222">后取均值</text>
+<rect x="788" y="392" width="166" height="130" rx="6" fill="#f6f7f9" stroke="#009E73" stroke-width="1.3"/>
+<rect x="838.0" y="404" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="849.0" y="404" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="860.0" y="404" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="871.0" y="404" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="882.0" y="404" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="893.0" y="404" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="838.0" y="415" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="849.0" y="415" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="860.0" y="415" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="871.0" y="415" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="882.0" y="415" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="893.0" y="415" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="838.0" y="426" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="849.0" y="426" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="860.0" y="426" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="871.0" y="426" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="882.0" y="426" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="893.0" y="426" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="838.0" y="437" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="849.0" y="437" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="860.0" y="437" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="871.0" y="437" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="882.0" y="437" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="893.0" y="437" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="838.0" y="448" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="849.0" y="448" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="860.0" y="448" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="871.0" y="448" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="882.0" y="448" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="893.0" y="448" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="838.0" y="459" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="849.0" y="459" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="860.0" y="459" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="871.0" y="459" width="11" height="11" fill="#0072B2" fill-opacity="0.55" stroke="#999" stroke-width="0.6"/>
+<rect x="882.0" y="459" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="893.0" y="459" width="11" height="11" fill="#ffffff" stroke="#999" stroke-width="0.6"/>
+<rect x="838.0" y="404" width="66" height="66" fill="none" stroke="#555" stroke-width="1"/>
+<text x="834.0" y="430" text-anchor="end" font-size="12" fill="#0072B2">训练</text>
+<text x="834.0" y="463" text-anchor="end" font-size="12" fill="#8a5f00">测试</text>
+<text x="871.0" y="496" text-anchor="middle" font-size="12" fill="#222">查询行只读上下文行</text>
+<text x="871.0" y="512" text-anchor="middle" font-size="12" fill="#555">读入是均值行向量+标签</text>
+<path d="M424 362 V238" stroke="#B37A00" stroke-width="1.8" fill="none" marker-end="url(#ar)"/>
+<text x="10" y="562" font-size="13" font-weight="bold" fill="#222">复杂度</text>
+<rect x="272" y="530" width="166" height="56" rx="6" fill="#ffffff" stroke="#bbb"/>
+<text x="355.0" y="548" text-anchor="middle" font-size="12" fill="#222">O(n²m + n·m²)</text>
+<text x="355.0" y="564" text-anchor="middle" font-size="12" fill="#555">m 列各 n² ＋ n 行各 m²</text>
+<text x="355.0" y="580" text-anchor="middle" font-size="12" fill="#555">TabICLv2 §2.1</text>
+<rect x="444" y="530" width="166" height="56" rx="6" fill="#ffffff" stroke="#bbb"/>
+<text x="527.0" y="556" text-anchor="middle" font-size="12" fill="#222">O(n² + n·m²)</text>
+<text x="527.0" y="574" text-anchor="middle" font-size="12" fill="#555">TabICLv2 §3</text>
+<text x="622" y="554" font-size="12" fill="#555">n：样本（行）数</text>
+<text x="622" y="572" font-size="12" fill="#555">m：特征（列）数</text>
+<text x="480" y="618" text-anchor="middle" font-size="12" fill="#555">蓝框：输入编码　橙框：注意力阶段（虚线框＝无此阶段）　绿框：行级上下文学习　方阵：蓝格可读，白格屏蔽</text>
+<text x="480" y="634" text-anchor="middle" font-size="12" fill="#555">v2 列：每层先③后②（橙色箭头），逐层交替；它的上下文学习发生在②，没有④</text>
+</svg>

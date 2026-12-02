@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 800" width="1300" height="800" role="img" aria-labelledby="t d" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title id="t">Llama 3 decoder 的计算路径与张量形状</title>
+  <desc id="d">左侧纵向残差流从无位置向量的 token 嵌入到末端 RMSNorm 与 lm_head；中间一个重复 N 次的 decoder 块：RMSNorm 后分出 q、k、v 三路投影，RoPE 只作用于 Q 和 K，V 不旋转；K、V 写入缓存，再按组复制到查询头数，因果注意力后经 o_proj 加回残差流；第二个 RMSNorm 后 gate 与 up 两路，gate 经 SiLU 后与 up 逐元素相乘，再经 down_proj 加回残差流。右侧表格对比本章随机小配置与 Llama 3 8B 的张量尺寸和参数量。</desc>
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#777777"/>
+    </marker>
+    <marker id="arq" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/>
+    </marker>
+    <marker id="ark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#009E73"/>
+    </marker>
+    <marker id="arv" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#CC79A7"/>
+    </marker>
+  </defs>
+  <rect width="1300" height="800" fill="#ffffff"/>
+
+  <text x="24" y="32" font-size="19" font-weight="bold" fill="#222">计算路径（一个 decoder 块重复 N 次）</text>
+  <text x="868" y="32" font-size="19" font-weight="bold" fill="#222">张量尺寸：配置字段 → 权重形状</text>
+
+  <!-- 嵌入 -->
+  <rect x="24" y="50" width="560" height="44" rx="8" fill="#f6f7f9" stroke="#555" stroke-width="1.6"/>
+  <text x="40" y="78" font-size="15" fill="#222">token 嵌入 E[token]，形状 B×L×d　<tspan fill="#D55E00" font-weight="bold">不加任何位置向量</tspan></text>
+
+  <!-- 残差流 -->
+  <line x1="70" y1="94" x2="70" y2="684" stroke="#9a9a9a" stroke-width="10" stroke-linecap="round"/>
+  <line x1="70" y1="640" x2="70" y2="682" stroke="#777" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="44" y="400" font-size="14" fill="#444" text-anchor="middle" transform="rotate(-90 44 400)">残差流 h（B×L×d，逐层累加）</text>
+
+  <!-- decoder 块边框 -->
+  <rect x="96" y="102" width="740" height="522" rx="12" fill="none" stroke="#777" stroke-width="1.6" stroke-dasharray="7 5"/>
+  <text x="824" y="612" font-size="14" fill="#444" text-anchor="end">× N 层（小配置 N=2，8B N=32）</text>
+
+  <!-- ===== 注意力子层 ===== -->
+  <circle cx="70" cy="200" r="5" fill="#555"/>
+  <line x1="75" y1="200" x2="128" y2="200" stroke="#777" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="130" y="178" width="104" height="44" rx="7" fill="#f6f7f9" stroke="#555" stroke-width="1.6"/>
+  <text x="182" y="198" font-size="15" fill="#222" text-anchor="middle">RMSNorm</text>
+  <text x="182" y="215" font-size="12" fill="#555" text-anchor="middle">权重 γ（d）</text>
+
+  <!-- q/k/v proj -->
+  <path d="M234 200 C 248 200, 248 146, 262 146" fill="none" stroke="#0072B2" stroke-width="2" marker-end="url(#arq)"/>
+  <line x1="234" y1="200" x2="262" y2="200" stroke="#009E73" stroke-width="2" marker-end="url(#ark)"/>
+  <path d="M234 200 C 248 200, 248 254, 262 254" fill="none" stroke="#CC79A7" stroke-width="2" marker-end="url(#arv)"/>
+  <rect x="264" y="128" width="100" height="36" rx="6" fill="#0072B2" fill-opacity="0.1" stroke="#0072B2" stroke-width="1.6"/>
+  <text x="314" y="151" font-size="15" fill="#0b4f7a" text-anchor="middle">q_proj</text>
+  <rect x="264" y="182" width="100" height="36" rx="6" fill="#009E73" fill-opacity="0.1" stroke="#009E73" stroke-width="1.6"/>
+  <text x="314" y="205" font-size="15" fill="#006b4f" text-anchor="middle">k_proj</text>
+  <rect x="264" y="236" width="100" height="36" rx="6" fill="#CC79A7" fill-opacity="0.12" stroke="#CC79A7" stroke-width="1.6"/>
+  <text x="314" y="259" font-size="15" fill="#8f4a73" text-anchor="middle">v_proj</text>
+
+  <!-- RoPE 旋钮 -->
+  <line x1="364" y1="146" x2="392" y2="146" stroke="#0072B2" stroke-width="2"/>
+  <circle cx="406" cy="146" r="14" fill="#E69F00" stroke="#9a6a00" stroke-width="1.5"/>
+  <path d="M399 140 A 9 9 0 1 1 401 154" fill="none" stroke="#ffffff" stroke-width="2"/>
+  <text x="400" y="125" font-size="13" fill="#9a6a00" text-anchor="middle" font-weight="bold">RoPE：位置 m 转 mθᵢ</text>
+  <line x1="364" y1="200" x2="392" y2="200" stroke="#009E73" stroke-width="2"/>
+  <circle cx="406" cy="200" r="14" fill="#E69F00" stroke="#9a6a00" stroke-width="1.5"/>
+  <path d="M399 194 A 9 9 0 1 1 401 208" fill="none" stroke="#ffffff" stroke-width="2"/>
+  <text x="406" y="232" font-size="13" fill="#9a6a00" text-anchor="middle" font-weight="bold">RoPE</text>
+  <line x1="364" y1="254" x2="446" y2="254" stroke="#CC79A7" stroke-width="2" marker-end="url(#arv)"/>
+  <text x="404" y="280" font-size="13" fill="#555" text-anchor="middle">V 不旋转</text>
+
+  <!-- K -> cache -->
+  <line x1="420" y1="200" x2="446" y2="200" stroke="#009E73" stroke-width="2" marker-end="url(#ark)"/>
+  <!-- 缓存圆柱 -->
+  <path d="M448 186 L448 268 A 46 10 0 0 0 540 268 L540 186" fill="#56B4E9" fill-opacity="0.16" stroke="#0072B2" stroke-width="1.6"/>
+  <ellipse cx="494" cy="186" rx="46" ry="10" fill="#56B4E9" fill-opacity="0.3" stroke="#0072B2" stroke-width="1.6"/>
+  <text x="494" y="215" font-size="14" fill="#0b4f7a" text-anchor="middle" font-weight="bold">KV 缓存</text>
+  <text x="494" y="234" font-size="12" fill="#444" text-anchor="middle">存旋转后的 K</text>
+  <text x="494" y="251" font-size="12" fill="#444" text-anchor="middle">和原始 V</text>
+  <text x="494" y="298" font-size="12" fill="#444" text-anchor="middle">只存 n_kv 个头</text>
+
+  <!-- repeat_kv -->
+  <line x1="540" y1="228" x2="570" y2="228" stroke="#777" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="572" y="204" width="132" height="50" rx="7" fill="#f6f7f9" stroke="#555" stroke-width="1.6"/>
+  <text x="638" y="224" font-size="14" fill="#222" text-anchor="middle">repeat_kv</text>
+  <text x="638" y="244" font-size="12" fill="#444" text-anchor="middle">小配置 ×2，8B ×4</text>
+  <line x1="638" y1="204" x2="638" y2="176" stroke="#777" stroke-width="2" marker-end="url(#ar)"/>
+
+  <!-- Q -> attention -->
+  <line x1="420" y1="146" x2="470" y2="146" stroke="#0072B2" stroke-width="2" marker-end="url(#arq)"/>
+  <rect x="472" y="124" width="236" height="50" rx="8" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.8"/>
+  <text x="590" y="146" font-size="14" fill="#222" text-anchor="middle">因果注意力（每个查询头各算一次）</text>
+  <text x="590" y="165" font-size="14" fill="#222" text-anchor="middle">softmax(QKᵀ/√d_h + 掩码)·V</text>
+
+  <!-- o_proj -->
+  <line x1="708" y1="149" x2="728" y2="149" stroke="#777" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="730" y="131" width="86" height="36" rx="6" fill="#f6f7f9" stroke="#555" stroke-width="1.6"/>
+  <text x="773" y="154" font-size="15" fill="#222" text-anchor="middle">o_proj</text>
+  <path d="M773 167 L773 336 L84 336" fill="none" stroke="#777" stroke-width="2" marker-end="url(#ar)"/>
+  <circle cx="70" cy="336" r="13" fill="#ffffff" stroke="#555" stroke-width="2"/>
+  <text x="70" y="342" font-size="18" fill="#222" text-anchor="middle">+</text>
+  <text x="430" y="328" font-size="13" fill="#444" text-anchor="middle">加回残差流</text>
+
+  <!-- ===== FFN 子层 ===== -->
+  <circle cx="70" cy="440" r="5" fill="#555"/>
+  <line x1="75" y1="440" x2="128" y2="440" stroke="#777" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="130" y="418" width="104" height="44" rx="7" fill="#f6f7f9" stroke="#555" stroke-width="1.6"/>
+  <text x="182" y="438" font-size="15" fill="#222" text-anchor="middle">RMSNorm</text>
+  <text x="182" y="455" font-size="12" fill="#555" text-anchor="middle">权重 γ（d）</text>
+  <path d="M234 440 C 248 440, 248 398, 262 398" fill="none" stroke="#777" stroke-width="2" marker-end="url(#ar)"/>
+  <path d="M234 440 C 248 440, 248 486, 262 486" fill="none" stroke="#777" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="264" y="380" width="110" height="36" rx="6" fill="#009E73" fill-opacity="0.1" stroke="#009E73" stroke-width="1.6"/>
+  <text x="319" y="403" font-size="15" fill="#006b4f" text-anchor="middle">gate_proj</text>
+  <rect x="264" y="468" width="110" height="36" rx="6" fill="#009E73" fill-opacity="0.1" stroke="#009E73" stroke-width="1.6"/>
+  <text x="319" y="491" font-size="15" fill="#006b4f" text-anchor="middle">up_proj</text>
+  <line x1="374" y1="398" x2="402" y2="398" stroke="#777" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="404" y="380" width="70" height="36" rx="6" fill="#f6f7f9" stroke="#555" stroke-width="1.6"/>
+  <text x="439" y="403" font-size="15" fill="#222" text-anchor="middle">SiLU</text>
+  <path d="M474 398 L520 398 L520 427" fill="none" stroke="#777" stroke-width="2" marker-end="url(#ar)"/>
+  <path d="M374 486 L520 486 L520 455" fill="none" stroke="#777" stroke-width="2" marker-end="url(#ar)"/>
+  <circle cx="520" cy="441" r="13" fill="#ffffff" stroke="#555" stroke-width="2"/>
+  <text x="520" y="447" font-size="17" fill="#222" text-anchor="middle">⊙</text>
+  <text x="540" y="470" font-size="12" fill="#444">逐元素相乘（d_ff 维）</text>
+  <line x1="533" y1="441" x2="598" y2="441" stroke="#777" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="600" y="423" width="116" height="36" rx="6" fill="#009E73" fill-opacity="0.1" stroke="#009E73" stroke-width="1.6"/>
+  <text x="658" y="446" font-size="15" fill="#006b4f" text-anchor="middle">down_proj</text>
+  <path d="M716 441 L773 441 L773 560 L84 560" fill="none" stroke="#777" stroke-width="2" marker-end="url(#ar)"/>
+  <circle cx="70" cy="560" r="13" fill="#ffffff" stroke="#555" stroke-width="2"/>
+  <text x="70" y="566" font-size="18" fill="#222" text-anchor="middle">+</text>
+  <text x="430" y="552" font-size="13" fill="#444" text-anchor="middle">加回残差流</text>
+  <text x="319" y="532" font-size="12" fill="#444" text-anchor="middle">SwiGLU：三个矩阵，d → d_ff → d</text>
+
+  <!-- 末端 -->
+  <rect x="24" y="686" width="560" height="44" rx="8" fill="#f6f7f9" stroke="#555" stroke-width="1.6"/>
+  <text x="40" y="714" font-size="15" fill="#222">末端 RMSNorm → lm_head（d → 词表）→ 每个位置的下一 token logits</text>
+
+  <!-- 批注 -->
+  <rect x="24" y="744" width="812" height="40" rx="8" fill="#D55E00" fill-opacity="0.08" stroke="#D55E00" stroke-width="1.6"/>
+  <text x="40" y="769" font-size="14" fill="#8a3c00">位置只通过 Q/K 的旋转进入注意力分数；残差流、V 和 FFN 里都没有位置向量。</text>
+
+  <!-- ===== 右侧表格 ===== -->
+  <g font-size="14" fill="#222">
+    <rect x="866" y="52" width="412" height="36" fill="#0072B2" fill-opacity="0.12"/>
+    <text x="878" y="76" font-weight="bold">字段</text>
+    <text x="1080" y="76" font-weight="bold" text-anchor="middle">本章小配置</text>
+    <text x="1204" y="76" font-weight="bold" text-anchor="middle">Llama 3 8B</text>
+
+    <rect x="866" y="124" width="412" height="36" fill="#f3f4f6"/>
+    <rect x="866" y="196" width="412" height="36" fill="#f3f4f6"/>
+    <rect x="866" y="268" width="412" height="36" fill="#f3f4f6"/>
+    <rect x="866" y="340" width="412" height="36" fill="#f3f4f6"/>
+    <rect x="866" y="412" width="412" height="36" fill="#f3f4f6"/>
+    <rect x="866" y="484" width="412" height="36" fill="#f3f4f6"/>
+    <rect x="866" y="556" width="412" height="36" fill="#E69F00" fill-opacity="0.12"/>
+
+    <text x="878" y="112">d_model（hidden_size）</text><text x="1080" y="112" text-anchor="middle">32</text><text x="1204" y="112" text-anchor="middle">4096</text>
+    <text x="878" y="148">查询头 / K·V 头</text><text x="1080" y="148" text-anchor="middle">4 / 2</text><text x="1204" y="148" text-anchor="middle">32 / 8</text>
+    <text x="878" y="184">head_dim d_h</text><text x="1080" y="184" text-anchor="middle">8</text><text x="1204" y="184" text-anchor="middle">128</text>
+    <text x="878" y="220">q_proj、o_proj</text><text x="1080" y="220" text-anchor="middle">32→32</text><text x="1204" y="220" text-anchor="middle">4096→4096</text>
+    <text x="878" y="256">k_proj、v_proj</text><text x="1080" y="256" text-anchor="middle">32→16</text><text x="1204" y="256" text-anchor="middle">4096→1024</text>
+    <text x="878" y="292">repeat_kv 倍数</text><text x="1080" y="292" text-anchor="middle">×2</text><text x="1204" y="292" text-anchor="middle">×4</text>
+    <text x="878" y="328">FFN 隐藏维 d_ff</text><text x="1080" y="328" text-anchor="middle">64</text><text x="1204" y="328" text-anchor="middle">14336</text>
+    <text x="878" y="364">层数 N</text><text x="1080" y="364" text-anchor="middle">2</text><text x="1204" y="364" text-anchor="middle">32</text>
+    <text x="878" y="400">词表</text><text x="1080" y="400" text-anchor="middle">32</text><text x="1204" y="400" text-anchor="middle">128256</text>
+    <text x="878" y="436">RoPE 基频 θ</text><text x="1080" y="436" text-anchor="middle">10000*</text><text x="1204" y="436" text-anchor="middle">500000</text>
+    <text x="878" y="472">RMSNorm eps</text><text x="1080" y="472" text-anchor="middle">1e-6*</text><text x="1204" y="472" text-anchor="middle">1e-5</text>
+    <text x="878" y="508">每层参数</text><text x="1080" y="508" text-anchor="middle">9,280</text><text x="1204" y="508" text-anchor="middle">218,112,000</text>
+    <text x="878" y="544">嵌入 + lm_head</text><text x="1080" y="544" text-anchor="middle">2×32×32</text><text x="1204" y="544" text-anchor="middle">2×128256×4096</text>
+    <text x="878" y="580" font-weight="bold">总参数</text><text x="1080" y="580" text-anchor="middle" font-weight="bold">20,640</text><text x="1204" y="580" text-anchor="middle" font-weight="bold">8.03B</text>
+    <line x1="866" y1="88" x2="1278" y2="88" stroke="#555" stroke-width="1"/>
+    <line x1="866" y1="592" x2="1278" y2="592" stroke="#555" stroke-width="1"/>
+    <line x1="1142" y1="52" x2="1142" y2="592" stroke="#bbbbbb" stroke-width="1"/>
+  </g>
+  <g font-size="12" fill="#444">
+    <text x="866" y="616">每层 = 注意力 4 个投影 + 3 个 FFN 矩阵 + 2 个 RMSNorm 权重。</text>
+    <text x="866" y="636">8B：41,943,040 + 176,160,768 + 8,192 = 218,112,000。</text>
+    <text x="866" y="656">总参数 = N × 每层 + 嵌入 + lm_head + 末端 RMSNorm；</text>
+    <text x="866" y="676">8B 的输入嵌入与输出头不共享，各 128256×4096。</text>
+    <text x="866" y="700">* 小配置未指定 θ 与 eps，取 LlamaConfig 默认值。</text>
+    <text x="866" y="720">8B 数值来自 Llama 3 论文表 3 与 Meta 官方配置。</text>
+  </g>
+</svg>

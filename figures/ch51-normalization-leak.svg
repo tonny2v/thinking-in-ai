@@ -1,0 +1,172 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 640" width="1160" height="640" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>因果掩码之外的归一化泄漏</title>
+<desc>三行，每行 8 个 patch。第 1 行：本例只监督 P8 之后的片段，用整窗均值和标准差，合法。第 2 行：逐位置监督但仍用整窗统计量，P2 的目标是 P3，归一化却已读到 P3–P8，泄漏。第 3 行：TimesFM 逐位置监督，只用首个输入 patch 的均值和标准差缩放整段上下文，合法。左下 8×8 因果掩码只约束注意力，不约束预处理。示意把输出 patch 画成与输入 patch 等长；TimesFM 实际输出 patch 长 128，是输入 patch 32 的 4 倍。</desc>
+<defs>
+<marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+<marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+</defs>
+<rect width="1160" height="640" fill="#ffffff"/>
+<text x="24" y="34" font-size="18" font-weight="bold" fill="#222">掩码正确，不代表预处理没有泄漏</text>
+<text x="24" y="56" font-size="13" fill="#555">每行 8 个输入 patch（P1–P8）；箭头 = 该位置计算训练损失时要预测的下一片段；蓝色括号 = 归一化统计量取自哪些 patch。</text>
+<text x="24" y="146" font-size="14" font-weight="bold" fill="#222">本例：只监督 P8 之后</text>
+<text x="24" y="166" font-size="14" font-weight="bold" fill="#009E73">✓</text>
+<rect x="300" y="120" width="62" height="40" rx="4" fill="#56B4E9" fill-opacity="0.35" stroke="#0072B2"/>
+<text x="331.0" y="146" text-anchor="middle" font-size="13" fill="#0b3d66">P1</text>
+<rect x="372" y="120" width="62" height="40" rx="4" fill="#56B4E9" fill-opacity="0.35" stroke="#0072B2"/>
+<text x="403.0" y="146" text-anchor="middle" font-size="13" fill="#0b3d66">P2</text>
+<rect x="444" y="120" width="62" height="40" rx="4" fill="#56B4E9" fill-opacity="0.35" stroke="#0072B2"/>
+<text x="475.0" y="146" text-anchor="middle" font-size="13" fill="#0b3d66">P3</text>
+<rect x="516" y="120" width="62" height="40" rx="4" fill="#56B4E9" fill-opacity="0.35" stroke="#0072B2"/>
+<text x="547.0" y="146" text-anchor="middle" font-size="13" fill="#0b3d66">P4</text>
+<rect x="588" y="120" width="62" height="40" rx="4" fill="#56B4E9" fill-opacity="0.35" stroke="#0072B2"/>
+<text x="619.0" y="146" text-anchor="middle" font-size="13" fill="#0b3d66">P5</text>
+<rect x="660" y="120" width="62" height="40" rx="4" fill="#56B4E9" fill-opacity="0.35" stroke="#0072B2"/>
+<text x="691.0" y="146" text-anchor="middle" font-size="13" fill="#0b3d66">P6</text>
+<rect x="732" y="120" width="62" height="40" rx="4" fill="#56B4E9" fill-opacity="0.35" stroke="#0072B2"/>
+<text x="763.0" y="146" text-anchor="middle" font-size="13" fill="#0b3d66">P7</text>
+<rect x="804" y="120" width="62" height="40" rx="4" fill="#56B4E9" fill-opacity="0.35" stroke="#0072B2"/>
+<text x="835.0" y="146" text-anchor="middle" font-size="13" fill="#0b3d66">P8</text>
+<rect x="876" y="120" width="80" height="40" rx="4" fill="#fff" stroke="#666" stroke-dasharray="5 3"/>
+<text x="916.0" y="146" text-anchor="middle" font-size="12" fill="#444">下一片段</text>
+<path d="M300,116 L300,110 L866,110 L866,116" fill="none" stroke="#0072B2" stroke-width="2"/>
+<text x="583.0" y="104" text-anchor="middle" font-size="12" fill="#0072B2">整窗均值 / 标准差</text>
+<path d="M835.0,160 Q860.0,204 906,162" fill="none" stroke="#009E73" stroke-width="2" marker-end="url(#g)"/>
+<text x="968" y="136" font-size="12" fill="#009E73">合法：统计量都来自</text>
+<text x="968" y="154" font-size="12" fill="#009E73">被监督位置之前</text>
+<text x="24" y="276" font-size="14" font-weight="bold" fill="#222">逐位置监督 + 整窗统计</text>
+<text x="24" y="296" font-size="14" font-weight="bold" fill="#D55E00">✗</text>
+<rect x="300" y="250" width="62" height="40" rx="4" fill="#56B4E9" fill-opacity="0.35" stroke="#0072B2"/>
+<text x="331.0" y="276" text-anchor="middle" font-size="13" fill="#0b3d66">P1</text>
+<rect x="372" y="250" width="62" height="40" rx="4" fill="#56B4E9" fill-opacity="0.35" stroke="#0072B2"/>
+<text x="403.0" y="276" text-anchor="middle" font-size="13" fill="#0b3d66">P2</text>
+<rect x="444" y="250" width="62" height="40" rx="4" fill="#56B4E9" fill-opacity="0.35" stroke="#0072B2"/>
+<text x="475.0" y="276" text-anchor="middle" font-size="13" fill="#0b3d66">P3</text>
+<rect x="516" y="250" width="62" height="40" rx="4" fill="#56B4E9" fill-opacity="0.35" stroke="#0072B2"/>
+<text x="547.0" y="276" text-anchor="middle" font-size="13" fill="#0b3d66">P4</text>
+<rect x="588" y="250" width="62" height="40" rx="4" fill="#56B4E9" fill-opacity="0.35" stroke="#0072B2"/>
+<text x="619.0" y="276" text-anchor="middle" font-size="13" fill="#0b3d66">P5</text>
+<rect x="660" y="250" width="62" height="40" rx="4" fill="#56B4E9" fill-opacity="0.35" stroke="#0072B2"/>
+<text x="691.0" y="276" text-anchor="middle" font-size="13" fill="#0b3d66">P6</text>
+<rect x="732" y="250" width="62" height="40" rx="4" fill="#56B4E9" fill-opacity="0.35" stroke="#0072B2"/>
+<text x="763.0" y="276" text-anchor="middle" font-size="13" fill="#0b3d66">P7</text>
+<rect x="804" y="250" width="62" height="40" rx="4" fill="#56B4E9" fill-opacity="0.35" stroke="#0072B2"/>
+<text x="835.0" y="276" text-anchor="middle" font-size="13" fill="#0b3d66">P8</text>
+<rect x="876" y="250" width="80" height="40" rx="4" fill="#fff" stroke="#666" stroke-dasharray="5 3"/>
+<text x="916.0" y="276" text-anchor="middle" font-size="12" fill="#444">下一片段</text>
+<path d="M300,246 L300,240 L866,240 L866,246" fill="none" stroke="#0072B2" stroke-width="2"/>
+<text x="583.0" y="234" text-anchor="middle" font-size="12" fill="#0072B2">整窗均值 / 标准差</text>
+<path d="M331.0,290 Q367.0,320 399.0,293" fill="none" stroke="#D55E00" stroke-width="1.6" marker-end="url(#r)"/>
+<path d="M403.0,290 Q439.0,320 471.0,293" fill="none" stroke="#D55E00" stroke-width="1.6" marker-end="url(#r)"/>
+<path d="M475.0,290 Q511.0,320 543.0,293" fill="none" stroke="#D55E00" stroke-width="1.6" marker-end="url(#r)"/>
+<path d="M547.0,290 Q583.0,320 615.0,293" fill="none" stroke="#D55E00" stroke-width="1.6" marker-end="url(#r)"/>
+<path d="M619.0,290 Q655.0,320 687.0,293" fill="none" stroke="#D55E00" stroke-width="1.6" marker-end="url(#r)"/>
+<path d="M691.0,290 Q727.0,320 759.0,293" fill="none" stroke="#D55E00" stroke-width="1.6" marker-end="url(#r)"/>
+<path d="M763.0,290 Q799.0,320 831.0,293" fill="none" stroke="#D55E00" stroke-width="1.6" marker-end="url(#r)"/>
+<path d="M835.0,290 Q870.5,320 902,293" fill="none" stroke="#D55E00" stroke-width="1.6" marker-end="url(#r)"/>
+<text x="968" y="266" font-size="12" fill="#D55E00">泄漏：P2 的目标是 P3，</text>
+<text x="968" y="284" font-size="12" fill="#D55E00">归一化已读到 P3–P8</text>
+<text x="24" y="406" font-size="14" font-weight="bold" fill="#222">TimesFM：逐位置监督</text>
+<text x="24" y="426" font-size="14" font-weight="bold" fill="#009E73">✓</text>
+<rect x="300" y="380" width="62" height="40" rx="4" fill="#56B4E9" fill-opacity="0.35" stroke="#0072B2"/>
+<text x="331.0" y="406" text-anchor="middle" font-size="13" fill="#0b3d66">P1</text>
+<rect x="372" y="380" width="62" height="40" rx="4" fill="#56B4E9" fill-opacity="0.35" stroke="#0072B2"/>
+<text x="403.0" y="406" text-anchor="middle" font-size="13" fill="#0b3d66">P2</text>
+<rect x="444" y="380" width="62" height="40" rx="4" fill="#56B4E9" fill-opacity="0.35" stroke="#0072B2"/>
+<text x="475.0" y="406" text-anchor="middle" font-size="13" fill="#0b3d66">P3</text>
+<rect x="516" y="380" width="62" height="40" rx="4" fill="#56B4E9" fill-opacity="0.35" stroke="#0072B2"/>
+<text x="547.0" y="406" text-anchor="middle" font-size="13" fill="#0b3d66">P4</text>
+<rect x="588" y="380" width="62" height="40" rx="4" fill="#56B4E9" fill-opacity="0.35" stroke="#0072B2"/>
+<text x="619.0" y="406" text-anchor="middle" font-size="13" fill="#0b3d66">P5</text>
+<rect x="660" y="380" width="62" height="40" rx="4" fill="#56B4E9" fill-opacity="0.35" stroke="#0072B2"/>
+<text x="691.0" y="406" text-anchor="middle" font-size="13" fill="#0b3d66">P6</text>
+<rect x="732" y="380" width="62" height="40" rx="4" fill="#56B4E9" fill-opacity="0.35" stroke="#0072B2"/>
+<text x="763.0" y="406" text-anchor="middle" font-size="13" fill="#0b3d66">P7</text>
+<rect x="804" y="380" width="62" height="40" rx="4" fill="#56B4E9" fill-opacity="0.35" stroke="#0072B2"/>
+<text x="835.0" y="406" text-anchor="middle" font-size="13" fill="#0b3d66">P8</text>
+<rect x="876" y="380" width="80" height="40" rx="4" fill="#fff" stroke="#666" stroke-dasharray="5 3"/>
+<text x="916.0" y="406" text-anchor="middle" font-size="12" fill="#444">下一片段</text>
+<path d="M300,376 L300,370 L362,370 L362,376" fill="none" stroke="#0072B2" stroke-width="2"/>
+<text x="331.0" y="364" text-anchor="middle" font-size="12" fill="#0072B2">μ₁, σ₁</text>
+<path d="M331.0,420 Q367.0,450 399.0,423" fill="none" stroke="#009E73" stroke-width="1.6" marker-end="url(#g)"/>
+<path d="M403.0,420 Q439.0,450 471.0,423" fill="none" stroke="#009E73" stroke-width="1.6" marker-end="url(#g)"/>
+<path d="M475.0,420 Q511.0,450 543.0,423" fill="none" stroke="#009E73" stroke-width="1.6" marker-end="url(#g)"/>
+<path d="M547.0,420 Q583.0,450 615.0,423" fill="none" stroke="#009E73" stroke-width="1.6" marker-end="url(#g)"/>
+<path d="M619.0,420 Q655.0,450 687.0,423" fill="none" stroke="#009E73" stroke-width="1.6" marker-end="url(#g)"/>
+<path d="M691.0,420 Q727.0,450 759.0,423" fill="none" stroke="#009E73" stroke-width="1.6" marker-end="url(#g)"/>
+<path d="M763.0,420 Q799.0,450 831.0,423" fill="none" stroke="#009E73" stroke-width="1.6" marker-end="url(#g)"/>
+<path d="M835.0,420 Q870.5,450 902,423" fill="none" stroke="#009E73" stroke-width="1.6" marker-end="url(#g)"/>
+<text x="968" y="396" font-size="12" fill="#009E73">合法：首个输入 patch 的</text>
+<text x="968" y="414" font-size="12" fill="#009E73">μ₁、σ₁ 缩放整段（论文第 5 节）</text>
+<rect x="440" y="246" width="430" height="48" rx="6" fill="none" stroke="#D55E00" stroke-width="2" stroke-dasharray="6 3"/>
+<text x="444" y="342" font-size="12" fill="#C04A00">以 P2 为例：它的目标 P3 以及之后的 P4–P8 都已进入整窗统计量（红框）</text>
+<text x="40" y="460" font-size="13" font-weight="bold" fill="#222">注意力掩码（8×8）</text>
+<rect x="40" y="470" width="13" height="13" fill="#E69F00"/>
+<rect x="54" y="470" width="13" height="13" fill="#cccccc"/>
+<rect x="68" y="470" width="13" height="13" fill="#cccccc"/>
+<rect x="82" y="470" width="13" height="13" fill="#cccccc"/>
+<rect x="96" y="470" width="13" height="13" fill="#cccccc"/>
+<rect x="110" y="470" width="13" height="13" fill="#cccccc"/>
+<rect x="124" y="470" width="13" height="13" fill="#cccccc"/>
+<rect x="138" y="470" width="13" height="13" fill="#cccccc"/>
+<rect x="40" y="484" width="13" height="13" fill="#E69F00"/>
+<rect x="54" y="484" width="13" height="13" fill="#E69F00"/>
+<rect x="68" y="484" width="13" height="13" fill="#cccccc"/>
+<rect x="82" y="484" width="13" height="13" fill="#cccccc"/>
+<rect x="96" y="484" width="13" height="13" fill="#cccccc"/>
+<rect x="110" y="484" width="13" height="13" fill="#cccccc"/>
+<rect x="124" y="484" width="13" height="13" fill="#cccccc"/>
+<rect x="138" y="484" width="13" height="13" fill="#cccccc"/>
+<rect x="40" y="498" width="13" height="13" fill="#E69F00"/>
+<rect x="54" y="498" width="13" height="13" fill="#E69F00"/>
+<rect x="68" y="498" width="13" height="13" fill="#E69F00"/>
+<rect x="82" y="498" width="13" height="13" fill="#cccccc"/>
+<rect x="96" y="498" width="13" height="13" fill="#cccccc"/>
+<rect x="110" y="498" width="13" height="13" fill="#cccccc"/>
+<rect x="124" y="498" width="13" height="13" fill="#cccccc"/>
+<rect x="138" y="498" width="13" height="13" fill="#cccccc"/>
+<rect x="40" y="512" width="13" height="13" fill="#E69F00"/>
+<rect x="54" y="512" width="13" height="13" fill="#E69F00"/>
+<rect x="68" y="512" width="13" height="13" fill="#E69F00"/>
+<rect x="82" y="512" width="13" height="13" fill="#E69F00"/>
+<rect x="96" y="512" width="13" height="13" fill="#cccccc"/>
+<rect x="110" y="512" width="13" height="13" fill="#cccccc"/>
+<rect x="124" y="512" width="13" height="13" fill="#cccccc"/>
+<rect x="138" y="512" width="13" height="13" fill="#cccccc"/>
+<rect x="40" y="526" width="13" height="13" fill="#E69F00"/>
+<rect x="54" y="526" width="13" height="13" fill="#E69F00"/>
+<rect x="68" y="526" width="13" height="13" fill="#E69F00"/>
+<rect x="82" y="526" width="13" height="13" fill="#E69F00"/>
+<rect x="96" y="526" width="13" height="13" fill="#E69F00"/>
+<rect x="110" y="526" width="13" height="13" fill="#cccccc"/>
+<rect x="124" y="526" width="13" height="13" fill="#cccccc"/>
+<rect x="138" y="526" width="13" height="13" fill="#cccccc"/>
+<rect x="40" y="540" width="13" height="13" fill="#E69F00"/>
+<rect x="54" y="540" width="13" height="13" fill="#E69F00"/>
+<rect x="68" y="540" width="13" height="13" fill="#E69F00"/>
+<rect x="82" y="540" width="13" height="13" fill="#E69F00"/>
+<rect x="96" y="540" width="13" height="13" fill="#E69F00"/>
+<rect x="110" y="540" width="13" height="13" fill="#E69F00"/>
+<rect x="124" y="540" width="13" height="13" fill="#cccccc"/>
+<rect x="138" y="540" width="13" height="13" fill="#cccccc"/>
+<rect x="40" y="554" width="13" height="13" fill="#E69F00"/>
+<rect x="54" y="554" width="13" height="13" fill="#E69F00"/>
+<rect x="68" y="554" width="13" height="13" fill="#E69F00"/>
+<rect x="82" y="554" width="13" height="13" fill="#E69F00"/>
+<rect x="96" y="554" width="13" height="13" fill="#E69F00"/>
+<rect x="110" y="554" width="13" height="13" fill="#E69F00"/>
+<rect x="124" y="554" width="13" height="13" fill="#E69F00"/>
+<rect x="138" y="554" width="13" height="13" fill="#cccccc"/>
+<rect x="40" y="568" width="13" height="13" fill="#E69F00"/>
+<rect x="54" y="568" width="13" height="13" fill="#E69F00"/>
+<rect x="68" y="568" width="13" height="13" fill="#E69F00"/>
+<rect x="82" y="568" width="13" height="13" fill="#E69F00"/>
+<rect x="96" y="568" width="13" height="13" fill="#E69F00"/>
+<rect x="110" y="568" width="13" height="13" fill="#E69F00"/>
+<rect x="124" y="568" width="13" height="13" fill="#E69F00"/>
+<rect x="138" y="568" width="13" height="13" fill="#E69F00"/>
+<text x="176" y="490" font-size="13" fill="#333">橙 = 可读（自身与过去），灰 = 屏蔽的未来位置。</text>
+<text x="176" y="512" font-size="13" fill="#333">因果掩码只约束注意力；归一化在进入模型前已经完成，掩码管不到它。</text>
+<text x="176" y="534" font-size="13" fill="#333">逐位置监督时，统计量应取首 patch（TimesFM）或每个位置自己的前缀。</text>
+<text x="176" y="556" font-size="13" fill="#555">示意按输出 patch = 输入 patch 画；TimesFM 实际输出 patch 长 128 = 4 × 32，即 4 个输入 patch。</text>
+<text x="24" y="622" font-size="12" fill="#666">资料：TimesFM 论文第 4 节式 5（逐位置 MSE）与第 5 节（首个输入 patch 的均值和标准差）；本例见 timeseries.py 的 PatchForecaster.forward（教学设定）。</text>
+</svg>

@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-labelledby="t d" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title id="t">一轮交替更新中的前向与反向梯度路径</title>
+  <desc id="d">左栏 D 步：D 读取真实样本 x 与 fake，反向梯度在 fake.detach() 处停止，只有 θ_D 得到梯度并由 do.step() 更新。右栏 G 步：D 的参数冻结，梯度仍穿过 D 回到 fake 与 G，只有 θ_G 得到梯度并由 go.step() 更新。下方三格反事实：去掉 detach 时 D 损失写给 θ_G 的梯度与 G 损失梯度余弦为 −0.994，相加后只剩约 13%；但 Adam 首步按坐标归一化，G 的更新步长几乎不变（0.0242），方向与正确更新的余弦仅 0.29；去掉冻结后 120 轮的 θ_G 逐位相同；对 D 前向套 no_grad 时 backward 报错。</desc>
+  <defs>
+    <marker id="fw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#777777"/></marker>
+    <marker id="bw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+    <marker id="vk" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#222222"/></marker>
+    <marker id="vb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="vo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+  </defs>
+  <rect width="1200" height="800" fill="#ffffff"/>
+
+  <text x="20" y="40" font-size="22" font-weight="bold" fill="#222">一轮交替更新：前向走哪条路，梯度停在哪里</text>
+  <line x1="780" y1="34" x2="830" y2="34" stroke="#777777" stroke-width="2.2" marker-end="url(#fw)"/>
+  <text x="838" y="40" font-size="15" fill="#333">前向</text>
+  <line x1="900" y1="34" x2="950" y2="34" stroke="#D55E00" stroke-width="2.4" stroke-dasharray="6 4" marker-end="url(#bw)"/>
+  <text x="958" y="40" font-size="15" fill="#333">反向梯度</text>
+  <text x="1050" y="41" font-size="20" font-weight="bold" fill="#D55E00">✕</text><text x="1074" y="40" font-size="15" fill="#333">梯度被截断</text>
+
+  <!-- ================= 左栏：D 步 ================= -->
+  <rect x="20" y="62" width="570" height="470" rx="12" fill="#FBF6EA" stroke="#B8860B" stroke-width="2"/>
+  <text x="40" y="96" font-size="20" font-weight="bold" fill="#8A6400">D 步：只让 θ_D 学</text>
+
+  <!-- fake 行 -->
+  <rect x="36" y="140" width="72" height="46" rx="7" fill="#F5F7FA" stroke="#0072B2" stroke-width="2"/>
+  <text x="72" y="161" text-anchor="middle" font-size="16" fill="#222">z</text>
+  <text x="72" y="179" text-anchor="middle" font-size="12" fill="#555">64×2</text>
+  <line x1="108" y1="163" x2="126" y2="163" stroke="#777777" stroke-width="2" marker-end="url(#fw)"/>
+  <rect x="128" y="140" width="80" height="46" rx="7" fill="#F5F7FA" stroke="#0072B2" stroke-width="2"/>
+  <text x="168" y="169" text-anchor="middle" font-size="17" font-weight="bold" fill="#0072B2">G</text>
+  <line x1="208" y1="163" x2="224" y2="163" stroke="#777777" stroke-width="2" marker-end="url(#fw)"/>
+  <rect x="226" y="140" width="70" height="46" rx="7" fill="#F5F7FA" stroke="#0072B2" stroke-width="2"/>
+  <text x="261" y="161" text-anchor="middle" font-size="15" fill="#222">fake</text>
+  <text x="261" y="179" text-anchor="middle" font-size="12" fill="#555">64×1</text>
+  <line x1="296" y1="163" x2="354" y2="163" stroke="#777777" stroke-width="2" marker-end="url(#fw)"/>
+  <text x="326" y="128" text-anchor="middle" font-size="13" font-weight="bold" fill="#D55E00">.detach()</text>
+  <line x1="318" y1="147" x2="318" y2="179" stroke="#D55E00" stroke-width="2.5"/>
+  <line x1="326" y1="147" x2="326" y2="179" stroke="#D55E00" stroke-width="2.5"/>
+
+  <!-- real 行 -->
+  <rect x="226" y="236" width="70" height="46" rx="7" fill="#F5F7FA" stroke="#0072B2" stroke-width="2"/>
+  <text x="261" y="257" text-anchor="middle" font-size="15" fill="#222">真实 x</text>
+  <text x="261" y="275" text-anchor="middle" font-size="12" fill="#555">64×1</text>
+  <text x="261" y="300" text-anchor="middle" font-size="12" fill="#555">N(2, 0.5²)</text>
+  <line x1="296" y1="259" x2="354" y2="259" stroke="#777777" stroke-width="2" marker-end="url(#fw)"/>
+
+  <!-- D（同一组参数） -->
+  <rect x="356" y="140" width="62" height="142" rx="7" fill="#F5F7FA" stroke="#0072B2" stroke-width="2"/>
+  <text x="387" y="216" text-anchor="middle" font-size="17" font-weight="bold" fill="#0072B2">D</text>
+  <line x1="418" y1="163" x2="434" y2="163" stroke="#777777" stroke-width="2" marker-end="url(#fw)"/>
+  <line x1="418" y1="259" x2="434" y2="259" stroke="#777777" stroke-width="2" marker-end="url(#fw)"/>
+  <rect x="436" y="140" width="80" height="46" rx="7" fill="#F5F7FA" stroke="#0072B2" stroke-width="2"/>
+  <text x="476" y="168" text-anchor="middle" font-size="14" fill="#222">BCE(·, 0)</text>
+  <rect x="436" y="236" width="80" height="46" rx="7" fill="#F5F7FA" stroke="#0072B2" stroke-width="2"/>
+  <text x="476" y="264" text-anchor="middle" font-size="14" fill="#222">BCE(·, 1)</text>
+  <rect x="528" y="188" width="52" height="46" rx="7" fill="#ffffff" stroke="#B8860B" stroke-width="2.2"/>
+  <text x="554" y="216" text-anchor="middle" font-size="16" font-weight="bold" fill="#8A6400">L_D</text>
+  <line x1="516" y1="170" x2="534" y2="188" stroke="#777777" stroke-width="2" marker-end="url(#fw)"/>
+  <line x1="516" y1="252" x2="534" y2="234" stroke="#777777" stroke-width="2" marker-end="url(#fw)"/>
+
+  <!-- 反向：L_D → D → θ_D；fake 分支在 detach 处停止 -->
+  <path d="M528 211 L420 211" fill="none" stroke="#D55E00" stroke-width="2.4" stroke-dasharray="6 4" marker-end="url(#bw)"/>
+  <path d="M356 200 L334 200" fill="none" stroke="#D55E00" stroke-width="2.4" stroke-dasharray="6 4"/>
+  <text x="322" y="209" text-anchor="middle" font-size="24" font-weight="bold" fill="#D55E00">✕</text>
+  <text x="290" y="222" text-anchor="end" font-size="12" fill="#B34700">到此为止</text>
+  <path d="M387 282 L387 330" fill="none" stroke="#D55E00" stroke-width="2.4" stroke-dasharray="6 4" marker-end="url(#bw)"/>
+
+  <!-- 参数状态卡片 -->
+  <rect x="36" y="334" width="256" height="58" rx="8" fill="#ffffff" stroke="#999999" stroke-width="1.5"/>
+  <text x="50" y="358" font-size="15" fill="#222">θ_G.grad = None</text>
+  <text x="50" y="380" font-size="13" fill="#555">代码用断言检查，go 本步不动</text>
+  <line x1="168" y1="186" x2="168" y2="334" stroke="#999999" stroke-width="1.2" stroke-dasharray="2 3"/>
+  <rect x="316" y="334" width="264" height="58" rx="8" fill="#ffffff" stroke="#B8860B" stroke-width="2"/>
+  <text x="330" y="358" font-size="15" fill="#222">θ_D.grad ≠ 0</text>
+  <text x="330" y="380" font-size="13" fill="#555">→ do.step() 更新 D，随后清零</text>
+
+  <text x="40" y="428" font-size="14" fill="#333">• D 用同一组参数读取真实 x 与 fake，输出两组 logit。</text>
+  <text x="40" y="452" font-size="14" fill="#333">• detach 让反向在 fake 处停止，D 的损失不写入 θ_G.grad。</text>
+  <text x="40" y="476" font-size="14" fill="#333">• do.step() 本来只改 D；风险是留在 θ_G.grad 里的梯度</text>
+  <text x="52" y="500" font-size="14" fill="#333">被随后的 go.step() 一并使用（见下方 ①）。</text>
+
+  <!-- ================= 右栏：G 步 ================= -->
+  <rect x="610" y="62" width="570" height="470" rx="12" fill="#EEF8F4" stroke="#009E73" stroke-width="2"/>
+  <text x="630" y="96" font-size="20" font-weight="bold" fill="#00785A">G 步：梯度穿过 D，但只更新 θ_G</text>
+
+  <rect x="626" y="140" width="72" height="46" rx="7" fill="#F5F7FA" stroke="#0072B2" stroke-width="2"/>
+  <text x="662" y="161" text-anchor="middle" font-size="16" fill="#222">z</text>
+  <text x="662" y="179" text-anchor="middle" font-size="12" fill="#555">64×2</text>
+  <line x1="698" y1="163" x2="716" y2="163" stroke="#777777" stroke-width="2" marker-end="url(#fw)"/>
+  <rect x="718" y="140" width="80" height="46" rx="7" fill="#F5F7FA" stroke="#0072B2" stroke-width="2"/>
+  <text x="758" y="169" text-anchor="middle" font-size="17" font-weight="bold" fill="#0072B2">G</text>
+  <line x1="798" y1="163" x2="816" y2="163" stroke="#777777" stroke-width="2" marker-end="url(#fw)"/>
+  <rect x="818" y="140" width="70" height="46" rx="7" fill="#F5F7FA" stroke="#0072B2" stroke-width="2"/>
+  <text x="853" y="161" text-anchor="middle" font-size="15" fill="#222">fake</text>
+  <text x="853" y="179" text-anchor="middle" font-size="12" fill="#555">64×1</text>
+  <line x1="888" y1="163" x2="926" y2="163" stroke="#777777" stroke-width="2" marker-end="url(#fw)"/>
+  <rect x="928" y="140" width="92" height="46" rx="7" fill="#F5F7FA" stroke="#0072B2" stroke-width="2"/>
+  <text x="962" y="169" text-anchor="middle" font-size="17" font-weight="bold" fill="#0072B2">D</text>
+  <!-- 锁形图标 -->
+  <rect x="990" y="160" width="18" height="14" rx="2" fill="#666666"/>
+  <path d="M993 160 v-5 a6 6 0 0 1 12 0 v5" fill="none" stroke="#666666" stroke-width="2.2"/>
+  <text x="974" y="128" text-anchor="middle" font-size="12" fill="#555">requires_grad=False</text>
+  <line x1="1020" y1="163" x2="1046" y2="163" stroke="#777777" stroke-width="2" marker-end="url(#fw)"/>
+  <rect x="1048" y="140" width="112" height="46" rx="7" fill="#F5F7FA" stroke="#0072B2" stroke-width="2"/>
+  <text x="1104" y="161" text-anchor="middle" font-size="14" fill="#222">BCE(·, 1)</text>
+  <text x="1104" y="179" text-anchor="middle" font-size="12" fill="#555">logit a</text>
+  <line x1="1104" y1="186" x2="1104" y2="216" stroke="#777777" stroke-width="2" marker-end="url(#fw)"/>
+  <rect x="1048" y="218" width="112" height="54" rx="7" fill="#ffffff" stroke="#009E73" stroke-width="2.2"/>
+  <text x="1104" y="241" text-anchor="middle" font-size="16" font-weight="bold" fill="#00785A">L_G</text>
+  <text x="1104" y="262" text-anchor="middle" font-size="13" fill="#333">= −log σ(a)</text>
+
+  <!-- 反向：L_G → D → fake → G → θ_G -->
+  <path d="M1048 245 L766 245 L766 330" fill="none" stroke="#D55E00" stroke-width="2.4" stroke-dasharray="6 4" marker-end="url(#bw)"/>
+  <text x="974" y="268" text-anchor="middle" font-size="13" fill="#B34700">穿过 D：θ_D 当作常数</text>
+  <text x="974" y="286" text-anchor="middle" font-size="13" fill="#B34700">参与链式法则</text>
+  <text x="853" y="268" text-anchor="middle" font-size="13" fill="#B34700">经 fake</text>
+  <text x="716" y="268" text-anchor="end" font-size="13" fill="#B34700">经 G 回到 θ_G</text>
+  <line x1="974" y1="186" x2="974" y2="230" stroke="#777777" stroke-width="1" stroke-dasharray="2 3"/>
+  <line x1="853" y1="186" x2="853" y2="236" stroke="#777777" stroke-width="1" stroke-dasharray="2 3"/>
+  <line x1="758" y1="186" x2="758" y2="236" stroke="#777777" stroke-width="1" stroke-dasharray="2 3"/>
+
+  <rect x="626" y="334" width="264" height="58" rx="8" fill="#ffffff" stroke="#009E73" stroke-width="2"/>
+  <text x="640" y="358" font-size="15" fill="#222">θ_G.grad ≠ 0</text>
+  <text x="640" y="380" font-size="13" fill="#555">→ go.step() 更新 G</text>
+  <rect x="906" y="334" width="254" height="58" rx="8" fill="#ffffff" stroke="#999999" stroke-width="1.5"/>
+  <text x="920" y="358" font-size="15" fill="#222">θ_D.grad = None</text>
+  <text x="920" y="380" font-size="13" fill="#555">冻结：不为 θ_D 计算梯度</text>
+
+  <text x="630" y="428" font-size="14" fill="#333">• 冻结只省去 θ_D 的梯度，不切断穿过 D 的路径。</text>
+  <text x="630" y="452" font-size="14" fill="#333">• 下一轮 D 步开头会清零 D 的梯度，所以去掉冻结</text>
+  <text x="642" y="476" font-size="14" fill="#333">结果不变（见下方 ②）。</text>
+  <text x="630" y="500" font-size="14" fill="#333">• 对 D 前向套 no_grad 才会切断这条路径（见下方 ③）。</text>
+
+  <!-- ================= 反事实带 ================= -->
+  <text x="20" y="566" font-size="17" font-weight="bold" fill="#222">三个反事实（教学设定：gan.py，种子 7，CPU）</text>
+
+  <rect x="20" y="580" width="380" height="208" rx="10" fill="#ffffff" stroke="#D55E00" stroke-width="2"/>
+  <text x="36" y="606" font-size="16" font-weight="bold" fill="#B34700">① 去掉 detach（首轮）</text>
+  <text x="36" y="630" font-size="13" fill="#333">D 损失给 θ_G 写入梯度，与 G 损失梯度</text>
+  <text x="36" y="650" font-size="13" fill="#333">方向几乎相反（余弦 −0.994），相加后只剩约 13%</text>
+  <text x="36" y="674" font-size="13" fill="#333">Adam 按坐标归一化：G 的更新步长几乎不变</text>
+  <text x="36" y="694" font-size="13" fill="#333">（0.0242），方向与正确更新的余弦仅 <tspan font-weight="bold" fill="#B34700">0.29</tspan></text>
+  <!-- 矢量：g 长 110，leak 长 101.5，夹角 174° -->
+  <line x1="210" y1="752" x2="320" y2="752" stroke="#009E73" stroke-width="3" marker-end="url(#vb)"/>
+  <line x1="210" y1="752" x2="109" y2="741.4" stroke="#D55E00" stroke-width="3" marker-end="url(#vo)"/>
+  <line x1="210" y1="752" x2="219" y2="741.4" stroke="#222222" stroke-width="3" marker-end="url(#vk)"/>
+  <text x="326" y="757" font-size="12" fill="#00785A">g（G 损失）</text>
+  <text x="326" y="773" font-size="12" fill="#00785A">0.0570</text>
+  <text x="40" y="742" font-size="12" fill="#B34700">D 损失写入</text>
+  <text x="40" y="758" font-size="12" fill="#B34700">0.0526</text>
+  <text x="214" y="776" text-anchor="middle" font-size="12" fill="#222">两份梯度之和：约 g 的 13%</text>
+  <text x="246" y="736" font-size="12" fill="#555">夹角 174°</text>
+
+  <rect x="410" y="580" width="380" height="208" rx="10" fill="#ffffff" stroke="#0072B2" stroke-width="2"/>
+  <text x="426" y="606" font-size="16" font-weight="bold" fill="#0072B2">② 去掉冻结（120 轮）</text>
+  <text x="426" y="630" font-size="13" fill="#333">θ_D 多算一份梯度，下一轮 D 步开头被清零；</text>
+  <text x="426" y="650" font-size="13" fill="#333">120 轮后 θ_G 与原脚本逐位相同</text>
+  <rect x="426" y="672" width="348" height="58" rx="6" fill="#F5F7FA" stroke="#bbbbbb"/>
+  <text x="440" y="696" font-size="13" fill="#222" font-family="Menlo, Consolas, monospace">torch.equal(θ_G 冻结, θ_G 不冻结)</text>
+  <text x="440" y="718" font-size="13" fill="#0072B2" font-family="Menlo, Consolas, monospace">→ True（样本也相同）</text>
+
+  <rect x="800" y="580" width="380" height="208" rx="10" fill="#ffffff" stroke="#CC79A7" stroke-width="2"/>
+  <text x="816" y="606" font-size="16" font-weight="bold" fill="#A1477E">③ D 前向套 no_grad</text>
+  <text x="816" y="630" font-size="13" fill="#333">L_G 没有计算图，backward 报错，</text>
+  <text x="816" y="650" font-size="13" fill="#333">G 收不到梯度</text>
+  <rect x="816" y="672" width="348" height="58" rx="6" fill="#F5F7FA" stroke="#bbbbbb"/>
+  <text x="830" y="696" font-size="12" fill="#A1477E" font-family="Menlo, Consolas, monospace">RuntimeError: element 0 of tensors</text>
+  <text x="830" y="716" font-size="12" fill="#A1477E" font-family="Menlo, Consolas, monospace">does not require grad ...</text>
+</svg>

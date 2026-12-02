@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 340" width="820" height="340" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>softmax 是相对的</title>
+  <desc>左：二分类里垃圾分数 1.9 只和固定为 0 的非垃圾分数比，得到 0.87 与 0.13。右：四分类里 1.9 还要和促销类的 1.7 比，只得 0.50。</desc>
   <defs>
     <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
@@ -6,21 +8,28 @@
   </defs>
   <rect width="820" height="340" fill="#ffffff"/>
 
-  <!-- 左：二分类 -->
+  <!-- 左：二分类（成对比较的样式：垃圾分数和固定为 0 的非垃圾分数比） -->
   <text x="160" y="30" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">二分类：只和 0 比</text>
-  <line x1="40" y1="260" x2="290" y2="260" stroke="#888888"/>
-  <!-- 分数柱（中性灰） -->
-  <text x="100" y="60" text-anchor="middle" font-size="12" fill="#666">分数</text>
-  <rect x="70" y="146" width="60" height="114" fill="#cccccc"/>
-  <text x="100" y="140" text-anchor="middle" font-size="13" fill="#222">1.9</text>
-  <text x="100" y="280" text-anchor="middle" font-size="12" fill="#333">垃圾</text>
-  <line x1="160" y1="258" x2="200" y2="258" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
-  <!-- 概率柱（绿） -->
-  <text x="245" y="60" text-anchor="middle" font-size="12" fill="#666">概率</text>
-  <rect x="215" y="86" width="60" height="174" fill="#009E73"/>
-  <text x="245" y="80" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">0.87</text>
-  <text x="245" y="280" text-anchor="middle" font-size="12" fill="#333">垃圾</text>
-  <text x="160" y="315" text-anchor="middle" font-size="12" fill="#666">σ(1.9) = 1 / (1 + e^(−1.9)) ≈ 0.87</text>
+  <line x1="40" y1="260" x2="300" y2="260" stroke="#888888"/>
+  <!-- 分数（中性灰），每单位 60px -->
+  <text x="92" y="60" text-anchor="middle" font-size="12" fill="#666">分数</text>
+  <rect x="50" y="146" width="40" height="114" fill="#cccccc"/>
+  <text x="70" y="140" text-anchor="middle" font-size="13" fill="#222">1.9</text>
+  <text x="70" y="280" text-anchor="middle" font-size="12" fill="#333">垃圾</text>
+  <line x1="97" y1="260" x2="133" y2="260" stroke="#555555" stroke-width="2.5" stroke-dasharray="5 3"/>
+  <text x="115" y="252" text-anchor="middle" font-size="13" fill="#222">0</text>
+  <text x="115" y="280" text-anchor="middle" font-size="12" fill="#333">非垃圾</text>
+  <text x="115" y="296" text-anchor="middle" font-size="12" fill="#666">固定为 0</text>
+  <line x1="145" y1="230" x2="185" y2="230" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
+  <!-- 概率（绿），每单位 200px -->
+  <text x="242" y="60" text-anchor="middle" font-size="12" fill="#666">概率</text>
+  <rect x="200" y="86" width="40" height="174" fill="#009E73"/>
+  <text x="220" y="80" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">0.87</text>
+  <text x="220" y="280" text-anchor="middle" font-size="12" fill="#333">垃圾</text>
+  <rect x="245" y="234" width="40" height="26" fill="#009E73" fill-opacity="0.4"/>
+  <text x="265" y="228" text-anchor="middle" font-size="12" fill="#222">0.13</text>
+  <text x="265" y="280" text-anchor="middle" font-size="12" fill="#333">非垃圾</text>
+  <text x="160" y="322" text-anchor="middle" font-size="12" fill="#666">σ(1.9 − 0) = 1 / (1 + e^(−1.9)) ≈ 0.87</text>
 
   <line x1="330" y1="40" x2="330" y2="300" stroke="#dddddd"/>
 
@@ -55,5 +64,5 @@
   <g font-size="12" fill="#333" text-anchor="middle">
     <text x="636" y="280">工作</text><text x="680" y="280">促销</text><text x="724" y="280">社交</text><text x="768" y="280">垃圾</text>
   </g>
-  <text x="590" y="315" text-anchor="middle" font-size="12" fill="#666">softmax 只看分数之间的差：1.9 只比 1.7 高 0.2</text>
+  <text x="590" y="322" text-anchor="middle" font-size="12" fill="#666">softmax 只看分数之间的差：1.9 只比 1.7 高 0.2</text>
 </svg>

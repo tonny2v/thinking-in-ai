@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 500" width="860" height="500" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>教学模型的行注意力掩码</title>
+<desc>以 N=4 条上下文、Q=3 条查询示意 7×7 的行注意力掩码 mask[:, N:]=True。行是发起读取的行，列是被读取的行。左侧 4 列允许读取，右侧 3 列全部屏蔽。左上 4×4：上下文互读，与查询无关，可缓存；左下 3×4：查询读取上下文；右上 4×3：上下文不读查询，不被污染；右下 3×3（含对角线）：查询之间互不可见。右侧三张卡片对应脚本中的三项测试：重排上下文输出不变、修改其他查询不影响 q1、翻转上下文标签使 logits 最大变化 0.104。</desc>
+<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#eeeeee"/><line x1="0" y1="0" x2="0" y2="6" stroke="#aaaaaa" stroke-width="1.5"/></pattern></defs>
+<rect width="860" height="500" fill="#ffffff"/>
+<text x="430" y="28" text-anchor="middle" font-size="16" font-weight="bold" fill="#222">行注意力掩码：谁能读谁（N=4、Q=3 示意）</text>
+<text x="247.0" y="66" text-anchor="middle" font-size="14" font-family="Menlo, Consolas, monospace" fill="#222">mask[:, N:] = True</text>
+<text x="247.0" y="88" text-anchor="middle" font-size="12" fill="#555">被读的行（key / value）→</text>
+<text x="34" y="265.0" text-anchor="middle" font-size="12" fill="#555" transform="rotate(-90 34 265.0)">谁在读（query）→</text>
+<text x="121.0" y="108" text-anchor="middle" font-size="13" fill="#0072B2">c1</text>
+<text x="90" y="144.0" text-anchor="end" font-size="13" fill="#0072B2">c1</text>
+<text x="163.0" y="108" text-anchor="middle" font-size="13" fill="#0072B2">c2</text>
+<text x="90" y="186.0" text-anchor="end" font-size="13" fill="#0072B2">c2</text>
+<text x="205.0" y="108" text-anchor="middle" font-size="13" fill="#0072B2">c3</text>
+<text x="90" y="228.0" text-anchor="end" font-size="13" fill="#0072B2">c3</text>
+<text x="247.0" y="108" text-anchor="middle" font-size="13" fill="#0072B2">c4</text>
+<text x="90" y="270.0" text-anchor="end" font-size="13" fill="#0072B2">c4</text>
+<text x="289.0" y="108" text-anchor="middle" font-size="13" fill="#8a5f00">q1</text>
+<text x="90" y="312.0" text-anchor="end" font-size="13" fill="#8a5f00">q1</text>
+<text x="331.0" y="108" text-anchor="middle" font-size="13" fill="#8a5f00">q2</text>
+<text x="90" y="354.0" text-anchor="end" font-size="13" fill="#8a5f00">q2</text>
+<text x="373.0" y="108" text-anchor="middle" font-size="13" fill="#8a5f00">q3</text>
+<text x="90" y="396.0" text-anchor="end" font-size="13" fill="#8a5f00">q3</text>
+<rect x="100" y="118" width="42" height="42" fill="#0072B2" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="142" y="118" width="42" height="42" fill="#0072B2" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="184" y="118" width="42" height="42" fill="#0072B2" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="226" y="118" width="42" height="42" fill="#0072B2" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="268" y="118" width="42" height="42" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="310" y="118" width="42" height="42" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="352" y="118" width="42" height="42" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="100" y="160" width="42" height="42" fill="#0072B2" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="142" y="160" width="42" height="42" fill="#0072B2" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="184" y="160" width="42" height="42" fill="#0072B2" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="226" y="160" width="42" height="42" fill="#0072B2" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="268" y="160" width="42" height="42" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="310" y="160" width="42" height="42" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="352" y="160" width="42" height="42" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="100" y="202" width="42" height="42" fill="#0072B2" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="142" y="202" width="42" height="42" fill="#0072B2" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="184" y="202" width="42" height="42" fill="#0072B2" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="226" y="202" width="42" height="42" fill="#0072B2" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="268" y="202" width="42" height="42" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="310" y="202" width="42" height="42" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="352" y="202" width="42" height="42" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="100" y="244" width="42" height="42" fill="#0072B2" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="142" y="244" width="42" height="42" fill="#0072B2" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="184" y="244" width="42" height="42" fill="#0072B2" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="226" y="244" width="42" height="42" fill="#0072B2" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="268" y="244" width="42" height="42" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="310" y="244" width="42" height="42" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="352" y="244" width="42" height="42" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="100" y="286" width="42" height="42" fill="#0072B2" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="142" y="286" width="42" height="42" fill="#0072B2" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="184" y="286" width="42" height="42" fill="#0072B2" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="226" y="286" width="42" height="42" fill="#0072B2" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="268" y="286" width="42" height="42" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="310" y="286" width="42" height="42" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="352" y="286" width="42" height="42" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="100" y="328" width="42" height="42" fill="#0072B2" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="142" y="328" width="42" height="42" fill="#0072B2" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="184" y="328" width="42" height="42" fill="#0072B2" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="226" y="328" width="42" height="42" fill="#0072B2" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="268" y="328" width="42" height="42" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="310" y="328" width="42" height="42" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="352" y="328" width="42" height="42" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="100" y="370" width="42" height="42" fill="#0072B2" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="142" y="370" width="42" height="42" fill="#0072B2" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="184" y="370" width="42" height="42" fill="#0072B2" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="226" y="370" width="42" height="42" fill="#0072B2" fill-opacity="0.35" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="268" y="370" width="42" height="42" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="310" y="370" width="42" height="42" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="352" y="370" width="42" height="42" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="100" y="118" width="294" height="294" fill="none" stroke="#555" stroke-width="1"/>
+<line x1="268" y1="114" x2="268" y2="416" stroke="#222" stroke-width="1.5"/>
+<line x1="96" y1="286" x2="398" y2="286" stroke="#222" stroke-width="1.5"/>
+<rect x="269.5" y="287.5" width="123" height="123" fill="none" stroke="#D55E00" stroke-width="3"/>
+<rect x="146.75" y="174.0" width="74.5" height="56" rx="4" fill="#ffffff" fill-opacity="0.88"/>
+<text x="184" y="193.0" text-anchor="middle" font-size="12.5" fill="#222">上下文互读</text>
+<text x="184" y="209.0" text-anchor="middle" font-size="12.5" fill="#222">与查询无关</text>
+<text x="184" y="225.0" text-anchor="middle" font-size="12.5" fill="#222">→ 可缓存</text>
+<rect x="134.25" y="329.0" width="99.5" height="40" rx="4" fill="#ffffff" fill-opacity="0.88"/>
+<text x="184" y="348.0" text-anchor="middle" font-size="12.5" fill="#222">查询读取</text>
+<text x="184" y="364.0" text-anchor="middle" font-size="12.5" fill="#222">带标签的上下文</text>
+<rect x="287.5" y="174.0" width="87.0" height="56" rx="4" fill="#ffffff" fill-opacity="0.88"/>
+<text x="331.0" y="193.0" text-anchor="middle" font-size="12.5" fill="#222">上下文</text>
+<text x="331.0" y="209.0" text-anchor="middle" font-size="12.5" fill="#222">不读查询</text>
+<text x="331.0" y="225.0" text-anchor="middle" font-size="12.5" fill="#222">→ 不被污染</text>
+<rect x="287.5" y="321.0" width="87.0" height="56" rx="4" fill="#ffffff" fill-opacity="0.88"/>
+<text x="331.0" y="340.0" text-anchor="middle" font-size="12.5" fill="#b34700">查询之间</text>
+<text x="331.0" y="356.0" text-anchor="middle" font-size="12.5" fill="#b34700">互不可见</text>
+<text x="331.0" y="372.0" text-anchor="middle" font-size="12.5" fill="#b34700">（含对角线）</text>
+<rect x="100" y="428" width="16" height="12" fill="#0072B2" fill-opacity="0.35"/><text x="122" y="439" font-size="12" fill="#444">允许读取（False）</text>
+<rect x="240" y="428" width="16" height="12" fill="url(#hatch)" stroke="#aaa"/><text x="262" y="439" font-size="12" fill="#444">屏蔽（True）</text>
+<text x="100" y="462" font-size="12" fill="#444">查询读不到自己；它自身的特征经残差 row + mixed 进入读出。</text>
+<rect x="470" y="76" width="360" height="104" rx="8" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="486" y="100" font-size="14" font-weight="bold" fill="#0072B2">① 集合对称</text>
+<text x="486" y="122" font-size="13" fill="#222">同时重排 c1–c4 的特征与标签</text>
+<text x="486" y="142" font-size="13" fill="#222">→ 查询输出不变</text>
+<text x="486" y="164" font-size="12" fill="#555">行没有位置编码，注意力不看上下文顺序</text>
+<rect x="470" y="196" width="360" height="104" rx="8" fill="#f6f7f9" stroke="#D55E00" stroke-width="2"/>
+<text x="486" y="220" font-size="14" font-weight="bold" fill="#D55E00">② 查询隔离</text>
+<text x="486" y="242" font-size="13" fill="#222">把 q2、q3 的特征各加 100</text>
+<text x="486" y="262" font-size="13" fill="#222">→ q1 的输出不变</text>
+<text x="486" y="284" font-size="12" fill="#555">靠右上与右下两块屏蔽；统计量也只取上下文</text>
+<rect x="470" y="316" width="360" height="104" rx="8" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="486" y="340" font-size="14" font-weight="bold" fill="#007a5a">③ 标签条件化</text>
+<text x="486" y="362" font-size="13" fill="#222">把上下文标签 0/1 全部翻转</text>
+<text x="486" y="382" font-size="13" fill="#222">→ 查询 logits 最大变化 0.104</text>
+<text x="486" y="404" font-size="12" fill="#555">靠左下块：查询读取带标签的上下文</text>
+<text x="470" y="444" font-size="12" fill="#555">数值来自 tabular.py（种子 7，N=12、Q=3，批次 B=2）</text>
+</svg>

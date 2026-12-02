@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 560" width="820" height="560" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" role="img" aria-labelledby="t61a d61a">
+  <title id="t61a">只看键长分不出夹角</title>
+  <desc id="d61a">左栏为直角环境，两个邻居在 (1,0,0) 与 (0,1,0)；右栏为对向环境，邻居在 (1,0,0) 与 (−1,0,0)。第一行：两条消息都只依据键长 1，中心收到的消息相同。第二行：邻居之间的距离分别为根号 2 与 2，但这条边要到下一层才传到中心。第三行：把从中心指向邻居的单位向量 e₁、e₂ 相加，直角环境得 s=(1,1,0)，平方长度为 2；对向环境得 s=0，平方长度为 0；一般地平方长度为 2+2cosθ。</desc>
+  <defs>
+    <marker id="msg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="unit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555555"/></marker>
+    <marker id="sum" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B37A00"/></marker>
+  </defs>
+  <rect width="820" height="560" fill="#ffffff"/>
+
+  <!-- 栏标题 -->
+  <text x="410" y="28" text-anchor="middle" font-size="16" font-weight="bold" fill="#213245">两个键长都是 1：逐边只看长度，分不出直角与对向</text>
+  <rect x="150" y="44" width="300" height="440" rx="8" fill="#f5f8fa" stroke="#d5dde3"/>
+  <rect x="490" y="44" width="300" height="440" rx="8" fill="#f5f8fa" stroke="#d5dde3"/>
+  <text x="300" y="66" text-anchor="middle" font-size="15" font-weight="bold" fill="#213245">直角环境 θ = 90 度</text>
+  <text x="640" y="66" text-anchor="middle" font-size="15" font-weight="bold" fill="#213245">对向环境 θ = 180 度</text>
+
+  <!-- 行标签 -->
+  <g font-size="13" fill="#213245">
+    <text x="20" y="140" font-weight="bold">① 逐边消息</text>
+    <text x="20" y="160" fill="#555">每条边只报</text>
+    <text x="20" y="177" fill="#555">自己的长度</text>
+    <text x="20" y="290" font-weight="bold">② 邻居之间的边</text>
+    <text x="20" y="310" fill="#555">在下一层</text>
+    <text x="20" y="327" fill="#555">才传到中心</text>
+    <text x="20" y="420" font-weight="bold">③ 先求和再自乘</text>
+    <text x="20" y="440" fill="#555">e：中心指向邻居</text>
+    <text x="20" y="457" fill="#555">的单位向量</text><text x="20" y="474" fill="#555">（同 bond_cosine）</text>
+  </g>
+  <line x1="20" y1="222" x2="800" y2="222" stroke="#d5dde3" stroke-dasharray="4,3"/>
+  <line x1="20" y1="352" x2="800" y2="352" stroke="#d5dde3" stroke-dasharray="4,3"/>
+
+  <!-- 第 1 行：左 -->
+  <g>
+    <line x1="343" y1="160" x2="314" y2="160" stroke="#0072B2" stroke-width="2.2" marker-end="url(#msg)"/>
+    <line x1="270" y1="117" x2="270" y2="146" stroke="#0072B2" stroke-width="2.2" marker-end="url(#msg)"/>
+    <circle cx="270" cy="160" r="12" fill="#0072B2"/><text x="270" y="165" text-anchor="middle" font-size="13" fill="#fff" font-weight="bold">O</text>
+    <circle cx="355" cy="160" r="10" fill="#009E73"/>
+    <circle cx="270" cy="105" r="10" fill="#009E73"/>
+    <text x="328" y="150" text-anchor="middle" font-size="13" fill="#213245">r=1</text>
+    <text x="282" y="134" font-size="13" fill="#213245">r=1</text>
+    <text x="300" y="206" text-anchor="middle" font-size="14" fill="#0072B2">m(1) + m(1)</text>
+  </g>
+  <!-- 第 1 行：右 -->
+  <g>
+    <line x1="683" y1="150" x2="654" y2="150" stroke="#0072B2" stroke-width="2.2" marker-end="url(#msg)"/>
+    <line x1="597" y1="150" x2="626" y2="150" stroke="#0072B2" stroke-width="2.2" marker-end="url(#msg)"/>
+    <circle cx="640" cy="150" r="12" fill="#0072B2"/><text x="640" y="155" text-anchor="middle" font-size="13" fill="#fff" font-weight="bold">O</text>
+    <circle cx="695" cy="150" r="10" fill="#009E73"/>
+    <circle cx="585" cy="150" r="10" fill="#009E73"/>
+    <text x="668" y="140" text-anchor="middle" font-size="13" fill="#213245">r=1</text>
+    <text x="612" y="140" text-anchor="middle" font-size="13" fill="#213245">r=1</text>
+    <text x="640" y="206" text-anchor="middle" font-size="14" fill="#0072B2">m(1) + m(1)</text>
+  </g>
+  <text x="470" y="160" text-anchor="middle" font-size="34" font-weight="bold" fill="#B37A00">=</text>
+  <text x="470" y="186" text-anchor="middle" font-size="12" fill="#8a5d00">消息</text>
+  <text x="470" y="202" text-anchor="middle" font-size="12" fill="#8a5d00">相同</text>
+
+  <!-- 第 2 行：左 -->
+  <g>
+    <line x1="270" y1="320" x2="355" y2="320" stroke="#b8c4cc" stroke-width="1.5"/>
+    <line x1="270" y1="320" x2="270" y2="265" stroke="#b8c4cc" stroke-width="1.5"/>
+    <line x1="355" y1="320" x2="270" y2="265" stroke="#666666" stroke-width="2" stroke-dasharray="6,4"/>
+    <circle cx="270" cy="320" r="12" fill="#0072B2" fill-opacity="0.45"/>
+    <circle cx="355" cy="320" r="10" fill="#009E73"/>
+    <circle cx="270" cy="265" r="10" fill="#009E73"/>
+    <rect x="318" y="268" width="56" height="22" rx="4" fill="#ffffff"/>
+    <text x="346" y="284" text-anchor="middle" font-size="14" fill="#213245">√2 ≈ 1.41</text>
+    <text x="400" y="330" text-anchor="middle" font-size="13" fill="#555">邻居间距</text>
+  </g>
+  <!-- 第 2 行：右 -->
+  <g>
+    <line x1="585" y1="315" x2="695" y2="315" stroke="#b8c4cc" stroke-width="1.5"/>
+    <path d="M585,305 Q640,240 695,305" fill="none" stroke="#666666" stroke-width="2" stroke-dasharray="6,4"/>
+    <circle cx="640" cy="315" r="12" fill="#0072B2" fill-opacity="0.45"/>
+    <circle cx="695" cy="315" r="10" fill="#009E73"/>
+    <circle cx="585" cy="315" r="10" fill="#009E73"/>
+    <rect x="628" y="258" width="24" height="20" rx="4" fill="#ffffff"/>
+    <text x="640" y="274" text-anchor="middle" font-size="14" fill="#213245">2</text>
+    <text x="745" y="330" text-anchor="middle" font-size="13" fill="#555">邻居间距</text>
+  </g>
+  <text x="470" y="300" text-anchor="middle" font-size="30" font-weight="bold" fill="#009E73">≠</text>
+  <text x="470" y="324" text-anchor="middle" font-size="12" fill="#00664a">可区分</text>
+
+  <!-- 第 3 行：左 -->
+  <g>
+    <line x1="325" y1="390" x2="325" y2="445" stroke="#aaaaaa" stroke-dasharray="3,3"/>
+    <line x1="270" y1="390" x2="325" y2="390" stroke="#aaaaaa" stroke-dasharray="3,3"/>
+    <line x1="270" y1="445" x2="322" y2="445" stroke="#555555" stroke-width="1.6" marker-end="url(#unit)"/>
+    <line x1="270" y1="445" x2="270" y2="393" stroke="#555555" stroke-width="1.6" marker-end="url(#unit)"/>
+    <line x1="270" y1="445" x2="320" y2="395" stroke="#B37A00" stroke-width="4" marker-end="url(#sum)"/>
+    <circle cx="270" cy="445" r="6" fill="#0072B2"/>
+    <text x="300" y="463" text-anchor="middle" font-size="13" fill="#555">e₁</text>
+    <text x="256" y="420" text-anchor="middle" font-size="13" fill="#555">e₂</text>
+    <text x="334" y="384" font-size="14" fill="#8a5d00" font-weight="bold">s = (1,1,0)</text>
+    <text x="350" y="420" font-size="15" fill="#8a5d00" font-weight="bold">|s|² = 2</text>
+  </g>
+  <!-- 第 3 行：右 -->
+  <g>
+    <line x1="640" y1="420" x2="692" y2="420" stroke="#555555" stroke-width="1.6" marker-end="url(#unit)"/>
+    <line x1="640" y1="420" x2="588" y2="420" stroke="#555555" stroke-width="1.6" marker-end="url(#unit)"/>
+    <circle cx="640" cy="420" r="9" fill="none" stroke="#B37A00" stroke-width="2.5"/>
+    <circle cx="640" cy="420" r="4" fill="#B37A00"/>
+    <text x="668" y="440" text-anchor="middle" font-size="13" fill="#555">e₁</text>
+    <text x="612" y="440" text-anchor="middle" font-size="13" fill="#555">e₂</text>
+    <text x="640" y="395" text-anchor="middle" font-size="14" fill="#8a5d00" font-weight="bold">s = 0（两向量抵消）</text>
+    <text x="640" y="468" text-anchor="middle" font-size="15" fill="#8a5d00" font-weight="bold">|s|² = 0</text>
+  </g>
+  <text x="470" y="430" text-anchor="middle" font-size="30" font-weight="bold" fill="#B37A00">≠</text>
+
+  <!-- 底部公式 -->
+  <rect x="20" y="500" width="780" height="44" rx="6" fill="#fff6e5" stroke="#B37A00"/>
+  <text x="410" y="527" text-anchor="middle" font-size="14" fill="#213245"><tspan font-weight="bold">|s|² = 2 + 2cosθ</tspan>：先对邻居求和、再自乘，只需一次邻居求和（MACE 的原子基 A 与张量积）</text>
+</svg>

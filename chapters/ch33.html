@@ -1,8 +1,9 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.6　卷积：局部窗口、参数共享与残差 · Thinking in Artificial Intelligence</title>
-<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · 卷积：局部、深度与迁移</p><h1>2.6　卷积：局部窗口、参数共享与残差</h1><p class="lead">把一个小核在图像上移动，每个位置执行同一组点积。卷积的直觉来自这个局部动作，而不来自某个网络名字。先亲手算出边缘响应，再理解通道、步长、分组和残差网络。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch33.svg" alt="2.6　卷积：局部窗口、参数共享与残差的计算示意"><figcaption>图像中的局部窗口；同一核共享到所有位置；沿空间和通道做点积；梯度回到核；步长决定输出网格</figcaption></figure><!-- lesson-generated:end -->
+<link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · 卷积：局部、深度与迁移</p><h1>2.6　卷积：局部窗口、参数共享与残差</h1><p class="lead">把一个小核在图像上移动，每个位置执行同一组点积。卷积的直觉来自这个局部动作，而不来自某个网络名字。先亲手算出边缘响应，再理解通道、步长、分组和残差网络。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch33.svg" alt="2.6　卷积：局部窗口、参数共享与残差的计算示意"><figcaption>4×4 图：上两行 0、下两行 1；同一个 3×3 核依次覆盖四个有效窗口；每个窗口做一次互相关点积，都得到 3；不补零、步长 1：输出 2×2</figcaption></figure><!-- lesson-generated:end -->
 <h2 id="section-2-6-1">2.6.1　一张四乘四图上的边缘</h2>
-<p>让图像上两行是 0，下两行是 1。核的三行分别为 [-1,-1,-1]、[0,0,0]、[1,1,1]。下部减去上部的对比，在每个有效窗口得到 3。它检测的是局部上下变化，不是在“理解物体”。PyTorch Conv2d 实际按互相关约定计算，不先翻转核；讲数学卷积时应注明区别。</p>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/convolution.py" data-snippet="1"><figcaption>片段 1 · 亲手算边缘响应</figcaption><p>核做下部减上部；有效窗口都得到 3。</p><pre><code class="language-python"># 手工构造上下明暗不同的图像，用局部核检测变化。
+<p>让图像上两行是 0，下两行是 1。核的三行分别为 [-1,-1,-1]、[0,0,0]、[1,1,1]。下部减去上部的对比，在每个有效窗口得到 3。它检测的是局部上下变化，不是在“理解物体”。PyTorch Conv2d 实际按互相关约定计算，不先翻转核；讲数学卷积时应注明区别。在本例里，这个区别看得见：数学卷积要先把核旋转 180°，上行变成 +1、下行变成 −1，四个窗口都得到 −3，符号正好相反。边界也会改变结果。加上 padding=1 后，补进来的 0 被当作真实像素：第一行输出仍为 0，最后一行却是 [−2, −3, −3, −2]。这是一条原图中并不存在的“亮到暗”边缘；两端的窗口只覆盖两列真实像素，所以是 2。补零只是默认的 <code>padding_mode</code>，PyTorch 还提供 reflect、replicate、circular。图 2.6-1 把这三种读法并排画出。</p>
+<figure class="lesson-diagram"><img src="../figures/ch33-xcorr-flip-padding.svg" alt="左：4×4 输入，上两行为 0、下两行为 1；核 K 三行为 −1 −1 −1、0 0 0、+1 +1 +1。中上：Conv2d 按互相关直接点积，2×2 有效输出全为 3。中下：数学卷积先把 K 旋转 180°，+1 行在上、−1 行在下，2×2 输出全为 −3。右：padding=1 在外圈补 20 个 0，4×4 输出依次为 0 0 0 0、2 3 3 2、2 3 3 2、−2 −3 −3 −2，最后一行是原图不存在的边缘"><figcaption>图 2.6-1　同一个 3×3 核的三种读法：Conv2d 直接点积得到 3；数学卷积先翻转核得到 −3；补零后最后一行出现原图不存在的边缘（−2、−3、−3、−2）。三组数值都由片段 1 的断言核对（torch 2.9.1）。</figcaption></figure>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/convolution.py" data-snippet="1"><figcaption>片段 1 · 亲手算边缘响应</figcaption><p>核做下部减上部；有效窗口都得到 3；翻转核得到 −3，补零在末行造出假边缘。</p><pre><code class="language-python"># 手工构造上下明暗不同的图像，用局部核检测变化。
 image = torch.zeros(1, 1, 4, 4)
 image[:, :, 2:] = 1
 edge = torch.tensor(
@@ -11,32 +12,54 @@ edge = torch.tensor(
 response = nn.functional.conv2d(image, edge)
 assert response.tolist() == [[[[3.0, 3.0], [3.0, 3.0]]]]
 print(&quot;horizontal-edge response =&quot;, response.flatten().tolist())
+# 数学卷积先把核旋转 180°；同一图像上的响应符号随之反转。
+flipped = nn.functional.conv2d(image, edge.flip(-1, -2))
+assert flipped.tolist() == [[[[-3.0, -3.0], [-3.0, -3.0]]]]
+# 补零把图外当作 0：最后一行出现原图并不存在的“亮到暗”边缘。
+padded = nn.functional.conv2d(image, edge, padding=1)
+assert padded[0, 0].tolist() == [
+    [0.0, 0.0, 0.0, 0.0],
+    [2.0, 3.0, 3.0, 2.0],
+    [2.0, 3.0, 3.0, 2.0],
+    [-2.0, -3.0, -3.0, -2.0],
+]
 </code></pre><p class="snippet-source">摘自 foundations/convolution.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-6-2">2.6.2　窗口展平后，仍然是矩阵乘法</h2>
-<p>输入是 B×Cᵢ×H×W，核是 Cₒ×Cᵢ×kH×kW。<code>unfold</code> 收集每个局部窗口，卷积核展平后与窗口点积，输出通道成为多种检测规则。脚本用 einsum 重算结果，与 Conv2d 数值比较。</p>
+<p>输入是 B×Cᵢ×H×W，核是 Cₒ×Cᵢ×kH×kW。<code>unfold</code> 收集每个局部窗口，卷积核展平后与窗口点积，输出通道成为多种检测规则。脚本用 einsum 重算结果，与 Conv2d 数值比较。以脚本为例：x 为 2×2×7×7，unfold 得到 2×18×16 的窗口矩阵。18＝Cᵢ·kH·kW＝2·3·3，是每个窗口展平后的长度；16＝4×4，是窗口个数：脚本设 padding=1、stride=2，所以每个方向的窗口数为 ⌊(7＋2−2−1)/2＋1⌋＝4（公式见下文）。核展平成 3×18，相乘得 2×3×16，再还原成 2×3×4×4（图 2.6-2）。相邻窗口重叠，同一个输入像素会在窗口矩阵里出现多次，所以这种写法便于理解，却要额外占用内存。带分组时，核的形状是 Cₒ×(Cᵢ/g)×kH×kW，g 为 groups（2.6.3 的 depthwise 即 g＝Cᵢ）。</p>
 <span class="math-block">\[H_{out}=\left\lfloor\frac{H+2p-d(k-1)-1}{s}+1\right\rfloor\]</span>
 <p>上式是单个方向的输出尺寸，p 为 padding、d 为 dilation、s 为 stride。补零决定边界规则，步长决定采样密度，膨胀改变核访问的间距。它们不只是调 shape 的参数，还会改变哪些信息被看到或丢掉。</p>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/convolution.py" data-snippet="2"><figcaption>片段 2 · 用窗口矩阵复算卷积</figcaption><p>unfold 的列是局部窗口，核展开后做点积。</p><pre><code class="language-python"># 把每个窗口展平，核点积应与 Conv2d 完全对应。
+<figure class="lesson-diagram"><img src="../figures/ch33-unfold-gemm.svg" alt="① 输入 x 为 2×2×7×7，画出一个通道加 padding=1 后的 9×9 网格，起点 (0,0) 与 (0,2) 的两个 3×3 窗口重叠一列，单个像素最多出现 4 次；② unfold 得到 18×16 的窗口矩阵，前 9 行来自通道 0、后 9 行来自通道 1，第 1、2 列对应两个窗口；③ 核展平为 3×18；相乘得 3×16，加偏置后 reshape 为 3 张 4×4 输出，整体 2×3×4×4；底部公式 H_out＝⌊(7＋2·1−1·(3−1)−1)/2＋1⌋＝4"><figcaption>图 2.6-2　片段 2 的张量形状：unfold 把每个 2×3×3 窗口展成长 18 的一列，卷积变成 3×18 与 18×16 的矩阵乘法；重叠窗口让同一像素被复制。</figcaption></figure>
+<p>参数共享可以直接计数。下面三个数都只算权重，不计偏置。脚本里的 Conv2d(2, 3, 3) 有 3·2·3·3＝54 个权重。输出有 4×4＝16 个位置；如果每个位置各用一套核（仍只看局部窗口，但不共享），需要 16×54＝864 个权重；如果再去掉局部限制，改用全连接把 98 维输入（2×7×7）映射到 48 维输出（3×4×4），需要 98×48＝4704 个权重。偏置另算：共享卷积 3 个，后两种各 48 个，不改变量级上的差别。片段 2 用断言核对了这三个权重数，也核对了 2×18×16 的窗口矩阵形状。共享同时也是一条先验：同一检测规则在每个位置都适用。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/convolution.py" data-snippet="2"><figcaption>片段 2 · 用窗口矩阵复算卷积</figcaption><p>unfold 的列是局部窗口，核展开后做点积；只数权重，共享核 54 个，16 个位置各用一套核 864 个，全连接 4704 个。</p><pre><code class="language-python"># 把每个窗口展平，核点积应与 Conv2d 完全对应。
 conv = nn.Conv2d(2, 3, kernel_size=3, padding=1, stride=2)
 x = torch.randn(2, 2, 7, 7)
 windows = nn.functional.unfold(x, 3, padding=1, stride=2)
+assert windows.shape == (2, 18, 16)
 manual = (
     torch.einsum(&quot;ok,bkl-&gt;bol&quot;, conv.weight.flatten(1), windows)
     + conv.bias[None, :, None]
 )
 torch.testing.assert_close(conv(x).flatten(2), manual)
 assert conv(x).shape == (2, 3, 4, 4)
+# 只数权重：共享核 54；16 个位置各用一套核 864；全连接 98→48 为 4704。
+shared = conv.weight.numel()
+untied = shared * conv(x)[0, 0].numel()
+dense = nn.Linear(2 * 7 * 7, 3 * 4 * 4).weight.numel()
+assert (shared, untied, dense) == (54, 864, 4704)
 </code></pre><p class="snippet-source">摘自 foundations/convolution.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-6-3">2.6.3　空间混合与通道混合</h2>
-<p>标准卷积同时组合局部位置与通道；depthwise 将通道分组为互不交流的空间处理，1×1 卷积再组合通道。脚本修改另一通道，验证 depthwise 当前通道输出不变。减少计算往往也限制了一层能表达的耦合，需要组合多层恢复。</p>
+<p>标准卷积同时组合局部位置与通道；depthwise 将通道分组为互不交流的空间处理，1×1 卷积再组合通道。脚本修改另一通道，验证 depthwise 当前通道输出不变。减少计算往往也限制了一层能表达的耦合，需要组合多层恢复。代价可以写成公式。设核边长 k、输入 M 通道、输出 N 通道：标准卷积每个输出位置需要 k²·M·N 次乘加；depthwise 加 1×1 只需 k²·M＋M·N 次，两者之比为 1/N＋1/k²。拿脚本的 Conv2d(2, 3, 3) 算：它有 54 个权重（不计偏置）；换成 depthwise（2×9＝18 个）加 1×1（2×3＝6 个），共 24 个，比值 4/9＝1/3＋1/9（图 2.6-3）。通道多时，这个比值接近 1/9。分解之后，大头已经不在空间滤波：MobileNet 中 95% 的乘加和 75% 的参数落在 1×1 卷积上（论文表 2）。</p>
+<figure class="lesson-diagram"><img src="../figures/ch33-depthwise-separable.svg" alt="左：标准卷积 Conv2d(2→3, 3×3)，两个输入通道各连到三个输出通道，共 6 组 3×3 核、54 个权重。右（假设算例，脚本里没有 1×1 层）：depthwise（groups=2）让每个输入通道只连自己的输出，共 18 个权重，两路之间以虚线隔开、不交流；再用 1×1 卷积把 2 个通道连到 3 个输出，6 个权重；合计 24，比值 24/54＝4/9＝1/3＋1/9"><figcaption>图 2.6-3　深度可分离卷积把空间滤波和通道混合拆成两步，权重从 54 降到 24（不计偏置）；第二步的 1×1 负责让通道重新交流。右栏是假设算例，片段 3 只实现了第一步。</figcaption></figure>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/convolution.py" data-snippet="3"><figcaption>片段 3 · 观察通道隔离</figcaption><p>改第二通道不应影响第一个 depthwise 输出。</p><pre><code class="language-python"># 分组卷积隔离通道：改另一通道不能影响当前输出。
 depthwise = nn.Conv2d(2, 2, 3, padding=1, groups=2, bias=False)
 changed = x.clone()
 changed[:, 1] += 100
 torch.testing.assert_close(depthwise(x)[:, 0], depthwise(changed)[:, 0])
 </code></pre><p class="snippet-source">摘自 foundations/convolution.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-6-4">2.6.4　从小分类器到 ResNet</h2>
-<p>卷积、激活、全局平均和线性头组成一个分类器，交叉熵的梯度可以沿同一条路径更新卷积核。加深后用残差块 \(y=x+F(x)\) 或其带激活版本，让子层学习增量；尺寸变化必须安排投影。残差提供较短路径，不是梯度永不消失的保证。</p>
+<p>卷积、激活、全局平均和线性头组成一个分类器，交叉熵的梯度可以沿同一条路径更新卷积核。加深并不自动更好。ResNet 原论文（He 等 2016）针对的是退化：带 BN 的 34 层普通网络训练误差始终高于 18 层，ImageNet 验证集 top-1 误差（10-crop 测试，下同）为 28.54% 对 27.94%；作者检查过反向梯度的范数，认为困难不太可能来自梯度消失。办法是残差块 \(y=x+F(x)\)，让子层学习增量（原论文在相加之后再接 ReLU）。加上捷径后，34 层反而比 18 层好（25.03% 对 27.88%，表 2、§4.1）。残差提供较短路径，不是梯度永不消失的保证。相加要求两路形状一致。通道或分辨率改变时，捷径可以用零填充补齐通道、不增加参数，也可以用 1×1 卷积投影；原论文表 3 比较了这两种做法，投影只好约 0.5 个百分点。<a href="ch34.html#section-2-7-2">2.7 节</a>的例子用的是 1×1 投影。<a href="ch10.html#section-3-11-2">3.11.2 节</a>会再讨论退化。</p>
 <p>本章先做卷积数值与梯度实验；<a href="../examples/part_b/classic_vision.py">classic_vision.py</a> 进一步训练小型 CNN 与残差分类器，并检查冻结主干。后面的视觉领域篇才比较 ResNet、ViT、自监督表征及现代生成模型。</p>
 <h2 id="section-2-6-5">2.6.5　从直观变化设计实验</h2>
-<p>把图像平移一格，分别在无边界区域、带 padding 区域和 stride=2 时比较输出。把核旋转或改变符号，先预测响应会如何改变。再逐层计算感受野，不能仅凭网络很深就声称覆盖整张图。视频还需要时间轴的局部或全局交互，不能把通道数增加直接当作时序建模。</p>
+<p>把图像平移一格，分别在无边界区域、带 padding 区域和 stride=2 时比较输出。一个一维答案见图 2.6-4：x＝[0,0,0,1,1,1,1,1]，核 [−1, 1]。步长 1 时输出 [0,0,1,0,0,0,0]；台阶右移一格，输出也右移一格。步长 2 只保留起点为偶数的窗口：原图得到 [0,1,0,0]，右移一格后变成 [0,0,0,0]，边缘整个消失。带步长的卷积和池化是先算再抽样，小平移就可能大幅改变输出；Zhang（2019）在下采样前先做模糊（低通）来缓解。</p>
+<figure class="lesson-diagram"><img src="../figures/ch33-stride-aliasing.svg" alt="两行输入：原信号 [0,0,0,1,1,1,1,1] 与右移一格的 [0,0,0,0,1,1,1,1]，核 [−1, 1]。stride 1 的 7 个输出由 [0,0,1,0,0,0,0] 变为 [0,0,0,1,0,0,0]，响应随输入右移一格。stride 2 只算窗口 (0,1)(2,3)(4,5)(6,7)：原信号台阶在位置 2 与 3 之间，被窗口 (2,3) 捕获，输出 [0,1,0,0]；右移后台阶在 3 与 4 之间，落在两个窗口的缝里，输出 [0,0,0,0]"><figcaption>图 2.6-4　步长让卷积只在偶数起点取样。台阶右移一格，stride 1 的输出随之右移，stride 2 的响应却整个消失。数值由一维 conv1d 复算。</figcaption></figure>
+<p>把核旋转 90° 或改变符号，先预测响应会如何改变（旋转 180° 的情形见图 2.6-1）。再逐层计算感受野，不能仅凭网络很深就声称覆盖整张图。视频还需要时间轴的局部或全局交互，不能把通道数增加直接当作时序建模。</p>
 <h2>运行与检查</h2><p>在仓库根目录、配置好的 Python 环境中执行：</p><pre><code class="language-bash">python examples/part_b/foundations/convolution.py</code></pre><p>下载完整源码：<a href="../examples/part_b/foundations/convolution.py">convolution.py</a>。先预测形状与输出，再运行代码；下面是同一份源文件。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/foundations/convolution.py">下载 foundations/convolution.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/convolution.py</code></pre><details class="code-example" open><summary>foundations/convolution.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;观察局部核响应，并验证卷积窗口、通道隔离和梯度。&quot;&quot;&quot;
 
 import torch
@@ -55,16 +78,33 @@ def main():
     response = nn.functional.conv2d(image, edge)
     assert response.tolist() == [[[[3.0, 3.0], [3.0, 3.0]]]]
     print(&quot;horizontal-edge response =&quot;, response.flatten().tolist())
+    # 数学卷积先把核旋转 180°；同一图像上的响应符号随之反转。
+    flipped = nn.functional.conv2d(image, edge.flip(-1, -2))
+    assert flipped.tolist() == [[[[-3.0, -3.0], [-3.0, -3.0]]]]
+    # 补零把图外当作 0：最后一行出现原图并不存在的“亮到暗”边缘。
+    padded = nn.functional.conv2d(image, edge, padding=1)
+    assert padded[0, 0].tolist() == [
+        [0.0, 0.0, 0.0, 0.0],
+        [2.0, 3.0, 3.0, 2.0],
+        [2.0, 3.0, 3.0, 2.0],
+        [-2.0, -3.0, -3.0, -2.0],
+    ]
     # 把每个窗口展平，核点积应与 Conv2d 完全对应。
     conv = nn.Conv2d(2, 3, kernel_size=3, padding=1, stride=2)
     x = torch.randn(2, 2, 7, 7)
     windows = nn.functional.unfold(x, 3, padding=1, stride=2)
+    assert windows.shape == (2, 18, 16)
     manual = (
         torch.einsum(&quot;ok,bkl-&gt;bol&quot;, conv.weight.flatten(1), windows)
         + conv.bias[None, :, None]
     )
     torch.testing.assert_close(conv(x).flatten(2), manual)
     assert conv(x).shape == (2, 3, 4, 4)
+    # 只数权重：共享核 54；16 个位置各用一套核 864；全连接 98→48 为 4704。
+    shared = conv.weight.numel()
+    untied = shared * conv(x)[0, 0].numel()
+    dense = nn.Linear(2 * 7 * 7, 3 * 4 * 4).weight.numel()
+    assert (shared, untied, dense) == (54, 864, 4704)
     # 分组卷积隔离通道：改另一通道不能影响当前输出。
     depthwise = nn.Conv2d(2, 2, 3, padding=1, groups=2, bias=False)
     changed = x.clone()
@@ -77,10 +117,10 @@ def main():
     nn.functional.cross_entropy(classifier(x), torch.tensor([0, 1])).backward()
     assert conv.weight.grad.abs().sum() &gt; 0
     print(
-        &quot;convolution PASS: local edge; unfold equivalence; output size; depthwise isolation; gradients&quot;
+        &quot;convolution PASS: local edge; flip and padding; unfold equivalence; output size; weight count; depthwise isolation; gradients&quot;
     )
 
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Conv2d.html">Conv2d 定义与尺寸公式</a></li><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.Unfold.html">Unfold：局部窗口提取</a></li><li><a href="https://arxiv.org/abs/1512.03385">ResNet 原论文</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch32.html">上一页：2.5 训练的细节</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch34.html">下一页：2.7 卷积网络的深度</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://docs.pytorch.org/docs/2.9/generated/torch.nn.Conv2d.html">Conv2d 定义与尺寸公式（PyTorch 2.9）</a></li><li><a href="https://docs.pytorch.org/docs/2.9/generated/torch.nn.Unfold.html">Unfold：局部窗口提取（PyTorch 2.9）</a></li><li><a href="https://openaccess.thecvf.com/content_cvpr_2016/html/He_Deep_Residual_Learning_CVPR_2016_paper.html">He 等 2016：Deep Residual Learning（§3.2、§4.1，表 2–3）</a></li><li><a href="https://arxiv.org/abs/1704.04861">Howard 等 2017：MobileNets（§3.1 成本公式，§3.2 表 2）</a></li><li><a href="https://proceedings.mlr.press/v97/zhang19a.html">Zhang 2019：Making Convolutional Networks Shift-Invariant Again（下采样前低通滤波）</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch32.html">上一页：2.5 训练的细节</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch34.html">下一页：2.7 卷积网络的深度</a></nav></main></body></html>

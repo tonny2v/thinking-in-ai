@@ -1,0 +1,219 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 440" width="880" height="440" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>置换等变的线性层</title>
+<desc>三栏。(a) 上：一般线性层的 5×5 权重矩阵，25 个格子深浅各异；下：置换等变的权重矩阵 λI+γ11ᵀ，对角 5 格同为深蓝（λ+γ），其余 20 格同为浅蓝（γ）。(b) 单元按列排开，每列各乘同一个矩阵 Λ（纵向混合）；另一路把各列汇总求和 Σ，经矩阵 Γ 变换后广播回每一列，与 Λ 路相加，即 Y = XΛ + 11ᵀXΓ。(c) 输入单元 吃、苹果、手机、好 经过等变层得到 y1 到 y4；把苹果和手机对调后，输出里 y2 和 y3 也对调。</desc>
+  <defs>
+    <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
+    </marker>
+    <marker id="gr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
+    </marker>
+  </defs>
+  <rect width="880" height="440" fill="#ffffff"/>
+  <line x1="282" y1="20" x2="282" y2="420" stroke="#dddddd" stroke-width="1"/>
+  <line x1="648" y1="20" x2="648" y2="420" stroke="#dddddd" stroke-width="1"/>
+  <text x="145" y="32" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">(a) 权重矩阵 Θ（M = 5 个单元）</text>
+  <rect x="45" y="58" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.31"/>
+  <rect x="65" y="58" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.54"/>
+  <rect x="85" y="58" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.41"/>
+  <rect x="105" y="58" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.59"/>
+  <rect x="125" y="58" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.61"/>
+  <rect x="45" y="78" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.17"/>
+  <rect x="65" y="78" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.13"/>
+  <rect x="85" y="78" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.77"/>
+  <rect x="105" y="78" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.32"/>
+  <rect x="125" y="78" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.30"/>
+  <rect x="45" y="98" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.90"/>
+  <rect x="65" y="98" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.49"/>
+  <rect x="85" y="98" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.77"/>
+  <rect x="105" y="98" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.49"/>
+  <rect x="125" y="98" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.62"/>
+  <rect x="45" y="118" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.24"/>
+  <rect x="65" y="118" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.62"/>
+  <rect x="85" y="118" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.80"/>
+  <rect x="105" y="118" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.53"/>
+  <rect x="125" y="118" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.70"/>
+  <rect x="45" y="138" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.64"/>
+  <rect x="65" y="138" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.17"/>
+  <rect x="85" y="138" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.71"/>
+  <rect x="105" y="138" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.58"/>
+  <rect x="125" y="138" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.35"/>
+  <rect x="45" y="58" width="100" height="100" fill="none" stroke="#666" stroke-width="1.2"/>
+  <text x="160" y="86" text-anchor="start" font-size="13" fill="#333" font-weight="bold">一般线性层</text>
+  <text x="160" y="106" text-anchor="start" font-size="12.5" fill="#555">每格一个自由数，</text>
+  <text x="160" y="124" text-anchor="start" font-size="12.5" fill="#555">共 M² = 25 个</text>
+  <text x="160" y="142" text-anchor="start" font-size="12.5" fill="#555">各位置各学各的</text>
+  <rect x="45" y="200" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" />
+  <rect x="65" y="200" width="20" height="20" fill="#56B4E9" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.35"/>
+  <rect x="85" y="200" width="20" height="20" fill="#56B4E9" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.35"/>
+  <rect x="105" y="200" width="20" height="20" fill="#56B4E9" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.35"/>
+  <rect x="125" y="200" width="20" height="20" fill="#56B4E9" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.35"/>
+  <rect x="45" y="220" width="20" height="20" fill="#56B4E9" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.35"/>
+  <rect x="65" y="220" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" />
+  <rect x="85" y="220" width="20" height="20" fill="#56B4E9" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.35"/>
+  <rect x="105" y="220" width="20" height="20" fill="#56B4E9" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.35"/>
+  <rect x="125" y="220" width="20" height="20" fill="#56B4E9" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.35"/>
+  <rect x="45" y="240" width="20" height="20" fill="#56B4E9" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.35"/>
+  <rect x="65" y="240" width="20" height="20" fill="#56B4E9" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.35"/>
+  <rect x="85" y="240" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" />
+  <rect x="105" y="240" width="20" height="20" fill="#56B4E9" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.35"/>
+  <rect x="125" y="240" width="20" height="20" fill="#56B4E9" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.35"/>
+  <rect x="45" y="260" width="20" height="20" fill="#56B4E9" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.35"/>
+  <rect x="65" y="260" width="20" height="20" fill="#56B4E9" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.35"/>
+  <rect x="85" y="260" width="20" height="20" fill="#56B4E9" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.35"/>
+  <rect x="105" y="260" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" />
+  <rect x="125" y="260" width="20" height="20" fill="#56B4E9" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.35"/>
+  <rect x="45" y="280" width="20" height="20" fill="#56B4E9" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.35"/>
+  <rect x="65" y="280" width="20" height="20" fill="#56B4E9" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.35"/>
+  <rect x="85" y="280" width="20" height="20" fill="#56B4E9" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.35"/>
+  <rect x="105" y="280" width="20" height="20" fill="#56B4E9" stroke="#ffffff" stroke-width="1.2" fill-opacity="0.35"/>
+  <rect x="125" y="280" width="20" height="20" fill="#0072B2" stroke="#ffffff" stroke-width="1.2" />
+  <rect x="45" y="200" width="100" height="100" fill="none" stroke="#666" stroke-width="1.2"/>
+  <text x="160" y="220" text-anchor="start" font-size="13" fill="#333" font-weight="bold">置换等变</text>
+  <rect x="160" y="232" width="14" height="14" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" />
+  <text x="180" y="244" text-anchor="start" font-size="12.5" fill="#333">对角元：λ+γ</text>
+  <rect x="160" y="254" width="14" height="14" fill="#56B4E9" stroke="#56B4E9" stroke-width="1.2" fill-opacity="0.35"/>
+  <text x="180" y="266" text-anchor="start" font-size="12.5" fill="#333">非对角元：γ</text>
+  <text x="160" y="290" text-anchor="start" font-size="12.5" fill="#555">只剩 2 个数，</text>
+  <text x="160" y="307" text-anchor="start" font-size="12.5" fill="#555">与单元数 M 无关</text>
+  <text x="145" y="340" text-anchor="middle" font-size="15" fill="#222">Θ = λI + γ11ᵀ</text>
+  <text x="145" y="362" text-anchor="middle" font-size="12" fill="#555">（Deep Sets 引理 3，单元是标量）</text>
+  <text x="465" y="32" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">(b) 单元是向量时的数据流</text>
+  <line x1="318" y1="70" x2="596" y2="70" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <text x="318" y="58" text-anchor="middle" font-size="12" fill="#333"></text>
+  <rect x="305.0" y="84" width="26" height="17" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.10"/>
+  <rect x="305.0" y="101" width="26" height="17" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.10"/>
+  <rect x="305.0" y="118" width="26" height="17" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.10"/>
+  <line x1="318" y1="84" x2="318" y2="70" stroke="#E69F00" stroke-width="2"/>
+  <circle cx="318" cy="70" r="2.5" fill="#E69F00"/>
+  <line x1="318" y1="137" x2="318" y2="152" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <rect x="301" y="154" width="34" height="24" fill="#E69F00" stroke="#E69F00" stroke-width="1.2" fill-opacity="0.18" rx="3"/>
+  <text x="318" y="171" text-anchor="middle" font-size="14" fill="#222">Λ</text>
+  <line x1="318" y1="178" x2="318" y2="203" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <circle cx="318" cy="212" r="9" fill="#ffffff" stroke="#333" stroke-width="1.4"/>
+  <path d="M313,212 H323 M318,207 V217" stroke="#333" stroke-width="1.4"/>
+  <line x1="318" y1="221" x2="318" y2="236" stroke="#888888" stroke-width="1.6" marker-end="url(#gr)"/>
+  <rect x="305.0" y="238" width="26" height="17" fill="#f4f4f4" stroke="#888888" stroke-width="1.2" />
+  <rect x="305.0" y="255" width="26" height="17" fill="#f4f4f4" stroke="#888888" stroke-width="1.2" />
+  <rect x="305.0" y="272" width="26" height="17" fill="#f4f4f4" stroke="#888888" stroke-width="1.2" />
+  <text x="318" y="306" text-anchor="middle" font-size="12" fill="#333">单元 1</text>
+  <text x="378" y="58" text-anchor="middle" font-size="12" fill="#333"></text>
+  <rect x="365.0" y="84" width="26" height="17" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.10"/>
+  <rect x="365.0" y="101" width="26" height="17" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.10"/>
+  <rect x="365.0" y="118" width="26" height="17" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.10"/>
+  <line x1="378" y1="84" x2="378" y2="70" stroke="#E69F00" stroke-width="2"/>
+  <circle cx="378" cy="70" r="2.5" fill="#E69F00"/>
+  <line x1="378" y1="137" x2="378" y2="152" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <rect x="361" y="154" width="34" height="24" fill="#E69F00" stroke="#E69F00" stroke-width="1.2" fill-opacity="0.18" rx="3"/>
+  <text x="378" y="171" text-anchor="middle" font-size="14" fill="#222">Λ</text>
+  <line x1="378" y1="178" x2="378" y2="203" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <circle cx="378" cy="212" r="9" fill="#ffffff" stroke="#333" stroke-width="1.4"/>
+  <path d="M373,212 H383 M378,207 V217" stroke="#333" stroke-width="1.4"/>
+  <line x1="378" y1="221" x2="378" y2="236" stroke="#888888" stroke-width="1.6" marker-end="url(#gr)"/>
+  <rect x="365.0" y="238" width="26" height="17" fill="#f4f4f4" stroke="#888888" stroke-width="1.2" />
+  <rect x="365.0" y="255" width="26" height="17" fill="#f4f4f4" stroke="#888888" stroke-width="1.2" />
+  <rect x="365.0" y="272" width="26" height="17" fill="#f4f4f4" stroke="#888888" stroke-width="1.2" />
+  <text x="378" y="306" text-anchor="middle" font-size="12" fill="#333">单元 2</text>
+  <text x="438" y="58" text-anchor="middle" font-size="12" fill="#333"></text>
+  <rect x="425.0" y="84" width="26" height="17" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.10"/>
+  <rect x="425.0" y="101" width="26" height="17" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.10"/>
+  <rect x="425.0" y="118" width="26" height="17" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.10"/>
+  <line x1="438" y1="84" x2="438" y2="70" stroke="#E69F00" stroke-width="2"/>
+  <circle cx="438" cy="70" r="2.5" fill="#E69F00"/>
+  <line x1="438" y1="137" x2="438" y2="152" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <rect x="421" y="154" width="34" height="24" fill="#E69F00" stroke="#E69F00" stroke-width="1.2" fill-opacity="0.18" rx="3"/>
+  <text x="438" y="171" text-anchor="middle" font-size="14" fill="#222">Λ</text>
+  <line x1="438" y1="178" x2="438" y2="203" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <circle cx="438" cy="212" r="9" fill="#ffffff" stroke="#333" stroke-width="1.4"/>
+  <path d="M433,212 H443 M438,207 V217" stroke="#333" stroke-width="1.4"/>
+  <line x1="438" y1="221" x2="438" y2="236" stroke="#888888" stroke-width="1.6" marker-end="url(#gr)"/>
+  <rect x="425.0" y="238" width="26" height="17" fill="#f4f4f4" stroke="#888888" stroke-width="1.2" />
+  <rect x="425.0" y="255" width="26" height="17" fill="#f4f4f4" stroke="#888888" stroke-width="1.2" />
+  <rect x="425.0" y="272" width="26" height="17" fill="#f4f4f4" stroke="#888888" stroke-width="1.2" />
+  <text x="438" y="306" text-anchor="middle" font-size="12" fill="#333">单元 3</text>
+  <text x="498" y="58" text-anchor="middle" font-size="12" fill="#333"></text>
+  <rect x="485.0" y="84" width="26" height="17" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.10"/>
+  <rect x="485.0" y="101" width="26" height="17" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.10"/>
+  <rect x="485.0" y="118" width="26" height="17" fill="#0072B2" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.10"/>
+  <line x1="498" y1="84" x2="498" y2="70" stroke="#E69F00" stroke-width="2"/>
+  <circle cx="498" cy="70" r="2.5" fill="#E69F00"/>
+  <line x1="498" y1="137" x2="498" y2="152" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <rect x="481" y="154" width="34" height="24" fill="#E69F00" stroke="#E69F00" stroke-width="1.2" fill-opacity="0.18" rx="3"/>
+  <text x="498" y="171" text-anchor="middle" font-size="14" fill="#222">Λ</text>
+  <line x1="498" y1="178" x2="498" y2="203" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <circle cx="498" cy="212" r="9" fill="#ffffff" stroke="#333" stroke-width="1.4"/>
+  <path d="M493,212 H503 M498,207 V217" stroke="#333" stroke-width="1.4"/>
+  <line x1="498" y1="221" x2="498" y2="236" stroke="#888888" stroke-width="1.6" marker-end="url(#gr)"/>
+  <rect x="485.0" y="238" width="26" height="17" fill="#f4f4f4" stroke="#888888" stroke-width="1.2" />
+  <rect x="485.0" y="255" width="26" height="17" fill="#f4f4f4" stroke="#888888" stroke-width="1.2" />
+  <rect x="485.0" y="272" width="26" height="17" fill="#f4f4f4" stroke="#888888" stroke-width="1.2" />
+  <text x="498" y="306" text-anchor="middle" font-size="12" fill="#333">单元 4</text>
+  <text x="300" y="96" text-anchor="end" font-size="13" fill="#222" font-weight="bold">X</text>
+  <text x="300" y="256" text-anchor="end" font-size="13" fill="#222" font-weight="bold">Y</text>
+  <circle cx="612" cy="70" r="14" fill="#ffffff" stroke="#E69F00" stroke-width="2"/>
+  <text x="612" y="76" text-anchor="middle" font-size="16" fill="#B37A00">Σ</text>
+  <line x1="612" y1="84" x2="612" y2="108" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <rect x="595" y="110" width="34" height="24" fill="#E69F00" stroke="#E69F00" stroke-width="1.2" fill-opacity="0.18" rx="3"/>
+  <text x="612" y="127" text-anchor="middle" font-size="14" fill="#222">Γ</text>
+  <path d="M612,134 V196 H328" fill="none" stroke="#E69F00" stroke-width="2" stroke-dasharray="6 4"/>
+  <line x1="340" y1="196" x2="326" y2="206" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <line x1="400" y1="196" x2="386" y2="206" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <line x1="460" y1="196" x2="446" y2="206" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <line x1="520" y1="196" x2="506" y2="206" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
+  <text x="560" y="62" text-anchor="middle" font-size="12" fill="#B37A00">汇总全体单元</text>
+  <text x="620" y="160" text-anchor="start" font-size="12" fill="#B37A00">广播</text>
+  <text x="620" y="176" text-anchor="start" font-size="12" fill="#B37A00">回每列</text>
+  <text x="465" y="334" text-anchor="middle" font-size="12.5" fill="#333">① 每列乘同一个 Λ：共享参数的纵向混合</text>
+  <text x="465" y="354" text-anchor="middle" font-size="12.5" fill="#333">② 汇总 Σ → 通道变换 Γ → 广播：最简单的横向混合</text>
+  <text x="465" y="384" text-anchor="middle" font-size="15" fill="#222">Y = XΛ + 11ᵀXΓ</text>
+  <text x="465" y="404" text-anchor="middle" font-size="12" fill="#555">（单元占行写法，与「深入一层」一致）</text>
+  <text x="764" y="32" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">(c) 等变的含义</text>
+  <rect x="656.0" y="62" width="48" height="26" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2" stroke-width="1.2" rx="3"/>
+  <text x="680" y="80" text-anchor="middle" font-size="13" fill="#222">吃</text>
+  <rect x="712.0" y="62" width="48" height="26" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2" stroke-width="1.2" rx="3"/>
+  <text x="736" y="80" text-anchor="middle" font-size="13" fill="#222">苹果</text>
+  <rect x="768.0" y="62" width="48" height="26" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2" stroke-width="1.2" rx="3"/>
+  <text x="792" y="80" text-anchor="middle" font-size="13" fill="#222">手机</text>
+  <rect x="824.0" y="62" width="48" height="26" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2" stroke-width="1.2" rx="3"/>
+  <text x="848" y="80" text-anchor="middle" font-size="13" fill="#222">好</text>
+  <line x1="680" y1="90" x2="680" y2="116" stroke="#888888" stroke-width="1.5" marker-end="url(#gr)"/>
+  <line x1="736" y1="90" x2="736" y2="116" stroke="#888888" stroke-width="1.5" marker-end="url(#gr)"/>
+  <line x1="792" y1="90" x2="792" y2="116" stroke="#888888" stroke-width="1.5" marker-end="url(#gr)"/>
+  <line x1="848" y1="90" x2="848" y2="116" stroke="#888888" stroke-width="1.5" marker-end="url(#gr)"/>
+  <rect x="656.0" y="118" width="48" height="26" fill="#f4f4f4" stroke="#888888" stroke-width="1.2" rx="3"/>
+  <text x="680" y="136" text-anchor="middle" font-size="13" fill="#222">y₁</text>
+  <rect x="712.0" y="118" width="48" height="26" fill="#f4f4f4" stroke="#888888" stroke-width="1.2" rx="3"/>
+  <text x="736" y="136" text-anchor="middle" font-size="13" fill="#222">y₂</text>
+  <rect x="768.0" y="118" width="48" height="26" fill="#f4f4f4" stroke="#888888" stroke-width="1.2" rx="3"/>
+  <text x="792" y="136" text-anchor="middle" font-size="13" fill="#222">y₃</text>
+  <rect x="824.0" y="118" width="48" height="26" fill="#f4f4f4" stroke="#888888" stroke-width="1.2" rx="3"/>
+  <text x="848" y="136" text-anchor="middle" font-size="13" fill="#222">y₄</text>
+  <text x="764" y="168" text-anchor="middle" font-size="12.5" fill="#333">对调第 2、3 个输入</text>
+  <path d="M736,180 C736,190 792,190 792,226" fill="none" stroke="#888888" stroke-width="1.5" marker-end="url(#gr)"/>
+  <path d="M792,180 C792,205 736,205 736,226" fill="none" stroke="#888888" stroke-width="1.5" marker-end="url(#gr)"/>
+  <rect x="656.0" y="228" width="48" height="26" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2" stroke-width="1.2" rx="3"/>
+  <text x="680" y="246" text-anchor="middle" font-size="13" fill="#222">吃</text>
+  <rect x="712.0" y="228" width="48" height="26" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2" stroke-width="1.2" rx="3"/>
+  <text x="736" y="246" text-anchor="middle" font-size="13" fill="#222">手机</text>
+  <rect x="768.0" y="228" width="48" height="26" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2" stroke-width="1.2" rx="3"/>
+  <text x="792" y="246" text-anchor="middle" font-size="13" fill="#222">苹果</text>
+  <rect x="824.0" y="228" width="48" height="26" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2" stroke-width="1.2" rx="3"/>
+  <text x="848" y="246" text-anchor="middle" font-size="13" fill="#222">好</text>
+  <line x1="680" y1="256" x2="680" y2="282" stroke="#888888" stroke-width="1.5" marker-end="url(#gr)"/>
+  <line x1="736" y1="256" x2="736" y2="282" stroke="#888888" stroke-width="1.5" marker-end="url(#gr)"/>
+  <line x1="792" y1="256" x2="792" y2="282" stroke="#888888" stroke-width="1.5" marker-end="url(#gr)"/>
+  <line x1="848" y1="256" x2="848" y2="282" stroke="#888888" stroke-width="1.5" marker-end="url(#gr)"/>
+  <rect x="656.0" y="284" width="48" height="26" fill="#f4f4f4" stroke="#888888" stroke-width="1.2" rx="3"/>
+  <text x="680" y="302" text-anchor="middle" font-size="13" fill="#222">y₁</text>
+  <rect x="712.0" y="284" width="48" height="26" fill="#f4f4f4" stroke="#888888" stroke-width="1.2" rx="3"/>
+  <text x="736" y="302" text-anchor="middle" font-size="13" fill="#222">y₃</text>
+  <rect x="768.0" y="284" width="48" height="26" fill="#f4f4f4" stroke="#888888" stroke-width="1.2" rx="3"/>
+  <text x="792" y="302" text-anchor="middle" font-size="13" fill="#222">y₂</text>
+  <rect x="824.0" y="284" width="48" height="26" fill="#f4f4f4" stroke="#888888" stroke-width="1.2" rx="3"/>
+  <text x="848" y="302" text-anchor="middle" font-size="13" fill="#222">y₄</text>
+  <rect x="710.0" y="282" width="52" height="30" fill="none" stroke="#D55E00" stroke-width="2" rx="4"/>
+  <rect x="766.0" y="282" width="52" height="30" fill="none" stroke="#D55E00" stroke-width="2" rx="4"/>
+  <text x="764" y="340" text-anchor="middle" font-size="14" fill="#D55E00" font-weight="bold">输入对调 ⇒ 输出对调</text>
+  <text x="764" y="362" text-anchor="middle" font-size="12.5" fill="#555">其余单元的输出不变</text>
+  <text x="764" y="384" text-anchor="middle" font-size="12.5" fill="#555">同一个层，同一组参数</text>
+</svg>

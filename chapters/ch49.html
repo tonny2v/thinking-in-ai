@@ -1,18 +1,25 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.22　Loop Transformer：共享深度与潜在迭代 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · 现代生成与循环计算</p><h1>2.22　Loop Transformer：共享深度与潜在迭代</h1><p class="lead">一道需要两次查找的问题，可以让模型说出中间答案，再让它读回去。也可以让它在原来的位置上先更新一轮表示，再更新一轮。两种做法都多花计算，花在了不同的地方。这一章先把“多想一步”具体到一组向量。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch49.svg" alt="2.22　Loop Transformer：共享深度与潜在迭代的计算示意"><figcaption>固定输入 token 与初始状态 h0；同一块 Fθ：h0 → h1 → h2 → …；轮数增加：参数固定，计算增加；反向：每轮对共享 θ 的贡献相加</figcaption></figure><!-- lesson-generated:end --><h2 id="section-2-22-1">2.22.1　一个例子：先找人，再找地方</h2>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.22　Loop Transformer：共享深度与潜在迭代 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · 现代生成与循环计算</p><h1>2.22　Loop Transformer：共享深度与潜在迭代</h1><p class="lead">一道需要两次查找的问题，可以让模型说出中间答案，再让它读回去。也可以让它在原来的位置上先更新一轮表示，再更新一轮。两种做法都多花计算，花在了不同的地方。这一章先把“多想一步”具体到一组向量。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch49.svg" alt="2.22　Loop Transformer：共享深度与潜在迭代的计算示意"><figcaption>同一块 Fθ 沿深度重复作用；轮数增加：参数固定，计算增加；反向：共享参数收集每次使用位置的梯度</figcaption></figure><!-- lesson-generated:end --><h2 id="section-2-22-1">2.22.1　一个例子：先找人，再找地方</h2>
 <blockquote class="example">小林把钥匙交给小周。小周到了车站。问：钥匙现在在哪里？</blockquote>
 <p>只看最后这个问题，“钥匙”要先接到“小周”，再由“小周”接到“车站”。设想第一轮处理后，问题位置已经带上了“小周”的线索。第二轮对同一组位置再做一次注意力，这次就能用更新后的线索寻找地点。这是读两轮向量时可能发生的变化。真实网络是否按这个步骤计算，要观察它的状态与行为。</p>
-<p>若把“小周”作为文字写出来，序列会多出一个外部 token。若用更新后的提问向量继续算，位置数仍然一样。图中的多轮箭头画的是后一种，读者可以盯住提问的同一个位置，看它每轮接到什么。</p>
-<p>本章用 Loop Transformer 指同一 Transformer 计算块重复作用于隐藏状态的架构族，不指某个未指定的商业检查点。它与输出更多思维链 token 不同：可以在不改变外部序列长度的情况下，增加潜状态的更新轮数。模型也可以把非共享前后层与循环核心组合起来。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/loop_transformer.py" data-snippet="1"><figcaption>片段 1 · 每轮复用的计算块</figcaption><p>循环的是隐藏状态处理，不是输出 token。</p><pre><code class="language-python">def forward(self, x):
+<p>这类题已有观察。bAbI 是一组合成问答题，每题要从一段小故事里找出一到三条支持事实再作答。Universal Transformer 在 bAbI 上用 ACT（自适应计算时间）让每个位置自己决定迭代几轮：每个位置每轮输出一个停机概率，累计接近 1 就停下。只需一条支持事实的题平均 2.3 轮，两条 3.1 轮，三条 3.8 轮；注意力起初接近均匀，后几轮逐渐集中到答题所需的句子（论文 §3.1、附录 F）。</p>
+<p>固定深度的大模型则暴露了另一面。Biran 等发现，两跳问题的第一跳在早层完成，第二跳到后层才开始，而后层可能已不具备所需知识。他们把后层表示补回早层重算，原本答错的样例中，有 32%–66% 能找到让模型答对的补丁位置，比例随模型和补丁 token 而变（论文 §6.3、表 5）。这是在各层组合中搜索得到的上界，不是一种可直接使用的推理方法。循环让第二跳可以再次使用第一跳用过的那组权重。</p>
+<p>若把“小周”作为文字写出来，序列会多出一个外部 token。若用更新后的提问向量继续算，位置数仍然一样。图中的多轮箭头画的是后一种，读者可以盯住提问的同一个位置，看它每轮接到什么。不过每一轮所有位置都在同时更新，所以轮数不必等于跳数：各位置可以先各自接上“下一跳”，再把两段拼成“下一跳的下一跳”，跳数随轮数翻倍（图 2.22-1）。Saunshi 等用构造证明，一层块循环 ⌊log₂p⌋+2 次足以完成 p 跳检索（推论 5.3）。这是上界，不是必需次数：p=32 时上界为 7 次，而实验中一层块循环 6 次，在 16 跳和 32 跳任务上准确率已达 99.9% 和 99.5%，同一层只跑一次约 49%（表 1；四选一，随机猜测至少 25%）。</p>
+<figure class="lesson-diagram"><img src="../figures/ch49-pointer-doubling.svg" alt="上半部分三行方块 A 到 H，示意每个位置的下一跳在右边一格。初始指针 A 指向 B（1 跳）；第 1 轮后每个位置读取下一跳的指针，A 指向 C（2 跳）；第 2 轮后 A 指向 E（4 跳）。下方对比：逐跳前进 8 跳要 8 轮，并行拼接 3 轮；推论 5.3 的 ⌊log₂p⌋+2 次是构造给出的足够次数。下半部分条形图为 Saunshi 等表 1 的 p 跳检索准确率（n=256，四选一，随机 25%）：p=16 时 Base(1⊗1) 48.9、Base(2⊗1) 68.8、Loop(1⊗6) 99.9、Base(6⊗1) 99.9；p=32 时分别为 49.0、59.4、99.5、99.6。"><figcaption>图 2.22-1　循环时所有位置同时更新，指针可以两两拼接，跳数随轮数翻倍。上半部分为示意，假设下一跳恰好在右边一格；真实 p 跳任务中下一跳由内容决定。Saunshi 等的构造表明一层块循环 ⌊log₂p⌋+2 次足以完成 p 跳检索（推论 5.3，上界，含拼接之外的常数步）；下方为其表 1 实测，Loop(1⊗6) 只有一层参数，计算量与 6 层模型相同。</figcaption></figure>
+<p>本章用 Loop Transformer 指同一 Transformer 计算块重复作用于隐藏状态的架构族，不指某个未指定的商业检查点。它与输出更多思维链 token 不同：可以在不改变外部序列长度的情况下，增加潜状态的更新轮数。模型也可以把非共享前后层与循环核心组合起来。图 2.22-2 把这几种多花计算的方式放在“位置 × 深度”的格子里对照。</p>
+<figure class="lesson-diagram"><img src="../figures/ch49-latent-taxonomy.svg" alt="三栏网格，横向为位置，纵向为深度。左栏显式思维链：4 个输入位置外多出 3 个橙色的写出中间 token 位置，深度固定 L 层；额外位置有，额外深度无，共享参数无。中栏循环核心：4 个位置，深度为 2 层前置、4 层核心重复 r 次、2 层收尾，核心各层为同一 θ；额外位置无，额外深度有，核心共享。右栏 UT 加 ACT：4 个位置的深度分别为 2、3、4、2，每个位置自己决定何时停；额外位置无，额外深度有，全部层共享。"><figcaption>图 2.22-2　“多想一步”可以加位置，也可以加深度：思维链把中间结果写成新 token，循环核心和 Universal Transformer 在原有位置上重复使用同一组参数。UT 用 ACT 让每个位置每轮输出停机概率，累计够了就停，所以各列深度不同。中栏结构取自 Geiping 等；Saunshi 等的主要模型循环整个模型，没有前置和收尾层。网格大小为示意。</figcaption></figure><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/loop_transformer.py" data-snippet="1"><figcaption>片段 1 · 每轮复用的计算块</figcaption><p>循环的是隐藏状态处理，不是输出 token。</p><pre><code class="language-python">def forward(self, x):
     blocked = torch.ones(x.size(1), x.size(1), dtype=torch.bool).triu(1)
-    h = self.norm(x)
+    h = self.norm1(x)
     x = (
         x
         + self.attention(h, h, h, attn_mask=blocked, need_weights=False)[0]
     )
-    return x + self.ffn(self.norm(x))
-</code></pre><p class="snippet-source">摘自 architectures/loop_transformer.py · SharedBlock.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-22-2">2.22.2　共享减少参数，不免费减少计算</h2><p>h(k+1)=Fθ(h(k)) 使用同一 θ。把循环次数从 2 增到 8，不新增核心权重，但增加运算、激活或重计算成本；若每轮的注意力状态不同，也不能不加分析地复用全部 K/V。一次更新可能整合上下文，更多轮数是否有用仍需训练。</p><p>可用简单账本区分两种预算。若外层参数为 P<sub>outer</sub>，循环核心参数为 P<sub>core</sub>，执行 K 次的总参数是 P<sub>outer</sub>+P<sub>core</sub>，而核心前向调用次数是 K。训练时仍要沿 K 次调用反传，保存中间激活或在反传时重算。自回归生成 T 个 token 时，可以增加每个 token 的循环次数，也可以增加 T，这两项应分别报告。</p>
-<h2 id="section-2-22-3">2.22.3　共享参数的梯度来自所有使用位置</h2><p>脚本将同一 block 用两次，与两份初始相同但不共享的 block 比较。前向应一致，共享参数梯度应等于两个使用位置梯度之和。这个恒等式解释参数共享如何学习，不证明训练后模型会收敛到更好的推理过程。</p>
-<p>用一个更小的块算梯度。令 \(F_w(h)=wh\)，输入是 1，两轮后得到 \(w^2\)。如果把两轮的权重拆成 \(u,v\)，结果是 \(vu\)。在 \(u=v=3\) 处，两份梯度各为 3。重新绑在一起，\(w^2\) 对 w 的梯度为 6。一处参数改动会同时改两次使用，求导时两条路径都得计入。下面程序把乘一个数换成 Transformer block，核对的是同一个关系。</p>
+    return x + self.ffn(self.norm2(x))
+</code></pre><p class="snippet-source">摘自 architectures/loop_transformer.py · SharedBlock.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-22-2">2.22.2　共享减少参数，不免费减少计算</h2><p>h(k+1)=Fθ(h(k)) 使用同一 θ。把循环次数从 2 增到 8，不新增核心权重，但增加运算、激活或重计算成本；若每轮的注意力状态不同，也不能不加分析地复用全部 K/V。已有实测给出了边界。Zhu 等训练的循环语言模型 Ouro 每个 token 循环 4 轮：处理提示词（预填充）时每轮都要单独的 cache，复用会让 GSM8K（小学数学应用题）掉 10 分以上；逐个生成新 token 时只保留最后一轮的 cache，GSM8K 为 78.85，完整 4 份为 78.92，MATH-500（竞赛数学题）则从 82.40 降到 80.40；只保留第一轮，GSM8K 跌到 18.73（论文 §5.4.2、表 14）。Geiping 等让第 i 轮读写第 i mod k 个缓存槽，预算为 4 时 MT-Bench（由强模型给对话回答打 1–10 分）没有下降（§6.2）。这些结论依赖具体模型和训练方式，换模型要重新测。</p><p>一次更新可能整合上下文，更多轮数是否有用仍需训练，而且收益因任务而异。Saunshi 等在 Pile（大规模英文文本语料）上比较：4 层块循环 6 次与 24 层不共享模型计算量相同、参数只有其 1/6，验证困惑度更差（8.79 对 7.40），闭卷问答也更差（6.7 对 11.2），但在变量赋值链等推理原语上反而更高（56.9 对 47.5）（论文表 3）。Ouro 的受控实验给出类似解释：循环没有增加每个参数能存的知识量（约 2 bit/参数），增加的是组合已存知识的能力。</p><p>可用简单账本区分两种预算。若外层参数为 P<sub>outer</sub>，循环核心参数为 P<sub>core</sub>，执行 K 次的总参数是 P<sub>outer</sub>+P<sub>core</sub>，而核心前向调用次数是 K。训练时若沿全部 K 次调用反传，要保存中间激活或在反传时重算。也可以只对最后几次调用反传：Geiping 等训练时每步随机抽取循环次数（平均约 33 次），只对最后 8 次反传，反传的内存和计算因此不随总次数增长；代价是共享核心只收到这 8 次使用的梯度（论文 §3.3）。自回归生成 T 个 token 时，可以增加每个 token 的循环次数，也可以增加 T，这两项应分别报告。</p>
+<p>看一组公开数字。Geiping 等的模型有 2 层前置、4 层循环核心、2 层收尾，核心约 1.5B 参数，其余层约 1.5B，词嵌入约 0.5B，共约 3.5B。循环 32 次时有效深度为 2+4×32+2=132 层，每个 token 的前向计算相当于约 52.6B 参数的固定深度模型（论文 §3.2、§4.1、图 1），存的权重仍是 3.5B；若不共享缓存，每个 token 也要存 132 层而不是 8 层的 K/V（图 2.22-3）。报告结果时要写清对照组：同参数对照（核心只跑 1 次）和同计算量对照（不共享参数、叠到相同有效深度的模型）回答的是两个不同的问题。</p>
+<figure class="lesson-diagram"><img src="../figures/ch49-compute-ledger.svg" alt="两栏折线图，横轴为测试时循环次数 r，0 到 64。左栏：存储的权重恒为 3.5B；每 token 等效计算（物化参数）r=1 为 3.6B，r=32 为 52.6B，r=64 为 103B，近似线性增长。右栏：不共享缓存时每 token 需存 K/V 的层数为 4r+4，r=1 为 8，r=32 为 132，r=64 为 260；16 槽 KV 预算时为 4+4·min(r,16)，r≥16 后固定为 68。两栏在 r=32 处画训练设定参考线。"><figcaption>图 2.22-3　Geiping 等的 3.5B 循环模型：存储的权重不随轮数变，前向计算与 KV cache 随轮数线性增长；固定 KV 预算（第 i 轮写第 i mod k 槽）可以截住后者。数据取自论文图 1、§3.2 与 §6.2。</figcaption></figure>
+<h2 id="section-2-22-3">2.22.3　共享参数的梯度来自所有使用位置</h2><p>脚本将同一 block 用两次，与两份初始相同但不共享的 block 比较。前向应一致，共享 block 的每个参数张量（注意力、两个 LayerNorm 与 FFN）的梯度都应等于两个使用位置梯度之和。这个恒等式解释参数共享如何学习，不证明训练后模型会收敛到更好的推理过程。这里比较的是完整展开的梯度；若采用截断反传，求和只覆盖被保留的那几轮。</p>
+<p>用一个更小的块算梯度。令 \(F_w(h)=wh\)，输入是 1，两轮后得到 \(w^2\)。如果把两轮的权重拆成 \(u,v\)，结果是 \(vu\)。在 \(u=v=3\) 处，两份梯度各为 3。重新绑在一起，\(w^2\) 对 w 的梯度为 6。一处参数改动会同时改两次使用，求导时两条路径都得计入（图 2.22-4）。下面程序把乘一个数换成 Transformer block，核对的是同一个关系。</p>
+<figure class="lesson-diagram"><img src="../figures/ch49-unrolled-gradient.svg" alt="上排：输入 h₀ 依次经过五个同一块 Fθ（R₁ 到 R₅），得到 h₁ 到 h₅，最后到 loss。中排：每个 Rᵢ 引出一条虚线汇入共享参数 θ，旁边写 ∇θL = Σᵢ ∂L/∂θ|ᵢ；R₄、R₅ 在浅黄色截断区内，标注截断反传只保留最后 k 轮（示意 k=2，Geiping 等取 k=8），R₁ 到 R₃ 的线为灰色，截断后不计入。下排标量算例：F_w(h)=wh，h₀=1，两轮得 w²；拆成 u、v 得 vu，u=v=3 时两份梯度各为 3；绑定后 d(w²)/dw=6=3+3。"><figcaption>图 2.22-4　共享参数在每一次使用处都收到梯度，反向时相加；截断反传只累加被保留的最后几轮。下方标量算例为教学设定，与正文数值相同。</figcaption></figure>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/loop_transformer.py" data-snippet="2"><figcaption>片段 2 · 同值参数与真正共享参数</figcaption><p>两种前向初始相同，但梯度保存的位置不同。</p><pre><code class="language-python">shared = SharedBlock()
 first, second = copy.deepcopy(shared), copy.deepcopy(shared)
 x = torch.randn(2, 4, 12)
@@ -20,14 +27,17 @@ tied = shared(shared(x))
 untied = second(first(x))
 torch.testing.assert_close(tied, untied)
 </code></pre><p class="snippet-source">摘自 architectures/loop_transformer.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/loop_transformer.py" data-snippet="3"><figcaption>片段 3 · 共享梯度等于各轮贡献之和</figcaption><p>核对一个具体 FFN 权重，而不是只比较参数个数。</p><pre><code class="language-python">tied.square().mean().backward()
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/loop_transformer.py" data-snippet="3"><figcaption>片段 3 · 共享梯度等于各轮贡献之和</figcaption><p>逐个核对全部参数的梯度，而不是只比较参数个数。</p><pre><code class="language-python">tied.square().mean().backward()
 untied.square().mean().backward()
-# 共享参数的梯度等于两次使用位置的梯度之和。
-torch.testing.assert_close(
-    shared.ffn[0].weight.grad,
-    first.ffn[0].weight.grad + second.ffn[0].weight.grad,
-)
-</code></pre><p class="snippet-source">摘自 architectures/loop_transformer.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-22-4">2.22.4　训练与测试循环次数不一致时</h2><p>训练可采不同循环深度，测试可调整计算预算；无限加深并没有保证。需观察迭代稳定性、状态变化、精度—成本曲线，防止震荡、退化或仅重复磨平表示。早停、状态注入与步数编码都是需实证比较的设计。不要把共享深度、Universal Transformer、递归推理和所有“多想一会”方法视为完全同一个算法。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/loop_transformer.py">下载 architectures/loop_transformer.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/loop_transformer.py</code></pre><details class="code-example" open><summary>architectures/loop_transformer.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;共享同一 Transformer 块沿深度循环；不等同于生成更多 token。&quot;&quot;&quot;
+# 共享参数的梯度等于两次使用位置的梯度之和；逐个核对全部参数张量。
+for (name, p), p1, p2 in zip(
+    shared.named_parameters(), first.parameters(), second.parameters()
+):
+    torch.testing.assert_close(p.grad, p1.grad + p2.grad, msg=name)
+</code></pre><p class="snippet-source">摘自 architectures/loop_transformer.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-22-4">2.22.4　训练与测试循环次数不一致时</h2><p>训练可采不同循环深度，测试可调整计算预算；无限加深并没有保证。需观察迭代稳定性、状态变化、精度—成本曲线，防止震荡、退化或仅重复磨平表示。早停、状态注入与步数编码都是需实证比较的设计。不要把共享深度、Universal Transformer、递归推理和所有“多想一会”方法视为完全同一个算法。</p><p>已有曲线说明，外推要看训练方式。Ouro 1.4B 训练时最多循环 4 轮，测试时 ARC-C（选择题形式的科学常识推理）从 1 轮的 37.6 升到 4 轮的 60.9，加到 8 轮回落到 58.2；推理版在 AIME 2024（美国数学邀请赛）上从 4 轮的 65.0 跌到 8 轮的 38.7（论文表 10、12；图 2.22-5）。少跑也不行：Geiping 等按平均约 33 轮训练的模型，测试时跑 32 轮 ARC-E（ARC 中较容易的一半）为 69.9，只跑 1 轮则掉到 34.9（表 4）。两个模型的数据、规模和训练方法都不同，这两组数字不能直接相比，也说明不了 Ouro 为什么在 4 轮之后下降。</p>
+<p>以下设计被用来支持多跑几轮，证据多来自合成任务。Bansal 等在迷宫、前缀和等合成任务上每轮重新注入输入（他们称为 recall），并让模型从随机轮数后的中间状态继续训练（progressive loss），作者把这两点与测试时多跑轮数而不退化联系起来。Anil 等在同样是合成任务的平衡模型（反复迭代直到状态不再变化）上发现，不同起点能否收敛到同一状态（路径无关性）与向更难样本外推的能力强相关。Geiping 等在 3.5B 语言模型上沿用了这些思路：训练时随机抽取循环次数，并从随机初始状态出发，目的都是让块学到可以反复使用的更新，而不是记住“第几轮做什么”。步数编码看似有用，但他们在初步实验中发现，把轮次输入核心块会破坏路径无关性。要注意，Geiping 等抽取轮数的分布有长尾，训练时就会抽到很大的轮数，所以他们测到 64 轮仍未超出训练覆盖的范围，并没有检验更远的外推。</p>
+<p>早停可以不额外训练：Geiping 等在相邻两轮输出分布的 KL 散度小于 5×10⁻⁴ 时停止，MT-Bench 从 5.63 变为 5.56，差异在标准误（约 0.39）之内，不显著（§6.1、附录表 6）。</p>
+<figure class="lesson-diagram"><img src="../figures/ch49-depth-extrapolation.svg" alt="两栏折线图，横轴为测试时循环轮数 T=1 到 8，T=4 处虚线标训练最大轮数，T=5 到 8 灰底标外推。左栏 Ouro 1.4B 基础模型（表 10）：ARC-C 从 37.6 升到 T=4 的 60.9，T=8 为 58.2；MMLU 从 41.2 升到 T=4 的 67.5，T=8 为 64.5。右栏 Ouro 1.4B-Thinking（表 12）：AIME 2024 从 0.0 升到 T=4 的 65.0，T=8 降到 38.7；OlympiadBench T=5 最高 72.3，T=8 为 66.8。"><figcaption>图 2.22-5　多跑几轮不一定更好：Ouro 训练时最多循环 4 轮，基础模型在 4 轮达到峰值后缓慢下降；推理版在 AIME 2024 上从 4 轮的 65.0 降到 8 轮的 38.7。MMLU 为多学科选择题，OlympiadBench 为奥赛级数理题。数据取自 Zhu 等论文表 10、表 12。</figcaption></figure><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/loop_transformer.py">下载 architectures/loop_transformer.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/loop_transformer.py</code></pre><details class="code-example" open><summary>architectures/loop_transformer.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;共享同一 Transformer 块沿深度循环；不等同于生成更多 token。&quot;&quot;&quot;
 
 import copy
 import torch
@@ -37,7 +47,8 @@ from torch import nn
 class SharedBlock(nn.Module):
     def __init__(self):
         super().__init__()
-        self.norm = nn.LayerNorm(12)
+        self.norm1 = nn.LayerNorm(12)
+        self.norm2 = nn.LayerNorm(12)
         self.attention = nn.MultiheadAttention(
             12, 3, dropout=0.0, batch_first=True
         )
@@ -47,12 +58,12 @@ class SharedBlock(nn.Module):
 
     def forward(self, x):
         blocked = torch.ones(x.size(1), x.size(1), dtype=torch.bool).triu(1)
-        h = self.norm(x)
+        h = self.norm1(x)
         x = (
             x
             + self.attention(h, h, h, attn_mask=blocked, need_weights=False)[0]
         )
-        return x + self.ffn(self.norm(x))
+        return x + self.ffn(self.norm2(x))
 
 
 def main():
@@ -65,11 +76,11 @@ def main():
     torch.testing.assert_close(tied, untied)
     tied.square().mean().backward()
     untied.square().mean().backward()
-    # 共享参数的梯度等于两次使用位置的梯度之和。
-    torch.testing.assert_close(
-        shared.ffn[0].weight.grad,
-        first.ffn[0].weight.grad + second.ffn[0].weight.grad,
-    )
+    # 共享参数的梯度等于两次使用位置的梯度之和；逐个核对全部参数张量。
+    for (name, p), p1, p2 in zip(
+        shared.named_parameters(), first.parameters(), second.parameters()
+    ):
+        torch.testing.assert_close(p.grad, p1.grad + p2.grad, msg=name)
     assert sum(p.numel() for p in shared.parameters()) * 2 == sum(
         p.numel() for m in [first, second] for p in m.parameters()
     )
@@ -80,5 +91,11 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/2502.17416">On the Power of Looped Transformers</a></li><li><a href="https://arxiv.org/abs/1807.03819">Universal Transformers</a></li><li><a href="https://arxiv.org/abs/2502.05171">Geiping 等，Scaling up Test-Time Compute with Latent Recurrence</a>。带共享循环核心的语言模型及推理时迭代深度实验</li>
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/1807.03819">Dehghani 等，Universal Transformers</a>，ICLR 2019。共享深度与逐位置 ACT 停机；bAbI 平均思考步数与注意力演化见 §3.1、附录 F</li>
+<li><a href="https://arxiv.org/abs/2202.05826">Bansal 等，End-to-end Algorithm Synthesis with Recurrent Networks: Logical Extrapolation Without Overthinking</a>，NeurIPS 2022。recall 输入注入与 progressive loss</li>
+<li><a href="https://arxiv.org/abs/2211.09961">Anil 等，Path Independent Equilibrium Models Can Better Exploit Test-Time Computation</a>，NeurIPS 2022。路径无关性与向更难样本外推</li>
+<li><a href="https://arxiv.org/abs/2406.12775">Biran 等，Hopping Too Late: Exploring the Limitations of Large Language Models on Multi-Hop Queries</a>，EMNLP 2024。两跳查询的层位置与 back-patching</li>
+<li><a href="https://arxiv.org/abs/2502.17416">Saunshi 等，Reasoning with Latent Thoughts: On the Power of Looped Transformers</a>，ICLR 2025。p 跳实验见表 1，Pile 语言模型对照见表 3，p 跳的循环次数上界见推论 5.3</li>
+<li><a href="https://arxiv.org/abs/2502.05171">Geiping 等，Scaling up Test-Time Compute with Latent Reasoning: A Recurrent Depth Approach</a>，NeurIPS 2025。3.5B 参数循环核心语言模型：结构见 §3.2、§4.1，截断反传见 §3.3，非循环对照见表 4，零样本早停与 KV 共享见 §6</li>
+<li><a href="https://arxiv.org/abs/2510.25741">Zhu 等，Scaling Latent Reasoning via Looped Language Models（Ouro）</a>，2025。循环轮数外推见表 10、12，KV cache 复用见 §5.4.2 与表 14</li>
 </ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch48.html">上一页：2.21 Diffusion Transformer（DiT）</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch59.html">下一页：2.23 SSM 与 Mamba</a></nav></main></body></html>

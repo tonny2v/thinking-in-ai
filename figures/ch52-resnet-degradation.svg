@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" width="760" height="460" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>ResNet 的退化问题与激活位置</title>
+<desc>左：ImageNet 上 plain 网络从 18 层到 34 层 top-1 错误率由 27.94% 升到 28.54%，ResNet 由 27.88% 降到 25.03%。右：原始残差单元相加后再 ReLU，只对非负输入恒等；full pre-activation 把 BN 与 ReLU 移入分支、相加后不再激活，恒等关系严格成立。</desc>
+<defs><marker id="arrs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker><marker id="arrBs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker><marker id="arrB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker><marker id="arrGs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker><marker id="arrG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker><marker id="arrRs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker><marker id="arrR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker><marker id="arrOs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B37A00"/></marker><marker id="arrO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B37A00"/></marker><marker id="arrKs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#444444"/></marker><marker id="arrK" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#444444"/></marker></defs>
+<rect width="760" height="460" fill="#ffffff"/>
+<text x="195.0" y="30.0" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">退化不是过拟合</text>
+<text x="195.0" y="48.0" font-size="12" fill="#555" text-anchor="middle">ImageNet val top-1 错误率（%，10-crop，表 2）</text>
+<line x1="80" y1="320.0" x2="330" y2="320.0" stroke="#e6e6e6"/>
+<text x="72.0" y="324.0" font-size="12" fill="#555" text-anchor="end">24</text>
+<line x1="80" y1="278.3" x2="330" y2="278.3" stroke="#e6e6e6"/>
+<text x="72.0" y="282.3" font-size="12" fill="#555" text-anchor="end">25</text>
+<line x1="80" y1="236.7" x2="330" y2="236.7" stroke="#e6e6e6"/>
+<text x="72.0" y="240.7" font-size="12" fill="#555" text-anchor="end">26</text>
+<line x1="80" y1="195.0" x2="330" y2="195.0" stroke="#e6e6e6"/>
+<text x="72.0" y="199.0" font-size="12" fill="#555" text-anchor="end">27</text>
+<line x1="80" y1="153.3" x2="330" y2="153.3" stroke="#e6e6e6"/>
+<text x="72.0" y="157.3" font-size="12" fill="#555" text-anchor="end">28</text>
+<line x1="80" y1="111.7" x2="330" y2="111.7" stroke="#e6e6e6"/>
+<text x="72.0" y="115.7" font-size="12" fill="#555" text-anchor="end">29</text>
+<line x1="80" y1="70.0" x2="330" y2="70.0" stroke="#e6e6e6"/>
+<text x="72.0" y="74.0" font-size="12" fill="#555" text-anchor="end">30</text>
+<line x1="80" y1="70" x2="80" y2="320" stroke="#999"/>
+<line x1="80" y1="320" x2="330" y2="320" stroke="#999"/>
+<text x="135.0" y="340.0" font-size="13" fill="#222" text-anchor="middle">18 层</text>
+<text x="285.0" y="340.0" font-size="13" fill="#222" text-anchor="middle">34 层</text>
+<text x="330.0" y="358.0" font-size="12" fill="#555" text-anchor="end">纵轴不从 0 开始</text>
+<path d="M75,314 l10,-4 M75,319 l10,-4" stroke="#999" stroke-width="1.2"/>
+<line x1="135" y1="155.8" x2="285" y2="130.8" stroke="#E69F00" stroke-width="3"/>
+<circle cx="135" cy="155.8" r="5.5" fill="#E69F00" stroke="#fff" stroke-width="1.5"/>
+<circle cx="285" cy="130.8" r="5.5" fill="#E69F00" stroke="#fff" stroke-width="1.5"/>
+<line x1="135" y1="158.3" x2="285" y2="277.1" stroke="#009E73" stroke-width="3"/>
+<circle cx="135" cy="158.3" r="5.5" fill="#009E73" stroke="#fff" stroke-width="1.5"/>
+<circle cx="285" cy="277.1" r="5.5" fill="#009E73" stroke="#fff" stroke-width="1.5"/>
+<text x="125.0" y="149.8" font-size="13" fill="#B37A00" text-anchor="end" font-weight="bold">27.94</text>
+<text x="125.0" y="174.3" font-size="13" fill="#009E73" text-anchor="end" font-weight="bold">27.88</text>
+<text x="295.0" y="135.8" font-size="13" fill="#B37A00" text-anchor="start" font-weight="bold">28.54</text>
+<text x="295.0" y="282.1" font-size="13" fill="#009E73" text-anchor="start" font-weight="bold">25.03</text>
+<text x="210.0" y="116.8" font-size="13" fill="#B37A00" text-anchor="middle" font-weight="bold">plain：更深反而更差</text>
+<text x="92.0" y="262.0" font-size="13" fill="#009E73" text-anchor="start" font-weight="bold">ResNet：加捷径后</text>
+<text x="92.0" y="280.0" font-size="13" fill="#009E73" text-anchor="start" font-weight="bold">34 层低于 18 层</text>
+<text x="30.0" y="386.0" font-size="12" fill="#555" text-anchor="start">plain-34 的训练误差也高于 plain-18（原文图 4），</text>
+<text x="30.0" y="405.0" font-size="12" fill="#555" text-anchor="start">所以不是过拟合。有 BN 时反向梯度范数正常，</text>
+<text x="30.0" y="424.0" font-size="12" fill="#555" text-anchor="start">作者认为退化“不太可能由梯度消失引起”（§4.1）。</text>
+<line x1="380" y1="20" x2="380" y2="440" stroke="#dddddd"/>
+<text x="570.0" y="30.0" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">激活放在哪里</text>
+<text x="400.0" y="70.0" font-size="13" fill="#222" text-anchor="start" font-weight="bold">(a) 原始结构：先相加，再 ReLU</text>
+<text x="404.0" y="135.0" font-size="15" fill="#222" text-anchor="middle" font-weight="bold" font-style="italic">x</text>
+<line x1="414.0" y1="130.0" x2="440.0" y2="130.0" stroke="#888888" stroke-width="1.5" marker-end="url(#arr)"/>
+<rect x="442.0" y="114.0" width="170.0" height="32.0" rx="6" fill="#0072B2" fill-opacity="0.1" stroke="#0072B2" stroke-width="1.5"/>
+<text x="527.0" y="135.0" font-size="12" fill="#222" text-anchor="middle">conv–BN–ReLU–conv–BN</text>
+<line x1="612.0" y1="130.0" x2="628.0" y2="130.0" stroke="#888888" stroke-width="1.5" marker-end="url(#arr)"/>
+<circle cx="640" cy="130" r="11" fill="#fff" stroke="#444" stroke-width="1.5"/>
+<text x="640.0" y="135.0" font-size="16" fill="#222" text-anchor="middle" font-weight="bold">+</text>
+<line x1="651.0" y1="130.0" x2="670.0" y2="130.0" stroke="#888888" stroke-width="1.5" marker-end="url(#arr)"/>
+<rect x="672.0" y="116.0" width="48.0" height="28.0" rx="6" fill="#D55E00" fill-opacity="0.08" stroke="#D55E00" stroke-width="2.2"/>
+<text x="696.0" y="135.0" font-size="12" fill="#D55E00" text-anchor="middle" font-weight="bold">ReLU</text>
+<line x1="720.0" y1="130.0" x2="740.0" y2="130.0" stroke="#888888" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="748.0" y="135.0" font-size="15" fill="#222" text-anchor="middle" font-weight="bold" font-style="italic">y</text>
+<path d="M424,130 L424,100 L640,100 L640,117" fill="none" stroke="#666666" stroke-width="1.8" marker-end="url(#arrK)"/>
+<text x="530.0" y="95.0" font-size="12" fill="#555" text-anchor="middle">捷径</text>
+<text x="400.0" y="168.0" font-size="12" fill="#D55E00" text-anchor="start">⊕ 之后的 ReLU 截断负值：</text>
+<text x="400.0" y="186.0" font-size="12" fill="#D55E00" text-anchor="start">仅当 x + F(x) ≥ 0 时，分支置零才等于恒等</text>
+<text x="400.0" y="230.0" font-size="13" fill="#222" text-anchor="start" font-weight="bold">(b) 激活移入分支：full pre-activation（原文图 4e）</text>
+<text x="404.0" y="295.0" font-size="15" fill="#222" text-anchor="middle" font-weight="bold" font-style="italic">x</text>
+<line x1="414.0" y1="290.0" x2="440.0" y2="290.0" stroke="#888888" stroke-width="1.5" marker-end="url(#arr)"/>
+<rect x="442.0" y="274.0" width="215.0" height="32.0" rx="6" fill="#0072B2" fill-opacity="0.1" stroke="#0072B2" stroke-width="1.5"/>
+<text x="549.5" y="295.0" font-size="12" fill="#222" text-anchor="middle">BN–ReLU–conv–BN–ReLU–conv</text>
+<line x1="657.0" y1="290.0" x2="673.0" y2="290.0" stroke="#888888" stroke-width="1.5" marker-end="url(#arr)"/>
+<circle cx="685" cy="290" r="11" fill="#fff" stroke="#444" stroke-width="1.5"/>
+<text x="685.0" y="295.0" font-size="16" fill="#222" text-anchor="middle" font-weight="bold">+</text>
+<line x1="696.0" y1="290.0" x2="720.0" y2="290.0" stroke="#888888" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="728.0" y="295.0" font-size="15" fill="#222" text-anchor="middle" font-weight="bold" font-style="italic">y</text>
+<path d="M424,290 L424,260 L685,260 L685,278" fill="none" stroke="#009E73" stroke-width="4" marker-end="url(#arrGs)"/>
+<text x="555.0" y="252.0" font-size="12" fill="#009E73" text-anchor="middle" font-weight="bold">相加后无激活：y = x + F(x) 严格成立</text>
+<text x="400.0" y="330.0" font-size="12" fill="#555" text-anchor="start">逐块展开：深层 = 浅层 + 各分支之和；</text>
+<text x="400.0" y="348.0" font-size="12" fill="#555" text-anchor="start">任意两层之间，信号与梯度都能沿捷径直接传递</text>
+<rect x="395.0" y="370.0" width="345.0" height="70.0" rx="6" fill="#f4f4f4" fill-opacity="1" stroke="#999999" stroke-width="1"/>
+<text x="567.0" y="391.0" font-size="12" fill="#222" text-anchor="middle">CIFAR-10，ResNet-164 测试错误率</text>
+<text x="567.0" y="410.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">原始 5.93% → full pre-activation 5.46%</text>
+<text x="567.0" y="429.0" font-size="12" fill="#555" text-anchor="middle">（He et al. 2016b，表 2）</text>
+</svg>

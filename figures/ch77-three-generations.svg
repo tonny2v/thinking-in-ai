@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 470" width="1000" height="470" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>三代 MLPerf 推荐基准</title>
+  <desc>DLRM、DLRM-DCN、DLRMv3 三代 MLPerf 推荐基准的输入单位、交互方式、数据来源与样本计量单位对照：前两代 1 样本为 1 次曝光打分，DLRMv3 的 1 样本为 1 次历史编码加 2048 次候选打分。</desc>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666666"/></marker></defs>
+  <rect width="1000" height="470" fill="#ffffff"/>
+  <line x1="40" y1="22" x2="950" y2="22" stroke="#999" stroke-width="1.5" marker-end="url(#a)"/>
+  <g font-size="12" fill="#555" text-anchor="middle"><rect x="140" y="12" width="76" height="20" fill="#fff"/><text x="178" y="27">2019–2023</text><rect x="458" y="12" width="94" height="20" fill="#fff"/><text x="505" y="27">2023–2025</text><rect x="790" y="12" width="76" height="20" fill="#fff"/><text x="828" y="27">2026 起</text></g>
+  <rect x="20" y="42" width="310" height="410" rx="10" fill="#0072B2" fill-opacity="0.05" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="38" y="74" font-size="19" font-weight="bold" fill="#0072B2">DLRM</text>
+  <text x="38" y="96" font-size="12" fill="#555">2019 论文；MLPerf Inference v0.7–v3.0</text>
+  <text x="38" y="112" font-size="12" fill="#555" font-family="Menlo, Consolas, monospace">任务名 dlrm</text>
+  <text x="38" y="144" font-size="12" font-weight="bold" fill="#0072B2">输入（一行曝光）</text>
+  <text x="38" y="164" font-size="13.5" fill="#222">13 个稠密值 + 26 个单热 ID</text>
+  <text x="38" y="195" font-size="12" font-weight="bold" fill="#0072B2">交互</text>
+  <text x="38" y="215" font-size="13.5" fill="#222">字段两两点积：27·26/2 = 351 个</text>
+  <text x="38" y="246" font-size="12" font-weight="bold" fill="#0072B2">顶部 MLP 输入（宽 128 时）</text>
+  <text x="38" y="266" font-size="13.5" fill="#222">128 + 351 = 479 维</text>
+  <text x="38" y="297" font-size="12" font-weight="bold" fill="#0072B2">数据</text>
+  <text x="38" y="317" font-size="13.5" fill="#222">Criteo Terabyte 点击日志</text>
+  <rect x="32" y="372" width="286" height="64" rx="6" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="44" y="390" font-size="12" fill="#555">计量单位</text>
+  <text x="175.0" y="416" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">1 样本 = 1 次曝光打分</text>
+  <rect x="345" y="42" width="310" height="410" rx="10" fill="#009E73" fill-opacity="0.05" stroke="#009E73" stroke-width="1.5"/>
+  <text x="363" y="74" font-size="19" font-weight="bold" fill="#00795a">DLRM‑DCN</text>
+  <text x="363" y="96" font-size="12" fill="#555">MLPerf Inference v3.1–v5.1</text>
+  <text x="363" y="112" font-size="12" fill="#555" font-family="Menlo, Consolas, monospace">任务名 dlrm-v2</text>
+  <text x="363" y="144" font-size="12" font-weight="bold" fill="#00795a">输入（一行曝光）</text>
+  <text x="363" y="164" font-size="13.5" fill="#222">13 个稠密值 + 26 个多热字段</text>
+  <text x="363" y="183" font-size="13.5" fill="#222">每样本共 214 个 ID</text>
+  <text x="363" y="214" font-size="12" font-weight="bold" fill="#00795a">交互</text>
+  <text x="363" y="234" font-size="13.5" fill="#222">3 层低秩交叉网络（秩 512）</text>
+  <text x="363" y="253" font-size="13.5" fill="#222">按元素相乘</text>
+  <text x="363" y="284" font-size="12" font-weight="bold" fill="#00795a">交叉网络宽</text>
+  <text x="363" y="304" font-size="13.5" fill="#222">27 × 128 = 3456 维</text>
+  <text x="363" y="335" font-size="12" font-weight="bold" fill="#00795a">数据</text>
+  <text x="363" y="355" font-size="13.5" fill="#222">多热 Criteo Terabyte</text>
+  <rect x="357" y="372" width="286" height="64" rx="6" fill="#009E73" fill-opacity="0.12" stroke="#009E73" stroke-width="1.2"/>
+  <text x="369" y="390" font-size="12" fill="#555">计量单位</text>
+  <text x="500.0" y="416" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">1 样本 = 1 次曝光打分</text>
+  <rect x="670" y="42" width="310" height="410" rx="10" fill="#D55E00" fill-opacity="0.05" stroke="#D55E00" stroke-width="1.5"/>
+  <text x="688" y="74" font-size="19" font-weight="bold" fill="#D55E00">DLRMv3</text>
+  <text x="688" y="96" font-size="12" fill="#555">MLPerf Inference v6.0 起</text>
+  <text x="688" y="112" font-size="12" fill="#555" font-family="Menlo, Consolas, monospace">任务名 dlrm-v3</text>
+  <text x="688" y="144" font-size="12" font-weight="bold" fill="#D55E00">输入（一次请求）</text>
+  <text x="688" y="164" font-size="13.5" fill="#222">1 条用户历史 + 2048 个候选</text>
+  <text x="688" y="195" font-size="12" font-weight="bold" fill="#D55E00">交互</text>
+  <text x="688" y="215" font-size="13.5" fill="#222">HSTU 序列编码</text>
+  <text x="688" y="234" font-size="13.5" fill="#222">历史只编码一次，全部候选复用</text>
+  <text x="688" y="265" font-size="12" font-weight="bold" fill="#D55E00">延迟约束</text>
+  <text x="688" y="285" font-size="13.5" fill="#222">服务器场景 p99 ≤ 80 ms</text>
+  <text x="688" y="316" font-size="12" font-weight="bold" fill="#D55E00">数据</text>
+  <text x="688" y="336" font-size="13.5" fill="#222">合成流式交互</text>
+  <rect x="682" y="372" width="286" height="64" rx="6" fill="#D55E00" fill-opacity="0.22" stroke="#D55E00" stroke-width="3"/>
+  <text x="694" y="390" font-size="12" fill="#555">计量单位</text>
+  <text x="825.0" y="409" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">1 样本 = 1 次历史编码</text>
+  <text x="825.0" y="428" text-anchor="middle" font-size="15" font-weight="bold" fill="#D55E00">+ 2048 次候选打分</text>
+  <line x1="332" y1="240" x2="343" y2="240" stroke="#666" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="657" y1="240" x2="668" y2="240" stroke="#666" stroke-width="2" marker-end="url(#a)"/>
+</svg>

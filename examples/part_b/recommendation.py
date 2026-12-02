@@ -30,6 +30,17 @@ class GatedHistory(nn.Module):
         return x + self.out(self.norm(weight @ v) * nn.functional.silu(u))
 
 
+def fit_codebook(x, size, steps=10):
+    """在当前残差上做几步 k-means 得到码本（RQ-Kmeans 式做法）；不训练自编码器。"""
+    book = x[torch.randperm(len(x))[:size]].clone()
+    for _ in range(steps):
+        code = torch.cdist(x, book).argmin(-1)
+        for k in range(size):
+            if (code == k).any():
+                book[k] = x[code == k].mean(0)
+    return book
+
+
 def main():
     """准备数据、执行本节实验，并用断言核对数值或梯度。"""
     torch.manual_seed(7)
@@ -46,25 +57,37 @@ def main():
     )
     loss.backward()
     assert items.weight.grad.abs().sum() > 0
-    # 残差量化：每一级编码前一级尚未表达的部分。
-    # 语义码本随机初始化；这里检查流程，不宣称学到了语义。
     vectors = torch.randn(24, 8)
-    codebooks = torch.randn(2, 4, 8)
-    # 每一级只编码上一级尚未解释的残差。
+    # 残差量化：每一级只编码上一级尚未解释的残差。
+    # 码本由残差聚类得到，向量本身随机，码字不代表学到了语义。
     residual = vectors.clone()
-    codes = []
-    for book in codebooks:
+    codes, errors = [], [residual.square().sum(-1).mean()]
+    for _ in range(2):
+        book = fit_codebook(residual, 4)
         code = torch.cdist(residual, book).argmin(-1)
         codes.append(code)
         residual = residual - book[code]
+        errors.append(residual.square().sum(-1).mean())
     codes = torch.stack(codes, 1)
+    assert errors[0] > errors[1] > errors[2]  # 逐级重建误差下降
     # 只解码目录中合法的前缀；碰撞映射为候选列表。
-    prefix = int(codes[0, 0])
-    allowed = sorted(set(codes[codes[:, 0] == prefix, 1].tolist()))
-    candidate_ids = (codes == codes[0]).all(-1).nonzero().flatten().tolist()
-    assert 0 in candidate_ids and int(codes[0, 1]) in allowed
+    valid = {tuple(c) for c in codes.tolist()}
+    invalid = [(a, b) for a in range(4) for b in range(4) if (a, b) not in valid]
+    # 取一个目录中出现过、但确有非法续写的一级前缀。
+    prefix = next(a for a, _ in invalid if any(c[0] == a for c in valid))
+    allowed = sorted(b for a, b in valid if a == prefix)
+    assert 0 < len(allowed) < 4  # 前缀约束确实剪掉了部分二级码
+    shared = max(
+        sorted(valid),
+        key=lambda c: int((codes == torch.tensor(c)).all(-1).sum()),
+    )
+    candidate_ids = (codes == torch.tensor(shared)).all(-1).nonzero().flatten().tolist()
+    assert len(valid) < 24 and len(candidate_ids) > 1  # 存在碰撞：多个物品共用一个码
     print(
-        f"recommendation PASS: causality; next-item gradient; valid semantic prefixes; collision candidates={candidate_ids}"
+        f"recommendation PASS: causality; next-item gradient; "
+        f"RQ error {[round(float(e), 2) for e in errors]}; "
+        f"{len(valid)} codes for 24 items; {len(invalid)} invalid codes; "
+        f"prefix {prefix} allows {allowed}; collision {shared} -> {candidate_ids}"
     )
 
 

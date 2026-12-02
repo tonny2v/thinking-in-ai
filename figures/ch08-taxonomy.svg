@@ -1,129 +1,183 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 670" width="920" height="670" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 780" width="960" height="780" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>横向混合的三个维度</title>
+  <desc>第一行比较两个句子里同一位置的权重：固定权重按相对位置取 w0、w1、w2，两句相同；由内容算出的权重两句不同（0.7/0.1/0.1/0.1 与 0.6/0.1/0.1/0.2）。第二行是稠密、按位置挑、按内容挑。第三行是完整保留、只留有限个原样单元、压缩成固定大小的状态。</desc>
   <defs>
-    <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
-    </marker>
-    <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
-    </marker>
-    <marker id="mixu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
-      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
-    </marker>
+    <marker id="mixu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="mixs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker>
   </defs>
-  <rect width="920" height="670" fill="#ffffff"/>
+  <rect width="960" height="780" fill="#ffffff"/>
   <text x="20" y="90" text-anchor="start" font-size="15" fill="#B37A00" font-weight="bold">维度一</text>
   <text x="20" y="112" text-anchor="start" font-size="14" fill="#333">权重从哪来</text>
-  <text x="20" y="300" text-anchor="start" font-size="15" fill="#B37A00" font-weight="bold">维度二</text>
-  <text x="20" y="322" text-anchor="start" font-size="14" fill="#333">和谁混合</text>
-  <text x="20" y="510" text-anchor="start" font-size="15" fill="#B37A00" font-weight="bold">维度三</text>
-  <text x="20" y="532" text-anchor="start" font-size="14" fill="#333">历史怎么保存</text>
-  <line x1="20" y1="225" x2="900" y2="225" stroke="#dddddd"/>
-  <line x1="20" y1="435" x2="900" y2="435" stroke="#dddddd"/>
+  <text x="20" y="430" text-anchor="start" font-size="15" fill="#B37A00" font-weight="bold">维度二</text>
+  <text x="20" y="452" text-anchor="start" font-size="14" fill="#333">和谁混合</text>
+  <text x="20" y="650" text-anchor="start" font-size="15" fill="#B37A00" font-weight="bold">维度三</text>
+  <text x="20" y="672" text-anchor="start" font-size="14" fill="#333">历史怎么保存</text>
+  <line x1="20" y1="335" x2="940" y2="335" stroke="#dddddd"/>
+  <line x1="20" y1="555" x2="940" y2="555" stroke="#dddddd"/>
+  <line x1="545" y1="20" x2="545" y2="320" stroke="#eeeeee"/>
   <text x="170" y="40" text-anchor="start" font-size="14" fill="#222" font-weight="bold">固定：与内容无关</text>
-  <text x="170" y="198" text-anchor="start" font-size="12" fill="#555">权重是参数，对每个句子都一样</text>
-  <text x="170" y="216" text-anchor="start" font-size="12" fill="#888">例：线性卷积、平均池化（非线性混合器另论）</text>
-  <rect x="170" y="120" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="206" y="120" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="242" y="120" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="278" y="120" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="314" y="120" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="350" y="120" width="24" height="24" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
-  <path d="M182.0,118 Q272.0,62 360.0,115" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
-  <path d="M218.0,118 Q290.0,70 360.0,115" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
-  <path d="M254.0,118 Q308.0,78 360.0,115" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
-  <path d="M290.0,118 Q326.0,86 360.0,115" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
-  <path d="M326.0,118 Q344.0,94 360.0,115" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
-  <text x="410" y="136" text-anchor="start" font-size="11" fill="#B37A00">同一组</text>
-  <text x="410" y="150" text-anchor="start" font-size="11" fill="#B37A00">固定参数</text>
-  <text x="520" y="40" text-anchor="start" font-size="14" fill="#222" font-weight="bold">由内容算出</text>
-  <text x="520" y="198" text-anchor="start" font-size="12" fill="#555">权重由单元内容现算，句子不同权重就不同</text>
-  <text x="520" y="216" text-anchor="start" font-size="12" fill="#888">例：注意力；Mamba 的选择机制、LSTM 的门</text>
-  <rect x="520" y="120" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="556" y="120" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="592" y="120" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="628" y="120" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="664" y="120" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="700" y="120" width="24" height="24" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
-  <path d="M532.0,118 Q622.0,62 710.0,115" fill="none" stroke="#E69F00" stroke-width="1" marker-end="url(#mixu)"/>
-  <path d="M568.0,118 Q640.0,70 710.0,115" fill="none" stroke="#E69F00" stroke-width="4.5" marker-end="url(#mixu)"/>
-  <path d="M604.0,118 Q658.0,78 710.0,115" fill="none" stroke="#E69F00" stroke-width="1" marker-end="url(#mixu)"/>
-  <path d="M640.0,118 Q676.0,86 710.0,115" fill="none" stroke="#E69F00" stroke-width="1" marker-end="url(#mixu)"/>
-  <path d="M676.0,118 Q694.0,94 710.0,115" fill="none" stroke="#E69F00" stroke-width="3" marker-end="url(#mixu)"/>
-  <text x="170" y="250" text-anchor="start" font-size="14" fill="#222" font-weight="bold">稠密：和全部单元</text>
-  <text x="170" y="408" text-anchor="start" font-size="12" fill="#555">每个单元都参与</text>
-  <text x="170" y="426" text-anchor="start" font-size="12" fill="#888">例：标准注意力、MLP-Mixer</text>
-  <rect x="170" y="330" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="206" y="330" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="242" y="330" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="278" y="330" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="314" y="330" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="350" y="330" width="24" height="24" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
-  <path d="M182.0,328 Q272.0,272 360.0,325" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
-  <path d="M218.0,328 Q290.0,280 360.0,325" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
-  <path d="M254.0,328 Q308.0,288 360.0,325" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
-  <path d="M290.0,328 Q326.0,296 360.0,325" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
-  <path d="M326.0,328 Q344.0,304 360.0,325" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
-  <text x="420" y="250" text-anchor="start" font-size="14" fill="#222" font-weight="bold">按位置挑：固定的局部</text>
-  <text x="420" y="408" text-anchor="start" font-size="12" fill="#555">只和附近的单元混合</text>
-  <text x="420" y="426" text-anchor="start" font-size="12" fill="#888">例：卷积、滑动窗口注意力</text>
-  <rect x="420" y="330" width="24" height="24" fill="#fafafa" stroke="#cccccc" stroke-width="1"/>
-  <rect x="456" y="330" width="24" height="24" fill="#fafafa" stroke="#cccccc" stroke-width="1"/>
-  <rect x="492" y="330" width="24" height="24" fill="#fafafa" stroke="#cccccc" stroke-width="1"/>
-  <rect x="528" y="330" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="564" y="330" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="600" y="330" width="24" height="24" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
-  <path d="M540.0,328 Q576.0,296 610.0,325" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
-  <path d="M576.0,328 Q594.0,304 610.0,325" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
-  <text x="670" y="250" text-anchor="start" font-size="14" fill="#222" font-weight="bold">按内容挑：先选再混</text>
-  <text x="670" y="408" text-anchor="start" font-size="12" fill="#555">先打分选出少数单元</text>
-  <text x="670" y="426" text-anchor="start" font-size="12" fill="#888">例：DeepSeek 的 DSA（top-k）</text>
-  <rect x="670" y="330" width="24" height="24" fill="#fafafa" stroke="#cccccc" stroke-width="1"/>
-  <rect x="706" y="330" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="742" y="330" width="24" height="24" fill="#fafafa" stroke="#cccccc" stroke-width="1"/>
-  <rect x="778" y="330" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="814" y="330" width="24" height="24" fill="#fafafa" stroke="#cccccc" stroke-width="1"/>
-  <rect x="850" y="330" width="24" height="24" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
-  <path d="M718.0,328 Q790.0,280 860.0,325" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
-  <path d="M790.0,328 Q826.0,296 860.0,325" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
-  <text x="170" y="460" text-anchor="start" font-size="14" fill="#222" font-weight="bold">完整保留</text>
-  <text x="170" y="618" text-anchor="start" font-size="12" fill="#555">过去每个单元都存着，越存越多</text>
-  <text x="170" y="636" text-anchor="start" font-size="12" fill="#888">例：注意力的 KV 缓存</text>
-  <rect x="170" y="540" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="206" y="540" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="242" y="540" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="278" y="540" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="314" y="540" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="350" y="540" width="24" height="24" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
-  <path d="M182.0,538 Q272.0,482 360.0,535" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
-  <path d="M218.0,538 Q290.0,490 360.0,535" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
-  <path d="M254.0,538 Q308.0,498 360.0,535" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
-  <path d="M290.0,538 Q326.0,506 360.0,535" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
-  <path d="M326.0,538 Q344.0,514 360.0,535" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
-  <text x="520" y="460" text-anchor="start" font-size="14" fill="#222" font-weight="bold">压缩成固定大小的状态</text>
-  <text x="520" y="618" text-anchor="start" font-size="12" fill="#555">过去被逐步折进一个状态，大小不变</text>
-  <text x="520" y="636" text-anchor="start" font-size="12" fill="#888">例：RNN、线性注意力、Mamba</text>
-  <rect x="520" y="540" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="556" y="540" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="592" y="540" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="628" y="540" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="664" y="540" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="700" y="540" width="24" height="24" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
-  <circle cx="532.0" cy="586" r="7" fill="#ffffff" stroke="#E69F00" stroke-width="1.5"/>
-  <line x1="532.0" y1="565" x2="532.0" y2="578" stroke="#888888" stroke-width="1"/>
-  <circle cx="568.0" cy="586" r="7" fill="#ffffff" stroke="#E69F00" stroke-width="1.5"/>
-  <line x1="568.0" y1="565" x2="568.0" y2="578" stroke="#888888" stroke-width="1"/>
-  <circle cx="604.0" cy="586" r="7" fill="#ffffff" stroke="#E69F00" stroke-width="1.5"/>
-  <line x1="604.0" y1="565" x2="604.0" y2="578" stroke="#888888" stroke-width="1"/>
-  <circle cx="640.0" cy="586" r="7" fill="#ffffff" stroke="#E69F00" stroke-width="1.5"/>
-  <line x1="640.0" y1="565" x2="640.0" y2="578" stroke="#888888" stroke-width="1"/>
-  <circle cx="676.0" cy="586" r="7" fill="#ffffff" stroke="#E69F00" stroke-width="1.5"/>
-  <line x1="676.0" y1="565" x2="676.0" y2="578" stroke="#888888" stroke-width="1"/>
-  <circle cx="712.0" cy="586" r="7" fill="#ffffff" stroke="#E69F00" stroke-width="1.5"/>
-  <line x1="712.0" y1="565" x2="712.0" y2="578" stroke="#888888" stroke-width="1"/>
-  <line x1="540.0" y1="586" x2="559.0" y2="586" stroke="#E69F00" stroke-width="1.8" marker-end="url(#mix)"/>
-  <line x1="576.0" y1="586" x2="595.0" y2="586" stroke="#E69F00" stroke-width="1.8" marker-end="url(#mix)"/>
-  <line x1="612.0" y1="586" x2="631.0" y2="586" stroke="#E69F00" stroke-width="1.8" marker-end="url(#mix)"/>
-  <line x1="648.0" y1="586" x2="667.0" y2="586" stroke="#E69F00" stroke-width="1.8" marker-end="url(#mix)"/>
-  <line x1="684.0" y1="586" x2="703.0" y2="586" stroke="#E69F00" stroke-width="1.8" marker-end="url(#mix)"/>
-  <text x="726.0" y="590" text-anchor="start" font-size="11" fill="#B37A00">状态</text>
+  <text x="170" y="129" text-anchor="start" font-size="13" fill="#666666" font-weight="bold">A</text>
+  <rect x="200" y="110" width="46" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <text x="223.0" y="129" text-anchor="middle" font-size="13" fill="#222">苹果</text>
+  <rect x="256" y="110" width="46" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <text x="279.0" y="129" text-anchor="middle" font-size="13" fill="#222">新</text>
+  <rect x="312" y="110" width="46" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <text x="335.0" y="129" text-anchor="middle" font-size="13" fill="#222">款</text>
+  <rect x="368" y="110" width="46" height="28" fill="#fdf1da" stroke="#888888" stroke-width="1.5"/>
+  <text x="391.0" y="129" text-anchor="middle" font-size="13" fill="#222">手机</text>
+  <path d="M279.0,108 Q330.0,38.0 381.0,107" fill="none" stroke="#E69F00" stroke-width="1.5" marker-end="url(#mixu)"/>
+  <text x="275.0" y="104" text-anchor="end" font-size="12" fill="#B37A00">w₂</text>
+  <path d="M335.0,108 Q360.0,70.0 385.0,107" fill="none" stroke="#E69F00" stroke-width="4" marker-end="url(#mixu)"/>
+  <text x="331.0" y="104" text-anchor="end" font-size="12" fill="#B37A00">w₁</text>
+  <path d="M395.0,108 C395.0,80 417.0,80 411.0,106" fill="none" stroke="#E69F00" stroke-width="2.5" marker-end="url(#mixs)"/>
+  <text x="423.0" y="92" text-anchor="start" font-size="12" fill="#B37A00">w₀</text>
+  <text x="170" y="234" text-anchor="start" font-size="13" fill="#666666" font-weight="bold">B</text>
+  <rect x="200" y="215" width="46" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <text x="223.0" y="234" text-anchor="middle" font-size="13" fill="#222">吃</text>
+  <rect x="256" y="215" width="46" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <text x="279.0" y="234" text-anchor="middle" font-size="13" fill="#222">一</text>
+  <rect x="312" y="215" width="46" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <text x="335.0" y="234" text-anchor="middle" font-size="13" fill="#222">个</text>
+  <rect x="368" y="215" width="46" height="28" fill="#fdf1da" stroke="#888888" stroke-width="1.5"/>
+  <text x="391.0" y="234" text-anchor="middle" font-size="13" fill="#222">苹果</text>
+  <path d="M279.0,213 Q330.0,143.0 381.0,212" fill="none" stroke="#E69F00" stroke-width="1.5" marker-end="url(#mixu)"/>
+  <text x="275.0" y="209" text-anchor="end" font-size="12" fill="#B37A00">w₂</text>
+  <path d="M335.0,213 Q360.0,175.0 385.0,212" fill="none" stroke="#E69F00" stroke-width="4" marker-end="url(#mixu)"/>
+  <text x="331.0" y="209" text-anchor="end" font-size="12" fill="#B37A00">w₁</text>
+  <path d="M395.0,213 C395.0,185 417.0,185 411.0,211" fill="none" stroke="#E69F00" stroke-width="2.5" marker-end="url(#mixs)"/>
+  <text x="423.0" y="197" text-anchor="start" font-size="12" fill="#B37A00">w₀</text>
+  <text x="490" y="182" text-anchor="middle" font-size="22" fill="#B37A00" font-weight="bold">＝</text>
+  <text x="490" y="204" text-anchor="middle" font-size="12" fill="#666666">两句相同</text>
+  <text x="170" y="285" text-anchor="start" font-size="12" fill="#444">粗细按相对位置各不相同，换句子不变（例：卷积）</text>
+  <text x="170" y="305" text-anchor="start" font-size="12" fill="#666666">平均池化是特例：各弧等粗</text>
+  <text x="565" y="40" text-anchor="start" font-size="14" fill="#222" font-weight="bold">由内容算出</text>
+  <text x="565" y="129" text-anchor="start" font-size="13" fill="#666666" font-weight="bold">A</text>
+  <rect x="600" y="110" width="46" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <text x="623.0" y="129" text-anchor="middle" font-size="13" fill="#222">苹果</text>
+  <rect x="656" y="110" width="46" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <text x="679.0" y="129" text-anchor="middle" font-size="13" fill="#222">新</text>
+  <rect x="712" y="110" width="46" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <text x="735.0" y="129" text-anchor="middle" font-size="13" fill="#222">款</text>
+  <rect x="768" y="110" width="46" height="28" fill="#fdf1da" stroke="#888888" stroke-width="1.5"/>
+  <text x="791.0" y="129" text-anchor="middle" font-size="13" fill="#222">手机</text>
+  <path d="M623.0,108 Q700.0,6.0 777.0,107" fill="none" stroke="#E69F00" stroke-width="5" marker-end="url(#mixu)"/>
+  <text x="619.0" y="104" text-anchor="end" font-size="12" fill="#B37A00">0.7</text>
+  <path d="M679.0,108 Q730.0,38.0 781.0,107" fill="none" stroke="#E69F00" stroke-width="1" marker-end="url(#mixu)"/>
+  <text x="675.0" y="104" text-anchor="end" font-size="12" fill="#B37A00">0.1</text>
+  <path d="M735.0,108 Q760.0,70.0 785.0,107" fill="none" stroke="#E69F00" stroke-width="1" marker-end="url(#mixu)"/>
+  <text x="731.0" y="104" text-anchor="end" font-size="12" fill="#B37A00">0.1</text>
+  <path d="M795.0,108 C795.0,80 817.0,80 811.0,106" fill="none" stroke="#E69F00" stroke-width="1" marker-end="url(#mixs)"/>
+  <text x="823.0" y="92" text-anchor="start" font-size="12" fill="#B37A00">0.1</text>
+  <text x="565" y="234" text-anchor="start" font-size="13" fill="#666666" font-weight="bold">B</text>
+  <rect x="600" y="215" width="46" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <text x="623.0" y="234" text-anchor="middle" font-size="13" fill="#222">吃</text>
+  <rect x="656" y="215" width="46" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <text x="679.0" y="234" text-anchor="middle" font-size="13" fill="#222">一</text>
+  <rect x="712" y="215" width="46" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <text x="735.0" y="234" text-anchor="middle" font-size="13" fill="#222">个</text>
+  <rect x="768" y="215" width="46" height="28" fill="#fdf1da" stroke="#888888" stroke-width="1.5"/>
+  <text x="791.0" y="234" text-anchor="middle" font-size="13" fill="#222">苹果</text>
+  <path d="M623.0,213 Q700.0,111.0 777.0,212" fill="none" stroke="#E69F00" stroke-width="4.5" marker-end="url(#mixu)"/>
+  <text x="619.0" y="209" text-anchor="end" font-size="12" fill="#B37A00">0.6</text>
+  <path d="M679.0,213 Q730.0,143.0 781.0,212" fill="none" stroke="#E69F00" stroke-width="1" marker-end="url(#mixu)"/>
+  <text x="675.0" y="209" text-anchor="end" font-size="12" fill="#B37A00">0.1</text>
+  <path d="M735.0,213 Q760.0,175.0 785.0,212" fill="none" stroke="#E69F00" stroke-width="1" marker-end="url(#mixu)"/>
+  <text x="731.0" y="209" text-anchor="end" font-size="12" fill="#B37A00">0.1</text>
+  <path d="M795.0,213 C795.0,185 817.0,185 811.0,211" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixs)"/>
+  <text x="823.0" y="197" text-anchor="start" font-size="12" fill="#B37A00">0.2</text>
+  <text x="895" y="182" text-anchor="middle" font-size="22" fill="#B37A00" font-weight="bold">≠</text>
+  <text x="895" y="204" text-anchor="middle" font-size="12" fill="#666666">两句不同</text>
+  <text x="565" y="285" text-anchor="start" font-size="12" fill="#444">换句子，粗细跟着变（例：注意力）</text>
+  <text x="565" y="305" text-anchor="start" font-size="12" fill="#666666">也见于 Mamba 的选择机制、LSTM 的门</text>
+  <text x="170" y="360" text-anchor="start" font-size="14" fill="#222" font-weight="bold">稠密：和全部单元</text>
+  <rect x="170" y="435" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <rect x="206" y="435" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <rect x="242" y="435" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <rect x="278" y="435" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <rect x="314" y="435" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <rect x="350" y="435" width="24" height="24" fill="#fdf1da" stroke="#888888" stroke-width="1.5"/>
+  <path d="M182.0,433 Q271.0,347.0 360.0,432" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
+  <path d="M218.0,433 Q289.0,361.0 360.0,432" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
+  <path d="M254.0,433 Q307.0,375.0 360.0,432" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
+  <path d="M290.0,433 Q325.0,389.0 360.0,432" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
+  <path d="M326.0,433 Q343.0,403.0 360.0,432" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
+  <text x="170" y="510" text-anchor="start" font-size="12" fill="#444">每个单元都参与</text>
+  <text x="170" y="530" text-anchor="start" font-size="12" fill="#666666">例：标准注意力、MLP-Mixer</text>
+  <text x="440" y="360" text-anchor="start" font-size="14" fill="#222" font-weight="bold">按位置挑：固定的局部</text>
+  <rect x="440" y="435" width="24" height="24" fill="#fafafa" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="476" y="435" width="24" height="24" fill="#fafafa" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="512" y="435" width="24" height="24" fill="#fafafa" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="548" y="435" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <rect x="584" y="435" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <rect x="620" y="435" width="24" height="24" fill="#fdf1da" stroke="#888888" stroke-width="1.5"/>
+  <path d="M560.0,433 Q595.0,389.0 630.0,432" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
+  <path d="M596.0,433 Q613.0,403.0 630.0,432" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
+  <text x="440" y="510" text-anchor="start" font-size="12" fill="#444">只和附近的单元混合</text>
+  <text x="440" y="530" text-anchor="start" font-size="12" fill="#666666">例：卷积、滑动窗口注意力</text>
+  <text x="710" y="360" text-anchor="start" font-size="14" fill="#222" font-weight="bold">按内容挑：先选再混</text>
+  <rect x="710" y="435" width="24" height="24" fill="#fafafa" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="746" y="435" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <rect x="782" y="435" width="24" height="24" fill="#fafafa" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="818" y="435" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <rect x="854" y="435" width="24" height="24" fill="#fafafa" stroke="#bbbbbb" stroke-width="1"/>
+  <rect x="890" y="435" width="24" height="24" fill="#fdf1da" stroke="#888888" stroke-width="1.5"/>
+  <path d="M758.0,433 Q829.0,361.0 900.0,432" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
+  <path d="M830.0,433 Q865.0,389.0 900.0,432" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
+  <text x="710" y="510" text-anchor="start" font-size="12" fill="#444">先打分选出少数单元</text>
+  <text x="710" y="530" text-anchor="start" font-size="12" fill="#666666">例：DeepSeek 的 DSA（top-k）</text>
+  <text x="170" y="580" text-anchor="start" font-size="14" fill="#222" font-weight="bold">完整保留</text>
+  <rect x="170" y="660" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <rect x="206" y="660" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <rect x="242" y="660" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <rect x="278" y="660" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <rect x="314" y="660" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <rect x="350" y="660" width="24" height="24" fill="#fdf1da" stroke="#888888" stroke-width="1.5"/>
+  <path d="M182.0,658 Q271.0,572.0 360.0,657" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
+  <path d="M218.0,658 Q289.0,586.0 360.0,657" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
+  <path d="M254.0,658 Q307.0,600.0 360.0,657" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
+  <path d="M290.0,658 Q325.0,614.0 360.0,657" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
+  <path d="M326.0,658 Q343.0,628.0 360.0,657" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
+  <text x="170" y="735" text-anchor="start" font-size="12" fill="#444">过去每个单元都存着，越存越多</text>
+  <text x="170" y="755" text-anchor="start" font-size="12" fill="#666666">例：注意力的 KV 缓存</text>
+  <text x="440" y="580" text-anchor="start" font-size="14" fill="#222" font-weight="bold">只留有限个原样单元</text>
+  <rect x="440" y="660" width="24" height="24" fill="#fafafa" stroke="#bbbbbb" stroke-width="1" stroke-dasharray="4 3"/>
+  <rect x="476" y="660" width="24" height="24" fill="#fafafa" stroke="#bbbbbb" stroke-width="1" stroke-dasharray="4 3"/>
+  <rect x="512" y="660" width="24" height="24" fill="#fafafa" stroke="#bbbbbb" stroke-width="1" stroke-dasharray="4 3"/>
+  <rect x="548" y="660" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <rect x="584" y="660" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <rect x="620" y="660" width="24" height="24" fill="#fdf1da" stroke="#888888" stroke-width="1.5"/>
+  <line x1="440" y1="694" x2="548" y2="694" stroke="#999999" stroke-width="1"/>
+  <text x="494" y="710" text-anchor="middle" font-size="12" fill="#666666">已丢弃</text>
+  <path d="M560.0,658 Q595.0,614.0 630.0,657" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
+  <path d="M596.0,658 Q613.0,628.0 630.0,657" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#mixu)"/>
+  <text x="440" y="735" text-anchor="start" font-size="12" fill="#444">例：卷积、滑动窗口（按位置留）</text>
+  <text x="440" y="755" text-anchor="start" font-size="12" fill="#666666">按内容留的做法见第 3.21 章</text>
+  <text x="710" y="580" text-anchor="start" font-size="14" fill="#222" font-weight="bold">压缩成固定大小的状态</text>
+  <rect x="710" y="660" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <rect x="746" y="660" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <rect x="782" y="660" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <rect x="818" y="660" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <rect x="854" y="660" width="24" height="24" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <rect x="890" y="660" width="24" height="24" fill="#fdf1da" stroke="#888888" stroke-width="1.5"/>
+  <line x1="722" y1="685" x2="722" y2="698" stroke="#888888" stroke-width="1"/>
+  <circle cx="722" cy="706" r="7" fill="#ffffff" stroke="#E69F00" stroke-width="1.5"/>
+  <line x1="730" y1="706" x2="749" y2="706" stroke="#E69F00" stroke-width="1.8" marker-end="url(#mixs)"/>
+  <line x1="758" y1="685" x2="758" y2="698" stroke="#888888" stroke-width="1"/>
+  <circle cx="758" cy="706" r="7" fill="#ffffff" stroke="#E69F00" stroke-width="1.5"/>
+  <line x1="766" y1="706" x2="785" y2="706" stroke="#E69F00" stroke-width="1.8" marker-end="url(#mixs)"/>
+  <line x1="794" y1="685" x2="794" y2="698" stroke="#888888" stroke-width="1"/>
+  <circle cx="794" cy="706" r="7" fill="#ffffff" stroke="#E69F00" stroke-width="1.5"/>
+  <line x1="802" y1="706" x2="821" y2="706" stroke="#E69F00" stroke-width="1.8" marker-end="url(#mixs)"/>
+  <line x1="830" y1="685" x2="830" y2="698" stroke="#888888" stroke-width="1"/>
+  <circle cx="830" cy="706" r="7" fill="#ffffff" stroke="#E69F00" stroke-width="1.5"/>
+  <line x1="838" y1="706" x2="857" y2="706" stroke="#E69F00" stroke-width="1.8" marker-end="url(#mixs)"/>
+  <line x1="866" y1="685" x2="866" y2="698" stroke="#888888" stroke-width="1"/>
+  <circle cx="866" cy="706" r="7" fill="#ffffff" stroke="#E69F00" stroke-width="1.5"/>
+  <line x1="874" y1="706" x2="893" y2="706" stroke="#E69F00" stroke-width="1.8" marker-end="url(#mixs)"/>
+  <line x1="902" y1="685" x2="902" y2="698" stroke="#888888" stroke-width="1"/>
+  <circle cx="902" cy="706" r="7" fill="#ffffff" stroke="#E69F00" stroke-width="1.5"/>
+  <text x="916" y="711" text-anchor="start" font-size="12" fill="#B37A00">状态</text>
+  <text x="710" y="735" text-anchor="start" font-size="12" fill="#444">过去被逐步折进一个状态，大小不变</text>
+  <text x="710" y="755" text-anchor="start" font-size="12" fill="#666666">例：RNN、线性注意力、Mamba</text>
 </svg>

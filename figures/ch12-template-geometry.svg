@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 360" width="820" height="360" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>点积同时看方向和长度</title>
+  <desc>用 3.13.1 节的数字：邮件 h=(3,4,0)，垃圾模板 (0.8,0.5,-2.0) 基准 -2.5，促销模板 (0.5,0.3,-0.5) 基准 -1.0。左：分数拆成长度、余弦与基准。右：按比例画出 h 与两个模板，促销模板方向更近、距离更近，垃圾模板更长、点积更大。</desc>
+  <defs>
+    <marker id="vin" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="vout" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+  </defs>
+  <rect width="820" height="360" fill="#ffffff"/>
+
+  <!-- 左：分数分解 -->
+  <text x="210" y="30" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">分数 = 点积 + 基准</text>
+  <text x="30" y="68" font-size="14" font-weight="bold" fill="#009E73">垃圾类</text>
+  <text x="90" y="68" font-size="13" fill="#333">|h| 5 × |w| 2.21 × cos 0.40 = 点积 4.4</text>
+  <rect x="60" y="80" width="76" height="24" fill="#009E73"/>
+  <rect x="136" y="80" width="100" height="24" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-dasharray="4 3"/>
+  <text x="98" y="97" text-anchor="middle" font-size="14" font-weight="bold" fill="#ffffff">1.9</text>
+  <text x="244" y="97" font-size="12" fill="#333">点积 4.4</text>
+  <text x="186" y="120" text-anchor="middle" font-size="12" fill="#666">基准 −2.5 抵掉的部分</text>
+  <text x="30" y="172" font-size="14" font-weight="bold" fill="#009E73">促销类</text>
+  <text x="90" y="172" font-size="13" fill="#333">|h| 5 × |w| 0.77 × cos 0.70 = 点积 2.7</text>
+  <rect x="60" y="184" width="68" height="24" fill="#009E73"/>
+  <rect x="128" y="184" width="40" height="24" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-dasharray="4 3"/>
+  <text x="94" y="201" text-anchor="middle" font-size="14" font-weight="bold" fill="#ffffff">1.7</text>
+  <text x="176" y="201" font-size="12" fill="#333">点积 2.7</text>
+  <text x="148" y="224" text-anchor="middle" font-size="12" fill="#666">基准 −1.0 抵掉的部分</text>
+  <line x1="60" y1="276" x2="260" y2="276" stroke="#888888"/>
+  <line x1="60" y1="276" x2="60" y2="281" stroke="#888888"/><text x="60" y="296" text-anchor="middle" font-size="12" fill="#666">0</text><line x1="100" y1="276" x2="100" y2="281" stroke="#888888"/><text x="100" y="296" text-anchor="middle" font-size="12" fill="#666">1</text><line x1="140" y1="276" x2="140" y2="281" stroke="#888888"/><text x="140" y="296" text-anchor="middle" font-size="12" fill="#666">2</text><line x1="180" y1="276" x2="180" y2="281" stroke="#888888"/><text x="180" y="296" text-anchor="middle" font-size="12" fill="#666">3</text><line x1="220" y1="276" x2="220" y2="281" stroke="#888888"/><text x="220" y="296" text-anchor="middle" font-size="12" fill="#666">4</text><line x1="260" y1="276" x2="260" y2="281" stroke="#888888"/><text x="260" y="296" text-anchor="middle" font-size="12" fill="#666">5</text>
+  <text x="270" y="296" font-size="12" fill="#666">分数</text>
+  <text x="30" y="318" font-size="12" fill="#666">实心绿条是最终分数：垃圾 1.9 &gt; 促销 1.7</text>
+
+  <line x1="410" y1="40" x2="410" y2="300" stroke="#dddddd"/>
+
+  <!-- 右：几何（h 与各模板按比例，1 单位 = 70px） -->
+  <text x="615" y="30" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">点积最大 ≠ 离得最近</text>
+  <text x="800" y="62" text-anchor="end" font-size="12" fill="#666">h 与各模板的长度、夹角按比例</text>
+  <text x="800" y="80" text-anchor="end" font-size="12" fill="#666">两模板之间的夹角为示意</text>
+  <g fill="none" stroke-width="1.5">
+    <path d="M465.0,290.0 A30,30 0 0 0 456.1,268.7" stroke="#888888"/>
+    <path d="M479.0,290.0 A44,44 0 0 0 452.5,249.6" stroke="#888888"/>
+  </g>
+  <g stroke="#888888" stroke-width="1.5" stroke-dasharray="5 4">
+    <line x1="785.0" y1="290.0" x2="472.8" y2="251.8"/>
+    <line x1="785.0" y1="290.0" x2="496.6" y2="148.0"/>
+  </g>
+  <text x="685.8" y="271.8" text-anchor="middle" font-size="12" fill="#333" transform="rotate(7.0 685.8 271.8)">距离 4.49（更近）</text>
+  <text x="695.4" y="239.2" text-anchor="middle" font-size="12" fill="#333" transform="rotate(26.2 695.4 239.2)">距离 4.59</text>
+  <line x1="435" y1="290" x2="783.0" y2="290.0" stroke="#0072B2" stroke-width="3" marker-end="url(#vin)"/>
+  <line x1="435" y1="290" x2="472.8" y2="251.8" stroke="#009E73" stroke-width="3" marker-end="url(#vout)"/>
+  <line x1="435" y1="290" x2="496.6" y2="148.0" stroke="#009E73" stroke-width="3" marker-end="url(#vout)"/>
+  <circle cx="435" cy="290" r="3" fill="#333"/>
+  <text x="785" y="312" text-anchor="end" font-size="13" fill="#0072B2">邮件 h = (3, 4, 0)，长 5</text>
+  <text x="478" y="116" font-size="13" font-weight="bold" fill="#009E73">垃圾模板</text>
+  <text x="478" y="133" font-size="12" fill="#333">长 2.21，与 h 夹角 67°</text>
+  <line x1="475.8" y1="248.8" x2="503" y2="226" stroke="#888888" stroke-width="1"/>
+  <text x="506" y="216" font-size="13" font-weight="bold" fill="#009E73">促销模板</text>
+  <text x="506" y="233" font-size="12" fill="#333">长 0.77，与 h 夹角 45°</text>
+  <text x="410" y="344" text-anchor="middle" font-size="13" fill="#333">模板一样长、基准也相同时（如下文 CLIP 的做法），分数最高 = 方向最近</text>
+</svg>

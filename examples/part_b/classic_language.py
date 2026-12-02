@@ -35,8 +35,10 @@ def main():
     torch.manual_seed(7)
     bag, gru = BagClassifier().eval(), GRULanguageModel().eval()
     ids = torch.tensor([[1, 2, 3, 1, 2, 4]])
-    torch.testing.assert_close(bag(ids), bag(ids.flip(1)))
-    assert (gru(ids)[:, -1] - gru(ids.flip(1))[:, -1]).abs().max() > 1e-5
+    # 词的多重集与末 token 都不变，只交换前面的顺序；无记忆的逐 token 模型在末位必然相同。
+    permuted = torch.tensor([[2, 1, 3, 2, 1, 4]])
+    torch.testing.assert_close(bag(ids), bag(permuted))
+    assert (gru(ids)[:, -1] - gru(permuted)[:, -1]).abs().max() > 1e-5
     altered = ids.clone()
     altered[:, 3:] = 5
     torch.testing.assert_close(gru(ids)[:, :3], gru(altered)[:, :3])

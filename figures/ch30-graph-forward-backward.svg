@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>片段 1 的计算图：前向值与反向梯度</title>
+  <desc>X 与 w 经矩阵乘法、加广播偏置 b、减 y、平方、取平均得到 L=1.585。反向时 G=∂L/∂ŷ=[−1.4,−1.1]，偏置梯度为两项之和 −2.5，权重梯度 XᵀG=[−4.7,−1.7]。学习率 0.01 走一步后 w=[0.247,−0.283]，b=0.025，L=1.2894。</desc>
+  <defs>
+    <marker id="fwd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333333"/></marker>
+    <marker id="bwd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="blu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+  </defs>
+  <rect width="960" height="560" fill="#ffffff"/>
+
+  <!-- ===== 前向 ===== -->
+  <text x="16" y="24" font-size="15" font-weight="bold" fill="#222">前向：用当前参数算出预测与损失（黑色）</text>
+
+  <!-- 叶节点 -->
+  <rect x="16" y="44" width="136" height="60" rx="8" fill="#f4f4f4" stroke="#666666" stroke-width="1.5"/>
+  <text x="84" y="67" text-anchor="middle" font-size="13" fill="#444">X（数据，2×2）</text>
+  <text x="84" y="91" text-anchor="middle" font-size="14" fill="#222">[[1, 2], [3, −1]]</text>
+
+  <rect x="16" y="124" width="136" height="60" rx="8" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.8"/>
+  <text x="84" y="147" text-anchor="middle" font-size="13" fill="#0072B2">w（叶 · 参数）</text>
+  <text x="84" y="171" text-anchor="middle" font-size="14" fill="#222">[0.2, −0.3]ᵀ</text>
+
+  <rect x="16" y="204" width="136" height="60" rx="8" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.8"/>
+  <text x="84" y="227" text-anchor="middle" font-size="13" fill="#0072B2">b（叶 · 参数）</text>
+  <text x="84" y="251" text-anchor="middle" font-size="14" fill="#222">0（形状 [1]）</text>
+
+  <rect x="470" y="34" width="100" height="36" rx="8" fill="#f4f4f4" stroke="#666666" stroke-width="1.5"/>
+  <text x="520" y="57" text-anchor="middle" font-size="14" fill="#222">y = [1, 2]ᵀ</text>
+  <line x1="520" y1="70" x2="520" y2="94" stroke="#333" stroke-width="1.8" marker-end="url(#fwd)"/>
+
+  <!-- 运算节点 -->
+  <line x1="152" y1="80" x2="196" y2="106" stroke="#333" stroke-width="1.8" marker-end="url(#fwd)"/>
+  <line x1="152" y1="150" x2="196" y2="128" stroke="#333" stroke-width="1.8" marker-end="url(#fwd)"/>
+  <circle cx="222" cy="116" r="26" fill="#ffffff" stroke="#333" stroke-width="1.8"/>
+  <text x="222" y="121" text-anchor="middle" font-size="14" fill="#222">X @ w</text>
+
+  <line x1="248" y1="116" x2="347" y2="116" stroke="#333" stroke-width="1.8" marker-end="url(#fwd)"/>
+  <text x="298" y="88" text-anchor="middle" font-size="13" fill="#444">Xw</text>
+  <text x="298" y="106" text-anchor="middle" font-size="13" fill="#222">[−0.4, 0.9]ᵀ</text>
+
+  <circle cx="375" cy="116" r="26" fill="#ffffff" stroke="#333" stroke-width="1.8"/>
+  <text x="375" y="122" text-anchor="middle" font-size="18" fill="#222">+</text>
+
+  <!-- 广播 -->
+  <path d="M152,234 H318" fill="none" stroke="#0072B2" stroke-width="1.8"/>
+  <path d="M318,234 L360,141" fill="none" stroke="#0072B2" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#blu)"/>
+  <path d="M318,234 L384,142" fill="none" stroke="#0072B2" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#blu)"/>
+  <circle cx="318" cy="234" r="4" fill="#0072B2"/>
+  <text x="392" y="208" font-size="13" fill="#0072B2">广播 ×2：[0, 0]ᵀ</text>
+
+  <line x1="401" y1="116" x2="492" y2="116" stroke="#333" stroke-width="1.8" marker-end="url(#fwd)"/>
+  <text x="446" y="88" text-anchor="middle" font-size="13" fill="#444">ŷ</text>
+  <text x="446" y="106" text-anchor="middle" font-size="13" fill="#222">[−0.4, 0.9]ᵀ</text>
+
+  <circle cx="520" cy="116" r="26" fill="#ffffff" stroke="#333" stroke-width="1.8"/>
+  <text x="520" y="121" text-anchor="middle" font-size="14" fill="#222">ŷ − y</text>
+
+  <line x1="546" y1="116" x2="632" y2="116" stroke="#333" stroke-width="1.8" marker-end="url(#fwd)"/>
+  <text x="590" y="88" text-anchor="middle" font-size="13" fill="#444">r</text>
+  <text x="590" y="106" text-anchor="middle" font-size="13" fill="#222">[−1.4, −1.1]ᵀ</text>
+
+  <circle cx="660" cy="116" r="26" fill="#ffffff" stroke="#333" stroke-width="1.8"/>
+  <text x="660" y="121" text-anchor="middle" font-size="15" fill="#222">( )²</text>
+
+  <line x1="686" y1="116" x2="772" y2="116" stroke="#333" stroke-width="1.8" marker-end="url(#fwd)"/>
+  <text x="730" y="88" text-anchor="middle" font-size="13" fill="#444">r²</text>
+  <text x="730" y="106" text-anchor="middle" font-size="13" fill="#222">[1.96, 1.21]ᵀ</text>
+
+  <circle cx="800" cy="116" r="26" fill="#ffffff" stroke="#333" stroke-width="1.8"/>
+  <text x="800" y="121" text-anchor="middle" font-size="14" fill="#222">mean</text>
+
+  <line x1="826" y1="116" x2="850" y2="116" stroke="#333" stroke-width="1.8" marker-end="url(#fwd)"/>
+  <rect x="852" y="92" width="92" height="48" rx="8" fill="#ffffff" stroke="#222" stroke-width="2"/>
+  <text x="898" y="122" text-anchor="middle" font-size="16" font-weight="bold" fill="#222">L = 1.585</text>
+  <text x="898" y="160" text-anchor="middle" font-size="12" fill="#666">(1.96+1.21)/2</text>
+
+  <line x1="16" y1="282" x2="944" y2="282" stroke="#cccccc" stroke-width="1"/>
+
+  <!-- ===== 反向 ===== -->
+  <text x="16" y="310" font-size="15" font-weight="bold" fill="#A85F00">反向：从 L 出发，梯度沿同一张图传回叶节点（橙色）</text>
+
+  <!-- 主干：沿 y=380 从右往左 -->
+  <g stroke="#E69F00" stroke-width="3" fill="none">
+    <line x1="898" y1="380" x2="808" y2="380" marker-end="url(#bwd)"/>
+    <line x1="800" y1="380" x2="668" y2="380" marker-end="url(#bwd)"/>
+    <line x1="660" y1="380" x2="528" y2="380" marker-end="url(#bwd)"/>
+    <line x1="520" y1="380" x2="383" y2="380" marker-end="url(#bwd)"/>
+    <line x1="375" y1="380" x2="230" y2="380" marker-end="url(#bwd)"/>
+    <line x1="222" y1="380" x2="160" y2="380" marker-end="url(#bwd)"/>
+  </g>
+  <g fill="#E69F00">
+    <circle cx="898" cy="380" r="5"/><circle cx="800" cy="380" r="5"/><circle cx="660" cy="380" r="5"/>
+    <circle cx="520" cy="380" r="5"/><circle cx="375" cy="380" r="5"/><circle cx="222" cy="380" r="5"/>
+  </g>
+  <g font-size="12" fill="#666" text-anchor="middle">
+    <text x="898" y="402">L</text><text x="800" y="402">mean</text><text x="660" y="402">( )²</text>
+    <text x="520" y="402">ŷ − y</text><text x="375" y="404">+</text><text x="222" y="402">X @ w</text>
+  </g>
+
+  <g text-anchor="middle" font-size="13" fill="#A85F00">
+    <text x="852" y="348">∂L/∂L</text><text x="852" y="368">= 1</text>
+    <text x="730" y="348">∂L/∂r² = 1/B</text><text x="730" y="368">[0.5, 0.5]ᵀ</text>
+    <text x="590" y="348">∂L/∂r = 2r/B</text><text x="590" y="368">[−1.4, −1.1]ᵀ</text>
+    <text x="448" y="348">G = ∂L/∂ŷ</text><text x="448" y="368">[−1.4, −1.1]ᵀ</text>
+    <text x="298" y="348">G 原样传给 Xw</text><text x="298" y="368">[−1.4, −1.1]ᵀ</text>
+  </g>
+
+  <!-- 权重梯度 -->
+  <rect x="16" y="344" width="142" height="64" rx="8" fill="#E69F00" fill-opacity="0.12" stroke="#E69F00" stroke-width="2"/>
+  <text x="87" y="368" text-anchor="middle" font-size="14" fill="#A85F00">∇w = XᵀG</text>
+  <text x="87" y="394" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">[−4.7, −1.7]ᵀ</text>
+  <text x="16" y="428" font-size="12" fill="#666">XᵀG = [1·(−1.4)+3·(−1.1), 2·(−1.4)+(−1)·(−1.1)]ᵀ</text>
+  <text x="16" y="446" font-size="12" fill="#666">转置来自导数的索引关系，不是求逆</text>
+
+  <!-- 偏置梯度：两路汇合 -->
+  <path d="M369,388 C336,416 334,466 363,492" fill="none" stroke="#E69F00" stroke-width="3"/>
+  <path d="M381,388 C414,416 416,466 387,492" fill="none" stroke="#E69F00" stroke-width="3"/>
+  <text x="352" y="446" text-anchor="middle" font-size="12" font-weight="bold" fill="#A85F00">①</text>
+  <text x="398" y="446" text-anchor="middle" font-size="12" font-weight="bold" fill="#A85F00">②</text>
+  <text x="428" y="430" font-size="12" fill="#A85F00">每条样本各传回一份：</text>
+  <text x="428" y="448" font-size="12" fill="#A85F00">① −1.4　② −1.1</text>
+  <circle cx="375" cy="500" r="14" fill="#ffffff" stroke="#E69F00" stroke-width="2.5"/>
+  <text x="375" y="505" text-anchor="middle" font-size="14" font-weight="bold" fill="#A85F00">Σ</text>
+  <line x1="361" y1="502" x2="226" y2="502" stroke="#E69F00" stroke-width="3" marker-end="url(#bwd)"/>
+  <rect x="16" y="470" width="206" height="64" rx="8" fill="#E69F00" fill-opacity="0.12" stroke="#E69F00" stroke-width="2"/>
+  <text x="119" y="494" text-anchor="middle" font-size="14" fill="#A85F00">∇b = 求和</text>
+  <text x="119" y="520" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">−1.4 + (−1.1) = −2.5</text>
+  <text x="400" y="530" font-size="13" fill="#A85F00">广播的反向 = 求和</text>
+
+  <!-- SGD -->
+  <rect x="560" y="430" width="384" height="112" rx="10" fill="#009E73" fill-opacity="0.07" stroke="#009E73" stroke-width="1.8"/>
+  <text x="576" y="454" font-size="14" font-weight="bold" fill="#007A58">一步 SGD（lr = 0.01，教学设定）</text>
+  <text x="576" y="478" font-size="13" fill="#222">w ← [0.2, −0.3]ᵀ − 0.01·[−4.7, −1.7]ᵀ = [0.247, −0.283]ᵀ</text>
+  <text x="576" y="500" font-size="13" fill="#222">b ← 0 − 0.01·(−2.5) = 0.025</text>
+  <text x="576" y="524" font-size="13" fill="#222">L：1.585 → 1.2894（与脚本输出 1.5850-&gt;1.2894 一致）</text>
+</svg>

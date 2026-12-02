@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 400" width="900" height="400" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>offsets 的两种约定</title>
+  <desc>同一组 ids [1,3,2] 与 offsets [0,2,3]：include_last_offset=True 时切出两袋，输出 [2,4]；默认 include_last_offset=False 时被读成三个起点，第三袋 [3,3) 为空，输出 [3,4]。</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#666666"/>
+    </marker>
+  </defs>
+  <rect width="900" height="400" fill="#ffffff"/>
+
+  <!-- ===== 上栏：include_last_offset=True ===== -->
+  <rect x="12" y="10" width="876" height="170" rx="8" fill="#0072B2" fill-opacity="0.04" stroke="#0072B2" stroke-opacity="0.35"/>
+  <text x="28" y="36" font-size="15" font-weight="bold" fill="#0072B2">include_last_offset=True（本章代码）</text>
+  <text x="28" y="56" font-size="12" fill="#555">offsets 是边界：相邻两数夹出一袋，末元素 = ID 总数 3（同 CSR 行指针）</text>
+
+  <text x="200" y="111" text-anchor="end" font-size="13" fill="#444">ids</text>
+  <!-- 袋着色 -->
+  <rect x="230" y="86" width="180" height="40" fill="#0072B2" fill-opacity="0.18"/>
+  <rect x="410" y="86" width="90" height="40" fill="#009E73" fill-opacity="0.22"/>
+  <g stroke="#999" fill="none"><rect x="230" y="86" width="90" height="40"/><rect x="320" y="86" width="90" height="40"/><rect x="410" y="86" width="90" height="40"/></g>
+  <g font-family="Menlo, Consolas, monospace" font-size="18" text-anchor="middle" fill="#222">
+    <text x="275" y="112">1</text><text x="365" y="112">3</text><text x="455" y="112">2</text>
+  </g>
+  <!-- offsets 竖线 0,2,3 -->
+  <g stroke="#D55E00" stroke-width="3"><line x1="230" y1="84" x2="230" y2="136"/><line x1="410" y1="84" x2="410" y2="136"/><line x1="500" y1="84" x2="500" y2="136"/></g>
+  <g font-size="12" fill="#555" text-anchor="middle"><text x="230" y="152">0</text><text x="320" y="152">1</text><text x="410" y="152">2</text><text x="500" y="152">3</text></g>
+  <text x="200" y="152" text-anchor="end" font-size="12" fill="#555">位置</text>
+  <text x="365" y="170" text-anchor="middle" font-size="12" fill="#D55E00">红线 = offsets [0, 2, 3]</text>
+  <text x="320" y="76" text-anchor="middle" font-size="12" fill="#0072B2">袋 0 = [0,2) → {1,3}</text>
+  <text x="455" y="76" text-anchor="middle" font-size="12" fill="#00795a">袋 1 = [2,3) → {2}</text>
+
+  <line x1="525" y1="106" x2="585" y2="106" stroke="#666" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="600" y="98" font-size="15" fill="#222">2 袋 → 输出 <tspan font-family="Menlo, Consolas, monospace" font-weight="bold">[2, 4]</tspan></text>
+  <text x="600" y="120" font-size="13" fill="#009E73">✓ 行数 = 批次 2</text>
+
+  <!-- ===== 下栏：默认 include_last_offset=False ===== -->
+  <rect x="12" y="192" width="876" height="170" rx="8" fill="#D55E00" fill-opacity="0.04" stroke="#D55E00" stroke-opacity="0.35"/>
+  <text x="28" y="218" font-size="15" font-weight="bold" fill="#D55E00">默认 include_last_offset=False（DLRM 论文、官方实现）</text>
+  <text x="28" y="234" font-size="12" fill="#555">offsets 是起点：长度等于袋数，最后一袋延伸到 ids 末尾</text>
+
+  <text x="200" y="293" text-anchor="end" font-size="13" fill="#444">ids</text>
+  <rect x="230" y="268" width="180" height="40" fill="#0072B2" fill-opacity="0.18"/>
+  <rect x="410" y="268" width="90" height="40" fill="#009E73" fill-opacity="0.22"/>
+  <g stroke="#999" fill="none"><rect x="230" y="268" width="90" height="40"/><rect x="320" y="268" width="90" height="40"/><rect x="410" y="268" width="90" height="40"/></g>
+  <g font-family="Menlo, Consolas, monospace" font-size="18" text-anchor="middle" fill="#222">
+    <text x="275" y="294">1</text><text x="365" y="294">3</text><text x="455" y="294">2</text>
+  </g>
+  <!-- 起点三角 -->
+  <g fill="#D55E00"><path d="M230,266 l-6,-10 h12 z"/><path d="M410,266 l-6,-10 h12 z"/><path d="M500,266 l-6,-10 h12 z"/></g>
+  <!-- 空袋 -->
+  <rect x="504" y="264" width="44" height="48" rx="4" fill="none" stroke="#D55E00" stroke-width="2" stroke-dasharray="5 4"/>
+  <text x="526" y="293" text-anchor="middle" font-size="13" fill="#D55E00">空</text>
+  <g font-size="12" fill="#555" text-anchor="middle"><text x="230" y="334">0</text><text x="320" y="334">1</text><text x="410" y="334">2</text><text x="500" y="334">3</text></g>
+  <text x="200" y="334" text-anchor="end" font-size="12" fill="#555">位置</text>
+  <text x="320" y="253" text-anchor="middle" font-size="12" fill="#0072B2">袋 0 = [0,2)</text>
+  <text x="458" y="253" text-anchor="middle" font-size="12" fill="#00795a">袋 1 = [2,3)</text>
+  <text x="565" y="253" text-anchor="middle" font-size="12" font-weight="bold" fill="#D55E00">袋 2 = [3,3)</text>
+  <text x="365" y="352" text-anchor="middle" font-size="12" fill="#D55E00">三角 = 同样的 [0, 2, 3]，被读成三个起点</text>
+
+  <line x1="565" y1="288" x2="605" y2="288" stroke="#666" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="618" y="280" font-size="15" fill="#222">3 袋 → 输出 <tspan font-family="Menlo, Consolas, monospace" font-weight="bold" fill="#D55E00">[3, 4]</tspan></text>
+  <text x="618" y="302" font-size="13" fill="#D55E00">✗ 比批次多一行</text>
+  <text x="618" y="322" font-size="12" fill="#555">批次为 2 时应写 offsets [0, 2]</text>
+
+  <text x="450" y="388" text-anchor="middle" font-size="12.5" fill="#444">DLRM 论文 §4.1 脚注 5：袋 {0,2}、{0,1,5}、{3} → offsets {0,2,5}，lengths {2,3,1}（默认约定）</text>
+</svg>

@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 560" width="760" height="560" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>multimodal.py 的两项检查：双塔独立与类型分流</title>
+  <desc>左：随机小型 CLIP。图像 (2,3,32,32) 切成 16 个 8×8 patch 加 CLS 共 17 个 token，经 2 层、宽 32 的 ViT，取 CLS 投影到 16 维并归一化；文字 ids (2,4) 经 2 层因果文本 Transformer，取 EOS 位置（本例为最后一个 token，脚本断言）的隐状态，投影到 16 维并归一化；两路在末端形成 2×2 相似度矩阵。翻转文字顺序时图像向量不变（脚本断言）；相似度矩阵两列随之互换（脚本断言）。右：x (2,6,32)，前 3 个 token 为类型 0，后 3 个为类型 1，先经共享 4 头注意力与残差，再按类型进入各自的 FFN（32→64→32）并加残差，两个 FFN 都收到非零梯度。</desc>
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>
+  <rect width="760" height="560" fill="#ffffff"/>
+  <text x="190.0" y="30.0" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">左：双塔，相遇只在末端</text>
+  <text x="575.0" y="30.0" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">右：共享注意力 + 类型 FFN</text>
+  <line x1="388.0" y1="20.0" x2="388.0" y2="500.0" stroke="#dddddd" stroke-width="1"/>
+  <rect x="16.0" y="50.0" width="168.0" height="42.0" fill="#E8F2FA" stroke="#0072B2" stroke-width="1" rx="5"/>
+  <text x="100.0" y="67.5" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">图像 pixels</text>
+  <text x="100.0" y="84.5" font-size="12" fill="#444" text-anchor="middle">形状 (2, 3, 32, 32)</text>
+  <rect x="198.0" y="50.0" width="168.0" height="42.0" fill="#FDF3E1" stroke="#B37A00" stroke-width="1" rx="5"/>
+  <text x="282.0" y="67.5" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">文字 ids</text>
+  <text x="282.0" y="84.5" font-size="12" fill="#444" text-anchor="middle">形状 (2, 4)</text>
+  <line x1="100.0" y1="92.0" x2="100.0" y2="108.0" stroke="#555" stroke-width="1.4" marker-end="url(#ar)"/>
+  <line x1="282.0" y1="92.0" x2="282.0" y2="108.0" stroke="#555" stroke-width="1.4" marker-end="url(#ar)"/>
+  <rect x="16.0" y="110.0" width="168.0" height="58.0" fill="#F2F2F2" stroke="#999" stroke-width="1" rx="5"/>
+  <text x="100.0" y="127.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">8×8 patch 切分</text>
+  <text x="100.0" y="144.0" font-size="12" fill="#444" text-anchor="middle">4×4=16 个 + CLS</text>
+  <text x="100.0" y="161.0" font-size="12" fill="#444" text-anchor="middle">= 17 个 token</text>
+  <rect x="198.0" y="110.0" width="168.0" height="58.0" fill="#F2F2F2" stroke="#999" stroke-width="1" rx="5"/>
+  <text x="282.0" y="127.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">词嵌入 + 位置</text>
+  <text x="282.0" y="144.0" font-size="12" fill="#444" text-anchor="middle">4 个 token</text>
+  <text x="282.0" y="161.0" font-size="12" fill="#444" text-anchor="middle">因果掩码</text>
+  <line x1="100.0" y1="168.0" x2="100.0" y2="184.0" stroke="#555" stroke-width="1.4" marker-end="url(#ar)"/>
+  <line x1="282.0" y1="168.0" x2="282.0" y2="184.0" stroke="#555" stroke-width="1.4" marker-end="url(#ar)"/>
+  <rect x="16.0" y="186.0" width="168.0" height="42.0" fill="#F2F2F2" stroke="#999" stroke-width="1" rx="5"/>
+  <text x="100.0" y="203.5" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">ViT 编码器</text>
+  <text x="100.0" y="220.5" font-size="12" fill="#444" text-anchor="middle">2 层，宽 32</text>
+  <rect x="198.0" y="186.0" width="168.0" height="42.0" fill="#F2F2F2" stroke="#999" stroke-width="1" rx="5"/>
+  <text x="282.0" y="203.5" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">文本编码器</text>
+  <text x="282.0" y="220.5" font-size="12" fill="#444" text-anchor="middle">2 层，宽 32</text>
+  <line x1="100.0" y1="228.0" x2="100.0" y2="244.0" stroke="#555" stroke-width="1.4" marker-end="url(#ar)"/>
+  <line x1="282.0" y1="228.0" x2="282.0" y2="244.0" stroke="#555" stroke-width="1.4" marker-end="url(#ar)"/>
+  <rect x="16.0" y="246.0" width="168.0" height="42.0" fill="#F2F2F2" stroke="#999" stroke-width="1" rx="5"/>
+  <text x="100.0" y="263.5" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">取 CLS → 投影</text>
+  <text x="100.0" y="280.5" font-size="12" fill="#444" text-anchor="middle">16 维，再归一化</text>
+  <rect x="198.0" y="246.0" width="168.0" height="42.0" fill="#F2F2F2" stroke="#999" stroke-width="1" rx="5"/>
+  <text x="282.0" y="263.5" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">取 EOS 位置 → 投影</text>
+  <text x="282.0" y="280.5" font-size="12" fill="#444" text-anchor="middle">末位 token，16 维归一化</text>
+  <line x1="100.0" y1="288.0" x2="138.0" y2="318.0" stroke="#0072B2" stroke-width="1.4" marker-end="url(#ar)"/>
+  <line x1="282.0" y1="288.0" x2="244.0" y2="318.0" stroke="#B37A00" stroke-width="1.4" marker-end="url(#ar)"/>
+  <text x="94.0" y="312.0" font-size="13" fill="#0072B2" text-anchor="end" font-weight="bold">v₁, v₂</text>
+  <text x="288.0" y="312.0" font-size="13" fill="#8A5E00" text-anchor="start" font-weight="bold">t₁, t₂</text>
+  <text x="142.0" y="367.0" font-size="12" fill="#333" text-anchor="start"></text>
+  <rect x="150.0" y="322.0" width="40.0" height="40.0" fill="#56B4E9" stroke="#ffffff" stroke-width="1.5" rx="0" fill-opacity="0.35"/>
+  <text x="170.0" y="347.0" font-size="12" fill="#222" text-anchor="middle">S11</text>
+  <rect x="190.0" y="322.0" width="40.0" height="40.0" fill="#56B4E9" stroke="#ffffff" stroke-width="1.5" rx="0" fill-opacity="0.35"/>
+  <text x="210.0" y="347.0" font-size="12" fill="#222" text-anchor="middle">S12</text>
+  <rect x="150.0" y="362.0" width="40.0" height="40.0" fill="#56B4E9" stroke="#ffffff" stroke-width="1.5" rx="0" fill-opacity="0.35"/>
+  <text x="170.0" y="387.0" font-size="12" fill="#222" text-anchor="middle">S21</text>
+  <rect x="190.0" y="362.0" width="40.0" height="40.0" fill="#56B4E9" stroke="#ffffff" stroke-width="1.5" rx="0" fill-opacity="0.35"/>
+  <text x="210.0" y="387.0" font-size="12" fill="#222" text-anchor="middle">S22</text>
+  <text x="144.0" y="347.0" font-size="12" fill="#0072B2" text-anchor="end">v₁</text>
+  <text x="144.0" y="387.0" font-size="12" fill="#0072B2" text-anchor="end">v₂</text>
+  <text x="170.0" y="317.0" font-size="12" fill="#8A5E00" text-anchor="middle">t₁</text>
+  <text x="210.0" y="317.0" font-size="12" fill="#8A5E00" text-anchor="middle">t₂</text>
+  <text x="240.0" y="350.0" font-size="12" fill="#333" text-anchor="start">S = 14.3 · cos(v, t)</text>
+  <text x="240.0" y="368.0" font-size="12" fill="#333" text-anchor="start">2×2 相似度矩阵</text>
+  <text x="240.0" y="386.0" font-size="12" fill="#333" text-anchor="start">双向交叉熵</text>
+  <rect x="20.0" y="408.0" width="356.0" height="112.0" fill="#F7F7F7" stroke="#dddddd" stroke-width="1" rx="6"/>
+  <text x="32.0" y="428.0" font-size="13" fill="#222" text-anchor="start" font-weight="bold">检查 1：把文字批次翻转（t₁, t₂ → t₂, t₁）</text>
+  <text x="32.0" y="448.0" font-size="12" fill="#333" text-anchor="start">图像向量 v₁, v₂ 完全不变（assert_close）</text>
+  <text x="84.0" y="470.0" font-size="12" fill="#444" text-anchor="middle">翻转前</text>
+  <rect x="44.0" y="476.0" width="40.0" height="18.0" fill="#56B4E9" stroke="#fff" stroke-width="1" rx="0" fill-opacity="0.35"/>
+  <text x="64.0" y="489.5" font-size="12" fill="#222" text-anchor="middle">S11</text>
+  <rect x="84.0" y="476.0" width="40.0" height="18.0" fill="#E69F00" stroke="#fff" stroke-width="1" rx="0" fill-opacity="0.35"/>
+  <text x="104.0" y="489.5" font-size="12" fill="#222" text-anchor="middle">S12</text>
+  <rect x="44.0" y="494.0" width="40.0" height="18.0" fill="#56B4E9" stroke="#fff" stroke-width="1" rx="0" fill-opacity="0.35"/>
+  <text x="64.0" y="507.5" font-size="12" fill="#222" text-anchor="middle">S21</text>
+  <rect x="84.0" y="494.0" width="40.0" height="18.0" fill="#E69F00" stroke="#fff" stroke-width="1" rx="0" fill-opacity="0.35"/>
+  <text x="104.0" y="507.5" font-size="12" fill="#222" text-anchor="middle">S22</text>
+  <text x="224.0" y="470.0" font-size="12" fill="#444" text-anchor="middle">翻转后</text>
+  <rect x="184.0" y="476.0" width="40.0" height="18.0" fill="#E69F00" stroke="#fff" stroke-width="1" rx="0" fill-opacity="0.35"/>
+  <text x="204.0" y="489.5" font-size="12" fill="#222" text-anchor="middle">S12</text>
+  <rect x="224.0" y="476.0" width="40.0" height="18.0" fill="#56B4E9" stroke="#fff" stroke-width="1" rx="0" fill-opacity="0.35"/>
+  <text x="244.0" y="489.5" font-size="12" fill="#222" text-anchor="middle">S11</text>
+  <rect x="184.0" y="494.0" width="40.0" height="18.0" fill="#E69F00" stroke="#fff" stroke-width="1" rx="0" fill-opacity="0.35"/>
+  <text x="204.0" y="507.5" font-size="12" fill="#222" text-anchor="middle">S22</text>
+  <rect x="224.0" y="494.0" width="40.0" height="18.0" fill="#56B4E9" stroke="#fff" stroke-width="1" rx="0" fill-opacity="0.35"/>
+  <text x="244.0" y="507.5" font-size="12" fill="#222" text-anchor="middle">S21</text>
+  <line x1="132.0" y1="494.0" x2="176.0" y2="494.0" stroke="#555" stroke-width="1.4" marker-end="url(#ar)"/>
+  <text x="276.0" y="490.0" font-size="12" fill="#333" text-anchor="start" font-weight="bold">两列互换</text>
+  <text x="276.0" y="508.0" font-size="12" fill="#333" text-anchor="start">（脚本断言）</text>
+  <text x="575.0" y="62.0" font-size="12" fill="#333" text-anchor="middle">x 形状 (2, 6, 32)，types = [0,0,0,1,1,1]</text>
+  <rect x="475.0" y="72.0" width="30.0" height="30.0" fill="#0072B2" stroke="none" stroke-width="1" rx="4" fill-opacity="0.9"/>
+  <text x="490.0" y="92.0" font-size="12" fill="#fff" text-anchor="middle" font-weight="bold">1</text>
+  <rect x="509.0" y="72.0" width="30.0" height="30.0" fill="#0072B2" stroke="none" stroke-width="1" rx="4" fill-opacity="0.9"/>
+  <text x="524.0" y="92.0" font-size="12" fill="#fff" text-anchor="middle" font-weight="bold">2</text>
+  <rect x="543.0" y="72.0" width="30.0" height="30.0" fill="#0072B2" stroke="none" stroke-width="1" rx="4" fill-opacity="0.9"/>
+  <text x="558.0" y="92.0" font-size="12" fill="#fff" text-anchor="middle" font-weight="bold">3</text>
+  <rect x="577.0" y="72.0" width="30.0" height="30.0" fill="#E69F00" stroke="none" stroke-width="1" rx="4" fill-opacity="0.9"/>
+  <text x="592.0" y="92.0" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">4</text>
+  <rect x="611.0" y="72.0" width="30.0" height="30.0" fill="#E69F00" stroke="none" stroke-width="1" rx="4" fill-opacity="0.9"/>
+  <text x="626.0" y="92.0" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">5</text>
+  <rect x="645.0" y="72.0" width="30.0" height="30.0" fill="#E69F00" stroke="none" stroke-width="1" rx="4" fill-opacity="0.9"/>
+  <text x="660.0" y="92.0" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">6</text>
+  <line x1="575.0" y1="104.0" x2="575.0" y2="124.0" stroke="#555" stroke-width="1.4" marker-end="url(#ar)"/>
+  <rect x="425.0" y="126.0" width="300.0" height="58.0" fill="#E4E4E4" stroke="#9a9a9a" stroke-width="1" rx="5"/>
+  <text x="575.0" y="143.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">共享多头注意力（4 头）</text>
+  <text x="575.0" y="160.0" font-size="12" fill="#444" text-anchor="middle">6×6 全连接，不加掩码</text>
+  <text x="575.0" y="177.0" font-size="12" fill="#444" text-anchor="middle">两类 token 在这里交换信息</text>
+  <line x1="575.0" y1="184.0" x2="575.0" y2="200.0" stroke="#555" stroke-width="1.4" marker-end="url(#ar)"/>
+  <rect x="425.0" y="202.0" width="300.0" height="30.0" fill="#F2F2F2" stroke="#bbb" stroke-width="1" rx="5"/>
+  <text x="575.0" y="222.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">+ 残差，得到 h</text>
+  <line x1="515.0" y1="232.0" x2="485.0" y2="262.0" stroke="#0072B2" stroke-width="1.4" marker-end="url(#ar)"/>
+  <line x1="635.0" y1="232.0" x2="665.0" y2="262.0" stroke="#B37A00" stroke-width="1.4" marker-end="url(#ar)"/>
+  <text x="457.0" y="252.0" font-size="12" fill="#0072B2" text-anchor="middle" font-weight="bold">types = 0</text>
+  <text x="693.0" y="252.0" font-size="12" fill="#8A5E00" text-anchor="middle" font-weight="bold">types = 1</text>
+  <rect x="410.0" y="264.0" width="150.0" height="58.0" fill="#0072B2" stroke="#004B75" stroke-width="1" rx="5"/>
+  <text x="485.0" y="281.0" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="bold">FFN₀</text>
+  <text x="485.0" y="298.0" font-size="12" fill="#ffffff" text-anchor="middle">32 → 64 → 32</text>
+  <text x="485.0" y="315.0" font-size="12" fill="#ffffff" text-anchor="middle">GELU</text>
+  <rect x="590.0" y="264.0" width="150.0" height="58.0" fill="#E69F00" stroke="#9A6A00" stroke-width="1" rx="5"/>
+  <text x="665.0" y="281.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">FFN₁</text>
+  <text x="665.0" y="298.0" font-size="12" fill="#444" text-anchor="middle">32 → 64 → 32</text>
+  <text x="665.0" y="315.0" font-size="12" fill="#444" text-anchor="middle">GELU</text>
+  <line x1="485.0" y1="322.0" x2="535.0" y2="352.0" stroke="#555" stroke-width="1.4" marker-end="url(#ar)"/>
+  <line x1="665.0" y1="322.0" x2="615.0" y2="352.0" stroke="#555" stroke-width="1.4" marker-end="url(#ar)"/>
+  <rect x="425.0" y="354.0" width="300.0" height="42.0" fill="#F2F2F2" stroke="#bbb" stroke-width="1" rx="5"/>
+  <text x="575.0" y="371.5" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">+ 残差，按位置合并</text>
+  <text x="575.0" y="388.5" font-size="12" fill="#444" text-anchor="middle">输出形状 (2, 6, 32)</text>
+  <rect x="400.0" y="408.0" width="350.0" height="112.0" fill="#F7F7F7" stroke="#dddddd" stroke-width="1" rx="6"/>
+  <text x="412.0" y="428.0" font-size="13" fill="#222" text-anchor="start" font-weight="bold">检查 2：对输出求平方均值并反传</text>
+  <text x="412.0" y="452.0" font-size="12" fill="#0072B2" text-anchor="start" font-weight="bold">FFN₀ 第一层权重梯度 ≠ 0 ✓</text>
+  <text x="412.0" y="472.0" font-size="12" fill="#8A5E00" text-anchor="start" font-weight="bold">FFN₁ 第一层权重梯度 ≠ 0 ✓</text>
+  <text x="600.0" y="462.0" font-size="12" fill="#444" text-anchor="start">类型由输入给定，</text>
+  <text x="600.0" y="480.0" font-size="12" fill="#444" text-anchor="start">不是 top-k 路由</text>
+  <text x="380.0" y="546.0" font-size="12" fill="#555" text-anchor="middle">随机小配置，只检验计算路径；匹配分数没有真实语义。数据：examples/part_b/multimodal.py。</text>
+</svg>

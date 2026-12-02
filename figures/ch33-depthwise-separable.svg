@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>标准卷积与深度可分离卷积的连接方式</title>
+<desc>左：标准卷积 Conv2d(2→3, 3×3)，每个输出通道同时连接两个输入通道的 3×3 窗口，共 3·2·9＝54 个权重。右（假设算例）：depthwise（groups=2）每个通道只连自己，18 个权重，两路之间不交流；再用 1×1 卷积把 2 个通道连到 3 个输出，6 个权重；合计 24，比值 4/9＝1/3＋1/9。</desc>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#777777"/></marker><pattern id="hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#B37A00" stroke-width="2"/></pattern></defs>
+<rect width="960" height="360" fill="#ffffff"/>
+<text x="30" y="32" font-size="15" fill="#222" text-anchor="start" font-weight="bold">标准卷积 Conv2d(2→3, 3×3)</text>
+<text x="30" y="52" font-size="12" fill="#555" text-anchor="start">每个输出同时混合空间位置与通道</text>
+<rect x="50" y="100" width="40" height="40" fill="#0072B2" stroke="#0072B2" stroke-width="1.5" fill-opacity="0.22" rx="3"/>
+<line x1="63.333333333333336" y1="100" x2="63.333333333333336" y2="140" stroke="#0072B2" stroke-opacity="0.5"/>
+<line x1="50" y1="113.33333333333333" x2="90" y2="113.33333333333333" stroke="#0072B2" stroke-opacity="0.5"/>
+<line x1="76.66666666666667" y1="100" x2="76.66666666666667" y2="140" stroke="#0072B2" stroke-opacity="0.5"/>
+<line x1="50" y1="126.66666666666667" x2="90" y2="126.66666666666667" stroke="#0072B2" stroke-opacity="0.5"/>
+<text x="70.0" y="156" font-size="12" fill="#333" text-anchor="middle">输入通道 0</text>
+<rect x="50" y="200" width="40" height="40" fill="#E69F00" stroke="#E69F00" stroke-width="1.5" fill-opacity="0.22" rx="3"/>
+<line x1="63.333333333333336" y1="200" x2="63.333333333333336" y2="240" stroke="#E69F00" stroke-opacity="0.5"/>
+<line x1="50" y1="213.33333333333334" x2="90" y2="213.33333333333334" stroke="#E69F00" stroke-opacity="0.5"/>
+<line x1="76.66666666666667" y1="200" x2="76.66666666666667" y2="240" stroke="#E69F00" stroke-opacity="0.5"/>
+<line x1="50" y1="226.66666666666666" x2="90" y2="226.66666666666666" stroke="#E69F00" stroke-opacity="0.5"/>
+<text x="70.0" y="256" font-size="12" fill="#333" text-anchor="middle">输入通道 1</text>
+<rect x="290" y="74" width="36" height="36" fill="#009E73" stroke="#009E73" stroke-width="1.5" fill-opacity="0.22" rx="3"/>
+<text x="308.0" y="126" font-size="12" fill="#333" text-anchor="middle">输出通道 0</text>
+<line x1="90" y1="120" x2="290" y2="92" stroke="#009E73" stroke-width="1.8" stroke-opacity="0.85"/>
+<line x1="90" y1="220" x2="290" y2="92" stroke="#009E73" stroke-width="1.8" stroke-opacity="0.85"/>
+<rect x="290" y="150" width="36" height="36" fill="#D55E00" stroke="#D55E00" stroke-width="1.5" fill-opacity="0.22" rx="3"/>
+<text x="308.0" y="202" font-size="12" fill="#333" text-anchor="middle">输出通道 1</text>
+<line x1="90" y1="120" x2="290" y2="168" stroke="#D55E00" stroke-width="1.8" stroke-opacity="0.85"/>
+<line x1="90" y1="220" x2="290" y2="168" stroke="#D55E00" stroke-width="1.8" stroke-opacity="0.85"/>
+<rect x="290" y="226" width="36" height="36" fill="#CC79A7" stroke="#CC79A7" stroke-width="1.5" fill-opacity="0.22" rx="3"/>
+<text x="308.0" y="278" font-size="12" fill="#333" text-anchor="middle">输出通道 2</text>
+<line x1="90" y1="120" x2="290" y2="244" stroke="#CC79A7" stroke-width="1.8" stroke-opacity="0.85"/>
+<line x1="90" y1="220" x2="290" y2="244" stroke="#CC79A7" stroke-width="1.8" stroke-opacity="0.85"/>
+<text x="190" y="300" font-size="12" fill="#444" text-anchor="middle">6 组连线，每组是一个 3×3 核</text>
+<text x="190" y="322" font-size="14" fill="#222" text-anchor="middle" font-weight="bold">权重：3 · 2 · 9 ＝ 54</text>
+<line x1="380" y1="20" x2="380" y2="340" stroke="#cccccc" stroke-dasharray="5 4"/>
+<text x="400" y="32" font-size="15" fill="#222" text-anchor="start" font-weight="bold">换成深度可分离（假设算例：脚本里没有 1×1 层）</text>
+<text x="400" y="52" font-size="12" fill="#555" text-anchor="start">两步：先各自做空间滤波，再用 1×1 混合通道</text>
+<rect x="420" y="100" width="40" height="40" fill="#0072B2" stroke="#0072B2" stroke-width="1.5" fill-opacity="0.22" rx="3"/>
+<line x1="433.3333333333333" y1="100" x2="433.3333333333333" y2="140" stroke="#0072B2" stroke-opacity="0.5"/>
+<line x1="420" y1="113.33333333333333" x2="460" y2="113.33333333333333" stroke="#0072B2" stroke-opacity="0.5"/>
+<line x1="446.6666666666667" y1="100" x2="446.6666666666667" y2="140" stroke="#0072B2" stroke-opacity="0.5"/>
+<line x1="420" y1="126.66666666666667" x2="460" y2="126.66666666666667" stroke="#0072B2" stroke-opacity="0.5"/>
+<text x="440.0" y="156" font-size="12" fill="#333" text-anchor="middle">输入通道 0</text>
+<rect x="590" y="100" width="40" height="40" fill="#0072B2" stroke="#0072B2" stroke-width="1.5" fill-opacity="0.22" rx="3"/>
+<line x1="603.3333333333334" y1="100" x2="603.3333333333334" y2="140" stroke="#0072B2" stroke-opacity="0.5"/>
+<line x1="590" y1="113.33333333333333" x2="630" y2="113.33333333333333" stroke="#0072B2" stroke-opacity="0.5"/>
+<line x1="616.6666666666666" y1="100" x2="616.6666666666666" y2="140" stroke="#0072B2" stroke-opacity="0.5"/>
+<line x1="590" y1="126.66666666666667" x2="630" y2="126.66666666666667" stroke="#0072B2" stroke-opacity="0.5"/>
+<text x="610.0" y="156" font-size="12" fill="#333" text-anchor="middle">depthwise 输出 0</text>
+<line x1="460" y1="120" x2="590" y2="120" stroke="#0072B2" stroke-width="1.8" stroke-opacity="0.85"/>
+<text x="525" y="113" font-size="12" fill="#0072B2" text-anchor="middle">3×3</text>
+<rect x="420" y="200" width="40" height="40" fill="#E69F00" stroke="#E69F00" stroke-width="1.5" fill-opacity="0.22" rx="3"/>
+<line x1="433.3333333333333" y1="200" x2="433.3333333333333" y2="240" stroke="#E69F00" stroke-opacity="0.5"/>
+<line x1="420" y1="213.33333333333334" x2="460" y2="213.33333333333334" stroke="#E69F00" stroke-opacity="0.5"/>
+<line x1="446.6666666666667" y1="200" x2="446.6666666666667" y2="240" stroke="#E69F00" stroke-opacity="0.5"/>
+<line x1="420" y1="226.66666666666666" x2="460" y2="226.66666666666666" stroke="#E69F00" stroke-opacity="0.5"/>
+<text x="440.0" y="256" font-size="12" fill="#333" text-anchor="middle">输入通道 1</text>
+<rect x="590" y="200" width="40" height="40" fill="#E69F00" stroke="#E69F00" stroke-width="1.5" fill-opacity="0.22" rx="3"/>
+<line x1="603.3333333333334" y1="200" x2="603.3333333333334" y2="240" stroke="#E69F00" stroke-opacity="0.5"/>
+<line x1="590" y1="213.33333333333334" x2="630" y2="213.33333333333334" stroke="#E69F00" stroke-opacity="0.5"/>
+<line x1="616.6666666666666" y1="200" x2="616.6666666666666" y2="240" stroke="#E69F00" stroke-opacity="0.5"/>
+<line x1="590" y1="226.66666666666666" x2="630" y2="226.66666666666666" stroke="#E69F00" stroke-opacity="0.5"/>
+<text x="610.0" y="256" font-size="12" fill="#333" text-anchor="middle">depthwise 输出 1</text>
+<line x1="460" y1="220" x2="590" y2="220" stroke="#E69F00" stroke-width="1.8" stroke-opacity="0.85"/>
+<text x="525" y="213" font-size="12" fill="#E69F00" text-anchor="middle">3×3</text>
+<line x1="412" y1="176" x2="640" y2="176" stroke="#D55E00" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="490" y="171" font-size="12" fill="#D55E00" text-anchor="middle" font-weight="bold">通道之间不交流</text>
+<text x="490" y="192" font-size="12" fill="#D55E00" text-anchor="middle">片段 3：改通道 1，输出 0 不变</text>
+<rect x="800" y="74" width="36" height="36" fill="#009E73" stroke="#009E73" stroke-width="1.5" fill-opacity="0.22" rx="3"/>
+<text x="818.0" y="126" font-size="12" fill="#333" text-anchor="middle">输出通道 0</text>
+<line x1="630" y1="120" x2="800" y2="92" stroke="#009E73" stroke-width="1.8" stroke-opacity="0.85"/>
+<line x1="630" y1="220" x2="800" y2="92" stroke="#009E73" stroke-width="1.8" stroke-opacity="0.85"/>
+<rect x="800" y="150" width="36" height="36" fill="#D55E00" stroke="#D55E00" stroke-width="1.5" fill-opacity="0.22" rx="3"/>
+<text x="818.0" y="202" font-size="12" fill="#333" text-anchor="middle">输出通道 1</text>
+<line x1="630" y1="120" x2="800" y2="168" stroke="#D55E00" stroke-width="1.8" stroke-opacity="0.85"/>
+<line x1="630" y1="220" x2="800" y2="168" stroke="#D55E00" stroke-width="1.8" stroke-opacity="0.85"/>
+<rect x="800" y="226" width="36" height="36" fill="#CC79A7" stroke="#CC79A7" stroke-width="1.5" fill-opacity="0.22" rx="3"/>
+<text x="818.0" y="278" font-size="12" fill="#333" text-anchor="middle">输出通道 2</text>
+<line x1="630" y1="120" x2="800" y2="244" stroke="#CC79A7" stroke-width="1.8" stroke-opacity="0.85"/>
+<line x1="630" y1="220" x2="800" y2="244" stroke="#CC79A7" stroke-width="1.8" stroke-opacity="0.85"/>
+<text x="715" y="86" font-size="13" fill="#333" text-anchor="middle" font-weight="bold">1×1 卷积</text>
+<text x="525" y="278" font-size="12" fill="#444" text-anchor="middle">第一步 depthwise（groups=2）</text>
+<text x="525" y="296" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">2 · 9 ＝ 18 个权重</text>
+<text x="840" y="300" font-size="12" fill="#444" text-anchor="middle">第二步 1×1</text>
+<text x="840" y="318" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">2 · 3 ＝ 6 个权重</text>
+<text x="400" y="340" font-size="12" fill="#333" text-anchor="start">合计 24；24/54 ＝ 4/9 ＝ 1/3 ＋ 1/9。一般情形为 1/N ＋ 1/k²（N 输出通道，k 核边长）</text>
+</svg>

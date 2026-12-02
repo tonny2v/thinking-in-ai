@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 510" width="800" height="510" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>reshape(3,2) 与转置 x.T：形状相同，读法不同</title>
+  <desc>x 为 2×3 表 [[0,1,2],[3,4,5]]，存储顺序 0..5，stride (3,1)。x.reshape(3,2) 为 [[0,1],[2,3],[4,5]]，stride (2,1)，按行读取依次访问存储位置 0..5，连续。x.T 为 [[0,3],[1,4],[2,5]]，stride (1,3)，按行读取访问 0,3,1,4,2,5，步长 +3,−2 交替，不连续。两者形状同为 (3,2) 但值不同。x.T 展平需复制出新存储 0,3,1,4,2,5。torch 2.9.1 实测。</desc>
+  <defs>
+    <marker id="m-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker>
+    <marker id="m-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="m-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="m-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="m-verm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+  </defs>
+  <rect width="800" height="510" fill="#ffffff"/>
+  <text x="400" y="30" font-size="19" fill="#222" text-anchor="middle" font-weight="bold">同一张 2×3 表的两种 (3,2) 读法</text>
+  <text x="400" y="54" font-size="13" fill="#555" text-anchor="middle">格内数字既是值，也是它在 x 存储中的位置（x 的存储依次为 0 1 2 3 4 5）；蓝框来自原第 0 行，绿框来自原第 1 行</text>
+  <rect x="20" y="72" width="230" height="352" rx="10" fill="#f7f7f7" stroke="#888888" stroke-width="1.8"/>
+  <text x="135" y="100" font-size="17" fill="#222" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, PingFang SC, monospace">① x</text>
+  <rect x="62.0" y="116" width="46" height="34" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+  <text x="85.0" y="138.76" font-size="16" fill="#222" text-anchor="middle">0</text>
+  <rect x="112.0" y="116" width="46" height="34" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+  <text x="135.0" y="138.76" font-size="16" fill="#222" text-anchor="middle">1</text>
+  <rect x="162.0" y="116" width="46" height="34" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+  <text x="185.0" y="138.76" font-size="16" fill="#222" text-anchor="middle">2</text>
+  <rect x="62.0" y="154" width="46" height="34" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+  <text x="85.0" y="176.76" font-size="16" fill="#222" text-anchor="middle">3</text>
+  <rect x="112.0" y="154" width="46" height="34" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+  <text x="135.0" y="176.76" font-size="16" fill="#222" text-anchor="middle">4</text>
+  <rect x="162.0" y="154" width="46" height="34" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+  <text x="185.0" y="176.76" font-size="16" fill="#222" text-anchor="middle">5</text>
+  <text x="135" y="262" font-size="13" fill="#222" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, PingFang SC, monospace">shape (2,3) · stride (3,1)</text>
+  <text x="135" y="281" font-size="13" fill="#444" text-anchor="middle">向右一格 +1，向下一行 +3</text>
+  <text x="135" y="304" font-size="12" fill="#555" text-anchor="middle">按行读出时访问的存储位置</text>
+  <rect x="33" y="352" width="30" height="26" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.4"/>
+  <text x="48.0" y="369.68" font-size="13" fill="#222" text-anchor="middle">0</text>
+  <rect x="67" y="352" width="30" height="26" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.4"/>
+  <text x="82.0" y="369.68" font-size="13" fill="#222" text-anchor="middle">1</text>
+  <rect x="101" y="352" width="30" height="26" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.4"/>
+  <text x="116.0" y="369.68" font-size="13" fill="#222" text-anchor="middle">2</text>
+  <rect x="135" y="352" width="30" height="26" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.4"/>
+  <text x="150.0" y="369.68" font-size="13" fill="#222" text-anchor="middle">3</text>
+  <rect x="169" y="352" width="30" height="26" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.4"/>
+  <text x="184.0" y="369.68" font-size="13" fill="#222" text-anchor="middle">4</text>
+  <rect x="203" y="352" width="30" height="26" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.4"/>
+  <text x="218.0" y="369.68" font-size="13" fill="#222" text-anchor="middle">5</text>
+  <path d="M51.0,350 Q65.0,330 79.0,350" fill="none" stroke="#009E73" stroke-width="1.6" marker-end="url(#m-green)"/>
+  <path d="M85.0,350 Q99.0,330 113.0,350" fill="none" stroke="#009E73" stroke-width="1.6" marker-end="url(#m-green)"/>
+  <path d="M119.0,350 Q133.0,330 147.0,350" fill="none" stroke="#009E73" stroke-width="1.6" marker-end="url(#m-green)"/>
+  <path d="M153.0,350 Q167.0,330 181.0,350" fill="none" stroke="#009E73" stroke-width="1.6" marker-end="url(#m-green)"/>
+  <path d="M187.0,350 Q201.0,330 215.0,350" fill="none" stroke="#009E73" stroke-width="1.6" marker-end="url(#m-green)"/>
+  <text x="135" y="410" font-size="13" fill="#009E73" text-anchor="middle" font-weight="bold">+1 +1 +1 +1 +1 → 连续</text>
+  <rect x="285" y="72" width="230" height="352" rx="10" fill="#eef8f4" stroke="#009E73" stroke-width="1.8"/>
+  <text x="400" y="100" font-size="17" fill="#222" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, PingFang SC, monospace">② x.reshape(3,2)</text>
+  <rect x="352.0" y="116" width="46" height="34" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+  <text x="375.0" y="138.76" font-size="16" fill="#222" text-anchor="middle">0</text>
+  <rect x="402.0" y="116" width="46" height="34" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+  <text x="425.0" y="138.76" font-size="16" fill="#222" text-anchor="middle">1</text>
+  <rect x="352.0" y="154" width="46" height="34" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+  <text x="375.0" y="176.76" font-size="16" fill="#222" text-anchor="middle">2</text>
+  <rect x="402.0" y="154" width="46" height="34" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+  <text x="425.0" y="176.76" font-size="16" fill="#222" text-anchor="middle">3</text>
+  <rect x="352.0" y="192" width="46" height="34" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+  <text x="375.0" y="214.76" font-size="16" fill="#222" text-anchor="middle">4</text>
+  <rect x="402.0" y="192" width="46" height="34" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+  <text x="425.0" y="214.76" font-size="16" fill="#222" text-anchor="middle">5</text>
+  <text x="400" y="262" font-size="13" fill="#222" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, PingFang SC, monospace">shape (3,2) · stride (2,1)</text>
+  <text x="400" y="281" font-size="13" fill="#444" text-anchor="middle">向右一格 +1，向下一行 +2</text>
+  <text x="400" y="304" font-size="12" fill="#555" text-anchor="middle">按行读出时访问的存储位置</text>
+  <rect x="298" y="352" width="30" height="26" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.4"/>
+  <text x="313.0" y="369.68" font-size="13" fill="#222" text-anchor="middle">0</text>
+  <rect x="332" y="352" width="30" height="26" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.4"/>
+  <text x="347.0" y="369.68" font-size="13" fill="#222" text-anchor="middle">1</text>
+  <rect x="366" y="352" width="30" height="26" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.4"/>
+  <text x="381.0" y="369.68" font-size="13" fill="#222" text-anchor="middle">2</text>
+  <rect x="400" y="352" width="30" height="26" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.4"/>
+  <text x="415.0" y="369.68" font-size="13" fill="#222" text-anchor="middle">3</text>
+  <rect x="434" y="352" width="30" height="26" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.4"/>
+  <text x="449.0" y="369.68" font-size="13" fill="#222" text-anchor="middle">4</text>
+  <rect x="468" y="352" width="30" height="26" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.4"/>
+  <text x="483.0" y="369.68" font-size="13" fill="#222" text-anchor="middle">5</text>
+  <path d="M316.0,350 Q330.0,330 344.0,350" fill="none" stroke="#009E73" stroke-width="1.6" marker-end="url(#m-green)"/>
+  <path d="M350.0,350 Q364.0,330 378.0,350" fill="none" stroke="#009E73" stroke-width="1.6" marker-end="url(#m-green)"/>
+  <path d="M384.0,350 Q398.0,330 412.0,350" fill="none" stroke="#009E73" stroke-width="1.6" marker-end="url(#m-green)"/>
+  <path d="M418.0,350 Q432.0,330 446.0,350" fill="none" stroke="#009E73" stroke-width="1.6" marker-end="url(#m-green)"/>
+  <path d="M452.0,350 Q466.0,330 480.0,350" fill="none" stroke="#009E73" stroke-width="1.6" marker-end="url(#m-green)"/>
+  <text x="400" y="410" font-size="13" fill="#009E73" text-anchor="middle" font-weight="bold">+1 +1 +1 +1 +1 → 连续</text>
+  <rect x="550" y="72" width="230" height="352" rx="10" fill="#fdf5e6" stroke="#E69F00" stroke-width="1.8"/>
+  <text x="665" y="100" font-size="17" fill="#222" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, PingFang SC, monospace">③ x.T</text>
+  <rect x="617.0" y="116" width="46" height="34" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+  <text x="640.0" y="138.76" font-size="16" fill="#222" text-anchor="middle">0</text>
+  <rect x="667.0" y="116" width="46" height="34" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+  <text x="690.0" y="138.76" font-size="16" fill="#222" text-anchor="middle">3</text>
+  <rect x="617.0" y="154" width="46" height="34" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+  <text x="640.0" y="176.76" font-size="16" fill="#222" text-anchor="middle">1</text>
+  <rect x="667.0" y="154" width="46" height="34" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+  <text x="690.0" y="176.76" font-size="16" fill="#222" text-anchor="middle">4</text>
+  <rect x="617.0" y="192" width="46" height="34" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+  <text x="640.0" y="214.76" font-size="16" fill="#222" text-anchor="middle">2</text>
+  <rect x="667.0" y="192" width="46" height="34" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+  <text x="690.0" y="214.76" font-size="16" fill="#222" text-anchor="middle">5</text>
+  <text x="665" y="262" font-size="13" fill="#222" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, PingFang SC, monospace">shape (3,2) · stride (1,3)</text>
+  <text x="665" y="281" font-size="13" fill="#444" text-anchor="middle">向右一格 +3，向下一行 +1</text>
+  <text x="665" y="304" font-size="12" fill="#555" text-anchor="middle">按行读出时访问的存储位置</text>
+  <rect x="563" y="352" width="30" height="26" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.4"/>
+  <text x="578.0" y="369.68" font-size="13" fill="#222" text-anchor="middle">0</text>
+  <rect x="597" y="352" width="30" height="26" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.4"/>
+  <text x="612.0" y="369.68" font-size="13" fill="#222" text-anchor="middle">1</text>
+  <rect x="631" y="352" width="30" height="26" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.4"/>
+  <text x="646.0" y="369.68" font-size="13" fill="#222" text-anchor="middle">2</text>
+  <rect x="665" y="352" width="30" height="26" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.4"/>
+  <text x="680.0" y="369.68" font-size="13" fill="#222" text-anchor="middle">3</text>
+  <rect x="699" y="352" width="30" height="26" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.4"/>
+  <text x="714.0" y="369.68" font-size="13" fill="#222" text-anchor="middle">4</text>
+  <rect x="733" y="352" width="30" height="26" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.4"/>
+  <text x="748.0" y="369.68" font-size="13" fill="#222" text-anchor="middle">5</text>
+  <path d="M580.0,350 Q629.0,312 678.0,350" fill="none" stroke="#E69F00" stroke-width="1.6" marker-end="url(#m-orange)"/>
+  <path d="M678.0,380 Q646.0,398 614.0,380" fill="none" stroke="#D55E00" stroke-width="1.6" marker-end="url(#m-verm)"/>
+  <path d="M614.0,350 Q663.0,312 712.0,350" fill="none" stroke="#E69F00" stroke-width="1.6" marker-end="url(#m-orange)"/>
+  <path d="M712.0,380 Q680.0,398 648.0,380" fill="none" stroke="#D55E00" stroke-width="1.6" marker-end="url(#m-verm)"/>
+  <path d="M648.0,350 Q697.0,312 746.0,350" fill="none" stroke="#E69F00" stroke-width="1.6" marker-end="url(#m-orange)"/>
+  <text x="665" y="410" font-size="13" fill="#D55E00" text-anchor="middle" font-weight="bold">+3 −2 +3 −2 +3 → 不连续</text>
+  <text x="532" y="186" font-size="30" fill="#D55E00" text-anchor="middle" font-weight="bold">≠</text>
+  <text x="400" y="452" font-size="14" fill="#222" text-anchor="middle">② 与 ③ 形状同为 (3,2)，值不同：reshape(3,2) 按原顺序重新分组，转置只交换两条轴的步长。</text>
+  <text x="400" y="474" font-size="13" fill="#444" text-anchor="middle">对 x.T 展平要先 contiguous()（或由 reshape 复制），得到新存储 0 3 1 4 2 5；步长与存储位置的对应见 2.2.1。</text>
+  <text x="400" y="498" font-size="12" fill="#666" text-anchor="middle">stride 以元素计；数值为 torch 2.9.1 实测</text>
+</svg>

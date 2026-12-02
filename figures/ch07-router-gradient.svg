@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="1000" height="600" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>路由器的梯度从哪里来</title>
+<desc>教学设定：4 个专家，路由分数 2、1、0.5、−1。三列对比先截断再 softmax（k=1、k=2）与先 softmax 再截断（Switch，k=1）时，被选中专家门控值对各路由分数的导数。</desc>
+<rect width="1000" height="600" fill="#ffffff"/>
+<text x="180.0" y="34" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">先截断再 softmax，k = 1</text>
+<text x="180.0" y="54" text-anchor="middle" font-size="12" fill="#555">[S7-3] 的写法只选一个专家</text>
+<text x="24" y="154" font-size="12" fill="#666">分数 s</text>
+<line x1="76" y1="150" x2="334" y2="150" stroke="#888"/>
+<rect x="95" y="100.0" width="30" height="50.0" fill="#0072B2" fill-opacity="0.75"/>
+<text x="110" y="94.0" text-anchor="middle" font-size="12" fill="#333">2.0</text>
+<rect x="157" y="125.0" width="30" height="25.0" fill="#0072B2" fill-opacity="0.75"/>
+<text x="172" y="119.0" text-anchor="middle" font-size="12" fill="#333">1.0</text>
+<rect x="219" y="137.5" width="30" height="12.5" fill="#0072B2" fill-opacity="0.75"/>
+<text x="234" y="131.5" text-anchor="middle" font-size="12" fill="#333">0.5</text>
+<rect x="281" y="150" width="30" height="25.0" fill="#0072B2" fill-opacity="0.75"/>
+<text x="296" y="190.0" text-anchor="middle" font-size="12" fill="#333">−1.0</text>
+<rect x="86" y="200" width="48" height="40" rx="5" fill="#E69F00" fill-opacity="0.15" stroke="#E69F00" stroke-width="2"/>
+<text x="110" y="225" text-anchor="middle" font-size="14" font-weight="bold" fill="#8a5f00">E₁</text>
+<rect x="148" y="200" width="48" height="40" rx="5" fill="#f7f7f7" stroke="#cccccc" stroke-width="1"/>
+<text x="172" y="217" text-anchor="middle" font-size="14" fill="#777">E₂</text>
+<text x="172" y="234" text-anchor="middle" font-size="12" fill="#777">不计算</text>
+<rect x="210" y="200" width="48" height="40" rx="5" fill="#f7f7f7" stroke="#cccccc" stroke-width="1"/>
+<text x="234" y="217" text-anchor="middle" font-size="14" fill="#777">E₃</text>
+<text x="234" y="234" text-anchor="middle" font-size="12" fill="#777">不计算</text>
+<rect x="272" y="200" width="48" height="40" rx="5" fill="#f7f7f7" stroke="#cccccc" stroke-width="1"/>
+<text x="296" y="217" text-anchor="middle" font-size="14" fill="#777">E₄</text>
+<text x="296" y="234" text-anchor="middle" font-size="12" fill="#777">不计算</text>
+<text x="24" y="225" font-size="12" fill="#666">专家</text>
+<text x="24" y="262" font-size="12" fill="#666">门控</text>
+<text x="110" y="262" text-anchor="middle" font-size="12" fill="#8a5f00">g₁ = 1</text>
+<text x="234" y="278" text-anchor="middle" font-size="12" fill="#666">（被 −∞ 屏蔽，恒为 0）</text>
+<text x="172" y="262" text-anchor="middle" font-size="12" fill="#666">0</text>
+<text x="234" y="262" text-anchor="middle" font-size="12" fill="#666">0</text>
+<text x="296" y="262" text-anchor="middle" font-size="12" fill="#666">0</text>
+<text x="180.0" y="294" text-anchor="middle" font-size="12" fill="#444">∂g₁/∂s：被选中专家门控值对各分数的导数</text>
+<line x1="76" y1="405" x2="334" y2="405" stroke="#888"/>
+<text x="24" y="409" font-size="12" fill="#666">导数</text>
+<text x="110" y="399" text-anchor="middle" font-size="12" fill="#333">0</text>
+<text x="172" y="399" text-anchor="middle" font-size="12" fill="#333">0</text>
+<text x="234" y="399" text-anchor="middle" font-size="12" fill="#333">0</text>
+<text x="296" y="399" text-anchor="middle" font-size="12" fill="#333">0</text>
+<text x="180.0" y="518" text-anchor="middle" font-size="12" font-weight="bold" fill="#D55E00">主损失给不了路由器任何梯度</text>
+<line x1="345" y1="16" x2="345" y2="528" stroke="#dddddd"/>
+<text x="510.0" y="34" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">先截断再 softmax，k = 2</text>
+<text x="510.0" y="54" text-anchor="middle" font-size="12" fill="#555">[S7-3] 的写法</text>
+<text x="354" y="154" font-size="12" fill="#666">分数 s</text>
+<line x1="406" y1="150" x2="664" y2="150" stroke="#888"/>
+<rect x="425" y="100.0" width="30" height="50.0" fill="#0072B2" fill-opacity="0.75"/>
+<text x="440" y="94.0" text-anchor="middle" font-size="12" fill="#333">2.0</text>
+<rect x="487" y="125.0" width="30" height="25.0" fill="#0072B2" fill-opacity="0.75"/>
+<text x="502" y="119.0" text-anchor="middle" font-size="12" fill="#333">1.0</text>
+<rect x="549" y="137.5" width="30" height="12.5" fill="#0072B2" fill-opacity="0.75"/>
+<text x="564" y="131.5" text-anchor="middle" font-size="12" fill="#333">0.5</text>
+<rect x="611" y="150" width="30" height="25.0" fill="#0072B2" fill-opacity="0.75"/>
+<text x="626" y="190.0" text-anchor="middle" font-size="12" fill="#333">−1.0</text>
+<rect x="416" y="200" width="48" height="40" rx="5" fill="#E69F00" fill-opacity="0.15" stroke="#E69F00" stroke-width="2"/>
+<text x="440" y="225" text-anchor="middle" font-size="14" font-weight="bold" fill="#8a5f00">E₁</text>
+<rect x="478" y="200" width="48" height="40" rx="5" fill="#E69F00" fill-opacity="0.15" stroke="#E69F00" stroke-width="2"/>
+<text x="502" y="225" text-anchor="middle" font-size="14" font-weight="bold" fill="#8a5f00">E₂</text>
+<rect x="540" y="200" width="48" height="40" rx="5" fill="#f7f7f7" stroke="#cccccc" stroke-width="1"/>
+<text x="564" y="217" text-anchor="middle" font-size="14" fill="#777">E₃</text>
+<text x="564" y="234" text-anchor="middle" font-size="12" fill="#777">不计算</text>
+<rect x="602" y="200" width="48" height="40" rx="5" fill="#f7f7f7" stroke="#cccccc" stroke-width="1"/>
+<text x="626" y="217" text-anchor="middle" font-size="14" fill="#777">E₄</text>
+<text x="626" y="234" text-anchor="middle" font-size="12" fill="#777">不计算</text>
+<text x="354" y="225" font-size="12" fill="#666">专家</text>
+<text x="354" y="262" font-size="12" fill="#666">门控</text>
+<text x="440" y="262" text-anchor="middle" font-size="12" fill="#8a5f00">0.731</text>
+<text x="595" y="278" text-anchor="middle" font-size="12" fill="#666">（恒为 0）</text>
+<text x="502" y="262" text-anchor="middle" font-size="12" fill="#8a5f00">0.269</text>
+<text x="564" y="262" text-anchor="middle" font-size="12" fill="#666">0</text>
+<text x="626" y="262" text-anchor="middle" font-size="12" fill="#666">0</text>
+<text x="510.0" y="294" text-anchor="middle" font-size="12" fill="#444">∂g₁/∂s：被选中专家门控值对各分数的导数</text>
+<line x1="406" y1="405" x2="664" y2="405" stroke="#888"/>
+<text x="354" y="409" font-size="12" fill="#666">导数</text>
+<rect x="425" y="334.08" width="30" height="70.92" fill="#009E73" fill-opacity="0.85"/>
+<text x="440" y="328.08" text-anchor="middle" font-size="12" fill="#333">0.197</text>
+<rect x="487" y="405" width="30" height="70.92" fill="#D55E00" fill-opacity="0.85"/>
+<text x="502" y="490.92" text-anchor="middle" font-size="12" fill="#333">−0.197</text>
+<text x="564" y="399" text-anchor="middle" font-size="12" fill="#333">0</text>
+<text x="626" y="399" text-anchor="middle" font-size="12" fill="#333">0</text>
+<text x="510.0" y="518" text-anchor="middle" font-size="12" font-weight="bold" fill="#333">只有被选中的两个分数互相比较</text>
+<line x1="675" y1="16" x2="675" y2="528" stroke="#dddddd"/>
+<text x="840.0" y="34" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">先 softmax 再截断，k = 1</text>
+<text x="840.0" y="54" text-anchor="middle" font-size="12" fill="#555">Switch [S7-4]；输出 = 0.609 · E₁(x)</text>
+<text x="684" y="154" font-size="12" fill="#666">分数 s</text>
+<line x1="736" y1="150" x2="994" y2="150" stroke="#888"/>
+<rect x="755" y="100.0" width="30" height="50.0" fill="#0072B2" fill-opacity="0.75"/>
+<text x="770" y="94.0" text-anchor="middle" font-size="12" fill="#333">2.0</text>
+<rect x="817" y="125.0" width="30" height="25.0" fill="#0072B2" fill-opacity="0.75"/>
+<text x="832" y="119.0" text-anchor="middle" font-size="12" fill="#333">1.0</text>
+<rect x="879" y="137.5" width="30" height="12.5" fill="#0072B2" fill-opacity="0.75"/>
+<text x="894" y="131.5" text-anchor="middle" font-size="12" fill="#333">0.5</text>
+<rect x="941" y="150" width="30" height="25.0" fill="#0072B2" fill-opacity="0.75"/>
+<text x="956" y="190.0" text-anchor="middle" font-size="12" fill="#333">−1.0</text>
+<rect x="746" y="200" width="48" height="40" rx="5" fill="#E69F00" fill-opacity="0.15" stroke="#E69F00" stroke-width="2"/>
+<text x="770" y="225" text-anchor="middle" font-size="14" font-weight="bold" fill="#8a5f00">E₁</text>
+<rect x="808" y="200" width="48" height="40" rx="5" fill="#f7f7f7" stroke="#cccccc" stroke-width="1"/>
+<text x="832" y="217" text-anchor="middle" font-size="14" fill="#777">E₂</text>
+<text x="832" y="234" text-anchor="middle" font-size="12" fill="#777">不计算</text>
+<rect x="870" y="200" width="48" height="40" rx="5" fill="#f7f7f7" stroke="#cccccc" stroke-width="1"/>
+<text x="894" y="217" text-anchor="middle" font-size="14" fill="#777">E₃</text>
+<text x="894" y="234" text-anchor="middle" font-size="12" fill="#777">不计算</text>
+<rect x="932" y="200" width="48" height="40" rx="5" fill="#f7f7f7" stroke="#cccccc" stroke-width="1"/>
+<text x="956" y="217" text-anchor="middle" font-size="14" fill="#777">E₄</text>
+<text x="956" y="234" text-anchor="middle" font-size="12" fill="#777">不计算</text>
+<text x="684" y="225" font-size="12" fill="#666">专家</text>
+<text x="684" y="262" font-size="12" fill="#666">门控</text>
+<text x="770" y="262" text-anchor="middle" font-size="12" fill="#8a5f00">0.609</text>
+<text x="894" y="278" text-anchor="middle" font-size="12" fill="#666">（已算出，未乘到输出）</text>
+<text x="832" y="262" text-anchor="middle" font-size="12" fill="#666">0.224</text>
+<text x="894" y="262" text-anchor="middle" font-size="12" fill="#666">0.136</text>
+<text x="956" y="262" text-anchor="middle" font-size="12" fill="#666">0.030</text>
+<text x="840.0" y="294" text-anchor="middle" font-size="12" fill="#444">∂p₁/∂s：被选中专家门控值对各分数的导数</text>
+<line x1="736" y1="405" x2="994" y2="405" stroke="#888"/>
+<text x="684" y="409" font-size="12" fill="#666">导数</text>
+<rect x="755" y="319.32" width="30" height="85.67999999999999" fill="#009E73" fill-opacity="0.85"/>
+<text x="770" y="313.32" text-anchor="middle" font-size="12" fill="#333">0.238</text>
+<rect x="817" y="405" width="30" height="49.32000000000001" fill="#D55E00" fill-opacity="0.85"/>
+<text x="832" y="469.32" text-anchor="middle" font-size="12" fill="#333">−0.137</text>
+<rect x="879" y="405" width="30" height="29.880000000000003" fill="#D55E00" fill-opacity="0.85"/>
+<text x="894" y="449.88" text-anchor="middle" font-size="12" fill="#333">−0.083</text>
+<rect x="941" y="405" width="30" height="6.4799999999999995" fill="#D55E00" fill-opacity="0.85"/>
+<text x="956" y="426.48" text-anchor="middle" font-size="12" fill="#333">−0.018</text>
+<text x="840.0" y="518" text-anchor="middle" font-size="12" font-weight="bold" fill="#333">分母含全部分数：未选中专家的分数也收到梯度</text>
+<rect x="330" y="541" width="14" height="14" fill="#009E73" fill-opacity="0.85"/>
+<text x="350" y="553" font-size="12" fill="#444">导数为正</text>
+<rect x="420" y="541" width="14" height="14" fill="#D55E00" fill-opacity="0.85"/>
+<text x="440" y="553" font-size="12" fill="#444">导数为负</text>
+<rect x="510" y="541" width="14" height="14" fill="#0072B2" fill-opacity="0.75"/>
+<text x="530" y="553" font-size="12" fill="#444">路由分数</text>
+<text x="500" y="584" text-anchor="middle" font-size="13" fill="#555">三种写法下，未被选中的专家本身都不参与计算，参数收不到梯度</text>
+</svg>

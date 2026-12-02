@@ -1,4 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 420" width="820" height="420" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 430" width="820" height="430" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>“和谁混合”的三种答案</title>
+  <desc>三行同一段序列：标准注意力让当前单元和前面所有单元混合；滑动窗口只和紧邻的 4 个混合；DSA 先由索引器给前面每个单元打示意分数，再只和分数最高的 4 个（0.9、0.8、0.7、0.6）做正式混合。</desc>
   <defs>
     <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
@@ -7,7 +9,7 @@
       <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
     </marker>
   </defs>
-  <rect width="820" height="420" fill="#ffffff"/>
+  <rect width="820" height="430" fill="#ffffff"/>
   <text x="20" y="103" font-size="15" font-weight="bold" fill="#333">标准注意力</text>
   <text x="20" y="125" font-size="12" fill="#666">和前面所有单元混合</text>
   <rect x="250" y="95" width="28" height="28" fill="#0072B2" fill-opacity="0.18" stroke="#0072B2" stroke-opacity="1"/>
@@ -70,7 +72,8 @@
   <path d="M729.0,210 C729.0,191.18 791.0,191.18 791.0,207" fill="none" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mix)"/>
   <path d="M760.0,210 C760.0,194.59 791.0,194.59 791.0,207" fill="none" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mix)"/>
   <text x="20" y="333" font-size="15" font-weight="bold" fill="#333">按内容挑选（DSA）</text>
-  <text x="20" y="355" font-size="12" fill="#666">先打分，再和最高的 4 个混合</text>
+  <text x="20" y="355" font-size="12" fill="#666">先给全部打分（灰），</text>
+  <text x="20" y="372" font-size="12" fill="#666">再和最高的 4 个正式混合（橙）</text>
   <rect x="250" y="325" width="28" height="28" fill="#0072B2" fill-opacity="0.04" stroke="#0072B2" stroke-opacity="0.35"/>
   <rect x="281" y="325" width="28" height="28" fill="#0072B2" fill-opacity="0.04" stroke="#0072B2" stroke-opacity="0.35"/>
   <rect x="312" y="325" width="28" height="28" fill="#0072B2" fill-opacity="0.18" stroke="#0072B2" stroke-opacity="1"/>
@@ -93,7 +96,29 @@
   <path d="M481.0,325 C481.0,278.9 791.0,278.9 791.0,322" fill="none" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mix)"/>
   <path d="M512.0,325 C512.0,282.31 791.0,282.31 791.0,322" fill="none" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mix)"/>
   <path d="M667.0,325 C667.0,299.36 791.0,299.36 791.0,322" fill="none" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mix)"/>
-  <text x="791.0" y="377" text-anchor="middle" font-size="12" fill="#B37A00">当前单元</text>
-  <text x="250" y="398" font-size="12" fill="#666">← 更早的单元</text>
-  <text x="767" y="398" text-anchor="end" font-size="12" fill="#666">更晚的单元 →</text>
+  <g text-anchor="middle">
+    <text x="264" y="344" font-size="12" fill="#666">0.1</text>
+    <text x="295" y="344" font-size="12" fill="#666">0.0</text>
+    <text x="326" y="344" font-size="12" font-weight="bold" fill="#B37A00">0.9</text>
+    <text x="357" y="344" font-size="12" fill="#666">0.2</text>
+    <text x="388" y="344" font-size="12" fill="#666">0.1</text>
+    <text x="419" y="344" font-size="12" fill="#666">0.0</text>
+    <text x="450" y="344" font-size="12" fill="#666">0.3</text>
+    <text x="481" y="344" font-size="12" font-weight="bold" fill="#B37A00">0.8</text>
+    <text x="512" y="344" font-size="12" font-weight="bold" fill="#B37A00">0.7</text>
+    <text x="543" y="344" font-size="12" fill="#666">0.1</text>
+    <text x="574" y="344" font-size="12" fill="#666">0.0</text>
+    <text x="605" y="344" font-size="12" fill="#666">0.2</text>
+    <text x="636" y="344" font-size="12" fill="#666">0.0</text>
+    <text x="667" y="344" font-size="12" font-weight="bold" fill="#B37A00">0.6</text>
+    <text x="698" y="344" font-size="12" fill="#666">0.1</text>
+    <text x="729" y="344" font-size="12" fill="#666">0.0</text>
+    <text x="760" y="344" font-size="12" fill="#666">0.2</text>
+  </g>
+  <path d="M250,357 L250,363 L770,363 L770,357" fill="none" stroke="#888888" stroke-width="0.8" stroke-dasharray="3 3"/>
+  <path d="M770,363 L791,363 L791,357" fill="none" stroke="#888888" stroke-width="0.8" stroke-dasharray="3 3" marker-end="url(#flow)"/>
+  <text x="510" y="380" text-anchor="middle" font-size="12" fill="#666">索引器：给每一个都打分（廉价，稠密）</text>
+  <text x="791.0" y="392" text-anchor="middle" font-size="12" fill="#B37A00">当前单元</text>
+  <text x="250" y="414" font-size="12" fill="#666">← 更早的单元</text>
+  <text x="767" y="414" text-anchor="end" font-size="12" fill="#666">更晚的单元 →</text>
 </svg>

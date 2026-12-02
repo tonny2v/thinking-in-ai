@@ -1,6 +1,8 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.9　序列训练：变长、padding 与条件生成 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · RNN：状态与序列训练</p><h1>2.9　序列训练：变长、padding 与条件生成</h1><p class="lead">本章将概念、数学关系、图示和可运行代码放在一起，通过可核对的中间结果理解结构。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch36.svg" alt="2.9　序列训练：变长、padding 与条件生成的计算示意"><figcaption>长度 [5,3,1] 与补齐张量；pack：仅有效位置进入 RNN；按各自末位置读取最终状态；loss 只平均有效 token</figcaption></figure><!-- lesson-generated:end --><h2 id="section-2-9-1">2.9.1　长度也是输入协议的一部分</h2><p>三条序列长度是 5、3、1，补齐后的张量统一为 [3,5,2]。零值未必代表“没有事件”；若将 padding 送入 RNN，状态仍会更新。最后一列状态不一定是真正末状态。应显式保存长度，区分补齐值与有效观测。</p><h2 id="section-2-9-2">2.9.2　packed 计算与逐条计算核对</h2><p>pack_padded_sequence 让 RNN 只处理有效时间步。长度保留在 CPU，enforce_sorted=False 允许输入未按长度排序。解包后，逐样本有效前缀与单独运行应相同；脚本核对最终状态和所有有效位置。长度为零、截断与跨批次状态复用需要另外定义，不能靠 pack 自动猜测。</p>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.9　序列训练：变长、padding 与条件生成 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · RNN：状态与序列训练</p><h1>2.9　序列训练：变长、padding 与条件生成</h1><p class="lead">本章将概念、数学关系、图示和可运行代码放在一起，通过可核对的中间结果理解结构。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch36.svg" alt="2.9　序列训练：变长、padding 与条件生成的计算示意"><figcaption>长度 [5,3,1] 与补齐张量；pack：仅有效位置进入 RNN；按各自末位置读取最终状态；loss 只平均有效 token</figcaption></figure><!-- lesson-generated:end --><h2 id="section-2-9-1">2.9.1　长度也是输入协议的一部分</h2><p>三条序列长度是 5、3、1，补齐后的张量统一为 [3,5,2]。零值未必代表“没有事件”；若将 padding 送入 RNN，状态仍会更新。最后一列状态不一定是真正末状态。右补齐、单向的 RNN 只向前读，有效位置的输出不受其后 padding 影响，出错的是短序列最后一列的状态；双向 RNN 的反向分量、或改用左补齐时，连有效位置的输出也会混入 padding（图 2.9-1；双向的读出位置另见 <a href="ch35.html#section-2-8-4">图 2.8-4</a>）。本章脚本把补齐位置置零后不做 pack 作对照（教学设定，见片段 3）：三条序列有效位置的输出与 packed 结果一致，但最后一列与真正末状态的最大绝对差依次为 0、0.121、0.267——零输入仍经偏置和递归项推动 GRU 状态，只有不含 padding 的长度 5 序列不受影响。应显式保存长度，区分补齐值与有效观测。</p><h2 id="section-2-9-2">2.9.2　packed 计算与逐条计算核对</h2><p>pack_padded_sequence 让 RNN 只处理有效时间步。长度保留在 CPU，enforce_sorted=False 允许输入未按长度排序<a class="cite" href="#ref-1">[1]</a>。解包后，逐样本有效前缀与单独运行应相同；脚本核对最终状态和所有有效位置。长度协议要自己守住：长度为 0 时 pack 直接报错，空序列须事先过滤；长度大于补齐长度 T 时，PyTorch 2.9.1 的 pack 并不报错，要到 RNN 内部才报出“start + length exceeds dimension size”这类越界错误（本书在 PyTorch 2.9.1 上实测，长度 [6,3]、T=5），因此送入前宜先检查 0 &lt; length ≤ T。截断长序列、跨批次复用状态（在哪里 detach）也需另外规定，pack 不会替你决定。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/sequences.py" data-snippet="1"><figcaption>片段 1 · 把长度传给 packed 序列</figcaption><p>长度控制哪些时间步参与递推，不靠补齐数值猜测。</p><pre><code class="language-python">lengths = torch.tensor([5, 3, 1])
 x = torch.randn(3, 5, 2)
+# 补齐位置置零；零输入仍会经偏置和递归项推动 GRU 状态。
+x[torch.arange(5)[None] &gt;= lengths[:, None]] = 0
 rnn = nn.GRU(2, 4, batch_first=True)
 # packed 输入只处理有效时间步，长度张量保留在 CPU。
 packed = pack_padded_sequence(
@@ -16,7 +18,19 @@ output, _ = pad_packed_sequence(
     one, one_final = rnn(x[i : i + 1, :length])
     torch.testing.assert_close(final[:, i : i + 1], one_final)
     torch.testing.assert_close(output[i, :length], one[0])
-</code></pre><p class="snippet-source">摘自 foundations/sequences.py · main.loop；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-9-3">2.9.3　损失掩码不同于注意力掩码</h2><p>损失掩码决定哪些位置提供监督，注意力掩码决定哪些位置可读。仅把 padding 标签的 loss 置零，不能保证网络从未读取 padding；反之屏蔽键也不自动去掉其输出位置的损失。有效 token 平均与先逐句平均再平均，会给予长短句不同权重，选择须与任务一致。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/sequences.py" data-snippet="3"><figcaption>片段 3 · 只监督有效位置</figcaption><p>注意平均的分母是有效 token 数，而非补齐矩形大小。</p><pre><code class="language-python"># 逐 token 损失只平均有效位置；补齐标签不应提供监督。
+</code></pre><p class="snippet-source">摘自 foundations/sequences.py · main.loop；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/sequences.py" data-snippet="3"><figcaption>片段 3 · 按末位置取状态，并与不 pack 对照</figcaption><p>按长度 gather 出的末状态等于 h_n；不 pack 时有效前缀的输出不变，短序列最后一列却偏离真正末状态。</p><pre><code class="language-python"># 按各自末位置读取：output[i, length - 1] 就是第 i 条的最终状态。
+last = output[torch.arange(3), lengths - 1]
+torch.testing.assert_close(last, final[0])
+# 对照：不 pack 时，右补齐的有效位置输出不变，但短序列的最后一列
+# 是被 padding 推动后的状态，不是真正末状态。
+naive_out, naive_final = rnn(x)
+for i, length in enumerate(lengths.tolist()):
+    torch.testing.assert_close(naive_out[i, :length], output[i, :length])
+torch.testing.assert_close(naive_final[:, 0], final[:, 0])
+gap = (naive_final[0, 1:] - final[0, 1:]).abs().amax(dim=1)
+assert (gap &gt; 1e-2).all(), gap
+</code></pre><p class="snippet-source">摘自 foundations/sequences.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-9-3">2.9.3　损失掩码不同于注意力掩码</h2><p>损失掩码决定哪些位置提供监督，注意力掩码决定哪些位置可读。仅把 padding 标签的 loss 置零，不能保证网络从未读取 padding；反之屏蔽键也不自动去掉其输出位置的损失。有效 token 平均与先逐句平均再平均，会给予长短句不同权重，选择须与任务一致。</p><figure class="lesson-diagram"><img src="../figures/ch36-padding-leak.svg" alt="三行对照表：单向右补齐时有效位置输出不受影响、最终状态受影响；双向右补齐时正向输出不受影响、反向输出与最终状态受影响；单向左补齐时有效位置输出与最终状态都受影响。每行左侧画出长度 3、补齐到 5 的序列和读取方向"><figcaption>图 2.9-1　不做 pack 时，padding 是否进入有效输出取决于读取方向和补齐位置（定性示意；长度不足 T 的序列才受影响）。</figcaption></figure><p>以本章脚本为例（教学设定）：有效 token 共 9 个。按 token 平均，三条序列权重为 5/9、3/9、1/9，损失 0.815；先逐句平均再平均，每句各占 1/3，损失 0.803；若除以补齐矩形的 15 格，得 0.776——补齐位置的输出被填 0，仍有偏置给出的 0.716 损失混了进来。PyTorch 中常把补齐标签设为 ignore_index（默认 −100），cross_entropy 的 mean 便只除以有效目标数（未设类别权重时；设了 weight 则除以有效目标的权重和）<a class="cite" href="#ref-2">[2]</a>。分母在梯度累积和强化学习中如何出错，见 <a href="ch64.html">6.1</a> 节与 <a href="ch70.html">6.7</a> 节。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/sequences.py" data-snippet="4"><figcaption>片段 4 · 只监督有效位置</figcaption><p>注意平均的分母是有效 token 数，而非补齐矩形大小。</p><pre><code class="language-python"># 逐 token 损失只平均有效位置；补齐标签不应提供监督。
 logits = nn.Linear(4, 3)(output)
 labels = torch.zeros(3, 5, dtype=torch.long)
 valid = torch.arange(5)[None] &lt; lengths[:, None]
@@ -26,7 +40,7 @@ losses = nn.functional.cross_entropy(
 loss = (losses * valid).sum() / valid.sum()
 loss.backward()
 assert torch.isfinite(loss)
-</code></pre><p class="snippet-source">摘自 foundations/sequences.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-9-4">2.9.4　从 teacher forcing 到 seq2seq</h2><p>条件生成训练常将真实目标前缀送入 decoder，预测下一个目标；推理时前缀来自模型本身，错误会反馈。encoder–decoder 还需区分源长度和目标长度，encoder 的全句可见不代表 decoder 可以看到未来答案。后面的注意力与 Transformer 章节会把访问关系写成矩阵，而不是只画一个黑盒。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/foundations/sequences.py">下载 foundations/sequences.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/sequences.py</code></pre><details class="code-example" open><summary>foundations/sequences.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;变长序列不能把 padding 当真实事件；按有效长度取状态和损失。&quot;&quot;&quot;
+</code></pre><p class="snippet-source">摘自 foundations/sequences.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-9-4">2.9.4　从 teacher forcing 到 seq2seq</h2><p>条件生成训练常把真实目标前缀送入 decoder，让它预测下一个目标；Williams 与 Zipser（1989）称之为 teacher forcing，并注明此前已有人使用<a class="cite" href="#ref-3">[3]</a>。2014 年 Sutskever 等与 Cho 等用两段 RNN 组成 encoder–decoder（seq2seq）<a class="cite" href="#ref-4">[4]</a><a class="cite" href="#ref-5">[5]</a>。推理时前缀来自模型自己，训练与推理的输入来源因此不同（图 2.9-2）；Bengio 等（2015）认为误差会沿序列累积，提出 scheduled sampling<a class="cite" href="#ref-6">[6]</a>。不过 He 等（2021）在语言模型开放生成上的测量发现，这种失真有限且模型有一定自我恢复能力，是否需要专门处理应在具体任务上测量<a class="cite" href="#ref-7">[7]</a>。encoder–decoder 还需区分源长度和目标长度，encoder 的全句可见不代表 decoder 可以看到未来答案。后面的注意力与 Transformer 章节会把访问关系写成矩阵，而不是只画一个黑盒。</p><figure class="lesson-diagram"><img src="../figures/ch36-teacher-forcing.svg" alt="左侧 encoder 用 RNN 状态链依次读入 x1 到 x4，得到向量 c；右侧上行为训练：decoder 输入是 bos 与真实前缀 y1*、y2*，三个输出分别与真值计算交叉熵；下行为推理：decoder 输入是 bos 与模型自己上一步的输出，弯箭头把每步输出接回下一步输入"><figcaption>图 2.9-2　同一个 encoder–decoder 在训练与推理时 decoder 输入来源不同；encoder 读完整个源句，不等于 decoder 能看到未来目标。</figcaption></figure><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/foundations/sequences.py">下载 foundations/sequences.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/sequences.py</code></pre><details class="code-example" open><summary>foundations/sequences.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;变长序列不能把 padding 当真实事件；按有效长度取状态和损失。&quot;&quot;&quot;
 
 import torch
 from torch import nn
@@ -37,6 +51,8 @@ def main():
     torch.manual_seed(7)
     lengths = torch.tensor([5, 3, 1])
     x = torch.randn(3, 5, 2)
+    # 补齐位置置零；零输入仍会经偏置和递归项推动 GRU 状态。
+    x[torch.arange(5)[None] &gt;= lengths[:, None]] = 0
     rnn = nn.GRU(2, 4, batch_first=True)
     # packed 输入只处理有效时间步，长度张量保留在 CPU。
     packed = pack_padded_sequence(
@@ -52,6 +68,18 @@ def main():
         torch.testing.assert_close(final[:, i : i + 1], one_final)
         torch.testing.assert_close(output[i, :length], one[0])
 
+    # 按各自末位置读取：output[i, length - 1] 就是第 i 条的最终状态。
+    last = output[torch.arange(3), lengths - 1]
+    torch.testing.assert_close(last, final[0])
+    # 对照：不 pack 时，右补齐的有效位置输出不变，但短序列的最后一列
+    # 是被 padding 推动后的状态，不是真正末状态。
+    naive_out, naive_final = rnn(x)
+    for i, length in enumerate(lengths.tolist()):
+        torch.testing.assert_close(naive_out[i, :length], output[i, :length])
+    torch.testing.assert_close(naive_final[:, 0], final[:, 0])
+    gap = (naive_final[0, 1:] - final[0, 1:]).abs().amax(dim=1)
+    assert (gap &gt; 1e-2).all(), gap
+
     # 逐 token 损失只平均有效位置；补齐标签不应提供监督。
     logits = nn.Linear(4, 3)(output)
     labels = torch.zeros(3, 5, dtype=torch.long)
@@ -63,10 +91,11 @@ def main():
     loss.backward()
     assert torch.isfinite(loss)
     print(
-        &quot;sequences PASS: packed/individual agreement, valid-token loss, gradients&quot;
+        &quot;sequences PASS: packed/individual agreement, last-position state, &quot;
+        &quot;unpacked contrast, valid-token loss, gradients&quot;
     )
 
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://docs.pytorch.org/docs/stable/generated/torch.nn.utils.rnn.pack_padded_sequence.html">Packed sequences</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch35.html">上一页：2.8 RNN</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch37.html">下一页：2.10 Autoencoder</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li id="ref-1"><a href="https://docs.pytorch.org/docs/2.9/generated/torch.nn.utils.rnn.pack_padded_sequence.html">PyTorch 2.9：pack_padded_sequence</a></li><li id="ref-2"><a href="https://docs.pytorch.org/docs/2.9/generated/torch.nn.CrossEntropyLoss.html">PyTorch 2.9：CrossEntropyLoss（ignore_index 与均值分母）</a></li><li id="ref-3"><a href="https://doi.org/10.1162/neco.1989.1.2.270">Williams &amp; Zipser 1989, A Learning Algorithm for Continually Running Fully Recurrent Neural Networks, §2.3</a></li><li id="ref-4"><a href="https://arxiv.org/abs/1409.3215">Sutskever, Vinyals, Le 2014, Sequence to Sequence Learning with Neural Networks (NIPS)</a></li><li id="ref-5"><a href="https://arxiv.org/abs/1406.1078">Cho et al. 2014, Learning Phrase Representations using RNN Encoder–Decoder for Statistical Machine Translation (EMNLP)</a></li><li id="ref-6"><a href="https://arxiv.org/abs/1506.03099">Bengio et al. 2015, Scheduled Sampling for Sequence Prediction with Recurrent Neural Networks (NIPS)</a></li><li id="ref-7"><a href="https://arxiv.org/abs/1905.10617">He et al. 2021, Exposure Bias versus Self-Recovery (EMNLP)</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch35.html">上一页：2.8 RNN</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch37.html">下一页：2.10 Autoencoder</a></nav></main></body></html>

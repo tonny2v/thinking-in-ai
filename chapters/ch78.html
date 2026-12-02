@@ -3,11 +3,13 @@
 <h2 id="section-4-16-1">4.16.1　一个例子：把一段历史变成几道小题</h2>
 <blockquote class="example">用户依次交互：咖啡豆 → 滤纸 → 咖啡机 → 磨豆机。</blockquote>
 <p>训练时可以问三道题：给咖啡豆，预测滤纸；给咖啡豆和滤纸，预测咖啡机；再给更多前缀，预测磨豆机。后三项依次向左对齐到三个前缀末尾。时间在这里决定模型可用的信息。让预测咖啡机的那一格看到咖啡机，就会得到好看却无用的训练分数。</p>
-<p>SASRec 在物品嵌入上加可学习位置，经因果自注意力和逐位置前馈网络处理。位置 \(t\) 的输出代表到 \(t\) 为止的历史，供下一物品打分。同一序列中的这些预测可以并行训练 <a class="cite" href="#ref-1">[S4.16-1]</a>。</p>
-<p>把相同的序列给早期的 GRU4Rec，模型每读一个物品就把前缀压入更新后的循环状态，再从这个状态给下一个物品打分。SASRec 也做逐步的下一物品预测，当前查询可以直接读取可见前缀中不同位置的表示。例如序列最后又出现一次“看相机”，就可以问当前头是否特别回到第一次看相机的位置。比较两者时先固定训练监督、候选集和切分，再看改变历史压缩方式的效果。<a class="cite" href="#ref-6">[S4.16-6]</a></p>
+<p>SASRec 在物品嵌入上加可学习位置，经因果自注意力和逐位置前馈网络处理。位置 \(t\) 的输出代表到 \(t\) 为止的历史，供下一物品打分。同一序列中的这些预测可以并行训练 <a class="cite" href="#ref-2">[S4.16-1]</a>。位置嵌入并不是 SASRec 感知顺序的唯一来源。因果掩码让每一格只看到自己的前缀，最后一格的查询又来自最近一项，所以开头那两位用户即使去掉位置嵌入，也会因为最后一件物品不同而得到不同的表示。论文消融（表 IV，NDCG@10，101 个候选）中，去掉位置嵌入在 Games、Steam、ML-1M 上分别下降 1.1%、4.3%、2.3%，在最稀疏的 Beauty 上反而上升 1.3%。论文把这一变体描述为不看顺序，但有因果掩码和两层注意力时，它并不严格与顺序无关；把输入与输出改用两张物品表，四个数据集都下降 20% 以上 <a class="cite" href="#ref-2">[S4.16-1]</a>。</p>
+<p>把相同的序列给早期的 GRU4Rec，模型每读一个物品就把前缀压入更新后的循环状态，再从这个状态给下一个物品打分。SASRec 也做逐步的下一物品预测，当前查询可以直接读取可见前缀中不同位置的表示。例如序列最后又出现一次“看相机”，就可以问当前头是否特别回到第一次看相机的位置。比较两者时先固定训练监督、候选集和切分，再看改变历史压缩方式的效果。<a class="cite" href="#ref-1">[S4.16-6]</a></p>
 <h2 id="section-4-16-2">4.16.2　未来、补齐与监督：三个位置约定</h2>
 <p>短历史放进同一个批次要补齐。本章用右补零，序列 [6,7,0,0,0] 切出输入 [6,7,0,0]，标签为 [7,0,0,0]。这时有两格是真实输入，只有第一格有真实下一项。因果掩码挡住右边的未来，padding 掩码把补齐的键排除在计算外，目标掩码决定哪些位置进入损失。</p>
-<p>见作者代码 <code>model.py</code> 的 <code>causality=True</code> 和有效目标判断。原实现从右端对齐使用历史，示例用右补齐和预归一化的 PyTorch 单层模块演示接口。复现时若改了补齐方向，位置编号、掩码和最后位置的取法都要跟着对齐 <a class="cite" href="#ref-3">[S4.16-2]</a><a class="cite" href="#ref-4">[S4.16-3]</a>。</p>
+<p>作者代码 <code>model.py</code> 用 <code>causality=True</code> 挡住未来，再用有效目标判断哪些格进入损失。原实现把历史靠右放、左侧补零：<code>sampler.py</code> 从下标 maxlen−1 往左填，超长历史只留最近 maxlen 项。位置号仍是格子的绝对下标 0 到 maxlen−1，最近一项总在位置 maxlen−1，所以同一位置号总对应离末尾相同的距离（位置号 = maxlen−1−距离），推断固定取最后一格。它还把训练序列的最后一项只当标签，输入里不会出现「有真实物品却没有下一项」的格子。本章示例右补零，最近一项的位置号随历史长度变化，所以要另算最后有效位置。图 4.16-1 把同一段历史在两种补齐方向下的输入、位置号、标签与掩码并排列出。复现时若改了补齐方向，位置编号、掩码和最后位置的取法都要跟着对齐 <a class="cite" href="#ref-11">[S4.16-2]</a><a class="cite" href="#ref-12">[S4.16-3]</a>。</p>
+<p>示例只用预归一化的 PyTorch 单层模块演示接口，省去了原实现的嵌入 √d 缩放、每个块后重新乘一次 padding 掩码和末层 LayerNorm <a class="cite" href="#ref-11">[S4.16-2]</a>。</p>
+<figure class="lesson-diagram"><img src="../figures/ch78-padding-masks.svg" alt="同一历史 6、7 的两种补齐方式。左：本章右补零，输入 6 7 PAD PAD，标签 7 — — —，目标掩码 1 0 0 0，4×4 注意力许可矩阵中上三角被因果掩码挡住，补齐的键被 padding 掩码挡住，推断取 last_index = 1。右：作者实现左补零，训练输入 PAD PAD PAD 6、标签只在最后一格为 7；验证输入 PAD PAD 6 7，测试时再把验证项 v 接到末尾成为 PAD 6 7 v，都总取最后一格"><figcaption>图 4.16-1　同一历史 [6,7] 在两种补齐方向下的输入、位置号、标签与掩码。左为本章右补零：第 1 格有真实输入却没有下一项，由目标掩码排除在损失之外，推断取 last_index = 1。右为作者实现左补零：最后一项只当标签，验证时再接回末尾；测试时还要把验证项 v 接在后面，最近一项始终在位置 maxlen−1。左图数据来自 <code>examples/part_b/architectures/sasrec.py</code>；右图训练行来自作者实现 <code>sampler.py</code> 第 22–31 行，验证与测试行来自 <code>util.py</code> 的 <code>evaluate_valid</code>（第 101–106 行）与 <code>evaluate</code>（第 55–62 行），取最后一格见 <code>model.py</code> 第 80 行 <a class="cite" href="#ref-11">[S4.16-2]</a><a class="cite" href="#ref-12">[S4.16-3]</a><a class="cite" href="#ref-13">[S4.16-4]</a>。</figcaption></figure>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/sasrec.py" data-snippet="1"><figcaption>片段 1 · 因果与 padding 掩码各司其职</figcaption><p>这是右补齐的教学实现，最后清零补齐位置的表示。</p><pre><code class="language-python">def forward(self, history):
     # 示例使用非空、右补零的历史。两种掩码分别限制未来与 padding 键。
     padding = history == 0
@@ -21,23 +23,28 @@
 </code></pre><p class="snippet-source">摘自 architectures/sasrec.py · TinySASRec.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-16-3">4.16.3　训练并不一定要给全目录算一遍分数</h2>
 <p>给定一个前缀表示 \(h_t\)，对物品 \(i\) 的分数是 \(h_t^\top e_i\)。原作者的采样器用真实下一物品当正例，从目录里抽一个负例，并排除该用户训练历史里的物品。模型复用物品嵌入表，给这两个 ID 分别算分，再取两项二元对数损失。写成数值稳定的形式：</p>
 \[\ell_t=\operatorname{softplus}(-s_{t,+})+\operatorname{softplus}(s_{t,-}).\]
-<p>当正例分数是 2、负例分数是 −1，损失约 0.127+0.313=0.440。把负例也打到 2，第二项会明显变大。这里的梯度把两项分数各自推向不同方向。它与对 \(s_+-s_-\) 做一次 BPR logistic 损失也有区别，后者只看差值。对比可见 <a href="ch68.html">6.5 排序目标</a>。实际负采样与训练窗口会改变模型看到的竞争者 <a class="cite" href="#ref-1">[S4.16-1]</a><a class="cite" href="#ref-3">[S4.16-2]</a><a class="cite" href="#ref-4">[S4.16-3]</a>。</p>
+<p>当正例分数是 2、负例分数是 −1，损失约 0.127+0.313=0.440。把负例也打到 2，第二项会明显变大。这里的梯度把两项分数各自推向不同方向。它与对 \(s_+-s_-\) 做一次 BPR logistic 损失也有区别，后者只看差值。把两项分数同时加 3，BPR 仍是 \(\operatorname{softplus}(-3)\approx0.049\)，二元损失却从 0.440 变成 2.134，因为它还要求负例分数本身足够低。对比可见 <a href="ch68.html">6.5 排序目标</a>。实际负采样与训练窗口会改变模型看到的竞争者 <a class="cite" href="#ref-2">[S4.16-1]</a><a class="cite" href="#ref-11">[S4.16-2]</a><a class="cite" href="#ref-12">[S4.16-3]</a>。</p>
 <p>没有点过某本书，可能只是用户从未见过它。Wang 等人研究只观察到一部分用户–物品正边时，怎样估计图上自监督推荐的目标风险。即使只看得到部分正边，也要区分观测机制。若已观测正边能代表全部正边，可按无偏观测建模。若热门物品更容易曝光，观测到的正边分布就可能偏向它们，校正需要额外的观测假设。回到本章，要记下日志怎样收集，再另记训练时从哪些物品抽取负例。这两步都会改变评分器收到的信号 <a class="cite" href="#ref-9">[S4.16-9]</a>。</p>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/sasrec.py" data-snippet="2"><figcaption>片段 2 · 训练同时对齐正例与负例</figcaption><p>有效目标位置参与归约，并检查嵌入梯度。</p><pre><code class="language-python">sequence = torch.tensor([[1, 2, 3, 4, 5], [6, 7, 0, 0, 0]])
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/sasrec.py" data-snippet="2"><figcaption>片段 2 · 训练同时对齐正例与负例</figcaption><p>只有有效目标位置参与归约；无标签格即使误填负例，也拿不到梯度。</p><pre><code class="language-python">sequence = torch.tensor([[1, 2, 3, 4, 5], [6, 7, 0, 0, 0]])
 history, positive = sequence[:, :-1], sequence[:, 1:]
 # 这里固定负样本以便复算。原实现会按用户历史随机排除已见物品。
-negative = torch.tensor([[8, 9, 10, 11], [9, 0, 0, 0]])
+# 第二行后三格没有标签，故意填入物品 12：目标掩码必须让它拿不到梯度。
+negative = torch.tensor([[8, 9, 10, 11], [9, 12, 12, 12]])
 valid = positive != 0
 state = model(history)
 pos = model.item_scores(state, positive)
 neg = model.item_scores(state, negative)
 loss = (F.softplus(-pos[valid]) + F.softplus(neg[valid])).mean()
 loss.backward()
+# 第 0 行由 padding_idx 固定为零梯度；第 12 行检验目标掩码确实生效。
 assert model.items.weight.grad[0].abs().sum() == 0
 assert model.items.weight.grad[7].abs().sum() &gt; 0
+assert model.items.weight.grad[12].abs().sum() == 0
 </code></pre><p class="snippet-source">摘自 architectures/sasrec.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-16-4">4.16.4　部署用最后一格，评测要说明候选从哪来</h2>
 <p>仍拿 [6,7,0,0] 这行，最后有效位置是 1，线上要用它来预测 7 之后的行为。这与训练时最后一个有标签的位置 0 不同。把候选 [5,8,9] 的向量取出，和状态做三个点积，就得到了这次排序的三个分数。也可以先用向量索引召回，再在候选上计算。</p>
-<p>原项目的离线评测沿时间留出最后的交互，并用一个正候选和随机负候选做排名；这个数字与全库检索结果各有定义。要比较改动，看是否控制了候选数、候选 ID、历史窗口和时间划分。若先做标签或物品热度统计，也只能使用当时真实可用的信息 <a class="cite" href="#ref-3">[S4.16-2]</a><a class="cite" href="#ref-5">[S4.16-4]</a>。</p>
+<p>先看候选池。原项目测试时从该用户训练集以外均匀抽 100 个负例，与真实物品组成 101 个候选，计算 HR@10 与 NDCG@10；这个数字与全库检索结果各有定义 <a class="cite" href="#ref-13">[S4.16-4]</a>。BERT4Rec 论文同样给每个测试物品配 100 个负例，但按物品热度抽样 <a class="cite" href="#ref-3">[S4.16-5]</a>，两篇论文表中的 HR@10 因此不在同一把尺子上。Krichene 与 Rendle 还证明，抽样算出的指标即使取期望，也可能把两个模型的优劣排反 <a class="cite" href="#ref-4">[S4.16-11]</a>。所以读到一个 HR@10，先问候选有多少个、负例怎样抽、候选 ID 是否在两边固定。</p>
+<p>再看切分。原项目按每个用户自己的交互顺序留一：倒数第二项作验证，最后一项作测试，而不是用一个全局时间点切开整个数据集。这样某位用户的测试交互可能早于另一位用户的训练交互。Ji 等人在 SASRec 等四个模型上发现，训练中泄漏的未来数据多少会改变指标，也会打乱模型之间的相对名次 <a class="cite" href="#ref-5">[S4.16-12]</a>。图 4.16-2 对照了这两种差别。要比较改动，看是否控制了候选数、候选 ID、历史窗口和时间划分。若先做标签或物品热度统计，也只能使用当时真实可用的信息 <a class="cite" href="#ref-11">[S4.16-2]</a><a class="cite" href="#ref-13">[S4.16-4]</a>。</p>
+<figure class="lesson-diagram"><img src="../figures/ch78-eval-protocols.svg" alt="上半：三位用户沿全局时间轴的交互，逐用户留一把每人最后一项作测试、倒数第二项作验证，用户 B 的测试点早于用户 A 的几项训练交互，橙红色虚线标出训练用到了 B 测试时刻之后的数据；对照一条全局时间切分线 T。下半：三类候选池，SASRec 为 1 个正例加 100 个均匀负例，BERT4Rec 为 1 加 100 个按热度抽样的负例，HSTU 与 Klenitskiy 和 Vasilev 为全库排名"><figcaption>图 4.16-2　上：作者代码按每个用户自身的顺序留出最后一项，并非全局时间切分（时间点为示意）。下：三类评测候选池；数字只能在同一切分、同一候选池下比较。来源：作者实现 <code>util.py</code> <a class="cite" href="#ref-13">[S4.16-4]</a>；SASRec §IV-D <a class="cite" href="#ref-2">[S4.16-1]</a>；BERT4Rec §4.2 <a class="cite" href="#ref-3">[S4.16-5]</a>；HSTU §4.1.1 <a class="cite" href="#ref-7">[S4.16-7]</a>；Ji 等 <a class="cite" href="#ref-5">[S4.16-12]</a>；Krichene 与 Rendle <a class="cite" href="#ref-4">[S4.16-11]</a>。</figcaption></figure>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/sasrec.py" data-snippet="3"><figcaption>片段 3 · 按最后有效历史取状态</figcaption><p>用矩阵乘法与逐候选打分核对结果。</p><pre><code class="language-python"># 在线排名取最后有效时刻，不能误取右侧的补零位置。
 last_index = (history != 0).sum(1) - 1
 last = state[torch.arange(history.size(0)), last_index]
@@ -48,12 +55,13 @@ einsum_scores = model.item_scores(last[:, None, :], candidates[None, :])
 <table><thead><tr><th>任务</th><th>历史怎样用</th><th>输出和监督</th></tr></thead><tbody>
 <tr><td>DLRM 曝光打分</td><td>可把历史组织成一或多组字段</td><td>对给定曝光预测点击</td></tr>
 <tr><td>SASRec 下一物品</td><td>只让每个位置访问自己及过去</td><td>对后续物品与负例分别打分</td></tr>
-<tr><td>BERT4Rec 掩码预测</td><td>填空时允许用缺口两侧已知历史</td><td>训练重建被掩盖物品，预测下一项时在末尾放掩码</td></tr>
+<tr><td>BERT4Rec 掩码预测</td><td>填空时允许用缺口两侧已知历史</td><td>训练重建被掩盖物品，另加只掩末项的样本；预测下一项时在末尾放掩码</td></tr>
 </tbody></table>
-<p>在两阶段系统里，SASRec 可提供历史状态与候选分数，DLRM 一类模型可用库存、价格和曝光上下文重排候选。BERT4Rec 则用另一种序列训练协议，不能给末尾预测提供未来实际发生的行为。若想比较「历史有没有用」，先固定任务与候选，再做去掉顺序、缩短历史与改变采样的对照 <a class="cite" href="#ref-2">[S4.16-5]</a>。</p>
-<p>HSTU 官方对照表里名为 SASRec 的那一行，保留了因果序列编码器，训练时却把 4.16.3 中正、负样本各算一项的二元损失换成了 sampled softmax。在这个目标下，正例和抽到的负例进入同一个归一化分母。表中 HSTU 与该版 SASRec 使用相同实验配置，部分引自其他工作的基线则使用完整负例集。要用这张表讨论编码器带来的差异，须同时核对训练目标、训练负样本与评测候选 <a class="cite" href="#ref-7">[S4.16-7]</a>。</p>
+<p>在两阶段系统里，SASRec 可提供历史状态与候选分数，DLRM 一类模型可用库存、价格和曝光上下文重排候选。BERT4Rec 则用另一种序列训练协议，不能给末尾预测提供未来实际发生的行为。若想比较「历史有没有用」，先固定任务与候选，再做去掉顺序、缩短历史与改变采样的对照 <a class="cite" href="#ref-3">[S4.16-5]</a>。训练目标本身就能改写这类对比。Klenitskiy 与 Vasilev 在 MovieLens-1M 上按全库排名复评，沿用原训练目标的 SASRec（他们用的是 PyTorch 复现，每格一个负例的二元损失）HR@10 为 0.2500，BERT4Rec 为 0.2843；编码器不变、只把 SASRec 的损失换成全物品交叉熵，HR@10 升到 0.3152（图 4.16-3）。五个数据集中只有 Steam 仍是 BERT4Rec 领先 <a class="cite" href="#ref-6">[S4.16-13]</a>。读到「双向注意力胜过因果注意力」这类结论，先核对两边是否用了同一损失和同样数量的负例。</p>
+<figure class="lesson-diagram"><img src="../figures/ch78-loss-rerank.svg" alt="MovieLens-1M 全库排名的 HR@10 横向条形图：原训练目标的 SASRec（PyTorch 复现，每格一个负例的二元损失）0.2500，GRU4Rec 0.2811，BERT4Rec 0.2843，SASRec+ 全物品交叉熵 0.3152，SASRec+ 3000 负例 0.3159；括号内为 NDCG@10"><figcaption>图 4.16-3　Klenitskiy 与 Vasilev（RecSys 2023）表 2，MovieLens-1M 全库排名，条末括号内为 NDCG@10。同一个因果 SASRec 编码器，只把每格一个负例的二元损失换成交叉熵，就从低于 BERT4Rec 变为高于它 <a class="cite" href="#ref-6">[S4.16-13]</a>。</figcaption></figure>
+<p>HSTU 官方对照表里名为 SASRec 的那一行，保留了因果序列编码器，训练时却把 4.16.3 中正、负样本各算一项的二元损失换成了 sampled softmax。在这个目标下，正例和抽到的负例进入同一个归一化分母。表中 HSTU 与该版 SASRec 使用相同实验配置，训练时 ML-1M、ML-20M 各抽 128 个负例，Amazon Books 抽 512 个；BERT4Rec、GRU4Rec 两行引自 Klenitskiy 与 Vasilev，用的是完整负例集，作者说明这会略微偏向这两行。评测按全库排名计算 HR@K 与 NDCG@K，不是原版 SASRec 的 101 个候选。要用这张表讨论编码器带来的差异，须同时核对训练目标、训练负样本与评测候选 <a class="cite" href="#ref-7">[S4.16-7]</a>。</p>
 <p>SASRec 可把最后一格的表示与一批物品向量求内积。2026 年的 HG-Rec 将一个物品通过分层码本映射成多个离散索引，再用编码器–解码器逐个生成索引，通过束搜索拼回候选。这样比较两种做法时，需要检查生成出的索引序列实际能映射到哪些物品，以及不同物品映射成相同序列时怎么处理。单看下一格预测的训练损失，会漏掉码本和解码规则对候选覆盖的影响。<a class="cite" href="#ref-10">[S4.16-10]</a></p>
-<p>服务端还要保留请求到达的时序。2026 年 MLPerf 的 DLRMv3 协议要求按时间重放用户的重复访问。把请求打散会改变相邻访问间隔和历史增长方式，使以访问序列为输入的实验回答不同的问题。复现实验要写下同一用户的多次请求怎样到达，并按所用协议处理跨请求状态。<a class="cite" href="#ref-8">[S4.16-8]</a></p>
+<p>服务端还要保留请求到达的时序。MLPerf Inference 从 v6.0（2026 年）起加入 DLRMv3（版本沿革见 <a href="ch77.html">4.15</a>），规则要求按时间序列顺序发出查询、不得打乱；其数据把用户交互组织成 100 个时间戳，规则 FAQ 说这也为将来像 LLM 的 KV 缓存那样缓存并增量更新用户历史表示留出空间。把请求打散会改变相邻访问间隔和历史增长方式，使以访问序列为输入的实验回答不同的问题。复现实验要写下同一用户的多次请求怎样到达，并按所用协议处理跨请求状态。<a class="cite" href="#ref-8">[S4.16-8]</a></p>
 <p>把本篇的两条路线放在一起看，同一段前缀可以接词表预测头，也可以接物品打分头。架构规定预测时能读取哪些历史。等下一次点击发生，就可以追问系统得到了什么反馈。这些反馈积累起来，怎样用来更新嵌入、调整策略，或判断一次实验改动是否值得保留？<a href="learning-feedback.html">5.1 学习与改进</a>从这个问题展开。</p>
 <section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/sasrec.py">下载 architectures/sasrec.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/sasrec.py</code></pre><details class="code-example" open><summary>architectures/sasrec.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;SASRec 风格序列推荐：因果编码、逐位置监督和候选打分。&quot;&quot;&quot;
 
@@ -98,15 +106,18 @@ def main():
     sequence = torch.tensor([[1, 2, 3, 4, 5], [6, 7, 0, 0, 0]])
     history, positive = sequence[:, :-1], sequence[:, 1:]
     # 这里固定负样本以便复算。原实现会按用户历史随机排除已见物品。
-    negative = torch.tensor([[8, 9, 10, 11], [9, 0, 0, 0]])
+    # 第二行后三格没有标签，故意填入物品 12：目标掩码必须让它拿不到梯度。
+    negative = torch.tensor([[8, 9, 10, 11], [9, 12, 12, 12]])
     valid = positive != 0
     state = model(history)
     pos = model.item_scores(state, positive)
     neg = model.item_scores(state, negative)
     loss = (F.softplus(-pos[valid]) + F.softplus(neg[valid])).mean()
     loss.backward()
+    # 第 0 行由 padding_idx 固定为零梯度；第 12 行检验目标掩码确实生效。
     assert model.items.weight.grad[0].abs().sum() == 0
     assert model.items.weight.grad[7].abs().sum() &gt; 0
+    assert model.items.weight.grad[12].abs().sum() == 0
 
     with torch.no_grad():
         # 同一前缀后接其他物品，前缀表示不能改变。
@@ -132,16 +143,19 @@ if __name__ == &quot;__main__&quot;:
 <h2>参考文献</h2>
 <p class="ref-note">论文按发表年份排列，未标年的软件和文档列于其后。条目末尾是正文引用编号。</p>
 <ol>
-<li id="ref-6"><span class="ref-year">2016</span> Balázs Hidasi 等. <cite>Session-based Recommendations with Recurrent Neural Networks</cite>. ICLR 2016. <a href="https://github.com/hidasib/GRU4Rec">论文与作者实现</a>. <span class="ref-ids">S4.16-6</span></li>
-<li id="ref-1"><span class="ref-year">2018</span> Wang-Cheng Kang, Julian McAuley. <cite>Self-Attentive Sequential Recommendation</cite>. IEEE ICDM 2018. <a href="https://arxiv.org/abs/1808.09781">arXiv:1808.09781</a>. <span class="ref-ids">S4.16-1</span></li>
-<li id="ref-2"><span class="ref-year">2019</span> Fei Sun, Jun Liu, Jian Wu 等. <cite>BERT4Rec: Sequential Recommendation with Bidirectional Encoder Representations from Transformer</cite>. ACM CIKM 2019. <a href="https://arxiv.org/abs/1904.06690">arXiv:1904.06690</a>. <span class="ref-ids">S4.16-5</span></li>
-<li id="ref-7"><span class="ref-year">2024</span> Jiaqi Zhai 等. <cite>Actions Speak Louder than Words: Trillion-Parameter Sequential Transducers for Generative Recommendations</cite>. ICML 2024. <a href="https://github.com/facebookresearch/generative-recommenders">论文、基线与作者实现</a>. <span class="ref-ids">S4.16-7</span></li>
-<li id="ref-8"><span class="ref-year">2026</span> MLCommons. <cite>MLPerf Inference v6.1 Rules</cite>. DLRMv3 时序重放协议. <a href="https://github.com/mlcommons/inference_policies/blob/master/inference_rules.adoc">MLPerf Inference 规则</a>. <span class="ref-ids">S4.16-8</span></li>
+<li id="ref-1"><span class="ref-year">2016</span> Balázs Hidasi 等. <cite>Session-based Recommendations with Recurrent Neural Networks</cite>. ICLR 2016. <a href="https://arxiv.org/abs/1511.06939">arXiv:1511.06939</a>；<a href="https://github.com/hidasib/GRU4Rec">作者实现</a>. <span class="ref-ids">S4.16-6</span></li>
+<li id="ref-2"><span class="ref-year">2018</span> Wang-Cheng Kang, Julian McAuley. <cite>Self-Attentive Sequential Recommendation</cite>. IEEE ICDM 2018. <a href="https://arxiv.org/abs/1808.09781">arXiv:1808.09781</a>. <span class="ref-ids">S4.16-1</span></li>
+<li id="ref-3"><span class="ref-year">2019</span> Fei Sun, Jun Liu, Jian Wu 等. <cite>BERT4Rec: Sequential Recommendation with Bidirectional Encoder Representations from Transformer</cite>. ACM CIKM 2019. <a href="https://arxiv.org/abs/1904.06690">arXiv:1904.06690</a>. <span class="ref-ids">S4.16-5</span></li>
+<li id="ref-4"><span class="ref-year">2020</span> Walid Krichene、Steffen Rendle. <cite>On Sampled Metrics for Item Recommendation</cite>. KDD 2020. <a href="https://doi.org/10.1145/3394486.3403226">DOI</a>. <span class="ref-ids">S4.16-11</span></li>
+<li id="ref-5"><span class="ref-year">2023</span> Yitong Ji、Aixin Sun、Jie Zhang、Chenliang Li. <cite>A Critical Study on Data Leakage in Recommender System Offline Evaluation</cite>. ACM TOIS 41(3). <a href="https://arxiv.org/abs/2010.11060">arXiv:2010.11060</a>. <span class="ref-ids">S4.16-12</span></li>
+<li id="ref-6"><span class="ref-year">2023</span> Anton Klenitskiy、Alexey Vasilev. <cite>Turning Dross Into Gold Loss: is BERT4Rec really better than SASRec?</cite>. ACM RecSys 2023. <a href="https://arxiv.org/abs/2309.07602">arXiv:2309.07602</a>. <span class="ref-ids">S4.16-13</span></li>
+<li id="ref-7"><span class="ref-year">2024</span> Jiaqi Zhai 等. <cite>Actions Speak Louder than Words: Trillion-Parameter Sequential Transducers for Generative Recommendations</cite>. ICML 2024. <a href="https://arxiv.org/abs/2402.17152">arXiv:2402.17152</a>；<a href="https://github.com/meta-recsys/generative-recommenders/blob/8a4dd29eb587306f270ab9a26debbeaff35537ae/README.md#L79-L82">基线说明（固定提交）</a>. <span class="ref-ids">S4.16-7</span></li>
+<li id="ref-8"><span class="ref-year">2026</span> MLCommons. <cite>MLPerf Inference v6.1 Rules</cite>. DLRMv3 时序重放协议. <a href="https://github.com/mlcommons/inference_policies/blob/ff7edba545fded369e7e7e3d5a2f0bab4a95eece/inference_rules.adoc">MLPerf Inference 规则（固定提交）</a>. <span class="ref-ids">S4.16-8</span></li>
 <li id="ref-9"><span class="ref-year">2026</span> Yanbang Wang、Jon Kleinberg、Yanhong Wu. <cite>Negative Sampling From the Ground Up: A Redesign for Recommendations</cite>. ICML 2026. <a href="https://proceedings.mlr.press/v306/wang26db.html">PMLR</a>. <span class="ref-ids">S4.16-9</span></li>
 <li id="ref-10"><span class="ref-year">2026</span> Aoran Zhang、Yu-Bin Yang、Yonghong Yu. <cite>Hyperbolic RQ-VAE enhanced Generative Recommendation with Differential-Length Codebook Strategy</cite>. ICML 2026. <a href="https://proceedings.mlr.press/v306/zhang26ht.html">PMLR</a>. <span class="ref-ids">S4.16-10</span></li>
-<li id="ref-3"><span class="ref-year">—</span> Wang-Cheng Kang, Julian McAuley. <cite>SASRec: model.py</cite>. 作者实现，含因果注意力、目标掩码与正负例打分. <a href="https://github.com/kang205/SASRec/blob/e3738967fddab206d6eeb4fda433e7a7034dd8b1/model.py">GitHub</a>. <span class="ref-ids">S4.16-2</span></li>
-<li id="ref-4"><span class="ref-year">—</span> Wang-Cheng Kang, Julian McAuley. <cite>SASRec: sampler.py</cite>. 作者实现，含历史与标签对齐和负采样. <a href="https://github.com/kang205/SASRec/blob/e3738967fddab206d6eeb4fda433e7a7034dd8b1/sampler.py">GitHub</a>. <span class="ref-ids">S4.16-3</span></li>
-<li id="ref-5"><span class="ref-year">—</span> Wang-Cheng Kang, Julian McAuley. <cite>SASRec: util.py</cite>. 作者实现，含按时间划分与候选评测. <a href="https://github.com/kang205/SASRec/blob/e3738967fddab206d6eeb4fda433e7a7034dd8b1/util.py">GitHub</a>. <span class="ref-ids">S4.16-4</span></li>
+<li id="ref-11"><span class="ref-year">—</span> Wang-Cheng Kang, Julian McAuley. <cite>SASRec: model.py</cite>. 作者实现，含因果注意力、目标掩码与正负例打分. <a href="https://github.com/kang205/SASRec/blob/e3738967fddab206d6eeb4fda433e7a7034dd8b1/model.py">GitHub</a>. <span class="ref-ids">S4.16-2</span></li>
+<li id="ref-12"><span class="ref-year">—</span> Wang-Cheng Kang, Julian McAuley. <cite>SASRec: sampler.py</cite>. 作者实现，含历史与标签对齐和负采样. <a href="https://github.com/kang205/SASRec/blob/e3738967fddab206d6eeb4fda433e7a7034dd8b1/sampler.py">GitHub</a>. <span class="ref-ids">S4.16-3</span></li>
+<li id="ref-13"><span class="ref-year">—</span> Wang-Cheng Kang, Julian McAuley. <cite>SASRec: util.py</cite>. 作者实现，含逐用户留一划分与候选评测. <a href="https://github.com/kang205/SASRec/blob/e3738967fddab206d6eeb4fda433e7a7034dd8b1/util.py">GitHub</a>. <span class="ref-ids">S4.16-4</span></li>
 </ol>
 </section>
 <nav class="chapter-nav"><a class="nav-prev" href="ch77.html">上一页：4.15 DLRM 架构解剖</a><a class="nav-toc" href="../index.html#part-d">第 4 篇目录</a><a class="nav-next" href="learning-feedback.html">下一页：5.1 学习与改进</a></nav>

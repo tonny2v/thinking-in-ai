@@ -1,4 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 380" width="820" height="380" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 480" width="820" height="480" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>读出目标的反向约束</title>
+  <desc>读入、处理、读出三个阶段，灰色实线是前向数据流；三条灰色虚线从读出指回处理和读入，分别表示表示必须保留什么、横向混合可以和谁混、读入必须能区分什么，并各附正文中的一个例子。</desc>
   <defs>
     <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
@@ -7,10 +9,9 @@
       <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
     </marker>
   </defs>
-  <rect width="820" height="380" fill="#ffffff"/>
+  <rect width="820" height="480" fill="#ffffff"/>
 
-  
-
+  <g transform="translate(0,30)">
   <!-- 三个阶段 -->
   <rect x="40" y="50" width="180" height="110" rx="10" fill="#0072B2" fill-opacity="0.07" stroke="#0072B2" stroke-width="2"/>
   <text x="130" y="95" text-anchor="middle" font-size="17" font-weight="bold" fill="#0072B2">读入</text>
@@ -26,18 +27,22 @@
 
   <line x1="222" y1="105" x2="303" y2="105" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
   <line x1="512" y1="105" x2="593" y2="105" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
-  <text x="540" y="126" text-anchor="middle" font-size="11" fill="#666">表示</text>
+  <text x="553" y="126" text-anchor="middle" font-size="12" fill="#666">表示</text>
 
-  <!-- 反向约束（灰色虚线） -->
-  <g fill="none" stroke="#888888" stroke-width="2" stroke-dasharray="6,4">
-    <path d="M650,48 Q610,0 560,92" marker-end="url(#con)"/>
-    <path d="M680,162 Q560,250 420,166" marker-end="url(#con)"/>
-    <path d="M730,162 Q450,380 140,166" marker-end="url(#con)"/>
+  <!-- 反向约束（灰色虚线，三种线型） -->
+  <g fill="none" stroke="#888888" stroke-width="2">
+    <path d="M650,48 Q610,0 560,92" stroke-dasharray="6,4" marker-end="url(#con)"/>
+    <path d="M680,162 Q560,250 420,166" stroke-dasharray="3,3" marker-end="url(#con)"/>
+    <path d="M730,162 Q450,500 140,166" stroke-dasharray="10,4" marker-end="url(#con)"/>
   </g>
-  <text x="548" y="24" text-anchor="end" font-size="13" fill="#333">① 表示必须保留什么</text>
-  <text x="470" y="238" text-anchor="middle" font-size="13" fill="#333">② 横向混合可以和谁混</text>
-  <text x="442" y="302" text-anchor="middle" font-size="13" fill="#333">③ 读入必须能区分什么</text>
+  <text x="548" y="18" text-anchor="end" font-size="13" fill="#333">① 表示必须保留什么</text>
+  <text x="548" y="36" text-anchor="end" font-size="12" fill="#666">例：SimCLR 的 g(h) 压掉旋转信息</text>
+  <text x="532" y="231" text-anchor="middle" font-size="13" fill="#333">② 横向混合可以和谁混</text>
+  <text x="527" y="250" text-anchor="middle" font-size="12" fill="#666">例：因果掩码，只许看左边</text>
+  <text x="442" y="358" text-anchor="middle" font-size="13" fill="#333">③ 读入必须能区分什么</text>
+  <text x="442" y="377" text-anchor="middle" font-size="12" fill="#666">例：“免 费”被拆开，读出再聪明也救不回</text>
 
-  <text x="410" y="342" text-anchor="middle" font-size="12" fill="#666">灰色实线：前向计算的数据流，从左到右</text>
-  <text x="410" y="364" text-anchor="middle" font-size="12" fill="#555555">灰色虚线：读出目标提出的要求（不是数据流）；三个阶段的形状由右往左决定</text>
+  <text x="410" y="408" text-anchor="middle" font-size="12" fill="#666">灰色实线：前向计算的数据流，从左到右</text>
+  <text x="410" y="430" text-anchor="middle" font-size="12" fill="#555555">灰色虚线：读出目标提出的要求（不是数据流）；三个阶段的形状由右往左决定</text>
+  </g>
 </svg>

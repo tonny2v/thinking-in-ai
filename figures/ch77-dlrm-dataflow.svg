@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" width="1000" height="560" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>TinyDLRM 一次前向的数据流</title>
+  <desc>两次曝光、一个稠密字段组、两张表、宽 4：numeric [2,2] 经底部 MLP 得 dense [2,4]；两张 EmbeddingBag 各得 [2,4]；堆叠为 fields [2,3,4]；Gram 矩阵严格下三角得 interaction [2,3]；与 dense 拼接为 [2,7]，经顶部 MLP 得 logits [2]。</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666666"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+  </defs>
+  <rect width="1000" height="560" fill="#ffffff"/>
+
+  <!-- 列标题 -->
+  <g font-size="14" font-weight="bold" fill="#333" text-anchor="middle">
+    <text x="115" y="28">① 输入</text>
+    <text x="335" y="28">② 编码到同宽</text>
+    <text x="545" y="28">③ 堆叠字段</text>
+    <text x="725" y="28">④ 字段对点积</text>
+    <text x="892" y="28">⑤ 拼接与打分</text>
+  </g>
+  <line x1="20" y1="40" x2="980" y2="40" stroke="#dddddd"/>
+
+  <!-- ① 输入 -->
+  <rect x="20" y="66" width="190" height="72" rx="6" fill="#0072B2" fill-opacity="0.07" stroke="#0072B2"/>
+  <text x="32" y="88" font-size="13" font-weight="bold" fill="#0072B2">numeric（稠密值）</text>
+  <text x="32" y="108" font-size="12" font-family="Menlo, Consolas, monospace" fill="#333">[[0.3, 1.0],</text>
+  <text x="32" y="126" font-size="12" font-family="Menlo, Consolas, monospace" fill="#333"> [-0.2, 0.5]]</text>
+  <text x="200" y="126" text-anchor="end" font-size="12" font-family="Menlo, Consolas, monospace" fill="#555">[2,2]</text>
+
+  <rect x="20" y="176" width="190" height="104" rx="6" fill="#009E73" fill-opacity="0.07" stroke="#009E73"/>
+  <text x="32" y="198" font-size="13" font-weight="bold" fill="#00795a">表 0 的袋</text>
+  <text x="32" y="219" font-size="12" font-family="Menlo, Consolas, monospace" fill="#333">ids     [1,3,2]</text>
+  <text x="32" y="238" font-size="12" font-family="Menlo, Consolas, monospace" fill="#333">offsets [0,2,3]</text>
+  <text x="32" y="255" font-size="12" fill="#555">include_last_offset=True</text>
+  <text x="32" y="271" font-size="12" fill="#555">袋 {1,3}、{2}</text>
+
+  <rect x="20" y="310" width="190" height="118" rx="6" fill="#009E73" fill-opacity="0.07" stroke="#009E73"/>
+  <text x="32" y="332" font-size="13" font-weight="bold" fill="#00795a">表 1 的袋</text>
+  <text x="32" y="353" font-size="12" font-family="Menlo, Consolas, monospace" fill="#333">ids     [4]</text>
+  <text x="32" y="372" font-size="12" font-family="Menlo, Consolas, monospace" fill="#333">offsets [0,1,1]</text>
+  <rect x="32" y="386" width="44" height="28" rx="3" fill="#009E73" fill-opacity="0.2" stroke="#009E73"/>
+  <text x="54" y="405" text-anchor="middle" font-size="12" fill="#333">{4}</text>
+  <rect x="84" y="386" width="44" height="28" rx="3" fill="none" stroke="#D55E00" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="106" y="405" text-anchor="middle" font-size="12" fill="#D55E00">空</text>
+  <text x="136" y="405" font-size="12" fill="#D55E00">→ 0 向量</text>
+
+  <!-- 箭头 ①→② -->
+  <g stroke="#666" stroke-width="1.5" marker-end="url(#a)"><line x1="212" y1="102" x2="238" y2="102"/><line x1="212" y1="226" x2="238" y2="226"/><line x1="212" y1="358" x2="238" y2="358"/></g>
+
+  <!-- ② 编码 -->
+  <rect x="240" y="62" width="190" height="80" rx="6" fill="#0072B2" fill-opacity="0.14" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="335" y="84" text-anchor="middle" font-size="13" font-weight="bold" fill="#0072B2">底部 MLP</text>
+  <text x="335" y="102" text-anchor="middle" font-size="12" fill="#333">Linear 2→8 · ReLU</text>
+  <text x="335" y="117" text-anchor="middle" font-size="12" fill="#333">Linear 8→4</text>
+  <text x="335" y="135" text-anchor="middle" font-size="12" fill="#333">dense <tspan font-family="Menlo, Consolas, monospace" fill="#555">[2,4]</tspan></text>
+
+  <rect x="240" y="180" width="190" height="92" rx="6" fill="#009E73" fill-opacity="0.14" stroke="#009E73" stroke-width="1.5"/>
+  <text x="335" y="202" text-anchor="middle" font-size="13" font-weight="bold" fill="#00795a">EmbeddingBag 表 0</text>
+  <text x="335" y="221" text-anchor="middle" font-size="12" fill="#333">W：5×4，mode="sum"</text>
+  <text x="335" y="241" text-anchor="middle" font-size="12" fill="#333">输出 a <tspan font-family="Menlo, Consolas, monospace" fill="#555">[2,4]</tspan></text>
+  <text x="335" y="261" text-anchor="middle" font-size="12" fill="#00795a">样本 1 = W[1] + W[3]</text>
+
+  <rect x="240" y="312" width="190" height="92" rx="6" fill="#009E73" fill-opacity="0.14" stroke="#009E73" stroke-width="1.5"/>
+  <text x="335" y="334" text-anchor="middle" font-size="13" font-weight="bold" fill="#00795a">EmbeddingBag 表 1</text>
+  <text x="335" y="353" text-anchor="middle" font-size="12" fill="#333">W：7×4，mode="sum"</text>
+  <text x="335" y="373" text-anchor="middle" font-size="12" fill="#333">输出 b <tspan font-family="Menlo, Consolas, monospace" fill="#555">[2,4]</tspan></text>
+  <text x="335" y="393" text-anchor="middle" font-size="12" fill="#D55E00">样本 2 = 0（空袋）</text>
+
+  <!-- ③ 堆叠：每个样本 3×4，后面一层表示批次 -->
+  <g transform="translate(8,-8)" opacity="0.45">
+    <rect x="492" y="240" width="96" height="72" fill="#f2f2f2" stroke="#999"/>
+  </g>
+  <g stroke="#ffffff" stroke-width="1">
+    <rect x="492" y="240" width="24" height="24" fill="#0072B2" fill-opacity="0.75"/><rect x="516" y="240" width="24" height="24" fill="#0072B2" fill-opacity="0.75"/><rect x="540" y="240" width="24" height="24" fill="#0072B2" fill-opacity="0.75"/><rect x="564" y="240" width="24" height="24" fill="#0072B2" fill-opacity="0.75"/>
+    <rect x="492" y="264" width="24" height="24" fill="#009E73" fill-opacity="0.75"/><rect x="516" y="264" width="24" height="24" fill="#009E73" fill-opacity="0.75"/><rect x="540" y="264" width="24" height="24" fill="#009E73" fill-opacity="0.75"/><rect x="564" y="264" width="24" height="24" fill="#009E73" fill-opacity="0.75"/>
+    <rect x="492" y="288" width="24" height="24" fill="#009E73" fill-opacity="0.45"/><rect x="516" y="288" width="24" height="24" fill="#009E73" fill-opacity="0.45"/><rect x="540" y="288" width="24" height="24" fill="#009E73" fill-opacity="0.45"/><rect x="564" y="288" width="24" height="24" fill="#009E73" fill-opacity="0.45"/>
+  </g>
+  <g font-size="13" font-weight="bold" fill="#333"><text x="606" y="257">x</text><text x="606" y="281">a</text><text x="606" y="305">b</text></g>
+  <text x="540" y="338" text-anchor="middle" font-size="12" fill="#333">stack(dim=1)</text>
+  <text x="540" y="356" text-anchor="middle" font-size="12" fill="#333">fields <tspan font-family="Menlo, Consolas, monospace" fill="#555">[2,3,4]</tspan></text>
+  <text x="540" y="374" text-anchor="middle" font-size="12" fill="#666">批次 × 字段 × 宽</text>
+
+  <!-- 箭头 ②→③ -->
+  <g stroke="#666" stroke-width="1.5" fill="none" marker-end="url(#a)">
+    <path d="M432,128 C462,150 462,240 488,252"/>
+    <line x1="432" y1="240" x2="488" y2="276"/>
+    <path d="M432,358 C462,350 462,310 488,300"/>
+  </g>
+
+  <!-- ④ Gram -->
+  <g font-size="13" font-weight="bold" fill="#333" text-anchor="middle">
+    <text x="683" y="232">x</text><text x="717" y="232">a</text><text x="751" y="232">b</text>
+  </g>
+  <g font-size="13" font-weight="bold" fill="#333" text-anchor="end">
+    <text x="662" y="262">x</text><text x="662" y="296">a</text><text x="662" y="330">b</text>
+  </g>
+  <g stroke="#ffffff" stroke-width="1.5">
+    <rect x="666" y="240" width="34" height="34" fill="#dddddd"/><rect x="700" y="240" width="34" height="34" fill="#eeeeee"/><rect x="734" y="240" width="34" height="34" fill="#eeeeee"/>
+    <rect x="666" y="274" width="34" height="34" fill="#E69F00"/><rect x="700" y="274" width="34" height="34" fill="#dddddd"/><rect x="734" y="274" width="34" height="34" fill="#eeeeee"/>
+    <rect x="666" y="308" width="34" height="34" fill="#E69F00"/><rect x="700" y="308" width="34" height="34" fill="#E69F00"/><rect x="734" y="308" width="34" height="34" fill="#dddddd"/>
+  </g>
+  <g font-size="12" text-anchor="middle" fill="#222">
+    <text x="683" y="296">a·x</text><text x="683" y="330">b·x</text><text x="717" y="330">b·a</text>
+  </g>
+  <g font-size="12" text-anchor="middle" fill="#777">
+    <text x="683" y="262">‖x‖²</text><text x="717" y="296">‖a‖²</text><text x="751" y="330">‖b‖²</text>
+  </g>
+  <text x="717" y="210" text-anchor="middle" font-size="12" fill="#333">每个样本 G Gᵀ（3×3）</text>
+  <text x="717" y="364" text-anchor="middle" font-size="12" fill="#B8860B">橙格 = 严格下三角</text>
+  <text x="717" y="382" text-anchor="middle" font-size="12" fill="#333">interaction <tspan font-family="Menlo, Consolas, monospace" fill="#555">[2,3]</tspan></text>
+  <text x="717" y="400" text-anchor="middle" font-size="12" fill="#666">个数 m(m−1)/2 = 3（m=3）</text>
+  <line x1="624" y1="276" x2="650" y2="276" stroke="#666" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- dense 旁路 -->
+  <path d="M432,92 L800,92 L800,263 L812,263" fill="none" stroke="#0072B2" stroke-width="2" marker-end="url(#ab)"/>
+  <rect x="540" y="78" width="160" height="22" fill="#ffffff"/>
+  <text x="620" y="94" text-anchor="middle" font-size="12" fill="#0072B2">保留 dense [2,4]，直接拼接</text>
+
+  <!-- ⑤ 拼接条 -->
+  <text x="858" y="240" text-anchor="middle" font-size="12" fill="#0072B2">dense 4</text>
+  <text x="936" y="240" text-anchor="middle" font-size="12" fill="#B8860B">点积 3</text>
+  <g stroke="#ffffff" stroke-width="1.5">
+    <rect x="814" y="250" width="22" height="26" fill="#0072B2" fill-opacity="0.8"/><rect x="836" y="250" width="22" height="26" fill="#0072B2" fill-opacity="0.8"/><rect x="858" y="250" width="22" height="26" fill="#0072B2" fill-opacity="0.8"/><rect x="880" y="250" width="22" height="26" fill="#0072B2" fill-opacity="0.8"/>
+    <rect x="902" y="250" width="22" height="26" fill="#E69F00"/><rect x="924" y="250" width="22" height="26" fill="#E69F00"/><rect x="946" y="250" width="22" height="26" fill="#E69F00"/>
+  </g>
+  <text x="845" y="294" text-anchor="middle" font-size="12" fill="#333">cat → <tspan font-family="Menlo, Consolas, monospace" fill="#555">[2,7]</tspan></text>
+  <!-- interaction → 点积格 -->
+  <path d="M770,325 L913,325 L913,280" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#ao)"/>
+
+  <!-- 顶部 MLP -->
+  <line x1="958" y1="278" x2="958" y2="346" stroke="#666" stroke-width="1.5" marker-end="url(#a)"/>
+  <rect x="812" y="348" width="168" height="70" rx="6" fill="#CC79A7" fill-opacity="0.14" stroke="#CC79A7" stroke-width="1.5"/>
+  <text x="896" y="370" text-anchor="middle" font-size="13" font-weight="bold" fill="#a0507f">顶部 MLP</text>
+  <text x="896" y="392" text-anchor="middle" font-size="12" fill="#333">Linear 7→8 · ReLU</text>
+  <text x="896" y="408" text-anchor="middle" font-size="12" fill="#333">Linear 8→1</text>
+  <line x1="896" y1="420" x2="896" y2="436" stroke="#666" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="896" y="454" text-anchor="middle" font-size="12" fill="#333">logits <tspan font-family="Menlo, Consolas, monospace" fill="#555">[2]</tspan></text>
+  <text x="896" y="472" text-anchor="middle" font-size="12" fill="#333">BCEWithLogits，标签 [1, 0]</text>
+
+  <!-- 底注 -->
+  <rect x="20" y="500" width="960" height="44" rx="6" fill="#f6f6f6" stroke="#dddddd"/>
+  <text x="500" y="527" text-anchor="middle" font-size="13" fill="#333">顶部 MLP 只看到稠密向量 x 和 3 个点积，看不到稀疏向量 a、b 本身；顶部输入宽 = 4 + 3 = 7（教学设定：宽 4，两张表）</text>
+</svg>

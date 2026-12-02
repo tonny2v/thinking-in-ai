@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 460" width="820" height="460" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>批内负例与 logQ 修正</title>
+  <desc>左：4 个用户与 4 个物品组成的批内分数矩阵，对角为正例，其余为批内负例；列上方是入批概率 0.5、0.25、0.15、0.1。右：展开用户 u2 的一行，原始 logit 均为 2.0，减去 log pⱼ 后为 2.69、3.39、3.90、4.30。</desc>
+  <rect width="820" height="460" fill="#ffffff"/>
+
+  <text x="20" y="30" font-size="16" font-weight="bold" fill="#222">批内 softmax 的负例按流行度出现（p<tspan dy="4" font-size="12">j</tspan><tspan dy="-4" dx="5">为教学设定）</tspan></text>
+
+  <!-- 左：入批概率柱 -->
+  <text x="20" y="76" font-size="13" fill="#333">入批概率 p<tspan dy="4" font-size="10">j</tspan></text>
+  <line x1="110" y1="140" x2="350" y2="140" stroke="#888" stroke-width="1"/>
+  <rect x="122" y="70" width="36" height="70" fill="#E69F00"/>
+  <rect x="182" y="105" width="36" height="35" fill="#E69F00" fill-opacity="0.75"/>
+  <rect x="242" y="119" width="36" height="21" fill="#E69F00" fill-opacity="0.55"/>
+  <rect x="302" y="126" width="36" height="14" fill="#E69F00" fill-opacity="0.4"/>
+  <text x="140" y="64" text-anchor="middle" font-size="12" fill="#333">0.50</text>
+  <text x="200" y="99" text-anchor="middle" font-size="12" fill="#333">0.25</text>
+  <text x="260" y="113" text-anchor="middle" font-size="12" fill="#333">0.15</text>
+  <text x="320" y="120" text-anchor="middle" font-size="12" fill="#333">0.10</text>
+  <text x="162" y="84" font-size="12" font-weight="bold" fill="#B37A00">← 热门</text>
+  <text x="344" y="136" font-size="12" font-weight="bold" fill="#B37A00">← 冷门</text>
+
+  <!-- 列标签 -->
+  <text x="140" y="160" text-anchor="middle" font-size="13" fill="#222">i1</text>
+  <text x="200" y="160" text-anchor="middle" font-size="13" fill="#222">i2</text>
+  <text x="260" y="160" text-anchor="middle" font-size="13" fill="#222">i3</text>
+  <text x="320" y="160" text-anchor="middle" font-size="13" fill="#222">i4</text>
+
+  <!-- 矩阵 -->
+  <g font-size="12" text-anchor="middle">
+    <rect x="110" y="170" width="60" height="50" fill="#009E73" fill-opacity="0.25" stroke="#ffffff" stroke-width="2"/>
+    <rect x="170" y="170" width="60" height="50" fill="#eeeeee" stroke="#ffffff" stroke-width="2"/>
+    <rect x="230" y="170" width="60" height="50" fill="#eeeeee" stroke="#ffffff" stroke-width="2"/>
+    <rect x="290" y="170" width="60" height="50" fill="#eeeeee" stroke="#ffffff" stroke-width="2"/>
+    <rect x="110" y="220" width="60" height="50" fill="#eeeeee" stroke="#ffffff" stroke-width="2"/>
+    <rect x="170" y="220" width="60" height="50" fill="#009E73" fill-opacity="0.25" stroke="#ffffff" stroke-width="2"/>
+    <rect x="230" y="220" width="60" height="50" fill="#eeeeee" stroke="#ffffff" stroke-width="2"/>
+    <rect x="290" y="220" width="60" height="50" fill="#eeeeee" stroke="#ffffff" stroke-width="2"/>
+    <rect x="110" y="270" width="60" height="50" fill="#eeeeee" stroke="#ffffff" stroke-width="2"/>
+    <rect x="170" y="270" width="60" height="50" fill="#eeeeee" stroke="#ffffff" stroke-width="2"/>
+    <rect x="230" y="270" width="60" height="50" fill="#009E73" fill-opacity="0.25" stroke="#ffffff" stroke-width="2"/>
+    <rect x="290" y="270" width="60" height="50" fill="#eeeeee" stroke="#ffffff" stroke-width="2"/>
+    <rect x="110" y="320" width="60" height="50" fill="#eeeeee" stroke="#ffffff" stroke-width="2"/>
+    <rect x="170" y="320" width="60" height="50" fill="#eeeeee" stroke="#ffffff" stroke-width="2"/>
+    <rect x="230" y="320" width="60" height="50" fill="#eeeeee" stroke="#ffffff" stroke-width="2"/>
+    <rect x="290" y="320" width="60" height="50" fill="#009E73" fill-opacity="0.25" stroke="#ffffff" stroke-width="2"/>
+    <text x="140" y="200" fill="#00664A" font-weight="bold">正例</text>
+    <text x="200" y="250" fill="#00664A" font-weight="bold">正例</text>
+    <text x="260" y="300" fill="#00664A" font-weight="bold">正例</text>
+    <text x="320" y="350" fill="#00664A" font-weight="bold">正例</text>
+    <text x="200" y="200" fill="#555">负例</text><text x="260" y="200" fill="#555">负例</text><text x="320" y="200" fill="#555">负例</text>
+    <text x="140" y="250" fill="#555">负例</text><text x="260" y="250" fill="#555">负例</text><text x="320" y="250" fill="#555">负例</text>
+    <text x="140" y="300" fill="#555">负例</text><text x="200" y="300" fill="#555">负例</text><text x="320" y="300" fill="#555">负例</text>
+    <text x="140" y="350" fill="#555">负例</text><text x="200" y="350" fill="#555">负例</text><text x="260" y="350" fill="#555">负例</text>
+  </g>
+  <rect x="108" y="218" width="244" height="54" fill="none" stroke="#0072B2" stroke-width="2.5"/>
+  <g font-size="13" fill="#222" text-anchor="end">
+    <text x="98" y="200">u1</text><text x="98" y="250">u2</text><text x="98" y="300">u3</text><text x="98" y="350">u4</text>
+  </g>
+  <text x="20" y="394" font-size="12" fill="#555">每行一次 softmax：对角格是该用户的正例，</text>
+  <text x="20" y="412" font-size="12" fill="#555">同行其余格是同批其他用户的正例，被当作负例。</text>
+
+
+  <!-- 右：u2 一行的修正 -->
+  <text x="430" y="76" font-size="14" font-weight="bold" fill="#0072B2">展开 u2 这一行：logit 改为 s − log p<tspan dy="4" font-size="11">j</tspan></text>
+  <g font-size="12" fill="#555" text-anchor="end">
+    <text x="466" y="354">0</text><text x="466" y="304">1</text><text x="466" y="254">2</text>
+    <text x="466" y="204">3</text><text x="466" y="154">4</text><text x="466" y="104">5</text>
+  </g>
+  <g stroke="#e3e3e3" stroke-width="1">
+    <line x1="472" y1="300" x2="790" y2="300"/><line x1="472" y1="250" x2="790" y2="250"/>
+    <line x1="472" y1="200" x2="790" y2="200"/><line x1="472" y1="150" x2="790" y2="150"/>
+    <line x1="472" y1="100" x2="790" y2="100"/>
+  </g>
+  <line x1="472" y1="350" x2="790" y2="350" stroke="#888" stroke-width="1"/>
+  <line x1="472" y1="96" x2="472" y2="350" stroke="#888" stroke-width="1"/>
+  <text x="440" y="226" font-size="12" fill="#555" transform="rotate(-90 440 226)" text-anchor="middle">logit</text>
+
+  <!-- 柱：原始 2.0 = 100px；修正 2.693/3.386/3.897/4.303 -->
+  <rect x="490" y="250" width="26" height="100" fill="#999999"/>
+  <rect x="518" y="215.3" width="26" height="134.7" fill="#0072B2"/>
+  <rect x="568" y="250" width="26" height="100" fill="#999999"/>
+  <rect x="596" y="180.7" width="26" height="169.3" fill="#0072B2"/>
+  <rect x="646" y="250" width="26" height="100" fill="#999999"/>
+  <rect x="674" y="155.1" width="26" height="194.9" fill="#0072B2"/>
+  <rect x="724" y="250" width="26" height="100" fill="#999999"/>
+  <rect x="752" y="134.9" width="26" height="215.1" fill="#0072B2"/>
+  <g font-size="12" text-anchor="middle">
+    <text x="503" y="244" fill="#555">2.0</text><text x="531" y="209" fill="#0072B2">2.69</text>
+    <text x="581" y="244" fill="#555">2.0</text><text x="609" y="175" fill="#0072B2">3.39</text>
+    <text x="659" y="244" fill="#555">2.0</text><text x="687" y="149" fill="#0072B2">3.90</text>
+    <text x="737" y="244" fill="#555">2.0</text><text x="765" y="129" fill="#0072B2">4.30</text>
+  </g>
+  <g font-size="13" fill="#222" text-anchor="middle">
+    <text x="517" y="370">i1 热门</text><text x="595" y="370">i2</text>
+    <text x="673" y="370">i3</text><text x="751" y="370">i4 冷门</text>
+  </g>
+  <text x="595" y="386" font-size="12" fill="#00664A" text-anchor="middle">（u2 的正例）</text>
+
+  <!-- 图例 -->
+  <rect x="490" y="96" width="14" height="14" fill="#999999"/>
+  <text x="510" y="108" font-size="12" fill="#333">原始 s = 2.0</text>
+  <rect x="600" y="96" width="14" height="14" fill="#0072B2"/>
+  <text x="620" y="108" font-size="12" fill="#333">修正 s − log p<tspan dy="3" font-size="10">j</tspan></text>
+
+  <text x="430" y="410" font-size="12" fill="#333">热门 i1 只加 0.69，冷门 i4 加 2.30：热门物品作负例出现得最多，</text>
+  <text x="430" y="428" font-size="12" fill="#333">修正后不再被训练系统性地压低原始分数 s。</text>
+
+  <rect x="20" y="430" width="390" height="24" rx="4" fill="#D55E00" fill-opacity="0.08" stroke="#D55E00"/>
+  <text x="30" y="447" font-size="12" fill="#A33F00">修正的是采样偏差；未曝光物品没有反馈，曝光偏差另需处理</text>
+</svg>

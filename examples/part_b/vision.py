@@ -28,7 +28,7 @@ class TinyFlowTransformer(nn.Module):
         """输入 [批次, 4, 8, 8] latent 和每条样本的时间，输出同形速度。"""
         tokens = self.patch(latent).flatten(2).transpose(1, 2)
         tokens = tokens + self.position + self.time(time[:, None])[:, None]
-        # 手工展开 patch，与卷积投影结果比较。
+        # 线性层把每个 token 映成 4 通道 × 2 × 2 的速度块，再拼回 8 × 8 网格。
         patches = self.out(self.blocks(tokens))
         return (
             patches.reshape(-1, 4, 4, 4, 2, 2)
@@ -57,8 +57,8 @@ def main():
     )
     # 主干冻结，但提示头仍可学习。
     model.requires_grad_(False).eval()
-    with torch.no_grad():
-        tokens = model(pixel_values=image).last_hidden_state
+    # 不用 no_grad：主干是否冻结只由 requires_grad 决定，下面“主干无梯度”的断言才有意义。
+    tokens = model(pixel_values=image).last_hidden_state
     assert tokens.shape == (2, 17, 32)  # CLS + 4x4 patches
     # A coordinate prompt reads image tokens and becomes a mask query.
     prompt = nn.Linear(2, 32)

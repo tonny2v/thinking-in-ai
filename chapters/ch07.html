@@ -30,14 +30,21 @@
   <li>\(y = h_1 - 2h_2\)：可疑程度。</li>
 </ul>
 
-<p>把四种情况逐个代进去。(0, 0)，没带也没提：\(h_1 = 0\)，\(h_2 = \operatorname{ReLU}(-1) = 0\)，\(y = 0\)。(1, 0) 是带了没提，(0, 1) 是提了没带，两种都得 \(h_1 = 1\)、\(h_2 = 0\)，\(y = 1\)。(1, 1)，带了也提了：\(h_1 = 2\)、\(h_2 = 1\)，\(y = 2 - 2 = 0\)。四种情况全对。</p>
+<p>把四种情况逐个代进去。(0, 0)，没带也没提：\(h_1 = 0\)，\(h_2 = \operatorname{ReLU}(-1) = 0\)，\(y = 0\)。(1, 0) 是带了没提，(0, 1) 是提了没带，两种都得 \(h_1 = 1\)、\(h_2 = 0\)，\(y = 1\)。(1, 1)，带了也提了：\(h_1 = 2\)、\(h_2 = 1\)，\(y = 2 - 2 = 0\)。四种情况全对。这组权重与 Goodfellow 等人《深度学习》§6.1 给出的异或解相同 <a class="cite" href="#ref-1">[S7-8]</a>。</p>
 
 <figure>
   <img src="../figures/ch07-xor-ffn.svg" alt="一个单元的两条线索沿竖直方向汇入两个隐藏神经元，经过 ReLU 后再汇合成输出，右侧表格列出四种输入的结果">
   <figcaption>图 3.8-1　用两层纵向混合解决异或。\(a\) 表示邮件带没带附件，\(b\) 表示正文提没提到附件，\(y = 1\) 表示可疑。整个计算都发生在同一个单元内部，信息只沿竖直方向流动：\(a\)、\(b\) 先汇入两个隐藏神经元 \(h_1\)、\(h_2\)，各自经过 ReLU，再以权重 1 和 −2 汇合成 \(y\)。右侧表格验证了四种输入全部正确。</figcaption>
 </figure>
 
-<p>要紧的是 \(h_2\)。它像一道门槛：\(a + b\) 不到 1 时它是 0，等于没有发言权；超过 1，它才开口，开口说的是“扣分”。一次加权求和里，每条线索的贡献是固定的。有了这道门槛，一条线索的贡献开始<em>取决于其他线索在不在场</em>，“组合关系”说的就是这件事。</p>
+<p>要紧的是 \(h_2\)。它像一道门槛：\(a + b\) 不超过 1 时它是 0，等于没有发言权（只出现一条线索时正是这样）；超过 1，它才开口，开口说的是“扣分”。一次加权求和里，每条线索的贡献是固定的。有了这道门槛，一条线索的贡献开始<em>取决于其他线索在不在场</em>，“组合关系”说的就是这件事。</p>
+
+<p>换到隐藏层的坐标 \((h_1, h_2)\) 里看，会更清楚这道门槛做了什么（图 3.8-2）。两个隐藏神经元的权重完全相同，都只看 \(a + b\)，所以“带了没提”和“提了没带”先被投到了同一处；ReLU 再在 \(a + b = 1\) 处把这条线弯一下。四种输入于是落成三个不共线的点 (0, 0)、(1, 0)、(2, 1)，可疑的 (1, 0) 从拐角处突了出来，一条直线 \(h_1 - 2h_2 = 0.5\) 就能把它和另外两点分开。</p>
+
+<figure class="lesson-diagram">
+  <img src="../figures/ch07-xor-fold.svg" alt="三栏图。左栏是原始平面上的四种输入，两个可疑点恰好落在虚线 a+b=1 上；中栏箭头标着 ReLU(Wx+c)，W 的两行都是 1、1，c=(0,−1)；右栏是隐藏层坐标 (h1,h2)，所有输入落在折线 h2=max(0,h1−1) 上，(1,0) 和 (0,1) 重合在点 (1,0)，(1,1) 变成 (2,1)，直线 h1−2h2=0.5 把可疑点和正常点分开">
+  <figcaption>图 3.8-2　隐藏层做了什么。左：原始的四种输入，任何一条直线都分不开（同图 3.2-4）。中：两个隐藏神经元的权重相同，都只看 \(a+b\)，所以“带了没提”和“提了没带”先被投到同一处；ReLU 再在 \(a+b=1\) 处把这条线弯一下。右：在 \((h_1, h_2)\) 坐标里，三个点不再共线，(1, 0) 从拐角处突出来，一条直线 \(h_1 - 2h_2 = 0.5\) 就能把可疑和正常分开。去掉 ReLU，三个点 (0, −1)、(1, 0)、(2, 1) 又回到一条直线上，就分不开了（3.8.2 节）。</figcaption>
+</figure>
 
 <h2 id="section-3-8-2">3.8.2　非线性为什么必不可少</h2>
 
@@ -47,9 +54,9 @@
 
 <p>可以这样看 ReLU 这类非线性的作用。每个隐藏神经元先用一组权重把输入投影成一个数，相当于问一句：“这个单元在某个方向上有多强？”ReLU 再给这句问话加一个开关：“不够强就当没看见。”一层隐藏神经元，就是一组带开关的探测器。下一层把这些探测器的结果再加权组合，就能表达“\(A\) 和 \(B\) 同时成立时如何如何”这类条件判断。</p>
 
-<p>Transformer 里也有这样的结构，承担纵向混合的模块叫作<strong>前馈网络</strong>（feed-forward network，FFN）。原论文的描述是：一个全连接前馈网络，对每个位置分别、相同地作用，由两次线性变换夹一个 ReLU 组成；它也可以看作两个核大小为 1 的卷积 <a class="cite" href="#ref-1">[S7-1]</a>。它和图 3.8-1 的结构一模一样，只是规模大得多。第一次线性变换通常把维度放大（Transformer 电路框架一文提到，一个 MLP 层的神经元数一般是单元向量维度的四倍 <a class="cite" href="#ref-4">[S6-3]</a>），经过非线性，再压回原来的维度。</p>
+<p>Transformer 里也有这样的结构，承担纵向混合的模块叫作<strong>前馈网络</strong>（feed-forward network，FFN）。原论文的描述是：一个全连接前馈网络，对每个位置分别、相同地作用，由两次线性变换夹一个 ReLU 组成；它也可以看作两个核大小为 1 的卷积 <a class="cite" href="#ref-2">[S7-1]</a>。它和图 3.8-1 的结构一模一样，只是规模大得多。第一次线性变换通常把维度放大（Transformer 电路框架一文提到，一个 MLP 层的神经元数一般是单元向量维度的四倍 <a class="cite" href="#ref-6">[S6-3]</a>），经过非线性，再压回原来的维度。也可以把 ReLU 换成门控形式。SwiGLU 先算 \(\operatorname{Swish}(xW) \otimes xV\)，再乘 \(W_2\) 压回，一层 FFN 于是有三个矩阵 <a class="cite" href="#ref-5">[S7-9]</a>。不少大模型采用了它，例如 Llama 3 <a class="cite" href="#ref-11">[S7-11]</a>（表 3）；隐藏层宽度也不再固定是四倍，Llama 3 8B 是 3.5 倍（14336 对 4096）<a class="cite" href="#ref-11">[S7-11]</a>（表 3）。但“先放大、再压回”的骨架没有变，第 4.10 章会拆开它。</p>
 
-<p>“先放大，再压回”有它的道理。放大，是准备更多的探测器，每个探测器只负责一种模式；压回，是把被激活的探测器的结论汇总起来，写回单元的向量。有研究把 FFN 读成一种键值记忆。第一层的每个神经元像一把“键”，对应训练文本里的某类模式；第二层对应的权重像“值”，键被激活时，值就把相应的信息写进单元的向量；低层的键捕捉浅层模式，高层的键捕捉更偏语义的模式 <a class="cite" href="#ref-6">[S7-2]</a>。同一研究还指出，FFN 占了 Transformer 参数的三分之二 <a class="cite" href="#ref-6">[S7-2]</a>。模型的大部分参数，原来花在了纵向混合上。记住这一点，第 5.3 章讨论“知识存放在网络的哪里”时还会遇到它。</p>
+<p>“先放大，再压回”有它的道理。放大，是准备更多的探测器，每个探测器只负责一种模式；压回，是把被激活的探测器的结论汇总起来，写回单元的向量。有研究把 FFN 读成一种键值记忆。第一层的每个神经元像一把“键”，对应训练文本里的某类模式；第二层对应的权重像“值”，键被激活时，值就把相应的信息写进单元的向量；低层的键捕捉浅层模式，高层的键捕捉更偏语义的模式 <a class="cite" href="#ref-8">[S7-2]</a>。同一研究还指出，FFN 占了 Transformer 参数的三分之二 <a class="cite" href="#ref-8">[S7-2]</a>。这个比例对应原始配置，即隐藏层四倍宽、两个矩阵、不计嵌入（每层注意力 \(4d^2\)，FFN \(8d^2\)）。按 Llama 3 8B 的公开配置复算 <a class="cite" href="#ref-11">[S7-11]</a>（表 3）：FFN 三个矩阵、3.5 倍宽，共约 \(10.5d^2\)；注意力里 Q、O 投影各 \(d^2\)，K、V 只为 8 组头各算一份（32 个查询头分组共用这 8 组 K、V，叫作分组查询注意力，第 4.10 章会讲），合计约 \(2.5d^2\)。FFN 于是约占每层参数的 81%（\(10.5/13\)）。两处变化都抬高了这个份额：即便注意力仍是 \(4d^2\)，三矩阵的 FFN 也已约占 72%（\(10.5/14.5\)）。模型的大部分参数，原来花在了纵向混合上。记住这一点，第 5.3 章讨论“知识存放在网络的哪里”时还会遇到它。</p>
 
 <h2 id="section-3-8-3">3.8.3　统一视角：同一套加工，用在每一个单元上</h2>
 
@@ -60,8 +67,8 @@
   <tbody>
     <tr><td>全连接层 / MLP</td><td>最早的神经网络、第 3.2 章的逻辑回归</td><td>只有一个单元时，整个网络就是纵向混合</td></tr>
     <tr><td>1×1 卷积</td><td>卷积网络</td><td>每个像素位置是一个单元，对各位置的通道做同一个线性变换</td></tr>
-    <tr><td>FFN</td><td>Transformer</td><td>每个词是一个单元，对每个词做同一个两层网络 <a class="cite" href="#ref-1">[S7-1]</a></td></tr>
-    <tr><td>channel-mixing MLP</td><td>MLP-Mixer</td><td>每个图块是一个单元，对每个图块独立作用 <a class="cite" href="#ref-5">[S6-1]</a></td></tr>
+    <tr><td>FFN</td><td>Transformer</td><td>每个词是一个单元，对每个词做同一个两层网络 <a class="cite" href="#ref-2">[S7-1]</a></td></tr>
+    <tr><td>channel-mixing MLP</td><td>MLP-Mixer</td><td>每个图块是一个单元，对每个图块独立作用 <a class="cite" href="#ref-7">[S6-1]</a></td></tr>
   </tbody>
 </table>
 
@@ -69,18 +76,18 @@
 
 <p>第一，<strong>单元之间互不往来</strong>。第 300 个词做 FFN 时，完全不知道第 299 个词是什么。纵向混合把每个单元当成一座孤岛，也正因为这样，所有单元可以同时计算，非常适合并行。</p>
 
-<p>第二，<strong>所有单元用同一套参数</strong>。MLP-Mixer 的作者指出，在一层之内让各位置共享 channel-mixing 的参数是很自然的选择，它带来位置不变性，这也是卷积的一个重要特点 <a class="cite" href="#ref-5">[S6-1]</a>。第 3.7 章讲过共享的好处：同一套加工方式在每个位置都适用，也从每个位置得到训练信号。</p>
+<p>第二，<strong>所有单元用同一套参数</strong>。MLP-Mixer 的作者指出，在一层之内让各位置共享 channel-mixing 的参数是很自然的选择，它带来位置不变性，这也是卷积的一个重要特点 <a class="cite" href="#ref-7">[S6-1]</a>。第 3.7 章讲过共享的好处：同一套加工方式在每个位置都适用，也从每个位置得到训练信号。</p>
 
 <p>两个共同点合起来，纵向混合的角色就清楚了：<strong>它是一个对单元内容做的、与位置无关的函数</strong>。同一个向量，不管出现在哪里，经过纵向混合都得到同一个结果。所以，如果两个“苹果”的向量完全相同，纵向混合就没法把它们区分开，要让它们不同，必须先经过横向混合。第 3.7 章的例子里，纵向混合能算出不同的水果义和品牌义，前提正是横向混合已经把上下文带了进来。</p>
 
 <aside class="deep">
   <span class="deep-label">深入一层</span>
   <h3>FFN 的公式与“线性层合并”</h3>
-  <p>Transformer 的 FFN 写成 <a class="cite" href="#ref-1">[S7-1]</a>：</p>
+  <p>Transformer 的 FFN 写成 <a class="cite" href="#ref-2">[S7-1]</a>：</p>
   <span class="math-block">\[\operatorname{FFN}(x) = W_2 \cdot \operatorname{ReLU}(W_1x + b_1) + b_2\]</span>
   <p>其中 \(x\) 是一个单元的 \(d\) 维向量，\(W_1\) 是 \(d_{\text{ff}} \times d\)，\(W_2\) 是 \(d \times d_{\text{ff}}\)。去掉 ReLU，\(\operatorname{FFN}(x) = (W_2W_1)x + (W_2b_1 + b_2)\)，仍是一个仿射变换，而且秩不超过 \(\min(d, d_{\text{ff}})\)。“没有非线性，叠层无用”的精确表述就是这个式子。</p>
-  <p>键值记忆的读法 <a class="cite" href="#ref-6">[S7-2]</a>：把 \(W_1\) 的第 \(i\) 行记作键 \(k_i\)，\(W_2\) 的第 \(i\) 列记作值 \(v_i\)，则 \(\operatorname{FFN}(x) = \sum_i \operatorname{ReLU}(k_i \cdot x + b_{1,i})\, v_i + b_2\)。先拿 \(x\) 和每把键比相似度，再按激活程度把对应的值加起来。这个式子和第 3.10 章注意力的“打分—加权求和”形式上很像：FFN 在一组<em>参数</em>里检索，注意力在其他<em>单元</em>里检索。前者是纵向混合，后者是横向混合。</p>
-  <p>两者的相似还不止于形式。Sukhbaatar 等人把 FFN 里的 ReLU 换成 softmax、去掉偏置，FFN 就成了一次注意力：\(x\) 是查询，第一层矩阵的行是键，第二层矩阵的列是值 <a class="cite" href="#ref-3">[S7-5]</a>。他们据此去掉 FFN，改为让每个单元在注意力里除了看上下文中的单元，还看一组“持久记忆向量”。这些向量是参数，与上下文无关，作用和 FFN 相当；去掉 FFN 后模型性能没有下降 <a class="cite" href="#ref-3">[S7-5]</a>。这给本书的两个方向出了一道难题：同一个算子，对上下文里的单元做是横向混合，对参数里存的向量做就成了纵向混合。本书的回应是把区分说得更准确。两者都可以写成“打分 + 加权求和”，所以横向、纵向的区别不在运算的形式，而在<em>被混合的东西从哪里来</em>：是本序列的其他单元，还是参数。从这个角度看，纵向混合是在参数记忆里检索，横向混合是在上下文里检索。第 5.3 章讨论“知识存放在哪里”时会再用到这个说法。</p>
+  <p>键值记忆的读法 <a class="cite" href="#ref-8">[S7-2]</a>：把 \(W_1\) 的第 \(i\) 行记作键 \(k_i\)，\(W_2\) 的第 \(i\) 列记作值 \(v_i\)，则 \(\operatorname{FFN}(x) = \sum_i \operatorname{ReLU}(k_i \cdot x + b_{1,i})\, v_i + b_2\)。先拿 \(x\) 和每把键比相似度，再按激活程度把对应的值加起来。这个式子和第 3.10 章注意力的“打分—加权求和”形式上很像：FFN 在一组<em>参数</em>里检索，注意力在其他<em>单元</em>里检索。前者是纵向混合，后者是横向混合。</p>
+  <p>两者的相似还不止于形式。Sukhbaatar 等人把 FFN 里的 ReLU 换成 softmax、去掉偏置，FFN 就成了一次注意力：\(x\) 是查询，第一层矩阵的行是键，第二层矩阵的列是值 <a class="cite" href="#ref-4">[S7-5]</a>。他们据此去掉 FFN，改为让每个单元在注意力里除了看上下文中的单元，还看一组“持久记忆向量”。这些向量是参数，与上下文无关，作用和 FFN 相当。用这组向量替代 FFN 后，模型性能没有下降；如果只去掉 FFN、不补这些向量，性能明显变差 <a class="cite" href="#ref-4">[S7-5]</a>（§1、§5.3）。可见被替代的是 FFN 的功能，FFN 并非可有可无。他们还发现，持久向量和上下文单元放在同一个 softmax 里一起打分，比分成两个 softmax 好 <a class="cite" href="#ref-4">[S7-5]</a>（§5.3）。这给本书的两个方向出了一道难题：同一个算子，对上下文里的单元做是横向混合，对参数里存的向量做就成了纵向混合。本书的回应是把区分说得更准确。两者都可以写成“打分 + 加权求和”，所以横向、纵向的区别不在运算的形式，而在<em>被混合的东西从哪里来</em>：是本序列的其他单元，还是参数。在这种层里，一次归一化同时覆盖两种来源，所以“按来源区分”是对其中每一项加权说的，不是对整个算子说的。从这个角度看，纵向混合是在参数记忆里检索，横向混合是在上下文里检索。第 5.3 章讨论“知识存放在哪里”时会再用到这个说法。</p>
 </aside>
 
 <h2 id="section-3-8-4">3.8.4　MoE：按条件选一部分参数来做纵向混合</h2>
@@ -91,16 +98,16 @@
 
 <figure>
   <img src="../figures/ch07-moe-routing.svg" alt="两句话里的苹果分别经过路由器，句子一的苹果被送到食物专家，句子二的苹果被送到科技专家">
-  <figcaption>图 3.8-2　MoE 的路由。两个“苹果”的向量已经因上下文不同而不同（图 3.7-1 的中间一列）。路由器只看本单元自己的向量，用“食物 − 科技”和“科技 − 食物”给两个专家打分，各选分高的一个。被选中的专家沿竖直方向加工这个单元（橙色），未被选中的专家对这个单元不做任何计算（浅灰色细框）。</figcaption>
+  <figcaption>图 3.8-3　MoE 的路由。两个“苹果”的向量已经因上下文不同而不同（图 3.7-1 的中间一列）。路由器只看本单元自己的向量，用“食物 − 科技”和“科技 − 食物”给两个专家打分，各选分高的一个。被选中的专家沿竖直方向加工这个单元（橙色），未被选中的专家对这个单元不做任何计算（浅灰色细框）。</figcaption>
 </figure>
 
 <p>图里的打分规则，还是第 3.7 章那两个式子。句子一的“苹果”是 (1, 0.5, 0.5)，食物专家得分 1 − 0.5 = 0.5，科技专家得分 0.5 − 1 = −0.5，于是送去食物专家。句子二的“苹果”是 (0.5, 1, 0)，两个得分正好反过来，送去科技专家。</p>
 
-<p>这个思路由来已久。2017 年的稀疏门控 MoE 论文把它叫作<strong>条件计算</strong>（conditional computation）：网络的一部分只对某些样本激活，这样可以大幅增加模型容量，而计算量不按比例增加 <a class="cite" href="#ref-2">[S7-3]</a>。他们的 MoE 由许多前馈网络专家和一个可训练的门控网络组成，门控网络为每个输入选出专家的一个稀疏组合；在文本中，MoE 在每个位置调用一次，每个位置可以选不同的专家组合 <a class="cite" href="#ref-2">[S7-3]</a>。选法是先打分，只保留分数最高的 \(k\) 个，其余置零 <a class="cite" href="#ref-2">[S7-3]</a>。2021 年的 Switch Transformer 把 Transformer 中稠密的 FFN 层直接替换成稀疏的专家层，路由器为每个单元独立选专家，并进一步简化为每个单元只送给一个专家 <a class="cite" href="#ref-7">[S7-4]</a>。</p>
+<p>这个思路由来已久。2017 年的稀疏门控 MoE 论文把它叫作<strong>条件计算</strong>（conditional computation）：网络的一部分只对某些样本激活，这样可以大幅增加模型容量，而计算量不按比例增加 <a class="cite" href="#ref-3">[S7-3]</a>。他们的 MoE 由许多前馈网络专家和一个可训练的门控网络组成，门控网络为每个输入选出专家的一个稀疏组合；在文本中，MoE 在每个位置调用一次，每个位置可以选不同的专家组合 <a class="cite" href="#ref-3">[S7-3]</a>。选法是先打分，只保留分数最高的 \(k\) 个，其余置零 <a class="cite" href="#ref-3">[S7-3]</a>。2021 年的 Switch Transformer 把 Transformer 中稠密的 FFN 层直接替换成稀疏的专家层，路由器为每个单元独立选专家，并进一步简化为每个单元只送给一个专家 <a class="cite" href="#ref-9">[S7-4]</a>。</p>
 
 <p>放进本书的框架看，MoE 有下面三个特点。</p>
 
-<p><strong>它仍然是纯粹的纵向混合。</strong>路由器只看这个单元自己的向量，专家也只加工这个单元。Switch Transformer 的论文明确说，这一层对序列中的单元独立作用，路由器独立地路由每个单元 <a class="cite" href="#ref-7">[S7-4]</a>。单元之间没有任何信息交换。</p>
+<p><strong>它仍然是纯粹的纵向混合。</strong>路由器只看这个单元自己的向量，专家也只加工这个单元。Switch Transformer 的论文明确说，这一层对序列中的单元独立作用，路由器独立地路由每个单元 <a class="cite" href="#ref-9">[S7-4]</a>。路由规则本身不让单元之间交换任何信息。工程实现里有一处例外：Switch 给每个专家设了容量上限，挤到同一专家的单元超过上限时，多出来的单元不经专家计算，直接沿残差连接进入下一层 <a class="cite" href="#ref-9">[S7-4]</a>（§2.2、图 3）。这时一个单元有没有被加工，取决于同一批里有多少单元在抢同一个专家。这一批里既有同一序列的其他单元，也有其他样本的单元，所以这种耦合既发生在同一序列的单元之间，也发生在同一批的不同样本之间（第 3.22 章「深入一层」）。</p>
 
 <p><strong>它把“用哪套参数”变成了内容的函数。</strong>普通 FFN 的参数对每个单元都一样，MoE 的参数随单元内容而变。这正好对应第 3.9 章横向混合的维度一（权重从哪来）：横向混合的权重可以是固定的（卷积），也可以由内容算出（注意力）。于是纵向混合也能按同一个维度分类：</p>
 
@@ -112,21 +119,27 @@
   </tbody>
 </table>
 
-<p>表里还有中间一列。“用哪套参数”除了可以随内容变，还可以随单元的<strong>类型</strong>变：事先给单元分好类，每一类走自己的一套参数，用不着路由器打分。本书把这叫作<strong>按类型选参数</strong>，把 MoE 的做法叫作<strong>按内容选参数</strong>。第 3.24 章会讲到，同时会看图和画图的模型 BAGEL 把每一层的参数复制成两份：文本和用来“看懂”的图像单元走一份，用来“画出”的图像单元走另一份，两份只通过共享的注意力互相看见 <a class="cite" href="#ref-8">[S7-6]</a>。第 3.18 章会讲到，推荐排序模型 RankMixer 不让所有单元共用一个 FFN，而是给每个单元各配一套 <a class="cite" href="#ref-9">[S7-7]</a>。</p>
+<p>表里还有中间一列。“用哪套参数”除了可以随内容变，还可以随单元的<strong>类型</strong>变：事先给单元分好类，每一类走自己的一套参数，用不着路由器打分。本书把这叫作<strong>按类型选参数</strong>，把 MoE 的做法叫作<strong>按内容选参数</strong>。第 3.24 章会讲到，同时会看图和画图的模型 BAGEL 把每一层的参数复制成两份：文本和用来“看懂”的图像单元走一份，用来“画出”的图像单元走另一份，两份只通过共享的注意力互相看见 <a class="cite" href="#ref-12">[S7-6]</a>。第 3.18 章会讲到，推荐排序模型 RankMixer 不让所有单元共用一个 FFN，而是给每个单元各配一套 <a class="cite" href="#ref-13">[S7-7]</a>。</p>
 
 <p>和 MoE 一样，这两种做法都没有跨出单元，仍然是纵向混合。区别在于，走哪套参数由单元的类型事先定好，不看单元此刻的内容。按类型分参数，乍看像读入：第 3.3 章的嵌入表也是每种词一行。本书划分读入与处理的依据，是这一步的输入是不是已经变成了向量。嵌入查表的输入是词的编号，所以属于读入；这里的输入已经是向量，所以属于处理。横向混合那一行的中间一格空着，本书没有用到这种做法。</p>
 
-<p><strong>它的条件来自横向混合。</strong>路由器看到的向量已经混入了上下文。图 3.8-2 里两个“苹果”能被送往不同的专家，完全是因为它们事先经过了横向混合。没有横向混合，同一个词永远被送到同一个专家，MoE 就退化成“按词查表选参数”。两种混合在这里又一次相互依存。</p>
+<p><strong>它的条件来自横向混合。</strong>路由器看到的向量已经混入了上下文。图 3.8-3 里两个“苹果”能被送往不同的专家，完全是因为它们事先经过了横向混合。没有横向混合，同一个词永远被送到同一个专家，MoE 就退化成“按词查表选参数”。两种混合在这里又一次相互依存。</p>
 
 <p>MoE 也是一种稀疏化，每个单元只用到全部纵向参数中的一小部分。横向混合也有对应的稀疏化，先挑出一部分单元再混合，第 3.9 章会讲。MoE 在大模型中的工程细节（负载均衡、专家数目的取舍）留给第 3.22 章。</p>
 
 <aside class="deep">
   <span class="deep-label">深入一层</span>
   <h3>MoE 的公式，以及梯度只流向被选中的专家</h3>
-  <p>记专家为 \(E_1, \dots, E_n\)，路由器为每个单元算出分数 \(s = W_gx\)。稀疏门控只保留分数最高的 \(k\) 个，其余置为 \(-\infty\)，再做 softmax 得到门控值 \(g_i(x)\) <a class="cite" href="#ref-2">[S7-3]</a>：</p>
+  <p>记专家为 \(E_1, \dots, E_n\)，路由器为每个单元算出分数 \(s = W_gx\)。稀疏门控只保留分数最高的 \(k\) 个，其余置为 \(-\infty\)，再做 softmax 得到门控值 \(g_i(x)\) <a class="cite" href="#ref-3">[S7-3]</a>：</p>
   <span class="math-block">\[y = \sum_{i \in \operatorname{TopK}(s)} g_i(x) \cdot E_i(x)\]</span>
-  <p>对一个给定的单元，未被选中的专家既不参与前向计算，也收不到任何梯度。就 <a class="cite" href="#ref-2">[S7-3]</a> 这种先截断、再做 softmax 的写法而言，主损失只能通过被选中专家的门控值 \(g_i\) 把梯度送回路由器（负载均衡这类辅助损失另算，它们可以给未被选中专家的路由分数也送去梯度），“如果当初选了别的专家会怎样”，这个信息在一次前向里根本不存在。这是第 3.12 章“混合决定梯度能流到哪里”的一个具体实例：结构上的稀疏，直接就是学习信号上的稀疏。实际训练中需要额外的手段让各专家的负载保持均衡，例如 <a class="cite" href="#ref-2">[S7-3]</a> 在门控分数上加入可调的噪声，并说明噪声有助于负载均衡。</p>
-  <p>也可以换一个角度看 MoE。把 \(n\) 个专家的隐藏层拼起来，相当于一个超宽的 FFN，路由器对每个单元只打开其中一段。这样看，普通 FFN 里 ReLU 把大部分神经元截成 0，本身就是一种“按内容决定哪些神经元参与”的软性条件计算；MoE 把它变成了成块的、事先决定的硬性选择，于是能真正省掉计算。</p>
+  <p>对一个给定的单元，未被选中的专家既不参与前向计算，也收不到任何梯度。就 <a class="cite" href="#ref-3">[S7-3]</a> 这种先截断、再做 softmax 的写法而言，主损失只能通过被选中专家的门控值 \(g_i\) 把梯度送回路由器（负载均衡这类辅助损失另算，它们可以给未被选中专家的路由分数也送去梯度），“如果当初选了别的专家会怎样”，这个信息在一次前向里根本不存在。</p>
+  <p>Switch Transformer 只选一个专家，用的是另一种写法：先在全部专家上做 softmax，再取概率最大的一个，用这个没有重新归一化的概率 \(p_i\) 去乘专家的输出 <a class="cite" href="#ref-9">[S7-4]</a>（式 1–2）。对照两篇的式子能看出差别在哪里。按 <a class="cite" href="#ref-3">[S7-3]</a> 先截断、再 softmax 的写法，只选一个专家时门控值恒为 1，路由器从主损失里得不到任何梯度。Shazeer 等人指出，取 \(k>1\) 时门控值才有非零导数 <a class="cite" href="#ref-3">[S7-3]</a>（§2.1）；Switch 的作者把这概括为前人推测 \(k\) 必须大于 1 <a class="cite" href="#ref-9">[S7-4]</a>（§2.1）。按 Switch 的写法，\(p_i\) 的分母含有所有专家的分数，只选一个专家路由器也可导，未被选中专家的路由分数也会收到梯度，至于是升是降，要看主损失希望放大还是缩小被选中专家的输出。但这些专家自身的参数仍然收不到梯度，“选了别的专家会怎样”这个信息仍然不存在（图 3.8-4）。这是第 3.12 章“混合决定梯度能流到哪里”的一个具体实例：结构上的稀疏，直接就是学习信号上的稀疏。</p>
+  <p>实际训练中还需要额外的手段让各专家的负载保持均衡。<a class="cite" href="#ref-3">[S7-3]</a> 的主要手段是在主损失之外再加两项辅助损失，一项让各专家在一批数据里得到的门控值总和接近，另一项让各专家收到的样本数接近（§4、附录 A）。门控分数上那项可调的噪声是为第二项服务的：样本数是离散的，没法求导，加了噪声，才能算出它的一个可求导的平滑估计（附录 A，式 8–10）。更多做法见第 3.22 章。</p>
+  <figure class="lesson-diagram">
+    <img src="../figures/ch07-router-gradient.svg" alt="三列对比图。路由分数都取 2、1、0.5、−1。第一列先截断再 softmax、只选 E1：门控值为 1，其余门控被屏蔽为 0，对四个分数的导数全为 0。第二列先截断再 softmax、选 E1 和 E2：门控值 0.731 和 0.269，其余为 0，导数为 0.197、−0.197、0、0。第三列 Switch 先 softmax 再截断、只选 E1：概率 0.609，其余概率 0.224、0.136、0.030 已算出但未乘到输出，导数为 0.238、−0.137、−0.083、−0.018；导数正值绿色、负值朱红。底部注明三种写法下未被选中的专家参数都收不到梯度">
+    <figcaption>图 3.8-4　路由器的梯度从哪里来（教学设定：4 个专家，路由分数取 2、1、0.5、−1；下方柱状图画的是被选中专家门控值对各分数的导数，路由器实际得到的梯度还要乘上主损失对这一项输出的梯度，所以方向随样本而变）。按 <a class="cite" href="#ref-3">[S7-3]</a> 先截断、再 softmax 的写法，只选一个专家时门控值恒为 1，路由器从主损失里得不到梯度；Shazeer 等人指出取 \(k>1\) 时门控值才有非零导数。按 Switch 先 softmax、再截断的写法 <a class="cite" href="#ref-9">[S7-4]</a>，只选一个专家路由器也可导，未被选中专家的分数也能收到梯度。无论哪种写法，未被选中专家自身的参数都收不到梯度。</figcaption>
+  </figure>
+  <p>也可以换一个角度看 MoE。把 \(n\) 个专家的隐藏层拼起来，相当于一个超宽的 FFN，路由器对每个单元只打开其中一段。这样看，普通 FFN 里的 ReLU 本身就是一种“按内容决定哪些神经元参与”的软性条件计算。训练好的模型里，被截成 0 的神经元占绝大多数：用 ReLU 的 T5-Base，平均每个输入只有约 3% 的 MLP 神经元不为 0；初始化时这个比例约为一半，稀疏是训练出来的 <a class="cite" href="#ref-10">[S7-10]</a>（摘要、§1）。MoE 把它变成了成块的、事先决定的硬性选择，于是能真正省掉计算。</p>
 </aside>
 
 <h2 id="section-3-8-5">3.8.5　放进框架</h2>
@@ -152,15 +165,19 @@
 <h2>参考文献</h2>
 <p class="ref-note">本章引用的文献，按发表年份排列。条目末尾是正文里的引用编号。</p>
 <ol>
-  <li id="ref-1"><span class="ref-year">2017</span> Ashish Vaswani, Noam Shazeer, Niki Parmar 等. <cite>Attention Is All You Need</cite>. NIPS 2017. <a href="https://arxiv.org/abs/1706.03762">arXiv:1706.03762</a>. <span class="ref-ids">S7-1</span></li>
-  <li id="ref-2"><span class="ref-year">2017</span> Shazeer, Mirhoseini, Maziarz 等. <cite>Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer</cite>. ICLR 2017. <a href="https://arxiv.org/abs/1701.06538">arXiv:1701.06538</a>. <span class="ref-ids">S7-3</span></li>
-  <li id="ref-3"><span class="ref-year">2019</span> Sainbayar Sukhbaatar, Edouard Grave, Guillaume Lample 等. <cite>Augmenting Self-attention with Persistent Memory</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/1907.01470">arXiv:1907.01470</a>. <span class="ref-ids">S7-5</span></li>
-  <li id="ref-4"><span class="ref-year">2021</span> Nelson Elhage, Neel Nanda, Catherine Olsson 等. <cite>A Mathematical Framework for Transformer Circuits</cite>. 技术报告/长文（Transformer Circuits Thread, Anthropic）. <a href="https://transformer-circuits.pub/2021/framework/index.html">transformer-circuits.pub</a>. <span class="ref-ids">S6-3</span></li>
-  <li id="ref-5"><span class="ref-year">2021</span> Ilya Tolstikhin, Neil Houlsby, Alexander Kolesnikov 等. <cite>MLP-Mixer: An all-MLP Architecture for Vision</cite>. NeurIPS 2021. <a href="https://arxiv.org/abs/2105.01601">arXiv:2105.01601</a>. <span class="ref-ids">S6-1</span></li>
-  <li id="ref-6"><span class="ref-year">2021</span> Mor Geva, Roei Schuster, Jonathan Berant 等. <cite>Transformer Feed-Forward Layers Are Key-Value Memories</cite>. EMNLP 2021. <a href="https://arxiv.org/abs/2012.14913">arXiv:2012.14913</a>. <span class="ref-ids">S7-2</span></li>
-  <li id="ref-7"><span class="ref-year">2022</span> William Fedus, Barret Zoph, Noam Shazeer. <cite>Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity</cite>. JMLR 23 (2022), 120:1-120:39. <a href="https://arxiv.org/abs/2101.03961">arXiv:2101.03961</a>. <span class="ref-ids">S7-4</span></li>
-  <li id="ref-8"><span class="ref-year">2025</span> Chaorui Deng, Deyao Zhu, Kunchang Li 等. <cite>Emerging Properties in Unified Multimodal Pretraining</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2505.14683">arXiv:2505.14683</a>. <span class="ref-ids">S7-6</span></li>
-  <li id="ref-9"><span class="ref-year">2025</span> Jie Zhu, Zhifang Fan, Xiaoxie Zhu 等. <cite>RankMixer: Scaling Up Ranking Models in Industrial Recommenders</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2507.15551">arXiv:2507.15551</a>. <span class="ref-ids">S7-7</span></li>
+  <li id="ref-1"><span class="ref-year">2016</span> Ian Goodfellow, Yoshua Bengio, Aaron Courville. <cite>Deep Learning</cite>. MIT Press. §6.1 Example: Learning XOR. <a href="https://www.deeplearningbook.org/contents/mlp.html">deeplearningbook.org</a>. <span class="ref-ids">S7-8</span></li>
+  <li id="ref-2"><span class="ref-year">2017</span> Ashish Vaswani, Noam Shazeer, Niki Parmar 等. <cite>Attention Is All You Need</cite>. NIPS 2017. <a href="https://arxiv.org/abs/1706.03762">arXiv:1706.03762</a>. <span class="ref-ids">S7-1</span></li>
+  <li id="ref-3"><span class="ref-year">2017</span> Shazeer, Mirhoseini, Maziarz 等. <cite>Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer</cite>. ICLR 2017. <a href="https://arxiv.org/abs/1701.06538">arXiv:1701.06538</a>. <span class="ref-ids">S7-3</span></li>
+  <li id="ref-4"><span class="ref-year">2019</span> Sainbayar Sukhbaatar, Edouard Grave, Guillaume Lample 等. <cite>Augmenting Self-attention with Persistent Memory</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/1907.01470">arXiv:1907.01470</a>. <span class="ref-ids">S7-5</span></li>
+  <li id="ref-5"><span class="ref-year">2020</span> Noam Shazeer. <cite>GLU Variants Improve Transformer</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2002.05202">arXiv:2002.05202</a>. <span class="ref-ids">S7-9</span></li>
+  <li id="ref-6"><span class="ref-year">2021</span> Nelson Elhage, Neel Nanda, Catherine Olsson 等. <cite>A Mathematical Framework for Transformer Circuits</cite>. 技术报告/长文（Transformer Circuits Thread, Anthropic）. <a href="https://transformer-circuits.pub/2021/framework/index.html">transformer-circuits.pub</a>. <span class="ref-ids">S6-3</span></li>
+  <li id="ref-7"><span class="ref-year">2021</span> Ilya Tolstikhin, Neil Houlsby, Alexander Kolesnikov 等. <cite>MLP-Mixer: An all-MLP Architecture for Vision</cite>. NeurIPS 2021. <a href="https://arxiv.org/abs/2105.01601">arXiv:2105.01601</a>. <span class="ref-ids">S6-1</span></li>
+  <li id="ref-8"><span class="ref-year">2021</span> Mor Geva, Roei Schuster, Jonathan Berant 等. <cite>Transformer Feed-Forward Layers Are Key-Value Memories</cite>. EMNLP 2021. <a href="https://arxiv.org/abs/2012.14913">arXiv:2012.14913</a>. <span class="ref-ids">S7-2</span></li>
+  <li id="ref-9"><span class="ref-year">2022</span> William Fedus, Barret Zoph, Noam Shazeer. <cite>Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity</cite>. JMLR 23 (2022), 120:1-120:39. <a href="https://arxiv.org/abs/2101.03961">arXiv:2101.03961</a>. <span class="ref-ids">S7-4</span></li>
+  <li id="ref-10"><span class="ref-year">2023</span> Zonglin Li, Chong You, Srinadh Bhojanapalli 等. <cite>The Lazy Neuron Phenomenon: On Emergence of Activation Sparsity in Transformers</cite>. ICLR 2023. <a href="https://arxiv.org/abs/2210.06313">arXiv:2210.06313</a>. <span class="ref-ids">S7-10</span></li>
+  <li id="ref-11"><span class="ref-year">2024</span> Llama Team, AI @ Meta. <cite>The Llama 3 Herd of Models</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2407.21783">arXiv:2407.21783</a>. <span class="ref-ids">S7-11</span></li>
+  <li id="ref-12"><span class="ref-year">2025</span> Chaorui Deng, Deyao Zhu, Kunchang Li 等. <cite>Emerging Properties in Unified Multimodal Pretraining</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2505.14683">arXiv:2505.14683</a>. <span class="ref-ids">S7-6</span></li>
+  <li id="ref-13"><span class="ref-year">2025</span> Jie Zhu, Zhifang Fan, Xiaoxie Zhu 等. <cite>RankMixer: Scaling Up Ranking Models in Industrial Recommenders</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2507.15551">arXiv:2507.15551</a>. <span class="ref-ids">S7-7</span></li>
 </ol>
 </section>
 <!-- /参考文献 -->

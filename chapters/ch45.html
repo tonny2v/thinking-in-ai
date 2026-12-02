@@ -1,11 +1,11 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.18　U-Net：多尺度与跳连怎样恢复细节 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · 现代生成与循环计算</p><h1>2.18　U-Net：多尺度与跳连怎样恢复细节</h1><p class="lead">本章将概念、数学关系、图示和可运行代码放在一起，通过可核对的中间结果理解结构。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch45.svg" alt="2.18　U-Net：多尺度与跳连怎样恢复细节的计算示意"><figcaption>输入 B×1×16×16；浅层 4 通道：保留 skip；池化 → 深层 8 通道 → 上采样；concat 12 通道 → 融合 → 同尺寸输出</figcaption></figure><!-- lesson-generated:end --><h2 id="section-2-18-1">2.18.1　为什么下采样之后还要上采样</h2><p>低分辨率路径以较少位置整合较大范围，适合判断“这里是什么”；密集输出又需要知道精确位置。U-Net 用对称的下采样与上采样组织两种需求。原始分割 U-Net、扩散去噪 U-Net 与后来的条件结构并不完全相同，先明确当前网络输出的是掩码还是噪声/速度。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/unet.py" data-snippet="1"><figcaption>片段 1 · 用两种分辨率组织路径</figcaption><p>浅层 4 通道、深层 8 通道，拼接后有 12 通道。</p><pre><code class="language-python">def __init__(self):
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.18　U-Net：多尺度与跳连怎样恢复细节 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · 现代生成与循环计算</p><h1>2.18　U-Net：多尺度与跳连怎样恢复细节</h1><p class="lead">本章将概念、数学关系、图示和可运行代码放在一起，通过可核对的中间结果理解结构。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch45.svg" alt="2.18　U-Net：多尺度与跳连怎样恢复细节的计算示意"><figcaption>输入 B×1×16×16；浅层 4 通道：保留 skip；池化 → 深层 8 通道 → 上采样；concat 12 通道 → 融合 → 同尺寸输出</figcaption></figure><!-- lesson-generated:end --><h2 id="section-2-18-1">2.18.1　为什么下采样之后还要上采样</h2><p>低分辨率路径以较少位置整合较大范围，适合判断“这里是什么”；密集输出又需要知道精确位置。以本例为准，可以把“范围”算出来（感受野按 \(r \leftarrow r + (k-1)\,j\) 逐层递推，\(k\) 为核宽，\(j\) 为累计步长；双线性上采样的每个输出取相邻两个半分辨率点，相当于在 \(j=2\) 的网格上取 \(k=2\)）。跳连通路只经过两层 3×3 卷积，每个输出像素看到 5×5 的输入；深层通路经过卷积、2×2 池化、半分辨率卷积、双线性上采样和融合卷积，看到 12×12。在 16×16 输入上对输出像素 (8,8) 求输入梯度，对多次随机输入取并集，实测非零区域正是这两个大小（图 2.18-1 右下）。取并集是因为单次随机初始化和输入下，ReLU 可能全部不激活，梯度全为零。深层通路看得更广，但每两个像素才有一个采样点；跳连通路看得窄，但保留逐像素的位置。U-Net 用对称的下采样与上采样组织两种需求。原始分割 U-Net、扩散去噪 U-Net 与后来的条件结构并不完全相同，先明确当前网络输出的是掩码还是噪声/速度。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/unet.py" data-snippet="1"><figcaption>片段 1 · 用两种分辨率组织路径</figcaption><p>浅层 4 通道、深层 8 通道，拼接后有 12 通道。</p><pre><code class="language-python">def __init__(self):
     super().__init__()
     self.local = nn.Sequential(nn.Conv2d(1, 4, 3, padding=1), nn.ReLU())
     self.coarse = nn.Sequential(nn.Conv2d(4, 8, 3, padding=1), nn.ReLU())
     self.fuse = nn.Sequential(
         nn.Conv2d(12, 4, 3, padding=1), nn.ReLU(), nn.Conv2d(4, 1, 1)
     )
-</code></pre><p class="snippet-source">摘自 architectures/unet.py · TinyUNet.__init__；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-18-2">2.18.2　跳连保留的是哪条信息</h2><p>本例浅层保留 [B,4,H,W]，深层到 [B,8,H/2,W/2]，上采样后沿通道拼为 12 通道，再由卷积融合。它与 ResNet 直接相加的接口不同：拼接不要求同通道，但会改变融合层的输入宽度。空间尺寸、裁剪、插值坐标与对齐方式必须明确。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/unet.py" data-snippet="2"><figcaption>片段 2 · 上采样与通道拼接</figcaption><p>这里不是逐坐标相加；用 skip 的尺寸明确对齐目标。</p><pre><code class="language-python">def forward(self, x):
+</code></pre><p class="snippet-source">摘自 architectures/unet.py · TinyUNet.__init__；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-18-2">2.18.2　跳连保留的是哪条信息</h2><p>本例浅层保留 [B,4,H,W]，深层到 [B,8,H/2,W/2]，上采样后沿通道拼为 12 通道，再由卷积融合。它与 ResNet 直接相加的接口不同：拼接不要求同通道，但会改变融合层的输入宽度（图 2.18-1）。</p><figure class="lesson-diagram"><img src="../figures/ch45-tinyunet-shapes.svg" alt="TinyUNet 的 U 形结构图：输入 B×1×16×16 经 local 卷积得到 skip B×4×16×16，平均池化到 8×8 后经 coarse 卷积得到 low B×8×8×8，双线性上采样回 B×8×16×16，与沿水平跳连送来的 skip 拼接为 B×12×16×16，再经融合卷积输出 B×1×16×16；各层标注参数量 40、296、436、5，合计 777；右下两个网格分别标出跳连通路 5×5 与深层通路 12×12 的感受野"><figcaption>图 2.18-1　TinyUNet 的张量形状、参数量与两条通路的感受野（教学配置）。跳连本身无参数，只把逐像素位置送到融合层；深层通路以半分辨率采样换取 12×12 的视野。感受野由输入梯度的非零范围验证（多次随机输入取并集）。</figcaption></figure><p>跳连送过去的主要是高分辨率的位置细节。FCN（逐元素相加融合各层的类别得分图，而不是拼接）在 PASCAL VOC2011 验证子集上只用 32 像素步长的预测时，mean IU 为 59.4；融合 16 像素步长那层后升到 62.4，再融合 8 像素步长为 62.7，增益递减，但轮廓更细（Long 等 2015，§4.2、表 2）。长跳连同时也是浅层的反向捷径（Drozdzal 等 2016，§3.2、图 4）：浅层有梯度只说明梯度通得过，不说明前向细节被用上。</p><p>空间尺寸、裁剪、插值坐标与对齐方式必须明确。原论文的做法与本例不同：它的 3×3 卷积不填充，572×572 的输入块最后只输出 388×388；跳连特征要先中心裁剪（如 568×568 裁到 392×392），才能与上采样结果拼接；上采样用可学习的 2×2 up-convolution，并把通道减半（图 2.18-2）。本例用 padding=1 保持尺寸，用平均池化下采样，再以 skip 的尺寸为目标做双线性插值，因此不需要裁剪，奇数边长的输入也能对齐。</p><figure class="lesson-diagram"><img src="../figures/ch45-original-unet.svg" alt="原始 U-Net 五级 U 形结构：编码器 572²→568²（64 通道）、280²（128）、136²（256）、64²（512）、28²（1024），解码器经 up-conv 回到 56²、104²、200²、392²，四条跳连各自中心裁剪（568²→392²、280²→200²、136²→104²、64²→56²）后拼接，最终输出 388²×2；附 overlap-tile 镜像外推示意与原始 U-Net 和本章 TinyUNet 的四行对照表"><figcaption>图 2.18-2　原始 U-Net 的尺寸与对齐方式。无填充卷积只输出拥有完整上下文的像素，所以跳连前要中心裁剪，大图靠 overlap-tile 与镜像外推拼接；本章网络用 padding 保持尺寸，省去裁剪。数值取自 Ronneberger 等（2015）图 1、§2；overlap-tile 见 §1、图 2。</figcaption></figure><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/unet.py" data-snippet="2"><figcaption>片段 2 · 上采样与通道拼接</figcaption><p>这里不是逐坐标相加；用 skip 的尺寸明确对齐目标。</p><pre><code class="language-python">def forward(self, x):
     # skip: [B,4,H,W]；低分辨率支路: [B,8,H/2,W/2]。
     skip = self.local(x)
     low = self.coarse(F.avg_pool2d(skip, 2))
@@ -14,14 +14,31 @@
     )
     # 沿通道拼接，不是与 ResNet 相同的逐坐标相加。
     return self.fuse(torch.cat([skip, up], dim=1))
-</code></pre><p class="snippet-source">摘自 architectures/unet.py · TinyUNet.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-18-3">2.18.3　从分割到扩散的条件骨干</h2><p>分割头输出类别或前景 logits，去噪网络则需要时间条件并输出与图像/latent 同形的预测。现代 U-Net 还可能加入残差块、注意力、时间嵌入与跨注意力。本脚本没有这些扩展，只核对多尺度路径，不能据它宣称复现完整扩散 U-Net。</p><h2 id="section-2-18-4">2.18.4　用干预检查细节通路</h2><p>先做 forward/backward，确认浅层和深层均有梯度；再分别移去跳连和降低输入分辨率，真实训练后比较边界与大区域的误差。仅看到输出尺寸恢复，并不说明丢掉的细节已被恢复。图像条件、分割标签与噪声目标需要分别设计损失。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/unet.py" data-snippet="3"><figcaption>片段 3 · 两条通路都要参与学习</figcaption><p>形状恢复只是接口正确，还需检查两条分支的梯度。</p><pre><code class="language-python">model = TinyUNet()
+</code></pre><p class="snippet-source">摘自 architectures/unet.py · TinyUNet.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-18-3">2.18.3　从分割到扩散的条件骨干</h2><p>分割头输出逐像素的类别或前景 logits；去噪网络输出与图像或 latent 同形的噪声、速度或干净样本预测，通常还以时间步或噪声水平为条件，例如 DDPM 把正弦时间嵌入加到每个残差块（Ho 等 2020，附录 B），Latent Diffusion 用跨注意力接入文本等条件（Rombach 等 2022，§3.3）。这个条件是标准做法而非绝对必要：Sun 等（2025，表 2）在 CIFAR-10 上去掉它后，多数模型只是温和退化，确定性 DDIM 采样（100 步 ODE 采样）则失效（FID 3.99→40.90）。本脚本没有时间条件、残差块、注意力或跨注意力等扩展，只核对多尺度路径，不能据它宣称复现完整扩散 U-Net。</p><h2 id="section-2-18-4">2.18.4　用干预检查细节通路</h2><p>先做 forward/backward。浅层卷积位于两条支路的共同上游，它有梯度不能说明跳连被使用；应分别检查融合层接收 skip（前 4 通道）与上采样结果（后 8 通道）的梯度。再分别去掉跳连和去掉深层支路，真实训练后比较边界与大区域的误差。教学设定下的一组干预：16×16 合成图含两个随机矩形，叠加标准差 0.8 的高斯噪声；三种变体各训练 600 步、取 2 个种子平均，在 512 张固定测试图上统计错误率。完整网络的边界像素错误率为 18.2%，内部为 1.13%；去掉跳连后边界升到 21.1%，内部反而降到 0.79%；去掉深层支路后内部升到 1.56%（图 2.18-3）。在这个任务上，跳连主要改善边界，深层支路主要改善内部，完整网络并非在每类像素上都最好。这些数字只说明该合成任务，不代表真实分割性能。</p><figure class="lesson-diagram"><img src="../figures/ch45-skip-ablation.svg" alt="分组柱图：左图为边界像素错误率，完整网络 18.2%，去掉跳连 21.1%，去掉深层支路 18.8%；右图为内部像素错误率，完整 1.13%，去掉跳连 0.79%，去掉深层支路 1.56%；误差线为两个种子的最小与最大值；左下附一张示例输入、真值掩码和边界像素"><figcaption>图 2.18-3　分别移去两条通路后的错误率（教学设定）。去掉跳连时边界错误上升，去掉深层支路时内部错误上升；完整网络是两者的折中，并非在每类像素上都最好。柱高为 2 个种子的平均，细线为两个种子的范围。</figcaption></figure><p>仅看到输出尺寸恢复，并不说明丢掉的细节已被恢复。图像条件、分割标签与噪声目标需要分别设计损失。原论文为了分开相互接触的细胞，还给细胞间的窄背景带加大交叉熵权重，并用弹性形变增广弥补只有 20–35 张的训练图（Ronneberger 等 2015，§3、§4）；边界质量是结构、损失与增广共同作用的结果，不能全部记在跳连上。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/unet.py" data-snippet="3"><figcaption>片段 3 · 两条通路都要参与学习</figcaption><p>浅层卷积是两条支路的共同上游，它的梯度可能只来自深层支路；所以按融合层的输入通道分别检查两条通路。</p><pre><code class="language-python">model = TinyUNet()
 x = torch.randn(2, 1, 16, 16)
 prediction = model(x)
 assert prediction.shape == x.shape
 prediction.square().mean().backward()
-assert model.local[0].weight.grad.abs().sum() &gt; 0
+# local 同时位于两条支路上游，它有梯度不能证明跳连被使用；
+# 融合层输入的前 4 通道来自 skip，后 8 通道来自上采样支路。
+fuse_grad = model.fuse[0].weight.grad
+assert fuse_grad[:, :4].abs().sum() &gt; 0  # 跳连通路
+assert fuse_grad[:, 4:].abs().sum() &gt; 0  # 深层通路
 assert model.coarse[0].weight.grad.abs().sum() &gt; 0
-</code></pre><p class="snippet-source">摘自 architectures/unet.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/unet.py">下载 architectures/unet.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/unet.py</code></pre><details class="code-example" open><summary>architectures/unet.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;两层 U-Net：下采样获得范围，跳连保留位置；只做形状与梯度检查。&quot;&quot;&quot;
+</code></pre><p class="snippet-source">摘自 architectures/unet.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/unet_ablation.py" data-snippet="4"><figcaption>片段 4 · 移去一条通路的干预</figcaption><p>只把送入融合层的 skip 或上采样结果置零，其余结构与训练设置不变。</p><pre><code class="language-python">def forward(self, x):
+    skip = self.local(x)
+    low = self.coarse(F.avg_pool2d(skip, 2))
+    up = F.interpolate(
+        low, size=skip.shape[-2:], mode=&quot;bilinear&quot;, align_corners=False
+    )
+    if self.mode == &quot;no_skip&quot;:  # 只移去跳连送入融合层的那份 skip
+        skip = torch.zeros_like(skip)
+    if self.mode == &quot;no_deep&quot;:  # 只移去深层支路的上采样结果
+        up = torch.zeros_like(up)
+    return self.fuse(torch.cat([skip, up], dim=1))
+</code></pre><p class="snippet-source">摘自 architectures/unet_ablation.py · Ablated.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/unet.py">下载 architectures/unet.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/unet.py</code></pre><details class="code-example" open><summary>architectures/unet.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;两层 U-Net：下采样获得范围，跳连保留位置；只做形状与梯度检查。&quot;&quot;&quot;
 
 import torch
 from torch import nn
@@ -55,7 +72,11 @@ def main():
     prediction = model(x)
     assert prediction.shape == x.shape
     prediction.square().mean().backward()
-    assert model.local[0].weight.grad.abs().sum() &gt; 0
+    # local 同时位于两条支路上游，它有梯度不能证明跳连被使用；
+    # 融合层输入的前 4 通道来自 skip，后 8 通道来自上采样支路。
+    fuse_grad = model.fuse[0].weight.grad
+    assert fuse_grad[:, :4].abs().sum() &gt; 0  # 跳连通路
+    assert fuse_grad[:, 4:].abs().sum() &gt; 0  # 深层通路
     assert model.coarse[0].weight.grad.abs().sum() &gt; 0
     print(
         &quot;unet PASS: skip concatenation, restored resolution, gradients in both paths&quot;
@@ -64,4 +85,93 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/1505.04597">U-Net 原论文</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch44.html">上一页：2.17 Transformer 的任务</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch46.html">下一页：2.19 Diffusion</a></nav></main></body></html>
+</code></pre></details><p><a href="../examples/part_b/architectures/unet_ablation.py">下载 architectures/unet_ablation.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/unet_ablation.py</code></pre><details class="code-example" open><summary>architectures/unet_ablation.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;TinyUNet 干预实验：分别移去跳连或深层支路，比较边界与内部像素的错误率。
+
+教学设定：16×16 合成图，前景为两个随机矩形，输入 = 掩码 + N(0, 0.8²) 噪声；
+边界像素指 3×3 邻域内同时含前景与背景的像素。只说明本合成任务上的相对差异。
+&quot;&quot;&quot;
+
+import torch
+from torch.nn import functional as F
+
+from unet import TinyUNet
+
+
+class Ablated(TinyUNet):
+    def __init__(self, mode):
+        super().__init__()
+        self.mode = mode  # &quot;full&quot; | &quot;no_skip&quot; | &quot;no_deep&quot;
+
+    def forward(self, x):
+        skip = self.local(x)
+        low = self.coarse(F.avg_pool2d(skip, 2))
+        up = F.interpolate(
+            low, size=skip.shape[-2:], mode=&quot;bilinear&quot;, align_corners=False
+        )
+        if self.mode == &quot;no_skip&quot;:  # 只移去跳连送入融合层的那份 skip
+            skip = torch.zeros_like(skip)
+        if self.mode == &quot;no_deep&quot;:  # 只移去深层支路的上采样结果
+            up = torch.zeros_like(up)
+        return self.fuse(torch.cat([skip, up], dim=1))
+
+
+def make_batch(generator, n=64, size=16, sigma=0.8):
+    mask = torch.zeros(n, 1, size, size)
+    for i in range(n):
+        for _ in range(2):
+            r, c = torch.randint(0, size - 3, (2,), generator=generator).tolist()
+            h, w = torch.randint(3, 9, (2,), generator=generator).tolist()
+            mask[i, 0, r : r + h, c : c + w] = 1
+    return mask + sigma * torch.randn(mask.shape, generator=generator), mask
+
+
+def boundary(mask):
+    high = F.max_pool2d(mask, 3, 1, 1)
+    low = -F.max_pool2d(-mask, 3, 1, 1)
+    return high != low
+
+
+def run(mode, seed, steps=600):
+    torch.manual_seed(seed)
+    model = Ablated(mode)
+    optimizer = torch.optim.Adam(model.parameters(), lr=3e-3)
+    generator = torch.Generator().manual_seed(100 + seed)
+    for _ in range(steps):
+        x, mask = make_batch(generator)
+        loss = F.binary_cross_entropy_with_logits(model(x), mask)
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+    x, mask = make_batch(torch.Generator().manual_seed(999), n=512)
+    with torch.no_grad():
+        wrong = (model(x) &gt; 0).float() != mask
+    edge = boundary(mask)
+    return wrong[edge].float().mean().item(), wrong[~edge].float().mean().item()
+
+
+def main():
+    torch.set_num_threads(2)
+    result = {}
+    for mode in (&quot;full&quot;, &quot;no_skip&quot;, &quot;no_deep&quot;):
+        per_seed = [run(mode, seed) for seed in (0, 1)]
+        for seed, (b, i) in zip((0, 1), per_seed):
+            print(f&quot;  {mode:8s} seed={seed} boundary_err={b:.4f} interior_err={i:.4f}&quot;)
+        errors = torch.tensor(per_seed).mean(0)
+        result[mode] = errors
+        print(f&quot;{mode:8s} boundary_err={errors[0]:.4f} interior_err={errors[1]:.4f}&quot;)
+    assert result[&quot;full&quot;][0] &lt; result[&quot;no_skip&quot;][0]  # 跳连降低边界错误
+    assert result[&quot;full&quot;][1] &lt; result[&quot;no_deep&quot;][1]  # 深层支路降低内部错误
+    # 完整网络并非处处最好：本设定下去掉跳连后内部错误反而更低。
+    assert result[&quot;no_skip&quot;][1] &lt; result[&quot;full&quot;][1]
+    print(&quot;unet ablation PASS: skip helps boundaries, deep path helps interiors&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/1411.4038">Long, Shelhamer, Darrell，Fully Convolutional Networks for Semantic Segmentation</a>。CVPR 2015；§4.2、表 2 跨层融合</li>
+<li><a href="https://arxiv.org/abs/1505.04597">Ronneberger, Fischer, Brox，U-Net: Convolutional Networks for Biomedical Image Segmentation</a>。MICCAI 2015，LNCS 9351，pp. 234–241；§1、图 2 overlap-tile，§2 结构，§3 加权损失与增广，§4 训练图数量</li>
+<li><a href="https://arxiv.org/abs/1608.04117">Drozdzal 等，The Importance of Skip Connections in Biomedical Image Segmentation</a>。DLMIA 2016；§3.2、图 4 逐层权重更新</li>
+<li><a href="https://arxiv.org/abs/2006.11239">Ho, Jain, Abbeel，Denoising Diffusion Probabilistic Models</a>。NeurIPS 2020；附录 B 网络结构</li>
+<li><a href="https://arxiv.org/abs/2112.10752">Rombach 等，High-Resolution Image Synthesis with Latent Diffusion Models</a>。CVPR 2022；§3.3 跨注意力条件</li>
+<li><a href="https://arxiv.org/abs/2502.13129">Sun, Jiang, Zhao, He，Is Noise Conditioning Necessary for Denoising Generative Models?</a>。ICML 2025；表 2</li>
+</ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch44.html">上一页：2.17 Transformer 的任务</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch46.html">下一页：2.19 Diffusion</a></nav></main></body></html>

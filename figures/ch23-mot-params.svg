@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 476" width="760" height="476" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>BAGEL 消融里的三种结构：稠密、MoE 变体、MoT</title>
+  <desc>三列各画一个 Transformer 层，自下而上为 RMSNorm、带 QK-Norm 的 Q/K/V 投影、注意力打分与加权求和、O 投影、RMSNorm、FFN。蓝色为文本与 ViT 单元，绿色为 VAE 单元，按单元类型硬路由。稠密：全部单份。MoE 变体：只有 FFN 两份，约多 1.16B 参数。MoT：除注意力打分与加权求和外全部两份，比 MoE 变体再多约 0.15B，主要因为 FFN 中间维约为隐藏维的 5.8 倍、注意力投影本就小得多，分组查询只有 2 组 K/V 又使它更小。三者每个单元的计算量相同，嵌入表与输出头不复制。参数增量按 Qwen2.5-1.5B 公开配置估算。</desc>
+  <defs>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+  </defs>
+  <rect width="760" height="476" fill="#ffffff"/>
+  <text x="130.0" y="34" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">稠密</text>
+  <rect x="15" y="54" width="230" height="28" rx="5" fill="#f2f2f2" stroke="#999999" stroke-width="1.3"/>
+  <text x="130.0" y="72.5" text-anchor="middle" font-size="13" fill="#222">FFN</text>
+  <rect x="15" y="96" width="230" height="28" rx="5" fill="#f2f2f2" stroke="#999999" stroke-width="1.3"/>
+  <text x="130.0" y="114.5" text-anchor="middle" font-size="13" fill="#222">RMSNorm</text>
+  <rect x="15" y="138" width="230" height="28" rx="5" fill="#f2f2f2" stroke="#999999" stroke-width="1.3"/>
+  <text x="130.0" y="156.5" text-anchor="middle" font-size="13" fill="#222">O 投影</text>
+  <rect x="15" y="180" width="230" height="40" rx="5" fill="#E69F00" fill-opacity="0.2" stroke="#E69F00" stroke-width="1.8"/>
+  <text x="130.0" y="205" text-anchor="middle" font-size="13" fill="#222">注意力：打分与加权求和</text>
+  <rect x="15" y="234" width="230" height="28" rx="5" fill="#f2f2f2" stroke="#999999" stroke-width="1.3"/>
+  <text x="130.0" y="252.5" text-anchor="middle" font-size="13" fill="#222">Q/K/V 投影（含 QK-Norm）</text>
+  <rect x="15" y="276" width="230" height="28" rx="5" fill="#f2f2f2" stroke="#999999" stroke-width="1.3"/>
+  <text x="130.0" y="294.5" text-anchor="middle" font-size="13" fill="#222">RMSNorm</text>
+  <line x1="72" y1="96" x2="72" y2="83" stroke="#0072B2" stroke-width="1.4" marker-end="url(#ab)"/>
+  <line x1="188" y1="96" x2="188" y2="83" stroke="#009E73" stroke-width="1.4" marker-end="url(#ag)"/>
+  <line x1="72" y1="138" x2="72" y2="125" stroke="#0072B2" stroke-width="1.4" marker-end="url(#ab)"/>
+  <line x1="188" y1="138" x2="188" y2="125" stroke="#009E73" stroke-width="1.4" marker-end="url(#ag)"/>
+  <line x1="72" y1="180" x2="72" y2="167" stroke="#0072B2" stroke-width="1.4" marker-end="url(#ab)"/>
+  <line x1="188" y1="180" x2="188" y2="167" stroke="#009E73" stroke-width="1.4" marker-end="url(#ag)"/>
+  <line x1="72" y1="234" x2="72" y2="221" stroke="#0072B2" stroke-width="1.4" marker-end="url(#ab)"/>
+  <line x1="188" y1="234" x2="188" y2="221" stroke="#009E73" stroke-width="1.4" marker-end="url(#ag)"/>
+  <line x1="72" y1="276" x2="72" y2="263" stroke="#0072B2" stroke-width="1.4" marker-end="url(#ab)"/>
+  <line x1="188" y1="276" x2="188" y2="263" stroke="#009E73" stroke-width="1.4" marker-end="url(#ag)"/>
+  <line x1="72" y1="334" x2="72" y2="305" stroke="#0072B2" stroke-width="1.4" marker-end="url(#ab)"/>
+  <line x1="188" y1="334" x2="188" y2="305" stroke="#009E73" stroke-width="1.4" marker-end="url(#ag)"/>
+  <text x="72" y="350" text-anchor="middle" font-size="12" fill="#0072B2">文本 / ViT 单元</text>
+  <text x="188" y="350" text-anchor="middle" font-size="12" fill="#009E73">VAE 单元</text>
+  <text x="380.0" y="34" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">MoE 变体（只复制 FFN）</text>
+  <rect x="265" y="54" width="107" height="28" rx="5" fill="#0072B2" fill-opacity="0.13" stroke="#0072B2" stroke-width="1.5"/>
+  <rect x="388" y="54" width="107" height="28" rx="5" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="1.5"/>
+  <text x="318.5" y="72.5" text-anchor="middle" font-size="12" fill="#222">FFN</text>
+  <text x="441.5" y="72.5" text-anchor="middle" font-size="12" fill="#222">FFN</text>
+  <rect x="265" y="96" width="230" height="28" rx="5" fill="#f2f2f2" stroke="#999999" stroke-width="1.3"/>
+  <text x="380.0" y="114.5" text-anchor="middle" font-size="13" fill="#222">RMSNorm</text>
+  <rect x="265" y="138" width="230" height="28" rx="5" fill="#f2f2f2" stroke="#999999" stroke-width="1.3"/>
+  <text x="380.0" y="156.5" text-anchor="middle" font-size="13" fill="#222">O 投影</text>
+  <rect x="265" y="180" width="230" height="40" rx="5" fill="#E69F00" fill-opacity="0.2" stroke="#E69F00" stroke-width="1.8"/>
+  <text x="380.0" y="205" text-anchor="middle" font-size="13" fill="#222">注意力：打分与加权求和</text>
+  <rect x="265" y="234" width="230" height="28" rx="5" fill="#f2f2f2" stroke="#999999" stroke-width="1.3"/>
+  <text x="380.0" y="252.5" text-anchor="middle" font-size="13" fill="#222">Q/K/V 投影（含 QK-Norm）</text>
+  <rect x="265" y="276" width="230" height="28" rx="5" fill="#f2f2f2" stroke="#999999" stroke-width="1.3"/>
+  <text x="380.0" y="294.5" text-anchor="middle" font-size="13" fill="#222">RMSNorm</text>
+  <line x1="322" y1="96" x2="322" y2="83" stroke="#0072B2" stroke-width="1.4" marker-end="url(#ab)"/>
+  <line x1="438" y1="96" x2="438" y2="83" stroke="#009E73" stroke-width="1.4" marker-end="url(#ag)"/>
+  <line x1="322" y1="138" x2="322" y2="125" stroke="#0072B2" stroke-width="1.4" marker-end="url(#ab)"/>
+  <line x1="438" y1="138" x2="438" y2="125" stroke="#009E73" stroke-width="1.4" marker-end="url(#ag)"/>
+  <line x1="322" y1="180" x2="322" y2="167" stroke="#0072B2" stroke-width="1.4" marker-end="url(#ab)"/>
+  <line x1="438" y1="180" x2="438" y2="167" stroke="#009E73" stroke-width="1.4" marker-end="url(#ag)"/>
+  <line x1="322" y1="234" x2="322" y2="221" stroke="#0072B2" stroke-width="1.4" marker-end="url(#ab)"/>
+  <line x1="438" y1="234" x2="438" y2="221" stroke="#009E73" stroke-width="1.4" marker-end="url(#ag)"/>
+  <line x1="322" y1="276" x2="322" y2="263" stroke="#0072B2" stroke-width="1.4" marker-end="url(#ab)"/>
+  <line x1="438" y1="276" x2="438" y2="263" stroke="#009E73" stroke-width="1.4" marker-end="url(#ag)"/>
+  <line x1="322" y1="334" x2="322" y2="305" stroke="#0072B2" stroke-width="1.4" marker-end="url(#ab)"/>
+  <line x1="438" y1="334" x2="438" y2="305" stroke="#009E73" stroke-width="1.4" marker-end="url(#ag)"/>
+  <text x="322" y="350" text-anchor="middle" font-size="12" fill="#0072B2">文本 / ViT 单元</text>
+  <text x="438" y="350" text-anchor="middle" font-size="12" fill="#009E73">VAE 单元</text>
+  <text x="630.0" y="34" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">MoT（复制整层）</text>
+  <rect x="515" y="54" width="107" height="28" rx="5" fill="#0072B2" fill-opacity="0.13" stroke="#0072B2" stroke-width="1.5"/>
+  <rect x="638" y="54" width="107" height="28" rx="5" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="1.5"/>
+  <text x="568.5" y="72.5" text-anchor="middle" font-size="12" fill="#222">FFN</text>
+  <text x="691.5" y="72.5" text-anchor="middle" font-size="12" fill="#222">FFN</text>
+  <rect x="515" y="96" width="107" height="28" rx="5" fill="#0072B2" fill-opacity="0.13" stroke="#0072B2" stroke-width="1.5"/>
+  <rect x="638" y="96" width="107" height="28" rx="5" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="1.5"/>
+  <text x="568.5" y="114.5" text-anchor="middle" font-size="12" fill="#222">RMSNorm</text>
+  <text x="691.5" y="114.5" text-anchor="middle" font-size="12" fill="#222">RMSNorm</text>
+  <rect x="515" y="138" width="107" height="28" rx="5" fill="#0072B2" fill-opacity="0.13" stroke="#0072B2" stroke-width="1.5"/>
+  <rect x="638" y="138" width="107" height="28" rx="5" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="1.5"/>
+  <text x="568.5" y="156.5" text-anchor="middle" font-size="12" fill="#222">O 投影</text>
+  <text x="691.5" y="156.5" text-anchor="middle" font-size="12" fill="#222">O 投影</text>
+  <rect x="515" y="180" width="230" height="40" rx="5" fill="#E69F00" fill-opacity="0.2" stroke="#E69F00" stroke-width="1.8"/>
+  <text x="630.0" y="197" text-anchor="middle" font-size="13" fill="#222">注意力：打分与加权求和</text>
+  <text x="630.0" y="213" text-anchor="middle" font-size="12" fill="#B37A00" font-weight="bold">唯一共享的一步</text>
+  <rect x="515" y="234" width="107" height="28" rx="5" fill="#0072B2" fill-opacity="0.13" stroke="#0072B2" stroke-width="1.5"/>
+  <rect x="638" y="234" width="107" height="28" rx="5" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="1.5"/>
+  <text x="568.5" y="252.5" text-anchor="middle" font-size="12" fill="#222">Q/K/V·QK-Norm</text>
+  <text x="691.5" y="252.5" text-anchor="middle" font-size="12" fill="#222">Q/K/V·QK-Norm</text>
+  <rect x="515" y="276" width="107" height="28" rx="5" fill="#0072B2" fill-opacity="0.13" stroke="#0072B2" stroke-width="1.5"/>
+  <rect x="638" y="276" width="107" height="28" rx="5" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="1.5"/>
+  <text x="568.5" y="294.5" text-anchor="middle" font-size="12" fill="#222">RMSNorm</text>
+  <text x="691.5" y="294.5" text-anchor="middle" font-size="12" fill="#222">RMSNorm</text>
+  <line x1="572" y1="96" x2="572" y2="83" stroke="#0072B2" stroke-width="1.4" marker-end="url(#ab)"/>
+  <line x1="688" y1="96" x2="688" y2="83" stroke="#009E73" stroke-width="1.4" marker-end="url(#ag)"/>
+  <line x1="572" y1="138" x2="572" y2="125" stroke="#0072B2" stroke-width="1.4" marker-end="url(#ab)"/>
+  <line x1="688" y1="138" x2="688" y2="125" stroke="#009E73" stroke-width="1.4" marker-end="url(#ag)"/>
+  <line x1="572" y1="180" x2="572" y2="167" stroke="#0072B2" stroke-width="1.4" marker-end="url(#ab)"/>
+  <line x1="688" y1="180" x2="688" y2="167" stroke="#009E73" stroke-width="1.4" marker-end="url(#ag)"/>
+  <line x1="572" y1="234" x2="572" y2="221" stroke="#0072B2" stroke-width="1.4" marker-end="url(#ab)"/>
+  <line x1="688" y1="234" x2="688" y2="221" stroke="#009E73" stroke-width="1.4" marker-end="url(#ag)"/>
+  <line x1="572" y1="276" x2="572" y2="263" stroke="#0072B2" stroke-width="1.4" marker-end="url(#ab)"/>
+  <line x1="688" y1="276" x2="688" y2="263" stroke="#009E73" stroke-width="1.4" marker-end="url(#ag)"/>
+  <line x1="572" y1="334" x2="572" y2="305" stroke="#0072B2" stroke-width="1.4" marker-end="url(#ab)"/>
+  <line x1="688" y1="334" x2="688" y2="305" stroke="#009E73" stroke-width="1.4" marker-end="url(#ag)"/>
+  <text x="572" y="350" text-anchor="middle" font-size="12" fill="#0072B2">文本 / ViT 单元</text>
+  <text x="688" y="350" text-anchor="middle" font-size="12" fill="#009E73">VAE 单元</text>
+  <line x1="15" y1="362" x2="745" y2="362" stroke="#dddddd"/>
+  <text x="130" y="380" text-anchor="middle" font-size="13" fill="#333" font-weight="bold">参数基线</text>
+  <text x="380" y="380" text-anchor="middle" font-size="13" fill="#333" font-weight="bold">+约 1.16B</text>
+  <text x="380" y="398" text-anchor="middle" font-size="12" fill="#666">（28 层 FFN 各复制一份）</text>
+  <text x="630" y="380" text-anchor="middle" font-size="13" fill="#333" font-weight="bold">比 MoE 变体再 +约 0.15B</text>
+  <text x="630" y="398" text-anchor="middle" font-size="12" fill="#666">（注意力投影与归一化：FFN 中间维约为</text>
+  <text x="630" y="414" text-anchor="middle" font-size="12" fill="#666">隐藏维的 5.8 倍，注意力投影本就小得多；</text>
+  <text x="630" y="430" text-anchor="middle" font-size="12" fill="#666">分组查询只有 2 组 K/V，又更小）</text>
+  <text x="380" y="460" text-anchor="middle" font-size="12" fill="#666">三者每个单元的计算量相同；嵌入表与输出头不复制；参数增量为按 Qwen2.5-1.5B 公开配置的估算</text>
+</svg>

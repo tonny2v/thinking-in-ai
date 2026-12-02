@@ -1,104 +1,126 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>深度与可达范围</title>
+  <desc>左：局部窗口，每层只和左右各 1 个单元混合。橙色斜线从第 l 层单元连到第 l+1 层的左、自、右邻居，组成第 3 层单元 5 的依赖锥：第 2 层 3 个、第 1 层 5 个、第 0 层 7 个单元。右：全局注意力一层之内让任意两个单元直接混合。</desc>
   <defs>
     <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
+    </marker>
+    <marker id="mixs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
     </marker>
     <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
     </marker>
-    <marker id="mixu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto">
-      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
+    <marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/>
     </marker>
   </defs>
   <rect width="960" height="400" fill="#ffffff"/>
-  <text x="336.0" y="30" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">局部窗口（每层只和左右各 1 个单元混合）</text>
+  <text x="336" y="30" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">局部窗口（每层只和左右各 1 个单元混合）</text>
+  <line x1="180" y1="89" x2="232" y2="138" stroke="#E69F00" stroke-width="1.2" marker-end="url(#mixs)"/>
+  <line x1="232" y1="89" x2="232" y2="138" stroke="#E69F00" stroke-width="1.2" marker-end="url(#mixs)"/>
+  <line x1="232" y1="89" x2="284" y2="138" stroke="#E69F00" stroke-width="1.2" marker-end="url(#mixs)"/>
+  <line x1="284" y1="89" x2="232" y2="138" stroke="#E69F00" stroke-width="1.2" marker-end="url(#mixs)"/>
+  <line x1="284" y1="89" x2="284" y2="138" stroke="#E69F00" stroke-width="1.2" marker-end="url(#mixs)"/>
+  <line x1="284" y1="89" x2="336" y2="138" stroke="#E69F00" stroke-width="1.2" marker-end="url(#mixs)"/>
+  <line x1="336" y1="89" x2="284" y2="138" stroke="#E69F00" stroke-width="1.2" marker-end="url(#mixs)"/>
+  <line x1="336" y1="89" x2="336" y2="138" stroke="#E69F00" stroke-width="1.2" marker-end="url(#mixs)"/>
+  <line x1="336" y1="89" x2="388" y2="138" stroke="#E69F00" stroke-width="1.2" marker-end="url(#mixs)"/>
+  <line x1="388" y1="89" x2="336" y2="138" stroke="#E69F00" stroke-width="1.2" marker-end="url(#mixs)"/>
+  <line x1="388" y1="89" x2="388" y2="138" stroke="#E69F00" stroke-width="1.2" marker-end="url(#mixs)"/>
+  <line x1="388" y1="89" x2="440" y2="138" stroke="#E69F00" stroke-width="1.2" marker-end="url(#mixs)"/>
+  <line x1="440" y1="89" x2="388" y2="138" stroke="#E69F00" stroke-width="1.2" marker-end="url(#mixs)"/>
+  <line x1="440" y1="89" x2="440" y2="138" stroke="#E69F00" stroke-width="1.2" marker-end="url(#mixs)"/>
+  <line x1="492" y1="89" x2="440" y2="138" stroke="#E69F00" stroke-width="1.2" marker-end="url(#mixs)"/>
+  <line x1="232" y1="169" x2="284" y2="218" stroke="#E69F00" stroke-width="1.2" marker-end="url(#mixs)"/>
+  <line x1="284" y1="169" x2="284" y2="218" stroke="#E69F00" stroke-width="1.2" marker-end="url(#mixs)"/>
+  <line x1="284" y1="169" x2="336" y2="218" stroke="#E69F00" stroke-width="1.2" marker-end="url(#mixs)"/>
+  <line x1="336" y1="169" x2="284" y2="218" stroke="#E69F00" stroke-width="1.2" marker-end="url(#mixs)"/>
+  <line x1="336" y1="169" x2="336" y2="218" stroke="#E69F00" stroke-width="1.2" marker-end="url(#mixs)"/>
+  <line x1="336" y1="169" x2="388" y2="218" stroke="#E69F00" stroke-width="1.2" marker-end="url(#mixs)"/>
+  <line x1="388" y1="169" x2="336" y2="218" stroke="#E69F00" stroke-width="1.2" marker-end="url(#mixs)"/>
+  <line x1="388" y1="169" x2="388" y2="218" stroke="#E69F00" stroke-width="1.2" marker-end="url(#mixs)"/>
+  <line x1="440" y1="169" x2="388" y2="218" stroke="#E69F00" stroke-width="1.2" marker-end="url(#mixs)"/>
+  <line x1="284" y1="249" x2="336" y2="298" stroke="#E69F00" stroke-width="1.2" marker-end="url(#mixs)"/>
+  <line x1="336" y1="249" x2="336" y2="298" stroke="#E69F00" stroke-width="1.2" marker-end="url(#mixs)"/>
+  <line x1="388" y1="249" x2="336" y2="298" stroke="#E69F00" stroke-width="1.2" marker-end="url(#mixs)"/>
   <text x="96" y="79" text-anchor="end" font-size="12" fill="#666">第 0 层</text>
   <rect x="110" y="60" width="36" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="162" y="60" width="36" height="28" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
-  <rect x="214" y="60" width="36" height="28" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
-  <rect x="266" y="60" width="36" height="28" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
-  <rect x="318" y="60" width="36" height="28" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
-  <rect x="370" y="60" width="36" height="28" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
-  <rect x="422" y="60" width="36" height="28" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
-  <rect x="474" y="60" width="36" height="28" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
+  <rect x="162" y="60" width="36" height="28" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.5"/>
+  <rect x="214" y="60" width="36" height="28" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.5"/>
+  <rect x="266" y="60" width="36" height="28" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.5"/>
+  <rect x="318" y="60" width="36" height="28" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.5"/>
+  <rect x="370" y="60" width="36" height="28" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.5"/>
+  <rect x="422" y="60" width="36" height="28" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.5"/>
+  <rect x="474" y="60" width="36" height="28" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.5"/>
   <rect x="526" y="60" width="36" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <line x1="200" y1="74.0" x2="212" y2="74.0" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mix)"/>
-  <line x1="252" y1="74.0" x2="264" y2="74.0" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mix)"/>
-  <line x1="304" y1="74.0" x2="316" y2="74.0" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mix)"/>
-  <line x1="368" y1="74.0" x2="356" y2="74.0" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mix)"/>
-  <line x1="420" y1="74.0" x2="408" y2="74.0" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mix)"/>
-  <line x1="472" y1="74.0" x2="460" y2="74.0" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mix)"/>
-  <line x1="336.0" y1="91" x2="336.0" y2="136" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
   <text x="96" y="159" text-anchor="end" font-size="12" fill="#666">第 1 层</text>
   <rect x="110" y="140" width="36" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
   <rect x="162" y="140" width="36" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="214" y="140" width="36" height="28" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
-  <rect x="266" y="140" width="36" height="28" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
-  <rect x="318" y="140" width="36" height="28" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
-  <rect x="370" y="140" width="36" height="28" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
-  <rect x="422" y="140" width="36" height="28" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
+  <rect x="214" y="140" width="36" height="28" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.5"/>
+  <rect x="266" y="140" width="36" height="28" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.5"/>
+  <rect x="318" y="140" width="36" height="28" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.5"/>
+  <rect x="370" y="140" width="36" height="28" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.5"/>
+  <rect x="422" y="140" width="36" height="28" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.5"/>
   <rect x="474" y="140" width="36" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
   <rect x="526" y="140" width="36" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <line x1="252" y1="154.0" x2="264" y2="154.0" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mix)"/>
-  <line x1="304" y1="154.0" x2="316" y2="154.0" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mix)"/>
-  <line x1="368" y1="154.0" x2="356" y2="154.0" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mix)"/>
-  <line x1="420" y1="154.0" x2="408" y2="154.0" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mix)"/>
-  <line x1="336.0" y1="171" x2="336.0" y2="216" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
   <text x="96" y="239" text-anchor="end" font-size="12" fill="#666">第 2 层</text>
   <rect x="110" y="220" width="36" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
   <rect x="162" y="220" width="36" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
   <rect x="214" y="220" width="36" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="266" y="220" width="36" height="28" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
-  <rect x="318" y="220" width="36" height="28" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
-  <rect x="370" y="220" width="36" height="28" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
+  <rect x="266" y="220" width="36" height="28" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.5"/>
+  <rect x="318" y="220" width="36" height="28" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.5"/>
+  <rect x="370" y="220" width="36" height="28" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.5"/>
   <rect x="422" y="220" width="36" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
   <rect x="474" y="220" width="36" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
   <rect x="526" y="220" width="36" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <line x1="304" y1="234.0" x2="316" y2="234.0" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mix)"/>
-  <line x1="368" y1="234.0" x2="356" y2="234.0" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mix)"/>
-  <line x1="336.0" y1="251" x2="336.0" y2="296" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
   <text x="96" y="319" text-anchor="end" font-size="12" fill="#666">第 3 层</text>
   <rect x="110" y="300" width="36" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
   <rect x="162" y="300" width="36" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
   <rect x="214" y="300" width="36" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
   <rect x="266" y="300" width="36" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="318" y="300" width="36" height="28" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
+  <rect x="318" y="300" width="36" height="28" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.5"/>
   <rect x="370" y="300" width="36" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
   <rect x="422" y="300" width="36" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
   <rect x="474" y="300" width="36" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
   <rect x="526" y="300" width="36" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <text x="128.0" y="350" text-anchor="middle" font-size="11" fill="#888">1</text>
-  <text x="180.0" y="350" text-anchor="middle" font-size="11" fill="#888">2</text>
-  <text x="232.0" y="350" text-anchor="middle" font-size="11" fill="#888">3</text>
-  <text x="284.0" y="350" text-anchor="middle" font-size="11" fill="#888">4</text>
-  <text x="336.0" y="350" text-anchor="middle" font-size="11" fill="#888">5</text>
-  <text x="388.0" y="350" text-anchor="middle" font-size="11" fill="#888">6</text>
-  <text x="440.0" y="350" text-anchor="middle" font-size="11" fill="#888">7</text>
-  <text x="492.0" y="350" text-anchor="middle" font-size="11" fill="#888">8</text>
-  <text x="544.0" y="350" text-anchor="middle" font-size="11" fill="#888">9</text>
-  <text x="336.0" y="370" text-anchor="middle" font-size="11" fill="#888">单元编号</text>
+  <text x="128" y="350" text-anchor="middle" font-size="12" fill="#666">1</text>
+  <text x="180" y="350" text-anchor="middle" font-size="12" fill="#666">2</text>
+  <text x="232" y="350" text-anchor="middle" font-size="12" fill="#666">3</text>
+  <text x="284" y="350" text-anchor="middle" font-size="12" fill="#666">4</text>
+  <text x="336" y="350" text-anchor="middle" font-size="12" fill="#666">5</text>
+  <text x="388" y="350" text-anchor="middle" font-size="12" fill="#666">6</text>
+  <text x="440" y="350" text-anchor="middle" font-size="12" fill="#666">7</text>
+  <text x="492" y="350" text-anchor="middle" font-size="12" fill="#666">8</text>
+  <text x="544" y="350" text-anchor="middle" font-size="12" fill="#666">9</text>
+  <text x="336" y="370" text-anchor="middle" font-size="12" fill="#666">单元编号</text>
+  <text x="584" y="79" text-anchor="start" font-size="12" fill="#333">7 个单元（2–8）</text>
+  <text x="584" y="159" text-anchor="start" font-size="12" fill="#333">5 个单元（3–7）</text>
+  <text x="584" y="239" text-anchor="start" font-size="12" fill="#333">3 个单元（4–6）</text>
   <text x="584" y="319" text-anchor="start" font-size="12" fill="#333">← 单元 5</text>
-  <text x="584" y="72" text-anchor="start" font-size="12" fill="#333">第 0 层有 7 个</text>
-  <text x="584" y="90" text-anchor="start" font-size="12" fill="#333">单元能影响它</text>
-  <line x1="710" y1="30" x2="710" y2="380" stroke="#dddddd"/>
-  <text x="834" y="30" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">全局注意力</text>
-  <rect x="740" y="100" width="28" height="28" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
-  <rect x="780" y="100" width="28" height="28" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
-  <rect x="820" y="100" width="28" height="28" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
-  <rect x="860" y="100" width="28" height="28" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
-  <rect x="900" y="100" width="28" height="28" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
-  <rect x="740" y="180" width="28" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="780" y="180" width="28" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="820" y="180" width="28" height="28" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.5"/>
-  <rect x="860" y="180" width="28" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <rect x="900" y="180" width="28" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
-  <path d="M754,98 Q794.0,46 830,96" fill="none" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mixu)"/>
-  <path d="M794,98 Q814.0,62 830,96" fill="none" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mixu)"/>
-  <path d="M874,98 Q854.0,62 838,96" fill="none" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mixu)"/>
-  <path d="M914,98 Q874.0,46 838,96" fill="none" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mixu)"/>
-  <line x1="834" y1="131" x2="834" y2="176" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
-  <text x="834" y="240" text-anchor="middle" font-size="12" fill="#333">一层之内，任意两个</text>
-  <text x="834" y="258" text-anchor="middle" font-size="12" fill="#333">单元都能直接混合</text>
-  <text x="834" y="290" text-anchor="middle" font-size="12" fill="#666">层数不再用来“走远”，</text>
-  <text x="834" y="308" text-anchor="middle" font-size="12" fill="#666">而用来“多想几轮”</text>
+  <text x="584" y="112" text-anchor="start" font-size="12" fill="#666">能影响第 3 层</text>
+  <text x="584" y="128" text-anchor="start" font-size="12" fill="#666">单元 5 的范围</text>
+  <text x="584" y="270" text-anchor="start" font-size="12" fill="#666">每条斜线：交给下一层</text>
+  <text x="584" y="286" text-anchor="start" font-size="12" fill="#666">的左、自、右邻居</text>
+  <line x1="720" y1="30" x2="720" y2="380" stroke="#dddddd"/>
+  <text x="840" y="30" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">全局注意力</text>
+  <rect x="746" y="100" width="28" height="28" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.5"/>
+  <rect x="786" y="100" width="28" height="28" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.5"/>
+  <rect x="826" y="100" width="28" height="28" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.5"/>
+  <rect x="866" y="100" width="28" height="28" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.5"/>
+  <rect x="906" y="100" width="28" height="28" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.5"/>
+  <rect x="746" y="180" width="28" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <rect x="786" y="180" width="28" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <rect x="826" y="180" width="28" height="28" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.5"/>
+  <rect x="866" y="180" width="28" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <rect x="906" y="180" width="28" height="28" fill="#f4f4f4" stroke="#888888" stroke-width="1.5"/>
+  <path d="M760,98 Q800,46 836,96" fill="none" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mixs)"/>
+  <path d="M800,98 Q820,62 836,96" fill="none" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mixs)"/>
+  <path d="M880,98 Q860,62 844,96" fill="none" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mixs)"/>
+  <path d="M920,98 Q880,46 844,96" fill="none" stroke="#E69F00" stroke-width="1.6" marker-end="url(#mixs)"/>
+  <line x1="840" y1="131" x2="840" y2="176" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
+  <text x="840" y="240" text-anchor="middle" font-size="12" fill="#333">一层之内，任意两个</text>
+  <text x="840" y="258" text-anchor="middle" font-size="12" fill="#333">单元都能直接混合</text>
+  <text x="840" y="290" text-anchor="middle" font-size="12" fill="#666">层数不再用来“走远”，</text>
+  <text x="840" y="308" text-anchor="middle" font-size="12" fill="#666">而用来“多想几轮”</text>
 </svg>

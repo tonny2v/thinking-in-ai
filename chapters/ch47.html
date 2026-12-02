@@ -1,20 +1,42 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.20　Flow Matching：路径、速度场与积分 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · 现代生成与循环计算</p><h1>2.20　Flow Matching：路径、速度场与积分</h1><p class="lead">本章将概念、数学关系、图示和可运行代码放在一起，通过可核对的中间结果理解结构。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch47.svg" alt="2.20　Flow Matching：路径、速度场与积分的计算示意"><figcaption>约定：数据 t=0，噪声 t=1；采样配对与随机 t；vθ(xt,t) 拟合 ε−x0；从 1 到 0 积分：步长方向要一致</figcaption></figure><!-- lesson-generated:end --><h2 id="section-2-20-1">2.20.1　先固定时间方向</h2><p>本章统一用 t=0 表示数据、t=1 表示噪声，直线路径 xt=(1−t)x0+tε，条件目标速度为 ε−x0。生成从 t=1 走到 0，因此积分步长为负。许多代码使用相反方向，公式看起来只差一个符号，实际复制错会沿反方向生成。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/flow_matching.py" data-snippet="1"><figcaption>片段 1 · 明确数据到噪声的方向</figcaption><p>本章 t=0 是数据，t=1 是噪声。</p><pre><code class="language-python">clean, noise = torch.randn(32, 2), torch.randn(32, 2)
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.20　Flow Matching：路径、速度场与积分 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · 现代生成与循环计算</p><h1>2.20　Flow Matching：路径、速度场与积分</h1><p class="lead">本章将概念、数学关系、图示和可运行代码放在一起，通过可核对的中间结果理解结构。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch47.svg" alt="2.20　Flow Matching：路径、速度场与积分的计算示意"><figcaption>约定：数据 t=0，噪声 t=1；采样配对与随机 t；vθ(xt,t) 拟合 ε−x0；从 1 到 0 积分：步长方向要一致</figcaption></figure><!-- lesson-generated:end --><h2 id="section-2-20-1">2.20.1　先固定时间方向</h2><p>本章统一用 t=0 表示数据、t=1 表示噪声，直线路径 xt=(1−t)x0+tε，条件目标速度为 ε−x0。生成从 t=1 走到 0，因此积分步长为负。文献里的方向并不统一：本页参考资料中的 Flow Matching 原论文和 Meta 的 flow_matching 库都取 t=0 为噪声、t=1 为数据，记号里的 x0 指的是噪声；SD3 与 diffusers 的 FlowMatchEulerDiscreteScheduler 则与本章同向（σ 从 1 降到 0，dt&lt;0）。两套记号之间要同时把时间换成 1−t、把速度取负（σ<sub>min</sub>→0 时），只换其中一项，要么在错误的一端调用网络，要么沿反方向积分（图 2.20-1）。迁移代码或权重前，先核对哪一端是数据、网络输出哪个方向的速度、积分步长取什么符号；换算细节见 <a href="ch72.html#section-6-9-3">6.9.3</a>。</p><figure class="lesson-diagram"><img src="../figures/ch47-time-conventions.svg" alt="两条水平时间轴对照：上轴为本章、SD3 与 diffusers 的约定，t=0 是数据 x0、t=1 是噪声 ε，xt=(1−t)x0+tε，目标 ε−x0，采样从 t=1 到 0、dt&lt;0；下轴为 Lipman 等的 Flow Matching、Rectified Flow 与 flow_matching 库的约定，t′=0 是噪声（记号 x0）、t′=1 是数据 x1，目标 x1−x0，采样从 0 到 1、dt&gt;0；两轴数据端与噪声端分别用交叉虚线相连，中间框写 t′=1−t、v′(x,t′)=−v(x,1−t′)，时间和速度要一起换；两行的 x0 用同色标出，含义相反"><figcaption>图 2.20-1　两种常见时间约定。数据在哪一端、x0 指什么、积分步长取什么符号要同时对齐；两套记号之间要同时反射时间、翻转速度（σ<sub>min</sub>→0，Lipman 等附录 D 引理 1）。</figcaption></figure><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/flow_matching.py" data-snippet="1"><figcaption>片段 1 · 明确数据到噪声的方向</figcaption><p>本章 t=0 是数据，t=1 是噪声。</p><pre><code class="language-python">clean, noise = torch.randn(32, 2), torch.randn(32, 2)
 t = torch.rand(32, 1)
 # 约定 t=0 是数据，t=1 是噪声；速度朝数据到噪声的方向。
 xt = (1 - t) * clean + t * noise
 target_velocity = noise - clean
-</code></pre><p class="snippet-source">摘自 architectures/flow_matching.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-20-2">2.20.2　条件速度不等于已学到的总体流场</h2><p>训练时知道一对 x0、ε，能计算该条件路径的速度。模型只看到 xt、t，平方损失使其学习条件速度的相应平均，而不是对每个交叉路径记住唯一原始配对。路径、耦合和目标选择影响学习难度，直线只是常用选择之一。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/flow_matching.py" data-snippet="2"><figcaption>片段 2 · 瞬时速度作为监督</figcaption><p>网络只读 xt 和 t；条件配对产生训练目标。</p><pre><code class="language-python">field = nn.Sequential(nn.Linear(3, 32), nn.SiLU(), nn.Linear(32, 2))
+</code></pre><p class="snippet-source">摘自 architectures/flow_matching.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-20-2">2.20.2　条件速度不等于已学到的总体流场</h2><p>训练时知道一对 x0、ε，能计算该条件路径的速度。模型只看到 xt、t，平方损失使其学习条件速度的相应平均，而不是对每个交叉路径记住唯一原始配对。更准确地说，平方损失的最优解是条件期望 u*(x,t)=E[ε−x0 | xt=x, t]：所有恰好经过 (x,t) 的配对给出的速度，按后验概率加权平均。Lipman 等证明，积分这个平均速度场，样本分布正好沿边缘路径从噪声走到数据；而且训练用的条件损失与无法直接计算的边缘损失只差一个与参数无关的常数，梯度相同。路径、耦合和目标选择影响学习难度，直线只是常用选择之一。</p><p>这也解释了为什么训练 loss 降不到 0。上面那个与参数无关的常数，就是交叉配对速度围绕 u* 的残余方差，一般大于 0，网络再完美也消不掉。本章代码的数据与噪声同为 N(0,I)，此时 u*(x,t)=(2t−1)/(2t²−2t+1)·x，完美网络的 MSE（按维平均，t 在 [0,1] 均匀采样）恰为 ∫₀¹dt/(2t²−2t+1)=π/2≈1.571。按这一设定另训一个小 MLP（教学设定：3→64→64→2，SiLU 激活，Adam 学习率 1e−3，4000 步，batch 512，随机种子 7），loss 约 1.59，比下界高约 1%。判断欠拟合，要看 loss 离这个下界多远，而不是离 0 多远。</p><p>图 2.20-2 把这件事放到一个能逐点算清的一维例子里：数据只有 ±1 两个点，交叉点 (t=0.5, x=0) 上两条直线的速度分别为 −2 和 +2，网络学到的是它们的平均 0；积分这个平均场得到的轨迹是弯的，而且互不交叉。</p><figure class="lesson-diagram"><img src="../figures/ch47-conditional-vs-marginal.svg" alt="三栏图，横轴均为 t，从左 1（噪声）到右 0（数据），纵轴 x 从 −2.2 到 2.2，数据为 x0=±1 两点。左栏：8 条灰色条件直线从 ε=−2、−1.2、−0.6、−0.2、0.2、0.6、1.2、2 连到交替的 ±1，橙色加粗的一对 (ε=−1→x0=+1) 与 (ε=+1→x0=−1) 在 t=0.5、x=0 交叉，速度 ε−x0 分别为 −2 和 +2，蓝点标出平均 u*=0。中栏：从同样 8 个噪声积分闭式边缘速度得到 8 条蓝色弯曲轨迹，互不交叉，负噪声全到 −1，正噪声全到 +1。右栏：Euler 终点，N=1 时 8 个点全在 0（数据均值），N=2 时散在 ±0.2 到 ±0.96，N=4 时贴近 ±1；下方表格列出 10 万样本中 |x|&gt;0.9 的比例：N=1 为 0，N=2 为 0.14，N=4 为 0.893，N=16 为 1.0"><figcaption>图 2.20-2　左：训练时每个（数据，噪声）配对是一条直线，不同配对会交叉；网络只看到 (xt,t)，在交叉点学到的是各条速度的后验平均（此处为 0）。中：积分这个平均场得到的边缘轨迹是弯的，而且互不交叉。右：t=1 时 xt 与数据独立，u*(x,1)=x−E[x0]，所以一步 Euler 把所有样本送到数据均值 0；增加到 4 步，绝大多数样本才回到 ±1。数据为两点分布，噪声为 N(0,1)，属教学设定，数值由闭式边缘速度 (x−tanh((1−t)x/t²))/t 计算。左栏箭头为采样方向（t 减小），标注值为 dx/dt。</figcaption></figure><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/flow_matching.py" data-snippet="2"><figcaption>片段 2 · 瞬时速度作为监督</figcaption><p>网络只读 xt 和 t；条件配对产生训练目标。</p><pre><code class="language-python">field = nn.Sequential(nn.Linear(3, 32), nn.SiLU(), nn.Linear(32, 2))
 loss = nn.functional.mse_loss(
     field(torch.cat([xt, t], -1)), target_velocity
 )
 loss.backward()
 assert field[0].weight.grad.abs().sum() &gt; 0
-</code></pre><p class="snippet-source">摘自 architectures/flow_matching.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-20-3">2.20.3　训练不用求解整条 ODE</h2><p>训练随机采 t 并监督瞬时速度；采样才需要积分网络速度场。步数、数值求解器和误差容差影响成本与精度。不能把“训练路径直”推成“学习后的全局轨迹必然直”，也不能用理想速度的积分测试声称网络已经生成成功。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/flow_matching.py" data-snippet="3"><figcaption>片段 3 · 用理想速度核对积分符号</figcaption><p>这是符号检查，不是训练网络的生成结果。</p><pre><code class="language-python"># 用理想速度核对符号，不把它称为学习网络的生成效果。
+</code></pre><p class="snippet-source">摘自 architectures/flow_matching.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-20-3">2.20.3　训练不用求解整条 ODE</h2><p>训练随机采 t 并监督瞬时速度；采样才需要积分网络速度场。步数、数值求解器和误差容差影响成本与精度。不能把“训练路径直”推成“学习后的全局轨迹必然直”，也不能用理想速度的积分测试声称网络已经生成成功。</p><p>下面的片段 3 积分的是逐样本条件速度，它沿每条直线都是常数，所以 1 步和 16 步的结果完全相同；这段代码只核对符号，说明不了步数的作用。真正采样时没有配对，只能积分边缘速度 E[ε−x0|xt,t]，它沿轨迹不断变化，积分出的轨迹是弯的。一个极端的例子：t=1 时 xt 就是噪声，与数据独立，u*(x,1)=x−E[x0]，从噪声直接走一步 Euler，每个样本都落在数据均值上（图 2.20-2 右）。本章高斯设定下用精确边缘场积分，输出标准差与目标之比为：1 步 0、4 步 0.72、16 步 0.92、64 步 0.98（教学设定）。片段 4 用闭式边缘场把一步落到均值和各步数下的比值写成断言，并顺带核对 2.20.2 的 MSE 下界 π/2。真实图像上也一样：Rectified Flow 论文表 1(a) 中，第一轮流在 CIFAR-10 上单步 Euler 的 FID 为 378，改用自适应 RK45（平均 127 次网络调用）后为 2.58。“训练路径直”说的是条件路径；少步生成能否成功，取决于学到的边缘轨迹有多弯。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/flow_matching.py" data-snippet="3"><figcaption>片段 3 · 用理想速度核对积分符号</figcaption><p>这是符号检查，不是训练网络的生成结果。</p><pre><code class="language-python"># 用理想速度核对符号，不把它称为学习网络的生成效果。
 current = noise.clone()
 for _ in range(16):
     current = current - target_velocity / 16
 torch.testing.assert_close(current, clean, atol=1e-6, rtol=1e-5)
-</code></pre><p class="snippet-source">摘自 architectures/flow_matching.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-20-4">2.20.4　与 diffusion、rectified flow、DiT 的关系</h2><p>扩散与连续流视角存在深刻联系，但不同构造的路径、噪声、目标和采样器并不完全相同。Rectified Flow 研究特定耦合与流路径组织；DiT 是速度/噪声预测器可采用的骨干。比较时把路径、参数化、求解器与网络分成四个维度，而不是将它们当互斥模型名称。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/flow_matching.py">下载 architectures/flow_matching.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/flow_matching.py</code></pre><details class="code-example" open><summary>architectures/flow_matching.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;固定时间方向的条件流匹配与 Euler 反向积分。&quot;&quot;&quot;
+</code></pre><p class="snippet-source">摘自 architectures/flow_matching.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/flow_matching.py" data-snippet="4"><figcaption>片段 4 · 边缘速度：一步落到均值，步数决定精度</figcaption><p>闭式边缘场下，最优 MSE 为 π/2；1/4/16/64 步 Euler 的输出尺度为 0/0.72/0.92/0.98。</p><pre><code class="language-python"># 采样时没有配对，只能积分边缘速度 E[ε−x0 | xt, t]。
+# 本例数据与噪声同为 N(0, I)，边缘速度有闭式解 (2t−1)/(2t²−2t+1)·x。
+def marginal_velocity(x, s):
+    return (2 * s - 1) / (2 * s * s - 2 * s + 1) * x
+
+big_clean, big_noise = torch.randn(200_000, 2), torch.randn(200_000, 2)
+big_t = torch.rand(200_000, 1)
+big_xt = (1 - big_t) * big_clean + big_t * big_noise
+floor = (big_noise - big_clean - marginal_velocity(big_xt, big_t)).square().mean()
+assert abs(floor.item() - torch.pi / 2) &lt; 0.02  # 最优网络的 MSE 下界是 π/2，不是 0
+# 边缘场对 x 线性，从 x=1 出发的终点就是输出标准差与目标之比。
+scale = {}
+for steps in (1, 4, 16, 64):
+    current = torch.ones(1, 2)
+    for k in range(steps):
+        current = current - marginal_velocity(current, 1 - k / steps) / steps
+    scale[steps] = current[0, 0].item()
+assert scale[1] == 0.0  # 一步 Euler 把所有噪声都送到数据均值
+assert abs(scale[4] - 0.72) &lt; 1e-6 and abs(scale[16] - 0.9227) &lt; 1e-4
+assert abs(scale[64] - 0.9801) &lt; 1e-4
+</code></pre><p class="snippet-source">摘自 architectures/flow_matching.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-20-4">2.20.4　与 diffusion、rectified flow、DiT 的关系</h2><p>扩散与连续流视角存在深刻联系，但不同构造的路径、噪声、目标和采样器并不完全相同。本章代码的训练目标就是第一轮 Rectified Flow 的目标：独立配对、直线插值、回归 ε−x0（只是时间方向相反）。Rectified Flow 独有的一步是 reflow：先用学好的 ODE 把每个噪声积分到终点，再把这些（噪声，生成样本）对当作新的配对重训一轮，轨迹随之变直。CIFAR-10 上，单步 Euler 的 FID 从第一轮的 378 降到第二轮的 12.21；代价是充分积分时 FID 从 2.58 升到 3.36（同一论文表 1(a)）。DiT 则是骨干，原文按 DDPM 预测噪声（见 <a href="ch48.html">2.21</a>）。比较两个系统时，应分别核对路径、耦合、预测对象与时间加权、求解器和骨干五项，不要把模型名当成互斥类别；固定 DiT 骨干、只换目标与路径的 SiT 对照见 <a href="ch72.html">6.9</a>。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/flow_matching.py">下载 architectures/flow_matching.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/flow_matching.py</code></pre><details class="code-example" open><summary>architectures/flow_matching.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;固定时间方向的条件流匹配与 Euler 反向积分。&quot;&quot;&quot;
 
 import torch
 from torch import nn
@@ -39,11 +61,37 @@ def main():
     for _ in range(16):
         current = current - target_velocity / 16
     torch.testing.assert_close(current, clean, atol=1e-6, rtol=1e-5)
+
+    # 采样时没有配对，只能积分边缘速度 E[ε−x0 | xt, t]。
+    # 本例数据与噪声同为 N(0, I)，边缘速度有闭式解 (2t−1)/(2t²−2t+1)·x。
+    def marginal_velocity(x, s):
+        return (2 * s - 1) / (2 * s * s - 2 * s + 1) * x
+
+    big_clean, big_noise = torch.randn(200_000, 2), torch.randn(200_000, 2)
+    big_t = torch.rand(200_000, 1)
+    big_xt = (1 - big_t) * big_clean + big_t * big_noise
+    floor = (big_noise - big_clean - marginal_velocity(big_xt, big_t)).square().mean()
+    assert abs(floor.item() - torch.pi / 2) &lt; 0.02  # 最优网络的 MSE 下界是 π/2，不是 0
+    # 边缘场对 x 线性，从 x=1 出发的终点就是输出标准差与目标之比。
+    scale = {}
+    for steps in (1, 4, 16, 64):
+        current = torch.ones(1, 2)
+        for k in range(steps):
+            current = current - marginal_velocity(current, 1 - k / steps) / steps
+        scale[steps] = current[0, 0].item()
+    assert scale[1] == 0.0  # 一步 Euler 把所有噪声都送到数据均值
+    assert abs(scale[4] - 0.72) &lt; 1e-6 and abs(scale[16] - 0.9227) &lt; 1e-4
+    assert abs(scale[64] - 0.9801) &lt; 1e-4
     print(
-        &quot;flow_matching PASS: path endpoints, conditional velocity gradient, reverse-time oracle integration&quot;
+        &quot;flow_matching PASS: path endpoints, conditional velocity gradient, reverse-time oracle integration, marginal-field Euler error&quot;
     )
 
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/2210.02747">Flow Matching</a></li><li><a href="https://github.com/facebookresearch/flow_matching">官方 Flow Matching 实现</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch46.html">上一页：2.19 Diffusion</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch48.html">下一页：2.21 Diffusion Transformer（DiT）</a></nav></main></body></html>
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/2209.03003">Liu、Gong 与 Liu，2023，Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow</a>。ICLR 2023；Algorithm 1 训练与 reflow，表 1(a) CIFAR-10 的 FID</li>
+<li><a href="https://arxiv.org/abs/2210.02747">Lipman、Chen、Ben-Hamu、Nickel 与 Le，2023，Flow Matching for Generative Modeling</a>。ICLR 2023；§3 定理 1–2，式 (20)–(23) OT 路径，附录 D 引理 1 时间反转；t=0 为噪声，x0 记噪声</li>
+<li><a href="https://arxiv.org/abs/2403.03206">Esser 等，2024，Scaling Rectified Flow Transformers for High-Resolution Image Synthesis</a>。ICML 2024；§3 z<sub>t</sub>=(1−t)x0+tε，与本章同向</li>
+<li><a href="https://arxiv.org/abs/2412.06264">Lipman 等，2024，Flow Matching Guide and Code</a>。配套库 <a href="https://github.com/facebookresearch/flow_matching/tree/11568d37f8d5a080e12aa7b5305d9c35ae07d136">facebookresearch/flow_matching @11568d3</a>；t=0 为噪声，与本章相反</li>
+<li><a href="https://github.com/huggingface/diffusers/blob/423ab90580b2847998591669b8326f47b6d14d8b/src/diffusers/schedulers/scheduling_flow_match_euler_discrete.py#L507-L520">diffusers，FlowMatchEulerDiscreteScheduler</a>。软件，版本 v0.43.0（提交 423ab90），第 513、520 行；σ 从 1 降到 0，dt=σ<sub>next</sub>−σ&lt;0，prev_sample=sample+dt·model_output，与本章同向</li>
+</ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch46.html">上一页：2.19 Diffusion</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch48.html">下一页：2.21 Diffusion Transformer（DiT）</a></nav></main></body></html>

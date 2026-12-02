@@ -7,17 +7,17 @@
 <script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script>
 </head><body><main>
 <p class="part-label">第 4 篇 · 领域模型的演进 · 领域演进与架构对照</p>
-<h1>4.4　自然语言：从词袋、RNN 与 Transformer 到大模型</h1><p class="lead">打乱一句话的词序，词频仍然相同，下一词的预测却可能完全改变。从词袋分类器走到逐词更新的 GRU，再到保留历史键值的 Transformer，可以直接观察模型在哪一步开始利用顺序，以及生成下一词要付出多少计算。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch53.svg" alt="4.4　自然语言：从词袋、RNN 与 Transformer 到大模型的计算示意"><figcaption>交换「猫」与「鸟」的位置，词袋的计数相同，按词序读取的 GRU 可以得到不同的状态。</figcaption></figure><!-- lesson-generated:end -->
+<h1>4.4　自然语言：从词袋、RNN 与 Transformer 到大模型</h1><p class="lead">打乱一句话的词序，词频仍然相同，下一词的预测却可能完全改变。从词袋分类器走到逐词更新的 GRU，再到保留历史键值的 Transformer，可以直接观察模型在哪一步开始利用顺序，以及生成下一词要付出多少计算。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch53.svg" alt="4.4　自然语言：从词袋、RNN 与 Transformer 到大模型的计算示意"><figcaption>两句词频相同、末字也相同。词袋给出相同表示，只看末字的模型在末位也相同，只有按顺序读入前文的 GRU 末位状态不同。</figcaption></figure><!-- lesson-generated:end -->
 <aside class="deep"><span class="deep-label">本章路线</span><p><a href="#classic-route">词袋与 GRU</a> → <a href="#foundation-route">语言模型中的历史与缓存</a></p></aside>
 <h2 id="classic-route">4.4.1　词袋与嵌入平均：先建立文本分类闭环</h2>
-<p>最简单的文本基线是分词、计数或 TF-IDF，再接逻辑回归。词序不参与计算，但关键词分布常能构成强基线。嵌入平均把每个 token 查表后求均值，再接分类头；它能学习表示，仍然不区分相同词集合的不同排列 <a class="cite" href="#ref-7">[S4.4-8]</a>。</p>
-<p>脚本的 <code>BagClassifier</code> 使用嵌入平均，并验证反转同一 token 序列不会改变输出。例子没有 padding；真实变长文本必须用掩码排除补齐位置，不能把 padding 嵌入也算进均值。分词器与词表只能在允许的数据上建立。</p>
+<p>最简单的文本基线是分词、计数或 TF-IDF，再接逻辑回归。词序不参与计算，但关键词分布常能构成强基线。嵌入平均把每个 token 查表后求均值，再接分类头；它能学习表示，仍然不区分相同词集合的不同排列 <a class="cite" href="#ref-2">[S4.4-8]</a>。fastText 把词与 n-gram 的嵌入取平均再接线性分类器。在 AG 新闻分类上，它不加 bigram 时准确率为 91.5%，加入 bigram 后为 92.5%；同表中 n-gram TF-IDF 加逻辑回归为 92.4%（论文表 1）。bigram 只找回相邻两词的顺序，「猫追鸟」与「鸟追猫」的 bigram 已经不同，但隔开更远的词序仍然丢失 <a class="cite" href="#ref-2">[S4.4-8]</a>。</p>
+<p>脚本的 <code>BagClassifier</code> 使用嵌入平均，并验证只交换前文顺序（词频与末 token 都不变）不会改变输出。例子没有 padding；真实变长文本必须用掩码排除补齐位置，不能把 padding 嵌入也算进均值。分词器与词表只能在允许的数据上建立。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="classic_language.py" data-snippet="1"><figcaption>片段 1 · 顺序在平均里消失</figcaption><p>逐 token 查表再平均，不能区分相同词集合的排列。</p><pre><code class="language-python">def forward(self, ids):
     &quot;&quot;&quot;沿时间轴平均词嵌入；没有位置结构，因此忽略 token 排列。&quot;&quot;&quot;
     return self.head(self.embedding(ids).mean(1))
 </code></pre><p class="snippet-source">摘自 classic_language.py · BagClassifier.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-4-2">4.4.2　RNN / GRU：顺序进入了计算路径</h2>
 <p>RNN 用前一状态与当前词更新新状态；LSTM 与 GRU 用门控改善信息保持和优化路径，但固定维状态仍会压缩历史。分类任务可以使用末状态或带掩码汇总；生成任务则在每个位置接词表头，预测下一个 token。双向编码器适合读取完整文本的任务，不能直接用双向未来状态训练因果生成而声称没有泄漏。</p>
-<p>本例先在按 token 计数构造的合成分类任务上训练嵌入平均分类器，再用 <code>nn.GRU</code> 实现小型语言模型，验证顺序敏感性和未来隔离，再训练重复的 <code>abcabd</code> 合成过程。在开头的 a、b、c、a 中，前三个输入 a、b、c 分别对应标签 b、c、a。代码先逐项核对这两组值，再比较同一循环较晚位置的训练前后损失。前一项检查标签是否向后移一位，后一项衡量模型对这个循环规律的拟合程度。真实语言模型还要按文档拆分，避免重复段落跨越训练和测试。</p>
+<p>本例先在按 token 计数构造的合成分类任务上训练嵌入平均分类器，再用 <code>nn.GRU</code> 实现小型语言模型，验证顺序敏感性（两条序列词频相同、末 token 也相同，只有前面的顺序不同）和未来隔离，再训练重复的 <code>abcabd</code> 合成过程。在开头的 a、b、c、a 中，前三个输入 a、b、c 分别对应标签 b、c、a。代码先逐项核对这两组值，再比较同一循环较晚位置的训练前后损失。前一项检查标签是否向后移一位，后一项衡量模型对这个循环规律的拟合程度。真实语言模型还要按文档拆分，避免重复段落跨越训练和测试。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="classic_language.py" data-snippet="2"><figcaption>片段 2 · 每个时间步预测下一个 token</figcaption><p>保留完整时间轴，为每个位置预测下一个 token。</p><pre><code class="language-python">def forward(self, ids):
     &quot;&quot;&quot;保留每个时间步状态，输出 [批次, 时间, 词表] logits。&quot;&quot;&quot;
     state, _ = self.rnn(self.embedding(ids))
@@ -25,16 +25,19 @@
 </code></pre><p class="snippet-source">摘自 classic_language.py · GRULanguageModel.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-4-3">4.4.3　Transformer 与预训练：两次不同的扩展</h2>
 <p>从 RNN 到 Transformer，改变的是历史访问与并行算法：位置编码提供顺序，注意力连接历史，FFN 加工每个 token。编码器式模型通常用于双向表示与掩码预测，decoder 用因果掩码做续写，encoder–decoder 通过交叉注意力做条件生成。它们有不同输入输出协议，不能只靠 <code>Transformer</code> 这个名称判断行为 <a class="cite" href="#ref-1">[S4.4-9]</a>。</p>
 <p>从随机小模型到预训练模型，又改变了学习范围与迁移方式。先跑下面的 GRU 训练，再运行原有 Qwen3 随机小配置的缓存与标签实验，最后加载真实预训练权重。这个顺序把“架构是否正确”“训练是否有效”“预训练带来什么”分成了可检验的问题。</p>
-<p>BERT 和 GPT-2 共享 Transformer 的大体结构，但预训练的题目不同。原版 BERT 把句子中选中的位置部分替换为掩码，让编码器借助两侧可见词恢复原词，同时还学习句对关系。例如「我到银行 [MASK] 了钱」的预测可以使用右侧的「钱」。GPT-2 的下一 token 训练在该位置只允许访问左侧前缀，因此多次调用同一个预测头就能续写。若任务是已知整段文本的分类，可以用 BERT 的汇聚表示接分类头。这个起点让人看清，架构中的可见范围首先由任务和监督决定 <a class="cite" href="#ref-10">[S4.4-10]</a>。</p>
+<p>BERT 和 GPT-2 共享 Transformer 的大体结构，但预训练的题目不同。原版 BERT 把句子中选中的位置部分替换为掩码，让编码器借助两侧可见词恢复原词，同时还学习句对关系。例如「我到银行 [MASK] 了钱」的预测可以使用右侧的「钱」。GPT-2 的下一 token 训练在该位置只允许访问左侧前缀，因此多次调用同一个预测头就能续写。若任务是已知整段文本的分类，可以用 BERT 的汇聚表示接分类头。这个起点让人看清，架构中的可见范围首先由任务和监督决定 <a class="cite" href="#ref-3">[S4.4-10]</a>。图 4.4-1 把这一点画成可见矩阵，并加入 4.4.9 将讨论的掩码扩散作对照。</p>
+<figure class="lesson-diagram"><img src="../figures/ch53-visibility-masks.svg" alt="三个 7×7 注意力可见矩阵，行是查询位置、列是键位置。BERT 掩码预测：序列「我 到 银 行 [M] 了 钱」，49 格全部可见，第 5 行 [M] 加粗，可用右侧的「钱」。GPT-2 下一 token：序列「我 到 银 行 取 了 钱」，下三角 28 格可见，第 4 行「行」预测第 5 个字，训练时 7 个位置并行。LLaDA 掩码扩散：49 格全部可见，第 3、5 列输入为 [M]，只在第 3、5 行计损失，从左到右的 KV 缓存不能直接复用"><figcaption>图 4.4-1　同样的 Transformer 层，可见范围和计损失的位置不同，就成了不同的模型。</figcaption></figure>
 <h2 id="section-4-4-4">4.4.4　运行经典路线，并把应用放回模型接口之上</h2>
 <p>执行 <code>python examples/part_b/classic_language.py</code>。它检查词袋与 GRU 的区别，输出合成分类准确率及语言过程训练前后的测试负对数似然。接下来用同一个下一词预测任务比较缓存、稀疏专家与历史状态，再看扩散怎样改变生成顺序。</p>
+<p>读输出时有两个参照。训练前 NLL 为 1.83，与 6 个 token 均匀猜测的 \(\ln 6 = 1.79\) 相当。训练后的 0.039 已贴近这个设定的下界 0.038：窗口若从 a 或 b 开始，第一次读到 b 时看不到更早的 token，无法分辨下一个是 c 还是 d，只能各猜一半。测试集的 2256 个预测中有 125 个属于这种情况，下界为 \(125\times\ln 2/2256\)。训练后的损失几乎全部来自这种窗口截断。</p>
 <p>应用实践在此基础上分三步：先用正式 tokenizer 和聊天模板调用预训练模型，做结构化输出并验证格式；再做 RAG，独立测量检索命中与带证据回答，区分找不到资料和模型读错资料；有稳定数据与评价后再比较冻结主干、LoRA 和全量微调。RAG 增加外部输入，LoRA 改变参数适配，不是替代经典文本表示与序列建模的另一套分类。</p><p>完整源码：<a href="../examples/part_b/classic_language.py">classic_language.py</a>。</p>
-<h2 id="foundation-route">4.4.5　先把一层 decoder 拆开</h2><figure><img src="../figures/partb-ch32-architecture.svg" alt="第 4.4 章扩展机制实验的数据流"><figcaption>逐词计算时，每一层复用历史的键和值，由当前状态产生下一词的分数。</figcaption></figure>
-<p>token ID 经嵌入进入残差流。典型预归一化 decoder 块依次包含归一化、因果注意力、残差相加，再经过归一化、门控 FFN 与第二次残差相加。最后的归一化和词表投影给出 logits。分词、特殊 token 与聊天模板属于输入协议；训练同样的主干而换掉这些协议，也可能得到完全不同的行为。</p>
+<h2 id="foundation-route">4.4.5　先把一层 decoder 拆开</h2><figure class="lesson-diagram"><img src="../figures/ch53-decoder-cache.svg" alt="两层随机 Qwen3 小配置的一个 decoder 块：token ID 经 64×64 嵌入进入残差主干；第一条旁路是 RMSNorm、注意力（Q 投影 64→4×16，K、V 投影 64→2×16，Q 与 K 各经每头 RMSNorm 后加 RoPE，查询头 h0、h1 共享 KV 组 g0，h2、h3 共享 g1，因果 softmax 后 o_proj 4×16→64）和残差相加；第二条旁路是 RMSNorm、门控 FFN（gate 与 up 64→128，SiLU 后逐元素相乘，down 128→64）和残差相加；块后接最终 RMSNorm 与 lm_head 64→64。右侧是每层一份的 K/V 缓存，形状 [批次, KV 头=2, 长度, 16]，FP32 下每 token 512 B；g0、g1 两组 KV 头都把 RoPE 后的 K 与 V 写入缓存最新格（图示第 6 个 token 写入 t6 格），当前 token 的 Q 读取全部历史 K/V；prefill 一次写入 L 格，decode 每步追加 1 格"><figcaption>图 4.4-2　两层随机 Qwen3 小配置的一个 decoder 块。K/V 缓存挂在注意力分支上，写入的是经过 RoPE 的键和值；FFN 不保存历史。</figcaption></figure>
+<p>token ID 经嵌入进入残差流（图 4.4-2）。典型预归一化 decoder 块依次包含归一化、因果注意力、残差相加，再经过归一化、门控 FFN 与第二次残差相加。最后的归一化和词表投影给出 logits。分词、特殊 token 与聊天模板属于输入协议；训练同样的主干而换掉这些协议，也可能得到完全不同的行为。</p>
 <p>以 Qwen3 稠密架构为具体案例，重点查看 RoPE、分组查询注意力（GQA）、Q/K 归一化及门控 FFN。GQA 中查询头数可多于 KV 头数：多个查询头共享一组 K/V 状态，主要降低 KV 缓存占用。FFN 常写成 \(W_d[\operatorname{SiLU}(W_gx)\odot W_ux]\)，它不是普通的单路两层 MLP。</p>
 <h2 id="section-4-4-6">4.4.6　KV 缓存保存的是历史状态，不是参数</h2>
 <p>自回归 prefill 一次处理前缀并保存各层 K/V；decode 每次新增一个 token，读取历史缓存。标准全注意力缓存大小近似随 \(B\times L\times n_{kv}\times d_h\times\text{层数}\) 增长，再乘 K/V 两份和每元素字节数。GQA、量化与滑动窗口改变不同因素，不能混为一个“加速技巧”。</p>
-<p>缓存正确时，eval 模式下完整序列前向与逐 token 增量前向应得到近似相同 logits。比较必须控制位置编号、掩码、dropout 和数值精度。<code>eval()</code> 关闭训练行为，但不关闭梯度；<code>inference_mode()</code> 才负责关闭自动求导记录。</p>
+<p>代入 4.4.11 用到的 Qwen3-0.6B：28 层、8 个 KV 头、每头 128 维，BF16 下每个 token 存 2×28×8×128×2 B = 112 KiB。单条序列写满原生 32,768 token 上下文时，缓存为 3.5 GiB，约为 1.2 GB 权重（0.6B 参数 × 2 B，嵌入与 lm_head 共享）的三倍；按下载的 safetensors 文件（约 1.5 GB，lm_head 另存一份）算约为 2.5 倍；若 16 个查询头各配一组 K/V，还要翻倍 <a class="cite" href="#ref-12">[S4.4-1]</a>。本章小配置只有 2 层、2 个 KV 头、每头 16 维，FP32 下每 token 512 B，缓存形状是 [批次, KV 头, 长度, 头维] = (1, 2, 6, 16)。解码每一步都要读完全部历史 K/V，所以 GQA 省下的既是显存，也是每步的带宽。</p>
+<p>缓存正确时，eval 模式下完整序列前向与逐 token 增量前向应得到近似相同 logits。比较必须控制位置编号、掩码、dropout 和数值精度。<code>eval()</code> 只切换 dropout、归一化统计等训练期行为，与是否记录梯度无关。关闭自动求导记录要用 <code>torch.no_grad()</code>（本章脚本的做法）或 <code>torch.inference_mode()</code>：后者限制更严，产生的张量不能再参与求导，换来更少的开销。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="language.py" data-snippet="3"><figcaption>片段 3 · 把增量缓存与完整计算对照</figcaption><p>历史 K/V 是计算状态，不是模型权重。</p><pre><code class="language-python"># 逐 token 复用历史 K/V，并与完整前向结果比较。
 cache = None
 pieces = []
@@ -63,23 +66,26 @@ torch.testing.assert_close(
             )
     return output
 </code></pre><p class="snippet-source">摘自 language.py · TopKExperts.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-4-8">4.4.8　状态空间与混合架构改的是历史算法</h2>
-<p>注意力保留显式历史 K/V；选择性状态空间模型把历史压进随输入更新的固定维状态。Mamba 一类模型使用内容相关的选择机制，不能等同于固定系数线性递推。混合架构在某些层保留注意力，另一些层使用递推或其他高效混合，以交换精确检索、长历史成本与吞吐 <a class="cite" href="#ref-2">[S4.4-6]</a>。</p>
-<p>比较时应分开测 prefill 与 decode：一个模型可能长输入处理很快，却在逐字生成或多请求批处理中有不同表现。还要用重复键检索、长距离复制等任务检查历史压缩的代价。上下文标称长度不是有效检索能力的保证。</p>
+<p>注意力保留显式历史 K/V；选择性状态空间模型把历史压进随输入更新的固定维状态。Mamba 一类模型使用内容相关的选择机制，不能等同于固定系数线性递推。混合架构在某些层保留注意力，另一些层使用递推或其他高效混合，以交换精确检索、长历史成本与吞吐 <a class="cite" href="#ref-4">[S4.4-6]</a>。</p>
+<p>比较时应分开测 prefill 与 decode：一个模型可能长输入处理很快，却在逐字生成或多请求批处理中有不同表现。还要用重复键检索、长距离复制等任务检查历史压缩的代价。上下文标称长度不是有效检索能力的保证。Jelassi 等人证明两层 Transformer 能复制长度随模型规模指数增长的字符串，而固定大小状态的模型受状态容量限制；在预训练模型上，复制和上下文检索的差距同样明显 <a class="cite" href="#ref-5">[S4.4-12]</a>。</p>
 <h3>另外两个旋钮：缓存压缩与稀疏检索</h3>
-<p>DeepSeek 的 MLA 将每个 token 的 K/V 信息压进低维潜状态，并对位置相关部分作专门处理，以减少历史缓存。它不同于 GQA 的“减少 KV 头数”，也不同于递推模型把全部历史压进一个固定大小状态：MLA 仍保留随历史长度增长的逐 token 记录。不同推理实现是否显式重建 K/V，会影响实际算量 <a class="cite" href="#ref-3">[S4.4-3]</a>。</p>
-<p>DSA 则先用较轻的索引器筛选历史位置，再在选中集合上做精细注意力。它改变“读哪些历史”，不自动解决“每条历史存多大”。选择离散 top-k 位置还有索引训练、掩码一致性和专用内核的问题。DeepSeek-V3.2-Exp 官方代码曾专门修正索引器与 MLA 的 RoPE 布局差异，这说明只画出高层结构仍不足以保证实现正确 <a class="cite" href="#ref-4">[S4.4-4]</a>。</p>
-<p>Qwen3-Next 是另一种组合：将 Gated DeltaNet 等状态更新机制与注意力、稀疏 MoE 结合。它说明“历史怎样保存”与“每个 token 用哪些参数”可以同时改变。这里讨论其架构路线，不把本章稠密 Qwen3 小配置的测试结果转用于这些模型；它们也需要各自匹配的库版本与算子 <a class="cite" href="#ref-9">[S4.4-5]</a>。</p>
+<p>DeepSeek 的 MLA 将每个 token 的 K/V 信息压进低维潜状态，并对位置相关部分作专门处理，以减少历史缓存。它不同于 GQA 的“减少 KV 头数”，也不同于递推模型把全部历史压进一个固定大小状态：MLA 仍保留随历史长度增长的逐 token 记录。不同推理实现是否显式重建 K/V，会影响实际算量 <a class="cite" href="#ref-10">[S4.4-3]</a>。</p>
+<p>DSA 则先用较轻的“闪电索引器”给全部历史打分（64 个索引头、每头 128 维，用 ReLU 和 FP8 计算），每个查询只取得分最高的 2048 个位置做 MLA 主注意力。主注意力从 \(O(L^2)\) 降到 \(O(Lk)\)，索引器本身仍是 \(O(L^2)\)，只是每次打分便宜得多。它改变的是“读哪些历史”：全部历史照样要存，索引器还为每个 token、每层另存一个 128 维 FP8 索引键（图 4.4-3）。离散 top-k 还带来索引训练、掩码一致性和专用内核的问题。2025 年 11 月 17 日，官方说明此前推理示例中索引器的 RoPE 布局有误：索引器要求非交错布局，MLA 要求交错布局。只画出高层结构不足以保证实现正确 <a class="cite" href="#ref-6">[S4.4-4]</a>。</p>
+<figure class="lesson-diagram"><img src="../figures/ch53-dsa-two-stage.svg" alt="DSA 两阶段示意：顶部是 L=131,072 个位置的历史带，每格上半是 576 维 MLA 潜向量，下半是 128 维 FP8 索引键。阶段一，闪电索引器用 64 个索引头为全部历史打分，I_{t,s}=Σ_j w_{t,j}·ReLU(q^I_{t,j}·k^I_s)，整体 O(L²) 但用 FP8、头少；阶段二，Top-k 以单个 token 为单位选出零散分布的 2048 个位置，占 1.56%，历史带上的黑框只示意这些位置落在哪些区段；阶段三，MLA 主注意力只读这 2048 个位置的潜向量，O(Lk)。右下角对比 RoPE 配对方式：MLA 交错，配对 (x0,x1)(x2,x3)；索引器非交错，配对 (x0,x2)(x1,x3)，官方 2025-11-17 修正"><figcaption>图 4.4-3　DSA 每一步仍为全部历史打分并保存全部历史，还多存一份索引键；减少的是主注意力实际读取的位置数。</figcaption></figure>
+<p>Qwen3-Next 是另一种组合：将 Gated DeltaNet 等状态更新机制与注意力、稀疏 MoE 结合。它说明“历史怎样保存”与“每个 token 用哪些参数”可以同时改变。这里讨论其架构路线，不把本章稠密 Qwen3 小配置的测试结果转用于这些模型；它们也需要各自匹配的库版本与算子 <a class="cite" href="#ref-8">[S4.4-5]</a>。</p>
 <p>具体缓存和路由的推导见 <a href="ch76.html">4.14 DeepSeek-V3</a>，可与 <a href="ch75.html">4.13 GPT-2</a> 的全头缓存对照。</p>
-<p>Qwen3.5 把此前的混合注意力路线带到原生多模态模型中。以公开的 Qwen3.5-397B-A17B 为例，模型配置分别描述视觉编码器和文本部分；Transformers 中 MoE 文本配置的默认排布是每四层一次完整注意力，其余使用门控线性注意力。排布是一个可核实的配置选择。用长输入做对照时，逐层区分完整注意力保留的历史 KV 与门控线性层保留的递归状态，另记稀疏专家所在设备和实际批大小。这样读到的显存和延迟才能与 MLA 的缓存压缩、DeepSeek Sparse Attention 的位置筛选分别对应 <a class="cite" href="#ref-11">[S4.4-11]</a>。</p>
+<p>Qwen3.5 把此前的混合注意力路线带到原生多模态模型中。以 2026 年 2 月 16 日发布的 Qwen3.5-397B-A17B 为例，检查点配置分别描述视觉编码器和文本部分。文本部分 60 层按“3 层 Gated DeltaNet + 1 层门控注意力”重复 15 次，每层后接 512 选 10 的路由专家和 1 个共享专家。</p>
+<p>按历史存储记账，15 个完整注意力层各有 2 个 KV 头、每头 256 维，按 BF16 计每个 token 共存 15×2×2×256×2 B = 30 KiB。45 个 Gated DeltaNet 层的状态不随长度增长：Transformers 参考实现把每层 64×128×128 的递归状态存为 FP32，连同卷积状态，每条序列固定约 184 MiB。两者在约 6.3K token 处相等，更短的输入反而是递归状态占得多；到原生上限 262,144 token 时，KV 为 7.5 GiB，而 60 层全用完整注意力需要 30 GiB（图 4.4-4）。推理引擎的状态精度可能不同，用长输入做对照时，应逐层分开这两类缓存并记下各自的数据类型，另记稀疏专家所在设备和实际批大小。这样读到的显存和延迟才能与 MLA 的缓存压缩、DeepSeek Sparse Attention 的位置筛选分别对应 <a class="cite" href="#ref-9">[S4.4-11]</a>。</p>
+<figure class="lesson-diagram"><img src="../figures/ch53-history-memory.svg" alt="两栏图。左栏：每层每 token 存多少个数，对数横轴。DeepSeek-V3 朴素重建 K/V 40,960；Qwen3-0.6B 若用 MHA 4,096；Qwen3-0.6B GQA 2,048；Qwen3.5 完整注意力层 1,024；DeepSeek-V3 MLA 吸收形式 576，另加 128 个 FP8 索引键（V3.2 DSA）；Qwen3.5 Gated DeltaNet 层不按 token 存，每条序列固定 1,097,728 个数。右栏：Qwen3.5-397B-A17B 单条序列的历史存储随上下文长度变化，双对数坐标。15 层完整注意力 KV 为 30 KiB 乘长度；45 层 Gated DeltaNet 状态固定约 184 MiB（递归状态 FP32），若递归状态用 BF16 则约 94 MiB；60 层全完整注意力的反事实为 120 KiB 乘长度。交点约在 6,288 token（BF16 状态时约 3,216）；262,144 token 时分别为 7.5 GiB 与 30 GiB"><figcaption>图 4.4-4　减 KV 头、压缩潜向量、改用固定状态，改的是同一笔账里不同的因子；固定状态只在足够长的上下文下才更省。左栏元素数取自各检查点配置，MLA 的朴素重建与吸收形式、d_c 与 d_h^R 的推导见 <a href="ch76.html">4.14</a>；右栏字节数按图中标注的精度计。</figcaption></figure>
 <h2 id="section-4-4-9">4.4.9　扩散语言模型改的是训练与生成顺序</h2>
-<p>离散掩码扩散随机遮住部分 token，模型利用允许可见的上下文预测缺失内容，生成时逐轮填充或重遮。它与从左到右的因果 decoder 有不同的掩码、损失采样与推理调度。一次迭代可以同时更新多个位置，但多轮迭代、置信度选择与缓存复用会影响最终成本；并行输出不自动意味着更低延迟 <a class="cite" href="#ref-6">[S4.4-7]</a>。</p>
+<p>离散掩码扩散随机遮住部分 token，模型利用允许可见的上下文预测缺失内容，生成时逐轮填充或重遮。它与从左到右的因果 decoder 有不同的掩码、损失采样与推理调度。一次迭代可以同时更新多个位置，但多轮迭代、置信度选择与缓存复用会影响最终成本；并行输出不自动意味着更低延迟。以 LLaDA 为例，训练时从 0 到 1 均匀抽一个遮蔽比例，只在被遮位置计算交叉熵。它不用因果掩码，每个位置都看得到整段输入（图 4.4-1 右），所以已生成部分的 K/V 每一轮都会变，从左到右的 KV 缓存不能直接沿用，论文版本也没有使用 KV 缓存。采样步数是可调超参数，每轮把置信度最低的一部分预测重新遮住 <a class="cite" href="#ref-7">[S4.4-7]</a>。</p>
 <p>因此稠密/MoE、注意力/状态空间、自回归/扩散是不同设计轴。不能把它们排成互斥的四种“模型种类”。后训练的偏好目标、强化学习与思维链预算又是另一层问题，不能单由骨干结构推出推理能力。</p>
 <h2 id="section-4-4-10">4.4.10　用 Transformers 检查真正的计算路径</h2>
-<p>脚本通过 <code>Qwen3Config</code> 构造两层、64 隐藏维的真实实现，完全不下载检查点。测试修改未来不影响前缀 logits，再逐 token 更新 <code>past_key_values</code>，与完整前向比对。最后传入 <code>labels=ids</code> 计算损失：该实现内部做下一 token 的位置错位，用户不应再手动移位一次 <a class="cite" href="#ref-5">[S4.4-2]</a>。</p>
-<p>输出的随机模型 loss 仅用于检查求导。这里使用有限的任意整数 token，不是真实分词，也不能生成有意义的语言。真实预训练入口另用 tokenizer 和发布者的聊天模板。</p>
+<p>脚本通过 <code>Qwen3Config</code> 构造两层、64 隐藏维的真实实现，完全不下载检查点。测试修改未来不影响前缀 logits，再逐 token 更新 <code>past_key_values</code>，与完整前向比对。最后传入 <code>labels=ids</code> 计算损失：该实现内部做下一 token 的位置错位，用户不应再手动移位一次 <a class="cite" href="#ref-11">[S4.4-2]</a>。</p>
+<p>输出的随机模型 loss 仅用于检查求导：随机 Qwen3 小配置的 loss 约 4.11，接近 64 个 token 均匀猜测的 \(\ln 64 = 4.16\)，只说明初始化接近均匀分布、求导路径通畅。这里使用有限的任意整数 token，不是真实分词，也不能生成有意义的语言。真实预训练入口另用 tokenizer 和发布者的聊天模板。</p>
 <p>完整可运行源码：<a href="../examples/part_b/language.py">language.py</a>。</p>
 <h2 id="section-4-4-11">4.4.11　真实权重与架构对照</h2>
-<p><code>pretrained.py qwen</code> 使用 <code>Qwen/Qwen3-0.6B</code>，按官方模板明确关闭思考模式，贪心生成并仅解码新增 token。这个检查点是可控制成本的入门案例，不被称为最新或最强模型。所有真实权重实验在本版均未执行 <a class="cite" href="#ref-8">[S4.4-1]</a>。</p>
+<p><code>pretrained.py qwen</code> 使用 <code>Qwen/Qwen3-0.6B</code>，按官方模板明确关闭思考模式，贪心生成并仅解码新增 token。贪心解码只为让结果可复现，并非官方推荐设置：模型卡对非思考模式建议 Temperature=0.7、TopP=0.8、TopK=20、MinP=0，并提醒思考模式下贪心解码可能导致质量下降和无限重复。看到重复输出时，应先换成推荐采样再判断模型能力。这个检查点是可控制成本的入门案例，不被称为最新或最强模型。所有真实权重实验在本版均未执行 <a class="cite" href="#ref-12">[S4.4-1]</a>。</p>
 <p><strong>对照实验：</strong>在小模型上改变 KV 头数、层数与 FFN 宽度，先比较参数量和缓存形状；有训练预算时用同一数据和 token 预算重新训练后比较能力。不能只随机修改预训练配置再硬加载权重。对已训练模型比较时，记录预训练、后训练、量化和提示差异，避免把它们归给架构。</p>
 <p>沿语言模型这条线读下去，可以先用 <a href="ch75.html">4.13 的 GPT-2</a> 追一遍从前缀到下一词的计算，再看 <a href="ch56.html">4.10 的 Llama</a> 怎样让查询头共享键值、<a href="ch57.html">4.11 的 Qwen</a> 怎样组合不同的历史更新方式，最后到 <a href="ch76.html">4.14 的 DeepSeek</a> 对照压缩缓存与专家路由。</p>
 <section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/classic_language.py">下载 classic_language.py</a></p><pre><code class="language-bash">python examples/part_b/classic_language.py</code></pre><details class="code-example" open><summary>classic_language.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;比较词袋与 GRU，并完成合成分类和下一 token 训练。&quot;&quot;&quot;
@@ -119,8 +125,10 @@ def main():
     torch.manual_seed(7)
     bag, gru = BagClassifier().eval(), GRULanguageModel().eval()
     ids = torch.tensor([[1, 2, 3, 1, 2, 4]])
-    torch.testing.assert_close(bag(ids), bag(ids.flip(1)))
-    assert (gru(ids)[:, -1] - gru(ids.flip(1))[:, -1]).abs().max() &gt; 1e-5
+    # 词的多重集与末 token 都不变，只交换前面的顺序；无记忆的逐 token 模型在末位必然相同。
+    permuted = torch.tensor([[2, 1, 3, 2, 1, 4]])
+    torch.testing.assert_close(bag(ids), bag(permuted))
+    assert (gru(ids)[:, -1] - gru(permuted)[:, -1]).abs().max() &gt; 1e-5
     altered = ids.clone()
     altered[:, 3:] = 5
     torch.testing.assert_close(gru(ids)[:, :3], gru(altered)[:, :3])
@@ -279,19 +287,20 @@ if __name__ == &quot;__main__&quot;:
 </code></pre></details></section><section class="references">
 <h2>参考文献</h2>
 <p class="ref-note">论文按发表年份排列，未标年的软件和文档列于其后。条目末尾是正文引用编号。</p>
-<p class="ref-note">官方仓库与论文；资料核对日期：2026-11-28。代码依赖与权重实验状态见Part D 导读。</p>
+<p class="ref-note">官方仓库与论文；资料核对日期：2026-11-28；固定到具体提交的 DeepSeek、Qwen3.5 与 Transformers 链接核对于 2026-12。代码依赖与权重实验状态见<a href="d-intro.html">第 4 篇导读</a>。</p>
 <ol>
   <li id="ref-1"><span class="ref-year">2017</span> Ashish Vaswani, Noam Shazeer, Niki Parmar 等. <cite>Attention Is All You Need</cite>. NIPS 2017. <a href="https://arxiv.org/abs/1706.03762">arXiv:1706.03762</a>. <span class="ref-ids">S4.4-9</span></li>
-  <li id="ref-10"><span class="ref-year">2019</span> Jacob Devlin, Ming-Wei Chang, Kenton Lee, Kristina Toutanova. <cite>BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding</cite>. NAACL 2019. <a href="https://aclanthology.org/N19-1423/">ACL Anthology</a>，<a href="https://github.com/google-research/bert/blob/master/create_pretraining_data.py">作者预训练样本代码</a>. <span class="ref-ids">S4.4-10</span></li>
-  <li id="ref-11"><span class="ref-year">2026</span> Qwen 团队. <cite>Qwen3.5: Towards Native Multimodal Agents</cite>. 官方发布与配置. <a href="https://github.com/QwenLM/Qwen3.5">官方仓库</a>，<a href="https://github.com/huggingface/transformers/blob/main/src/transformers/models/qwen3_5_moe/configuration_qwen3_5_moe.py">Transformers MoE 配置</a>. <span class="ref-ids">S4.4-11</span></li>
-  <li id="ref-2"><span class="ref-year">—</span> Albert Gu, Tri Dao. <cite>Mamba: Linear-Time Sequence Modeling with Selective State Spaces</cite>. 官方仓库（选择性 SSM）. <a href="https://github.com/state-spaces/mamba">GitHub</a>. <span class="ref-ids">S4.4-6</span></li>
-  <li id="ref-3"><span class="ref-year">—</span> DeepSeek-AI. <cite>DeepSeek-V3</cite>. 官方仓库（MLA 与 MoE）. <a href="https://github.com/deepseek-ai/DeepSeek-V3">GitHub</a>. <span class="ref-ids">S4.4-3</span></li>
-  <li id="ref-4"><span class="ref-year">—</span> DeepSeek-AI. <cite>DeepSeek-V3.2-Exp</cite>. 官方仓库（DeepSeek Sparse Attention）. <a href="https://github.com/deepseek-ai/DeepSeek-V3.2-Exp">GitHub</a>. <span class="ref-ids">S4.4-4</span></li>
-  <li id="ref-5"><span class="ref-year">—</span> Hugging Face. <cite>Qwen3</cite>. Transformers 模型文档. <a href="https://huggingface.co/docs/transformers/model_doc/qwen3">Transformers 文档</a>. <span class="ref-ids">S4.4-2</span></li>
-  <li id="ref-6"><span class="ref-year">—</span> LLaDA 团队. <cite>LLaDA: Large Language Diffusion Models</cite>. 官方仓库（掩码训练与采样）. <a href="https://github.com/ML-GSAI/LLaDA">GitHub</a>. <span class="ref-ids">S4.4-7</span></li>
-  <li id="ref-7"><span class="ref-year">—</span> PyTorch 开发团队. <cite>Text Classification with the TorchText Library</cite>. PyTorch 教程（嵌入汇总基线）. <a href="https://pytorch.org/tutorials/beginner/text_sentiment_ngrams_tutorial.html">pytorch.org</a>. <span class="ref-ids">S4.4-8</span></li>
-  <li id="ref-8"><span class="ref-year">—</span> Qwen 团队. <cite>Qwen3</cite>. 官方仓库（模型配置与聊天模板）. <a href="https://github.com/QwenLM/Qwen3">GitHub</a>. <span class="ref-ids">S4.4-1</span></li>
-  <li id="ref-9"><span class="ref-year">—</span> Qwen 团队. <cite>Qwen3-Next</cite>. 官方仓库（混合注意力与专家配置）. <a href="https://github.com/QwenLM/Qwen3-Next">GitHub</a>. <span class="ref-ids">S4.4-5</span></li>
+  <li id="ref-2"><span class="ref-year">2017</span> Armand Joulin, Edouard Grave, Piotr Bojanowski, Tomas Mikolov. <cite>Bag of Tricks for Efficient Text Classification</cite>. EACL 2017. <a href="https://arxiv.org/abs/1607.01759">arXiv:1607.01759</a>，<a href="https://docs.pytorch.org/docs/2.9/generated/torch.nn.EmbeddingBag.html">PyTorch EmbeddingBag 文档</a>. <span class="ref-ids">S4.4-8</span></li>
+  <li id="ref-3"><span class="ref-year">2019</span> Jacob Devlin, Ming-Wei Chang, Kenton Lee, Kristina Toutanova. <cite>BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding</cite>. NAACL 2019. <a href="https://aclanthology.org/N19-1423/">ACL Anthology</a>，<a href="https://github.com/google-research/bert/blob/master/create_pretraining_data.py">作者预训练样本代码</a>. <span class="ref-ids">S4.4-10</span></li>
+  <li id="ref-4"><span class="ref-year">2023</span> Albert Gu, Tri Dao. <cite>Mamba: Linear-Time Sequence Modeling with Selective State Spaces</cite>. <a href="https://arxiv.org/abs/2312.00752">arXiv:2312.00752</a>，<a href="https://github.com/state-spaces/mamba">官方仓库（选择性 SSM）</a>. <span class="ref-ids">S4.4-6</span></li>
+  <li id="ref-5"><span class="ref-year">2024</span> Samy Jelassi, David Brandfonbrener, Sham M. Kakade, Eran Malach. <cite>Repeat After Me: Transformers are Better than State Space Models at Copying</cite>. ICML 2024. <a href="https://arxiv.org/abs/2402.01032">arXiv:2402.01032</a>. <span class="ref-ids">S4.4-12</span></li>
+  <li id="ref-6"><span class="ref-year">2025</span> DeepSeek-AI. <cite>DeepSeek-V3.2: Pushing the Frontier of Open Large Language Models</cite>. <a href="https://arxiv.org/abs/2512.02556">arXiv:2512.02556</a>，<a href="https://github.com/deepseek-ai/DeepSeek-V3.2-Exp/tree/87e509a2e5a100d221c97df52c6e8be7835f0057">DeepSeek-V3.2-Exp 官方仓库（固定提交，含 DSA 推理代码与 2025-11-17 RoPE 修正说明）</a>. <span class="ref-ids">S4.4-4</span></li>
+  <li id="ref-7"><span class="ref-year">2025</span> Shen Nie 等. <cite>Large Language Diffusion Models</cite>. <a href="https://arxiv.org/abs/2502.09992">arXiv:2502.09992</a>，<a href="https://github.com/ML-GSAI/LLaDA">官方仓库（掩码训练与采样）</a>. <span class="ref-ids">S4.4-7</span></li>
+  <li id="ref-8"><span class="ref-year">2025</span> Qwen 团队. <cite>Qwen3-Next</cite>. 模型卡（混合注意力与专家配置）. <a href="https://huggingface.co/Qwen/Qwen3-Next-80B-A3B-Instruct/blob/9c7f2fbe84465e40164a94cc16cd30b6999b0cc7/README.md">Hugging Face 模型卡</a>. <span class="ref-ids">S4.4-5</span></li>
+  <li id="ref-9"><span class="ref-year">2026</span> Qwen 团队. <cite>Qwen3.5: Towards Native Multimodal Agents</cite>. 官方发布与配置. <a href="https://huggingface.co/Qwen/Qwen3.5-397B-A17B/blob/8472618112abcbd45acbcdc58436aff4233c23f7/config.json">397B-A17B 检查点配置</a>，<a href="https://github.com/QwenLM/Qwen3.8/blob/2ea10dc725823bf7c3e21ce8557cbe15245132ae/README.md">官方仓库发布记录（固定提交；仓库现名 Qwen3.8，见 README 的 News 中 2026-02-16 条）</a>，<a href="https://github.com/huggingface/transformers/blob/6e8080971c92aad57e61a62c4e684f7d7d3ab27f/src/transformers/models/qwen3_5_moe/configuration_qwen3_5_moe.py">Transformers MoE 配置</a>. <span class="ref-ids">S4.4-11</span></li>
+  <li id="ref-10"><span class="ref-year">—</span> DeepSeek-AI. <cite>DeepSeek-V3</cite>. 官方仓库（MLA 与 MoE）. <a href="https://github.com/deepseek-ai/DeepSeek-V3">GitHub</a>. <span class="ref-ids">S4.4-3</span></li>
+  <li id="ref-11"><span class="ref-year">—</span> Hugging Face. <cite>Qwen3</cite>. Transformers 模型文档. <a href="https://huggingface.co/docs/transformers/model_doc/qwen3">Transformers 文档</a>. <span class="ref-ids">S4.4-2</span></li>
+  <li id="ref-12"><span class="ref-year">—</span> Qwen 团队. <cite>Qwen3</cite>. 官方仓库（模型配置与聊天模板）. <a href="https://github.com/QwenLM/Qwen3">GitHub</a>，<a href="https://huggingface.co/Qwen/Qwen3-0.6B/blob/c1899de289a04d12100db370d81485cdf75e47ca/README.md">Qwen3-0.6B 模型卡</a>，<a href="https://huggingface.co/Qwen/Qwen3-0.6B/blob/c1899de289a04d12100db370d81485cdf75e47ca/config.json">config.json</a>（固定版本）. <span class="ref-ids">S4.4-1</span></li>
 </ol>
 </section>
 <nav class="chapter-nav"><a class="nav-prev" href="ch52.html">上一页：4.3 图像与视频</a><a class="nav-toc" href="../index.html#part-d">第 4 篇目录</a><a class="nav-next" href="ch54.html">下一页：4.5 推荐系统</a></nav></main></body></html>

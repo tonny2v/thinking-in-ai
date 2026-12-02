@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 560" width="820" height="560" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>TIGER 语义 ID：残差量化与解码树</title>
+  <desc>左：物品文本经 Sentence-T5 得到 768 维向量，RQ-VAE 编码器 512-256-128 输出 32 维 z，再经三级码本（各 256×32）逐级量化残差。右：自回归解码树，从 BOS 生成 c1=12、c2=24、c3=52，再用第 4 码区分碰撞物品 (12,24,52,0) 与 (12,24,52,1)；一条到 (12,24,7) 的路径不对应任何物品。右下列出组合空间 256 的 4 次方约 4.3×10^9、目录 1 万到 2 万物品、Top-10 无效 ID 0.1% 到 1.6%。</desc>
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
+    </marker>
+    <marker id="arb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/>
+    </marker>
+  </defs>
+  <rect width="820" height="560" fill="#ffffff"/>
+
+  <!-- 左：编码 -->
+  <text x="20" y="30" font-size="16" font-weight="bold" fill="#222">编码：内容向量 → 逐级残差量化</text>
+  <g font-size="13" text-anchor="middle">
+    <rect x="40" y="48" width="300" height="38" rx="6" fill="#f4f4f4" stroke="#888"/>
+    <text x="190" y="72" fill="#222">物品文本：标题 / 价格 / 品牌 / 类别</text>
+    <rect x="40" y="108" width="300" height="38" rx="6" fill="#0072B2" fill-opacity="0.07" stroke="#0072B2"/>
+    <text x="190" y="132" fill="#0072B2">Sentence-T5 → 768 维向量</text>
+    <rect x="40" y="168" width="300" height="38" rx="6" fill="#0072B2" fill-opacity="0.07" stroke="#0072B2"/>
+    <text x="190" y="192" fill="#0072B2">RQ-VAE 编码器 512-256-128</text>
+    <rect x="40" y="228" width="300" height="38" rx="6" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="2"/>
+    <text x="190" y="252" fill="#0072B2" font-weight="bold">z（32 维）= r₀</text>
+  </g>
+  <line x1="190" y1="86" x2="190" y2="106" stroke="#888" stroke-width="1.5" marker-end="url(#ar)"/>
+  <line x1="190" y1="146" x2="190" y2="166" stroke="#888" stroke-width="1.5" marker-end="url(#ar)"/>
+  <line x1="190" y1="206" x2="190" y2="226" stroke="#888" stroke-width="1.5" marker-end="url(#ar)"/>
+  <line x1="190" y1="266" x2="190" y2="286" stroke="#888" stroke-width="1.5" marker-end="url(#ar)"/>
+
+  <!-- 残差逐级变短 -->
+  <g font-size="13">
+    <text x="40" y="312" fill="#222">r₀</text>
+    <line x1="68" y1="308" x2="248" y2="308" stroke="#0072B2" stroke-width="3" marker-end="url(#arb)"/>
+    <text x="258" y="313" fill="#0072B2" font-weight="bold">→ c₁ = 12</text>
+    <text x="40" y="346" fill="#222">r₁</text>
+    <line x1="68" y1="342" x2="178" y2="342" stroke="#0072B2" stroke-width="3" marker-end="url(#arb)"/>
+    <text x="258" y="347" fill="#0072B2" font-weight="bold">→ c₂ = 24</text>
+    <text x="40" y="380" fill="#222">r₂</text>
+    <line x1="68" y1="376" x2="128" y2="376" stroke="#0072B2" stroke-width="3" marker-end="url(#arb)"/>
+    <text x="258" y="381" fill="#0072B2" font-weight="bold">→ c₃ = 52</text>
+  </g>
+  <text x="40" y="408" font-size="12" fill="#555">每级码本 256×32；取最近码字，余下残差交给下一级</text>
+  <text x="40" y="424" font-size="12" fill="#555">本级残差 = 上级残差 − 所选码字；箭头长度示意残差逐级变小</text>
+
+  <rect x="20" y="446" width="350" height="96" rx="8" fill="#E69F00" fill-opacity="0.08" stroke="#E69F00" stroke-width="1.5"/>
+  <text x="34" y="470" font-size="13" font-weight="bold" fill="#8A5C00">本章脚本（对照）</text>
+  <text x="34" y="492" font-size="12" fill="#333">2 级 × 4 码，码本由残差 k-means 得到，不训练自编码器；</text>
+  <text x="34" y="510" font-size="12" fill="#333">碰撞保留为候选列表，更接近 TIGER</text>
+  <text x="34" y="528" font-size="12" fill="#333">冷启动实验“前三级码相同一并取回”的做法</text>
+
+  <!-- 右：解码树 -->
+  <text x="410" y="30" font-size="16" font-weight="bold" fill="#222">解码：自回归逐级生成码字</text>
+  <line x1="395" y1="44" x2="395" y2="540" stroke="#e3e3e3"/>
+  <g font-size="13" text-anchor="middle">
+    <!-- BOS -->
+    <rect x="575" y="48" width="70" height="30" rx="15" fill="#f4f4f4" stroke="#888"/>
+    <text x="610" y="68" fill="#222">BOS</text>
+    <!-- level 1 -->
+    <line x1="610" y1="78" x2="470" y2="108" stroke="#ccc" stroke-width="1.5"/>
+    <line x1="610" y1="78" x2="610" y2="108" stroke="#0072B2" stroke-width="2.5"/>
+    <line x1="610" y1="78" x2="750" y2="108" stroke="#ccc" stroke-width="1.5"/>
+    <rect x="440" y="108" width="60" height="30" rx="6" fill="#ffffff" stroke="#bbb"/><text x="470" y="128" fill="#777">c₁=5</text>
+    <rect x="580" y="108" width="60" height="30" rx="6" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2" stroke-width="2"/><text x="610" y="128" fill="#0072B2" font-weight="bold">c₁=12</text>
+    <rect x="715" y="108" width="70" height="30" rx="6" fill="#ffffff" stroke="#bbb"/><text x="750" y="128" fill="#777">c₁=200</text>
+    <!-- level 2 -->
+    <line x1="610" y1="138" x2="610" y2="168" stroke="#0072B2" stroke-width="2.5"/>
+    <line x1="610" y1="138" x2="730" y2="168" stroke="#ccc" stroke-width="1.5"/>
+    <rect x="580" y="168" width="60" height="30" rx="6" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2" stroke-width="2"/><text x="610" y="188" fill="#0072B2" font-weight="bold">c₂=24</text>
+    <rect x="700" y="168" width="60" height="30" rx="6" fill="#ffffff" stroke="#bbb"/><text x="730" y="188" fill="#777">c₂=91</text>
+    <!-- level 3 -->
+    <line x1="610" y1="198" x2="530" y2="228" stroke="#0072B2" stroke-width="2.5"/>
+    <line x1="610" y1="198" x2="700" y2="228" stroke="#D55E00" stroke-width="2" stroke-dasharray="6,4"/>
+    <rect x="500" y="228" width="60" height="30" rx="6" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2" stroke-width="2"/><text x="530" y="248" fill="#0072B2" font-weight="bold">c₃=52</text>
+    <rect x="670" y="228" width="60" height="30" rx="6" fill="#ffffff" stroke="#D55E00" stroke-dasharray="6,4" stroke-width="1.5"/><text x="700" y="248" fill="#A33F00">c₃=7</text>
+    <!-- level 4 -->
+    <line x1="530" y1="258" x2="465" y2="298" stroke="#009E73" stroke-width="2.5"/>
+    <line x1="530" y1="258" x2="595" y2="298" stroke="#009E73" stroke-width="2.5"/>
+    <rect x="410" y="298" width="110" height="32" rx="6" fill="#009E73" fill-opacity="0.12" stroke="#009E73" stroke-width="2"/><text x="465" y="319" fill="#00664A" font-weight="bold">(12,24,52,0)</text>
+    <rect x="540" y="298" width="110" height="32" rx="6" fill="#009E73" fill-opacity="0.12" stroke="#009E73" stroke-width="2"/><text x="595" y="319" fill="#00664A" font-weight="bold">(12,24,52,1)</text>
+  </g>
+  <!-- 无效路径 -->
+  <g stroke="#D55E00" stroke-width="3"><line x1="690" y1="270" x2="710" y2="290"/><line x1="710" y1="270" x2="690" y2="290"/></g>
+  <text x="664" y="312" font-size="12" fill="#A33F00">(12,24,7,·)</text>
+  <text x="664" y="328" font-size="12" fill="#A33F00">无效 ID：目录中</text>
+  <text x="664" y="344" font-size="12" fill="#A33F00">没有这样的物品</text>
+  <text x="410" y="352" font-size="12" fill="#00664A">两个物品前三级码相同：追加第 4 码消歧，</text>
+  <text x="410" y="368" font-size="12" fill="#00664A">使每个 ID 唯一（无碰撞时第 4 码也填 0）</text>
+
+  <!-- 计数框 -->
+  <rect x="410" y="390" width="390" height="152" rx="8" fill="#f4f4f4" stroke="#888"/>
+  <text x="424" y="414" font-size="13" font-weight="bold" fill="#222">无效 ID 有多少（TIGER §4.5）</text>
+  <text x="424" y="438" font-size="12" fill="#333">码组合空间 256⁴ = 2³² ≈ 4.3×10⁹</text>
+  <text x="424" y="456" font-size="12" fill="#555">（论文正文误作“约 4 万亿”）</text>
+  <text x="424" y="478" font-size="12" fill="#333">实验目录只有 1 万–2 万个物品</text>
+  <text x="424" y="500" font-size="12" fill="#333">Top-10 中无效 ID 仅占约 0.1%–1.6%</text>
+  <text x="424" y="522" font-size="12" fill="#333">处理：加大束宽再过滤；前缀匹配列为未来工作</text>
+</svg>

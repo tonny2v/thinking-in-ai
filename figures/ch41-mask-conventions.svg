@@ -1,0 +1,264 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 760" width="1000" height="760" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>掩码的方向与边界情形</title>
+  <desc>上行：同一个下三角可见关系的三种写法——SDPA 布尔掩码 True 表示参与，MultiheadAttention 布尔 attn_mask True 表示屏蔽，浮点加性掩码允许处为 0、屏蔽处为负无穷。中行：torch 2.9.1、seed 0、MHA(6,1) 训练模式下，传 ~allowed 得到正常下三角权重，误传 allowed 得到只读未来的权重，最后一行为 NaN。下行：整行屏蔽时，显式负无穷加 softmax 得到 NaN，SDPA（PyTorch 2.5 起）输出 0，有限极小值得到 1/3 的均匀权重。</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555555"/></marker>
+    <marker id="arro" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+    <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#f2f2f2"/><line x1="0" y1="0" x2="0" y2="8" stroke="#bbbbbb" stroke-width="2"/></pattern>
+    <pattern id="hatchred" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#fbe3d6"/><line x1="0" y1="0" x2="0" y2="8" stroke="#f3b597" stroke-width="2"/></pattern>
+
+  </defs>
+  <rect width="1000" height="760" fill="#ffffff"/>
+  <text x="30" y="34" text-anchor="start" font-size="16" fill="#222" font-weight="bold">① 同一个下三角可见关系，三种写法</text>
+  <text x="174" y="64" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">SDPA attn_mask（布尔）</text>
+  <text x="126.0" y="84" text-anchor="middle" font-size="12" fill="#555">k0</text>
+  <text x="158.0" y="84" text-anchor="middle" font-size="12" fill="#555">k1</text>
+  <text x="190.0" y="84" text-anchor="middle" font-size="12" fill="#555">k2</text>
+  <text x="222.0" y="84" text-anchor="middle" font-size="12" fill="#555">k3</text>
+  <text x="102" y="113.0" text-anchor="end" font-size="12" fill="#555">q0</text>
+  <text x="102" y="145.0" text-anchor="end" font-size="12" fill="#555">q1</text>
+  <text x="102" y="177.0" text-anchor="end" font-size="12" fill="#555">q2</text>
+  <text x="102" y="209.0" text-anchor="end" font-size="12" fill="#555">q3</text>
+  <rect x="110" y="92" width="32" height="32" fill="#cfe3f1" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="126.0" y="113.0" text-anchor="middle" font-size="13" fill="#0072B2" font-weight="bold">T</text>
+  <rect x="142" y="92" width="32" height="32" fill="#ffffff" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="158.0" y="113.0" text-anchor="middle" font-size="13" fill="#777">F</text>
+  <rect x="174" y="92" width="32" height="32" fill="#ffffff" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="190.0" y="113.0" text-anchor="middle" font-size="13" fill="#777">F</text>
+  <rect x="206" y="92" width="32" height="32" fill="#ffffff" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="222.0" y="113.0" text-anchor="middle" font-size="13" fill="#777">F</text>
+  <rect x="110" y="124" width="32" height="32" fill="#cfe3f1" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="126.0" y="145.0" text-anchor="middle" font-size="13" fill="#0072B2" font-weight="bold">T</text>
+  <rect x="142" y="124" width="32" height="32" fill="#cfe3f1" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="158.0" y="145.0" text-anchor="middle" font-size="13" fill="#0072B2" font-weight="bold">T</text>
+  <rect x="174" y="124" width="32" height="32" fill="#ffffff" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="190.0" y="145.0" text-anchor="middle" font-size="13" fill="#777">F</text>
+  <rect x="206" y="124" width="32" height="32" fill="#ffffff" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="222.0" y="145.0" text-anchor="middle" font-size="13" fill="#777">F</text>
+  <rect x="110" y="156" width="32" height="32" fill="#cfe3f1" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="126.0" y="177.0" text-anchor="middle" font-size="13" fill="#0072B2" font-weight="bold">T</text>
+  <rect x="142" y="156" width="32" height="32" fill="#cfe3f1" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="158.0" y="177.0" text-anchor="middle" font-size="13" fill="#0072B2" font-weight="bold">T</text>
+  <rect x="174" y="156" width="32" height="32" fill="#cfe3f1" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="190.0" y="177.0" text-anchor="middle" font-size="13" fill="#0072B2" font-weight="bold">T</text>
+  <rect x="206" y="156" width="32" height="32" fill="#ffffff" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="222.0" y="177.0" text-anchor="middle" font-size="13" fill="#777">F</text>
+  <rect x="110" y="188" width="32" height="32" fill="#cfe3f1" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="126.0" y="209.0" text-anchor="middle" font-size="13" fill="#0072B2" font-weight="bold">T</text>
+  <rect x="142" y="188" width="32" height="32" fill="#cfe3f1" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="158.0" y="209.0" text-anchor="middle" font-size="13" fill="#0072B2" font-weight="bold">T</text>
+  <rect x="174" y="188" width="32" height="32" fill="#cfe3f1" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="190.0" y="209.0" text-anchor="middle" font-size="13" fill="#0072B2" font-weight="bold">T</text>
+  <rect x="206" y="188" width="32" height="32" fill="#cfe3f1" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="222.0" y="209.0" text-anchor="middle" font-size="13" fill="#0072B2" font-weight="bold">T</text>
+  <text x="174" y="244" text-anchor="middle" font-size="13" fill="#0072B2" font-weight="bold">True = 参与</text>
+  <text x="174" y="262" text-anchor="middle" font-size="12" fill="#555">直接传 allowed</text>
+  <text x="494" y="64" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">MultiheadAttention attn_mask（布尔）</text>
+  <text x="446.0" y="84" text-anchor="middle" font-size="12" fill="#555">k0</text>
+  <text x="478.0" y="84" text-anchor="middle" font-size="12" fill="#555">k1</text>
+  <text x="510.0" y="84" text-anchor="middle" font-size="12" fill="#555">k2</text>
+  <text x="542.0" y="84" text-anchor="middle" font-size="12" fill="#555">k3</text>
+  <text x="422" y="113.0" text-anchor="end" font-size="12" fill="#555">q0</text>
+  <text x="422" y="145.0" text-anchor="end" font-size="12" fill="#555">q1</text>
+  <text x="422" y="177.0" text-anchor="end" font-size="12" fill="#555">q2</text>
+  <text x="422" y="209.0" text-anchor="end" font-size="12" fill="#555">q3</text>
+  <rect x="430" y="92" width="32" height="32" fill="#ffffff" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="446.0" y="113.0" text-anchor="middle" font-size="13" fill="#777">F</text>
+  <rect x="462" y="92" width="32" height="32" fill="#f9d9c6" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="478.0" y="113.0" text-anchor="middle" font-size="13" fill="#D55E00" font-weight="bold">T</text>
+  <rect x="494" y="92" width="32" height="32" fill="#f9d9c6" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="510.0" y="113.0" text-anchor="middle" font-size="13" fill="#D55E00" font-weight="bold">T</text>
+  <rect x="526" y="92" width="32" height="32" fill="#f9d9c6" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="542.0" y="113.0" text-anchor="middle" font-size="13" fill="#D55E00" font-weight="bold">T</text>
+  <rect x="430" y="124" width="32" height="32" fill="#ffffff" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="446.0" y="145.0" text-anchor="middle" font-size="13" fill="#777">F</text>
+  <rect x="462" y="124" width="32" height="32" fill="#ffffff" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="478.0" y="145.0" text-anchor="middle" font-size="13" fill="#777">F</text>
+  <rect x="494" y="124" width="32" height="32" fill="#f9d9c6" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="510.0" y="145.0" text-anchor="middle" font-size="13" fill="#D55E00" font-weight="bold">T</text>
+  <rect x="526" y="124" width="32" height="32" fill="#f9d9c6" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="542.0" y="145.0" text-anchor="middle" font-size="13" fill="#D55E00" font-weight="bold">T</text>
+  <rect x="430" y="156" width="32" height="32" fill="#ffffff" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="446.0" y="177.0" text-anchor="middle" font-size="13" fill="#777">F</text>
+  <rect x="462" y="156" width="32" height="32" fill="#ffffff" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="478.0" y="177.0" text-anchor="middle" font-size="13" fill="#777">F</text>
+  <rect x="494" y="156" width="32" height="32" fill="#ffffff" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="510.0" y="177.0" text-anchor="middle" font-size="13" fill="#777">F</text>
+  <rect x="526" y="156" width="32" height="32" fill="#f9d9c6" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="542.0" y="177.0" text-anchor="middle" font-size="13" fill="#D55E00" font-weight="bold">T</text>
+  <rect x="430" y="188" width="32" height="32" fill="#ffffff" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="446.0" y="209.0" text-anchor="middle" font-size="13" fill="#777">F</text>
+  <rect x="462" y="188" width="32" height="32" fill="#ffffff" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="478.0" y="209.0" text-anchor="middle" font-size="13" fill="#777">F</text>
+  <rect x="494" y="188" width="32" height="32" fill="#ffffff" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="510.0" y="209.0" text-anchor="middle" font-size="13" fill="#777">F</text>
+  <rect x="526" y="188" width="32" height="32" fill="#ffffff" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="542.0" y="209.0" text-anchor="middle" font-size="13" fill="#777">F</text>
+  <text x="494" y="244" text-anchor="middle" font-size="13" fill="#D55E00" font-weight="bold">True = 屏蔽</text>
+  <text x="494" y="262" text-anchor="middle" font-size="12" fill="#555">需传 ~allowed</text>
+  <text x="814" y="64" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">浮点加性掩码（两者通用）</text>
+  <text x="766.0" y="84" text-anchor="middle" font-size="12" fill="#555">k0</text>
+  <text x="798.0" y="84" text-anchor="middle" font-size="12" fill="#555">k1</text>
+  <text x="830.0" y="84" text-anchor="middle" font-size="12" fill="#555">k2</text>
+  <text x="862.0" y="84" text-anchor="middle" font-size="12" fill="#555">k3</text>
+  <text x="742" y="113.0" text-anchor="end" font-size="12" fill="#555">q0</text>
+  <text x="742" y="145.0" text-anchor="end" font-size="12" fill="#555">q1</text>
+  <text x="742" y="177.0" text-anchor="end" font-size="12" fill="#555">q2</text>
+  <text x="742" y="209.0" text-anchor="end" font-size="12" fill="#555">q3</text>
+  <rect x="750" y="92" width="32" height="32" fill="#d4efe5" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="766.0" y="113.0" text-anchor="middle" font-size="13" fill="#1a1a1a">0</text>
+  <rect x="782" y="92" width="32" height="32" fill="#f2f2f2" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="798.0" y="113.0" text-anchor="middle" font-size="13" fill="#D55E00">−∞</text>
+  <rect x="814" y="92" width="32" height="32" fill="#f2f2f2" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="830.0" y="113.0" text-anchor="middle" font-size="13" fill="#D55E00">−∞</text>
+  <rect x="846" y="92" width="32" height="32" fill="#f2f2f2" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="862.0" y="113.0" text-anchor="middle" font-size="13" fill="#D55E00">−∞</text>
+  <rect x="750" y="124" width="32" height="32" fill="#d4efe5" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="766.0" y="145.0" text-anchor="middle" font-size="13" fill="#1a1a1a">0</text>
+  <rect x="782" y="124" width="32" height="32" fill="#d4efe5" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="798.0" y="145.0" text-anchor="middle" font-size="13" fill="#1a1a1a">0</text>
+  <rect x="814" y="124" width="32" height="32" fill="#f2f2f2" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="830.0" y="145.0" text-anchor="middle" font-size="13" fill="#D55E00">−∞</text>
+  <rect x="846" y="124" width="32" height="32" fill="#f2f2f2" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="862.0" y="145.0" text-anchor="middle" font-size="13" fill="#D55E00">−∞</text>
+  <rect x="750" y="156" width="32" height="32" fill="#d4efe5" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="766.0" y="177.0" text-anchor="middle" font-size="13" fill="#1a1a1a">0</text>
+  <rect x="782" y="156" width="32" height="32" fill="#d4efe5" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="798.0" y="177.0" text-anchor="middle" font-size="13" fill="#1a1a1a">0</text>
+  <rect x="814" y="156" width="32" height="32" fill="#d4efe5" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="830.0" y="177.0" text-anchor="middle" font-size="13" fill="#1a1a1a">0</text>
+  <rect x="846" y="156" width="32" height="32" fill="#f2f2f2" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="862.0" y="177.0" text-anchor="middle" font-size="13" fill="#D55E00">−∞</text>
+  <rect x="750" y="188" width="32" height="32" fill="#d4efe5" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="766.0" y="209.0" text-anchor="middle" font-size="13" fill="#1a1a1a">0</text>
+  <rect x="782" y="188" width="32" height="32" fill="#d4efe5" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="798.0" y="209.0" text-anchor="middle" font-size="13" fill="#1a1a1a">0</text>
+  <rect x="814" y="188" width="32" height="32" fill="#d4efe5" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="830.0" y="209.0" text-anchor="middle" font-size="13" fill="#1a1a1a">0</text>
+  <rect x="846" y="188" width="32" height="32" fill="#d4efe5" stroke="#bbbbbb" stroke-width="1"/>
+  <text x="862.0" y="209.0" text-anchor="middle" font-size="13" fill="#1a1a1a">0</text>
+  <text x="814" y="244" text-anchor="middle" font-size="13" fill="#009E73" font-weight="bold">直接加到分数上</text>
+  <text x="814" y="262" text-anchor="middle" font-size="12" fill="#555">无方向歧义</text>
+  <line x1="30" y1="290" x2="970" y2="290" stroke="#dddddd"/>
+  <text x="30" y="320" text-anchor="start" font-size="16" fill="#222" font-weight="bold">② 方向弄反：把 SDPA 的 allowed 原样传给 MultiheadAttention</text>
+  <text x="198" y="346" text-anchor="middle" font-size="14" fill="#009E73" font-weight="bold">attn_mask = ~allowed（正确）</text>
+  <text x="132.0" y="362" text-anchor="middle" font-size="12" fill="#555">k0</text>
+  <text x="176.0" y="362" text-anchor="middle" font-size="12" fill="#555">k1</text>
+  <text x="220.0" y="362" text-anchor="middle" font-size="12" fill="#555">k2</text>
+  <text x="264.0" y="362" text-anchor="middle" font-size="12" fill="#555">k3</text>
+  <text x="102" y="397.0" text-anchor="end" font-size="12" fill="#555">q0</text>
+  <text x="102" y="441.0" text-anchor="end" font-size="12" fill="#555">q1</text>
+  <text x="102" y="485.0" text-anchor="end" font-size="12" fill="#555">q2</text>
+  <text x="102" y="529.0" text-anchor="end" font-size="12" fill="#555">q3</text>
+  <rect x="110" y="370" width="44" height="44" fill="#0072B2" stroke="#ffffff" stroke-width="1.5" fill-opacity="0.93"/>
+  <text x="132.0" y="397.0" text-anchor="middle" font-size="12" fill="#ffffff">1.00</text>
+  <rect x="154" y="370" width="44" height="44" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="176.0" y="397.0" text-anchor="middle" font-size="12" fill="#666">0</text>
+  <rect x="198" y="370" width="44" height="44" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="220.0" y="397.0" text-anchor="middle" font-size="12" fill="#666">0</text>
+  <rect x="242" y="370" width="44" height="44" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="264.0" y="397.0" text-anchor="middle" font-size="12" fill="#666">0</text>
+  <rect x="110" y="414" width="44" height="44" fill="#0072B2" stroke="#ffffff" stroke-width="1.5" fill-opacity="0.42"/>
+  <text x="132.0" y="441.0" text-anchor="middle" font-size="12" fill="#1a1a1a">0.40</text>
+  <rect x="154" y="414" width="44" height="44" fill="#0072B2" stroke="#ffffff" stroke-width="1.5" fill-opacity="0.59"/>
+  <text x="176.0" y="441.0" text-anchor="middle" font-size="12" fill="#ffffff">0.60</text>
+  <rect x="198" y="414" width="44" height="44" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="220.0" y="441.0" text-anchor="middle" font-size="12" fill="#666">0</text>
+  <rect x="242" y="414" width="44" height="44" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="264.0" y="441.0" text-anchor="middle" font-size="12" fill="#666">0</text>
+  <rect x="110" y="458" width="44" height="44" fill="#0072B2" stroke="#ffffff" stroke-width="1.5" fill-opacity="0.22"/>
+  <text x="132.0" y="485.0" text-anchor="middle" font-size="12" fill="#1a1a1a">0.16</text>
+  <rect x="154" y="458" width="44" height="44" fill="#0072B2" stroke="#ffffff" stroke-width="1.5" fill-opacity="0.43"/>
+  <text x="176.0" y="485.0" text-anchor="middle" font-size="12" fill="#1a1a1a">0.41</text>
+  <rect x="198" y="458" width="44" height="44" fill="#0072B2" stroke="#ffffff" stroke-width="1.5" fill-opacity="0.45"/>
+  <text x="220.0" y="485.0" text-anchor="middle" font-size="12" fill="#1a1a1a">0.44</text>
+  <rect x="242" y="458" width="44" height="44" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="264.0" y="485.0" text-anchor="middle" font-size="12" fill="#666">0</text>
+  <rect x="110" y="502" width="44" height="44" fill="#0072B2" stroke="#ffffff" stroke-width="1.5" fill-opacity="0.23"/>
+  <text x="132.0" y="529.0" text-anchor="middle" font-size="12" fill="#1a1a1a">0.18</text>
+  <rect x="154" y="502" width="44" height="44" fill="#0072B2" stroke="#ffffff" stroke-width="1.5" fill-opacity="0.34"/>
+  <text x="176.0" y="529.0" text-anchor="middle" font-size="12" fill="#1a1a1a">0.30</text>
+  <rect x="198" y="502" width="44" height="44" fill="#0072B2" stroke="#ffffff" stroke-width="1.5" fill-opacity="0.34"/>
+  <text x="220.0" y="529.0" text-anchor="middle" font-size="12" fill="#1a1a1a">0.30</text>
+  <rect x="242" y="502" width="44" height="44" fill="#0072B2" stroke="#ffffff" stroke-width="1.5" fill-opacity="0.28"/>
+  <text x="264.0" y="529.0" text-anchor="middle" font-size="12" fill="#1a1a1a">0.23</text>
+  <text x="558" y="346" text-anchor="middle" font-size="14" fill="#D55E00" font-weight="bold">attn_mask = allowed（错误）</text>
+  <text x="492.0" y="362" text-anchor="middle" font-size="12" fill="#555">k0</text>
+  <text x="536.0" y="362" text-anchor="middle" font-size="12" fill="#555">k1</text>
+  <text x="580.0" y="362" text-anchor="middle" font-size="12" fill="#555">k2</text>
+  <text x="624.0" y="362" text-anchor="middle" font-size="12" fill="#555">k3</text>
+  <text x="462" y="397.0" text-anchor="end" font-size="12" fill="#555">q0</text>
+  <text x="462" y="441.0" text-anchor="end" font-size="12" fill="#555">q1</text>
+  <text x="462" y="485.0" text-anchor="end" font-size="12" fill="#555">q2</text>
+  <text x="462" y="529.0" text-anchor="end" font-size="12" fill="#555">q3</text>
+  <rect x="470" y="370" width="44" height="44" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="492.0" y="397.0" text-anchor="middle" font-size="12" fill="#666">0</text>
+  <rect x="514" y="370" width="44" height="44" fill="#0072B2" stroke="#ffffff" stroke-width="1.5" fill-opacity="0.27"/>
+  <text x="536.0" y="397.0" text-anchor="middle" font-size="12" fill="#1a1a1a">0.22</text>
+  <rect x="558" y="370" width="44" height="44" fill="#0072B2" stroke="#ffffff" stroke-width="1.5" fill-opacity="0.30"/>
+  <text x="580.0" y="397.0" text-anchor="middle" font-size="12" fill="#1a1a1a">0.25</text>
+  <rect x="602" y="370" width="44" height="44" fill="#0072B2" stroke="#ffffff" stroke-width="1.5" fill-opacity="0.53"/>
+  <text x="624.0" y="397.0" text-anchor="middle" font-size="12" fill="#ffffff">0.53</text>
+  <rect x="470" y="414" width="44" height="44" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="492.0" y="441.0" text-anchor="middle" font-size="12" fill="#666">0</text>
+  <rect x="514" y="414" width="44" height="44" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="536.0" y="441.0" text-anchor="middle" font-size="12" fill="#666">0</text>
+  <rect x="558" y="414" width="44" height="44" fill="#0072B2" stroke="#ffffff" stroke-width="1.5" fill-opacity="0.49"/>
+  <text x="580.0" y="441.0" text-anchor="middle" font-size="12" fill="#1a1a1a">0.49</text>
+  <rect x="602" y="414" width="44" height="44" fill="#0072B2" stroke="#ffffff" stroke-width="1.5" fill-opacity="0.52"/>
+  <text x="624.0" y="441.0" text-anchor="middle" font-size="12" fill="#ffffff">0.51</text>
+  <rect x="470" y="458" width="44" height="44" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="492.0" y="485.0" text-anchor="middle" font-size="12" fill="#666">0</text>
+  <rect x="514" y="458" width="44" height="44" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="536.0" y="485.0" text-anchor="middle" font-size="12" fill="#666">0</text>
+  <rect x="558" y="458" width="44" height="44" fill="url(#hatch)" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="580.0" y="485.0" text-anchor="middle" font-size="12" fill="#666">0</text>
+  <rect x="602" y="458" width="44" height="44" fill="#0072B2" stroke="#ffffff" stroke-width="1.5" fill-opacity="0.93"/>
+  <text x="624.0" y="485.0" text-anchor="middle" font-size="12" fill="#ffffff">1.00</text>
+  <rect x="470" y="502" width="44" height="44" fill="url(#hatchred)" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="492.0" y="529.0" text-anchor="middle" font-size="12" fill="#D55E00" font-weight="bold">NaN</text>
+  <rect x="514" y="502" width="44" height="44" fill="url(#hatchred)" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="536.0" y="529.0" text-anchor="middle" font-size="12" fill="#D55E00" font-weight="bold">NaN</text>
+  <rect x="558" y="502" width="44" height="44" fill="url(#hatchred)" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="580.0" y="529.0" text-anchor="middle" font-size="12" fill="#D55E00" font-weight="bold">NaN</text>
+  <rect x="602" y="502" width="44" height="44" fill="url(#hatchred)" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="624.0" y="529.0" text-anchor="middle" font-size="12" fill="#D55E00" font-weight="bold">NaN</text>
+  <rect x="514" y="370" width="132" height="44" fill="none" stroke="#D55E00" stroke-width="2.5" rx="2"/>
+  <rect x="558" y="414" width="88" height="44" fill="none" stroke="#D55E00" stroke-width="2.5" rx="2"/>
+  <rect x="602" y="458" width="44" height="44" fill="none" stroke="#D55E00" stroke-width="2.5" rx="2"/>
+  <line x1="650" y1="410" x2="684" y2="410" stroke="#D55E00" stroke-width="1.5"/>
+  <text x="692" y="394" text-anchor="start" font-size="13" fill="#D55E00" font-weight="bold">前三行只读严格位于未来的位置：</text>
+  <text x="692" y="414" text-anchor="start" font-size="13" fill="#D55E00" font-weight="bold">对角线和过去都被屏蔽 = 看到答案</text>
+  <line x1="650" y1="516.0" x2="684" y2="516.0" stroke="#D55E00" stroke-width="1.5"/>
+  <text x="692" y="520.0" text-anchor="start" font-size="13" fill="#D55E00" font-weight="bold">最后一行四个位置全被屏蔽 → NaN</text>
+  <text x="692" y="540.0" text-anchor="start" font-size="12" fill="#555">NaN 继续向后传播，污染损失和梯度</text>
+  <text x="692" y="482" text-anchor="start" font-size="12" fill="#555">形状完全合法，不会报错</text>
+  <text x="500" y="570" text-anchor="middle" font-size="12" fill="#555">torch 2.9.1，torch.manual_seed(0)，MultiheadAttention(6, 1) 训练模式，x 为 1×4×6 随机输入；格内为注意力权重，保留两位小数。</text>
+  <line x1="30" y1="590" x2="970" y2="590" stroke="#dddddd"/>
+  <text x="30" y="620" text-anchor="start" font-size="16" fill="#222" font-weight="bold">③ 某条查询整行都被屏蔽时（3 个键）</text>
+  <text x="148" y="648" text-anchor="middle" font-size="13" fill="#222" font-weight="bold">显式 −∞ + softmax</text>
+  <rect x="70" y="660" width="52" height="34" fill="url(#hatchred)" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="96.0" y="682" text-anchor="middle" font-size="13" fill="#D55E00" font-weight="bold">NaN</text>
+  <rect x="122" y="660" width="52" height="34" fill="url(#hatchred)" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="148.0" y="682" text-anchor="middle" font-size="13" fill="#D55E00" font-weight="bold">NaN</text>
+  <rect x="174" y="660" width="52" height="34" fill="url(#hatchred)" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="200.0" y="682" text-anchor="middle" font-size="13" fill="#D55E00" font-weight="bold">NaN</text>
+  <text x="148" y="714" text-anchor="middle" font-size="12" fill="#555">exp 全为 0，0/0</text>
+  <text x="478" y="648" text-anchor="middle" font-size="13" fill="#222" font-weight="bold">SDPA（PyTorch ≥ 2.5）</text>
+  <rect x="400" y="660" width="52" height="34" fill="#eeeeee" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="426.0" y="682" text-anchor="middle" font-size="13" fill="#555" font-weight="bold">0</text>
+  <rect x="452" y="660" width="52" height="34" fill="#eeeeee" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="478.0" y="682" text-anchor="middle" font-size="13" fill="#555" font-weight="bold">0</text>
+  <rect x="504" y="660" width="52" height="34" fill="#eeeeee" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="530.0" y="682" text-anchor="middle" font-size="13" fill="#555" font-weight="bold">0</text>
+  <text x="478" y="714" text-anchor="middle" font-size="12" fill="#555">该行输出直接置 0</text>
+  <text x="808" y="648" text-anchor="middle" font-size="13" fill="#222" font-weight="bold">有限极小值 finfo(dtype).min</text>
+  <rect x="730" y="660" width="52" height="34" fill="#fdebc8" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="756.0" y="682" text-anchor="middle" font-size="13" fill="#8a5a00" font-weight="bold">1/3</text>
+  <rect x="782" y="660" width="52" height="34" fill="#fdebc8" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="808.0" y="682" text-anchor="middle" font-size="13" fill="#8a5a00" font-weight="bold">1/3</text>
+  <rect x="834" y="660" width="52" height="34" fill="#fdebc8" stroke="#ffffff" stroke-width="1.5"/>
+  <text x="860.0" y="682" text-anchor="middle" font-size="13" fill="#8a5a00" font-weight="bold">1/3</text>
+  <text x="808" y="714" text-anchor="middle" font-size="12" fill="#555">均匀读取被屏蔽内容</text>
+  <text x="500" y="746" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">三种都不能直接使用：要么保证每行至少有一个可见位置，要么把这些行的输出从损失和后续读取中丢掉。</text>
+</svg>

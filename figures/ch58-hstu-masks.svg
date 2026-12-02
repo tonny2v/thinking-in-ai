@@ -1,0 +1,249 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 480" width="980" height="480" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>HSTU Ultra 的两种注意力掩码</title>
+<desc>左：hstu_ultra_semi_local 的 7×7 缩小示意（窗口 2、尾部全因果 2），前 5 行只看自己和前 2 个位置，最后 2 行完整因果。右：hstu_ultra 的 6×6 缩小示意（历史 3、候选 3），历史因果可见，每个候选看到全部历史和自己，候选之间互不可见。</desc>
+<rect width="980" height="480" fill="#ffffff"/>
+<text x="236.0" y="34" font-size="16" fill="#222" text-anchor="middle" font-weight="bold">hstu_ultra_semi_local</text>
+<text x="236.0" y="56" font-size="13" fill="#444" text-anchor="middle">缩小示意：窗口 2，尾部全因果 2，无候选</text>
+<text x="236.0" y="82" font-size="12" fill="#555" text-anchor="middle">键（被读取的位置）→</text>
+<text x="128.0" y="102" font-size="12" fill="#444" text-anchor="middle">1</text>
+<text x="102" y="132.0" font-size="12" fill="#444" text-anchor="end">1</text>
+<text x="164.0" y="102" font-size="12" fill="#444" text-anchor="middle">2</text>
+<text x="102" y="168.0" font-size="12" fill="#444" text-anchor="end">2</text>
+<text x="200.0" y="102" font-size="12" fill="#444" text-anchor="middle">3</text>
+<text x="102" y="204.0" font-size="12" fill="#444" text-anchor="end">3</text>
+<text x="236.0" y="102" font-size="12" fill="#444" text-anchor="middle">4</text>
+<text x="102" y="240.0" font-size="12" fill="#444" text-anchor="end">4</text>
+<text x="272.0" y="102" font-size="12" fill="#444" text-anchor="middle">5</text>
+<text x="102" y="276.0" font-size="12" fill="#444" text-anchor="end">5</text>
+<text x="308.0" y="102" font-size="12" fill="#444" text-anchor="middle">6</text>
+<text x="102" y="312.0" font-size="12" fill="#444" text-anchor="end">6</text>
+<text x="344.0" y="102" font-size="12" fill="#444" text-anchor="middle">7</text>
+<text x="102" y="348.0" font-size="12" fill="#444" text-anchor="end">7</text>
+<rect x="110" y="110" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="128.0" y="133.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="146" y="110" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="164.0" y="133.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="182" y="110" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="200.0" y="133.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="218" y="110" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="236.0" y="133.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="254" y="110" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="272.0" y="133.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="290" y="110" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="308.0" y="133.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="326" y="110" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="344.0" y="133.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="110" y="146" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="128.0" y="169.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="146" y="146" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="164.0" y="169.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="182" y="146" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="200.0" y="169.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="218" y="146" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="236.0" y="169.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="254" y="146" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="272.0" y="169.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="290" y="146" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="308.0" y="169.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="326" y="146" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="344.0" y="169.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="110" y="182" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="128.0" y="205.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="146" y="182" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="164.0" y="205.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="182" y="182" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="200.0" y="205.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="218" y="182" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="236.0" y="205.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="254" y="182" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="272.0" y="205.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="290" y="182" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="308.0" y="205.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="326" y="182" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="344.0" y="205.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="110" y="218" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="128.0" y="241.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="146" y="218" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="164.0" y="241.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="182" y="218" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="200.0" y="241.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="218" y="218" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="236.0" y="241.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="254" y="218" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="272.0" y="241.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="290" y="218" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="308.0" y="241.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="326" y="218" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="344.0" y="241.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="110" y="254" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="128.0" y="277.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="146" y="254" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="164.0" y="277.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="182" y="254" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="200.0" y="277.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="218" y="254" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="236.0" y="277.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="254" y="254" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="272.0" y="277.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="290" y="254" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="308.0" y="277.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="326" y="254" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="344.0" y="277.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="110" y="290" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="128.0" y="313.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="146" y="290" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="164.0" y="313.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="182" y="290" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="200.0" y="313.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="218" y="290" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="236.0" y="313.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="254" y="290" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="272.0" y="313.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="290" y="290" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="308.0" y="313.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="326" y="290" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="344.0" y="313.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="110" y="326" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="128.0" y="349.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="146" y="326" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="164.0" y="349.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="182" y="326" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="200.0" y="349.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="218" y="326" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="236.0" y="349.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="254" y="326" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="272.0" y="349.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="290" y="326" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="308.0" y="349.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="326" y="326" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="344.0" y="349.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="111.2" y="111.2" width="33.6" height="33.6" fill="none" stroke="#003f63" stroke-width="2.4"/>
+<rect x="147.2" y="147.2" width="33.6" height="33.6" fill="none" stroke="#003f63" stroke-width="2.4"/>
+<rect x="183.2" y="183.2" width="33.6" height="33.6" fill="none" stroke="#003f63" stroke-width="2.4"/>
+<rect x="219.2" y="219.2" width="33.6" height="33.6" fill="none" stroke="#003f63" stroke-width="2.4"/>
+<rect x="255.2" y="255.2" width="33.6" height="33.6" fill="none" stroke="#003f63" stroke-width="2.4"/>
+<rect x="291.2" y="291.2" width="33.6" height="33.6" fill="none" stroke="#003f63" stroke-width="2.4"/>
+<rect x="327.2" y="327.2" width="33.6" height="33.6" fill="none" stroke="#003f63" stroke-width="2.4"/>
+<text x="76" y="236.0" font-size="12" fill="#555" text-anchor="middle" transform="rotate(-90 76 236.0)">← 查询（当前位置）</text>
+<path d="M372,114 h8 V286 h-8" fill="none" stroke="#D55E00" stroke-width="1.6"/>
+<text x="386" y="186.0" font-size="12" fill="#D55E00" text-anchor="start">只看自己和</text>
+<text x="386" y="202.0" font-size="12" fill="#D55E00" text-anchor="start">前 2 个位置</text>
+<text x="386" y="220.0" font-size="12" fill="#666" text-anchor="start">（前驱不足时</text>
+<text x="386" y="236.0" font-size="12" fill="#666" text-anchor="start">看全部）</text>
+<path d="M372,294 h8 V358 h-8" fill="none" stroke="#009E73" stroke-width="1.6"/>
+<text x="386" y="331" font-size="12" fill="#009E73" text-anchor="start">尾部全因果</text>
+<text x="256.0" y="398" font-size="13" fill="#222" text-anchor="middle">真实参数：窗口 256、尾部全因果 256、历史上限 16384−30</text>
+<text x="256.0" y="418" font-size="12" fill="#666" text-anchor="middle">max_attn_len=256，full_attn_size=256，max_targets=0</text>
+<text x="708.0" y="34" font-size="16" fill="#222" text-anchor="middle" font-weight="bold">hstu_ultra</text>
+<text x="708.0" y="56" font-size="13" fill="#444" text-anchor="middle">缩小示意：历史 3，候选 3（源码称“全因果”）</text>
+<text x="708.0" y="82" font-size="12" fill="#555" text-anchor="middle">键（被读取的位置）→</text>
+<text x="618.0" y="102" font-size="12" fill="#444" text-anchor="middle">h1</text>
+<text x="592" y="132.0" font-size="12" fill="#444" text-anchor="end">h1</text>
+<text x="654.0" y="102" font-size="12" fill="#444" text-anchor="middle">h2</text>
+<text x="592" y="168.0" font-size="12" fill="#444" text-anchor="end">h2</text>
+<text x="690.0" y="102" font-size="12" fill="#444" text-anchor="middle">h3</text>
+<text x="592" y="204.0" font-size="12" fill="#444" text-anchor="end">h3</text>
+<text x="726.0" y="102" font-size="12" fill="#444" text-anchor="middle">c1</text>
+<text x="592" y="240.0" font-size="12" fill="#444" text-anchor="end">c1</text>
+<text x="762.0" y="102" font-size="12" fill="#444" text-anchor="middle">c2</text>
+<text x="592" y="276.0" font-size="12" fill="#444" text-anchor="end">c2</text>
+<text x="798.0" y="102" font-size="12" fill="#444" text-anchor="middle">c3</text>
+<text x="592" y="312.0" font-size="12" fill="#444" text-anchor="end">c3</text>
+<rect x="600" y="110" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="618.0" y="133.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="636" y="110" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="654.0" y="133.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="672" y="110" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="690.0" y="133.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="708" y="110" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="726.0" y="133.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="744" y="110" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="762.0" y="133.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="780" y="110" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="798.0" y="133.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="600" y="146" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="618.0" y="169.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="636" y="146" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="654.0" y="169.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="672" y="146" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="690.0" y="169.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="708" y="146" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="726.0" y="169.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="744" y="146" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="762.0" y="169.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="780" y="146" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="798.0" y="169.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="600" y="182" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="618.0" y="205.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="636" y="182" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="654.0" y="205.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="672" y="182" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="690.0" y="205.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="708" y="182" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="726.0" y="205.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="744" y="182" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="762.0" y="205.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="780" y="182" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="798.0" y="205.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="600" y="218" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="618.0" y="241.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="636" y="218" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="654.0" y="241.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="672" y="218" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="690.0" y="241.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="708" y="218" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="726.0" y="241.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="744" y="218" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="762.0" y="241.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="780" y="218" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="798.0" y="241.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="600" y="254" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="618.0" y="277.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="636" y="254" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="654.0" y="277.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="672" y="254" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="690.0" y="277.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="708" y="254" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="726.0" y="277.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="744" y="254" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="762.0" y="277.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="780" y="254" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="798.0" y="277.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="600" y="290" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="618.0" y="313.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="636" y="290" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="654.0" y="313.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="672" y="290" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="690.0" y="313.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="708" y="290" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="726.0" y="313.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="744" y="290" width="36" height="36" fill="#f1f3f5" stroke="#ffffff" stroke-width="1"/>
+<text x="762.0" y="313.0" font-size="12" fill="#888" text-anchor="middle">0</text>
+<rect x="780" y="290" width="36" height="36" fill="#0072B2" stroke="#ffffff" stroke-width="1"/>
+<text x="798.0" y="313.0" font-size="12" fill="#fff" text-anchor="middle">1</text>
+<rect x="601.2" y="111.2" width="33.6" height="33.6" fill="none" stroke="#003f63" stroke-width="2.4"/>
+<rect x="637.2" y="147.2" width="33.6" height="33.6" fill="none" stroke="#003f63" stroke-width="2.4"/>
+<rect x="673.2" y="183.2" width="33.6" height="33.6" fill="none" stroke="#003f63" stroke-width="2.4"/>
+<rect x="709.2" y="219.2" width="33.6" height="33.6" fill="none" stroke="#003f63" stroke-width="2.4"/>
+<rect x="745.2" y="255.2" width="33.6" height="33.6" fill="none" stroke="#003f63" stroke-width="2.4"/>
+<rect x="781.2" y="291.2" width="33.6" height="33.6" fill="none" stroke="#003f63" stroke-width="2.4"/>
+<text x="566" y="218.0" font-size="12" fill="#555" text-anchor="middle" transform="rotate(-90 566 218.0)">← 查询（当前位置）</text>
+<rect x="708" y="218" width="108" height="108" fill="none" stroke="#E69F00" stroke-width="3" stroke-dasharray="7,4"/>
+<rect x="600" y="218" width="108" height="108" fill="none" stroke="#009E73" stroke-width="3"/>
+<text x="828" y="236" font-size="12" fill="#B37A00" text-anchor="start">候选块（橙框）：</text>
+<text x="828" y="254" font-size="12" fill="#B37A00" text-anchor="start">候选之间互不可见，</text>
+<text x="828" y="272" font-size="12" fill="#B37A00" text-anchor="start">只看全部历史和自己</text>
+<text x="828" y="298" font-size="12" fill="#009E73" text-anchor="start">绿框：每个候选</text>
+<text x="828" y="316" font-size="12" fill="#009E73" text-anchor="start">都读满 h1–h3</text>
+<text x="828" y="130" font-size="12" fill="#555" text-anchor="start">历史部分：</text>
+<text x="828" y="148" font-size="12" fill="#555" text-anchor="start">普通因果</text>
+<text x="748" y="362" font-size="13" fill="#222" text-anchor="middle">真实参数：历史 ≤1024、候选 ≤512</text>
+<text x="748" y="382" font-size="12" fill="#666" text-anchor="middle">max_uih_length=1024，max_targets=512，max_attn_len=0</text>
+<rect x="110" y="439" width="16" height="16" fill="#0072B2"/>
+<text x="132" y="452" font-size="13" fill="#333" text-anchor="start">可见（1）</text>
+<rect x="230" y="439" width="16" height="16" fill="#f1f3f5" stroke="#ccc"/>
+<text x="252" y="452" font-size="13" fill="#333" text-anchor="start">不可见（0）</text>
+<rect x="360" y="439" width="16" height="16" fill="#0072B2" stroke="#003f63" stroke-width="2.4"/>
+<text x="382" y="452" font-size="13" fill="#333" text-anchor="start">对角线（自己）</text>
+<text x="960" y="452" font-size="12" fill="#666" text-anchor="end">矩阵由 pt_hstu_ultra.py@8a4dd29 的 get_hstu_ultra_valid_attn_mask 计算</text>
+</svg>

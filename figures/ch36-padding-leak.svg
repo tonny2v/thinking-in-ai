@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 460" width="960" height="460" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>不 pack 时，padding 污染了什么</title>
+<desc>三行对照，以长度 3、补齐到 5 的序列为例。单向·右补齐：有效位置输出不受影响（只向前读，padding 在其后），最终状态受影响（最后一列已被 padding 推动）。双向·右补齐：正向输出不受影响、反向输出受影响（反向从 padding 起步），最终状态受影响。单向·左补齐：padding 排在有效输入之前，有效位置输出与最终状态都受影响。表下注：loss 掩码只管监督，不管读取；打叉处需按长度处理：pack，或单向右补齐时按 len−1 取末状态；双向的反向分量与左补齐仍需 pack。定性示意，不含数值。</desc>
+<rect width="960" height="460" fill="#ffffff"/>
+<style>.t{font-size:17px;font-weight:700;fill:#222}.h{font-size:14px;font-weight:700;fill:#222}.r{font-size:14.5px;font-weight:700;fill:#222}.n{font-size:13px;fill:#333}.s{font-size:12px;fill:#555}.ok{font-size:15px;font-weight:700;fill:#009E73}.bad{font-size:15px;font-weight:700;fill:#D55E00}</style>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker></defs>
+<text x="20" y="32" class="t">不 pack 时，padding 污染了什么</text>
+<text x="940" y="32" text-anchor="end" class="s">示例：长度 3 的序列补齐到 T=5；蓝 = 有效输入，灰 = padding</text>
+<text x="20" y="72" class="h">情形</text><text x="290" y="72" text-anchor="middle" class="h">序列与读取方向</text>
+<text x="575" y="72" text-anchor="middle" class="h">有效位置输出</text><text x="815" y="72" text-anchor="middle" class="h">最终状态 / h_n</text>
+<line x1="16" y1="84" x2="944" y2="84" stroke="#999" stroke-width="1"/>
+<rect x="16" y="92" width="928" height="92" fill="#f5f7fa"/>
+<text x="24" y="143.0" class="r">单向·右补齐</text>
+<rect x="190" y="106" width="40" height="30" rx="3" fill="#0072B2" fill-opacity="0.18" stroke="#0072B2" stroke-width="1.5"/>
+<text x="210.0" y="150" text-anchor="middle" class="s">t=0</text>
+<rect x="234" y="106" width="40" height="30" rx="3" fill="#0072B2" fill-opacity="0.18" stroke="#0072B2" stroke-width="1.5"/>
+<text x="254.0" y="150" text-anchor="middle" class="s">t=1</text>
+<rect x="278" y="106" width="40" height="30" rx="3" fill="#0072B2" fill-opacity="0.18" stroke="#0072B2" stroke-width="1.5"/>
+<text x="298.0" y="150" text-anchor="middle" class="s">t=2</text>
+<rect x="322" y="106" width="40" height="30" rx="3" fill="#e2e2e2" stroke="#888" stroke-width="1.2" stroke-dasharray="4 2"/><text x="342.0" y="126" text-anchor="middle" class="s">pad</text>
+<text x="342.0" y="150" text-anchor="middle" class="s">t=3</text>
+<rect x="366" y="106" width="40" height="30" rx="3" fill="#e2e2e2" stroke="#888" stroke-width="1.2" stroke-dasharray="4 2"/><text x="386.0" y="126" text-anchor="middle" class="s">pad</text>
+<text x="386.0" y="150" text-anchor="middle" class="s">t=4</text>
+<line x1="190" y1="162" x2="406" y2="162" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/><text x="414" y="166" class="s">读取</text>
+<text x="575" y="136.0" text-anchor="middle" class="ok">✓ 不受影响</text>
+<text x="575" y="158.0" text-anchor="middle" class="s">只向前读，padding 在其后</text>
+<text x="815" y="136.0" text-anchor="middle" class="bad">✗ 受影响</text>
+<text x="815" y="158.0" text-anchor="middle" class="s">最后一列已被 padding 推动</text>
+<text x="24" y="239.0" class="r">双向·右补齐</text>
+<rect x="190" y="202" width="40" height="30" rx="3" fill="#0072B2" fill-opacity="0.18" stroke="#0072B2" stroke-width="1.5"/>
+<rect x="234" y="202" width="40" height="30" rx="3" fill="#0072B2" fill-opacity="0.18" stroke="#0072B2" stroke-width="1.5"/>
+<rect x="278" y="202" width="40" height="30" rx="3" fill="#0072B2" fill-opacity="0.18" stroke="#0072B2" stroke-width="1.5"/>
+<rect x="322" y="202" width="40" height="30" rx="3" fill="#e2e2e2" stroke="#888" stroke-width="1.2" stroke-dasharray="4 2"/><text x="342.0" y="222" text-anchor="middle" class="s">pad</text>
+<rect x="366" y="202" width="40" height="30" rx="3" fill="#e2e2e2" stroke="#888" stroke-width="1.2" stroke-dasharray="4 2"/><text x="386.0" y="222" text-anchor="middle" class="s">pad</text>
+<line x1="190" y1="246" x2="406" y2="246" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/><text x="414" y="250" class="s">正向</text>
+<line x1="406" y1="260" x2="190" y2="260" stroke="#D55E00" stroke-width="1.6" marker-end="url(#ar)"/><text x="414" y="264" class="s" style="fill:#D55E00">反向</text>
+<text x="575" y="232.0" text-anchor="middle"><tspan class="ok">正向 ✓</tspan><tspan class="n"> / </tspan><tspan class="bad">反向 ✗</tspan></text>
+<text x="575" y="254.0" text-anchor="middle" class="s">反向分量从 padding 起步</text>
+<text x="815" y="232.0" text-anchor="middle" class="bad">✗ 受影响</text>
+<text x="815" y="254.0" text-anchor="middle" class="s">正向末列被推动，反向先读 padding</text>
+<rect x="16" y="284" width="928" height="92" fill="#f5f7fa"/>
+<text x="24" y="335.0" class="r">单向·左补齐</text>
+<rect x="190" y="298" width="40" height="30" rx="3" fill="#e2e2e2" stroke="#888" stroke-width="1.2" stroke-dasharray="4 2"/><text x="210.0" y="318" text-anchor="middle" class="s">pad</text>
+<rect x="234" y="298" width="40" height="30" rx="3" fill="#e2e2e2" stroke="#888" stroke-width="1.2" stroke-dasharray="4 2"/><text x="254.0" y="318" text-anchor="middle" class="s">pad</text>
+<rect x="278" y="298" width="40" height="30" rx="3" fill="#0072B2" fill-opacity="0.18" stroke="#0072B2" stroke-width="1.5"/>
+<rect x="322" y="298" width="40" height="30" rx="3" fill="#0072B2" fill-opacity="0.18" stroke="#0072B2" stroke-width="1.5"/>
+<rect x="366" y="298" width="40" height="30" rx="3" fill="#0072B2" fill-opacity="0.18" stroke="#0072B2" stroke-width="1.5"/>
+<line x1="190" y1="342" x2="406" y2="342" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/><text x="414" y="346" class="s">读取</text>
+<text x="575" y="328.0" text-anchor="middle" class="bad">✗ 受影响</text>
+<text x="575" y="350.0" text-anchor="middle" class="s">padding 先进入状态</text>
+<text x="815" y="328.0" text-anchor="middle" class="bad">✗ 受影响</text>
+<text x="815" y="350.0" text-anchor="middle" class="s">末列虽有效，状态已含 padding</text>
+<line x1="455" y1="84" x2="455" y2="380" stroke="#ccc"/><line x1="695" y1="84" x2="695" y2="380" stroke="#ccc"/>
+<line x1="16" y1="380" x2="944" y2="380" stroke="#999" stroke-width="1"/>
+<text x="20" y="408" class="n">loss 掩码只管监督，不管读取；<tspan style="fill:#D55E00;font-weight:700">✗</tspan> 处需按长度处理：pack，或单向右补齐时按 len−1 取末状态；双向与左补齐仍需 pack。</text>
+<text x="20" y="436" class="s">长度等于 T 的序列不含 padding，三种情形都不受影响</text>
+</svg>

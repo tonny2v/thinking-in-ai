@@ -8,7 +8,7 @@
 q, k = F.elu(raw_q) + 1, F.elu(raw_k) + 1
 score = (q @ k.transpose(-1, -2)).tril()
 matrix_output = (score / score.sum(-1, keepdim=True)) @ v
-</code></pre><p class="snippet-source">摘自 architectures/linear_attention.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-24-3">2.24.3　把历史保存成两个状态</h2><span class="math-block">\[S_t=S_{t-1}+\phi(k_t)v_t^\top,\quad z_t=z_{t-1}+\phi(k_t),\quad y_t=\frac{\phi(q_t)^\top S_t}{\phi(q_t)^\top z_t}.\]</span><p>每头的 S 为 dₖ×dᵥ，z 为 dₖ；在这些维度固定时，推理状态不随历史长度增长。计算不是“没有历史”，而是把历史汇集成另一种表示。脚本的显式矩阵仅用作参考，再与逐步状态和分块状态核对。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/linear_attention.py" data-snippet="2"><figcaption>片段 2 · 两种状态保存历史</figcaption><p>S 是键值外积和，z 是归一化状态；不保留每条历史。</p><pre><code class="language-python">def recurrent(q, k, v, state=None):
+</code></pre><p class="snippet-source">摘自 architectures/linear_attention.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-24-3">2.24.3　把历史保存成两个状态</h2><span class="math-block">\[S_t=S_{t-1}+\phi(k_t)v_t^\top,\quad z_t=z_{t-1}+\phi(k_t),\quad y_t=\frac{\phi(q_t)^\top S_t}{\phi(q_t)^\top z_t}.\]</span><p>每头的 S 为 m×dᵥ，z 为 m，m 是特征映射 φ 的输出维数；本例的 ELU+1 逐元素作用，m=dₖ。在这些维度固定时，推理状态不随历史长度增长。计算不是“没有历史”，而是把历史汇集成另一种表示。显式矩阵只作参考；脚本还核对两件事：把序列切成两段，用前一段的 (S, z) 接着算后一段，输出不变，这就是 prefill 之后逐步 decode；块内用小矩阵、块间只传状态的分块形式也与逐步递推一致（见 2.24.5）。</p><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/linear_attention.py" data-snippet="2"><figcaption>片段 2 · 两种状态保存历史</figcaption><p>S 是键值外积和，z 是归一化状态；不保留每条历史。</p><pre><code class="language-python">def recurrent(q, k, v, state=None):
     &quot;&quot;&quot;q/k 已经过正值特征映射；状态为键值外积和与键向量和。&quot;&quot;&quot;
     batch, _, dk = q.shape
     dv = v.size(-1)
@@ -27,7 +27,8 @@ matrix_output = (score / score.sum(-1, keepdim=True)) @ v
         )
         outputs.append(numerator / denominator)
     return torch.stack(outputs, 1), (memory, normalizer)
-</code></pre><p class="snippet-source">摘自 architectures/linear_attention.py · recurrent；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-24-4">2.24.4　Delta 规则：从累加到误差校正</h2><p>累加式记忆每次加一个键值外积；遗忘门可调整旧记忆权重。Delta 更新进一步用当前 key 的读取误差决定写入：</p><span class="math-block">\[S'_t=\alpha_t S_{t-1},\quad e_t=v_t-k_t^\top S'_t,\quad S_t=S'_t+\beta_t k_t e_t^\top.\]</span><p>当 α=1、β=1、key 为单位向量时，新状态在该 key 上恰好读出目标 value，脚本核对这个性质。写一个 key 也可能影响其他相关 key，不能据此声称无限无损记忆。DeltaNet、Gated DeltaNet 与本章的正核累加不是同一个更新公式，也不能无条件沿用相同分母。</p><p>忽略遗忘门，记当前读取误差为 e=v−Sᵀk。对局部记忆损失 <span class="math">\(\tfrac12\|S^\top k-v\|^2\)</span> 关于 S 求导，得 −keᵀ。取步长 β 就得到 Delta 的写入项 βkeᵀ。这里变化的是一次前向中的状态 S。训练时，外层优化器还会更新产生键、值与门控的模型参数。</p>
+</code></pre><p class="snippet-source">摘自 architectures/linear_attention.py · recurrent；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-24-4">2.24.4　Delta 规则：从累加到误差校正</h2><p>累加式记忆每次加一个键值外积；遗忘门可调整旧记忆权重。Delta 更新进一步用当前 key 的读取误差决定写入：</p><span class="math-block">\[S'_t=\alpha_t S_{t-1},\quad e_t=v_t-S'^{\top}_t k_t,\quad S_t=S'_t+\beta_t k_t e_t^\top.\]</span><p>把 S 转置成 dᵥ×dₖ，上式就是 Gated DeltaNet 的门控 Delta 规则 <span class="math">\(S_t=S_{t-1}\,\alpha_t(I-\beta_t k_tk_t^\top)+\beta_t v_tk_t^\top\)</span>；α≡1 时就是 DeltaNet。只要 β=1 且 key 为单位向量，新状态在该 key 上就恰好读出目标 value。这个结论与 α 无关，因为误差是对衰减后的 S' 算的。脚本核对的是 α=1 的情形。写一个 key 也会影响与它不正交的 key，不能据此声称无限无损记忆。2.24.3 的正核累加既没有衰减，也没有误差项，还多一个分母 z；Delta 族怎样处理这个分母，见下文。</p><p>忽略遗忘门，记当前读取误差为 e=v−Sᵀk。对局部记忆损失 <span class="math">\(\tfrac12\|S^\top k-v\|^2\)</span> 关于 S 求导，得 −keᵀ。取步长 β 就得到 Delta 的写入项 βkeᵀ。这里变化的是一次前向中的状态 S。训练时，外层优化器还会更新产生键、值与门控的模型参数。这一步正是 Widrow 与 Hoff 1960 年提出的 LMS（delta）规则（见章末资料）。Schlag 等 2021 年把它用作线性注意力的写入规则（论文称 Delta Network，后来常写作 DeltaNet）。Yang 等 2024 年给出沿序列长度的分块并行训练算法。Gated DeltaNet 再在前面乘上衰减门 α。</p>
+<p>分母 z 也不是必需部件，但不能直接删掉。z 是正向量的累加，长度越长越大。Schlag 等 2021 年指出它可能导致训练不稳定，于是改为把 φ(k)、φ(q) 各自除以分量和；有了这一步，WikiText-103 上去掉 z 分母后困惑度反而略低（表 3）。Qin 等 2022 年证明这个分母会让梯度无界；但在 RoBERTa 式双向掩码语言模型预训练中（WikiText-103 验证集），不补其他归一化、直接删掉分母时，困惑度从 4.98 恶化到 797（表 1）。这个数和上面 Schlag 的自回归困惑度不是同一任务，不能直接比大小。Qin 等自己的做法 NormAttention 是去掉分母、在输出上加归一化，困惑度为 4.94（同表）。这些 Delta 族模型都不除以 z。Schlag 等 2021 年用的是分量和归一化；Yang 等 2024 年的 DeltaNet 改为对 q、k 做 L2 归一化，并在输出投影前加 RMSNorm；Gated DeltaNet 和 Qwen3-Next 再加输出门控。单位长度的键配合 β∈(0,1)，使转移矩阵 <span class="math">\(I-\beta_t k_tk_t^\top\)</span> 的特征值不超过 1，一次写入不会放大旧状态（Yang 等 2024 §3.3）。读到一个线性注意力模块时，先确认它有没有分母、归一化放在哪里。</p>
 <p>例如先用单位键 k 写入标量 2，再用同一个键写入 5。累加记忆的未归一化读取变成 7，带计数分母的核平均读出 3.5，步长为 1 的 Delta 则读出 5。三者分别表示相加、加权平均和覆盖，此处的正核平均按两个条目相同权重计算。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/linear_attention.py" data-snippet="3"><figcaption>片段 3 · 用当前读取误差校正写入</figcaption><p>单位 key、beta=1 下，此次写入在该 key 上读出目标值。</p><pre><code class="language-python"># Delta 更新不是简单累加：单位 key 下，beta=1 可校正该 key 的读取误差。
 key = F.normalize(torch.randn(4, dtype=torch.float64), dim=0)
@@ -36,8 +37,12 @@ memory = torch.randn(4, 3, dtype=torch.float64)
 error = target - key @ memory
 updated = memory + key[:, None] * error[None]
 torch.testing.assert_close(key @ updated, target)
-</code></pre><p class="snippet-source">摘自 architectures/linear_attention.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-24-5">2.24.5　怎样比较容量、成本与算法</h2><table><tr><th>设计</th><th>显式历史</th><th>需要分别测的因素</th></tr><tr><td>标准注意力</td><td>每个历史位置的 K/V</td><td>长度、KV 头、实现与检索质量</td></tr><tr><td>核累加</td><td>键值矩阵和归一化状态</td><td>状态维数、核、数值与干扰</td></tr><tr><td>门控 / Delta</td><td>可衰减、可校正的记忆</td><td>门控、覆盖、并行算法与稳定性</td></tr></table><p>减少序列长度的复杂度可能增加状态维度乘积和实现开销。小长度不一定更快；训练并行、逐步 decode 和分块 prefill 也可能有不同优势。实际内核与 Python 参考循环不能直接作公平速度排名。</p><p>再问一个商店里的问题。如果苹果的价格牌已经改成 8 元，查询可能想知道“现价”，账本却还读出均价 6。这时更新要记住“旧读数是多少”，用新值与旧读数之差修正。Delta 在相同单位键上的覆盖正好做这一件事。若苹果和梨用相近的键，修改苹果也会牵动梨的读数，正如共享账本空间中的两个方向会互相投影。</p>
-<h2 id="section-2-24-6">2.24.6　与现代生成模型怎样组合</h2><p>自回归解码可沿 token 递推；噪声图像内部的生成骨干通常使用双向交互，需要另外定义非因果汇集、扫描或局部/全局组合。把因果线性注意力直接替换进双向 DiT，会改变访问关系，不能声称无损等价。</p><p>混合注意力与状态层可以同时保留压缩与显式检索路径。阅读 Qwen3-Next 等架构时，逐层登记更新规则、状态形状、门控与实际实现；不要用“都是线性的”代替模块分析。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/linear_attention.py">下载 architectures/linear_attention.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/linear_attention.py</code></pre><details class="code-example" open><summary>architectures/linear_attention.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;核线性注意力的矩阵/递推等价，以及 delta 写入的最小例子。&quot;&quot;&quot;
+</code></pre><p class="snippet-source">摘自 architectures/linear_attention.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-24-5">2.24.5　怎样比较容量、成本与算法</h2><table><tr><th>设计</th><th>显式历史</th><th>需要分别测的因素</th></tr><tr><td>标准注意力</td><td>每个历史位置的 K/V</td><td>长度、KV 头、实现与检索质量</td></tr><tr><td>核累加</td><td>键值矩阵和归一化状态</td><td>状态维数、核、数值与干扰</td></tr><tr><td>门控 / Delta</td><td>可衰减、可校正的记忆</td><td>门控、覆盖、并行算法与稳定性</td></tr></table><p>减少序列长度的复杂度可能增加状态维度乘积和实现开销。小长度不一定更快；训练并行、逐步 decode 和分块 prefill 也可能有不同优势。实际内核与 Python 参考循环不能直接作公平速度排名。</p><p>同一个线性注意力有三种算法（Yang 等 2024 §2.1），见图 2.24-1。并行形式先算带因果掩码的 L×L 分数矩阵，约 <span class="math">\(O(L^2d+Ld^2)\)</span>，一步完成，适合训练和中短序列。递推形式逐 token 更新 S 和 z，约 <span class="math">\(O(Ld^2)\)</span>，适合逐步 decode，但要串行 L 步，也难用上矩阵乘单元。分块形式把序列切成长 C 的块，块内用 C×C 的小矩阵，块间只传状态，约 <span class="math">\(O(LCd+Ld^2)\)</span>，串行 L/C 步；实际内核常取 C=64 或 128。三者在精确算术下输出相同，脚本核对了 C=3 的情形；差别在计算量、并行度和访存。</p>
+<figure class="lesson-diagram"><img src="../figures/ch60-three-forms.svg" loading="lazy" alt="三行示意图。第一行并行形式：8×8 下三角分数矩阵，横轴写入位置 s，纵轴读取位置 t，行和作分母，复杂度 O(L²d+Ld²)，一步完成。第二行递推形式：8 个 token 依次更新状态 (S, z)，第一个 token 处画出 φ(k)vᵀ 写入 S、φ(k) 写入 z，读出为 φ(q)ᵀS 除以 φ(q)ᵀz，复杂度 O(Ld²)，串行 8 步。第三行分块形式：8 个 token 分成 3、3、2 三块，块内各画一个小下三角矩阵，块间只传 (S, z)，复杂度 O(LCd+Ld²)，串行 3 步。"><figcaption>图 2.24-1　同一个正核线性注意力的三种算法（L=8，教学设定）。分块形式在块内用矩阵乘，块间只传 S 与 z；C=L 时退回并行形式，C=1 时退回递推形式。复杂度与 C 的常用取值见 Yang 等 2024 §2.1。</figcaption></figure>
+<p>再问一个商店里的问题。如果苹果的价格牌已经改成 8 元，查询可能想知道“现价”，账本却还读出均价 6。这时更新要记住“旧读数是多少”，用新值与旧读数之差修正。Delta 在相同单位键上的覆盖正好做这一件事。若苹果和梨用相近的键，修改苹果也会牵动梨的读数，正如共享账本空间中的两个方向会互相投影。</p><p>举个能算的例子（教学设定，见图 2.24-2）。苹果键取 (1,0)，梨键取 (0.8,0.6)，都是单位向量，夹角约 37°。用 β=1 的 Delta 先写苹果 4，再写梨 6。写梨时误差是 6−0.8×4=2.8，苹果的读数随之从 4 变成 4+0.8×2.8=6.24。再把苹果改成 8，梨的读数又从 6 变成 7.408。每次写入只保证当前键读对。这里只存了 2 个关联，特征空间是 2 维，关联数并不超过特征维数；读数被牵动，原因是两个键不正交。再进一步，m 维特征空间里最多只有 m 个互相正交、互不干扰的方向；Schlag 等 2021 年据此指出，存入的关联多于特征维数 m 时，怎样选键检索都必然出错（§4.1）。</p>
+<figure class="lesson-diagram"><img src="../figures/ch60-delta-interference.svg" loading="lazy" alt="左侧二维平面：苹果键 (1,0) 与梨键 (0.8,0.6) 两支箭头，夹角 36.9°，梨键在苹果键方向上的投影为 0.8。右侧三步表格：写苹果 4，误差 4，苹果读数 4，梨读数 3.2；写梨 6，误差 2.8，苹果读数变为 6.24，被牵动 2.24；改苹果为 8，误差 1.76，梨读数变为 7.408，被牵动 1.408。"><figcaption>图 2.24-2　Delta 写入只保证当前键读对（β=1，教学设定）。键不正交时，误差项会沿投影改写其他键的读数：牵动量等于两键内积 0.8 乘以本次误差。</figcaption></figure>
+<h2 id="section-2-24-6">2.24.6　与现代生成模型怎样组合</h2><p>自回归解码可沿 token 递推；噪声图像内部的生成骨干通常使用双向交互，需要另外定义非因果汇集、扫描或局部/全局组合。把因果线性注意力直接替换进双向 DiT，会改变访问关系，不能声称无损等价。</p><p>混合注意力与状态层可以同时保留压缩与显式检索路径。阅读 Qwen3-Next 等架构时，逐层登记更新规则、状态形状、门控与实际实现；不要用“都是线性的”代替模块分析。</p><p>以 Qwen3-Next-80B-A3B 的公开配置为例逐层登记。48 层按“3 层 Gated DeltaNet + 1 层门控注意力”重复 12 次。Delta 层有 16 个 q/k 头、32 个 v 头（q、k 复制到 32 头），每头状态 128×128，另缓存长度 4 的短卷积窗口。注意力层只有 2 个 KV 头，头维 256。按元素数算，一个 Delta 层的固定缓存约 55.7 万个数（32×128×128=524,288，加卷积窗口 32,768），相当于一个注意力层约 544 个 token 的 KV（每 token 2×2×256=1,024 个数）；上下文短于这个长度时，固定状态反而更大。这是按元素数算的；按字节算还要看实现，transformers v4.57.0 的 torch 回退实现以 fp32 缓存递推状态、KV 为 bf16，每层交点约 1.1K token，长上下文结论不变。上下文变长后，KV 只在 12 个注意力层里增长，256K token 时总缓存约为假想的 48 层全注意力的 1/4（图 2.24-3）。这些数字只描述缓存形状，不说明质量或速度。</p>
+<figure class="lesson-diagram"><img src="../figures/ch60-state-vs-kvcache.png" loading="lazy" alt="对数坐标折线图。横轴为上下文 token 数，从 64 到 262,144；纵轴为全模型缓存元素数。假想的 48 层全注意力是一条斜线 49,152×T；36 层 Gated DeltaNet 加 12 层注意力在短上下文时基本水平，约 2,005 万个元素，随后以 12,288×T 增长。两线在约 544 token 处相交；4K、32K、256K 处全注意力与混合模型之比分别为 2.86 倍、3.81 倍、3.98 倍，渐近 4 倍。"><figcaption>图 2.24-3　固定状态不等于更省。按 Qwen3-Next-80B-A3B 公开配置计元素数：上下文短于约 544 token 时，混合模型的缓存反而更大；长上下文时约为假想 48 层全注意力的 1/4。</figcaption></figure><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/linear_attention.py">下载 architectures/linear_attention.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/linear_attention.py</code></pre><details class="code-example" open><summary>architectures/linear_attention.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;核线性注意力的矩阵/递推等价，以及 delta 写入的最小例子。&quot;&quot;&quot;
 
 import torch
 from torch.nn import functional as F
@@ -64,6 +69,23 @@ def recurrent(q, k, v, state=None):
     return torch.stack(outputs, 1), (memory, normalizer)
 
 
+def chunkwise(q, k, v, chunk):
+    &quot;&quot;&quot;分块并行形式：块内用带因果掩码的小矩阵，块间只传 (S, z)。&quot;&quot;&quot;
+    batch, length, dk = q.shape
+    memory = torch.zeros(batch, dk, v.size(-1), dtype=q.dtype)
+    normalizer = torch.zeros(batch, dk, dtype=q.dtype)
+    outputs = []
+    for start in range(0, length, chunk):
+        query, key, value = (x[:, start : start + chunk] for x in (q, k, v))
+        intra = (query @ key.transpose(-1, -2)).tril()
+        numerator = query @ memory + intra @ value
+        denominator = query @ normalizer[..., None] + intra.sum(-1, keepdim=True)
+        outputs.append(numerator / denominator.clamp_min(1e-12))
+        memory = memory + key.transpose(-1, -2) @ value
+        normalizer = normalizer + key.sum(1)
+    return torch.cat(outputs, 1)
+
+
 def main():
     torch.manual_seed(7)
     raw_q, raw_k, v = [
@@ -80,6 +102,8 @@ def main():
     first, state = recurrent(q[:, :3], k[:, :3], v[:, :3])
     second, _ = recurrent(q[:, 3:], k[:, 3:], v[:, 3:], state)
     torch.testing.assert_close(state_output, torch.cat([first, second], 1))
+    # L=8、C=3 切成 3/3/2 三块，对应图 2.24-1 的分块形式。
+    torch.testing.assert_close(chunkwise(q, k, v, chunk=3), state_output)
 
     # Delta 更新不是简单累加：单位 key 下，beta=1 可校正该 key 的读取误差。
     key = F.normalize(torch.randn(4, dtype=torch.float64), dim=0)
@@ -89,11 +113,16 @@ def main():
     updated = memory + key[:, None] * error[None]
     torch.testing.assert_close(key @ updated, target)
     print(
-        &quot;linear_attention PASS: matrix=recurrent; Q/K/V gradients; chunk state; delta correction&quot;
+        &quot;linear_attention PASS: matrix=recurrent; Q/K/V gradients; state carry; chunkwise form; delta correction&quot;
     )
 
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>一手资料与验证范围</h2><p>资料核对日期：2026-11-29。本章代码是 CPU 参考实验，没有下载或运行真实基础模型检查点。</p><ol><li><a href="https://arxiv.org/abs/2006.16236">Transformers are RNNs：核线性注意力</a></li><li><a href="https://arxiv.org/abs/2412.06464">Gated Delta Networks</a></li><li><a href="https://github.com/fla-org/flash-linear-attention">Flash Linear Attention：实现与变体</a></li><li><a href="https://arxiv.org/abs/2205.14135">FlashAttention：相同注意力的 IO 算法</a></li><li><a href="https://arxiv.org/abs/2406.06484">Yang 等，Parallelizing Linear Transformers with the Delta Rule over Sequence Length</a>。DeltaNet 的局部更新、分块和并行算法</li>
+</code></pre></details></section><section class="references"><h2>一手资料与验证范围</h2><p>资料核对日期：2026-11-29。本章代码是 CPU 参考实验，没有下载或运行真实基础模型检查点。</p><ol><li><a href="https://arxiv.org/abs/2006.16236">Transformers are RNNs：核线性注意力</a></li><li><a href="https://arxiv.org/abs/2412.06464">Gated Delta Networks</a></li><li><a href="https://github.com/fla-org/flash-linear-attention">Flash Linear Attention：实现与变体</a></li><li><a href="https://arxiv.org/abs/2205.14135">FlashAttention：相同注意力的 IO 算法</a></li><li><a href="https://arxiv.org/abs/2102.11174">Schlag、Irie、Schmidhuber，Linear Transformers Are Secretly Fast Weight Programmers（2021）</a>。线性注意力与 fast weight 的对应、容量上限（§4.1）、delta 写入（§4.2，Eq. 23–24）、注意力分母消融（表 3）</li>
+<li><a href="https://isl.stanford.edu/~widrow/papers/c1960adaptiveswitching.pdf">Widrow、Hoff，Adaptive Switching Circuits（1960）</a>，IRE WESCON Convention Record 第 4 卷，96–104 页。LMS（delta）规则的出处；Yang 等 2024 引作 [121]</li>
+<li><a href="https://arxiv.org/abs/2406.06484">Yang 等，Parallelizing Linear Transformers with the Delta Rule over Sequence Length</a>。DeltaNet 的分块并行训练算法（WY 表示）与 L2 归一化键；并行、递推、分块三种形式的复杂度（§2.1）</li>
+<li><a href="https://arxiv.org/abs/2210.10340">Qin 等，The Devil in Linear Transformer（2022）</a>。缩放分母导致无界梯度（§3.1），直接去掉分母的消融（表 1，RoBERTa 式掩码语言模型预训练，WikiText-103 验证集困惑度，§4.1）</li>
+<li><a href="https://huggingface.co/Qwen/Qwen3-Next-80B-A3B-Instruct/blob/9c7f2fbe84465e40164a94cc16cd30b6999b0cc7/config.json">Qwen3-Next-80B-A3B-Instruct 公开 config（固定提交 9c7f2fb）</a>。层数、混合间隔、线性层与注意力层的头数和头维、短卷积核长</li>
+<li><a href="https://github.com/huggingface/transformers/blob/v4.57.0/src/transformers/models/qwen3_next/modeling_qwen3_next.py">transformers v4.57.0 的 modeling_qwen3_next.py</a>。torch_recurrent_gated_delta_rule 的逐步更新与 Qwen3NextGatedDeltaNet.forward 中的 q/k L2 归一化、卷积缓存和 RMSNormGated 输出</li>
 </ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch59.html">上一页：2.23 SSM 与 Mamba</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="intro.html">下一页：第 3 篇引言</a></nav></main></body></html>

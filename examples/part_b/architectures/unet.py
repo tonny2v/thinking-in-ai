@@ -32,7 +32,11 @@ def main():
     prediction = model(x)
     assert prediction.shape == x.shape
     prediction.square().mean().backward()
-    assert model.local[0].weight.grad.abs().sum() > 0
+    # local 同时位于两条支路上游，它有梯度不能证明跳连被使用；
+    # 融合层输入的前 4 通道来自 skip，后 8 通道来自上采样支路。
+    fuse_grad = model.fuse[0].weight.grad
+    assert fuse_grad[:, :4].abs().sum() > 0  # 跳连通路
+    assert fuse_grad[:, 4:].abs().sum() > 0  # 深层通路
     assert model.coarse[0].weight.grad.abs().sum() > 0
     print(
         "unet PASS: skip concatenation, restored resolution, gradients in both paths"

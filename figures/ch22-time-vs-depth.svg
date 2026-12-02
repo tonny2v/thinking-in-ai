@@ -1,0 +1,193 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 616" width="1000" height="616" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>沿时间循环与沿深度循环</title>
+<desc>四个位置乘层的网格（L=3 示意）。(a) 填充符：问题加三个点号加答案，点号输入固定，顶层不折回，最长串行路径为 L。(b) 思维链：每个位置顶层读出一个词，再作为下一位置的输入读入，之字形路径约为 L 乘步数。(c) Coconut：同样的之字形，但折回线把最后一层隐藏状态直接送入下一位置，不经过词表。(d) 循环深度：位置数不变，每个位置都是前段、核心块循环 r 次、后段，深度约为 l_P 加 r 乘 l_R 加 l_C；左三列把核心块折叠成一格并标 ×r，末列按 r=3 展开成 R1、R2、R3，蓝虚线表示每轮重新注入前段输出 e，橙色路径因此比 (a) 更长。</desc>
+<defs>
+<marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker>
+<marker id="dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#444444"/></marker>
+<marker id="org" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+<marker id="big" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666666"/></marker>
+<marker id="blu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+<marker id="verm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+</defs>
+<rect width="1000" height="616" fill="#ffffff"/>
+<line x1="70" y1="22" x2="980" y2="22" stroke="#666666" stroke-width="2" marker-end="url(#big)"/>
+<text x="525" y="16" text-anchor="middle" font-size="13" fill="#444">沿时间（位置，从左到右）</text>
+<line x1="36" y1="600" x2="36" y2="50" stroke="#666666" stroke-width="2" marker-end="url(#big)"/>
+<text x="18" y="320" text-anchor="middle" font-size="13" fill="#444" transform="rotate(-90 18 320)">沿深度（层，从下到上）</text>
+<line x1="512" y1="40" x2="512" y2="606" stroke="#dddddd" stroke-width="1"/>
+<line x1="48" y1="300" x2="990" y2="300" stroke="#dddddd" stroke-width="1"/>
+<text x="60" y="56" text-anchor="start" font-size="14" fill="#222" font-weight="bold">(a) 填充符 / pause</text>
+<rect x="88" y="186" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="88" y="154" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="88" y="122" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="134" y="186" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="134" y="154" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="134" y="122" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="180" y="186" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="180" y="154" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="180" y="122" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="226" y="186" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="226" y="154" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="226" y="122" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="272" y="186" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="272" y="154" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="272" y="122" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="318" y="186" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="318" y="154" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="318" y="122" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="364" y="186" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="364" y="154" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="364" y="122" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="88" y="218" width="32" height="22" rx="3" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2" stroke-width="1.2"/>
+<text x="104.0" y="234" text-anchor="middle" font-size="13" fill="#222">问</text>
+<rect x="134" y="218" width="32" height="22" rx="3" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2" stroke-width="1.2"/>
+<text x="150.0" y="234" text-anchor="middle" font-size="13" fill="#222">题</text>
+<rect x="180" y="218" width="32" height="22" rx="3" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2" stroke-width="1.2"/>
+<text x="196.0" y="234" text-anchor="middle" font-size="13" fill="#222">…</text>
+<rect x="226" y="218" width="32" height="22" rx="3" fill="#999999" fill-opacity="0.25" stroke="#999999" stroke-width="1.2"/>
+<text x="242.0" y="234" text-anchor="middle" font-size="13" fill="#222">.</text>
+<rect x="272" y="218" width="32" height="22" rx="3" fill="#999999" fill-opacity="0.25" stroke="#999999" stroke-width="1.2"/>
+<text x="288.0" y="234" text-anchor="middle" font-size="13" fill="#222">.</text>
+<rect x="318" y="218" width="32" height="22" rx="3" fill="#999999" fill-opacity="0.25" stroke="#999999" stroke-width="1.2"/>
+<text x="334.0" y="234" text-anchor="middle" font-size="13" fill="#222">.</text>
+<rect x="364" y="218" width="32" height="22" rx="3" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2" stroke-width="1.2"/>
+<text x="380.0" y="234" text-anchor="middle" font-size="13" fill="#222">=</text>
+<rect x="364" y="84" width="32" height="22" rx="3" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="1.2"/>
+<text x="380.0" y="100" text-anchor="middle" font-size="12" fill="#333">答</text>
+<text x="68" y="264" text-anchor="start" font-size="12" fill="#555">灰格：点号输入预先固定；顶层不折回</text>
+<path d="M104,218 L104,198 L242,166 L380,134 L380,106" fill="none" stroke="#D55E00" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#verm)"/>
+<text x="434" y="136" text-anchor="start" font-size="14" fill="#D55E00" font-weight="bold">最长串行</text>
+<text x="434" y="154" text-anchor="start" font-size="14" fill="#D55E00" font-weight="bold">路径 = L</text>
+<text x="434" y="178" text-anchor="start" font-size="12" fill="#444">多了单元</text>
+<text x="434" y="195" text-anchor="start" font-size="12" fill="#444">（宽度），</text>
+<text x="434" y="212" text-anchor="start" font-size="12" fill="#444">没多出深度</text>
+<text x="542" y="56" text-anchor="start" font-size="14" fill="#222" font-weight="bold">(b) 思维链</text>
+<rect x="570" y="186" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="570" y="154" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="570" y="122" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="636" y="186" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="636" y="154" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="636" y="122" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="702" y="186" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="702" y="154" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="702" y="122" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="768" y="186" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="768" y="154" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="768" y="122" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="570" y="218" width="32" height="22" rx="3" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2" stroke-width="1.2"/>
+<text x="586.0" y="234" text-anchor="middle" font-size="12" fill="#333">问题</text>
+<line x1="586.0" y1="218" x2="586.0" y2="108" stroke="#D55E00" stroke-width="2.6"/>
+<rect x="570" y="84" width="32" height="22" rx="3" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="1.2"/>
+<text x="586.0" y="100" text-anchor="middle" font-size="12" fill="#333">词</text>
+<path d="M586.0,84 V76 H624 V229 H634" fill="none" stroke="#D55E00" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#verm)"/>
+<rect x="636" y="218" width="32" height="22" rx="3" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2" stroke-width="1.2"/>
+<text x="652.0" y="234" text-anchor="middle" font-size="12" fill="#333">词</text>
+<line x1="652.0" y1="218" x2="652.0" y2="108" stroke="#D55E00" stroke-width="2.6"/>
+<rect x="636" y="84" width="32" height="22" rx="3" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="1.2"/>
+<text x="652.0" y="100" text-anchor="middle" font-size="12" fill="#333">词</text>
+<path d="M652.0,84 V76 H690 V229 H700" fill="none" stroke="#D55E00" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#verm)"/>
+<rect x="702" y="218" width="32" height="22" rx="3" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2" stroke-width="1.2"/>
+<text x="718.0" y="234" text-anchor="middle" font-size="12" fill="#333">词</text>
+<line x1="718.0" y1="218" x2="718.0" y2="108" stroke="#D55E00" stroke-width="2.6"/>
+<rect x="702" y="84" width="32" height="22" rx="3" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="1.2"/>
+<text x="718.0" y="100" text-anchor="middle" font-size="12" fill="#333">词</text>
+<path d="M718.0,84 V76 H756 V229 H766" fill="none" stroke="#D55E00" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#verm)"/>
+<rect x="768" y="218" width="32" height="22" rx="3" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2" stroke-width="1.2"/>
+<text x="784.0" y="234" text-anchor="middle" font-size="12" fill="#333">词</text>
+<line x1="784.0" y1="218" x2="784.0" y2="108" stroke="#D55E00" stroke-width="2.6"/>
+<rect x="768" y="84" width="32" height="22" rx="3" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="1.2"/>
+<text x="784.0" y="100" text-anchor="middle" font-size="12" fill="#333">答</text>
+<text x="830" y="136" text-anchor="start" font-size="14" fill="#D55E00" font-weight="bold">≈ L × 步数</text>
+<text x="830" y="158" text-anchor="start" font-size="12" fill="#444">每次折回都经过词表：</text>
+<text x="830" y="175" text-anchor="start" font-size="12" fill="#444">几千维 → 一个编号</text>
+<text x="830" y="200" text-anchor="start" font-size="12" fill="#009E73">绿 = 读出</text>
+<text x="830" y="217" text-anchor="start" font-size="12" fill="#0072B2">蓝 = 读入</text>
+<text x="60" y="316" text-anchor="start" font-size="14" fill="#222" font-weight="bold">(c) Coconut</text>
+<rect x="88" y="446" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="88" y="414" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="88" y="382" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="154" y="446" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="154" y="414" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="154" y="382" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="220" y="446" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="220" y="414" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="220" y="382" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="286" y="446" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="286" y="414" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="286" y="382" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.1" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="88" y="478" width="32" height="22" rx="3" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2" stroke-width="1.2"/>
+<text x="104.0" y="494" text-anchor="middle" font-size="12" fill="#333">问题</text>
+<line x1="104.0" y1="478" x2="104.0" y2="384" stroke="#D55E00" stroke-width="2.6"/>
+<path d="M104.0,382 V374 H142 V489 H160.0" fill="none" stroke="#D55E00" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#verm)"/>
+<circle cx="170.0" cy="489" r="8" fill="#E69F00" fill-opacity="0.9"/>
+<line x1="170.0" y1="481" x2="170.0" y2="384" stroke="#D55E00" stroke-width="2.6"/>
+<path d="M170.0,382 V374 H208 V489 H226.0" fill="none" stroke="#D55E00" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#verm)"/>
+<circle cx="236.0" cy="489" r="8" fill="#E69F00" fill-opacity="0.9"/>
+<line x1="236.0" y1="481" x2="236.0" y2="384" stroke="#D55E00" stroke-width="2.6"/>
+<path d="M236.0,382 V374 H274 V489 H292.0" fill="none" stroke="#D55E00" stroke-width="2.6" stroke-linejoin="round" marker-end="url(#verm)"/>
+<circle cx="302.0" cy="489" r="8" fill="#E69F00" fill-opacity="0.9"/>
+<line x1="302.0" y1="481" x2="302.0" y2="368" stroke="#D55E00" stroke-width="2.6"/>
+<rect x="286" y="344" width="32" height="22" rx="3" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="1.2"/>
+<text x="302.0" y="360" text-anchor="middle" font-size="12" fill="#333">答</text>
+<text x="348" y="396" text-anchor="start" font-size="14" fill="#D55E00" font-weight="bold">≈ L × 步数</text>
+<text x="348" y="418" text-anchor="start" font-size="12" fill="#444">折回不经过词表：</text>
+<text x="348" y="435" text-anchor="start" font-size="12" fill="#444">隐藏状态直接作为</text>
+<text x="348" y="452" text-anchor="start" font-size="12" fill="#444">下一位置的输入</text>
+<text x="348" y="477" text-anchor="start" font-size="12" fill="#B07000">橙点 = 连续思维</text>
+<text x="542" y="316" text-anchor="start" font-size="14" fill="#222" font-weight="bold">(d) 循环深度</text>
+<rect x="570" y="552" width="32" height="22" rx="3" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2" stroke-width="1.2"/>
+<text x="586.0" y="567.5" text-anchor="middle" font-size="13" fill="#333">问</text>
+<rect x="570" y="516" width="32" height="24" rx="3" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="1.2"/>
+<rect x="570" y="420" width="32" height="88" rx="3" fill="#E69F00" fill-opacity="0.3" stroke="#E69F00" stroke-width="1.8"/>
+<path d="M586,441 A9,9 0 1,1 577,450" fill="none" stroke="#444444" stroke-width="1.6" marker-end="url(#dark)"/>
+<text x="586" y="486" text-anchor="middle" font-size="14" font-weight="bold" fill="#444">×r</text>
+<rect x="570" y="388" width="32" height="24" rx="3" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="1.2"/>
+<rect x="632" y="552" width="32" height="22" rx="3" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2" stroke-width="1.2"/>
+<text x="648.0" y="567.5" text-anchor="middle" font-size="13" fill="#333">题</text>
+<rect x="632" y="516" width="32" height="24" rx="3" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="1.2"/>
+<rect x="632" y="420" width="32" height="88" rx="3" fill="#E69F00" fill-opacity="0.3" stroke="#E69F00" stroke-width="1.8"/>
+<path d="M648,441 A9,9 0 1,1 639,450" fill="none" stroke="#444444" stroke-width="1.6" marker-end="url(#dark)"/>
+<text x="648" y="486" text-anchor="middle" font-size="14" font-weight="bold" fill="#444">×r</text>
+<rect x="632" y="388" width="32" height="24" rx="3" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="1.2"/>
+<rect x="694" y="552" width="32" height="22" rx="3" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2" stroke-width="1.2"/>
+<text x="710.0" y="567.5" text-anchor="middle" font-size="13" fill="#333">…</text>
+<rect x="694" y="516" width="32" height="24" rx="3" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="1.2"/>
+<rect x="694" y="420" width="32" height="88" rx="3" fill="#E69F00" fill-opacity="0.3" stroke="#E69F00" stroke-width="1.8"/>
+<path d="M710,441 A9,9 0 1,1 701,450" fill="none" stroke="#444444" stroke-width="1.6" marker-end="url(#dark)"/>
+<text x="710" y="486" text-anchor="middle" font-size="14" font-weight="bold" fill="#444">×r</text>
+<rect x="694" y="388" width="32" height="24" rx="3" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="1.2"/>
+<line x1="604" y1="464" x2="630" y2="464" stroke="#888888" stroke-width="1.2" marker-end="url(#flow)"/>
+<line x1="666" y1="464" x2="692" y2="464" stroke="#888888" stroke-width="1.2" marker-end="url(#flow)"/>
+<line x1="728" y1="464" x2="754" y2="464" stroke="#888888" stroke-width="1.2" marker-end="url(#flow)"/>
+<rect x="756" y="552" width="32" height="22" rx="3" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2" stroke-width="1.2"/>
+<text x="766" y="567.5" text-anchor="middle" font-size="13" fill="#333">=</text>
+<rect x="756" y="516" width="32" height="24" rx="3" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="1.2"/>
+<rect x="756" y="484" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.3" stroke="#E69F00" stroke-width="1.8"/>
+<text x="766" y="500.5" text-anchor="middle" font-size="12" fill="#333">R₁</text>
+<rect x="756" y="452" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.3" stroke="#E69F00" stroke-width="1.8"/>
+<text x="766" y="468.5" text-anchor="middle" font-size="12" fill="#333">R₂</text>
+<rect x="756" y="420" width="32" height="24" rx="3" fill="#E69F00" fill-opacity="0.3" stroke="#E69F00" stroke-width="1.8"/>
+<text x="766" y="436.5" text-anchor="middle" font-size="12" fill="#333">R₃</text>
+<rect x="756" y="388" width="32" height="24" rx="3" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="1.2"/>
+<rect x="756" y="352" width="32" height="22" rx="3" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="1.2"/>
+<text x="772.0" y="367.5" text-anchor="middle" font-size="12" fill="#333">答</text>
+<path d="M788,528 H800 V432" fill="none" stroke="#0072B2" stroke-width="1.5" stroke-dasharray="4 3"/>
+<line x1="800" y1="496" x2="790" y2="496" stroke="#0072B2" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#blu)"/>
+<line x1="800" y1="464" x2="790" y2="464" stroke="#0072B2" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#blu)"/>
+<line x1="800" y1="432" x2="790" y2="432" stroke="#0072B2" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#blu)"/>
+<text x="806" y="532" font-size="12" fill="#0072B2">e</text>
+<path d="M779,552 V376" fill="none" stroke="#D55E00" stroke-width="2.6" marker-end="url(#verm)"/>
+<text x="564" y="532.0" text-anchor="end" font-size="12" fill="#0072B2">P</text>
+<text x="564" y="468.0" text-anchor="end" font-size="12" fill="#B07000">R</text>
+<text x="564" y="404.0" text-anchor="end" font-size="12" fill="#009E73">C</text>
+<text x="694" y="598" text-anchor="start" font-size="12" fill="#555">左三列折叠，末列展开（r = 3 示意）</text>
+<text x="830" y="372" font-size="14" fill="#D55E00" font-weight="bold">≈ 前段 + r×核心 + 后段</text>
+<text x="830" y="396" font-size="12" fill="#444">位置数不变，深度随 r 增长；</text>
+<text x="830" y="415" font-size="12" fill="#444">末列按 r = 3 展开，</text>
+<text x="830" y="434" font-size="12" fill="#444">串行路径明显比 (a) 长</text>
+<text x="830" y="453" font-size="12" fill="#0072B2">蓝虚线 = 每轮重新注入</text>
+<text x="830" y="472" font-size="12" fill="#0072B2">前段输出 e</text>
+<text x="830" y="491" font-size="12" fill="#444">灰箭头 = 每轮与左侧各列</text>
+<text x="830" y="510" font-size="12" fill="#444">做注意力</text>
+<text x="830" y="529" font-size="12" fill="#444">P/R/C = 前段/核心/后段</text>
+</svg>

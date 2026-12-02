@@ -8,7 +8,7 @@ class MemoryGRU(nn.Module):
     def __init__(self):
         """定义本模型使用的参数与子模块；输入输出约定见 forward。"""
         super().__init__()
-        # 同一组参数沿时间复用；手算结果应等于 nn.RNN。
+        # GRU 与 nn.RNN 一样沿时间复用同一组参数；本例只训练它，手算对照见 main 中的 nn.RNN。
         self.rnn = nn.GRU(1, 12, batch_first=True)
         self.head = nn.Linear(12, 2)
 

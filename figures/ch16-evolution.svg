@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 864 428" width="864" height="428" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>语言模型的替换图</title>
+  <desc>五行四列：Seq2Seq、加注意力（Bahdanau 等）、Transformer、GPT-1、GPT-3 在读入、横向混合、纵向混合、读出四格上的做法；粗边框表示与上一行相比结构被替换的格子，只改维度、词表或词序的不算。横向混合每一行都被替换；读入在 Transformer 补上位置编码；纵向混合在 Transformer 独立为逐位置 FFN；读出在 GPT-1 和 GPT-3 各被替换一次。</desc>
   <defs>
     <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
@@ -35,18 +37,21 @@
   <text x="760.0" y="96.0" font-size="12.5" fill="#222" text-anchor="middle">逐词生成译文</text>
   <text x="134" y="142.0" font-size="13" fill="#222" text-anchor="end" font-weight="bold">+ 注意力</text>
   <text x="134" y="160.0" font-size="13" fill="#222" text-anchor="end" font-weight="bold">（Bahdanau 等）</text>
-  <rect x="146" y="117" width="172" height="58" rx="5" fill="#fafafa" stroke="#dddddd" stroke-width="1"/>
-  <text x="232.0" y="151.0" font-size="13" fill="#aaaaaa" text-anchor="middle">同上</text>
+  <rect x="146" y="117" width="172" height="58" rx="5" fill="#0072B2" stroke="#0072B2" stroke-width="1" fill-opacity="0.10"/>
+  <text x="232.0" y="142.0" font-size="12.5" fill="#222" text-anchor="middle">词嵌入（620 维）</text>
+  <text x="232.0" y="160.0" font-size="12.5" fill="#222" text-anchor="middle">源句正序读入</text>
   <rect x="322" y="117" width="172" height="58" rx="5" fill="#E69F00" stroke="#E69F00" stroke-width="2.5" fill-opacity="0.16"/>
-  <text x="408.0" y="142.0" font-size="12.5" fill="#222" text-anchor="middle">递推 + 解码时按内容</text>
+  <text x="408.0" y="142.0" font-size="12.5" fill="#222" text-anchor="middle">双向递推 + 解码时按内容</text>
   <text x="408.0" y="160.0" font-size="12.5" fill="#222" text-anchor="middle">从全部编码状态取回</text>
-  <rect x="498" y="117" width="172" height="58" rx="5" fill="#fafafa" stroke="#dddddd" stroke-width="1"/>
-  <text x="584.0" y="151.0" font-size="13" fill="#aaaaaa" text-anchor="middle">同上</text>
-  <rect x="674" y="117" width="172" height="58" rx="5" fill="#fafafa" stroke="#dddddd" stroke-width="1"/>
-  <text x="760.0" y="151.0" font-size="13" fill="#aaaaaa" text-anchor="middle">同上</text>
+  <rect x="498" y="117" width="172" height="58" rx="5" fill="#E69F00" stroke="#E69F00" stroke-width="1" fill-opacity="0.10"/>
+  <text x="584.0" y="142.0" font-size="12.5" fill="#222" text-anchor="middle">与横向合在</text>
+  <text x="584.0" y="160.0" font-size="12.5" fill="#222" text-anchor="middle">同一个门控循环单元里</text>
+  <rect x="674" y="117" width="172" height="58" rx="5" fill="#009E73" stroke="#009E73" stroke-width="1" fill-opacity="0.10"/>
+  <text x="760.0" y="142.0" font-size="12.5" fill="#222" text-anchor="middle">每步 3 万词 softmax</text>
+  <text x="760.0" y="160.0" font-size="12.5" fill="#222" text-anchor="middle">逐词生成译文</text>
   <text x="134" y="215.0" font-size="13" fill="#222" text-anchor="end" font-weight="bold">Transformer</text>
   <rect x="146" y="181" width="172" height="58" rx="5" fill="#0072B2" stroke="#0072B2" stroke-width="2.5" fill-opacity="0.16"/>
-  <text x="232.0" y="206.0" font-size="12.5" fill="#222" text-anchor="middle">词嵌入</text>
+  <text x="232.0" y="206.0" font-size="12.5" fill="#222" text-anchor="middle">子词嵌入</text>
   <text x="232.0" y="224.0" font-size="12.5" fill="#222" text-anchor="middle">+ 位置编码</text>
   <rect x="322" y="181" width="172" height="58" rx="5" fill="#E69F00" stroke="#E69F00" stroke-width="2.5" fill-opacity="0.16"/>
   <text x="408.0" y="206.0" font-size="12.5" fill="#222" text-anchor="middle">多头自注意力</text>
@@ -54,34 +59,35 @@
   <rect x="498" y="181" width="172" height="58" rx="5" fill="#E69F00" stroke="#E69F00" stroke-width="2.5" fill-opacity="0.16"/>
   <text x="584.0" y="206.0" font-size="12.5" fill="#222" text-anchor="middle">逐位置 FFN</text>
   <text x="584.0" y="224.0" font-size="12.5" fill="#222" text-anchor="middle">与横向分开交替</text>
-  <rect x="674" y="181" width="172" height="58" rx="5" fill="#fafafa" stroke="#dddddd" stroke-width="1"/>
-  <text x="760.0" y="215.0" font-size="13" fill="#aaaaaa" text-anchor="middle">同上</text>
+  <rect x="674" y="181" width="172" height="58" rx="5" fill="#009E73" stroke="#009E73" stroke-width="1" fill-opacity="0.10"/>
+  <text x="760.0" y="206.0" font-size="12.5" fill="#222" text-anchor="middle">子词 softmax</text>
+  <text x="760.0" y="224.0" font-size="12.5" fill="#222" text-anchor="middle">逐个子词生成译文</text>
   <text x="134" y="270.0" font-size="13" fill="#222" text-anchor="end" font-weight="bold">GPT-1</text>
   <text x="134" y="288.0" font-size="13" fill="#222" text-anchor="end" font-weight="bold">（2018）</text>
   <rect x="146" y="245" width="172" height="58" rx="5" fill="#fafafa" stroke="#dddddd" stroke-width="1"/>
-  <text x="232.0" y="279.0" font-size="13" fill="#aaaaaa" text-anchor="middle">同上</text>
+  <text x="232.0" y="279.0" font-size="13" fill="#666666" text-anchor="middle">同上</text>
   <rect x="322" y="245" width="172" height="58" rx="5" fill="#E69F00" stroke="#E69F00" stroke-width="2.5" fill-opacity="0.16"/>
   <text x="408.0" y="270.0" font-size="12.5" fill="#222" text-anchor="middle">只用因果自注意力</text>
   <text x="408.0" y="288.0" font-size="12.5" fill="#222" text-anchor="middle">不再有编码器</text>
   <rect x="498" y="245" width="172" height="58" rx="5" fill="#fafafa" stroke="#dddddd" stroke-width="1"/>
-  <text x="584.0" y="279.0" font-size="13" fill="#aaaaaa" text-anchor="middle">同上</text>
+  <text x="584.0" y="279.0" font-size="13" fill="#666666" text-anchor="middle">同上</text>
   <rect x="674" y="245" width="172" height="58" rx="5" fill="#009E73" stroke="#009E73" stroke-width="2.5" fill-opacity="0.16"/>
   <text x="760.0" y="270.0" font-size="12.5" fill="#222" text-anchor="middle">预训练：下一个 token</text>
   <text x="760.0" y="288.0" font-size="12.5" fill="#222" text-anchor="middle">微调：每任务一个线性头</text>
   <text x="134" y="343.0" font-size="13" fill="#222" text-anchor="end" font-weight="bold">GPT-3</text>
   <rect x="146" y="309" width="172" height="58" rx="5" fill="#fafafa" stroke="#dddddd" stroke-width="1"/>
-  <text x="232.0" y="343.0" font-size="13" fill="#aaaaaa" text-anchor="middle">同上</text>
+  <text x="232.0" y="343.0" font-size="13" fill="#666666" text-anchor="middle">同上</text>
   <rect x="322" y="309" width="172" height="58" rx="5" fill="#E69F00" stroke="#E69F00" stroke-width="2.5" fill-opacity="0.16"/>
   <text x="408.0" y="334.0" font-size="12.5" fill="#222" text-anchor="middle">部分层改为局部带状</text>
   <text x="408.0" y="352.0" font-size="12.5" fill="#222" text-anchor="middle">与稠密层交替</text>
   <rect x="498" y="309" width="172" height="58" rx="5" fill="#fafafa" stroke="#dddddd" stroke-width="1"/>
-  <text x="584.0" y="343.0" font-size="13" fill="#aaaaaa" text-anchor="middle">同上</text>
+  <text x="584.0" y="343.0" font-size="13" fill="#666666" text-anchor="middle">同上</text>
   <rect x="674" y="309" width="172" height="58" rx="5" fill="#009E73" stroke="#009E73" stroke-width="2.5" fill-opacity="0.16"/>
   <text x="760.0" y="334.0" font-size="12.5" fill="#222" text-anchor="middle">只留预测下一个 token</text>
   <text x="760.0" y="352.0" font-size="12.5" fill="#222" text-anchor="middle">一切任务写成续写</text>
   <rect x="146" y="388" width="34" height="22" rx="4" fill="#E69F00" stroke="#E69F00" stroke-width="2.5" fill-opacity="0.16"/>
-  <text x="188" y="404" font-size="12.5" fill="#555" text-anchor="start">粗边框：与上一行相比被替换的格子</text>
-  <rect x="498" y="388" width="34" height="22" rx="4" fill="#fafafa" stroke="#dddddd" stroke-width="1"/>
-  <text x="540" y="404" font-size="12.5" fill="#555" text-anchor="start">同上：沿用上一行</text>
+  <text x="188" y="404" font-size="12.5" fill="#555" text-anchor="start">粗边框：结构被替换（只改维度、词表或词序的不算）</text>
+  <rect x="530" y="388" width="34" height="22" rx="4" fill="#fafafa" stroke="#dddddd" stroke-width="1"/>
+  <text x="572" y="404" font-size="12.5" fill="#555" text-anchor="start">同上：沿用上一行</text>
 
 </svg>

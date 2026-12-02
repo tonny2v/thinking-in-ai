@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 400" width="840" height="400" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 450" width="840" height="450" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
   <defs>
     <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
@@ -7,7 +7,9 @@
       <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
     </marker>
   </defs>
-  <rect width="840" height="400" fill="#ffffff"/>
+  <title>多模态统一的三种程度</title>
+  <desc>三栏对比：对齐式（CLIP、ImageBind）图像和文字各自混合，最后做一次内积；投影拼接式（LLaVA）图像特征投影后与文字排成一串，在语言模型中一起混合；统一词表式（Chameleon）图像变成离散编号，与文字查同一张嵌入表。中栏和右栏的语言模型是自回归的，后面的单元读前面的。左栏与中栏交界处标出 Flamingo：插入层里文字单向读图。</desc>
+  <rect width="840" height="450" fill="#ffffff"/>
   <rect x="10" y="10" width="260" height="380" rx="10" fill="none" stroke="#dddddd"/>
   <text x="140" y="36" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">程度一：对齐</text>
   <text x="140" y="56" text-anchor="middle" font-size="12" fill="#666">CLIP、ImageBind</text>
@@ -49,8 +51,8 @@
   <text x="228" y="196" text-anchor="middle" font-size="12" fill="#333">文</text>
   <line x1="34" y1="215" x2="123" y2="215" stroke="#E69F00" stroke-width="2.5" marker-start="url(#mix)" marker-end="url(#mix)"/>
   <line x1="154" y1="215" x2="243" y2="215" stroke="#E69F00" stroke-width="2.5" marker-start="url(#mix)" marker-end="url(#mix)"/>
-  <text x="80" y="236" text-anchor="middle" font-size="11" fill="#B37A00">只在图像内混合</text>
-  <text x="200" y="236" text-anchor="middle" font-size="11" fill="#B37A00">只在文字内混合</text>
+  <text x="80" y="236" text-anchor="middle" font-size="12" fill="#B37A00">只在图像内混合</text>
+  <text x="200" y="236" text-anchor="middle" font-size="12" fill="#B37A00">只在文字内混合</text>
   <line x1="80" y1="244" x2="124" y2="280" stroke="#888888" stroke-width="1.6" marker-end="url(#flow)"/>
   <line x1="200" y1="244" x2="156" y2="280" stroke="#888888" stroke-width="1.6" marker-end="url(#flow)"/>
   <circle cx="140" cy="300" r="22" fill="#009E73" fill-opacity="0.12" stroke="#009E73" stroke-width="2"/>
@@ -97,9 +99,10 @@
   <rect x="482" y="244" width="22" height="14" fill="#ffffff" stroke="#0072B2" stroke-width="1.1"/>
   <text x="493" y="278" text-anchor="middle" font-size="12" fill="#333">文</text>
   <line x1="328" y1="297" x2="512" y2="297" stroke="#E69F00" stroke-width="2.5" marker-start="url(#mix)" marker-end="url(#mix)"/>
-  <text x="420" y="318" text-anchor="middle" font-size="11" fill="#B37A00">语言模型中，图与文一起混合</text>
-  <text x="420" y="348" text-anchor="middle" font-size="13" fill="#222">图像特征投影成“外来的词”</text>
-  <text x="420" y="370" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">从语言模型第一层起跨模态混合</text>
+  <text x="420" y="320" text-anchor="middle" font-size="12" fill="#B37A00">语言模型中，图与文一起混合</text>
+  <text x="420" y="336" text-anchor="middle" font-size="12" fill="#B37A00">（后面的读前面的）</text>
+  <text x="420" y="358" text-anchor="middle" font-size="13" fill="#222">图像特征投影成“外来的词”</text>
+  <text x="420" y="380" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">从语言模型第一层起跨模态混合</text>
   <rect x="590" y="72" width="100" height="30" rx="6" fill="#f4f4f4" stroke="#888888"/>
   <text x="640.0" y="92.0" text-anchor="middle" font-size="12" fill="#222">图片</text>
   <rect x="710" y="72" width="100" height="30" rx="6" fill="#f4f4f4" stroke="#888888"/>
@@ -110,8 +113,8 @@
   <text x="640.0" y="136.0" text-anchor="middle" font-size="12" fill="#222">图像分词器</text>
   <rect x="710" y="118" width="100" height="26" rx="6" fill="#f4f4f4" stroke="#888888"/>
   <text x="760.0" y="136.0" text-anchor="middle" font-size="12" fill="#222">BPE 分词器</text>
-  <text x="640" y="162" text-anchor="middle" font-size="11" fill="#666">离散编号</text>
-  <text x="760" y="162" text-anchor="middle" font-size="11" fill="#666">离散编号</text>
+  <text x="640" y="162" text-anchor="middle" font-size="12" fill="#666">离散编号</text>
+  <text x="760" y="162" text-anchor="middle" font-size="12" fill="#666">离散编号</text>
   <line x1="640" y1="166" x2="670" y2="174" stroke="#888888" stroke-width="1.6" marker-end="url(#flow)"/>
   <line x1="760" y1="166" x2="730" y2="174" stroke="#888888" stroke-width="1.6" marker-end="url(#flow)"/>
   <rect x="610" y="176" width="180" height="24" rx="6" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2"/>
@@ -142,7 +145,11 @@
   <rect x="762" y="250" width="22" height="14" fill="#ffffff" stroke="#0072B2" stroke-width="1.1"/>
   <text x="773" y="284" text-anchor="middle" font-size="12" fill="#333">文</text>
   <line x1="608" y1="303" x2="792" y2="303" stroke="#E69F00" stroke-width="2.5" marker-start="url(#mix)" marker-end="url(#mix)"/>
-  <text x="700" y="322" text-anchor="middle" font-size="11" fill="#B37A00">同一个模型，图与文一起混合</text>
-  <text x="700" y="348" text-anchor="middle" font-size="13" fill="#222">读入时不再区分图和文</text>
-  <text x="700" y="370" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">只有分词器按模态分开</text>
+  <text x="700" y="324" text-anchor="middle" font-size="12" fill="#B37A00">同一个模型，图与文一起混合</text>
+  <text x="700" y="340" text-anchor="middle" font-size="12" fill="#B37A00">（后面的读前面的）</text>
+  <text x="700" y="360" text-anchor="middle" font-size="13" fill="#222">读入时不再区分图和文</text>
+  <text x="700" y="381" text-anchor="middle" font-size="13" font-weight="bold" fill="#222">只有分词器按模态分开</text>
+  <line x1="280" y1="200" x2="280" y2="408" stroke="#E69F00" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <rect x="160" y="408" width="240" height="30" rx="6" fill="#ffffff" stroke="#E69F00" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="280" y="428" text-anchor="middle" font-size="12" fill="#B37A00">Flamingo：插入层里文字单向读图</text>
 </svg>

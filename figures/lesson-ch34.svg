@@ -1,19 +1,35 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" role="img" aria-labelledby="t d">
-<title id="t">2.7　卷积网络的深度：感受野、ResNet 与迁移</title><desc id="d">输入 B×4×8×8；主路 3×3 stride2 → B×8×4×4；捷径 1×1 stride2 → 同形状；逐坐标相加 → 激活 → 分类读出</desc>
+<title id="t">2.7　卷积网络的深度：感受野、ResNet 与迁移</title><desc id="d">输入 B×4×8×8；主支路 3×3 s2 → ReLU → 3×3 → B×8×4×4；并行捷径 1×1 s2 → B×8×4×4；两路逐坐标相加 → ReLU → 分类读出</desc>
 <rect width="760" height="460" fill="#fff"/>
 <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#777"/></marker></defs>
 <g font-family="sans-serif" fill="#222">
 <text x="380" y="30" font-size="20" fill="#222" text-anchor="middle">2.7　卷积网络的深度：感受野、ResNet 与迁移</text>
-<rect x="65" y="65" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
-<text x="380.0" y="100.0" font-size="18" fill="#222" text-anchor="middle">输入 B×4×8×8</text>
-<path d="M380 125L380 146" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
-<rect x="65" y="150" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
-<text x="380.0" y="185.0" font-size="18" fill="#222" text-anchor="middle">主路 3×3 stride2 → B×8×4×4</text>
-<path d="M380 210L380 231" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
-<rect x="65" y="235" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
-<text x="380.0" y="270.0" font-size="18" fill="#222" text-anchor="middle">捷径 1×1 stride2 → 同形状</text>
-<path d="M380 295L380 316" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
-<rect x="65" y="320" width="630" height="58" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
-<text x="380.0" y="355.0" font-size="18" fill="#222" text-anchor="middle">逐坐标相加 → 激活 → 分类读出</text>
+<text x="380" y="64" font-size="17" fill="#555" text-anchor="middle">y = ReLU(F(x) + W_s x)</text>
+<rect x="20" y="196" width="120" height="64" rx="7" fill="#f6f7f9" stroke="#0072B2" stroke-width="2"/>
+<text x="80.0" y="234.0" font-size="18" fill="#222" text-anchor="middle">x：B×4×8×8</text>
+<rect x="178" y="92" width="170" height="56" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="263.0" y="126.0" font-size="18" fill="#222" text-anchor="middle">3×3，s=2，4→8</text>
+<rect x="372" y="92" width="80" height="56" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="412.0" y="126.0" font-size="18" fill="#222" text-anchor="middle">ReLU</text>
+<rect x="476" y="92" width="150" height="56" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2"/>
+<text x="551.0" y="126.0" font-size="18" fill="#222" text-anchor="middle">3×3，s=1，8→8</text>
+<text x="400" y="176" font-size="15" fill="#555" text-anchor="middle">F(x)：每格看 7×7 输入，输出 B×8×4×4</text>
+<rect x="250" y="300" width="300" height="56" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="400" y="334" font-size="18" fill="#222" text-anchor="middle">W_s：1×1，s=2，4→8</text>
+<text x="370" y="386" font-size="15" fill="#555" text-anchor="middle">W_s x：B×8×4×4，只读 (2i,2j)，3/4 输入不进入</text>
+<path d="M140 215L176 125" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<path d="M348 120L370 120" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<path d="M452 120L474 120" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<path d="M140 240L248 322" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<circle cx="640" cy="228" r="24" fill="#f6f7f9" stroke="#555" stroke-width="2"/>
+<text x="640" y="236" font-size="26" fill="#222" text-anchor="middle">+</text>
+<text x="708" y="233" font-size="15" fill="#555" text-anchor="middle">逐坐标</text>
+<text x="708" y="252" font-size="15" fill="#555" text-anchor="middle">相加</text>
+<path d="M610 150L630 205" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<path d="M550 322L624 248" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
+<rect x="545" y="380" width="205" height="34" rx="7" fill="#f6f7f9" stroke="#009E73" stroke-width="2"/>
+<text x="647.5" y="403.0" font-size="18" fill="#222" text-anchor="middle"></text>
+<text x="647" y="402" font-size="14" fill="#222" text-anchor="middle">ReLU → 池化 → Linear(8→2)</text>
+<path d="M640 252L640 376" stroke="#777" stroke-width="2" marker-end="url(#a)"/>
 <text x="380" y="438" font-size="14" fill="#666" text-anchor="middle">机制示意；数值与形状请结合本节代码检查</text>
 </g></svg>

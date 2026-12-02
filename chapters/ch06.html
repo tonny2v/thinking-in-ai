@@ -37,7 +37,7 @@
   </tbody>
 </table>
 
-<p>看“苹果”这一行，(1, 1, 0)。它既和食物有关，也和科技有关，歧义就藏在这里。读入阶段是查表，同一个词永远查到同一个向量，所以到这一步为止，两句话里的“苹果”完全相同。<strong>歧义不可能在读入阶段消除，只能在处理阶段消除。</strong></p>
+<p>看“苹果”这一行，(1, 1, 0)。它既和食物有关，也和科技有关，歧义就藏在这里。读入阶段是查表，同一个词永远查到同一个向量，所以到这一步为止，两句话里的“苹果”完全相同。（这里暂不考虑第 3.5 章的位置编码。若用加到向量上的绝对位置编码，两个“苹果”会因为排在第 2 位和第 1 位而不同；RoPE、ALiBi 这类方法在读入阶段根本不改变向量。无论哪种，这个差别只说明它排第几，不说明旁边是“吃”还是“手机”。）<strong>歧义不可能在读入阶段消除，只能在处理阶段消除。</strong></p>
 
 <p>消除歧义分两步。</p>
 
@@ -51,8 +51,8 @@
 <p>式子里的 \(\max(0, \cdot)\) 把负数截成 0，像一个“够了才算”的开关，它的名字叫 <strong>ReLU</strong>。代进去算一遍。句子一的“苹果”是 (1, 0.5, 0.5)，食物减科技得 0.5，水果义是 0.5；科技减食物得 −0.5，截成 0，品牌义是 0。句子二的“苹果”是 (0.5, 1, 0)，反过来，水果义 0，品牌义 0.5。同一个词，上下文不同，最后得到了不同的含义。</p>
 
 <figure>
-  <img src="../figures/ch06-apple-example.svg" alt="两句话里的苹果：先与邻居水平混合，再在自身内部竖直混合，得到不同的水果义和品牌义">
-  <figcaption>图 3.7-1　两句话里的“苹果”。上方蓝色的列是读入得到的向量，这时两个“苹果”完全相同。水平的橙色箭头是第一步：“苹果”和邻居各取一半，得到中间灰色的列，两个“苹果”从这里开始不同。竖直的橙色箭头是第二步：在“苹果”自身内部，用食物、科技两个维度算出水果义和品牌义。</figcaption>
+  <img src="../figures/ch06-apple-example.svg" alt="两句话里的苹果：先与邻居水平混合，再在自身一列内部用食物加一、科技减一等权重竖直组合，经 ReLU 得到不同的水果义和品牌义">
+  <figcaption>图 3.7-1　两句话里的“苹果”。上方蓝色的列是读入得到的向量，这时两个“苹果”完全相同。水平的橙色箭头是第一步：“苹果”和邻居各取一半，得到中间灰色的列，两个“苹果”从这里开始不同。竖直的橙色连线是第二步：在“苹果”自身内部，食物、科技两个维度以 +1 / −1 交叉组合，经 ReLU 得到水果义和品牌义，动作维的权重为 0。</figcaption>
 </figure>
 
 <p>回头看看这两步，它们做的事性质完全不同。第一步发生在<em>不同的词之间</em>，信息从“吃”或“手机”流进“苹果”。第二步发生在<em>同一个词内部</em>，“苹果”自己的几个维度相互交叉，生成新的维度。</p>
@@ -69,11 +69,11 @@
 </ul>
 
 <figure>
-  <img src="../figures/ch06-two-directions.svg" alt="左边四个单元同一行之间有水平橙色箭头，右边每个单元的一列内部有竖直橙色箭头">
-  <figcaption>图 3.7-2　混合的两个方向。左边是横向混合：每一行（同一个维度）的信息在不同单元之间流动，画成水平的橙色箭头。右边是纵向混合：每一列（同一个单元）内部的各维度相互交叉，画成竖直的橙色箭头。全书的图都遵守这个约定。</figcaption>
+  <img src="../figures/ch06-two-directions.svg" alt="左边四个单元同一行之间有水平橙色箭头，并有虚线弧把单元 1 连到单元 3、单元 4；右边每个单元的一列内部有竖直橙色箭头，并有弧线把维度 1 连到维度 3">
+  <figcaption>图 3.7-2　混合的两个方向。左边是横向混合：每一行（同一个维度）的信息在不同单元之间流动，画成水平的橙色箭头；弧线表示也可以连到远处的单元，卷积只连邻近，注意力和 MLP-Mixer 可以全连。右边是纵向混合：每一列（同一个单元）内部的各维度相互交叉，画成竖直的橙色箭头；右侧弧线表示同一单元内任意两个维度都可交叉，不限于相邻维度。全书的图都遵守这个约定。</figcaption>
 </figure>
 
-<p>两个方向各自回答一个问题。横向混合回答“<strong>我该从别人那里知道什么</strong>”，纵向混合回答“<strong>知道了这些之后，我该怎么理解</strong>”。在上面的例子里，试着只留下其中一步。只有横向混合，“苹果”能拿到“手机”的信息，却只能把它和自己的向量加在一起，算不出“品牌义”这种新特征。只有纵向混合，“苹果”能对自己做复杂的加工，却永远不知道旁边是“吃”还是“手机”。这个消歧方案需要两步配合；不同任务是否都需要两种混合、具体形式有什么限制，第 3.12 章会进一步讨论。</p>
+<p>两个方向各自回答一个问题。横向混合回答“<strong>我该从别人那里知道什么</strong>”，纵向混合回答“<strong>知道了这些之后，我该怎么理解</strong>”。在上面的例子里，试着只留下其中一步。只有横向混合，两个“苹果”分别是 (1, 0.5, 0.5) 和 (0.5, 1, 0)，已经不同，但信息仍以食物、科技、动作三个旧维度存着，算不出“品牌义”这种新特征。只有纵向混合，两个“苹果”都从 (1, 1, 0) 出发，水果义和品牌义都是 \(\max(0, 1-1) = 0\)，两句话里一模一样：“苹果”能对自己做加工，却永远不知道旁边是“吃”还是“手机”。这个消歧方案需要两步配合；不同任务是否都需要两种混合、具体形式有什么限制，第 3.12 章会进一步讨论。</p>
 
 <h2 id="section-3-7-3">3.7.3　两个方向成立的前提</h2>
 
@@ -87,30 +87,32 @@
 
 <p>那么，为什么偏偏是这两个方向？顺口的回答是：数据是一张“单元 × 维度”的表，表只有两条轴。这个回答经不起追问，因为表有几条轴，本身是读入阶段选的。一张图像原本有高、宽、通道三条轴，把图块摊平排成一行，才变成两条。视频还多一条时间轴，第 3.9 章会看到，有的模型就把横向混合拆到时间和空间上分别做。所以论证的第一步要先承认：<strong>轴数由读入决定</strong>，摊成“单元 × 维度”的表，本身就是一个选择。</p>
 
-<p>在这张表上，有一条设计要求能把两个方向的分工说得很精确：<strong>线性处理不偏袒任何位置</strong>。具体地说，把输入里的两个单元对调，输出里对应的两个单元也跟着对调，其余不变。第 3.5 章的「深入一层」把这叫作置换等变。Deep Sets 论文证明了：满足这条要求、权重固定的线性层只能是“每个单元各自乘同一个系数，再加上全体单元之和乘另一个系数”；单元的内容是向量时，这两个系数换成两个矩阵 <a class="cite" href="#ref-2">[S6-4]</a>。前一项是共享参数的纵向混合；后一项先把所有单元汇总，再做通道变换，最后分发给每个单元。在这个限定下，参数共享是对称性要求的推论。第 3.9 章的「深入一层」会继续分析，不同对称性允许哪些线性横向混合。</p>
+<p>在这张表上，有一条设计要求能把两个方向的分工说得很精确：<strong>线性处理不偏袒任何位置</strong>。具体地说，把输入里的两个单元对调，输出里对应的两个单元也跟着对调，其余不变。第 3.5 章的「深入一层」把这叫作置换等变。Deep Sets 论文证明了：单元是标量时，满足这条要求、权重固定的线性层只能是“每个单元各自乘同一个系数，再加上全体单元之和乘另一个系数”。单元的内容是向量时，这两个系数换成两个矩阵 <a class="cite" href="#ref-3">[S6-4]</a>。前一项是共享参数的纵向混合；后一项先把所有单元汇总，再做通道变换，最后分发给每个单元。在这个限定下，参数共享是对称性要求的推论。第 3.9 章的「深入一层」会继续分析，不同对称性允许哪些线性横向混合。</p>
 
-<p>这给两个方向提供了一个严格的例子，却没有证明“所有处理都只能是两种混合”。本书用两条轴描述<strong>既定单元划分下，单个样本中的信息交互</strong>：跨单元的是横向，同一单元内部跨维度的是纵向。逐元素的非线性、缩放和离散选择，也参与处理，但它们本身未必交换信息，不能仅凭归类解释其作用。卷积和 MLP-Mixer 的参数与位置挂钩；不加位置约束的注意力保持置换等变，却让混合系数随内容变化。它们都超出了上面那个固定线性层的前提（第 3.9、3.10 章）。两轴框架可以组织这些结构，表达能力和训练效果仍要另作论证。</p>
+<p>这给两个方向提供了一个严格的例子，却没有证明“所有处理都只能是两种混合”。本书用两条轴描述<strong>既定单元划分下，单个样本中的信息交互</strong>：跨单元的是横向，同一单元内部跨维度的是纵向。逐元素的非线性、缩放和离散选择，也参与处理，但它们本身未必交换信息，不能仅凭归类解释其作用。卷积和 MLP-Mixer 的参数与位置挂钩；不加位置编码和因果掩码的注意力保持置换等变，却让混合系数随内容变化。它们都超出了上面那个固定线性层的前提（第 3.9、3.10 章）。两轴框架可以组织这些结构，表达能力和训练效果仍要另作论证。</p>
 
 <p>参数共享还有一个容易被忽略的实际好处。纵向混合对每个单元用同一套参数，所以“苹果”在第 3 个位置学到的加工方式，到第 300 个位置照样能用。横向混合如果像注意力那样用内容算出权重（第 3.9、3.10 章），连“比例”都不必按位置存储。这样一来，模型能处理长度不定的输入，每个参数也能从更多位置得到训练信号。第 3.12 章会回到这一点。</p>
 
 <aside class="deep">
   <span class="deep-label">深入一层</span>
   <h3>置换等变的线性层只有一种形式</h3>
-  <p>Deep Sets 论文的引理 3 <a class="cite" href="#ref-2">[S6-4]</a>：考虑 \(M\) 个单元、每个单元一个标量的线性层 \(f(x) = \sigma(\Theta x)\)，\(\Theta\) 是 \(M \times M\) 矩阵。\(f\) 对单元的任意重排都等变，当且仅当 \(\Theta\) 的对角元全部相等、非对角元也全部相等，即</p>
+  <p>Deep Sets 论文的引理 3 <a class="cite" href="#ref-3">[S6-4]</a>：考虑 \(M\) 个单元、每个单元一个标量的线性层 \(f(x) = \sigma(\Theta x)\)，\(\Theta\) 是 \(M \times M\) 矩阵。\(f\) 对单元的任意重排都等变，当且仅当 \(\Theta\) 的对角元全部相等、非对角元也全部相等，即</p>
   <span class="math-block">\[\Theta = \lambda I + \gamma \mathbf{1}\mathbf{1}^\top\]</span>
-  <p>原文接着指出，这个结果可以推广到每个单元是 \(d\) 维向量的情形，此时 \(\lambda\)、\(\gamma\) 换成矩阵 <a class="cite" href="#ref-2">[S6-4]</a>。按本书“单元占行”的写法，就是 \(Y = X\Lambda + \mathbf{1}\mathbf{1}^\top X\Gamma\)。第一项对每个单元做同一个 \(d \times d\) 变换，是纵向混合，参数自动共享。第二项先沿单元轴求和，再做一次通道变换，再广播回每个单元，是最简单的横向混合配一次纵向混合。</p>
-  <p>引理只管线性层。逐元素的非线性不改变等变性，所以“等变线性层 + 逐元素非线性”的堆叠整体仍然等变。注意力也是置换等变的（第 3.5 章「深入一层」），但它的混合权重随内容变化，不是线性层，因而不受这个引理的形式限制。第 3.9 章「深入一层」会从这里推出横向混合的几种可能形式。</p>
+  <p>原文接着指出，这个结果可以推广到每个单元是 \(d\) 维向量的情形，此时 \(\lambda\)、\(\gamma\) 换成矩阵 <a class="cite" href="#ref-3">[S6-4]</a>。这一推广后来由 Maron 等人严格证明，带偏置时偏置也只能是所有单元共享的同一个向量 <a class="cite" href="#ref-5">[S6-8]</a>。按本书“单元占行”的写法，就是 \(Y = X\Lambda + \mathbf{1}\mathbf{1}^\top X\Gamma\)。第一项对每个单元做同一个 \(d \times d\) 变换，是纵向混合，参数自动共享。第二项先沿单元轴求和，再做一次通道变换，再广播回每个单元，是最简单的横向混合配一次纵向混合（图 3.7-3）。</p>
+  <figure class="lesson-diagram"><img src="../figures/ch06-deepsets-layer.svg" alt="三栏示意：(a) 一般线性层的 5×5 权重矩阵每格深浅各异，置换等变的权重矩阵对角 5 格同为深蓝、其余 20 格同为浅蓝；(b) 四个单元各乘同一个矩阵 Λ，另一路把各单元求和后经矩阵 Γ 广播回每个单元再相加；(c) 输入里苹果与手机对调后，输出 y2 与 y3 也对调"><figcaption>图 3.7-3　置换等变的线性层只有一种形式。(a) 标量情形下，等变要求把 \(M \times M\) 的权重矩阵压缩成两个数：对角元都是 \(\lambda+\gamma\)，非对角元都是 \(\gamma\)（Deep Sets 引理 3）。(b) 单元是向量时，\(\lambda\)、\(\gamma\) 换成矩阵 \(\Lambda\)、\(\Gamma\)：一条路是共享参数的纵向混合，另一条路先汇总全体单元，变换后再广播。(c) 等变的含义：输入里两个单元对调，输出里对应的两个单元也对调。</figcaption></figure>
+  <p>引理只管线性层。逐元素的非线性不改变等变性，所以“等变线性层 + 逐元素非线性”的堆叠整体仍然等变。不加位置编码、也不加因果掩码的注意力是置换等变的（第 3.5 章「深入一层」）；因果掩码本身就打破了这个对称，第 3.5 章的“思路五”讨论过它带来的位置信息。注意力的混合权重随内容变化，不是线性层，因而不受这个引理的形式限制。第 3.9 章「深入一层」会从这里推出横向混合的几种可能形式。</p>
 </aside>
 
 <aside class="deep">
   <span class="deep-label">深入一层</span>
   <h3>被忽略的一条轴：样本轴</h3>
-  <p>训练时流过网络的通常是一叠表：一批样本叠在一起，叠起来的方向是<strong>样本轴</strong>。按本节的论证，处理只在一张表之内混合，一个样本的输出不该取决于同一批里还有谁。至少有三类常见组件违反了这一点。</p>
+  <p>训练时流过网络的通常是一叠表：一批样本叠在一起，叠起来的方向是<strong>样本轴</strong>。按本节的论证，处理只在一张表之内混合，一个样本的输出不该取决于同一批里还有谁。至少有三类常见组件违反了这一点（图 3.7-4）。</p>
   <ul>
-    <li><strong>BatchNorm</strong> 用整批的统计量做归一化。原论文写道，用它训练时，一个训练样本是和同一小批的其他样本一起被看到的，网络对给定的训练样本不再产生确定的输出 <a class="cite" href="#ref-1">[S6-5]</a>；推理时改用固定的统计量，归一化就只是一次线性变换 <a class="cite" href="#ref-1">[S6-5]</a>。训练和推理因此是两套计算。</li>
+    <li><strong>BatchNorm</strong> 用整批的统计量做归一化。原论文写道，用它训练时，一个训练样本是和同一小批的其他样本一起被看到的，网络对给定的训练样本不再产生确定的输出 <a class="cite" href="#ref-2">[S6-5]</a>；推理时改用固定的统计量，归一化就只是一次线性变换 <a class="cite" href="#ref-2">[S6-5]</a>。训练和推理因此是两套计算。</li>
     <li><strong>对比式读出</strong>（第 3.14 章）。CLIP、SimCLR 把同一批里的其他样本当作候选类别，批里有谁，直接决定每个样本的训练目标。</li>
-    <li><strong>带容量上限的 MoE</strong>。Switch Transformer 规定每个专家最多接收“\(\text{批内单元数} \div \text{专家数} \times \text{容量系数}\)”个单元；送到某个专家的单元太多时，多出来的单元跳过这一层的计算，经残差连接直接进入下一层 <a class="cite" href="#ref-7">[S6-6]</a>。一个单元会不会被加工，取决于同一批里有多少单元在抢同一个专家（第 3.22 章）。</li>
+    <li><strong>带容量上限的 MoE</strong>。Switch Transformer 规定每个专家最多接收“\(\text{批内单元数} \div \text{专家数} \times \text{容量系数}\)”个单元；送到某个专家的单元太多时，多出来的单元跳过这一层的计算，经残差连接直接进入下一层 <a class="cite" href="#ref-9">[S6-6]</a>。一个单元会不会被加工，取决于同一批里有多少单元在抢同一个专家（第 3.22 章）。</li>
   </ul>
+  <figure class="lesson-diagram"><img src="../figures/ch06-sample-axis.svg" alt="四张单元乘维度的小表沿样本轴斜向叠放；蓝色横板贯穿四张表的同一通道表示 BatchNorm 跨整批求统计量；4×4 小矩阵对角为正样本表示对比式读出；四个专家各容量 4，专家 1 收到 6 个单元，溢出 2 个沿残差跳过本层"><figcaption>图 3.7-4　样本轴上的三种混合。BatchNorm 用整批统计量，对比式读出用批内其他样本当候选，带容量上限的 MoE 让单元争抢专家名额。它们都让一个样本的结果依赖同一批里的其他样本。MoE 的数字是教学设定。</figcaption></figure>
   <p>训练与推理不一致，训练目标随批的组成而变，单元是否被加工取决于同批的其他单元，这三种现象老手各自都熟悉。本书把它们归到一处：它们同出一源，都在“单元 × 维度”这张表之外，沿样本轴做了混合。本书的两个方向说的是对单个样本的处理。样本轴上的混合是训练上的工程手段，代价是丢掉“样本彼此独立”这个性质。第 3.12 章讨论归一化时还会回到这条轴。</p>
   <p>这条轴要和第 3.23 章的那条区分开。那一章讨论的是“推理步数算不算混合的第三个方向”，那条轴在单个样本的推理过程之内；这里的样本轴跨越不同样本，与那一章的争论无关，本栏也不对它表态。</p>
 </aside>
@@ -119,34 +121,37 @@
 
 <p>“横向混合 / 纵向混合”是本书组织全书的方式，可“把加工分成单元间和单元内两类”这个想法并非本书首创。至少有四份文献提出过相近的说法，下面逐一交代。</p>
 
-<p><strong>Xception。</strong>卷积网络领域更早就有明确的表述。2016 年的 Xception 论文提出一个假设：卷积网络特征图里跨通道的相关性和空间上的相关性，可以完全分开来建模 <a class="cite" href="#ref-3">[S6-7]</a>。作者把它看成 Inception 结构背后那个较弱假设（两类相关性分得足够开，最好不要一起建模）的加强版，并据此设计了一个完全由深度可分离卷积组成的网络 <a class="cite" href="#ref-3">[S6-7]</a>。深度可分离卷积先对每个通道单独做空间卷积，再用 1×1 卷积把通道投影到新的通道空间 <a class="cite" href="#ref-3">[S6-7]</a>。用本书的话说，就是先横向混合，再纵向混合。</p>
+<p><strong>Xception。</strong>卷积网络领域更早就有明确的表述。2016 年的 Xception 论文提出一个假设：卷积网络特征图里跨通道的相关性和空间上的相关性，可以完全分开来建模 <a class="cite" href="#ref-4">[S6-7]</a>。作者把它看成 Inception 结构背后那个较弱假设（两类相关性分得足够开，最好不要一起建模）的加强版，并据此设计了一个完全由深度可分离卷积组成的网络 <a class="cite" href="#ref-4">[S6-7]</a>。深度可分离卷积先对每个通道单独做空间卷积，再用 1×1 卷积把通道投影到新的通道空间 <a class="cite" href="#ref-4">[S6-7]</a>。用本书的话说，就是先横向混合，再纵向混合。深度可分离卷积本身并非 Xception 首创：据原文交代，它由 Laurent Sifre 2013 年在 Google Brain 实习时提出，Inception V1、V2 的第一层也用过 <a class="cite" href="#ref-4">[S6-7]</a>。Xception 的贡献是把“两类相关性可以完全分开”提成明确的假设，并据此搭出整个网络。</p>
 
-<p><strong>MLP-Mixer。</strong>token-mixing 和 channel-mixing 这对英文术语出自 2021 年的 MLP-Mixer 论文 <a class="cite" href="#ref-5">[S6-1]</a>。这个模型把图像切成图块，排成一张“图块 × 通道”的表，然后交替使用两种全连接层。channel-mixing 层对每个图块独立作用，让不同通道交流；token-mixing 层对每个通道独立作用，让不同图块交流。作者明确说，两种层交替，是为了让输入的两个维度都能相互作用 <a class="cite" href="#ref-5">[S6-1]</a>。本书的横向 / 纵向混合，对应的就是这里的 token-mixing / channel-mixing。</p>
+<p><strong>MLP-Mixer。</strong>token-mixing 和 channel-mixing 这对英文术语出自 2021 年的 MLP-Mixer 论文 <a class="cite" href="#ref-7">[S6-1]</a>。这个模型把图像切成图块，排成一张“图块 × 通道”的表，然后交替使用两种全连接层。channel-mixing 层对每个图块独立作用，让不同通道交流；token-mixing 层对每个通道独立作用，让不同图块交流。作者明确说，两种层交替，是为了让输入的两个维度都能相互作用 <a class="cite" href="#ref-7">[S6-1]</a>。本书的横向 / 纵向混合，对应的就是这里的 token-mixing / channel-mixing。</p>
 
-<p><strong>MetaFormer。</strong>同年稍晚的 MetaFormer 论文 <a class="cite" href="#ref-6">[S6-2]</a> 把 Transformer 抽象成一个“token mixer 未指定”的通用骨架。每个块先用某个 token mixer 在单元之间传播信息，再用一个逐单元的 MLP（他们叫 channel MLP）加工，两部分外面都套着残差连接。他们的核心论点是，整体骨架比具体用哪种 token mixer 更重要：把注意力换成毫无参数的平均池化，模型依然很有竞争力 <a class="cite" href="#ref-6">[S6-2]</a>。</p>
+<p><strong>MetaFormer。</strong>同年稍晚的 MetaFormer 论文 <a class="cite" href="#ref-8">[S6-2]</a> 把 Transformer 抽象成一个“token mixer 未指定”的通用骨架。每个块先用某个 token mixer 在单元之间传播信息，再用一个逐单元的 MLP（他们叫 channel MLP）加工，两部分外面都套着残差连接。他们的核心论点是，整体骨架比具体用哪种 token mixer 更重要：把注意力换成毫无参数的平均池化，模型依然很有竞争力 <a class="cite" href="#ref-8">[S6-2]</a>。不过 PoolFormer 并不是在原来的 Transformer 里原地换掉注意力：它改用类似卷积网络的四阶段层级结构，各阶段入口用卷积做图块嵌入（7×7 步长 4、3×3 步长 2，核大于步长，相邻图块因而重叠），这些卷积本身也在相邻位置之间横向混合 <a class="cite" href="#ref-8">[S6-2]</a>。</p>
 
-<p><strong>Transformer 电路框架。</strong>Anthropic 的一篇可解释性论文 <a class="cite" href="#ref-4">[S6-3]</a> 把一个注意力头写成两个因子的乘积，一个因子只在单元之间混合，另一个因子只对每个单元的向量独立作用。他们强调，“从哪些单元搬信息”和“搬什么信息、写到哪里”可以分开。这几乎就是第 3.10 章要讲的拆分。第 3.21 章的「深入一层」还会介绍一个更晚的相近提法：Mamba-2 论文把各种沿序列方向的混合统称为“矩阵混合器”，那里也会说明它与本书用法的异同。</p>
+<p><strong>Transformer 电路框架。</strong>Anthropic 的一篇可解释性论文 <a class="cite" href="#ref-6">[S6-3]</a> 把一个注意力头写成两个因子的乘积，一个因子只在单元之间混合，另一个因子只对每个单元的向量独立作用。他们强调，“从哪些单元搬信息”和“搬什么信息、写到哪里”可以分开。这几乎就是第 3.10 章要讲的拆分。第 3.21 章的「深入一层」还会介绍一个更晚的相近提法：Mamba-2 论文把各种沿序列方向的混合统称为“矩阵混合器”，那里也会说明它与本书用法的异同。</p>
 
 <p>本书和这几份文献的关系，有三处要说清楚。</p>
 
 <p>第一，<strong>用途不同</strong>。在 MLP-Mixer 里，token-mixing 和 channel-mixing 是两种具体网络层的名字；在 MetaFormer 里，token mixer 是骨架上一个可替换的零件；在 Xception 里，“分开”是一条关于卷积网络的假设。本书把它们当作<em>分析任何模型的两条坐标轴</em>，卷积、循环网络、图网络、推荐系统的特征交叉，都要放到这两条轴上看。</p>
 
-<p>第二，<strong>对注意力的处理不同</strong>。MLP-Mixer 的作者认为自注意力层“两种混合都做”<a class="cite" href="#ref-5">[S6-1]</a>，MetaFormer 也说注意力这类 token mixer “也会混合通道”<a class="cite" href="#ref-6">[S6-2]</a>。两者都把注意力当成一个整体。本书沿用 <a class="cite" href="#ref-4">[S6-3]</a> 的思路，进一步把注意力拆开：投影是纵向混合，加权求和是横向混合，而横向混合的权重是由纵向混合的结果算出来的（第 3.10 章）。拆开以后，可以看到注意力显式生成混合系数的结构：单元内部的投影既提供内容，又参与决定怎么汇总。卷积的系数直接存在参数里；Mixer 则通过非线性改变信息的有效影响，没有这张显式生成的权重表（第 3.9、3.10 章）。</p>
+<p>第二，<strong>对注意力的处理不同</strong>。MLP-Mixer 的作者认为自注意力层“两种混合都做”<a class="cite" href="#ref-7">[S6-1]</a>，MetaFormer 也说注意力这类 token mixer “也会混合通道”<a class="cite" href="#ref-8">[S6-2]</a>。两者都把注意力当成一个整体。本书沿用 <a class="cite" href="#ref-6">[S6-3]</a> 的思路，进一步把注意力拆开：投影是纵向混合，加权求和是横向混合，而横向混合的权重是由纵向混合的结果算出来的（第 3.10 章）。拆开以后，可以看到注意力显式生成混合系数的结构：单元内部的投影既提供内容，又参与决定怎么汇总。卷积的系数直接存在参数里；Mixer 则通过非线性改变信息的有效影响，没有这张显式生成的权重表（第 3.9、3.10 章）。</p>
 
-<p>第三，<strong>对“哪种横向混合更重要”的判断有所保留</strong>。MetaFormer 的实验说明，在图像分类上，骨架里只要有某种横向混合、有纵向混合、有残差连接，就能得到不错的结果。本书同意这一点，并在第 3.12 章把它当作这个骨架在该任务上有效的证据。但本书并不因此认为横向混合的具体方式无关紧要。第 3.9 章会给横向混合分类，第 3.12 章会说明，系数怎样产生、和谁混合，会改变可表达的关系和学习这些关系的条件。</p>
+<p>第三，<strong>不把“骨架更重要”读成“横向混合无关紧要”</strong>。MetaFormer 的实验说明，在图像分类上，骨架里只要有某种横向混合、有纵向混合、有残差连接，就能得到不错的结果；本书同意，并在第 3.12 章把它当作这个骨架在该任务上有效的证据。但作者自己也说明，这并不意味着 token mixer 不重要 <a class="cite" href="#ref-8">[S6-2]</a>，他们的消融就有差别：PoolFormer-S12 在 ImageNet-1K 上，块内不用 token mixer（恒等映射）的 top-1 准确率是 74.3%，用池化是 77.2%，后两个阶段换成注意力是 81.0%（原文表 5）<a class="cite" href="#ref-8">[S6-2]</a>。注意 81.0% 那一行的参数从基线的 1190 万增至 1650 万、计算量从 1.8 增至 2.5 GMACs，提升不能全记在换 token mixer 上；参数量与基线相同的 3×3 depth-wise 卷积一行是 78.1%，比池化高 0.9 个百分点（第 3.16 章图 3.16-4 画出了整张消融表）<a class="cite" href="#ref-8">[S6-2]</a>。恒等映射那一行也不是完全没有横向混合，各阶段入口的卷积图块嵌入仍在混合相邻位置。第 3.9 章会给横向混合分类，第 3.12 章会说明，系数怎样产生、和谁混合，会改变可表达的关系和学习这些关系的条件。</p>
 
 <aside class="deep">
   <span class="deep-label">深入一层</span>
   <h3>任意线性混合都能拆成“先横后竖”</h3>
   <p>把一层的输入记为矩阵 \(X\)（\(N\) 个单元 × \(d\) 维，这里按线性代数习惯让单元占行）。最一般的线性变换把 \(X\) 按行拉直成长度 \(Nd\) 的向量，再乘一个 \(Nd \times Nd\) 的矩阵 \(M\)，参数量 \((Nd)^2\)。</p>
   <p>如果 \(M\) 恰好是克罗内克积 \(A \otimes W\)（\(A\) 是 \(N \times N\)，\(W\) 是 \(d \times d\)），它作用在 \(X\) 上就等于 \(AXW^\top\)。左乘 \(A\) 只在单元之间混合，右乘 \(W^\top\) 只在维度之间混合，并且</p>
-  <span class="math-block">\[A \otimes W = (A \otimes I)(I \otimes W)\]</span>
-  <p>即一次横向混合接一次纵向混合，参数量 \(N^2 + d^2\)。</p>
-  <p>一般的 \(M\) 不是单个克罗内克积，但总能写成若干个克罗内克积之和：\(M = \sum_r A_r \otimes W_r\)，项数不超过 \(\min(N^2, d^2)\)。证明只需注意一点：把 \(M\) 的元素按 (单元对, 维度对) 重新排成一个 \(N^2 \times d^2\) 的矩阵，克罗内克积恰好对应其中的秩 1 矩阵，而任何矩阵都是不超过其秩个秩 1 矩阵之和。所以“一步到位”的线性混合在表达力上等价于多路“先横后竖”的并联。</p>
-  <p>但项数是要算参数的。按正文的数字 \(N = d = 1000\)，一般的 \(M\) 最多需要 \(10^6\) 项，每项 \(N^2 + d^2 = 2\times 10^6\) 个参数，总数回到 \(10^{12}\) 量级，和一步到位没有区别。所以上面的分解证明的是“可以表示”，不是“省了参数还不损失表达力”。每层只用一项（或少数几项），等于假设 \(M\) 的克罗内克秩很低，这是一个先验。第 3.16 章的「深入一层」会说明，把卷积核拆成横向、纵向两步相当于施加低秩约束，说的是同一件事。真实网络用串联加非线性来弥补，这在实践中足够好，但没有定理保证串联的若干个单项能替代多项并联。</p>
-  <p>这和 <a class="cite" href="#ref-4">[S6-3]</a> 的写法一致：他们把一个注意力头写成 \(A \otimes W_O W_V\)，并指出 \(A\) 在单元之间混合，\(W_O W_V\) 对每个向量独立作用。区别在于注意力的 \(A\) 本身依赖于 \(X\)，整体因而不是线性的，第 3.10 章专门讨论。</p>
-  <p>再看一个对照。MLP-Mixer 论文指出，卷积网络里 1×1 卷积只做单元内混合，更大的卷积核两种混合同时做 <a class="cite" href="#ref-5">[S6-1]</a>。但常见的深度可分离卷积并非一个共享空间算子的克罗内克积：它先对每个输入通道分别做空间卷积，再接 1×1 卷积，而且各通道可以有不同的空间核 <a class="cite" href="#ref-3">[S6-7]</a><a class="cite" href="#ref-5">[S6-1]</a>。按本书的向量化约定，令 \(A_c\) 为输入通道 \(c\) 的空间算子、\(B\) 为 1×1 卷积矩阵、\(e_c\) 为通道基向量，则其算子为 \(\sum_c A_c \otimes (B e_c e_c^\top)\)（本书的推导）。只有所有通道共享同一空间核时，才合并成一项 \(A \otimes B\)。因此它施加的是按输入通道可分的结构约束；谈“低秩”，必须说明对哪一种矩阵或张量展开而言（第 3.16 章）。</p>
-  <p>还有一处坐标约定的差别。MLP-Mixer 的表以图块为行、通道为列 <a class="cite" href="#ref-5">[S6-1]</a>，本书的图把它转置过来，单元横排、维度竖排。两者内容相同，本书这样画，是希望“横向”一词在图上字面成立。</p>
+  <span class="math-block">\[A \otimes W = (A \otimes I)(I \otimes W) = (I \otimes W)(A \otimes I)\]</span>
+  <p>即一次横向混合和一次纵向混合。两个因子可以交换，先横后竖与先竖后横结果相同，参数量都是 \(N^2 + d^2\)。</p>
+  <p>一般的 \(M\) 不是单个克罗内克积，但总能写成若干个克罗内克积之和：\(M = \sum_r A_r \otimes W_r\)，项数不超过 \(\min(N^2, d^2)\)。证明只需注意一点：把 \(M\) 的元素按 (单元对, 维度对) 重新排成一个 \(N^2 \times d^2\) 的矩阵，克罗内克积恰好对应其中的秩 1 矩阵，而任何矩阵都是不超过其秩个秩 1 矩阵之和。这个重排来自 Van Loan 和 Pitsianis，他们证明，最接近 \(M\) 的单项克罗内克积由重排矩阵的最大奇异值和对应的奇异向量给出 <a class="cite" href="#ref-1">[S6-9]</a>。由此（按 Frobenius 范数）“只保留前几项”的最优做法，就是对重排矩阵做截断 SVD。所以“一步到位”的线性混合在表达力上等价于多路“先横后竖”的并联（图 3.7-5(a)）。</p>
+  <p>但项数是要算参数的。按正文的数字 \(N = d = 1000\)，一般的 \(M\) 最多需要 \(10^6\) 项，每项 \(N^2 + d^2 = 2\times 10^6\) 个参数，总数回到 \(10^{12}\) 量级，和一步到位没有区别。所以上面的分解证明的是“可以表示”，不是“省了参数还不损失表达力”。每层只用一项（或少数几项），等于假设 \(M\) 的克罗内克秩很低，这是一个先验。第 3.16 章「深入一层」把卷积核拆成 depth-wise 加 1×1 两步，那是另一种约束，不等于这里的“每层只用一项”，本栏后文的对照段会说明。真实网络用串联加非线性来弥补，这在实践中足够好，但没有定理保证串联的若干个单项能替代多项并联。</p>
+  <figure class="lesson-diagram"><img src="../figures/ch06-kronecker-rank.svg" alt="上半部分：2×2 个块组成的 4×4 矩阵 A⊗W，每块拉直成一行后得到的重排矩阵等于向量 vec(A) 乘 vec(W) 转置，秩为 1；下半部分：从 1 到 10 的 6 次方的对数轴上，单项克罗内克积在 1，普通卷积与深度可分离卷积在 3，多头注意力在 16，一般稠密层在 10 的 6 次方"><figcaption>图 3.7-5　克罗内克秩：一次线性混合离“先横后竖”有多远。(a) 把 \(Nd \times Nd\) 的混合矩阵按 (单元对, 维度对) 重排，单项克罗内克积变成秩 1 矩阵（Van Loan 与 Pitsianis 的重排）。(b) 常见结构在这把尺子上的位置，按 \(N = d = 1000\) 计算，多头注意力取 \(H = 16\) 为示例；注意力一项要求注意力模式固定，卷积按一维、核宽 3 计。</figcaption></figure>
+  <p>这和 <a class="cite" href="#ref-6">[S6-3]</a> 的写法一致：他们把一个注意力头写成 \(A \otimes W_O W_V\)，并指出 \(A\) 在单元之间混合，\(W_O W_V\) 对每个向量独立作用。区别在于注意力的 \(A\) 本身依赖于 \(X\)，整体因而不是线性的，第 3.10 章专门讨论。</p>
+  <p>同一篇文章还指出，多头注意力的各个头独立计算，输出相加 <a class="cite" href="#ref-6">[S6-3]</a>。所以注意力模式固定时，一层多头注意力就是 \(\sum_h A^h \otimes W_O^h W_V^h\)，项数等于头数 \(H\)，这正是“少数几项并联”。反方向也有实验：MLP-Mixer 让 token-mixing MLP 在 \(C\) 个通道上各用一套独立权重，按线性类比（忽略 MLP 内部的非线性），相当于把 \(A \otimes I\) 扩成 \(\sum_c A_c \otimes e_c e_c^\top\) 共 \(C\) 项（与上面 depth-wise 卷积同型）、参数乘以 \(C\)，在 JFT-300M 预训练下没有观察到明显提升 <a class="cite" href="#ref-7">[S6-1]</a>；这只说明在那个设定下一项已经够用。</p>
+  <p>再看一个对照。MLP-Mixer 论文指出，卷积网络里 1×1 卷积只做单元内混合，更大的卷积核两种混合同时做 <a class="cite" href="#ref-7">[S6-1]</a>。但常见的深度可分离卷积并非一个共享空间算子的克罗内克积：它先对每个输入通道分别做空间卷积，再接 1×1 卷积，而且各通道可以有不同的空间核 <a class="cite" href="#ref-4">[S6-7]</a><a class="cite" href="#ref-7">[S6-1]</a>。按本书的向量化约定，令 \(A_c\) 为输入通道 \(c\) 的空间算子、\(B\) 为 1×1 卷积矩阵、\(e_c\) 为通道基向量，则其算子为 \(\sum_c A_c \otimes (B e_c e_c^\top)\)（本书的推导）。这个式子假定两步之间没有非线性。Xception 正是这样做的，原文图 10 显示，不加中间非线性时收敛更快、最终精度也更高 <a class="cite" href="#ref-4">[S6-7]</a>。只有各通道的空间核彼此成比例（例如全都相同）时，才合并成一项。因此它施加的是按输入通道可分的结构约束。</p>
+  <p>按上面的重排，这个算子的克罗内克秩不超过 \(\min(C_{\text{in}}, K)\)，\(C_{\text{in}}\) 是输入通道数（这里就是 \(d\)），\(K\) 是卷积核覆盖的位置数：每个 \(A_c\) 都是 \(K\) 个平移矩阵 \(S_\delta\) 的加权和。普通卷积写成 \(\sum_\delta S_\delta \otimes W_\delta\)，克罗内克秩也不超过 \(K\)。可见克罗内克秩分不出 depth-wise 和普通卷积（图 3.7-5(b)）。depth-wise 的约束在别处：把上式按偏移重新合并，得到 \(\sum_\delta S_\delta \otimes B\,\mathrm{diag}(a_\delta)\)，\(a_\delta\) 收集各通道空间核在偏移 \(\delta\) 处的权重，也就是说每个空间偏移上的通道矩阵只能是 \(B\,\mathrm{diag}(a_\delta)\)（本书的推导）。谈“低秩”，必须说明对哪一种矩阵或张量展开而言（第 3.16 章）。</p>
+  <p>还有一处坐标约定的差别。MLP-Mixer 的表以图块为行、通道为列 <a class="cite" href="#ref-7">[S6-1]</a>，本书的图把它转置过来，单元横排、维度竖排。两者内容相同，本书这样画，是希望“横向”一词在图上字面成立。</p>
 </aside>
 
 <h2 id="section-3-7-5">3.7.5　放进框架</h2>
@@ -174,13 +179,15 @@
 <h2>参考文献</h2>
 <p class="ref-note">本章引用的文献，按发表年份排列。条目末尾是正文里的引用编号。</p>
 <ol>
-  <li id="ref-1"><span class="ref-year">2015</span> Sergey Ioffe, Christian Szegedy. <cite>Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift</cite>. ICML 2015 (PMLR v37). <a href="https://arxiv.org/abs/1502.03167">arXiv:1502.03167</a>. <span class="ref-ids">S6-5</span></li>
-  <li id="ref-2"><span class="ref-year">2017</span> Manzil Zaheer, Satwik Kottur, Siamak Ravanbakhsh 等. <cite>Deep Sets</cite>. NIPS 2017. <a href="https://arxiv.org/abs/1703.06114">arXiv:1703.06114</a>. <span class="ref-ids">S6-4</span></li>
-  <li id="ref-3"><span class="ref-year">2017</span> François Chollet. <cite>Xception: Deep Learning with Depthwise Separable Convolutions</cite>. CVPR 2017. <a href="https://arxiv.org/abs/1610.02357">arXiv:1610.02357</a>. <span class="ref-ids">S6-7</span></li>
-  <li id="ref-4"><span class="ref-year">2021</span> Nelson Elhage, Neel Nanda, Catherine Olsson 等. <cite>A Mathematical Framework for Transformer Circuits</cite>. 技术报告/长文（Transformer Circuits Thread, Anthropic）. <a href="https://transformer-circuits.pub/2021/framework/index.html">transformer-circuits.pub</a>. <span class="ref-ids">S6-3</span></li>
-  <li id="ref-5"><span class="ref-year">2021</span> Ilya Tolstikhin, Neil Houlsby, Alexander Kolesnikov 等. <cite>MLP-Mixer: An all-MLP Architecture for Vision</cite>. NeurIPS 2021. <a href="https://arxiv.org/abs/2105.01601">arXiv:2105.01601</a>. <span class="ref-ids">S6-1</span></li>
-  <li id="ref-6"><span class="ref-year">2022</span> Weihao Yu 等. <cite>MetaFormer Is Actually What You Need for Vision</cite>. CVPR 2022. <a href="https://arxiv.org/abs/2111.11418">arXiv:2111.11418</a>. <span class="ref-ids">S6-2</span></li>
-  <li id="ref-7"><span class="ref-year">2022</span> William Fedus, Barret Zoph, Noam Shazeer. <cite>Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity</cite>. JMLR 23 (2022), 120:1-120:39. <a href="https://arxiv.org/abs/2101.03961">arXiv:2101.03961</a>. <span class="ref-ids">S6-6</span></li>
+  <li id="ref-1"><span class="ref-year">1992</span> Charles Van Loan, Nikos Pitsianis. <cite>Approximation with Kronecker Products</cite>. Cornell Theory Center Technical Report 92-109. <a href="https://hdl.handle.net/1813/5484">hdl:1813/5484</a>. <span class="ref-ids">S6-9</span></li>
+  <li id="ref-2"><span class="ref-year">2015</span> Sergey Ioffe, Christian Szegedy. <cite>Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift</cite>. ICML 2015 (PMLR v37). <a href="https://arxiv.org/abs/1502.03167">arXiv:1502.03167</a>. <span class="ref-ids">S6-5</span></li>
+  <li id="ref-3"><span class="ref-year">2017</span> Manzil Zaheer, Satwik Kottur, Siamak Ravanbakhsh 等. <cite>Deep Sets</cite>. NIPS 2017. <a href="https://arxiv.org/abs/1703.06114">arXiv:1703.06114</a>. <span class="ref-ids">S6-4</span></li>
+  <li id="ref-4"><span class="ref-year">2017</span> François Chollet. <cite>Xception: Deep Learning with Depthwise Separable Convolutions</cite>. CVPR 2017. <a href="https://arxiv.org/abs/1610.02357">arXiv:1610.02357</a>. <span class="ref-ids">S6-7</span></li>
+  <li id="ref-5"><span class="ref-year">2019</span> Haggai Maron, Heli Ben-Hamu, Nadav Shamir, Yaron Lipman. <cite>Invariant and Equivariant Graph Networks</cite>. ICLR 2019. <a href="https://arxiv.org/abs/1812.09902">arXiv:1812.09902</a>. <span class="ref-ids">S6-8</span></li>
+  <li id="ref-6"><span class="ref-year">2021</span> Nelson Elhage, Neel Nanda, Catherine Olsson 等. <cite>A Mathematical Framework for Transformer Circuits</cite>. 技术报告/长文（Transformer Circuits Thread, Anthropic）. <a href="https://transformer-circuits.pub/2021/framework/index.html">transformer-circuits.pub</a>. <span class="ref-ids">S6-3</span></li>
+  <li id="ref-7"><span class="ref-year">2021</span> Ilya Tolstikhin, Neil Houlsby, Alexander Kolesnikov 等. <cite>MLP-Mixer: An all-MLP Architecture for Vision</cite>. NeurIPS 2021. <a href="https://arxiv.org/abs/2105.01601">arXiv:2105.01601</a>. <span class="ref-ids">S6-1</span></li>
+  <li id="ref-8"><span class="ref-year">2022</span> Weihao Yu 等. <cite>MetaFormer Is Actually What You Need for Vision</cite>. CVPR 2022. <a href="https://arxiv.org/abs/2111.11418">arXiv:2111.11418</a>. <span class="ref-ids">S6-2</span></li>
+  <li id="ref-9"><span class="ref-year">2022</span> William Fedus, Barret Zoph, Noam Shazeer. <cite>Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity</cite>. JMLR 23 (2022), 120:1-120:39. <a href="https://arxiv.org/abs/2101.03961">arXiv:2101.03961</a>. <span class="ref-ids">S6-6</span></li>
 </ol>
 </section>
 <!-- /参考文献 -->

@@ -41,15 +41,18 @@ def main():
     sequence = torch.tensor([[1, 2, 3, 4, 5], [6, 7, 0, 0, 0]])
     history, positive = sequence[:, :-1], sequence[:, 1:]
     # 这里固定负样本以便复算。原实现会按用户历史随机排除已见物品。
-    negative = torch.tensor([[8, 9, 10, 11], [9, 0, 0, 0]])
+    # 第二行后三格没有标签，故意填入物品 12：目标掩码必须让它拿不到梯度。
+    negative = torch.tensor([[8, 9, 10, 11], [9, 12, 12, 12]])
     valid = positive != 0
     state = model(history)
     pos = model.item_scores(state, positive)
     neg = model.item_scores(state, negative)
     loss = (F.softplus(-pos[valid]) + F.softplus(neg[valid])).mean()
     loss.backward()
+    # 第 0 行由 padding_idx 固定为零梯度；第 12 行检验目标掩码确实生效。
     assert model.items.weight.grad[0].abs().sum() == 0
     assert model.items.weight.grad[7].abs().sum() > 0
+    assert model.items.weight.grad[12].abs().sum() == 0
 
     with torch.no_grad():
         # 同一前缀后接其他物品，前缀表示不能改变。

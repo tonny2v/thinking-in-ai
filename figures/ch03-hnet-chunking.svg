@@ -1,0 +1,199 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 580" width="960" height="580" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>单级 H-Net 的动态切块（示意）</title>
+  <desc>据 Hwang 等论文图 1、§2.2 与表 1 重绘：字节查表后，编码器（4 层 Mamba-2）逐字节处理；路由按 p_t = (1 − cos(q_t, k_{t−1}))/2 打分，b_t = 1{p_t ≥ 0.5}，p_1 = 1；下采样只保留断点处的向量（本例 11 个字节中的第 1 个字节和两个空格，共 3 个）送入主网络（Transformer）；再经平滑（EMA）与上采样（每个块重复到下一个断点）回到每个字节，由解码器预测下一个字节。比例损失的目标压缩比 N 由人设（单级 N=6，实际约 4.7–4.8 字节一块，论文表 1 的 L/XL 规模），断点位置由梯度学习。柱高为示意，非实测值。</desc>
+  <defs>
+    <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
+    </marker>
+    <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
+    </marker>
+    <marker id="blu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/>
+    </marker>
+    <marker id="grn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#009E73"/>
+    </marker>
+  </defs>
+  <rect width="960" height="580" fill="#ffffff"/>
+  <text x="30" y="30" font-size="16" fill="#222" text-anchor="start" font-weight="bold">单级 H-Net 的动态切块（示意）</text>
+  <text x="930" y="30" font-size="12" fill="#666" text-anchor="end">柱高为示意，非实测值</text>
+  <rect x="28" y="148" width="318" height="214" rx="10" fill="none" fill-opacity="0" stroke="#999999" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <rect x="594" y="148" width="318" height="214" rx="10" fill="none" fill-opacity="0" stroke="#999999" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <rect x="28" y="46" width="884" height="72" rx="10" fill="#009E73" fill-opacity="0.08" stroke="#009E73" stroke-width="1.8"/>
+  <text x="470" y="72" font-size="14" fill="#006b4f" text-anchor="middle" font-weight="bold">主网络（Transformer）</text>
+  <text x="470" y="94" font-size="12.5" fill="#333" text-anchor="middle">3 个块之间只做从前往后的横向混合</text>
+  <rect x="40" y="92" width="24" height="18" rx="2" fill="#0072B2" fill-opacity="0.85" stroke="#0072B2" stroke-width="1.2"/>
+  <rect x="121" y="92" width="24" height="18" rx="2" fill="#0072B2" fill-opacity="0.85" stroke="#0072B2" stroke-width="1.2"/>
+  <rect x="229" y="92" width="24" height="18" rx="2" fill="#0072B2" fill-opacity="0.85" stroke="#0072B2" stroke-width="1.2"/>
+  <rect x="606" y="92" width="24" height="18" rx="2" fill="#0072B2" fill-opacity="0.85" stroke="#0072B2" stroke-width="1.2"/>
+  <rect x="687" y="92" width="24" height="18" rx="2" fill="#0072B2" fill-opacity="0.85" stroke="#0072B2" stroke-width="1.2"/>
+  <rect x="795" y="92" width="24" height="18" rx="2" fill="#0072B2" fill-opacity="0.85" stroke="#0072B2" stroke-width="1.2"/>
+  <path d="M55.0,90 Q92.5,70 130.0,90" fill="none" stroke="#E69F00" stroke-width="1.5" marker-end="url(#mix)"/>
+  <path d="M136.0,90 Q187.0,70 238.0,90" fill="none" stroke="#E69F00" stroke-width="1.5" marker-end="url(#mix)"/>
+  <rect x="40" y="172" width="24" height="18" rx="2" fill="#0072B2" fill-opacity="0.85" stroke="#0072B2" stroke-width="1.2"/>
+  <line x1="52.0" y1="170" x2="52.0" y2="114" stroke="#0072B2" stroke-width="1.4" marker-end="url(#blu)"/>
+  <rect x="121" y="172" width="24" height="18" rx="2" fill="#0072B2" fill-opacity="0.85" stroke="#0072B2" stroke-width="1.2"/>
+  <line x1="133.0" y1="170" x2="133.0" y2="114" stroke="#0072B2" stroke-width="1.4" marker-end="url(#blu)"/>
+  <rect x="229" y="172" width="24" height="18" rx="2" fill="#0072B2" fill-opacity="0.85" stroke="#0072B2" stroke-width="1.2"/>
+  <line x1="241.0" y1="170" x2="241.0" y2="114" stroke="#0072B2" stroke-width="1.4" marker-end="url(#blu)"/>
+  <rect x="73" y="176" width="12" height="10" rx="1" fill="none" fill-opacity="0" stroke="#bbbbbb" stroke-width="1" stroke-dasharray="2 2"/>
+  <rect x="100" y="176" width="12" height="10" rx="1" fill="none" fill-opacity="0" stroke="#bbbbbb" stroke-width="1" stroke-dasharray="2 2"/>
+  <rect x="154" y="176" width="12" height="10" rx="1" fill="none" fill-opacity="0" stroke="#bbbbbb" stroke-width="1" stroke-dasharray="2 2"/>
+  <rect x="181" y="176" width="12" height="10" rx="1" fill="none" fill-opacity="0" stroke="#bbbbbb" stroke-width="1" stroke-dasharray="2 2"/>
+  <rect x="208" y="176" width="12" height="10" rx="1" fill="none" fill-opacity="0" stroke="#bbbbbb" stroke-width="1" stroke-dasharray="2 2"/>
+  <rect x="262" y="176" width="12" height="10" rx="1" fill="none" fill-opacity="0" stroke="#bbbbbb" stroke-width="1" stroke-dasharray="2 2"/>
+  <rect x="289" y="176" width="12" height="10" rx="1" fill="none" fill-opacity="0" stroke="#bbbbbb" stroke-width="1" stroke-dasharray="2 2"/>
+  <rect x="316" y="176" width="12" height="10" rx="1" fill="none" fill-opacity="0" stroke="#bbbbbb" stroke-width="1" stroke-dasharray="2 2"/>
+  <line x1="36" y1="264" x2="338" y2="264" stroke="#888" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="26" y="268" font-size="12" fill="#666" text-anchor="end">0.5</text>
+  <rect x="44" y="236" width="16" height="56" rx="1" fill="#0072B2" fill-opacity="0.8" stroke="#0072B2" stroke-width="1"/>
+  <line x1="52.0" y1="234" x2="52.0" y2="194" stroke="#0072B2" stroke-width="1.3" marker-end="url(#blu)"/>
+  <rect x="71" y="282.14250852750257" width="16" height="9.857491472497436" rx="1" fill="#56B4E9" fill-opacity="0.45" stroke="#56B4E9" stroke-width="1"/>
+  <rect x="98" y="284.73726239113245" width="16" height="7.262737608867528" rx="1" fill="#56B4E9" fill-opacity="0.45" stroke="#56B4E9" stroke-width="1"/>
+  <rect x="125" y="236" width="16" height="56" rx="1" fill="#0072B2" fill-opacity="0.8" stroke="#0072B2" stroke-width="1"/>
+  <line x1="133.0" y1="234" x2="133.0" y2="194" stroke="#0072B2" stroke-width="1.3" marker-end="url(#blu)"/>
+  <rect x="152" y="277.2359829044022" width="16" height="14.764017095597806" rx="1" fill="#56B4E9" fill-opacity="0.45" stroke="#56B4E9" stroke-width="1"/>
+  <rect x="179" y="285.91345569998686" width="16" height="6.086544300013141" rx="1" fill="#56B4E9" fill-opacity="0.45" stroke="#56B4E9" stroke-width="1"/>
+  <rect x="206" y="278.9617699353997" width="16" height="13.038230064600338" rx="1" fill="#56B4E9" fill-opacity="0.45" stroke="#56B4E9" stroke-width="1"/>
+  <rect x="233" y="236" width="16" height="56" rx="1" fill="#0072B2" fill-opacity="0.8" stroke="#0072B2" stroke-width="1"/>
+  <line x1="241.0" y1="234" x2="241.0" y2="194" stroke="#0072B2" stroke-width="1.3" marker-end="url(#blu)"/>
+  <rect x="260" y="281.5146662463112" width="16" height="10.485333753688783" rx="1" fill="#56B4E9" fill-opacity="0.45" stroke="#56B4E9" stroke-width="1"/>
+  <rect x="287" y="286.1300161283794" width="16" height="5.869983871620602" rx="1" fill="#56B4E9" fill-opacity="0.45" stroke="#56B4E9" stroke-width="1"/>
+  <rect x="314" y="279.3884640021587" width="16" height="12.611535997841305" rx="1" fill="#56B4E9" fill-opacity="0.45" stroke="#56B4E9" stroke-width="1"/>
+  <text x="68.0" y="305" font-size="12" fill="#0072B2" text-anchor="start">p₁ = 1</text>
+  <rect x="40" y="318" width="294" height="34" rx="6" fill="#0072B2" fill-opacity="0.1" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="187.0" y="340" font-size="13" fill="#222" text-anchor="middle">编码器（4 层 Mamba-2，逐字节）</text>
+  <rect x="40" y="398" width="24" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.3"/>
+  <text x="52.0" y="416" font-size="14" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">t</text>
+  <line x1="52.0" y1="396" x2="52.0" y2="356" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="67" y="398" width="24" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.3"/>
+  <text x="79.0" y="416" font-size="14" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">h</text>
+  <line x1="79.0" y1="396" x2="79.0" y2="356" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="94" y="398" width="24" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.3"/>
+  <text x="106.0" y="416" font-size="14" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">e</text>
+  <line x1="106.0" y1="396" x2="106.0" y2="356" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="121" y="398" width="24" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.3"/>
+  <text x="133.0" y="416" font-size="14" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">_</text>
+  <line x1="133.0" y1="396" x2="133.0" y2="356" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="148" y="398" width="24" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.3"/>
+  <text x="160.0" y="416" font-size="14" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">c</text>
+  <line x1="160.0" y1="396" x2="160.0" y2="356" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="175" y="398" width="24" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.3"/>
+  <text x="187.0" y="416" font-size="14" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">a</text>
+  <line x1="187.0" y1="396" x2="187.0" y2="356" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="202" y="398" width="24" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.3"/>
+  <text x="214.0" y="416" font-size="14" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">t</text>
+  <line x1="214.0" y1="396" x2="214.0" y2="356" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="229" y="398" width="24" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.3"/>
+  <text x="241.0" y="416" font-size="14" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">_</text>
+  <line x1="241.0" y1="396" x2="241.0" y2="356" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="256" y="398" width="24" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.3"/>
+  <text x="268.0" y="416" font-size="14" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">s</text>
+  <line x1="268.0" y1="396" x2="268.0" y2="356" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="283" y="398" width="24" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.3"/>
+  <text x="295.0" y="416" font-size="14" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">a</text>
+  <line x1="295.0" y1="396" x2="295.0" y2="356" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="310" y="398" width="24" height="26" rx="2" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.3"/>
+  <text x="322.0" y="416" font-size="14" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, monospace">t</text>
+  <line x1="322.0" y1="396" x2="322.0" y2="356" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <text x="40" y="446" font-size="12.5" fill="#0072B2" text-anchor="start" font-weight="bold">字节查表（读入）：每个字节一个向量</text>
+  <line x1="618.0" y1="112" x2="618.0" y2="156" stroke="#888" stroke-width="1.3" marker-end="url(#flow)"/>
+  <line x1="699.0" y1="112" x2="699.0" y2="156" stroke="#888" stroke-width="1.3" marker-end="url(#flow)"/>
+  <line x1="807.0" y1="112" x2="807.0" y2="156" stroke="#888" stroke-width="1.3" marker-end="url(#flow)"/>
+  <rect x="606" y="158" width="294" height="30" rx="6" fill="#CC79A7" fill-opacity="0.1" stroke="#CC79A7" stroke-width="1.5"/>
+  <text x="753.0" y="178" font-size="12.5" fill="#222" text-anchor="middle">平滑：按 p_t 做指数滑动插值（EMA）</text>
+  <text x="606" y="216" font-size="12.5" fill="#333" text-anchor="start" font-weight="bold">上采样：每个块重复到下一个断点</text>
+  <line x1="888" y1="190" x2="888" y2="226" stroke="#888" stroke-width="1.3" marker-end="url(#flow)"/>
+  <path d="M607,236 v-5 H683 v5" fill="none" stroke="#0072B2" stroke-width="1.4"/>
+  <path d="M688,236 v-5 H791 v5" fill="none" stroke="#D55E00" stroke-width="1.4"/>
+  <path d="M796,236 v-5 H899 v5" fill="none" stroke="#009E73" stroke-width="1.4"/>
+  <rect x="606" y="240" width="24" height="22" rx="2" fill="#0072B2" fill-opacity="0.85" stroke="#0072B2" stroke-width="1.2"/>
+  <line x1="618.0" y1="264" x2="618.0" y2="314" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="633" y="240" width="24" height="22" rx="2" fill="#0072B2" fill-opacity="0.3" stroke="#0072B2" stroke-width="1.2"/>
+  <line x1="645.0" y1="264" x2="645.0" y2="314" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="660" y="240" width="24" height="22" rx="2" fill="#0072B2" fill-opacity="0.3" stroke="#0072B2" stroke-width="1.2"/>
+  <line x1="672.0" y1="264" x2="672.0" y2="314" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="687" y="240" width="24" height="22" rx="2" fill="#D55E00" fill-opacity="0.85" stroke="#D55E00" stroke-width="1.2"/>
+  <line x1="699.0" y1="264" x2="699.0" y2="314" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="714" y="240" width="24" height="22" rx="2" fill="#D55E00" fill-opacity="0.3" stroke="#D55E00" stroke-width="1.2"/>
+  <line x1="726.0" y1="264" x2="726.0" y2="314" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="741" y="240" width="24" height="22" rx="2" fill="#D55E00" fill-opacity="0.3" stroke="#D55E00" stroke-width="1.2"/>
+  <line x1="753.0" y1="264" x2="753.0" y2="314" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="768" y="240" width="24" height="22" rx="2" fill="#D55E00" fill-opacity="0.3" stroke="#D55E00" stroke-width="1.2"/>
+  <line x1="780.0" y1="264" x2="780.0" y2="314" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="795" y="240" width="24" height="22" rx="2" fill="#009E73" fill-opacity="0.85" stroke="#009E73" stroke-width="1.2"/>
+  <line x1="807.0" y1="264" x2="807.0" y2="314" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="822" y="240" width="24" height="22" rx="2" fill="#009E73" fill-opacity="0.3" stroke="#009E73" stroke-width="1.2"/>
+  <line x1="834.0" y1="264" x2="834.0" y2="314" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="849" y="240" width="24" height="22" rx="2" fill="#009E73" fill-opacity="0.3" stroke="#009E73" stroke-width="1.2"/>
+  <line x1="861.0" y1="264" x2="861.0" y2="314" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="876" y="240" width="24" height="22" rx="2" fill="#009E73" fill-opacity="0.3" stroke="#009E73" stroke-width="1.2"/>
+  <line x1="888.0" y1="264" x2="888.0" y2="314" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <text x="606" y="282" font-size="12" fill="#333" text-anchor="start"></text>
+  <rect x="606" y="318" width="294" height="34" rx="6" fill="#0072B2" fill-opacity="0.1" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="753.0" y="340" font-size="13" fill="#222" text-anchor="middle">解码器（4 层 Mamba-2，逐字节）</text>
+  <line x1="618.0" y1="354" x2="618.0" y2="394" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="606" y="398" width="24" height="26" rx="2" fill="#ffffff" fill-opacity="1" stroke="#888" stroke-width="1.2"/>
+  <text x="618.0" y="416" font-size="14" fill="#444" text-anchor="middle" font-family="Menlo, Consolas, monospace">h</text>
+  <line x1="645.0" y1="354" x2="645.0" y2="394" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="633" y="398" width="24" height="26" rx="2" fill="#ffffff" fill-opacity="1" stroke="#888" stroke-width="1.2"/>
+  <text x="645.0" y="416" font-size="14" fill="#444" text-anchor="middle" font-family="Menlo, Consolas, monospace">e</text>
+  <line x1="672.0" y1="354" x2="672.0" y2="394" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="660" y="398" width="24" height="26" rx="2" fill="#ffffff" fill-opacity="1" stroke="#888" stroke-width="1.2"/>
+  <text x="672.0" y="416" font-size="14" fill="#444" text-anchor="middle" font-family="Menlo, Consolas, monospace">_</text>
+  <line x1="699.0" y1="354" x2="699.0" y2="394" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="687" y="398" width="24" height="26" rx="2" fill="#ffffff" fill-opacity="1" stroke="#888" stroke-width="1.2"/>
+  <text x="699.0" y="416" font-size="14" fill="#444" text-anchor="middle" font-family="Menlo, Consolas, monospace">c</text>
+  <line x1="726.0" y1="354" x2="726.0" y2="394" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="714" y="398" width="24" height="26" rx="2" fill="#ffffff" fill-opacity="1" stroke="#888" stroke-width="1.2"/>
+  <text x="726.0" y="416" font-size="14" fill="#444" text-anchor="middle" font-family="Menlo, Consolas, monospace">a</text>
+  <line x1="753.0" y1="354" x2="753.0" y2="394" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="741" y="398" width="24" height="26" rx="2" fill="#ffffff" fill-opacity="1" stroke="#888" stroke-width="1.2"/>
+  <text x="753.0" y="416" font-size="14" fill="#444" text-anchor="middle" font-family="Menlo, Consolas, monospace">t</text>
+  <line x1="780.0" y1="354" x2="780.0" y2="394" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="768" y="398" width="24" height="26" rx="2" fill="#ffffff" fill-opacity="1" stroke="#888" stroke-width="1.2"/>
+  <text x="780.0" y="416" font-size="14" fill="#444" text-anchor="middle" font-family="Menlo, Consolas, monospace">_</text>
+  <line x1="807.0" y1="354" x2="807.0" y2="394" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="795" y="398" width="24" height="26" rx="2" fill="#ffffff" fill-opacity="1" stroke="#888" stroke-width="1.2"/>
+  <text x="807.0" y="416" font-size="14" fill="#444" text-anchor="middle" font-family="Menlo, Consolas, monospace">s</text>
+  <line x1="834.0" y1="354" x2="834.0" y2="394" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="822" y="398" width="24" height="26" rx="2" fill="#ffffff" fill-opacity="1" stroke="#888" stroke-width="1.2"/>
+  <text x="834.0" y="416" font-size="14" fill="#444" text-anchor="middle" font-family="Menlo, Consolas, monospace">a</text>
+  <line x1="861.0" y1="354" x2="861.0" y2="394" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="849" y="398" width="24" height="26" rx="2" fill="#ffffff" fill-opacity="1" stroke="#888" stroke-width="1.2"/>
+  <text x="861.0" y="416" font-size="14" fill="#444" text-anchor="middle" font-family="Menlo, Consolas, monospace">t</text>
+  <line x1="888.0" y1="354" x2="888.0" y2="394" stroke="#888" stroke-width="1" marker-end="url(#flow)"/>
+  <rect x="876" y="398" width="24" height="26" rx="2" fill="#ffffff" fill-opacity="1" stroke="#888" stroke-width="1.2"/>
+  <text x="888.0" y="416" font-size="14" fill="#444" text-anchor="middle" font-family="Menlo, Consolas, monospace">…</text>
+  <text x="606" y="446" font-size="12.5" fill="#333" text-anchor="start" font-weight="bold">输出头：每个位置预测下一个字节</text>
+  <line x1="336" y1="335" x2="604" y2="335" stroke="#999" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#flow)"/>
+  <text x="470" y="352" font-size="12" fill="#666" text-anchor="middle">残差（逐字节）</text>
+  <line x1="20" y1="380" x2="940" y2="380" stroke="#0072B2" stroke-width="1.6" stroke-dasharray="7 5"/>
+  <rect x="388" y="370" width="164" height="20" rx="0" fill="#ffffff" fill-opacity="1" stroke="none" stroke-width="0"/>
+  <text x="470" y="385" font-size="12.5" fill="#0072B2" text-anchor="middle" font-weight="bold">本书：读入 / 处理分界</text>
+  <text x="358" y="172" font-size="13" fill="#222" text-anchor="start" font-weight="bold">← 下采样</text>
+  <text x="358" y="190" font-size="12" fill="#333" text-anchor="start">只保留 b_t = 1 的向量（11 → 3）</text>
+  <text x="358" y="216" font-size="13" fill="#222" text-anchor="start" font-weight="bold">← 路由：断点概率 p_t</text>
+  <text x="358" y="234" font-size="12.5" fill="#009E73" text-anchor="start" font-weight="bold">具体在哪里断：由梯度学</text>
+  <text x="358" y="256" font-size="12" fill="#222" text-anchor="start">p_t = ½ (1 − cos(q_t, k_(t−1)))</text>
+  <text x="358" y="273" font-size="12" fill="#222" text-anchor="start">b_t = 1{ p_t ≥ 0.5 }，p₁ = 1</text>
+  <circle cx="376" cy="302" r="13" fill="#E69F00" fill-opacity="0.15" stroke="#E69F00" stroke-width="2"/>
+  <line x1="376" y1="302" x2="384" y2="294" stroke="#B37A00" stroke-width="2.4"/>
+  <line x1="365.39339828220176" y1="312.6066017177982" x2="362.5649711574556" y2="315.4350288425444" stroke="#B37A00" stroke-width="1.2"/>
+  <line x1="361.0" y1="302.0" x2="357.0" y2="302.0" stroke="#B37A00" stroke-width="1.2"/>
+  <line x1="365.3933982822018" y1="291.3933982822018" x2="362.5649711574556" y2="288.5649711574556" stroke="#B37A00" stroke-width="1.2"/>
+  <line x1="376.0" y1="287.0" x2="376.0" y2="283.0" stroke="#B37A00" stroke-width="1.2"/>
+  <line x1="386.6066017177982" y1="291.3933982822018" x2="389.4350288425444" y2="288.5649711574556" stroke="#B37A00" stroke-width="1.2"/>
+  <line x1="391.0" y1="302.0" x2="395.0" y2="302.0" stroke="#B37A00" stroke-width="1.2"/>
+  <line x1="386.6066017177982" y1="312.6066017177982" x2="389.4350288425444" y2="315.4350288425444" stroke="#B37A00" stroke-width="1.2"/>
+  <text x="398" y="298" font-size="12.5" fill="#B37A00" text-anchor="start" font-weight="bold">比例损失：目标压缩比 N 由人设</text>
+  <text x="398" y="315" font-size="12" fill="#333" text-anchor="start">单级 N = 6，实际 4.7–4.8 字节/块</text>
+  <path d="M356,302 Q342,298 340,272" fill="none" stroke="#E69F00" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#mix)"/>
+  <line x1="30" y1="480" x2="62" y2="480" stroke="#999" stroke-width="1.2" stroke-dasharray="5 4"/>
+  <text x="70" y="484" font-size="12.5" fill="#555" text-anchor="start">灰色虚线框：作者把外层（编码器 + 切块，去块 + 解码器）类比为分词器 + 嵌入 + 输出头。</text>
+  <line x1="30" y1="504" x2="62" y2="504" stroke="#0072B2" stroke-width="1.6" stroke-dasharray="7 5"/>
+  <text x="70" y="508" font-size="12.5" fill="#555" text-anchor="start">蓝色虚线：本书按“输入是不是已经变成向量”划界，只有字节查表属于读入，切块属于处理。</text>
+  <text x="30" y="534" font-size="12.5" fill="#555" text-anchor="start">断点画在第 1 个字节（p₁ = 1）和两个空格处：单级 H-Net 主要在空格字符处断开（论文 §3.1）。</text>
+  <text x="30" y="556" font-size="12.5" fill="#555" text-anchor="start">下采样后三个块分别覆盖 “the”“_cat”“_sat”；上采样按同样的分组把块向量送回每个字节（右侧同色）。</text>
+</svg>

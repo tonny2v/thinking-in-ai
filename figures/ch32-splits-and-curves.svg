@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" width="760" height="460" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>三份数据的角色与两种典型学习曲线</title>
+  <desc>上半部：训练集每步更新参数，验证集每 M 步用于选择超参数和检查点，测试集只看一次用于报告；反复用测试集调参会使测试数字不再无偏。下半部两幅示意学习曲线：(a) 训练、验证都高且接近；(b) 训练持续下降、验证先降后升，在验证最低点选择检查点。</desc>
+  <defs>
+    <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#777777"/>
+    </marker>
+    <marker id="bad" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/>
+    </marker>
+    <marker id="axis" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#555555"/>
+    </marker>
+  </defs>
+  <rect width="760" height="460" fill="#ffffff"/>
+
+  <text x="380" y="24" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">三份数据的角色</text>
+
+  <!-- 数据块 -->
+  <rect x="40" y="44" width="160" height="44" rx="10" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2" stroke-width="1.6"/>
+  <text x="120" y="72" text-anchor="middle" font-size="15" fill="#0072B2" font-weight="bold">训练集</text>
+  <rect x="300" y="44" width="160" height="44" rx="10" fill="#E69F00" fill-opacity="0.14" stroke="#B37A00" stroke-width="1.6"/>
+  <text x="380" y="72" text-anchor="middle" font-size="15" fill="#8A5D00" font-weight="bold">验证集</text>
+  <rect x="560" y="44" width="160" height="44" rx="10" fill="#009E73" fill-opacity="0.12" stroke="#009E73" stroke-width="1.6"/>
+  <text x="640" y="72" text-anchor="middle" font-size="15" fill="#007A59" font-weight="bold">测试集</text>
+
+  <!-- 去向 -->
+  <rect x="40" y="152" width="160" height="40" rx="6" fill="#ffffff" stroke="#999" stroke-width="1.2"/>
+  <text x="120" y="177" text-anchor="middle" font-size="14" fill="#222">参数 θ</text>
+  <rect x="300" y="152" width="160" height="40" rx="6" fill="#ffffff" stroke="#999" stroke-width="1.2"/>
+  <text x="380" y="177" text-anchor="middle" font-size="14" fill="#222">超参数 / 检查点</text>
+  <rect x="560" y="152" width="160" height="40" rx="6" fill="#ffffff" stroke="#999" stroke-width="1.2"/>
+  <text x="640" y="177" text-anchor="middle" font-size="14" fill="#222">报告数字</text>
+
+  <line x1="120" y1="90" x2="120" y2="148" stroke="#777" stroke-width="1.6" marker-end="url(#flow)"/>
+  <text x="130" y="124" font-size="13" fill="#0072B2">每步</text>
+  <line x1="380" y1="90" x2="380" y2="148" stroke="#777" stroke-width="1.6" marker-end="url(#flow)"/>
+  <text x="370" y="116" text-anchor="end" font-size="13" fill="#8A5D00">每 M 步</text>
+  <text x="370" y="132" text-anchor="end" font-size="13" fill="#8A5D00">可反复看</text>
+  <line x1="640" y1="90" x2="640" y2="148" stroke="#777" stroke-width="1.6" marker-end="url(#flow)"/>
+  <text x="650" y="124" font-size="13" fill="#007A59">只看一次</text>
+
+  <!-- 误用：测试集回流到调参 -->
+  <path d="M572,92 L466,160" fill="none" stroke="#D55E00" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#bad)"/>
+  <circle cx="519" cy="126" r="10" fill="#ffffff" stroke="#D55E00" stroke-width="1.6"/>
+  <path d="M514,121 L524,131 M524,121 L514,131" stroke="#D55E00" stroke-width="2"/>
+  <text x="540" y="130" font-size="12" fill="#D55E00">反复调参 →</text>
+  <text x="540" y="145" font-size="12" fill="#D55E00">数字不再无偏</text>
+
+  <line x1="30" y1="210" x2="730" y2="210" stroke="#dddddd" stroke-width="1"/>
+
+  <!-- (a) -->
+  <text x="60" y="234" font-size="14" font-weight="bold" fill="#222">(a) 训练、验证都高且接近</text>
+  <text x="60" y="252" font-size="12" fill="#555">→ 特征不足、表达不足或优化失败</text>
+  <line x1="70" y1="392" x2="352" y2="392" stroke="#555" stroke-width="1.3" marker-end="url(#axis)"/>
+  <line x1="70" y1="392" x2="70" y2="264" stroke="#555" stroke-width="1.3" marker-end="url(#axis)"/>
+  <text x="211" y="412" text-anchor="middle" font-size="12" fill="#555">训练步数</text>
+  <text x="60" y="330" text-anchor="middle" font-size="12" fill="#555" transform="rotate(-90 60 330)">损失</text>
+  <path d="M72,282 C120,316 170,322 345,318" fill="none" stroke="#E69F00" stroke-width="2.6" stroke-dasharray="7 4"/>
+  <path d="M72,288 C120,325 170,332 345,330" fill="none" stroke="#0072B2" stroke-width="2.6"/>
+  <text x="345" y="308" text-anchor="end" font-size="12" fill="#555">两条线都停在高处</text>
+  <rect x="80" y="364" width="74" height="20" rx="3" fill="#f3f3f3"/>
+  <text x="117" y="378" text-anchor="middle" font-size="12" fill="#666">示意</text>
+
+  <!-- (b) -->
+  <text x="420" y="234" font-size="14" font-weight="bold" fill="#222">(b) 训练持续下降、验证先降后升</text>
+  <text x="420" y="252" font-size="12" fill="#555">→ 检查过拟合、切分与分布漂移</text>
+  <line x1="430" y1="392" x2="712" y2="392" stroke="#555" stroke-width="1.3" marker-end="url(#axis)"/>
+  <line x1="430" y1="392" x2="430" y2="264" stroke="#555" stroke-width="1.3" marker-end="url(#axis)"/>
+  <text x="571" y="412" text-anchor="middle" font-size="12" fill="#555">训练步数</text>
+  <text x="420" y="330" text-anchor="middle" font-size="12" fill="#555" transform="rotate(-90 420 330)">损失</text>
+  <line x1="545" y1="300" x2="545" y2="390" stroke="#999" stroke-width="1" stroke-dasharray="3 3"/>
+  <path d="M432,276 C470,330 505,346 545,346 C590,346 650,328 705,298" fill="none" stroke="#E69F00" stroke-width="2.6" stroke-dasharray="7 4"/>
+  <path d="M432,282 C480,345 560,372 705,382" fill="none" stroke="#0072B2" stroke-width="2.6"/>
+  <circle cx="545" cy="346" r="5" fill="#ffffff" stroke="#D55E00" stroke-width="2"/>
+  <line x1="548" y1="341" x2="566" y2="296" stroke="#D55E00" stroke-width="1.2"/>
+  <text x="572" y="274" font-size="12" fill="#D55E00">验证最低点：</text>
+  <text x="572" y="290" font-size="12" fill="#D55E00">按验证目标选择检查点</text>
+  <rect x="440" y="364" width="74" height="20" rx="3" fill="#f3f3f3"/>
+  <text x="477" y="378" text-anchor="middle" font-size="12" fill="#666">示意</text>
+
+  <!-- 图例 -->
+  <line x1="200" y1="440" x2="236" y2="440" stroke="#0072B2" stroke-width="2.6"/>
+  <text x="244" y="444" font-size="12" fill="#333">训练损失</text>
+  <line x1="320" y1="440" x2="356" y2="440" stroke="#E69F00" stroke-width="2.6" stroke-dasharray="7 4"/>
+  <text x="364" y="444" font-size="12" fill="#333">验证损失</text>
+  <text x="440" y="444" font-size="12" fill="#666">两幅曲线均为示意，无真实数据</text>
+</svg>

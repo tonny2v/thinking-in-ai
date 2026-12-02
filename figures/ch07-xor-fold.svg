@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>隐藏层怎样让异或变得可分</title>
+<desc>左：原始平面上的四种输入与 h2 的门槛 a+b=1；中：W=[[1,1],[1,1]]、c=(0,−1) 的 ReLU 隐藏层，先把平面投到 s=a+b，再在 s=1 处弯折；右：隐藏层坐标 (h1,h2) 中三个点落在弯折线上，直线 h1−2h2=0.5 把可疑与正常分开。</desc>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker><marker id="big" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker></defs>
+<rect width="960" height="420" fill="#ffffff"/>
+<text x="188" y="34" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">原始平面（同图 3.2-4）</text>
+<line x1="68.0" y1="290" x2="308.0" y2="290" stroke="#888"/>
+<line x1="100" y1="322.0" x2="100" y2="82.0" stroke="#888"/>
+<text x="308.0" y="308" text-anchor="end" font-size="13" fill="#333">a</text>
+<text x="92" y="88.0" text-anchor="end" font-size="13" fill="#333">b</text>
+<line x1="68.0" y1="98.0" x2="292.0" y2="322.0" stroke="#D55E00" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="112.8" y="94.80000000000001" font-size="12" fill="#D55E00">h₂ 的门槛 a+b=1</text>
+<line x1="134.0" y1="256.0" x2="228.0" y2="162.0" stroke="#555" stroke-width="1.2" marker-end="url(#ar)"/>
+<text x="238.0" y="176.0" font-size="12" fill="#555">a+b 增大</text>
+<circle cx="100.0" cy="290.0" r="8" fill="#ffffff" stroke="#555555" stroke-width="2"/><circle cx="260.0" cy="130.0" r="8" fill="#ffffff" stroke="#555555" stroke-width="2"/><circle cx="260.0" cy="290.0" r="8" fill="#D55E00" stroke="#ffffff" stroke-width="1.5"/><circle cx="100.0" cy="130.0" r="8" fill="#D55E00" stroke="#ffffff" stroke-width="1.5"/>
+<text x="272" y="134" font-size="12" fill="#333">(1,1)</text>
+<text x="272" y="278" font-size="12" fill="#333">(1,0)</text>
+<text x="112" y="134" font-size="12" fill="#333">(0,1)</text>
+<text x="112" y="282" font-size="12" fill="#333">(0,0)</text>
+<g font-size="12" fill="#444"><text x="30" y="345">实心两点恰好落在门槛上：a+b=1，h₂=0。</text><text x="30" y="364">h₁、h₂ 都只看 a+b，沿灰箭头方向变化。</text></g>
+<g font-size="12" fill="#444"><circle cx="40.0" cy="394.0" r="6" fill="#D55E00" stroke="#ffffff" stroke-width="1.5"/><text x="52" y="398">可疑（y 应为 1）</text><circle cx="170.0" cy="394.0" r="6" fill="#ffffff" stroke="#555555" stroke-width="2"/><text x="182" y="398">正常（y 应为 0）</text></g>
+<line x1="340" y1="190" x2="490" y2="190" stroke="#0072B2" stroke-width="6" marker-end="url(#big)"/>
+<text x="412" y="172" text-anchor="middle" font-size="14" font-weight="bold" fill="#0072B2">ReLU(Wx + c)</text>
+<g font-size="12" fill="#333" text-anchor="middle"><text x="412" y="220">W = [[1, 1], [1, 1]]</text><text x="412" y="238">c = (0, −1)</text></g>
+<g font-size="12" fill="#555" text-anchor="middle"><text x="412" y="272">两行权重相同：</text><text x="412" y="290">先把平面压成一条线</text><text x="412" y="308">s = a + b，</text><text x="412" y="326">ReLU 再在 s = 1 处</text><text x="412" y="344">把这条线弯一下</text></g>
+<text x="730" y="34" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">隐藏层坐标 (h₁, h₂)</text>
+<polygon points="635.0,290 905.0,290 905.0,155.0" fill="#D55E00" fill-opacity="0.10"/>
+<line x1="560" y1="290" x2="905.0" y2="290" stroke="#888"/>
+<line x1="560" y1="290" x2="560" y2="95.0" stroke="#888"/>
+<text x="710" y="308" text-anchor="middle" font-size="12" fill="#666">1</text>
+<text x="860" y="308" text-anchor="middle" font-size="12" fill="#666">2</text>
+<text x="552" y="144" text-anchor="end" font-size="12" fill="#666">1</text>
+<text x="905.0" y="308" text-anchor="end" font-size="13" fill="#333">h₁</text>
+<text x="552" y="101.0" text-anchor="end" font-size="13" fill="#333">h₂</text>
+<polyline points="560,290 710,290 905.0,95.0" fill="none" stroke="#56B4E9" stroke-width="3" stroke-opacity="0.8"/>
+<text x="852.5" y="92.0" text-anchor="end" font-size="12" fill="#0072B2">所有输入都落在这条弯折线上</text>
+<text x="852.5" y="108.0" text-anchor="end" font-size="12" fill="#0072B2">h₂ = max(0, h₁ − 1)</text>
+<line x1="635.0" y1="290" x2="905.0" y2="155.0" stroke="#333" stroke-width="1.8"/>
+<text x="683.5" y="255.8" font-size="12" fill="#222" transform="rotate(-26.57 683.5 255.8)">y = h₁ − 2h₂ = 0.5</text>
+<text x="897.5" y="280" text-anchor="end" font-size="12" font-weight="bold" fill="#D55E00">y &gt; 0.5：可疑</text>
+<text x="612.5" y="177.5" font-size="12" font-weight="bold" fill="#555">y &lt; 0.5：正常</text>
+<circle cx="560.0" cy="290.0" r="8" fill="#ffffff" stroke="#555555" stroke-width="2"/><circle cx="706.0" cy="290.0" r="8" fill="#D55E00" stroke="#ffffff" stroke-width="1.5"/><circle cx="714.0" cy="290.0" r="8" fill="#D55E00" stroke="#ffffff" stroke-width="1.5"/><circle cx="860.0" cy="140.0" r="8" fill="#ffffff" stroke="#555555" stroke-width="2"/>
+<text x="572" y="280" font-size="12" fill="#333">(0,0)</text>
+<text x="846" y="136" text-anchor="end" font-size="12" fill="#333">(1,1) → (2,1)</text>
+<text x="710" y="276" text-anchor="middle" font-size="12" fill="#333">(1,0)</text>
+<g font-size="12" fill="#444"><text x="545" y="345">(1,0) 和 (0,1) 的 a+b 相同，都落到 (1,0)，</text><text x="545" y="364">从拐角处突出来；一条直线就能分开。</text><text x="545" y="383">去掉 ReLU，三点 (0,−1)、(1,0)、(2,1) 共线，分不开。</text></g>
+</svg>

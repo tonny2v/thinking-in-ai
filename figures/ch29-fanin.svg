@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 460" width="820" height="460" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>广播与重复索引：前向多次读取，反向梯度相加</title>
+<desc>上行：b=[1,2,3] 形状 [3]，b.expand(4,3) 的 stride 为 (0,1)，四行读同一组三个存储位置；上游梯度每格为 1（sum）或 1/12（mean），沿第 0 轴求和后 b.grad 为 [4,4,4] 或 [1/3,1/3,1/3]。下行：table=[0,1,2]，索引 [0,0,2] 读第 0 行两次、第 2 行一次；读取 1、2、3 各得上游梯度 1，加回后 table.grad=[2,0,1]。</desc>
+<defs>
+<marker id="gm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+<marker id="bm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+</defs>
+<rect width="820" height="460" fill="#ffffff"/>
+<text x="410" y="28" text-anchor="middle" font-size="17" fill="#333" font-weight="bold">前向里一处数据被读几次，反向就有几份梯度加回这里</text>
+<text x="225" y="56" text-anchor="middle" font-size="14" fill="#0072B2" font-weight="bold">前向：一处数据被读多次</text>
+<text x="615" y="56" text-anchor="middle" font-size="14" fill="#009E73" font-weight="bold">反向：多份梯度加回一处</text>
+<line x1="410" y1="44" x2="410" y2="446" stroke="#bbb" stroke-width="1" stroke-opacity="1"/>
+<line x1="16" y1="266" x2="804" y2="266" stroke="#ddd" stroke-width="1" stroke-opacity="1"/>
+<rect x="16" y="80" width="40" height="24" rx="12" fill="#f2f2f2" stroke="#777" stroke-width="1"/>
+<text x="36" y="97" text-anchor="middle" font-size="13" fill="#333">广播</text>
+<rect x="16" y="286" width="40" height="24" rx="12" fill="#f2f2f2" stroke="#777" stroke-width="1"/>
+<text x="36" y="303" text-anchor="middle" font-size="13" fill="#333">索引</text>
+<rect x="89" y="74" width="42" height="30" rx="4" fill="#e8f1f8" stroke="#0072B2" stroke-width="2"/>
+<text x="110" y="95" text-anchor="middle" font-size="15" fill="#0072B2" font-weight="bold">1</text>
+<rect x="159" y="74" width="42" height="30" rx="4" fill="#e8f1f8" stroke="#0072B2" stroke-width="2"/>
+<text x="180" y="95" text-anchor="middle" font-size="15" fill="#0072B2" font-weight="bold">2</text>
+<rect x="229" y="74" width="42" height="30" rx="4" fill="#e8f1f8" stroke="#0072B2" stroke-width="2"/>
+<text x="250" y="95" text-anchor="middle" font-size="15" fill="#0072B2" font-weight="bold">3</text>
+<text x="290" y="88" text-anchor="start" font-size="13" fill="#333">b，shape [3]</text>
+<text x="290" y="105" text-anchor="start" font-size="12" fill="#555">3 个存储位置</text>
+<line x1="131" y1="89" x2="140" y2="89" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+<line x1="140" y1="89" x2="140" y2="226" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+<line x1="140" y1="142" x2="130" y2="142" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+<line x1="140" y1="170" x2="130" y2="170" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+<line x1="140" y1="198" x2="130" y2="198" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+<line x1="140" y1="226" x2="130" y2="226" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+<line x1="201" y1="89" x2="210" y2="89" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+<line x1="210" y1="89" x2="210" y2="226" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+<line x1="210" y1="142" x2="200" y2="142" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+<line x1="210" y1="170" x2="200" y2="170" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+<line x1="210" y1="198" x2="200" y2="198" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+<line x1="210" y1="226" x2="200" y2="226" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+<line x1="271" y1="89" x2="280" y2="89" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+<line x1="280" y1="89" x2="280" y2="226" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+<line x1="280" y1="142" x2="270" y2="142" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+<line x1="280" y1="170" x2="270" y2="170" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+<line x1="280" y1="198" x2="270" y2="198" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+<line x1="280" y1="226" x2="270" y2="226" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+<rect x="90" y="132" width="40" height="20" rx="3" fill="#ffffff" stroke="#0072B2" stroke-width="1.5"/>
+<text x="110" y="147" text-anchor="middle" font-size="12" fill="#0072B2">1</text>
+<rect x="160" y="132" width="40" height="20" rx="3" fill="#ffffff" stroke="#0072B2" stroke-width="1.5"/>
+<text x="180" y="147" text-anchor="middle" font-size="12" fill="#0072B2">2</text>
+<rect x="230" y="132" width="40" height="20" rx="3" fill="#ffffff" stroke="#0072B2" stroke-width="1.5"/>
+<text x="250" y="147" text-anchor="middle" font-size="12" fill="#0072B2">3</text>
+<rect x="90" y="160" width="40" height="20" rx="3" fill="#ffffff" stroke="#0072B2" stroke-width="1.5"/>
+<text x="110" y="175" text-anchor="middle" font-size="12" fill="#0072B2">1</text>
+<rect x="160" y="160" width="40" height="20" rx="3" fill="#ffffff" stroke="#0072B2" stroke-width="1.5"/>
+<text x="180" y="175" text-anchor="middle" font-size="12" fill="#0072B2">2</text>
+<rect x="230" y="160" width="40" height="20" rx="3" fill="#ffffff" stroke="#0072B2" stroke-width="1.5"/>
+<text x="250" y="175" text-anchor="middle" font-size="12" fill="#0072B2">3</text>
+<rect x="90" y="188" width="40" height="20" rx="3" fill="#ffffff" stroke="#0072B2" stroke-width="1.5"/>
+<text x="110" y="203" text-anchor="middle" font-size="12" fill="#0072B2">1</text>
+<rect x="160" y="188" width="40" height="20" rx="3" fill="#ffffff" stroke="#0072B2" stroke-width="1.5"/>
+<text x="180" y="203" text-anchor="middle" font-size="12" fill="#0072B2">2</text>
+<rect x="230" y="188" width="40" height="20" rx="3" fill="#ffffff" stroke="#0072B2" stroke-width="1.5"/>
+<text x="250" y="203" text-anchor="middle" font-size="12" fill="#0072B2">3</text>
+<rect x="90" y="216" width="40" height="20" rx="3" fill="#ffffff" stroke="#0072B2" stroke-width="1.5"/>
+<text x="110" y="231" text-anchor="middle" font-size="12" fill="#0072B2">1</text>
+<rect x="160" y="216" width="40" height="20" rx="3" fill="#ffffff" stroke="#0072B2" stroke-width="1.5"/>
+<text x="180" y="231" text-anchor="middle" font-size="12" fill="#0072B2">2</text>
+<rect x="230" y="216" width="40" height="20" rx="3" fill="#ffffff" stroke="#0072B2" stroke-width="1.5"/>
+<text x="250" y="231" text-anchor="middle" font-size="12" fill="#0072B2">3</text>
+<text x="290" y="148" text-anchor="start" font-size="13" fill="#333">b.expand(4,3)</text>
+<text x="290" y="166" text-anchor="start" font-size="12" fill="#555">shape [4,3]</text>
+<text x="290" y="186" text-anchor="start" font-size="13" fill="#0072B2" font-weight="bold">stride (0,1)</text>
+<text x="290" y="206" text-anchor="start" font-size="12" fill="#555">第 0 轴步长为 0：</text>
+<text x="290" y="223" text-anchor="start" font-size="12" fill="#555">4 行读同一组位置</text>
+<text x="180" y="252" text-anchor="middle" font-size="12" fill="#555">每个存储位置被读 4 次</text>
+<text x="500" y="88" text-anchor="middle" font-size="12" fill="#555">上游梯度，shape [4,3]</text>
+<rect x="430" y="100" width="40" height="20" rx="3" fill="#e9f6f1" stroke="#009E73" stroke-width="1.5"/>
+<text x="450" y="115" text-anchor="middle" font-size="12" fill="#009E73">1</text>
+<rect x="480" y="100" width="40" height="20" rx="3" fill="#e9f6f1" stroke="#009E73" stroke-width="1.5"/>
+<text x="500" y="115" text-anchor="middle" font-size="12" fill="#009E73">1</text>
+<rect x="530" y="100" width="40" height="20" rx="3" fill="#e9f6f1" stroke="#009E73" stroke-width="1.5"/>
+<text x="550" y="115" text-anchor="middle" font-size="12" fill="#009E73">1</text>
+<rect x="430" y="126" width="40" height="20" rx="3" fill="#e9f6f1" stroke="#009E73" stroke-width="1.5"/>
+<text x="450" y="141" text-anchor="middle" font-size="12" fill="#009E73">1</text>
+<rect x="480" y="126" width="40" height="20" rx="3" fill="#e9f6f1" stroke="#009E73" stroke-width="1.5"/>
+<text x="500" y="141" text-anchor="middle" font-size="12" fill="#009E73">1</text>
+<rect x="530" y="126" width="40" height="20" rx="3" fill="#e9f6f1" stroke="#009E73" stroke-width="1.5"/>
+<text x="550" y="141" text-anchor="middle" font-size="12" fill="#009E73">1</text>
+<rect x="430" y="152" width="40" height="20" rx="3" fill="#e9f6f1" stroke="#009E73" stroke-width="1.5"/>
+<text x="450" y="167" text-anchor="middle" font-size="12" fill="#009E73">1</text>
+<rect x="480" y="152" width="40" height="20" rx="3" fill="#e9f6f1" stroke="#009E73" stroke-width="1.5"/>
+<text x="500" y="167" text-anchor="middle" font-size="12" fill="#009E73">1</text>
+<rect x="530" y="152" width="40" height="20" rx="3" fill="#e9f6f1" stroke="#009E73" stroke-width="1.5"/>
+<text x="550" y="167" text-anchor="middle" font-size="12" fill="#009E73">1</text>
+<rect x="430" y="178" width="40" height="20" rx="3" fill="#e9f6f1" stroke="#009E73" stroke-width="1.5"/>
+<text x="450" y="193" text-anchor="middle" font-size="12" fill="#009E73">1</text>
+<rect x="480" y="178" width="40" height="20" rx="3" fill="#e9f6f1" stroke="#009E73" stroke-width="1.5"/>
+<text x="500" y="193" text-anchor="middle" font-size="12" fill="#009E73">1</text>
+<rect x="530" y="178" width="40" height="20" rx="3" fill="#e9f6f1" stroke="#009E73" stroke-width="1.5"/>
+<text x="550" y="193" text-anchor="middle" font-size="12" fill="#009E73">1</text>
+<text x="500" y="222" text-anchor="middle" font-size="13" fill="#333">sum：每格 1</text>
+<text x="500" y="242" text-anchor="middle" font-size="13" fill="#333">mean：每格 1/12</text>
+<line x1="582" y1="150" x2="652" y2="150" stroke="#009E73" stroke-width="2.2" stroke-opacity="1" marker-end="url(#gm)"/>
+<text x="617" y="138" text-anchor="middle" font-size="12" fill="#009E73">沿第 0 轴求和</text>
+<text x="617" y="170" text-anchor="middle" font-size="12" fill="#555">四份 → 一份</text>
+<text x="730" y="96" text-anchor="middle" font-size="14" fill="#009E73" font-weight="bold">b.grad</text>
+<rect x="660" y="108" width="140" height="34" rx="4" fill="#e9f6f1" stroke="#009E73" stroke-width="2"/>
+<text x="730" y="130" text-anchor="middle" font-size="13" fill="#333">sum：[4, 4, 4]</text>
+<rect x="660" y="152" width="140" height="34" rx="4" fill="#e9f6f1" stroke="#009E73" stroke-width="2"/>
+<text x="730" y="174" text-anchor="middle" font-size="13" fill="#333">mean：[⅓, ⅓, ⅓]</text>
+<text x="730" y="208" text-anchor="middle" font-size="12" fill="#555">每个分量 4 × 1/12 = 1/3</text>
+<text x="290" y="302" text-anchor="start" font-size="13" fill="#333">table，shape [3]</text>
+<text x="290" y="320" text-anchor="start" font-size="13" fill="#0072B2" font-weight="bold">idx = [0, 0, 2]</text>
+<rect x="89" y="290" width="42" height="30" rx="4" fill="#e8f1f8" stroke="#0072B2" stroke-width="2"/>
+<text x="110" y="311" text-anchor="middle" font-size="15" fill="#0072B2" font-weight="bold">0</text>
+<rect x="159" y="290" width="42" height="30" rx="4" fill="#e8f1f8" stroke="#0072B2" stroke-width="2"/>
+<text x="180" y="311" text-anchor="middle" font-size="15" fill="#0072B2" font-weight="bold">1</text>
+<rect x="229" y="290" width="42" height="30" rx="4" fill="#e8f1f8" stroke="#0072B2" stroke-width="2"/>
+<text x="250" y="311" text-anchor="middle" font-size="15" fill="#0072B2" font-weight="bold">2</text>
+<line x1="104" y1="320" x2="80" y2="377" stroke="#0072B2" stroke-width="1.8" stroke-opacity="1" marker-end="url(#bm)"/>
+<rect x="48" y="380" width="64" height="26" rx="3" fill="#ffffff" stroke="#0072B2" stroke-width="1.5"/>
+<text x="80" y="398" text-anchor="middle" font-size="12" fill="#0072B2">读取 1</text>
+<line x1="116" y1="320" x2="160" y2="377" stroke="#0072B2" stroke-width="1.8" stroke-opacity="1" marker-end="url(#bm)"/>
+<rect x="128" y="380" width="64" height="26" rx="3" fill="#ffffff" stroke="#0072B2" stroke-width="1.5"/>
+<text x="160" y="398" text-anchor="middle" font-size="12" fill="#0072B2">读取 2</text>
+<line x1="250" y1="320" x2="250" y2="377" stroke="#0072B2" stroke-width="1.8" stroke-opacity="1" marker-end="url(#bm)"/>
+<rect x="218" y="380" width="64" height="26" rx="3" fill="#ffffff" stroke="#0072B2" stroke-width="1.5"/>
+<text x="250" y="398" text-anchor="middle" font-size="12" fill="#0072B2">读取 3</text>
+<text x="210" y="430" text-anchor="middle" font-size="12" fill="#555">第 0 行被读 2 次，第 1 行 0 次，第 2 行 1 次</text>
+<text x="545" y="284" text-anchor="middle" font-size="12" fill="#555">上游梯度（对 sum 求导）</text>
+<text x="460" y="303" text-anchor="middle" font-size="12" fill="#0072B2">读取 1</text>
+<rect x="434" y="310" width="52" height="26" rx="3" fill="#e9f6f1" stroke="#009E73" stroke-width="1.5"/>
+<text x="460" y="328" text-anchor="middle" font-size="13" fill="#009E73">1</text>
+<text x="540" y="303" text-anchor="middle" font-size="12" fill="#0072B2">读取 2</text>
+<rect x="514" y="310" width="52" height="26" rx="3" fill="#e9f6f1" stroke="#009E73" stroke-width="1.5"/>
+<text x="540" y="328" text-anchor="middle" font-size="13" fill="#009E73">1</text>
+<text x="630" y="303" text-anchor="middle" font-size="12" fill="#0072B2">读取 3</text>
+<rect x="604" y="310" width="52" height="26" rx="3" fill="#e9f6f1" stroke="#009E73" stroke-width="1.5"/>
+<text x="630" y="328" text-anchor="middle" font-size="13" fill="#009E73">1</text>
+<line x1="460" y1="336" x2="472" y2="377" stroke="#009E73" stroke-width="1.8" stroke-opacity="1" marker-end="url(#gm)"/>
+<line x1="540" y1="336" x2="488" y2="377" stroke="#009E73" stroke-width="1.8" stroke-opacity="1" marker-end="url(#gm)"/>
+<line x1="630" y1="336" x2="700" y2="377" stroke="#009E73" stroke-width="1.8" stroke-opacity="1" marker-end="url(#gm)"/>
+<rect x="454" y="380" width="52" height="30" rx="4" fill="#e9f6f1" stroke="#009E73" stroke-width="2"/>
+<text x="480" y="401" text-anchor="middle" font-size="15" fill="#009E73" font-weight="bold">2</text>
+<rect x="564" y="380" width="52" height="30" rx="4" fill="#e9f6f1" stroke="#009E73" stroke-width="2"/>
+<text x="590" y="401" text-anchor="middle" font-size="15" fill="#009E73" font-weight="bold">0</text>
+<rect x="674" y="380" width="52" height="30" rx="4" fill="#e9f6f1" stroke="#009E73" stroke-width="2"/>
+<text x="700" y="401" text-anchor="middle" font-size="15" fill="#009E73" font-weight="bold">1</text>
+<text x="446" y="400" text-anchor="end" font-size="13" fill="#B36B00" font-weight="bold">1+1</text>
+<text x="590" y="430" text-anchor="middle" font-size="13" fill="#009E73" font-weight="bold">table.grad = [2, 0, 1]</text>
+</svg>

@@ -19,16 +19,20 @@ def main():
     torch.testing.assert_close(
         output, F.scaled_dot_product_attention(q, k, v, attn_mask=allowed)
     )
-    # SDPA 的 True 是允许；MHA 的布尔掩码约定相反。
-    # 扰动未来的值向量，检查较早的查询结果是否保持不变。
-    changed = v.detach().clone()
-    changed[:, :, 2:] += 100
+    # 扰动未来位置的查询、键和值，检查较早的查询结果是否保持不变；
+    # 只改 V 查不出经由 Q/K 的泄漏，例如沿查询轴做 softmax。
+    future = [t.detach().clone() for t in (q, k, v)]
+    for t in future:
+        t[:, :, 2:] += 100
     torch.testing.assert_close(
         output[:, :, :2],
-        F.scaled_dot_product_attention(q, k, changed, attn_mask=allowed)[
-            :, :, :2
-        ],
+        F.scaled_dot_product_attention(*future, attn_mask=allowed)[:, :, :2],
     )
+    # SDPA 的 True 是允许；MHA 的布尔 True 是屏蔽，所以这里传 ~allowed。
+    mha = torch.nn.MultiheadAttention(6, 2, batch_first=True)
+    x = torch.randn(2, 4, 6)
+    mha_weights = mha(x, x, x, attn_mask=~allowed, average_attn_weights=False)[1]
+    assert (mha_weights[..., ~allowed] == 0).all()
     output.square().mean().backward()
     assert all(t.grad.abs().sum() > 0 for t in [q, k, v])
     print("first-head causal weights =", weights[0, 0].detach().tolist())

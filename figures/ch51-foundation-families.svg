@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 840" width="1200" height="840" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>四种时间序列基础模型的结构对照</title>
+<desc>TimesFM 1.0：首 patch 统计量归一化，长 32 的输入 patch，decoder-only 20 层因果注意力，每位置预测长 128 的片段，MSE，200M。Chronos：均值缩放与 4094 个分箱 token，T5 编码器—解码器（论文另有 decoder-only GPT-2 变体），自回归采样 20 条轨迹估计分位数，编码器只读上下文，20M–710M。Chronos-Bolt：历史切成 patch 输入编码器，解码器直接多步输出分位数，9M–205M。Chronos-2：标准化加 sinh⁻¹ 后分 patch，仅编码器，时间注意力不带因果掩码，组注意力跨序列，未来位置的目标与仅历史协变量置为缺失，直接输出 21 个分位点，120M（另有 28M）。底部：TimesFM 2.5 与 3.0 的版本要点。</desc>
+<rect width="1200" height="840" fill="#ffffff"/>
+<text x="24" y="34" font-size="18" font-weight="bold" fill="#222">四种时间序列基础模型：输入、主干、输出与防泄漏方式</text>
+<text x="24" y="56" font-size="13" fill="#555">规格出自各自论文与官方仓库（核对日期 2026-11-28）。蓝：因果/解码；橙：离散化；绿：直接输出分位数。</text>
+<rect x="148.0" y="72" width="250.0" height="34" rx="6" fill="#333"/>
+<text x="273.0" y="94" text-anchor="middle" font-size="14" font-weight="bold" fill="#fff">TimesFM 1.0（2024）</text>
+<rect x="406.0" y="72" width="250.0" height="34" rx="6" fill="#333"/>
+<text x="531.0" y="94" text-anchor="middle" font-size="14" font-weight="bold" fill="#fff">Chronos（2024）</text>
+<rect x="664.0" y="72" width="250.0" height="34" rx="6" fill="#333"/>
+<text x="789.0" y="94" text-anchor="middle" font-size="14" font-weight="bold" fill="#fff">Chronos-Bolt（2024-11）</text>
+<rect x="922.0" y="72" width="250.0" height="34" rx="6" fill="#333"/>
+<text x="1047.0" y="94" text-anchor="middle" font-size="14" font-weight="bold" fill="#fff">Chronos-2（2025-10）</text>
+<text x="24" y="171.0" font-size="14" font-weight="bold" fill="#222">① 输入编码</text>
+<rect x="148.0" y="118" width="250.0" height="88" rx="6" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2" stroke-opacity="0.7"/>
+<text x="158.0" y="158.0" font-size="13" fill="#222">首 patch 均值/标准差归一化</text>
+<text x="158.0" y="176.0" font-size="13" fill="#222">长 32 的 patch 经残差 MLP</text>
+<rect x="406.0" y="118" width="250.0" height="88" rx="6" fill="#E69F00" fill-opacity="0.10" stroke="#E69F00" stroke-opacity="0.7"/>
+<text x="416.0" y="158.0" font-size="13" fill="#222">均值缩放 x/s</text>
+<text x="416.0" y="176.0" font-size="13" fill="#222">→ 4094 个分箱 token</text>
+<rect x="664.0" y="118" width="250.0" height="88" rx="6" fill="#888" fill-opacity="0.10" stroke="#888" stroke-opacity="0.7"/>
+<text x="674.0" y="158.0" font-size="13" fill="#222">历史切成多点 patch</text>
+<text x="674.0" y="176.0" font-size="13" fill="#222">连续 patch 进编码器，不经词表</text>
+<rect x="922.0" y="118" width="250.0" height="88" rx="6" fill="#888" fill-opacity="0.10" stroke="#888" stroke-opacity="0.7"/>
+<text x="932.0" y="158.0" font-size="13" fill="#222">标准化 + sinh⁻¹</text>
+<text x="932.0" y="176.0" font-size="13" fill="#222">压缩离群值 → patch</text>
+<text x="24" y="294.0" font-size="14" font-weight="bold" fill="#222">② 主干</text>
+<rect x="148.0" y="214" width="250.0" height="142" rx="6" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2" stroke-opacity="0.7"/>
+<text x="158.0" y="281.0" font-size="13" fill="#222">decoder-only，20 层</text>
+<text x="158.0" y="299.0" font-size="13" fill="#222">因果注意力（下三角）</text>
+<rect x="406.0" y="214" width="250.0" height="142" rx="6" fill="#888" fill-opacity="0.10" stroke="#888" stroke-opacity="0.7"/>
+<text x="416.0" y="272.0" font-size="13" fill="#222">T5 编码器—解码器</text>
+<text x="416.0" y="290.0" font-size="13" fill="#222">（论文另有 decoder-only</text>
+<text x="416.0" y="308.0" font-size="13" fill="#222">GPT-2 变体）</text>
+<rect x="664.0" y="214" width="250.0" height="142" rx="6" fill="#888" fill-opacity="0.10" stroke="#888" stroke-opacity="0.7"/>
+<text x="674.0" y="290.0" font-size="13" fill="#222">T5 编码器—解码器</text>
+<rect x="922.0" y="214" width="250.0" height="142" rx="6" fill="#009E73" fill-opacity="0.10" stroke="#009E73" stroke-opacity="0.7"/>
+<text x="932.0" y="272.0" font-size="13" fill="#222">仅编码器；时间注意力</text>
+<text x="932.0" y="290.0" font-size="13" fill="#222">不带因果掩码（全满）</text>
+<text x="932.0" y="308.0" font-size="13" fill="#222">+ 组注意力跨序列</text>
+<rect x="342.0" y="302" width="10" height="10" fill="#0072B2"/>
+<rect x="353.0" y="302" width="10" height="10" fill="#e6e6e6"/>
+<rect x="364.0" y="302" width="10" height="10" fill="#e6e6e6"/>
+<rect x="375.0" y="302" width="10" height="10" fill="#e6e6e6"/>
+<rect x="342.0" y="313" width="10" height="10" fill="#0072B2"/>
+<rect x="353.0" y="313" width="10" height="10" fill="#0072B2"/>
+<rect x="364.0" y="313" width="10" height="10" fill="#e6e6e6"/>
+<rect x="375.0" y="313" width="10" height="10" fill="#e6e6e6"/>
+<rect x="342.0" y="324" width="10" height="10" fill="#0072B2"/>
+<rect x="353.0" y="324" width="10" height="10" fill="#0072B2"/>
+<rect x="364.0" y="324" width="10" height="10" fill="#0072B2"/>
+<rect x="375.0" y="324" width="10" height="10" fill="#e6e6e6"/>
+<rect x="342.0" y="335" width="10" height="10" fill="#0072B2"/>
+<rect x="353.0" y="335" width="10" height="10" fill="#0072B2"/>
+<rect x="364.0" y="335" width="10" height="10" fill="#0072B2"/>
+<rect x="375.0" y="335" width="10" height="10" fill="#0072B2"/>
+<rect x="1116.0" y="302" width="10" height="10" fill="#009E73"/>
+<rect x="1127.0" y="302" width="10" height="10" fill="#009E73"/>
+<rect x="1138.0" y="302" width="10" height="10" fill="#009E73"/>
+<rect x="1149.0" y="302" width="10" height="10" fill="#009E73"/>
+<rect x="1116.0" y="313" width="10" height="10" fill="#009E73"/>
+<rect x="1127.0" y="313" width="10" height="10" fill="#009E73"/>
+<rect x="1138.0" y="313" width="10" height="10" fill="#009E73"/>
+<rect x="1149.0" y="313" width="10" height="10" fill="#009E73"/>
+<rect x="1116.0" y="324" width="10" height="10" fill="#009E73"/>
+<rect x="1127.0" y="324" width="10" height="10" fill="#009E73"/>
+<rect x="1138.0" y="324" width="10" height="10" fill="#009E73"/>
+<rect x="1149.0" y="324" width="10" height="10" fill="#009E73"/>
+<rect x="1116.0" y="335" width="10" height="10" fill="#009E73"/>
+<rect x="1127.0" y="335" width="10" height="10" fill="#009E73"/>
+<rect x="1138.0" y="335" width="10" height="10" fill="#009E73"/>
+<rect x="1149.0" y="335" width="10" height="10" fill="#009E73"/>
+<text x="24" y="417.0" font-size="14" font-weight="bold" fill="#222">③ 输出</text>
+<rect x="148.0" y="364" width="250.0" height="88" rx="6" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2" stroke-opacity="0.7"/>
+<text x="158.0" y="404.0" font-size="13" fill="#222">每位置预测下一个</text>
+<text x="158.0" y="422.0" font-size="13" fill="#222">长 128 的片段，MSE 点预测</text>
+<rect x="406.0" y="364" width="250.0" height="88" rx="6" fill="#E69F00" fill-opacity="0.10" stroke="#E69F00" stroke-opacity="0.7"/>
+<text x="416.0" y="404.0" font-size="13" fill="#222">自回归采样 token</text>
+<text x="416.0" y="422.0" font-size="13" fill="#222">20 条轨迹的经验分位数</text>
+<rect x="664.0" y="364" width="250.0" height="88" rx="6" fill="#009E73" fill-opacity="0.10" stroke="#009E73" stroke-opacity="0.7"/>
+<text x="674.0" y="404.0" font-size="13" fill="#222">解码器直接多步</text>
+<text x="674.0" y="422.0" font-size="13" fill="#222">输出分位数</text>
+<rect x="922.0" y="364" width="250.0" height="88" rx="6" fill="#009E73" fill-opacity="0.10" stroke="#009E73" stroke-opacity="0.7"/>
+<text x="932.0" y="404.0" font-size="13" fill="#222">直接多步输出 21 个</text>
+<text x="932.0" y="422.0" font-size="13" fill="#222">分位点（0.01–0.99）</text>
+<text x="24" y="513.0" font-size="14" font-weight="bold" fill="#222">④ 防泄漏方式</text>
+<rect x="148.0" y="460" width="250.0" height="88" rx="6" fill="#0072B2" fill-opacity="0.10" stroke="#0072B2" stroke-opacity="0.7"/>
+<text x="158.0" y="500.0" font-size="13" fill="#222">因果掩码</text>
+<text x="158.0" y="518.0" font-size="13" fill="#222">+ 首 patch 统计量</text>
+<rect x="406.0" y="460" width="250.0" height="88" rx="6" fill="#888" fill-opacity="0.10" stroke="#888" stroke-opacity="0.7"/>
+<text x="416.0" y="500.0" font-size="13" fill="#222">编码器只读上下文，</text>
+<text x="416.0" y="518.0" font-size="13" fill="#222">解码器逐 token 生成未来</text>
+<rect x="664.0" y="460" width="250.0" height="88" rx="6" fill="#888" fill-opacity="0.10" stroke="#888" stroke-opacity="0.7"/>
+<text x="674.0" y="509.0" font-size="13" fill="#222">编码器只读上下文</text>
+<rect x="922.0" y="460" width="250.0" height="88" rx="6" fill="#009E73" fill-opacity="0.10" stroke="#009E73" stroke-opacity="0.7"/>
+<text x="932.0" y="500.0" font-size="13" fill="#222">未来位置的目标与仅历史</text>
+<text x="932.0" y="518.0" font-size="13" fill="#222">协变量置为缺失（输入掩蔽）</text>
+<text x="24" y="589.0" font-size="14" font-weight="bold" fill="#222">⑤ 规模</text>
+<rect x="148.0" y="556" width="250.0" height="48" rx="6" fill="#888" fill-opacity="0.10" stroke="#888" stroke-opacity="0.7"/>
+<text x="158.0" y="585.0" font-size="13" fill="#222">200M</text>
+<rect x="406.0" y="556" width="250.0" height="48" rx="6" fill="#888" fill-opacity="0.10" stroke="#888" stroke-opacity="0.7"/>
+<text x="416.0" y="585.0" font-size="13" fill="#222">20M–710M</text>
+<rect x="664.0" y="556" width="250.0" height="48" rx="6" fill="#888" fill-opacity="0.10" stroke="#888" stroke-opacity="0.7"/>
+<text x="674.0" y="585.0" font-size="13" fill="#222">9M–205M</text>
+<rect x="922.0" y="556" width="250.0" height="48" rx="6" fill="#888" fill-opacity="0.10" stroke="#888" stroke-opacity="0.7"/>
+<text x="932.0" y="585.0" font-size="13" fill="#222">120M（另有 28M）</text>
+<line x1="24" y1="618" x2="1176" y2="618" stroke="#ddd"/>
+<text x="24" y="642" font-size="14" font-weight="bold" fill="#222">Chronos-2 的组注意力</text>
+<text x="24" y="662" font-size="12" fill="#555">时间注意力沿行，组注意力沿列：</text>
+<text x="24" y="680" font-size="12" fill="#555">同一组各序列在同一 patch 索引上汇聚；</text>
+<text x="24" y="698" font-size="12" fill="#555">不指定分组时每条序列自成一组。</text>
+<text x="350" y="649" text-anchor="end" font-size="12" fill="#444">目标：销量</text>
+<rect x="360" y="634" width="38" height="22" rx="3" fill="#56B4E9" stroke="none" stroke-dasharray="3 2"/>
+<rect x="404" y="634" width="38" height="22" rx="3" fill="#56B4E9" stroke="none" stroke-dasharray="3 2"/>
+<rect x="448" y="634" width="38" height="22" rx="3" fill="#56B4E9" stroke="none" stroke-dasharray="3 2"/>
+<rect x="492" y="634" width="38" height="22" rx="3" fill="#56B4E9" stroke="none" stroke-dasharray="3 2"/>
+<rect x="536" y="634" width="38" height="22" rx="3" fill="#56B4E9" stroke="none" stroke-dasharray="3 2"/>
+<rect x="580" y="634" width="38" height="22" rx="3" fill="#56B4E9" stroke="none" stroke-dasharray="3 2"/>
+<rect x="624" y="634" width="38" height="22" rx="3" fill="#fff" stroke="#999" stroke-dasharray="3 2"/>
+<text x="643" y="650" text-anchor="middle" font-size="12" fill="#666">缺失</text>
+<rect x="668" y="634" width="38" height="22" rx="3" fill="#fff" stroke="#999" stroke-dasharray="3 2"/>
+<text x="687" y="650" text-anchor="middle" font-size="12" fill="#666">缺失</text>
+<text x="350" y="679" text-anchor="end" font-size="12" fill="#444">协变量：客流</text>
+<rect x="360" y="664" width="38" height="22" rx="3" fill="#56B4E9" stroke="none" stroke-dasharray="3 2"/>
+<rect x="404" y="664" width="38" height="22" rx="3" fill="#56B4E9" stroke="none" stroke-dasharray="3 2"/>
+<rect x="448" y="664" width="38" height="22" rx="3" fill="#56B4E9" stroke="none" stroke-dasharray="3 2"/>
+<rect x="492" y="664" width="38" height="22" rx="3" fill="#56B4E9" stroke="none" stroke-dasharray="3 2"/>
+<rect x="536" y="664" width="38" height="22" rx="3" fill="#56B4E9" stroke="none" stroke-dasharray="3 2"/>
+<rect x="580" y="664" width="38" height="22" rx="3" fill="#56B4E9" stroke="none" stroke-dasharray="3 2"/>
+<rect x="624" y="664" width="38" height="22" rx="3" fill="#fff" stroke="#999" stroke-dasharray="3 2"/>
+<text x="643" y="680" text-anchor="middle" font-size="12" fill="#666">缺失</text>
+<rect x="668" y="664" width="38" height="22" rx="3" fill="#fff" stroke="#999" stroke-dasharray="3 2"/>
+<text x="687" y="680" text-anchor="middle" font-size="12" fill="#666">缺失</text>
+<text x="350" y="709" text-anchor="end" font-size="12" fill="#444">协变量：促销</text>
+<rect x="360" y="694" width="38" height="22" rx="3" fill="#009E73" stroke="none" stroke-dasharray="3 2"/>
+<rect x="404" y="694" width="38" height="22" rx="3" fill="#009E73" stroke="none" stroke-dasharray="3 2"/>
+<rect x="448" y="694" width="38" height="22" rx="3" fill="#009E73" stroke="none" stroke-dasharray="3 2"/>
+<rect x="492" y="694" width="38" height="22" rx="3" fill="#009E73" stroke="none" stroke-dasharray="3 2"/>
+<rect x="536" y="694" width="38" height="22" rx="3" fill="#009E73" stroke="none" stroke-dasharray="3 2"/>
+<rect x="580" y="694" width="38" height="22" rx="3" fill="#009E73" stroke="none" stroke-dasharray="3 2"/>
+<rect x="624" y="694" width="38" height="22" rx="3" fill="#009E73" stroke="none" stroke-dasharray="3 2"/>
+<rect x="668" y="694" width="38" height="22" rx="3" fill="#009E73" stroke="none" stroke-dasharray="3 2"/>
+<rect x="445" y="630" width="44" height="88" rx="5" fill="none" stroke="#D55E00" stroke-width="2"/>
+<rect x="665" y="630" width="44" height="88" rx="5" fill="none" stroke="#D55E00" stroke-width="2"/>
+<text x="467" y="738" text-anchor="middle" font-size="12" fill="#C04A00">组注意力（同一 patch 索引，含未来位置）</text>
+<text x="728" y="682" font-size="12" fill="#666">未来 patch：目标与仅历史</text>
+<text x="728" y="700" font-size="12" fill="#666">协变量置为缺失，只填已知未来</text>
+<line x1="621" y1="626" x2="621" y2="724" stroke="#0072B2" stroke-dasharray="4 3"/>
+<text x="616" y="622" text-anchor="end" font-size="12" fill="#0072B2">预测起点</text>
+<rect x="24" y="760" width="1152" height="64" rx="6" fill="#0072B2" fill-opacity="0.06" stroke="#0072B2" stroke-opacity="0.5"/>
+<text x="40" y="784" font-size="13" fill="#222"><tspan font-weight="bold">TimesFM 2.5：</tspan>200M（2.0 为 500M），上下文 16k，去掉频率指示，可选 30M 分位数头（最长 1k 步）。</text>
+<text x="40" y="808" font-size="13" fill="#222"><tspan font-weight="bold">TimesFM 3.0：</tspan>原生多变量，past-only 与 past-future 协变量，示例输出 9 个分位点（0.1–0.9）；下载权重为非商业许可，经 Google Cloud 可商用。</text>
+</svg>

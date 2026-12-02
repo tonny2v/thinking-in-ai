@@ -1,4 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 520" width="820" height="520" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 570" width="820" height="570" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>横向混合的四格地图</title>
+  <desc>横轴是和谁混合（稠密或先挑一部分），纵轴是历史怎么保存（完整保留或压缩成固定大小）。标准注意力在左上，DSA 在右上，线性注意力、Mamba、早期 SSM 在左下，H2O 在右下；滑动窗口与 StreamingLLM 放在右下格顶部，存的是原样条目，条数封顶，不属于窄带；两行之间的窄带放条数仍增长但更慢的方法：Log-Linear Attention、HCA、CSA。</desc>
   <defs>
     <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
@@ -7,36 +9,46 @@
       <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
     </marker>
   </defs>
-  <rect width="820" height="520" fill="#ffffff"/>
+  <rect width="820" height="570" fill="#ffffff"/>
   <text x="470" y="30" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">和谁混合</text>
   <text x="320.0" y="56" text-anchor="middle" font-size="14" fill="#333">稠密：和所有单元</text>
   <text x="620.0" y="56" text-anchor="middle" font-size="14" fill="#333">选择：先挑一部分</text>
-  <text x="40" y="260" text-anchor="middle" font-size="15" font-weight="bold" fill="#333" transform="rotate(-90 40 260)">历史怎么保存</text>
+  <text x="40" y="288" text-anchor="middle" font-size="15" font-weight="bold" fill="#333" transform="rotate(-90 40 288)">历史怎么保存</text>
   <text x="156" y="159.0" text-anchor="end" font-size="14" fill="#333">完整保留</text>
   <text x="156" y="179.0" text-anchor="end" font-size="12" fill="#666">（KV 缓存）</text>
-  <text x="156" y="349.0" text-anchor="end" font-size="14" fill="#333">压缩成</text>
-  <text x="156" y="369.0" text-anchor="end" font-size="14" fill="#333">固定大小状态</text>
-  <text x="156" y="389.0" text-anchor="end" font-size="12" fill="#666">（存储有上限）</text>
+  <text x="156" y="405" text-anchor="end" font-size="14" fill="#333">压缩成</text>
+  <text x="156" y="425" text-anchor="end" font-size="14" fill="#333">固定大小状态</text>
+  <text x="156" y="445" text-anchor="end" font-size="12" fill="#666">（存储有上限）</text>
   <rect x="170" y="70" width="300" height="190" fill="#E69F00" fill-opacity="0.05" stroke="#E69F00" stroke-width="1.5"/>
   <rect x="470" y="70" width="300" height="190" fill="#E69F00" fill-opacity="0.05" stroke="#E69F00" stroke-width="1.5"/>
-  <rect x="170" y="260" width="300" height="190" fill="#E69F00" fill-opacity="0.05" stroke="#E69F00" stroke-width="1.5"/>
-  <rect x="470" y="260" width="300" height="190" fill="#E69F00" fill-opacity="0.05" stroke="#E69F00" stroke-width="1.5"/>
+  <rect x="170" y="316" width="300" height="190" fill="#E69F00" fill-opacity="0.05" stroke="#E69F00" stroke-width="1.5"/>
+  <rect x="470" y="316" width="300" height="190" fill="#E69F00" fill-opacity="0.05" stroke="#E69F00" stroke-width="1.5"/>
+  <rect x="170" y="260" width="600" height="56" fill="#FFF7E6"/>
+  <line x1="170" y1="260" x2="770" y2="260" stroke="#E69F00" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <line x1="170" y1="316" x2="770" y2="316" stroke="#E69F00" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <line x1="470" y1="260" x2="470" y2="316" stroke="#E69F00" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="156" y="284" text-anchor="end" font-size="12" fill="#666">压缩，但条数</text>
+  <text x="156" y="300" text-anchor="end" font-size="12" fill="#666">仍增长</text>
+  <text x="320" y="282" text-anchor="middle" font-size="13" fill="#222"><tspan font-weight="bold">Log-Linear Attention</tspan><tspan font-size="12" fill="#B37A00">（O(log L) 个状态）</tspan></text>
+  <text x="320" y="303" text-anchor="middle" font-size="13" fill="#222"><tspan font-weight="bold">HCA</tspan><tspan font-size="12" fill="#B37A00">（DeepSeek-V4，每 128 个 token 一条）</tspan></text>
+  <text x="620" y="279" text-anchor="middle" font-size="13" fill="#222"><tspan font-weight="bold">CSA</tspan><tspan font-size="12" fill="#B37A00">（DeepSeek-V4）</tspan></text>
+  <text x="620" y="296" text-anchor="middle" font-size="12" fill="#B37A00">每 4 个 token 一条，再挑 Top-k</text>
   <text x="320.0" y="165.0" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">标准注意力</text>
   <text x="320.0" y="185.0" text-anchor="middle" font-size="12" fill="#B37A00">（由内容决定）</text>
   <text x="620.0" y="135.0" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">DSA 等稀疏注意力</text>
   <text x="620.0" y="155.0" text-anchor="middle" font-size="12" fill="#B37A00">（由内容决定，按内容挑）</text>
-  <text x="320.0" y="318.0" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">线性注意力</text>
-  <text x="320.0" y="336.0" text-anchor="middle" font-size="12" fill="#B37A00">（由内容决定）</text>
-  <text x="320.0" y="368.0" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">Mamba</text>
-  <text x="320.0" y="386.0" text-anchor="middle" font-size="12" fill="#B37A00">（由内容决定，写入时按内容加权）</text>
-  <text x="320.0" y="418.0" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">早期 SSM</text>
-  <text x="320.0" y="436.0" text-anchor="middle" font-size="12" fill="#B37A00">（固定，相当于卷积）</text>
-  <text x="620.0" y="350.0" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">KV 缓存驱逐（如 H2O）</text>
-  <text x="620.0" y="370.0" text-anchor="middle" font-size="12" fill="#B37A00">（由内容决定，按内容挑）</text>
-  <text x="620.0" y="392.0" text-anchor="middle" font-size="12" fill="#666">按注意力分数留下少数条目，其余丢弃</text>
-  <text x="620.0" y="410.0" text-anchor="middle" font-size="12" fill="#666">丢掉的再也找不回来</text>
-  <rect x="505.0" y="236" width="230" height="48" rx="6" fill="#ffffff" stroke="#888888" stroke-width="1"/>
-  <text x="620.0" y="256" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">滑动窗口、StreamingLLM</text>
-  <text x="620.0" y="275" text-anchor="middle" font-size="12" fill="#B37A00">（按位置挑，窗口外可丢弃）</text>
-  <text x="470" y="490" text-anchor="middle" font-size="13" fill="#666">括号内：横向混合的权重从哪来，以及挑选方式</text>
+  <text x="320.0" y="374" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">线性注意力</text>
+  <text x="320.0" y="392" text-anchor="middle" font-size="12" fill="#B37A00">（由内容决定）</text>
+  <text x="320.0" y="424" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">Mamba</text>
+  <text x="320.0" y="442" text-anchor="middle" font-size="12" fill="#B37A00">（由内容决定，写入时按内容加权）</text>
+  <text x="320.0" y="474" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">早期 SSM</text>
+  <text x="320.0" y="492" text-anchor="middle" font-size="12" fill="#B37A00">（固定，相当于卷积）</text>
+  <text x="620.0" y="406" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">KV 缓存驱逐（如 H2O）</text>
+  <text x="620.0" y="426" text-anchor="middle" font-size="12" fill="#B37A00">（由内容决定，按内容挑）</text>
+  <text x="620.0" y="448" text-anchor="middle" font-size="12" fill="#666">按注意力分数留下少数条目，其余丢弃</text>
+  <text x="620.0" y="466" text-anchor="middle" font-size="12" fill="#666">丢掉的再也找不回来</text>
+  <rect x="505.0" y="326" width="230" height="46" rx="6" fill="#ffffff" stroke="#888888" stroke-width="1"/>
+  <text x="620.0" y="345" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">滑动窗口、StreamingLLM</text>
+  <text x="620.0" y="363" text-anchor="middle" font-size="12" fill="#B37A00">（按位置挑，存原样条目，条数封顶）</text>
+  <text x="470" y="546" text-anchor="middle" font-size="13" fill="#666">括号内：横向混合的权重从哪来、挑选方式；中间窄带里的条数随长度增长，但比长度慢得多</text>
 </svg>

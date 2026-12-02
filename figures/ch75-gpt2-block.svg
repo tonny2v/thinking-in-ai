@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 660" width="960" height="660" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>GPT-2 的 Pre-LN decoder 与初代 GPT 的 Post-LN 对照</title>
+  <desc>主图：input_ids 查词表 wte 与位置表 wpe 后相加得到 h0；残差主干贯穿两个 block 且本身不归一化；注意力分支 ln_1、c_attn、4 头因果注意力、c_proj；MLP 分支 ln_2、c_fc、GELU、c_proj；最后 ln_f，再与 wte 转置相乘得 logits，输出层与 wte 共用参数。灰字为 GPT-2 Small 尺寸。右侧插图：2018 年 GPT 在残差相加后做 LayerNorm，最后没有 ln_f。</desc>
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#555"/>
+    </marker>
+    <marker id="arB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/>
+    </marker>
+  </defs>
+  <rect width="960" height="660" fill="#ffffff"/>
+
+  <text x="40" y="28" font-size="16" font-weight="bold" fill="#222">GPT-2 的 Pre-LN decoder</text>
+  <text x="252" y="28" font-size="12.5" fill="#666">黑字：本章随机小配置（教学设定）；灰字：GPT-2 Small</text>
+
+  <!-- 输入编号 -->
+  <text x="40" y="65" font-size="13" fill="#222">input_ids [1,6]</text>
+  <g font-size="13" text-anchor="middle">
+    <rect x="170" y="46" width="36" height="26" fill="#ffffff" stroke="#888"/><text x="188" y="64">3</text>
+    <rect x="206" y="46" width="36" height="26" fill="#ffffff" stroke="#888"/><text x="224" y="64">5</text>
+    <rect x="242" y="46" width="36" height="26" fill="#ffffff" stroke="#888"/><text x="260" y="64">7</text>
+    <rect x="278" y="46" width="36" height="26" fill="#ffffff" stroke="#888"/><text x="296" y="64">9</text>
+    <rect x="314" y="46" width="36" height="26" fill="#ffffff" stroke="#888"/><text x="332" y="64">11</text>
+    <rect x="350" y="46" width="36" height="26" fill="#ffffff" stroke="#888"/><text x="368" y="64">13</text>
+  </g>
+  <text x="400" y="64" font-size="12" fill="#666">位置 t = 0…5</text>
+
+  <!-- 两张参数表 -->
+  <path d="M200,72 L150,98" stroke="#555" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+  <path d="M330,72 L370,98" stroke="#555" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+  <rect x="40" y="100" width="200" height="50" rx="5" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.8"/>
+  <text x="140" y="121" text-anchor="middle" font-size="13.5" fill="#222">wte = E：32×24，按编号取行</text>
+  <text x="140" y="141" text-anchor="middle" font-size="12" fill="#666">50,257×768</text>
+  <rect x="270" y="100" width="210" height="50" rx="5" fill="#eeeeee" stroke="#888" stroke-width="1.5"/>
+  <text x="375" y="121" text-anchor="middle" font-size="13.5" fill="#222">wpe = P：16×24，取第 0–5 行</text>
+  <text x="375" y="141" text-anchor="middle" font-size="12" fill="#666">1024×768</text>
+
+  <circle cx="150" cy="182" r="11" fill="#ffffff" stroke="#0072B2" stroke-width="2"/>
+  <text x="150" y="187" text-anchor="middle" font-size="15" fill="#0072B2">+</text>
+  <path d="M140,150 L147,168" stroke="#555" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+  <path d="M360,150 L163,178" stroke="#555" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+  <text x="172" y="198" font-size="13" fill="#222">h<tspan font-size="10" dy="3">0</tspan><tspan dy="-3">&#160;= E[x</tspan><tspan font-size="10" dy="3">t</tspan><tspan dy="-3">] + P[t]　[1,6,24]</tspan></text>
+
+  <!-- 残差主干 -->
+  <line x1="150" y1="193" x2="150" y2="307" stroke="#0072B2" stroke-width="5" stroke-opacity="0.7"/>
+  <line x1="150" y1="329" x2="150" y2="444" stroke="#0072B2" stroke-width="5" stroke-opacity="0.7"/>
+  <line x1="150" y1="466" x2="150" y2="498" stroke="#0072B2" stroke-width="5" stroke-opacity="0.7"/>
+  <text transform="translate(86,345) rotate(-90)" text-anchor="middle" font-size="13" fill="#0072B2">残差主干：从不归一化</text>
+
+  <!-- Block 框 -->
+  <rect x="100" y="210" width="568" height="268" rx="8" fill="none" stroke="#999" stroke-width="1.3" stroke-dasharray="6 4"/>
+  <text x="660" y="228" text-anchor="end" font-size="13" font-weight="bold" fill="#444">Block ×2（GPT-2 Small：×12）</text>
+
+  <!-- 注意力分支 -->
+  <path d="M150,256 L178,256" stroke="#555" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+  <rect x="180" y="238" width="58" height="36" rx="5" fill="#E69F00" fill-opacity="0.15" stroke="#E69F00" stroke-width="1.6"/>
+  <text x="209" y="261" text-anchor="middle" font-size="13" fill="#222">ln_1</text>
+  <path d="M238,256 L256,256" stroke="#555" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+  <rect x="258" y="238" width="100" height="36" rx="5" fill="#ffffff" stroke="#555" stroke-width="1.4"/>
+  <text x="308" y="261" text-anchor="middle" font-size="13" fill="#222">c_attn 24→72</text>
+  <text x="308" y="290" text-anchor="middle" font-size="12" fill="#666">768→2304</text>
+  <path d="M358,256 L374,256" stroke="#555" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+  <rect x="376" y="238" width="104" height="36" rx="5" fill="#ffffff" stroke="#555" stroke-width="1.4"/>
+  <text x="428" y="253" text-anchor="middle" font-size="12.5" fill="#222">拆成 q、k、v</text>
+  <text x="428" y="268" text-anchor="middle" font-size="12" fill="#222">4 头 × 6 维</text>
+  <text x="428" y="290" text-anchor="middle" font-size="12" fill="#666">12 头 × 64 维</text>
+  <path d="M480,256 L494,256" stroke="#555" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+  <!-- 6×6 因果掩码 -->
+  <g stroke="#ffffff" stroke-width="0.8">
+    <rect x="497" y="235" width="7" height="7" fill="#56B4E9"/><rect x="504" y="235" width="7" height="7" fill="#d9d9d9"/><rect x="511" y="235" width="7" height="7" fill="#d9d9d9"/><rect x="518" y="235" width="7" height="7" fill="#d9d9d9"/><rect x="525" y="235" width="7" height="7" fill="#d9d9d9"/><rect x="532" y="235" width="7" height="7" fill="#d9d9d9"/>
+    <rect x="497" y="242" width="7" height="7" fill="#56B4E9"/><rect x="504" y="242" width="7" height="7" fill="#56B4E9"/><rect x="511" y="242" width="7" height="7" fill="#d9d9d9"/><rect x="518" y="242" width="7" height="7" fill="#d9d9d9"/><rect x="525" y="242" width="7" height="7" fill="#d9d9d9"/><rect x="532" y="242" width="7" height="7" fill="#d9d9d9"/>
+    <rect x="497" y="249" width="7" height="7" fill="#56B4E9"/><rect x="504" y="249" width="7" height="7" fill="#56B4E9"/><rect x="511" y="249" width="7" height="7" fill="#56B4E9"/><rect x="518" y="249" width="7" height="7" fill="#d9d9d9"/><rect x="525" y="249" width="7" height="7" fill="#d9d9d9"/><rect x="532" y="249" width="7" height="7" fill="#d9d9d9"/>
+    <rect x="497" y="256" width="7" height="7" fill="#56B4E9"/><rect x="504" y="256" width="7" height="7" fill="#56B4E9"/><rect x="511" y="256" width="7" height="7" fill="#56B4E9"/><rect x="518" y="256" width="7" height="7" fill="#56B4E9"/><rect x="525" y="256" width="7" height="7" fill="#d9d9d9"/><rect x="532" y="256" width="7" height="7" fill="#d9d9d9"/>
+    <rect x="497" y="263" width="7" height="7" fill="#56B4E9"/><rect x="504" y="263" width="7" height="7" fill="#56B4E9"/><rect x="511" y="263" width="7" height="7" fill="#56B4E9"/><rect x="518" y="263" width="7" height="7" fill="#56B4E9"/><rect x="525" y="263" width="7" height="7" fill="#56B4E9"/><rect x="532" y="263" width="7" height="7" fill="#d9d9d9"/>
+    <rect x="497" y="270" width="7" height="7" fill="#56B4E9"/><rect x="504" y="270" width="7" height="7" fill="#56B4E9"/><rect x="511" y="270" width="7" height="7" fill="#56B4E9"/><rect x="518" y="270" width="7" height="7" fill="#56B4E9"/><rect x="525" y="270" width="7" height="7" fill="#56B4E9"/><rect x="532" y="270" width="7" height="7" fill="#56B4E9"/>
+  </g>
+  <text x="518" y="290" text-anchor="middle" font-size="12" fill="#444">因果掩码 6×6</text>
+  <path d="M541,256 L556,256" stroke="#555" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+  <rect x="558" y="238" width="100" height="36" rx="5" fill="#ffffff" stroke="#555" stroke-width="1.4"/>
+  <text x="608" y="253" text-anchor="middle" font-size="12.5" fill="#222">softmax · V</text>
+  <text x="608" y="268" text-anchor="middle" font-size="12" fill="#222">合并 4 个头</text>
+  <path d="M608,274 L608,300" stroke="#555" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+  <rect x="558" y="302" width="100" height="32" rx="5" fill="#ffffff" stroke="#555" stroke-width="1.4"/>
+  <text x="608" y="323" text-anchor="middle" font-size="13" fill="#222">c_proj 24→24</text>
+  <text x="608" y="350" text-anchor="middle" font-size="12" fill="#666">768→768</text>
+  <path d="M558,318 L163,318" stroke="#555" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+  <circle cx="150" cy="318" r="11" fill="#ffffff" stroke="#0072B2" stroke-width="2"/>
+  <text x="150" y="323" text-anchor="middle" font-size="15" fill="#0072B2">+</text>
+  <text x="250" y="311" font-size="12" fill="#666">注意力输出加回主干：x + attn(ln_1(x))</text>
+
+  <!-- MLP 分支 -->
+  <path d="M150,392 L178,392" stroke="#555" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+  <rect x="180" y="374" width="58" height="36" rx="5" fill="#E69F00" fill-opacity="0.15" stroke="#E69F00" stroke-width="1.6"/>
+  <text x="209" y="397" text-anchor="middle" font-size="13" fill="#222">ln_2</text>
+  <path d="M238,392 L256,392" stroke="#555" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+  <rect x="258" y="374" width="100" height="36" rx="5" fill="#ffffff" stroke="#555" stroke-width="1.4"/>
+  <text x="308" y="397" text-anchor="middle" font-size="13" fill="#222">c_fc 24→96</text>
+  <text x="308" y="426" text-anchor="middle" font-size="12" fill="#666">768→3072</text>
+  <path d="M358,392 L374,392" stroke="#555" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+  <rect x="376" y="374" width="70" height="36" rx="5" fill="#ffffff" stroke="#555" stroke-width="1.4"/>
+  <text x="411" y="397" text-anchor="middle" font-size="13" fill="#222">GELU</text>
+  <path d="M446,392 L462,392" stroke="#555" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+  <rect x="464" y="374" width="110" height="36" rx="5" fill="#ffffff" stroke="#555" stroke-width="1.4"/>
+  <text x="519" y="397" text-anchor="middle" font-size="13" fill="#222">c_proj 96→24</text>
+  <text x="519" y="426" text-anchor="middle" font-size="12" fill="#666">3072→768</text>
+  <path d="M574,392 L600,392 L600,455 L163,455" stroke="#555" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+  <circle cx="150" cy="455" r="11" fill="#ffffff" stroke="#0072B2" stroke-width="2"/>
+  <text x="150" y="460" text-anchor="middle" font-size="15" fill="#0072B2">+</text>
+  <text x="250" y="448" font-size="12" fill="#666">每个位置独立做同一个 MLP：x + mlp(ln_2(x))</text>
+
+  <!-- ln_f 与输出 -->
+  <rect x="105" y="500" width="90" height="32" rx="5" fill="#E69F00" fill-opacity="0.18" stroke="#E69F00" stroke-width="2.5"/>
+  <text x="150" y="521" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#222">ln_f</text>
+  <text x="208" y="514" font-size="13" fill="#222">Pre-LN 需要的末层归一化</text>
+  <text x="208" y="531" font-size="12" fill="#666">主干在送进输出层前只归一化这一次</text>
+  <path d="M150,532 L150,556" stroke="#555" stroke-width="1.4" fill="none" marker-end="url(#ar)"/>
+  <rect x="80" y="558" width="250" height="40" rx="5" fill="#009E73" fill-opacity="0.1" stroke="#009E73" stroke-width="1.8"/>
+  <text x="205" y="583" text-anchor="middle" font-size="13.5" fill="#222">logits = h · Eᵀ　[1,6,32]</text>
+  <text x="342" y="583" font-size="12" fill="#666">GPT-2 Small：[1, T, 50,257]</text>
+
+  <!-- 权重共享虚线 -->
+  <path d="M40,125 L24,125 L24,578 L78,578" stroke="#0072B2" stroke-width="1.6" stroke-dasharray="6 4" fill="none" marker-end="url(#arB)"/>
+  <text x="80" y="624" font-size="12.5" fill="#0072B2">虚线：同一份参数，wte.weight is lm_head.weight；位置表 wpe 不参与输出</text>
+
+  <!-- 右侧插图：初代 GPT Post-LN -->
+  <rect x="696" y="46" width="246" height="584" rx="8" fill="#f7f7f7" stroke="#bbbbbb"/>
+  <text x="819" y="74" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">对照：2018 GPT 的 Post-LN</text>
+  <g font-size="13" text-anchor="middle" fill="#222">
+    <rect x="749" y="92" width="120" height="28" rx="5" fill="#ffffff" stroke="#555"/><text x="809" y="111">x（上一层输出）</text>
+    <rect x="749" y="146" width="120" height="28" rx="5" fill="#ffffff" stroke="#555"/><text x="809" y="165">attn</text>
+    <circle cx="809" cy="208" r="11" fill="#ffffff" stroke="#0072B2" stroke-width="2"/><text x="809" y="213" font-size="15" fill="#0072B2">+</text>
+    <rect x="749" y="236" width="120" height="28" rx="5" fill="#E69F00" fill-opacity="0.18" stroke="#E69F00" stroke-width="1.8"/><text x="809" y="255">LN（ln_1）</text>
+    <rect x="749" y="290" width="120" height="28" rx="5" fill="#ffffff" stroke="#555"/><text x="809" y="309">MLP</text>
+    <circle cx="809" cy="352" r="11" fill="#ffffff" stroke="#0072B2" stroke-width="2"/><text x="809" y="357" font-size="15" fill="#0072B2">+</text>
+    <rect x="749" y="380" width="120" height="28" rx="5" fill="#E69F00" fill-opacity="0.18" stroke="#E69F00" stroke-width="1.8"/><text x="809" y="399">LN（ln_2）</text>
+    <rect x="749" y="434" width="120" height="28" rx="5" fill="#ffffff" stroke="#555"/><text x="809" y="453">下一个 block</text>
+  </g>
+  <g stroke="#555" stroke-width="1.4" fill="none">
+    <path d="M809,120 L809,144" marker-end="url(#ar)"/>
+    <path d="M809,174 L809,195" marker-end="url(#ar)"/>
+    <path d="M809,219 L809,234" marker-end="url(#ar)"/>
+    <path d="M809,264 L809,288" marker-end="url(#ar)"/>
+    <path d="M809,318 L809,339" marker-end="url(#ar)"/>
+    <path d="M809,363 L809,378" marker-end="url(#ar)"/>
+    <path d="M809,408 L809,432" marker-end="url(#ar)"/>
+  </g>
+  <g stroke="#0072B2" stroke-width="1.6" fill="none">
+    <path d="M869,106 L900,106 L900,208 L822,208" marker-end="url(#arB)"/>
+    <path d="M869,276 L900,276 L900,352 L822,352" marker-end="url(#arB)"/>
+  </g>
+  <text x="719" y="490" font-size="12.5" fill="#222">先相加，再归一化：</text>
+  <text x="719" y="510" font-size="12.5" fill="#222">n = LN(x + attn(x))</text>
+  <text x="719" y="528" font-size="12.5" fill="#222">h = LN(n + mlp(n))</text>
+  <text x="719" y="554" font-size="12.5" fill="#D55E00">最后一个 block 之后</text>
+  <text x="719" y="572" font-size="12.5" fill="#D55E00">直接接输出层，没有 ln_f</text>
+  <text x="719" y="600" font-size="12" fill="#666">依据：初代作者代码 train.py</text>
+  <text x="719" y="617" font-size="12" fill="#666">的 block() 与 model()</text>
+</svg>

@@ -1,4 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 600" width="920" height="600" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>残差流</title>
+  <desc>三条竖直的灰色粗线代表三个单元的残差流。两层各有一个注意力子层和一个 FFN 子层：注意力在单元之间搬运信息（相邻方框之间的水平橙色箭头，以及上方连接单元 1 和单元 3 的橙色弧线），FFN 在每个单元内部加工（方框内竖直橙色箭头），结果都经加号加回各自的残差流。图中省略了层归一化。</desc>
   <defs>
     <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
@@ -7,22 +9,22 @@
       <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
     </marker>
   </defs>
-  <rect width="920" height="600" fill="#ffffff"/>
+  <rect width="960" height="600" fill="#ffffff"/>
   <text x="110" y="32" text-anchor="middle" font-size="14" fill="#333" font-weight="bold">单元 1</text>
-  <text x="110" y="54" text-anchor="middle" font-size="11" fill="#0072B2">读入的嵌入向量</text>
+  <text x="110" y="54" text-anchor="middle" font-size="12" fill="#0072B2">读入的嵌入向量</text>
   <line x1="110" y1="70" x2="110" y2="530" stroke="#d6d6d6" stroke-width="10"/>
   <line x1="110" y1="520" x2="110" y2="544" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
-  <text x="110" y="568" text-anchor="middle" font-size="11" fill="#009E73">送往读出</text>
+  <text x="110" y="568" text-anchor="middle" font-size="12" fill="#009E73">送往读出</text>
   <text x="350" y="32" text-anchor="middle" font-size="14" fill="#333" font-weight="bold">单元 2</text>
-  <text x="350" y="54" text-anchor="middle" font-size="11" fill="#0072B2">读入的嵌入向量</text>
+  <text x="350" y="54" text-anchor="middle" font-size="12" fill="#0072B2">读入的嵌入向量</text>
   <line x1="350" y1="70" x2="350" y2="530" stroke="#d6d6d6" stroke-width="10"/>
   <line x1="350" y1="520" x2="350" y2="544" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
-  <text x="350" y="568" text-anchor="middle" font-size="11" fill="#009E73">送往读出</text>
+  <text x="350" y="568" text-anchor="middle" font-size="12" fill="#009E73">送往读出</text>
   <text x="590" y="32" text-anchor="middle" font-size="14" fill="#333" font-weight="bold">单元 3</text>
-  <text x="590" y="54" text-anchor="middle" font-size="11" fill="#0072B2">读入的嵌入向量</text>
+  <text x="590" y="54" text-anchor="middle" font-size="12" fill="#0072B2">读入的嵌入向量</text>
   <line x1="590" y1="70" x2="590" y2="530" stroke="#d6d6d6" stroke-width="10"/>
   <line x1="590" y1="520" x2="590" y2="544" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
-  <text x="590" y="568" text-anchor="middle" font-size="11" fill="#009E73">送往读出</text>
+  <text x="590" y="568" text-anchor="middle" font-size="12" fill="#009E73">送往读出</text>
   <path d="M115,100 H148" fill="none" stroke="#888888" stroke-width="1.5"/>
   <rect x="150" y="86" width="100" height="56" rx="6" fill="#E69F00" fill-opacity="0.08" stroke="#E69F00" stroke-width="1.5"/>
   <text x="200" y="119" text-anchor="middle" font-size="12" fill="#B37A00">注意力</text>
@@ -41,26 +43,27 @@
   <path d="M680,142 V166 H602" fill="none" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
   <circle cx="590" cy="166" r="10" fill="#ffffff" stroke="#888888" stroke-width="1.5"/>
   <text x="590" y="171" text-anchor="middle" font-size="15" fill="#555">+</text>
+  <path d="M206,84 Q440,40 674,84" fill="none" stroke="#E69F00" stroke-width="2" marker-start="url(#mix)" marker-end="url(#mix)"/>
   <line x1="252" y1="114" x2="388" y2="114" stroke="#E69F00" stroke-width="2" marker-start="url(#mix)" marker-end="url(#mix)"/>
   <line x1="492" y1="114" x2="628" y2="114" stroke="#E69F00" stroke-width="2" marker-start="url(#mix)" marker-end="url(#mix)"/>
   <path d="M115,205 H148" fill="none" stroke="#888888" stroke-width="1.5"/>
   <rect x="150" y="191" width="100" height="56" rx="6" fill="#E69F00" fill-opacity="0.08" stroke="#E69F00" stroke-width="1.5"/>
   <line x1="200" y1="199" x2="200" y2="239" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <text x="212" y="224" text-anchor="start" font-size="11" fill="#B37A00">FFN</text>
+  <text x="212" y="224" text-anchor="start" font-size="12" fill="#B37A00">FFN</text>
   <path d="M200,247 V271 H122" fill="none" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
   <circle cx="110" cy="271" r="10" fill="#ffffff" stroke="#888888" stroke-width="1.5"/>
   <text x="110" y="276" text-anchor="middle" font-size="15" fill="#555">+</text>
   <path d="M355,205 H388" fill="none" stroke="#888888" stroke-width="1.5"/>
   <rect x="390" y="191" width="100" height="56" rx="6" fill="#E69F00" fill-opacity="0.08" stroke="#E69F00" stroke-width="1.5"/>
   <line x1="440" y1="199" x2="440" y2="239" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <text x="452" y="224" text-anchor="start" font-size="11" fill="#B37A00">FFN</text>
+  <text x="452" y="224" text-anchor="start" font-size="12" fill="#B37A00">FFN</text>
   <path d="M440,247 V271 H362" fill="none" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
   <circle cx="350" cy="271" r="10" fill="#ffffff" stroke="#888888" stroke-width="1.5"/>
   <text x="350" y="276" text-anchor="middle" font-size="15" fill="#555">+</text>
   <path d="M595,205 H628" fill="none" stroke="#888888" stroke-width="1.5"/>
   <rect x="630" y="191" width="100" height="56" rx="6" fill="#E69F00" fill-opacity="0.08" stroke="#E69F00" stroke-width="1.5"/>
   <line x1="680" y1="199" x2="680" y2="239" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <text x="692" y="224" text-anchor="start" font-size="11" fill="#B37A00">FFN</text>
+  <text x="692" y="224" text-anchor="start" font-size="12" fill="#B37A00">FFN</text>
   <path d="M680,247 V271 H602" fill="none" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
   <circle cx="590" cy="271" r="10" fill="#ffffff" stroke="#888888" stroke-width="1.5"/>
   <text x="590" y="276" text-anchor="middle" font-size="15" fill="#555">+</text>
@@ -82,39 +85,41 @@
   <path d="M680,372 V396 H602" fill="none" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
   <circle cx="590" cy="396" r="10" fill="#ffffff" stroke="#888888" stroke-width="1.5"/>
   <text x="590" y="401" text-anchor="middle" font-size="15" fill="#555">+</text>
+  <path d="M206,314 Q440,270 674,314" fill="none" stroke="#E69F00" stroke-width="2" marker-start="url(#mix)" marker-end="url(#mix)"/>
   <line x1="252" y1="344" x2="388" y2="344" stroke="#E69F00" stroke-width="2" marker-start="url(#mix)" marker-end="url(#mix)"/>
   <line x1="492" y1="344" x2="628" y2="344" stroke="#E69F00" stroke-width="2" marker-start="url(#mix)" marker-end="url(#mix)"/>
   <path d="M115,435 H148" fill="none" stroke="#888888" stroke-width="1.5"/>
   <rect x="150" y="421" width="100" height="56" rx="6" fill="#E69F00" fill-opacity="0.08" stroke="#E69F00" stroke-width="1.5"/>
   <line x1="200" y1="429" x2="200" y2="469" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <text x="212" y="454" text-anchor="start" font-size="11" fill="#B37A00">FFN</text>
+  <text x="212" y="454" text-anchor="start" font-size="12" fill="#B37A00">FFN</text>
   <path d="M200,477 V501 H122" fill="none" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
   <circle cx="110" cy="501" r="10" fill="#ffffff" stroke="#888888" stroke-width="1.5"/>
   <text x="110" y="506" text-anchor="middle" font-size="15" fill="#555">+</text>
   <path d="M355,435 H388" fill="none" stroke="#888888" stroke-width="1.5"/>
   <rect x="390" y="421" width="100" height="56" rx="6" fill="#E69F00" fill-opacity="0.08" stroke="#E69F00" stroke-width="1.5"/>
   <line x1="440" y1="429" x2="440" y2="469" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <text x="452" y="454" text-anchor="start" font-size="11" fill="#B37A00">FFN</text>
+  <text x="452" y="454" text-anchor="start" font-size="12" fill="#B37A00">FFN</text>
   <path d="M440,477 V501 H362" fill="none" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
   <circle cx="350" cy="501" r="10" fill="#ffffff" stroke="#888888" stroke-width="1.5"/>
   <text x="350" y="506" text-anchor="middle" font-size="15" fill="#555">+</text>
   <path d="M595,435 H628" fill="none" stroke="#888888" stroke-width="1.5"/>
   <rect x="630" y="421" width="100" height="56" rx="6" fill="#E69F00" fill-opacity="0.08" stroke="#E69F00" stroke-width="1.5"/>
   <line x1="680" y1="429" x2="680" y2="469" stroke="#E69F00" stroke-width="2" marker-end="url(#mix)"/>
-  <text x="692" y="454" text-anchor="start" font-size="11" fill="#B37A00">FFN</text>
+  <text x="692" y="454" text-anchor="start" font-size="12" fill="#B37A00">FFN</text>
   <path d="M680,477 V501 H602" fill="none" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
   <circle cx="590" cy="501" r="10" fill="#ffffff" stroke="#888888" stroke-width="1.5"/>
   <text x="590" y="506" text-anchor="middle" font-size="15" fill="#555">+</text>
-  <text x="770" y="110" text-anchor="start" font-size="13" fill="#B37A00" font-weight="bold">横向混合</text>
-  <text x="770" y="128" text-anchor="start" font-size="11" fill="#666">注意力：单元之间搬运信息</text>
-  <text x="770" y="215" text-anchor="start" font-size="13" fill="#B37A00" font-weight="bold">纵向混合</text>
-  <text x="770" y="233" text-anchor="start" font-size="11" fill="#666">FFN：每个单元各自加工</text>
-  <text x="770" y="340" text-anchor="start" font-size="13" fill="#B37A00" font-weight="bold">横向混合</text>
-  <text x="770" y="358" text-anchor="start" font-size="11" fill="#666">第 2 层</text>
-  <text x="770" y="445" text-anchor="start" font-size="13" fill="#B37A00" font-weight="bold">纵向混合</text>
-  <text x="770" y="463" text-anchor="start" font-size="11" fill="#666">第 2 层</text>
+  <text x="770" y="110" text-anchor="start" font-size="13" fill="#B37A00" font-weight="bold">横向混合 · 第 1 层</text>
+  <text x="770" y="128" text-anchor="start" font-size="12" fill="#666">注意力：单元之间搬运信息</text>
+  <text x="770" y="215" text-anchor="start" font-size="13" fill="#B37A00" font-weight="bold">纵向混合 · 第 1 层</text>
+  <text x="770" y="233" text-anchor="start" font-size="12" fill="#666">FFN：每个单元各自加工</text>
+  <text x="770" y="340" text-anchor="start" font-size="13" fill="#B37A00" font-weight="bold">横向混合 · 第 2 层</text>
+  <text x="770" y="358" text-anchor="start" font-size="12" fill="#666">注意力：同上，再搬一轮</text>
+  <text x="770" y="445" text-anchor="start" font-size="13" fill="#B37A00" font-weight="bold">纵向混合 · 第 2 层</text>
+  <text x="770" y="463" text-anchor="start" font-size="12" fill="#666">FFN：再加工一轮</text>
   <text x="770" y="520" text-anchor="start" font-size="12" fill="#333">灰色粗线：残差流</text>
-  <text x="770" y="538" text-anchor="start" font-size="11" fill="#666">每个子层从中取用信息，</text>
-  <text x="770" y="554" text-anchor="start" font-size="11" fill="#666">算完再加回去</text>
+  <text x="770" y="538" text-anchor="start" font-size="12" fill="#666">每个子层从中取用信息，</text>
+  <text x="770" y="554" text-anchor="start" font-size="12" fill="#666">算完再加回去</text>
+  <text x="770" y="580" text-anchor="start" font-size="12" fill="#666">（图中省略了层归一化）</text>
   <line x1="755" y1="80" x2="755" y2="560" stroke="#eeeeee"/>
 </svg>

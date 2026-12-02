@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 430" width="820" height="430" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>注意力分数中轴的保留与收缩</title>
+<desc>Q 形状 [B,H,Lq,d]，K 形状 [B,H,Lk,d]。B 与 H 逐批逐头对齐并保留；两个 d 求和后消失；Lq 与 Lk 交叉，输出 S 形状 [B,H,Lq,Lk]，对应 einsum "bhqd,bhkd->bhqk"。下方对比：H=Lq=2、Lk=d=3 时漏写转置仍得到形状 [1,2,2,3]，不报错；H=2、Lq=3、Lk=5、d=4 时漏写转置报 RuntimeError（[2,4] but got [2,5]），正确形状为 [1,2,3,5]。</desc>
+<defs><marker id="bm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker><marker id="gm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker><marker id="om" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker></defs>
+<rect width="820" height="430" fill="#ffffff"/>
+<text x="410" y="26" text-anchor="middle" font-size="17" fill="#333" font-weight="bold">注意力分数：保留 B、H，收缩 d，Lq 与 Lk 交叉成矩阵</text>
+<text x="68" y="99" text-anchor="end" font-size="16" fill="#333" font-weight="bold">Q</text>
+<rect x="80" y="78" width="58" height="30" rx="2" fill="#f0f0f0" stroke="#888" stroke-width="2"/>
+<text x="109" y="99" text-anchor="middle" font-size="14" fill="#555" font-weight="bold">B</text>
+<rect x="138" y="78" width="58" height="30" rx="2" fill="#f0f0f0" stroke="#888" stroke-width="2"/>
+<text x="167" y="99" text-anchor="middle" font-size="14" fill="#555" font-weight="bold">H</text>
+<rect x="196" y="78" width="58" height="30" rx="2" fill="#e8f1f8" stroke="#0072B2" stroke-width="2"/>
+<text x="225" y="99" text-anchor="middle" font-size="14" fill="#0072B2" font-weight="bold">Lq</text>
+<rect x="254" y="78" width="58" height="30" rx="2" fill="#fdf3e1" stroke="#E69F00" stroke-width="2"/>
+<text x="283" y="99" text-anchor="middle" font-size="14" fill="#E69F00" font-weight="bold">d</text>
+<text x="68" y="199" text-anchor="end" font-size="16" fill="#333" font-weight="bold">K</text>
+<rect x="80" y="178" width="58" height="30" rx="2" fill="#f0f0f0" stroke="#888" stroke-width="2"/>
+<text x="109" y="199" text-anchor="middle" font-size="14" fill="#555" font-weight="bold">B</text>
+<rect x="138" y="178" width="58" height="30" rx="2" fill="#f0f0f0" stroke="#888" stroke-width="2"/>
+<text x="167" y="199" text-anchor="middle" font-size="14" fill="#555" font-weight="bold">H</text>
+<rect x="196" y="178" width="58" height="30" rx="2" fill="#e9f6f1" stroke="#009E73" stroke-width="2"/>
+<text x="225" y="199" text-anchor="middle" font-size="14" fill="#009E73" font-weight="bold">Lk</text>
+<rect x="254" y="178" width="58" height="30" rx="2" fill="#fdf3e1" stroke="#E69F00" stroke-width="2"/>
+<text x="283" y="199" text-anchor="middle" font-size="14" fill="#E69F00" font-weight="bold">d</text>
+<text x="554" y="149" text-anchor="end" font-size="16" fill="#333" font-weight="bold">S</text>
+<rect x="566" y="128" width="58" height="30" rx="2" fill="#f0f0f0" stroke="#888" stroke-width="2"/>
+<text x="595" y="149" text-anchor="middle" font-size="14" fill="#555" font-weight="bold">B</text>
+<rect x="624" y="128" width="58" height="30" rx="2" fill="#f0f0f0" stroke="#888" stroke-width="2"/>
+<text x="653" y="149" text-anchor="middle" font-size="14" fill="#555" font-weight="bold">H</text>
+<rect x="682" y="128" width="58" height="30" rx="2" fill="#e8f1f8" stroke="#0072B2" stroke-width="2"/>
+<text x="711" y="149" text-anchor="middle" font-size="14" fill="#0072B2" font-weight="bold">Lq</text>
+<rect x="740" y="128" width="58" height="30" rx="2" fill="#e9f6f1" stroke="#009E73" stroke-width="2"/>
+<text x="769" y="149" text-anchor="middle" font-size="14" fill="#009E73" font-weight="bold">Lk</text>
+<path d="M109 108L109 178" fill="none" stroke="#888" stroke-width="2" stroke-dasharray="4 3"/>
+<path d="M167 108L167 178" fill="none" stroke="#888" stroke-width="2" stroke-dasharray="4 3"/>
+<rect x="100" y="132" width="76" height="40" fill="#ffffff"/>
+<text x="138" y="148" text-anchor="middle" font-size="12" fill="#555">逐批、逐头</text>
+<text x="138" y="166" text-anchor="middle" font-size="12" fill="#555">对齐</text>
+<path d="M225 78L225 52L711 52L711 126" fill="none" stroke="#0072B2" stroke-width="2" marker-end="url(#bm)"/>
+<text x="420" y="46" text-anchor="middle" font-size="12" fill="#0072B2">Lq 保留：每个查询位置一行</text>
+<path d="M225 208L225 236L769 236L769 160" fill="none" stroke="#009E73" stroke-width="2" marker-end="url(#gm)"/>
+<text x="420" y="252" text-anchor="middle" font-size="12" fill="#009E73">Lk 保留：每个键位置一列</text>
+<path d="M312 93Q366 93 379 131" fill="none" stroke="#E69F00" stroke-width="2.2" marker-end="url(#om)"/>
+<path d="M312 193Q366 193 379 155" fill="none" stroke="#E69F00" stroke-width="2.2" marker-end="url(#om)"/>
+<circle cx="396" cy="143" r="20" fill="#fdf3e1" stroke="#E69F00" stroke-width="2.2"/>
+<text x="396" y="151" text-anchor="middle" font-size="22" fill="#B36B00" font-weight="bold">Σ</text>
+<text x="488" y="191" text-anchor="middle" font-size="12" fill="#B36B00" font-weight="bold">收缩：对 d 求和 Σ q·k</text>
+<text x="488" y="208" text-anchor="middle" font-size="12" fill="#555">d 在输出中消失</text>
+<path d="M416 143L536 143" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#om)"/>
+<text x="469.0" y="135" text-anchor="middle" font-size="12" fill="#555">每对 (q,k)</text>
+<text x="469.0" y="161" text-anchor="middle" font-size="12" fill="#555">一个分数</text>
+<text x="682" y="180" text-anchor="middle" font-size="12" fill="#555">B、H 原样保留</text>
+<text x="410" y="292" text-anchor="middle" font-size="22" font-weight="bold" font-family="Menlo, Consolas, monospace"><tspan fill="#333">torch.einsum("</tspan><tspan fill="#555">b</tspan><tspan fill="#555">h</tspan><tspan fill="#0072B2">q</tspan><tspan fill="#B36B00">d</tspan><tspan fill="#333">,</tspan><tspan fill="#555">b</tspan><tspan fill="#555">h</tspan><tspan fill="#009E73">k</tspan><tspan fill="#B36B00">d</tspan><tspan fill="#333">-></tspan><tspan fill="#555">b</tspan><tspan fill="#555">h</tspan><tspan fill="#0072B2">q</tspan><tspan fill="#009E73">k</tspan><tspan fill="#333">", q, k)</tspan></text>
+<rect x="20" y="316" width="380" height="98" rx="6" fill="#fdf0ea" stroke="#D55E00" stroke-width="2"/>
+<text x="210" y="340" text-anchor="middle" font-size="14" fill="#D55E00" font-weight="bold">H=Lq=2、Lk=d=3：长度有重合</text>
+<text x="210" y="364" text-anchor="middle" font-size="13" fill="#333">漏写转置 q @ k 仍得到 [1,2,2,3]</text>
+<text x="210" y="386" text-anchor="middle" font-size="12" fill="#555">与正确结果形状相同</text>
+<text x="210" y="404" text-anchor="middle" font-size="13" fill="#D55E00" font-weight="bold">数值错了，却不报错</text>
+<rect x="420" y="316" width="380" height="98" rx="6" fill="#e9f6f1" stroke="#009E73" stroke-width="2"/>
+<text x="610" y="340" text-anchor="middle" font-size="14" fill="#00795A" font-weight="bold">H=2、Lq=3、Lk=5、d=4：长度互不相同</text>
+<text x="610" y="364" text-anchor="middle" font-size="13" fill="#333">漏写转置 q @ k 直接报 RuntimeError</text>
+<text x="610" y="386" text-anchor="middle" font-size="12" fill="#555">Expected size … [2, 4] but got: [2, 5]</text>
+<text x="610" y="404" text-anchor="middle" font-size="13" fill="#00795A" font-weight="bold">正确结果形状 [1,2,3,5]</text>
+</svg>

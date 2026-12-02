@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 440" width="880" height="440" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>多头：两个头、两组比例</title>
+  <desc>“苹果 新 款 手机”中“苹果”的两个注意力头。头 1 的 q、k 取食物、科技两维，打分 2、0、0、1，softmax 后比例 0.61、0.08、0.08、0.22；头 2 的 k 只取修饰词维、q 取 3，打分 0、3、3、0，比例 0.02、0.48、0.48、0.02。两头各自加权求和得到的 v 片段拼接后经 W_O 投影成“苹果”的新向量。数值为教学设定。</desc>
+  <defs>
+    <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
+    </marker>
+    <marker id="o1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
+    </marker>
+    <marker id="b1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/>
+    </marker>
+  </defs>
+  <rect width="880" height="440" fill="#ffffff"/>
+  <text x="300" y="30" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">“苹果”对四个词的注意力比例</text>
+  <text x="745" y="30" text-anchor="middle" font-size="15" font-weight="bold" fill="#222">拼接，再输出投影</text>
+  <rect x="196" y="46" width="88" height="28" rx="4" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="240.0" y="65" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">苹果</text>
+  <rect x="292" y="46" width="88" height="28" rx="4" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="336.0" y="65" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">新</text>
+  <rect x="388" y="46" width="88" height="28" rx="4" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="432.0" y="65" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">款</text>
+  <rect x="484" y="46" width="88" height="28" rx="4" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="528.0" y="65" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">手机</text>
+  <text x="186" y="65" text-anchor="end" font-size="12" fill="#666">查询：苹果 →</text>
+  <text x="30" y="112" font-size="15" font-weight="bold" fill="#B37A00">头 1</text>
+  <text x="30" y="132" font-size="12" fill="#555">q、k 取食物、科技两维</text>
+  <line x1="196" y1="156" x2="572" y2="156" stroke="#dddddd" stroke-width="1"/>
+  <rect x="196" y="96" width="88" height="26" fill="#f4f4f4" stroke="#cccccc" stroke-width="1"/>
+  <rect x="196" y="96" width="53.7" height="26" fill="#E69F00" fill-opacity="0.85"/>
+  <text x="245.7" y="114" text-anchor="end" font-size="13" font-weight="bold" fill="#222">0.61</text>
+  <text x="240.0" y="142" text-anchor="middle" font-size="12" fill="#666">打分 2</text>
+  <rect x="292" y="96" width="88" height="26" fill="#f4f4f4" stroke="#cccccc" stroke-width="1"/>
+  <rect x="292" y="96" width="7.3" height="26" fill="#E69F00" fill-opacity="0.85"/>
+  <text x="303.3" y="114" text-anchor="start" font-size="13" font-weight="bold" fill="#222">0.08</text>
+  <text x="336.0" y="142" text-anchor="middle" font-size="12" fill="#666">打分 0</text>
+  <rect x="388" y="96" width="88" height="26" fill="#f4f4f4" stroke="#cccccc" stroke-width="1"/>
+  <rect x="388" y="96" width="7.3" height="26" fill="#E69F00" fill-opacity="0.85"/>
+  <text x="399.3" y="114" text-anchor="start" font-size="13" font-weight="bold" fill="#222">0.08</text>
+  <text x="432.0" y="142" text-anchor="middle" font-size="12" fill="#666">打分 0</text>
+  <rect x="484" y="96" width="88" height="26" fill="#f4f4f4" stroke="#cccccc" stroke-width="1"/>
+  <rect x="484" y="96" width="19.8" height="26" fill="#E69F00" fill-opacity="0.85"/>
+  <text x="507.8" y="114" text-anchor="start" font-size="13" font-weight="bold" fill="#222">0.22</text>
+  <text x="528.0" y="142" text-anchor="middle" font-size="12" fill="#666">打分 1</text>
+  <text x="30" y="150" font-size="12" fill="#666">softmax 分母 ≈ 12.11</text>
+  <text x="30" y="212" font-size="15" font-weight="bold" fill="#0072B2">头 2</text>
+  <text x="30" y="232" font-size="12" fill="#555">k 只取“修饰词”维，q = 3</text>
+  <line x1="196" y1="256" x2="572" y2="256" stroke="#dddddd" stroke-width="1"/>
+  <rect x="196" y="196" width="88" height="26" fill="#f4f4f4" stroke="#cccccc" stroke-width="1"/>
+  <rect x="196" y="196" width="2.1" height="26" fill="#0072B2" fill-opacity="0.85"/>
+  <text x="202.1" y="214" text-anchor="start" font-size="13" font-weight="bold" fill="#222">0.02</text>
+  <text x="240.0" y="242" text-anchor="middle" font-size="12" fill="#666">打分 0</text>
+  <rect x="292" y="196" width="88" height="26" fill="#f4f4f4" stroke="#cccccc" stroke-width="1"/>
+  <rect x="292" y="196" width="41.9" height="26" fill="#0072B2" fill-opacity="0.85"/>
+  <text x="337.9" y="214" text-anchor="start" font-size="13" font-weight="bold" fill="#222">0.48</text>
+  <text x="336.0" y="242" text-anchor="middle" font-size="12" fill="#666">打分 3</text>
+  <rect x="388" y="196" width="88" height="26" fill="#f4f4f4" stroke="#cccccc" stroke-width="1"/>
+  <rect x="388" y="196" width="41.9" height="26" fill="#0072B2" fill-opacity="0.85"/>
+  <text x="433.9" y="214" text-anchor="start" font-size="13" font-weight="bold" fill="#222">0.48</text>
+  <text x="432.0" y="242" text-anchor="middle" font-size="12" fill="#666">打分 3</text>
+  <rect x="484" y="196" width="88" height="26" fill="#f4f4f4" stroke="#cccccc" stroke-width="1"/>
+  <rect x="484" y="196" width="2.1" height="26" fill="#0072B2" fill-opacity="0.85"/>
+  <text x="490.1" y="214" text-anchor="start" font-size="13" font-weight="bold" fill="#222">0.02</text>
+  <text x="528.0" y="242" text-anchor="middle" font-size="12" fill="#666">打分 0</text>
+  <text x="30" y="250" font-size="12" fill="#666">softmax 分母 ≈ 42.17</text>
+  <text x="30" y="290" font-size="12" fill="#555">只有一个头：只能用一组比例，把权重摊给“手机”和“新”“款”，两类信息挤进同一个加权平均。</text>
+  <rect x="700" y="70" width="40" height="70" fill="#E69F00" fill-opacity="0.35" stroke="#E69F00" stroke-width="1.5"/>
+  <rect x="700" y="140" width="40" height="70" fill="#0072B2" fill-opacity="0.25" stroke="#0072B2" stroke-width="1.5"/>
+  <text x="720" y="110" text-anchor="middle" font-size="12" fill="#222">v 片段</text>
+  <text x="720" y="180" text-anchor="middle" font-size="12" fill="#222">v 片段</text>
+  <text x="748" y="100" font-size="12" fill="#B37A00">头 1：手机 →</text>
+  <text x="748" y="116" font-size="12" fill="#B37A00">品牌线索</text>
+  <text x="748" y="170" font-size="12" fill="#0072B2">头 2：新、款 →</text>
+  <text x="748" y="186" font-size="12" fill="#0072B2">被修饰</text>
+  <path d="M578,109 C640,109 650,105 696,105" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#o1)"/>
+  <path d="M578,209 C640,209 650,175 696,175" fill="none" stroke="#0072B2" stroke-width="2" marker-end="url(#b1)"/>
+  <text x="684" y="146" text-anchor="end" font-size="12" fill="#666">拼接</text>
+  <path d="M694,70 h-6 v140 h6" fill="none" stroke="#888888" stroke-width="1.2"/>
+  <line x1="720" y1="216" x2="720" y2="262" stroke="#E69F00" stroke-width="3.5" marker-end="url(#mix)"/>
+  <text x="732" y="238" font-size="13" font-weight="bold" fill="#B37A00">W<tspan baseline-shift="sub" font-size="10">O</tspan>（纵向混合）</text>
+  <rect x="700" y="268" width="40" height="24" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.2"/>
+  <rect x="700" y="292" width="40" height="24" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.2"/>
+  <rect x="700" y="316" width="40" height="24" fill="#E69F00" fill-opacity="0.12" stroke="#888888" stroke-width="1.2"/>
+  <text x="748" y="300" font-size="13" fill="#333">“苹果”的新向量</text>
+  <text x="748" y="318" font-size="12" fill="#666">两条线索都在</text>
+  <line x1="30" y1="352" x2="850" y2="352" stroke="#e5e5e5" stroke-width="1"/>
+  <text x="30" y="378" font-size="12" fill="#666">每头的 q、k、v 维度 = d<tspan baseline-shift="sub" font-size="9">model</tspan> / h（原论文 512 / 8 = 64），总计算量与一个全维度单头相近（Vaswani 等 §3.2.2）。</text>
+  <text x="30" y="402" font-size="12" fill="#666">向量：苹果 (1,1,0,0)，新 (0,0,0,1)，款 (0,0,0,1)，手机 (0,1,0,0)，第 4 维为“是不是修饰词”。数值均为本章教学设定。</text>
+</svg>

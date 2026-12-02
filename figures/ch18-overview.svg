@@ -1,4 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 860" width="880" height="860" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 910" width="880" height="910" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>三个领域的演进总图</title>
+  <desc>视觉、语言、推荐三列代表模型自上而下演进，竖线旁的小方块标出每一步替换的格子（入、横、纵、出）。三列汇合到共同骨架：读入各不相同，处理是横向注意力与纵向 MLP 分开交替，读出趋向预测下一个。底部虚线框列出 MLP-Mixer、NFNet、RankMixer 三个反方向的例子。</desc>
   <defs>
     <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
@@ -10,7 +12,7 @@
       <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
     </marker>
   </defs>
-  <rect width="880" height="860" fill="#ffffff"/>
+  <rect width="880" height="910" fill="#ffffff"/>
   <text x="20" y="26" font-size="13" fill="#444" text-anchor="start">每条竖线上的小方块：这一步替换了表中的哪一格</text>
   <rect x="360" y="12" width="20" height="20" rx="3" fill="#0072B2" stroke="#0072B2" stroke-width="1"/>
   <text x="370" y="27" font-size="12.5" fill="#ffffff" text-anchor="middle" font-weight="bold">入</text>
@@ -147,4 +149,7 @@
   <text x="720" y="722" font-size="12.5" fill="#333" text-anchor="middle">分类头（视觉）</text>
   <text x="720" y="742" font-size="12.5" fill="#333" text-anchor="middle">下一个 token（语言）</text>
   <text x="720" y="762" font-size="12.5" fill="#333" text-anchor="middle">下一个行为 / 物品（推荐）</text>
+  <rect x="30" y="836" width="820" height="60" rx="8" fill="#ffffff" stroke="#888888" stroke-width="1.2" stroke-dasharray="6 4"/>
+  <text x="440" y="860" font-size="12.5" fill="#444" text-anchor="middle"><tspan font-weight="bold">反方向的例子：</tspan>MLP-Mixer（2021）、NFNet 大规模对照（2023）、RankMixer（2025）</text>
+  <text x="440" y="882" font-size="12" fill="#666" text-anchor="middle">在各自的对照里，用权重与内容无关的横向混合追平或接近了注意力（3.19.2 节）</text>
 </svg>

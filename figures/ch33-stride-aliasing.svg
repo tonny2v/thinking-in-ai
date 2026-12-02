@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 400" width="980" height="400" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>步长 2 破坏平移等变：一维台阶的例子</title>
+<desc>输入 x＝[0,0,0,1,1,1,1,1] 与右移一格后的 [0,0,0,0,1,1,1,1]，核 [−1, 1]（后一位减前一位）。stride 1：输出 [0,0,1,0,0,0,0] 变为 [0,0,0,1,0,0,0]，随输入右移一格。stride 2：窗口 (0,1)(2,3)(4,5)(6,7)，原输出 [0,1,0,0]，右移后台阶落在两个窗口之间，输出 [0,0,0,0]。</desc>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#777777"/></marker><pattern id="hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#B37A00" stroke-width="2"/></pattern></defs>
+<rect width="980" height="400" fill="#ffffff"/>
+<text x="246" y="32" font-size="15" fill="#0072B2" text-anchor="middle" font-weight="bold">输入（8 个位置）</text>
+<text x="246" y="52" font-size="12" fill="#555" text-anchor="middle">核 [−1, 1]：后一位减前一位</text>
+<text x="560" y="32" font-size="15" fill="#009E73" text-anchor="middle" font-weight="bold">stride 1：7 个输出</text>
+<text x="840" y="32" font-size="15" fill="#B37A00" text-anchor="middle" font-weight="bold">stride 2：4 个输出</text>
+<text x="840" y="52" font-size="12" fill="#555" text-anchor="middle">只取起点为偶数的窗口</text>
+<text x="96" y="118" font-size="13" fill="#222" text-anchor="end" font-weight="bold">原信号</text>
+<rect x="110" y="96" width="34" height="34" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+<text x="127.0" y="118" font-size="14" fill="#222" text-anchor="middle">0</text>
+<rect x="144" y="96" width="34" height="34" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+<text x="161.0" y="118" font-size="14" fill="#222" text-anchor="middle">0</text>
+<rect x="178" y="96" width="34" height="34" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+<text x="195.0" y="118" font-size="14" fill="#222" text-anchor="middle">0</text>
+<rect x="212" y="96" width="34" height="34" fill="#CFE4F3" stroke="#999999" stroke-width="1"/>
+<text x="229.0" y="118" font-size="14" fill="#222" text-anchor="middle">1</text>
+<rect x="246" y="96" width="34" height="34" fill="#CFE4F3" stroke="#999999" stroke-width="1"/>
+<text x="263.0" y="118" font-size="14" fill="#222" text-anchor="middle">1</text>
+<rect x="280" y="96" width="34" height="34" fill="#CFE4F3" stroke="#999999" stroke-width="1"/>
+<text x="297.0" y="118" font-size="14" fill="#222" text-anchor="middle">1</text>
+<rect x="314" y="96" width="34" height="34" fill="#CFE4F3" stroke="#999999" stroke-width="1"/>
+<text x="331.0" y="118" font-size="14" fill="#222" text-anchor="middle">1</text>
+<rect x="348" y="96" width="34" height="34" fill="#CFE4F3" stroke="#999999" stroke-width="1"/>
+<text x="365.0" y="118" font-size="14" fill="#222" text-anchor="middle">1</text>
+<text x="127.0" y="88" font-size="12" fill="#666" text-anchor="middle">0</text>
+<text x="161.0" y="88" font-size="12" fill="#666" text-anchor="middle">1</text>
+<text x="195.0" y="88" font-size="12" fill="#666" text-anchor="middle">2</text>
+<text x="229.0" y="88" font-size="12" fill="#666" text-anchor="middle">3</text>
+<text x="263.0" y="88" font-size="12" fill="#666" text-anchor="middle">4</text>
+<text x="297.0" y="88" font-size="12" fill="#666" text-anchor="middle">5</text>
+<text x="331.0" y="88" font-size="12" fill="#666" text-anchor="middle">6</text>
+<text x="365.0" y="88" font-size="12" fill="#666" text-anchor="middle">7</text>
+<line x1="212" y1="92" x2="212" y2="134" stroke="#D55E00" stroke-width="2.5"/>
+<path d="M113,134 L113,138 L175,138 L175,134" fill="none" stroke="#B37A00" stroke-width="1.8"/>
+<text x="144.0" y="154" font-size="12" fill="#B37A00" text-anchor="middle">(0,1)</text>
+<path d="M181,134 L181,138 L243,138 L243,134" fill="none" stroke="#B37A00" stroke-width="1.8"/>
+<text x="212.0" y="154" font-size="12" fill="#B37A00" text-anchor="middle">(2,3)</text>
+<path d="M249,134 L249,138 L311,138 L311,134" fill="none" stroke="#B37A00" stroke-width="1.8"/>
+<text x="280.0" y="154" font-size="12" fill="#B37A00" text-anchor="middle">(4,5)</text>
+<path d="M317,134 L317,138 L379,138 L379,134" fill="none" stroke="#B37A00" stroke-width="1.8"/>
+<text x="348.0" y="154" font-size="12" fill="#B37A00" text-anchor="middle">(6,7)</text>
+<rect x="455" y="98" width="30" height="30" fill="#F2F2F2" stroke="#999999" stroke-width="1"/>
+<text x="470.0" y="119" font-size="14" fill="#666" text-anchor="middle">0</text>
+<rect x="485" y="98" width="30" height="30" fill="#F2F2F2" stroke="#999999" stroke-width="1"/>
+<text x="500.0" y="119" font-size="14" fill="#666" text-anchor="middle">0</text>
+<rect x="515" y="98" width="30" height="30" fill="#CCEBE0" stroke="#999999" stroke-width="1"/>
+<text x="530.0" y="119" font-size="14" fill="#009E73" text-anchor="middle" font-weight="bold">1</text>
+<rect x="545" y="98" width="30" height="30" fill="#F2F2F2" stroke="#999999" stroke-width="1"/>
+<text x="560.0" y="119" font-size="14" fill="#666" text-anchor="middle">0</text>
+<rect x="575" y="98" width="30" height="30" fill="#F2F2F2" stroke="#999999" stroke-width="1"/>
+<text x="590.0" y="119" font-size="14" fill="#666" text-anchor="middle">0</text>
+<rect x="605" y="98" width="30" height="30" fill="#F2F2F2" stroke="#999999" stroke-width="1"/>
+<text x="620.0" y="119" font-size="14" fill="#666" text-anchor="middle">0</text>
+<rect x="635" y="98" width="30" height="30" fill="#F2F2F2" stroke="#999999" stroke-width="1"/>
+<text x="650.0" y="119" font-size="14" fill="#666" text-anchor="middle">0</text>
+<rect x="780" y="98" width="30" height="30" fill="#F2F2F2" stroke="#999999" stroke-width="1"/>
+<text x="795.0" y="119" font-size="14" fill="#666" text-anchor="middle">0</text>
+<rect x="810" y="98" width="30" height="30" fill="#CCEBE0" stroke="#999999" stroke-width="1"/>
+<text x="825.0" y="119" font-size="14" fill="#009E73" text-anchor="middle" font-weight="bold">1</text>
+<rect x="840" y="98" width="30" height="30" fill="#F2F2F2" stroke="#999999" stroke-width="1"/>
+<text x="855.0" y="119" font-size="14" fill="#666" text-anchor="middle">0</text>
+<rect x="870" y="98" width="30" height="30" fill="#F2F2F2" stroke="#999999" stroke-width="1"/>
+<text x="885.0" y="119" font-size="14" fill="#666" text-anchor="middle">0</text>
+<text x="96" y="258" font-size="13" fill="#222" text-anchor="end" font-weight="bold">右移一格</text>
+<rect x="110" y="236" width="34" height="34" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+<text x="127.0" y="258" font-size="14" fill="#222" text-anchor="middle">0</text>
+<rect x="144" y="236" width="34" height="34" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+<text x="161.0" y="258" font-size="14" fill="#222" text-anchor="middle">0</text>
+<rect x="178" y="236" width="34" height="34" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+<text x="195.0" y="258" font-size="14" fill="#222" text-anchor="middle">0</text>
+<rect x="212" y="236" width="34" height="34" fill="#ffffff" stroke="#999999" stroke-width="1"/>
+<text x="229.0" y="258" font-size="14" fill="#222" text-anchor="middle">0</text>
+<rect x="246" y="236" width="34" height="34" fill="#CFE4F3" stroke="#999999" stroke-width="1"/>
+<text x="263.0" y="258" font-size="14" fill="#222" text-anchor="middle">1</text>
+<rect x="280" y="236" width="34" height="34" fill="#CFE4F3" stroke="#999999" stroke-width="1"/>
+<text x="297.0" y="258" font-size="14" fill="#222" text-anchor="middle">1</text>
+<rect x="314" y="236" width="34" height="34" fill="#CFE4F3" stroke="#999999" stroke-width="1"/>
+<text x="331.0" y="258" font-size="14" fill="#222" text-anchor="middle">1</text>
+<rect x="348" y="236" width="34" height="34" fill="#CFE4F3" stroke="#999999" stroke-width="1"/>
+<text x="365.0" y="258" font-size="14" fill="#222" text-anchor="middle">1</text>
+<line x1="246" y1="232" x2="246" y2="274" stroke="#D55E00" stroke-width="2.5"/>
+<path d="M113,274 L113,278 L175,278 L175,274" fill="none" stroke="#B37A00" stroke-width="1.8"/>
+<text x="144.0" y="294" font-size="12" fill="#B37A00" text-anchor="middle">(0,1)</text>
+<path d="M181,274 L181,278 L243,278 L243,274" fill="none" stroke="#B37A00" stroke-width="1.8"/>
+<text x="212.0" y="294" font-size="12" fill="#B37A00" text-anchor="middle">(2,3)</text>
+<path d="M249,274 L249,278 L311,278 L311,274" fill="none" stroke="#B37A00" stroke-width="1.8"/>
+<text x="280.0" y="294" font-size="12" fill="#B37A00" text-anchor="middle">(4,5)</text>
+<path d="M317,274 L317,278 L379,278 L379,274" fill="none" stroke="#B37A00" stroke-width="1.8"/>
+<text x="348.0" y="294" font-size="12" fill="#B37A00" text-anchor="middle">(6,7)</text>
+<rect x="455" y="238" width="30" height="30" fill="#F2F2F2" stroke="#999999" stroke-width="1"/>
+<text x="470.0" y="259" font-size="14" fill="#666" text-anchor="middle">0</text>
+<rect x="485" y="238" width="30" height="30" fill="#F2F2F2" stroke="#999999" stroke-width="1"/>
+<text x="500.0" y="259" font-size="14" fill="#666" text-anchor="middle">0</text>
+<rect x="515" y="238" width="30" height="30" fill="#F2F2F2" stroke="#999999" stroke-width="1"/>
+<text x="530.0" y="259" font-size="14" fill="#666" text-anchor="middle">0</text>
+<rect x="545" y="238" width="30" height="30" fill="#CCEBE0" stroke="#999999" stroke-width="1"/>
+<text x="560.0" y="259" font-size="14" fill="#009E73" text-anchor="middle" font-weight="bold">1</text>
+<rect x="575" y="238" width="30" height="30" fill="#F2F2F2" stroke="#999999" stroke-width="1"/>
+<text x="590.0" y="259" font-size="14" fill="#666" text-anchor="middle">0</text>
+<rect x="605" y="238" width="30" height="30" fill="#F2F2F2" stroke="#999999" stroke-width="1"/>
+<text x="620.0" y="259" font-size="14" fill="#666" text-anchor="middle">0</text>
+<rect x="635" y="238" width="30" height="30" fill="#F2F2F2" stroke="#999999" stroke-width="1"/>
+<text x="650.0" y="259" font-size="14" fill="#666" text-anchor="middle">0</text>
+<rect x="780" y="238" width="30" height="30" fill="#F2F2F2" stroke="#999999" stroke-width="1"/>
+<text x="795.0" y="259" font-size="14" fill="#666" text-anchor="middle">0</text>
+<rect x="810" y="238" width="30" height="30" fill="#F2F2F2" stroke="#999999" stroke-width="1"/>
+<text x="825.0" y="259" font-size="14" fill="#666" text-anchor="middle">0</text>
+<rect x="840" y="238" width="30" height="30" fill="#F2F2F2" stroke="#999999" stroke-width="1"/>
+<text x="855.0" y="259" font-size="14" fill="#666" text-anchor="middle">0</text>
+<rect x="870" y="238" width="30" height="30" fill="#F2F2F2" stroke="#999999" stroke-width="1"/>
+<text x="885.0" y="259" font-size="14" fill="#666" text-anchor="middle">0</text>
+<text x="246" y="70" font-size="12" fill="#D55E00" text-anchor="middle">红线：台阶位置（0→1）</text>
+<text x="246" y="340" font-size="12" fill="#B37A00" text-anchor="middle">赭色括号：stride 2 实际计算的 4 个窗口</text>
+<line x1="530.0" y1="134" x2="556.0" y2="232" stroke="#009E73" stroke-width="1.6" marker-end="url(#arr)"/>
+<text x="600" y="176" font-size="12" fill="#009E73" text-anchor="start">输出也右移一格：</text>
+<text x="600" y="194" font-size="12" fill="#009E73" text-anchor="start" font-weight="bold">平移等变</text>
+<text x="840" y="152" font-size="12" fill="#444" text-anchor="middle">台阶在 2|3 之间，</text>
+<text x="840" y="170" font-size="12" fill="#444" text-anchor="middle">被窗口 (2,3) 捕获</text>
+<text x="840" y="292" font-size="12" fill="#D55E00" text-anchor="middle">台阶在 3|4 之间，</text>
+<text x="840" y="310" font-size="12" fill="#D55E00" text-anchor="middle">落在两个窗口的缝里：</text>
+<text x="840" y="328" font-size="12" fill="#D55E00" text-anchor="middle" font-weight="bold">边缘整个消失</text>
+<line x1="20" y1="356" x2="960" y2="356" stroke="#dddddd"/>
+<text x="490" y="382" font-size="12" fill="#444" text-anchor="middle">只有平移 2 的倍数时，stride 2 的输出才恰好平移 1 格；下采样前先做低通滤波可缓解（Zhang 2019）。数值由 conv1d 复算。</text>
+</svg>

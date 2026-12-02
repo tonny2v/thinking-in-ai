@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" width="960" height="480" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>轮数不等于步数：指针倍增</title>
+  <desc>左：一行 16 个位置，8 条橙色弧线从右往左逐个相连，圈内数字 1 到 8 表示第几轮，一轮只前进一跳，k 跳要 k 轮。右：第 1 层看前一个词，第 2 层找上一次出现；此后第 3 到 6 层的指针跨度依次为 2、4、8、16 跳，每层把上一层的两段指针接成一段。底部数据条：层数 2 到 6，构造中指针跨度 1、2、4、8、16，论文训练实验可学会的 k 为 1、≤2、≤4、≤8、≤16（L=2、3 见附录 G.2）。</desc>
+  <defs>
+    <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
+    </marker>
+    <marker id="mixs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
+    </marker>
+    <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
+    </marker>
+    <marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/>
+    </marker>
+  </defs>
+  <rect width="960" height="480" fill="#ffffff"/>
+  <line x1="580" y1="20" x2="580" y2="330" stroke="#dddddd"/>
+  <text x="290" y="30" text-anchor="middle" font-size="15" fill="#222" font-weight="bold">逐跳：一轮前进一跳</text>
+  <text x="290" y="50" text-anchor="middle" font-size="12" fill="#666">每一轮只能沿已有信息再走一步</text>
+  <rect x="46" y="190" width="24" height="26" fill="#f4f4f4" stroke="#888888" stroke-width="1.3"/>
+  <text x="58" y="236" text-anchor="middle" font-size="12" fill="#666">1</text>
+  <rect x="78" y="190" width="24" height="26" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.3"/>
+  <text x="90" y="236" text-anchor="middle" font-size="12" fill="#666">2</text>
+  <rect x="110" y="190" width="24" height="26" fill="#f4f4f4" stroke="#888888" stroke-width="1.3"/>
+  <text x="122" y="236" text-anchor="middle" font-size="12" fill="#666">3</text>
+  <rect x="142" y="190" width="24" height="26" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.3"/>
+  <text x="154" y="236" text-anchor="middle" font-size="12" fill="#666">4</text>
+  <rect x="174" y="190" width="24" height="26" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.3"/>
+  <text x="186" y="236" text-anchor="middle" font-size="12" fill="#666">5</text>
+  <rect x="206" y="190" width="24" height="26" fill="#f4f4f4" stroke="#888888" stroke-width="1.3"/>
+  <text x="218" y="236" text-anchor="middle" font-size="12" fill="#666">6</text>
+  <rect x="238" y="190" width="24" height="26" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.3"/>
+  <text x="250" y="236" text-anchor="middle" font-size="12" fill="#666">7</text>
+  <rect x="270" y="190" width="24" height="26" fill="#f4f4f4" stroke="#888888" stroke-width="1.3"/>
+  <text x="282" y="236" text-anchor="middle" font-size="12" fill="#666">8</text>
+  <rect x="302" y="190" width="24" height="26" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.3"/>
+  <text x="314" y="236" text-anchor="middle" font-size="12" fill="#666">9</text>
+  <rect x="334" y="190" width="24" height="26" fill="#f4f4f4" stroke="#888888" stroke-width="1.3"/>
+  <text x="346" y="236" text-anchor="middle" font-size="12" fill="#666">10</text>
+  <rect x="366" y="190" width="24" height="26" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.3"/>
+  <text x="378" y="236" text-anchor="middle" font-size="12" fill="#666">11</text>
+  <rect x="398" y="190" width="24" height="26" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.3"/>
+  <text x="410" y="236" text-anchor="middle" font-size="12" fill="#666">12</text>
+  <rect x="430" y="190" width="24" height="26" fill="#f4f4f4" stroke="#888888" stroke-width="1.3"/>
+  <text x="442" y="236" text-anchor="middle" font-size="12" fill="#666">13</text>
+  <rect x="462" y="190" width="24" height="26" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.3"/>
+  <text x="474" y="236" text-anchor="middle" font-size="12" fill="#666">14</text>
+  <rect x="494" y="190" width="24" height="26" fill="#f4f4f4" stroke="#888888" stroke-width="1.3"/>
+  <text x="506" y="236" text-anchor="middle" font-size="12" fill="#666">15</text>
+  <rect x="526" y="190" width="24" height="26" fill="#E69F00" fill-opacity="0.18" stroke="#888888" stroke-width="1.3"/>
+  <text x="538" y="236" text-anchor="middle" font-size="12" fill="#666">16</text>
+  <text x="290" y="256" text-anchor="middle" font-size="12" fill="#666">位置</text>
+  <path d="M538,188 Q506,144 474,187" fill="none" stroke="#E69F00" stroke-width="1.8" marker-end="url(#mixs)"/>
+  <circle cx="506" cy="166" r="9" fill="#ffffff" stroke="#E69F00" stroke-width="1.2"/>
+  <text x="506" y="170" text-anchor="middle" font-size="12" fill="#B37A00" font-weight="bold">1</text>
+  <path d="M474,188 Q442,144 410,187" fill="none" stroke="#E69F00" stroke-width="1.8" marker-end="url(#mixs)"/>
+  <circle cx="442" cy="166" r="9" fill="#ffffff" stroke="#E69F00" stroke-width="1.2"/>
+  <text x="442" y="170" text-anchor="middle" font-size="12" fill="#B37A00" font-weight="bold">2</text>
+  <path d="M410,188 Q394,150 378,187" fill="none" stroke="#E69F00" stroke-width="1.8" marker-end="url(#mixs)"/>
+  <circle cx="394" cy="169" r="9" fill="#ffffff" stroke="#E69F00" stroke-width="1.2"/>
+  <text x="394" y="173" text-anchor="middle" font-size="12" fill="#B37A00" font-weight="bold">3</text>
+  <path d="M378,188 Q346,144 314,187" fill="none" stroke="#E69F00" stroke-width="1.8" marker-end="url(#mixs)"/>
+  <circle cx="346" cy="166" r="9" fill="#ffffff" stroke="#E69F00" stroke-width="1.2"/>
+  <text x="346" y="170" text-anchor="middle" font-size="12" fill="#B37A00" font-weight="bold">4</text>
+  <path d="M314,188 Q282,144 250,187" fill="none" stroke="#E69F00" stroke-width="1.8" marker-end="url(#mixs)"/>
+  <circle cx="282" cy="166" r="9" fill="#ffffff" stroke="#E69F00" stroke-width="1.2"/>
+  <text x="282" y="170" text-anchor="middle" font-size="12" fill="#B37A00" font-weight="bold">5</text>
+  <path d="M250,188 Q218,144 186,187" fill="none" stroke="#E69F00" stroke-width="1.8" marker-end="url(#mixs)"/>
+  <circle cx="218" cy="166" r="9" fill="#ffffff" stroke="#E69F00" stroke-width="1.2"/>
+  <text x="218" y="170" text-anchor="middle" font-size="12" fill="#B37A00" font-weight="bold">6</text>
+  <path d="M186,188 Q170,150 154,187" fill="none" stroke="#E69F00" stroke-width="1.8" marker-end="url(#mixs)"/>
+  <circle cx="170" cy="169" r="9" fill="#ffffff" stroke="#E69F00" stroke-width="1.2"/>
+  <text x="170" y="173" text-anchor="middle" font-size="12" fill="#B37A00" font-weight="bold">7</text>
+  <path d="M154,188 Q122,144 90,187" fill="none" stroke="#E69F00" stroke-width="1.8" marker-end="url(#mixs)"/>
+  <circle cx="122" cy="166" r="9" fill="#ffffff" stroke="#E69F00" stroke-width="1.2"/>
+  <text x="122" y="170" text-anchor="middle" font-size="12" fill="#B37A00" font-weight="bold">8</text>
+  <text x="290" y="96" text-anchor="middle" font-size="12" fill="#333">圈内数字：第几轮完成这一跳</text>
+  <text x="290" y="300" text-anchor="middle" font-size="13" fill="#D55E00" font-weight="bold">8 跳 → 8 轮；k 跳要 k 轮</text>
+  <text x="770" y="30" text-anchor="middle" font-size="15" fill="#222" font-weight="bold">倍增：每轮跳数翻倍</text>
+  <rect x="598" y="44" width="142" height="26" rx="5" fill="#f4f4f4" stroke="#888888"/>
+  <text x="669" y="62" text-anchor="middle" font-size="12" fill="#333">第 1 层：看前一个词</text>
+  <rect x="748" y="44" width="204" height="26" rx="5" fill="#f4f4f4" stroke="#888888"/>
+  <text x="850" y="62" text-anchor="middle" font-size="12" fill="#333">第 2 层：找上一次出现（跨 1 跳）</text>
+  <line x1="896" y1="118" x2="930" y2="118" stroke="#bbbbbb" stroke-width="1"/>
+  <line x1="930" y1="115" x2="930" y2="121" stroke="#999999"/>
+  <line x1="913" y1="115" x2="913" y2="121" stroke="#999999"/>
+  <line x1="896" y1="115" x2="896" y2="121" stroke="#999999"/>
+  <path d="M930,121 Q921.5,136 913,121" fill="none" stroke="#888888" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <path d="M913,121 Q904.5,136 896,121" fill="none" stroke="#888888" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <path d="M930,115 Q913.0,78 896,115" fill="none" stroke="#E69F00" stroke-width="2.2" marker-end="url(#mixs)"/>
+  <text x="600" y="96" text-anchor="start" font-size="12" fill="#333" font-weight="bold">第 3 层：指针跨 2 跳</text>
+  <line x1="862" y1="170" x2="930" y2="170" stroke="#bbbbbb" stroke-width="1"/>
+  <line x1="930" y1="167" x2="930" y2="173" stroke="#999999"/>
+  <line x1="913" y1="167" x2="913" y2="173" stroke="#999999"/>
+  <line x1="896" y1="167" x2="896" y2="173" stroke="#999999"/>
+  <line x1="879" y1="167" x2="879" y2="173" stroke="#999999"/>
+  <line x1="862" y1="167" x2="862" y2="173" stroke="#999999"/>
+  <path d="M930,173 Q913.0,188 896,173" fill="none" stroke="#888888" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <path d="M896,173 Q879.0,188 862,173" fill="none" stroke="#888888" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <path d="M930,167 Q896.0,130 862,167" fill="none" stroke="#E69F00" stroke-width="2.2" marker-end="url(#mixs)"/>
+  <text x="600" y="148" text-anchor="start" font-size="12" fill="#333" font-weight="bold">第 4 层：指针跨 4 跳</text>
+  <line x1="794" y1="222" x2="930" y2="222" stroke="#bbbbbb" stroke-width="1"/>
+  <line x1="930" y1="219" x2="930" y2="225" stroke="#999999"/>
+  <line x1="913" y1="219" x2="913" y2="225" stroke="#999999"/>
+  <line x1="896" y1="219" x2="896" y2="225" stroke="#999999"/>
+  <line x1="879" y1="219" x2="879" y2="225" stroke="#999999"/>
+  <line x1="862" y1="219" x2="862" y2="225" stroke="#999999"/>
+  <line x1="845" y1="219" x2="845" y2="225" stroke="#999999"/>
+  <line x1="828" y1="219" x2="828" y2="225" stroke="#999999"/>
+  <line x1="811" y1="219" x2="811" y2="225" stroke="#999999"/>
+  <line x1="794" y1="219" x2="794" y2="225" stroke="#999999"/>
+  <path d="M930,225 Q896.0,240 862,225" fill="none" stroke="#888888" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <path d="M862,225 Q828.0,240 794,225" fill="none" stroke="#888888" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <path d="M930,219 Q862.0,182 794,219" fill="none" stroke="#E69F00" stroke-width="2.2" marker-end="url(#mixs)"/>
+  <text x="600" y="200" text-anchor="start" font-size="12" fill="#333" font-weight="bold">第 5 层：指针跨 8 跳</text>
+  <line x1="658" y1="274" x2="930" y2="274" stroke="#bbbbbb" stroke-width="1"/>
+  <line x1="930" y1="271" x2="930" y2="277" stroke="#999999"/>
+  <line x1="913" y1="271" x2="913" y2="277" stroke="#999999"/>
+  <line x1="896" y1="271" x2="896" y2="277" stroke="#999999"/>
+  <line x1="879" y1="271" x2="879" y2="277" stroke="#999999"/>
+  <line x1="862" y1="271" x2="862" y2="277" stroke="#999999"/>
+  <line x1="845" y1="271" x2="845" y2="277" stroke="#999999"/>
+  <line x1="828" y1="271" x2="828" y2="277" stroke="#999999"/>
+  <line x1="811" y1="271" x2="811" y2="277" stroke="#999999"/>
+  <line x1="794" y1="271" x2="794" y2="277" stroke="#999999"/>
+  <line x1="777" y1="271" x2="777" y2="277" stroke="#999999"/>
+  <line x1="760" y1="271" x2="760" y2="277" stroke="#999999"/>
+  <line x1="743" y1="271" x2="743" y2="277" stroke="#999999"/>
+  <line x1="726" y1="271" x2="726" y2="277" stroke="#999999"/>
+  <line x1="709" y1="271" x2="709" y2="277" stroke="#999999"/>
+  <line x1="692" y1="271" x2="692" y2="277" stroke="#999999"/>
+  <line x1="675" y1="271" x2="675" y2="277" stroke="#999999"/>
+  <line x1="658" y1="271" x2="658" y2="277" stroke="#999999"/>
+  <path d="M930,277 Q862.0,292 794,277" fill="none" stroke="#888888" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <path d="M794,277 Q726.0,292 658,277" fill="none" stroke="#888888" stroke-width="1.2" stroke-dasharray="3 3"/>
+  <path d="M930,271 Q794.0,234 658,271" fill="none" stroke="#E69F00" stroke-width="2.2" marker-end="url(#mixs)"/>
+  <text x="600" y="252" text-anchor="start" font-size="12" fill="#333" font-weight="bold">第 6 层：指针跨 16 跳</text>
+  <text x="600" y="312" text-anchor="start" font-size="12" fill="#666">灰色虚线：上一层已有的两段指针；</text>
+  <text x="600" y="328" text-anchor="start" font-size="12" fill="#666">沿自己的指针，取对方已有的指针，再接一次</text>
+  <rect x="30" y="350" width="900" height="96" fill="#fafafa" stroke="#dddddd"/>
+  <text x="46" y="374" text-anchor="start" font-size="12" fill="#333" font-weight="bold">层数 L</text>
+  <text x="370" y="374" text-anchor="middle" font-size="13" fill="#333" font-weight="bold">2</text>
+  <text x="500" y="374" text-anchor="middle" font-size="13" fill="#333" font-weight="bold">3</text>
+  <text x="630" y="374" text-anchor="middle" font-size="13" fill="#333" font-weight="bold">4</text>
+  <text x="760" y="374" text-anchor="middle" font-size="13" fill="#333" font-weight="bold">5</text>
+  <text x="890" y="374" text-anchor="middle" font-size="13" fill="#333" font-weight="bold">6</text>
+  <line x1="30" y1="383" x2="930" y2="383" stroke="#e6e6e6"/>
+  <text x="46" y="404" text-anchor="start" font-size="12" fill="#333">构造中指针的跨度（跳）</text>
+  <text x="370" y="404" text-anchor="middle" font-size="13" fill="#B37A00" font-weight="bold">1</text>
+  <text x="500" y="404" text-anchor="middle" font-size="13" fill="#B37A00" font-weight="bold">2</text>
+  <text x="630" y="404" text-anchor="middle" font-size="13" fill="#B37A00" font-weight="bold">4</text>
+  <text x="760" y="404" text-anchor="middle" font-size="13" fill="#B37A00" font-weight="bold">8</text>
+  <text x="890" y="404" text-anchor="middle" font-size="13" fill="#B37A00" font-weight="bold">16</text>
+  <line x1="30" y1="413" x2="930" y2="413" stroke="#e6e6e6"/>
+  <text x="46" y="434" text-anchor="start" font-size="12" fill="#333">论文训练实验可学会的 k</text>
+  <text x="370" y="434" text-anchor="middle" font-size="13" fill="#0072B2" font-weight="bold">1</text>
+  <text x="500" y="434" text-anchor="middle" font-size="13" fill="#0072B2" font-weight="bold">≤ 2</text>
+  <text x="630" y="434" text-anchor="middle" font-size="13" fill="#0072B2" font-weight="bold">≤ 4</text>
+  <text x="760" y="434" text-anchor="middle" font-size="13" fill="#0072B2" font-weight="bold">≤ 8</text>
+  <text x="890" y="434" text-anchor="middle" font-size="13" fill="#0072B2" font-weight="bold">≤ 16</text>
+  <text x="480" y="466" text-anchor="middle" font-size="12" fill="#666">实验：长度 100、字母表大小 4 的合成序列，2–6 层小模型；L=2、3 见 Sanford 等人附录 G.2，L=4–6 见 §4.2 与图 2</text>
+</svg>

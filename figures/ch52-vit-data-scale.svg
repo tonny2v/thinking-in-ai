@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 460" width="760" height="460" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>ViT 精度与预训练数据规模</title>
+<desc>ViT-B/16、ViT-L/16、ViT-H/14 在 ImageNet-1k、ImageNet-21k、JFT-300M 预训练后的 ImageNet top-1：B/16 为 77.91、83.97、84.15；L/16 为 76.53、85.15、87.12；H/14 在 ImageNet-1k 预训练一栏原文未报告，其余为 85.13、88.04。另标 DeiT-B 81.8（224 分辨率，不同协议）。</desc>
+<defs><marker id="arrs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker><marker id="arrBs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker><marker id="arrB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker><marker id="arrGs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker><marker id="arrG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker><marker id="arrRs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker><marker id="arrR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker><marker id="arrOs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B37A00"/></marker><marker id="arrO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B37A00"/></marker><marker id="arrKs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#444444"/></marker><marker id="arrK" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#444444"/></marker></defs>
+<rect width="760" height="460" fill="#ffffff"/>
+<text x="30.0" y="30.0" font-size="13" fill="#222" text-anchor="start" font-weight="bold">ImageNet top-1（%，384 分辨率微调）</text>
+<line x1="80" y1="340.0" x2="600" y2="340.0" stroke="#e3e3e3"/>
+<text x="72.0" y="344.0" font-size="12" fill="#555" text-anchor="end">75</text>
+<line x1="80" y1="319.7" x2="600" y2="319.7" stroke="#f2f2f2"/>
+<line x1="80" y1="299.4" x2="600" y2="299.4" stroke="#e3e3e3"/>
+<text x="72.0" y="303.4" font-size="12" fill="#555" text-anchor="end">77</text>
+<line x1="80" y1="279.1" x2="600" y2="279.1" stroke="#f2f2f2"/>
+<line x1="80" y1="258.9" x2="600" y2="258.9" stroke="#e3e3e3"/>
+<text x="72.0" y="262.9" font-size="12" fill="#555" text-anchor="end">79</text>
+<line x1="80" y1="238.6" x2="600" y2="238.6" stroke="#f2f2f2"/>
+<line x1="80" y1="218.3" x2="600" y2="218.3" stroke="#e3e3e3"/>
+<text x="72.0" y="222.3" font-size="12" fill="#555" text-anchor="end">81</text>
+<line x1="80" y1="198.0" x2="600" y2="198.0" stroke="#f2f2f2"/>
+<line x1="80" y1="177.7" x2="600" y2="177.7" stroke="#e3e3e3"/>
+<text x="72.0" y="181.7" font-size="12" fill="#555" text-anchor="end">83</text>
+<line x1="80" y1="157.4" x2="600" y2="157.4" stroke="#f2f2f2"/>
+<line x1="80" y1="137.1" x2="600" y2="137.1" stroke="#e3e3e3"/>
+<text x="72.0" y="141.1" font-size="12" fill="#555" text-anchor="end">85</text>
+<line x1="80" y1="116.9" x2="600" y2="116.9" stroke="#f2f2f2"/>
+<line x1="80" y1="96.6" x2="600" y2="96.6" stroke="#e3e3e3"/>
+<text x="72.0" y="100.6" font-size="12" fill="#555" text-anchor="end">87</text>
+<line x1="80" y1="76.3" x2="600" y2="76.3" stroke="#f2f2f2"/>
+<line x1="80" y1="56.0" x2="600" y2="56.0" stroke="#e3e3e3"/>
+<text x="72.0" y="60.0" font-size="12" fill="#555" text-anchor="end">89</text>
+<line x1="80" y1="56" x2="80" y2="340" stroke="#999"/>
+<line x1="80" y1="340" x2="600" y2="340" stroke="#999"/>
+<path d="M75,334 l10,-4 M75,339 l10,-4" stroke="#999" stroke-width="1.2"/>
+<text x="600.0" y="398.0" font-size="12" fill="#555" text-anchor="end">纵轴不从 0 开始</text>
+<text x="190.0" y="360.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">ImageNet-1k</text>
+<text x="190.0" y="377.0" font-size="12" fill="#555" text-anchor="middle">（130 万图）</text>
+<text x="360.0" y="360.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">ImageNet-21k</text>
+<text x="360.0" y="377.0" font-size="12" fill="#555" text-anchor="middle">（1400 万图）</text>
+<text x="530.0" y="360.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">JFT-300M</text>
+<text x="530.0" y="377.0" font-size="12" fill="#555" text-anchor="middle">（3 亿图）</text>
+<text x="340.0" y="398.0" font-size="12" fill="#555" text-anchor="middle">预训练数据集（类别轴，等距排列）</text>
+<path d="M190,281.0 L360,158.0 L530,154.4" fill="none" stroke="#0072B2" stroke-width="2.6"/>
+<circle cx="190" cy="281.0" r="5" fill="#0072B2" stroke="#fff" stroke-width="1.5"/>
+<circle cx="360" cy="158.0" r="5" fill="#0072B2" stroke="#fff" stroke-width="1.5"/>
+<circle cx="530" cy="154.4" r="5" fill="#0072B2" stroke="#fff" stroke-width="1.5"/>
+<path d="M190,309.0 L360,134.1 L530,94.1" fill="none" stroke="#E69F00" stroke-width="2.6"/>
+<circle cx="190" cy="309.0" r="5" fill="#E69F00" stroke="#fff" stroke-width="1.5"/>
+<circle cx="360" cy="134.1" r="5" fill="#E69F00" stroke="#fff" stroke-width="1.5"/>
+<circle cx="530" cy="94.1" r="5" fill="#E69F00" stroke="#fff" stroke-width="1.5"/>
+<path d="M360,134.5 L530,75.5" fill="none" stroke="#009E73" stroke-width="2.6"/>
+<circle cx="360" cy="134.5" r="5" fill="#009E73" stroke="#fff" stroke-width="1.5"/>
+<circle cx="530" cy="75.5" r="5" fill="#009E73" stroke="#fff" stroke-width="1.5"/>
+<text x="162.0" y="283.0" font-size="12" fill="#0072B2" text-anchor="end" font-weight="bold">77.91</text>
+<text x="162.0" y="317.0" font-size="12" fill="#B37A00" text-anchor="end" font-weight="bold">76.53</text>
+<text x="369.0" y="174.0" font-size="12" fill="#0072B2" text-anchor="start" font-weight="bold">83.97</text>
+<text x="372.0" y="150.0" font-size="12" fill="#B37A00" text-anchor="start" font-weight="bold">85.15</text>
+<text x="350.0" y="125.5" font-size="12" fill="#009E73" text-anchor="end" font-weight="bold">85.13</text>
+<text x="540.0" y="159.4" font-size="12" fill="#0072B2" text-anchor="start" font-weight="bold">84.15</text>
+<text x="540.0" y="99.1" font-size="12" fill="#B37A00" text-anchor="start" font-weight="bold">87.12</text>
+<text x="540.0" y="80.5" font-size="12" fill="#009E73" text-anchor="start" font-weight="bold">88.04</text>
+<ellipse cx="190" cy="295.0" rx="22" ry="28" fill="none" stroke="#D55E00" stroke-width="1.8" stroke-dasharray="5 3"/>
+<path d="M211,289.0 L258,283.0" fill="none" stroke="#D55E00" stroke-width="1.2"/>
+<text x="262.0" y="287.0" font-size="12" fill="#D55E00" text-anchor="start" font-weight="bold">小数据时大模型更差：</text>
+<text x="262.0" y="304.0" font-size="12" fill="#D55E00" text-anchor="start">L/16 比 B/16 低 1.4 个百分点</text>
+<text x="515.0" y="70.2" font-size="12" fill="#555" text-anchor="end">数据够多，大模型优势才显现</text>
+<path d="M190,195.1 L197,202.1 L190,209.1 L183,202.1 z" fill="#777" stroke="#fff"/>
+<text x="178.0" y="206.1" font-size="12" fill="#555" text-anchor="end" font-weight="bold">DeiT-B 81.8</text>
+<line x1="190" y1="210.1" x2="190" y2="273.0" stroke="#999" stroke-dasharray="2 3"/>
+<text x="615.0" y="70.0" font-size="12" fill="#555" text-anchor="start" font-weight="bold">图例</text>
+<line x1="615" y1="88" x2="639" y2="88" stroke="#0072B2" stroke-width="2.6"/>
+<circle cx="627" cy="88" r="4" fill="#0072B2"/>
+<text x="647.0" y="92.0" font-size="12" fill="#0072B2" text-anchor="start" font-weight="bold">ViT-B/16</text>
+<line x1="615" y1="110" x2="639" y2="110" stroke="#E69F00" stroke-width="2.6"/>
+<circle cx="627" cy="110" r="4" fill="#E69F00"/>
+<text x="647.0" y="114.0" font-size="12" fill="#B37A00" text-anchor="start" font-weight="bold">ViT-L/16</text>
+<line x1="615" y1="132" x2="639" y2="132" stroke="#009E73" stroke-width="2.6"/>
+<circle cx="627" cy="132" r="4" fill="#009E73"/>
+<text x="647.0" y="136.0" font-size="12" fill="#009E73" text-anchor="start" font-weight="bold">ViT-H/14</text>
+<text x="647.0" y="151.0" font-size="12" fill="#009E73" text-anchor="start">1k 预训练未报告</text>
+<path d="M627,169 L633,176 L627,183 L621,176 z" fill="#777"/>
+<text x="647.0" y="180.0" font-size="12" fill="#555" text-anchor="start" font-weight="bold">DeiT-B</text>
+<text x="615.0" y="206.0" font-size="12" fill="#555" text-anchor="start">仅 ImageNet-1k</text>
+<text x="615.0" y="223.0" font-size="12" fill="#555" text-anchor="start">224 分辨率</text>
+<text x="615.0" y="240.0" font-size="12" fill="#555" text-anchor="start">强增强与正则</text>
+<text x="615.0" y="257.0" font-size="12" fill="#555" text-anchor="start">Touvron et al.</text>
+<text x="615.0" y="274.0" font-size="12" fill="#555" text-anchor="start">2021 表 5</text>
+<rect x="611.0" y="290.0" width="140.0" height="52.0" rx="4" fill="#D55E00" fill-opacity="0.05" stroke="#D55E00" stroke-width="1"/>
+<text x="617.0" y="308.0" font-size="12" fill="#D55E00" text-anchor="start">分辨率与训练配方</text>
+<text x="617.0" y="323.0" font-size="12" fill="#D55E00" text-anchor="start">不同，不与折线</text>
+<text x="617.0" y="338.0" font-size="12" fill="#D55E00" text-anchor="start">同协议</text>
+<text x="30.0" y="440.0" font-size="12" fill="#555" text-anchor="start">数据：Dosovitskiy et al. 2021 附录表 5；ViT-H/14 在 ImageNet-1k 预训练一栏原文为“-”。</text>
+</svg>

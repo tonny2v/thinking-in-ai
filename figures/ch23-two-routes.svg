@@ -1,46 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 430" width="820" height="430" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 490" width="820" height="490" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>统一发生在哪个阶段：Chameleon 与 Transfusion</title>
+  <desc>左列 Chameleon：同一张 65,536 词表（含 8192 个图像编号）、同一个 Transformer、同一个下一 token 读出，图像 token 再经图像分词器解码成像素。右列 Transfusion：文本走嵌入表、图像走 VAE 与块映射，共享同一个 Transformer，读出分为文本的下一 token 预测和图像的扩散去噪，图像的输出头是线性层或 U-Net 上采样块，在每个去噪步预测噪声；去噪得到的隐变量再经 VAE 解码成像素。</desc>
   <defs>
-    <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
-    </marker>
     <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
     </marker>
   </defs>
-  <rect width="820" height="430" fill="#ffffff"/>
-  <line x1="410" y1="20" x2="410" y2="410" stroke="#dddddd"/>
-  <text x="205" y="32" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">Chameleon：三段全部统一</text>
-  <text x="615" y="32" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">Transfusion：只统一处理</text>
+  <rect width="820" height="490" fill="#ffffff"/>
+  <line x1="410" y1="20" x2="410" y2="470" stroke="#dddddd"/>
+  <text x="205" y="32" text-anchor="middle" font-size="15" fill="#333" font-weight="bold">Chameleon：三段全部统一</text>
+  <text x="615" y="32" text-anchor="middle" font-size="15" fill="#333" font-weight="bold">Transfusion：只统一处理</text>
   <rect x="60" y="60" width="290" height="70" rx="6" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2" stroke-width="1.5"/>
-  <text x="205.0" y="92.0" text-anchor="middle" font-size="14" fill="#222">同一张词表</text>
-  <text x="205.0" y="109.0" text-anchor="middle" font-size="11" fill="#666">文本 BPE token + 8192 个图像 token</text>
+  <text x="205" y="91" text-anchor="middle" font-size="14" fill="#222">同一张词表</text>
+  <text x="205" y="110" text-anchor="middle" font-size="12" fill="#666">65,536 词表，含 8192 个图像编号</text>
   <line x1="205" y1="130" x2="205" y2="166" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
   <rect x="60" y="168" width="290" height="90" rx="6" fill="#E69F00" fill-opacity="0.15" stroke="#E69F00" stroke-width="1.5"/>
-  <text x="205.0" y="210.0" text-anchor="middle" font-size="14" fill="#222">同一个 Transformer</text>
-  <text x="205.0" y="227.0" text-anchor="middle" font-size="11" fill="#666">所有单元因果混合</text>
+  <text x="205" y="209" text-anchor="middle" font-size="14" fill="#222">同一个 Transformer</text>
+  <text x="205" y="228" text-anchor="middle" font-size="12" fill="#666">所有单元因果混合</text>
   <line x1="205" y1="258" x2="205" y2="294" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
   <rect x="60" y="296" width="290" height="70" rx="6" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="1.5"/>
-  <text x="205.0" y="328.0" text-anchor="middle" font-size="14" fill="#222">同一个读出</text>
-  <text x="205.0" y="345.0" text-anchor="middle" font-size="11" fill="#666">预测下一个 token（文字或图像）</text>
+  <text x="205" y="327" text-anchor="middle" font-size="14" fill="#222">同一个读出</text>
+  <text x="205" y="346" text-anchor="middle" font-size="12" fill="#666">预测下一个 token（文字或图像）</text>
+  <line x1="205" y1="366" x2="205" y2="400" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
+  <text x="214" y="388" text-anchor="start" font-size="12" fill="#666">若是图像 token</text>
+  <rect x="90" y="402" width="230" height="40" rx="6" fill="#009E73" fill-opacity="0.06" stroke="#009E73" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="205" y="427" text-anchor="middle" font-size="13" fill="#222">图像分词器解码 → 像素</text>
   <rect x="440" y="60" width="130" height="70" rx="6" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2" stroke-width="1.5"/>
-  <text x="505.0" y="92.0" text-anchor="middle" font-size="14" fill="#222">嵌入表</text>
-  <text x="505.0" y="109.0" text-anchor="middle" font-size="11" fill="#666">文本 token</text>
+  <text x="505" y="91" text-anchor="middle" font-size="14" fill="#222">嵌入表</text>
+  <text x="505" y="110" text-anchor="middle" font-size="12" fill="#666">文本 token</text>
   <rect x="600" y="60" width="180" height="70" rx="6" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2" stroke-width="1.5"/>
-  <text x="690.0" y="92.0" text-anchor="middle" font-size="14" fill="#222">VAE + 块映射</text>
-  <text x="690.0" y="109.0" text-anchor="middle" font-size="11" fill="#666">图像：连续向量</text>
+  <text x="690" y="91" text-anchor="middle" font-size="14" fill="#222">VAE + 块映射</text>
+  <text x="690" y="110" text-anchor="middle" font-size="12" fill="#666">图像：连续向量</text>
   <line x1="505" y1="130" x2="560" y2="166" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
   <line x1="690" y1="130" x2="660" y2="166" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
   <rect x="440" y="168" width="340" height="90" rx="6" fill="#E69F00" fill-opacity="0.15" stroke="#E69F00" stroke-width="1.5"/>
-  <text x="610.0" y="210.0" text-anchor="middle" font-size="14" fill="#222">同一个 Transformer</text>
-  <text x="610.0" y="227.0" text-anchor="middle" font-size="11" fill="#666">文本因果；图像内部双向</text>
+  <text x="610" y="209" text-anchor="middle" font-size="14" fill="#222">同一个 Transformer</text>
+  <text x="610" y="228" text-anchor="middle" font-size="12" fill="#666">文本因果；图像内部双向</text>
   <line x1="560" y1="258" x2="505" y2="294" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
   <line x1="660" y1="258" x2="690" y2="294" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
   <rect x="440" y="296" width="130" height="70" rx="6" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="1.5"/>
-  <text x="505.0" y="328.0" text-anchor="middle" font-size="13" fill="#222">下一 token 预测</text>
-  <text x="505.0" y="345.0" text-anchor="middle" font-size="11" fill="#666">文本</text>
+  <text x="505" y="327" text-anchor="middle" font-size="13" fill="#222">下一 token 预测</text>
+  <text x="505" y="346" text-anchor="middle" font-size="12" fill="#666">文本</text>
   <rect x="600" y="296" width="180" height="70" rx="6" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="1.5"/>
-  <text x="690.0" y="328.0" text-anchor="middle" font-size="14" fill="#222">扩散去噪</text>
-  <text x="690.0" y="345.0" text-anchor="middle" font-size="11" fill="#666">图像</text>
-  <text x="205" y="396" text-anchor="middle" font-size="12" fill="#666">代价：离散化丢信息；需稳定训练</text>
-  <text x="615" y="396" text-anchor="middle" font-size="12" fill="#666">代价：两种损失要平衡；生成方式要拼接</text>
+  <text x="690" y="320" text-anchor="middle" font-size="14" fill="#222">扩散去噪</text>
+  <text x="690" y="339" text-anchor="middle" font-size="12" fill="#666">图像：线性层或 U-Net 上采样</text>
+  <text x="690" y="356" text-anchor="middle" font-size="12" fill="#666">作输出头，每步预测噪声</text>
+  <line x1="690" y1="366" x2="690" y2="400" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
+  <text x="699" y="388" text-anchor="start" font-size="12" fill="#666">去噪完成后</text>
+  <rect x="590" y="402" width="200" height="40" rx="6" fill="#009E73" fill-opacity="0.06" stroke="#009E73" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="690" y="427" text-anchor="middle" font-size="13" fill="#222">VAE 解码 → 像素</text>
+  <text x="205" y="474" text-anchor="middle" font-size="12" fill="#666">代价：离散化丢信息；需稳定训练</text>
+  <text x="615" y="474" text-anchor="middle" font-size="12" fill="#666">代价：两种损失要平衡；生成方式要拼接</text>
 </svg>

@@ -1,0 +1,189 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 810" width="1200" height="810" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>两种补齐方向下的输入、位置号、标签与三种掩码</title>
+<desc>左：本章右补零的 TinySASRec，历史 [6,7] 补成 6 7 PAD PAD，标签 7 — — —，目标掩码 1 0 0 0，并给出 4×4 注意力许可矩阵；推断取 last_index = 1。右：作者实现左补零，训练输入 PAD PAD PAD 6、标签只在最后一格为 7；验证输入 PAD PAD 6 7；测试时再把验证项 v 接到末尾，输入 PAD 6 7 v；两者都总取最后一格。</desc>
+<defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#f2f2f2"/><line x1="0" y1="0" x2="0" y2="8" stroke="#999" stroke-width="2"/></pattern><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+<rect width="1200" height="810" fill="#ffffff"/>
+<line x1="600" y1="20" x2="600" y2="730" stroke="#cccccc" stroke-dasharray="5 5"/>
+<text x="310" y="40" text-anchor="middle" font-size="18" fill="#0072B2" font-weight="bold">本章：右补零（TinySASRec）</text>
+<text x="310" y="62" text-anchor="middle" font-size="13" fill="#444">序列 [6,7,0,0,0] → 输入取前 4 格，标签取后 4 格</text>
+<text x="186" y="104.0" text-anchor="end" font-size="14" fill="#222">位置号</text>
+<rect x="200" y="82" width="82" height="34" rx="4" fill="#ffffff" fill-opacity="1" stroke="#cccccc" stroke-width="1.5"/>
+<text x="241.0" y="104.0" text-anchor="middle" font-size="15" fill="#444">0</text>
+<rect x="290" y="82" width="82" height="34" rx="4" fill="#ffffff" fill-opacity="1" stroke="#cccccc" stroke-width="1.5"/>
+<text x="331.0" y="104.0" text-anchor="middle" font-size="15" fill="#444">1</text>
+<rect x="380" y="82" width="82" height="34" rx="4" fill="#ffffff" fill-opacity="1" stroke="#cccccc" stroke-width="1.5"/>
+<text x="421.0" y="104.0" text-anchor="middle" font-size="15" fill="#444">2</text>
+<rect x="470" y="82" width="82" height="34" rx="4" fill="#ffffff" fill-opacity="1" stroke="#cccccc" stroke-width="1.5"/>
+<text x="511.0" y="104.0" text-anchor="middle" font-size="15" fill="#444">3</text>
+<text x="186" y="148.0" text-anchor="end" font-size="14" fill="#222">输入 history</text>
+<rect x="200" y="126" width="82" height="34" rx="4" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="1.5"/>
+<text x="241.0" y="148.0" text-anchor="middle" font-size="15" fill="#222">6</text>
+<rect x="290" y="126" width="82" height="34" rx="4" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="1.5"/>
+<text x="331.0" y="148.0" text-anchor="middle" font-size="15" fill="#222">7</text>
+<rect x="380" y="126" width="82" height="34" rx="4" fill="#dddddd" fill-opacity="1" stroke="#aaaaaa" stroke-width="1.5"/>
+<text x="421.0" y="148.0" text-anchor="middle" font-size="15" fill="#666">PAD</text>
+<rect x="470" y="126" width="82" height="34" rx="4" fill="#dddddd" fill-opacity="1" stroke="#aaaaaa" stroke-width="1.5"/>
+<text x="511.0" y="148.0" text-anchor="middle" font-size="15" fill="#666">PAD</text>
+<text x="186" y="192.0" text-anchor="end" font-size="14" fill="#222">标签 positive</text>
+<rect x="200" y="170" width="82" height="34" rx="4" fill="#009E73" fill-opacity="0.18" stroke="#009E73" stroke-width="1.5"/>
+<text x="241.0" y="192.0" text-anchor="middle" font-size="15" fill="#222">7</text>
+<rect x="290" y="170" width="82" height="34" rx="4" fill="#ffffff" fill-opacity="1" stroke="#bbbbbb" stroke-width="1.5"/>
+<text x="331.0" y="192.0" text-anchor="middle" font-size="15" fill="#666">—</text>
+<rect x="380" y="170" width="82" height="34" rx="4" fill="#ffffff" fill-opacity="1" stroke="#bbbbbb" stroke-width="1.5"/>
+<text x="421.0" y="192.0" text-anchor="middle" font-size="15" fill="#666">—</text>
+<rect x="470" y="170" width="82" height="34" rx="4" fill="#ffffff" fill-opacity="1" stroke="#bbbbbb" stroke-width="1.5"/>
+<text x="511.0" y="192.0" text-anchor="middle" font-size="15" fill="#666">—</text>
+<text x="186" y="236.0" text-anchor="end" font-size="14" fill="#222">目标掩码 valid</text>
+<rect x="200" y="214" width="82" height="34" rx="4" fill="#009E73" fill-opacity="0.18" stroke="#009E73" stroke-width="1.5"/>
+<text x="241.0" y="236.0" text-anchor="middle" font-size="15" fill="#222">1</text>
+<rect x="290" y="214" width="82" height="34" rx="4" fill="#ffffff" fill-opacity="1" stroke="#bbbbbb" stroke-width="1.5"/>
+<text x="331.0" y="236.0" text-anchor="middle" font-size="15" fill="#666">0</text>
+<rect x="380" y="214" width="82" height="34" rx="4" fill="#ffffff" fill-opacity="1" stroke="#bbbbbb" stroke-width="1.5"/>
+<text x="421.0" y="236.0" text-anchor="middle" font-size="15" fill="#666">0</text>
+<rect x="470" y="214" width="82" height="34" rx="4" fill="#ffffff" fill-opacity="1" stroke="#bbbbbb" stroke-width="1.5"/>
+<text x="511.0" y="236.0" text-anchor="middle" font-size="15" fill="#666">0</text>
+<text x="186" y="280.0" text-anchor="end" font-size="14" fill="#222">负例 negative</text>
+<rect x="200" y="258" width="82" height="34" rx="4" fill="#E69F00" fill-opacity="0.2" stroke="#E69F00" stroke-width="1.5"/>
+<text x="241.0" y="280.0" text-anchor="middle" font-size="15" fill="#222">9</text>
+<rect x="290" y="258" width="82" height="34" rx="4" fill="#ffffff" fill-opacity="1" stroke="#bbbbbb" stroke-width="1.5"/>
+<text x="331.0" y="280.0" text-anchor="middle" font-size="15" fill="#666">12</text>
+<rect x="380" y="258" width="82" height="34" rx="4" fill="#ffffff" fill-opacity="1" stroke="#bbbbbb" stroke-width="1.5"/>
+<text x="421.0" y="280.0" text-anchor="middle" font-size="15" fill="#666">12</text>
+<rect x="470" y="258" width="82" height="34" rx="4" fill="#ffffff" fill-opacity="1" stroke="#bbbbbb" stroke-width="1.5"/>
+<text x="511.0" y="280.0" text-anchor="middle" font-size="15" fill="#666">12</text>
+<rect x="286" y="122" width="90" height="42" rx="6" fill="none" stroke="#D55E00" stroke-width="2.5"/>
+<text x="200" y="314" text-anchor="start" font-size="13" fill="#444">第 1 格有真实输入 7，却没有下一项：valid = 0，不进损失；</text>
+<text x="200" y="332" text-anchor="start" font-size="13" fill="#444">无标签格故意填入物品 12，目标掩码让它拿不到梯度。</text>
+<text x="310" y="372" text-anchor="middle" font-size="15" fill="#222" font-weight="bold">注意力许可矩阵（查询 i 能否读取键 j）</text>
+<text x="300" y="408" text-anchor="middle" font-size="13" fill="#444">键位置 j</text>
+<text x="225.0" y="416" text-anchor="start" font-size="12" fill="#444"></text>
+<text x="275.0" y="416" text-anchor="start" font-size="12" fill="#444"></text>
+<text x="325.0" y="416" text-anchor="start" font-size="12" fill="#444"></text>
+<text x="375.0" y="416" text-anchor="start" font-size="12" fill="#444"></text>
+<text x="225.0" y="638" text-anchor="middle" font-size="13" fill="#444">0</text>
+<text x="275.0" y="638" text-anchor="middle" font-size="13" fill="#444">1</text>
+<text x="325.0" y="638" text-anchor="middle" font-size="13" fill="#444">2</text>
+<text x="375.0" y="638" text-anchor="middle" font-size="13" fill="#444">3</text>
+<text x="160" y="518" text-anchor="middle" font-size="13" fill="#444" transform="rotate(-90 160 518)">查询位置 i</text>
+<text x="188" y="448.0" text-anchor="end" font-size="13" fill="#444">0</text>
+<rect x="200" y="418" width="50" height="50" fill="#0072B2" fill-opacity="0.75" stroke="#ffffff" stroke-width="2"/>
+<text x="225.0" y="448.0" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold">读</text>
+<rect x="250" y="418" width="50" height="50" fill="url(#hatch)" fill-opacity="1" stroke="#ffffff" stroke-width="2"/>
+<rect x="300" y="418" width="50" height="50" fill="url(#hatch)" fill-opacity="1" stroke="#ffffff" stroke-width="2"/>
+<rect x="350" y="418" width="50" height="50" fill="url(#hatch)" fill-opacity="1" stroke="#ffffff" stroke-width="2"/>
+<text x="188" y="498.0" text-anchor="end" font-size="13" fill="#444">1</text>
+<rect x="200" y="468" width="50" height="50" fill="#0072B2" fill-opacity="0.75" stroke="#ffffff" stroke-width="2"/>
+<text x="225.0" y="498.0" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold">读</text>
+<rect x="250" y="468" width="50" height="50" fill="#0072B2" fill-opacity="0.75" stroke="#ffffff" stroke-width="2"/>
+<text x="275.0" y="498.0" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold">读</text>
+<rect x="300" y="468" width="50" height="50" fill="url(#hatch)" fill-opacity="1" stroke="#ffffff" stroke-width="2"/>
+<rect x="350" y="468" width="50" height="50" fill="url(#hatch)" fill-opacity="1" stroke="#ffffff" stroke-width="2"/>
+<text x="188" y="548.0" text-anchor="end" font-size="13" fill="#444">2</text>
+<rect x="200" y="518" width="50" height="50" fill="#0072B2" fill-opacity="0.75" stroke="#ffffff" stroke-width="2"/>
+<text x="225.0" y="548.0" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold">读</text>
+<rect x="250" y="518" width="50" height="50" fill="#0072B2" fill-opacity="0.75" stroke="#ffffff" stroke-width="2"/>
+<text x="275.0" y="548.0" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold">读</text>
+<rect x="300" y="518" width="50" height="50" fill="#D55E00" fill-opacity="0.75" stroke="#ffffff" stroke-width="2"/>
+<text x="325.0" y="548.0" text-anchor="middle" font-size="12" fill="#ffffff" font-weight="bold">PAD</text>
+<rect x="350" y="518" width="50" height="50" fill="url(#hatch)" fill-opacity="1" stroke="#ffffff" stroke-width="2"/>
+<text x="188" y="598.0" text-anchor="end" font-size="13" fill="#444">3</text>
+<rect x="200" y="568" width="50" height="50" fill="#0072B2" fill-opacity="0.75" stroke="#ffffff" stroke-width="2"/>
+<text x="225.0" y="598.0" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold">读</text>
+<rect x="250" y="568" width="50" height="50" fill="#0072B2" fill-opacity="0.75" stroke="#ffffff" stroke-width="2"/>
+<text x="275.0" y="598.0" text-anchor="middle" font-size="13" fill="#ffffff" font-weight="bold">读</text>
+<rect x="300" y="568" width="50" height="50" fill="#D55E00" fill-opacity="0.75" stroke="#ffffff" stroke-width="2"/>
+<text x="325.0" y="598.0" text-anchor="middle" font-size="12" fill="#ffffff" font-weight="bold">PAD</text>
+<rect x="350" y="568" width="50" height="50" fill="#D55E00" fill-opacity="0.75" stroke="#ffffff" stroke-width="2"/>
+<text x="375.0" y="598.0" text-anchor="middle" font-size="12" fill="#ffffff" font-weight="bold">PAD</text>
+<text x="300" y="656" text-anchor="middle" font-size="12" fill="#666">键 0 1 = 输入 6 7；键 2 3 = PAD</text>
+<path d="M408,522 Q416,522 416,532 V558 Q416,568 424,568 Q416,568 416,578 V604 Q416,614 408,614" fill="none" stroke="#666" stroke-width="1.5"/>
+<text x="432" y="562" text-anchor="start" font-size="13" fill="#444">第 2、3 行查询是 PAD，</text>
+<text x="432" y="581" text-anchor="start" font-size="13" fill="#444">输出被 masked_fill 清零</text>
+<rect x="40" y="676" width="530" height="48" rx="8" fill="#D55E00" fill-opacity="0.08" stroke="#D55E00"/>
+<text x="305" y="696" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">推断：last_index = (history ≠ 0).sum − 1 = 1</text>
+<text x="305" y="715" text-anchor="middle" font-size="13" fill="#444">取第 1 格状态（橙框），与候选 [5, 8, 9] 的物品向量做三个点积</text>
+<text x="890" y="40" text-anchor="middle" font-size="18" fill="#E69F00" font-weight="bold">作者实现：左补零（sampler.py / util.py）</text>
+<text x="890" y="62" text-anchor="middle" font-size="13" fill="#444">用户训练序列 [6,7]，maxlen = 4</text>
+<text x="640" y="100" text-anchor="start" font-size="15" fill="#222" font-weight="bold">训练</text>
+<text x="746" y="134.0" text-anchor="end" font-size="14" fill="#222">位置号</text>
+<rect x="760" y="112" width="82" height="34" rx="4" fill="#ffffff" fill-opacity="1" stroke="#cccccc" stroke-width="1.5"/>
+<text x="801.0" y="134.0" text-anchor="middle" font-size="15" fill="#444">0</text>
+<rect x="850" y="112" width="82" height="34" rx="4" fill="#ffffff" fill-opacity="1" stroke="#cccccc" stroke-width="1.5"/>
+<text x="891.0" y="134.0" text-anchor="middle" font-size="15" fill="#444">1</text>
+<rect x="940" y="112" width="82" height="34" rx="4" fill="#ffffff" fill-opacity="1" stroke="#cccccc" stroke-width="1.5"/>
+<text x="981.0" y="134.0" text-anchor="middle" font-size="15" fill="#444">2</text>
+<rect x="1030" y="112" width="82" height="34" rx="4" fill="#ffffff" fill-opacity="1" stroke="#cccccc" stroke-width="1.5"/>
+<text x="1071.0" y="134.0" text-anchor="middle" font-size="15" fill="#444">3</text>
+<text x="746" y="178.0" text-anchor="end" font-size="14" fill="#222">输入</text>
+<rect x="760" y="156" width="82" height="34" rx="4" fill="#dddddd" fill-opacity="1" stroke="#aaaaaa" stroke-width="1.5"/>
+<text x="801.0" y="178.0" text-anchor="middle" font-size="15" fill="#666">PAD</text>
+<rect x="850" y="156" width="82" height="34" rx="4" fill="#dddddd" fill-opacity="1" stroke="#aaaaaa" stroke-width="1.5"/>
+<text x="891.0" y="178.0" text-anchor="middle" font-size="15" fill="#666">PAD</text>
+<rect x="940" y="156" width="82" height="34" rx="4" fill="#dddddd" fill-opacity="1" stroke="#aaaaaa" stroke-width="1.5"/>
+<text x="981.0" y="178.0" text-anchor="middle" font-size="15" fill="#666">PAD</text>
+<rect x="1030" y="156" width="82" height="34" rx="4" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="1.5"/>
+<text x="1071.0" y="178.0" text-anchor="middle" font-size="15" fill="#222">6</text>
+<text x="746" y="222.0" text-anchor="end" font-size="14" fill="#222">标签</text>
+<rect x="760" y="200" width="82" height="34" rx="4" fill="#ffffff" fill-opacity="1" stroke="#bbbbbb" stroke-width="1.5"/>
+<text x="801.0" y="222.0" text-anchor="middle" font-size="15" fill="#666">—</text>
+<rect x="850" y="200" width="82" height="34" rx="4" fill="#ffffff" fill-opacity="1" stroke="#bbbbbb" stroke-width="1.5"/>
+<text x="891.0" y="222.0" text-anchor="middle" font-size="15" fill="#666">—</text>
+<rect x="940" y="200" width="82" height="34" rx="4" fill="#ffffff" fill-opacity="1" stroke="#bbbbbb" stroke-width="1.5"/>
+<text x="981.0" y="222.0" text-anchor="middle" font-size="15" fill="#666">—</text>
+<rect x="1030" y="200" width="82" height="34" rx="4" fill="#009E73" fill-opacity="0.18" stroke="#009E73" stroke-width="1.5"/>
+<text x="1071.0" y="222.0" text-anchor="middle" font-size="15" fill="#222">7</text>
+<text x="746" y="266.0" text-anchor="end" font-size="14" fill="#222">负例</text>
+<rect x="760" y="244" width="82" height="34" rx="4" fill="#ffffff" fill-opacity="1" stroke="#bbbbbb" stroke-width="1.5"/>
+<text x="801.0" y="266.0" text-anchor="middle" font-size="15" fill="#666">—</text>
+<rect x="850" y="244" width="82" height="34" rx="4" fill="#ffffff" fill-opacity="1" stroke="#bbbbbb" stroke-width="1.5"/>
+<text x="891.0" y="266.0" text-anchor="middle" font-size="15" fill="#666">—</text>
+<rect x="940" y="244" width="82" height="34" rx="4" fill="#ffffff" fill-opacity="1" stroke="#bbbbbb" stroke-width="1.5"/>
+<text x="981.0" y="266.0" text-anchor="middle" font-size="15" fill="#666">—</text>
+<rect x="1030" y="244" width="82" height="34" rx="4" fill="#E69F00" fill-opacity="0.2" stroke="#E69F00" stroke-width="1.5"/>
+<text x="1071.0" y="266.0" text-anchor="middle" font-size="15" fill="#222">n</text>
+<text x="760" y="302" text-anchor="start" font-size="13" fill="#444">最后一项 7 只作标签，不进入输入；n 从 {6,7} 以外均匀抽取。</text>
+<text x="760" y="320" text-anchor="start" font-size="13" fill="#444">每一格要么是补齐，要么有真实下一项。</text>
+<text x="640" y="364" text-anchor="start" font-size="15" fill="#222" font-weight="bold">验证（util.py evaluate_valid）</text>
+<text x="746" y="354.0" text-anchor="end" font-size="14" fill="#222"></text>
+<text x="746" y="398.0" text-anchor="end" font-size="14" fill="#222">输入</text>
+<rect x="760" y="376" width="82" height="34" rx="4" fill="#dddddd" fill-opacity="1" stroke="#aaaaaa" stroke-width="1.5"/>
+<text x="801.0" y="398.0" text-anchor="middle" font-size="15" fill="#666">PAD</text>
+<rect x="850" y="376" width="82" height="34" rx="4" fill="#dddddd" fill-opacity="1" stroke="#aaaaaa" stroke-width="1.5"/>
+<text x="891.0" y="398.0" text-anchor="middle" font-size="15" fill="#666">PAD</text>
+<rect x="940" y="376" width="82" height="34" rx="4" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="1.5"/>
+<text x="981.0" y="398.0" text-anchor="middle" font-size="15" fill="#222">6</text>
+<rect x="1030" y="376" width="82" height="34" rx="4" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="1.5"/>
+<text x="1071.0" y="398.0" text-anchor="middle" font-size="15" fill="#222">7</text>
+<rect x="1026" y="372" width="90" height="42" rx="6" fill="none" stroke="#D55E00" stroke-width="2.5"/>
+<text x="760" y="430" text-anchor="start" font-size="13" fill="#444">7 接回末尾，PAD 都在左边；预测目标是验证项 v</text>
+<text x="640" y="470" text-anchor="start" font-size="15" fill="#222" font-weight="bold">测试（util.py evaluate）</text>
+<text x="746" y="504.0" text-anchor="end" font-size="14" fill="#222">输入</text>
+<rect x="760" y="482" width="82" height="34" rx="4" fill="#dddddd" fill-opacity="1" stroke="#aaaaaa" stroke-width="1.5"/>
+<text x="801.0" y="504.0" text-anchor="middle" font-size="15" fill="#666">PAD</text>
+<rect x="850" y="482" width="82" height="34" rx="4" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="1.5"/>
+<text x="891.0" y="504.0" text-anchor="middle" font-size="15" fill="#222">6</text>
+<rect x="940" y="482" width="82" height="34" rx="4" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="1.5"/>
+<text x="981.0" y="504.0" text-anchor="middle" font-size="15" fill="#222">7</text>
+<rect x="1030" y="482" width="82" height="34" rx="4" fill="#CC79A7" fill-opacity="0.2" stroke="#CC79A7" stroke-width="1.5"/>
+<text x="1071.0" y="504.0" text-anchor="middle" font-size="15" fill="#222" font-weight="bold">v</text>
+<rect x="1026" y="478" width="90" height="42" rx="6" fill="none" stroke="#D55E00" stroke-width="2.5"/>
+<text x="760" y="536" text-anchor="start" font-size="13" fill="#444">验证项 v 也接到末尾；预测目标是测试项</text>
+<line x1="1071.0" y1="580" x2="1071.0" y2="524" stroke="#333" stroke-width="1.5" marker-end="url(#arr)"/>
+<text x="1061.0" y="566" text-anchor="end" font-size="13" fill="#222">两行都总取最后一格</text>
+<text x="1061.0" y="584" text-anchor="end" font-size="13" fill="#444">model.py：[:, -1, :]</text>
+<rect x="630" y="600" width="540" height="124" rx="8" fill="#f7f7f7" stroke="#bbbbbb"/>
+<text x="648" y="626" text-anchor="start" font-size="14" fill="#222" font-weight="bold">位置号的含义随补齐方向改变</text>
+<text x="648" y="650" text-anchor="start" font-size="13" fill="#444">左补零：最近一项恒在位置 maxlen−1，位置号 = maxlen−1−离末尾的距离。</text>
+<text x="648" y="672" text-anchor="start" font-size="13" fill="#444">右补零：位置号 = 离开头的距离，最近一项的位置随历史长度变化，</text>
+<text x="648" y="692" text-anchor="start" font-size="13" fill="#444">所以要另算 last_index。</text>
+<text x="648" y="714" text-anchor="start" font-size="13" fill="#444">改了补齐方向，位置编号、掩码与取最后一格的方式要一起改。</text>
+<rect x="40" y="744" width="1120" height="50" rx="8" fill="#ffffff" stroke="#dddddd"/>
+<rect x="60" y="756" width="26" height="26" fill="url(#hatch)" fill-opacity="1" stroke="#999" stroke-width="1.5"/>
+<text x="96" y="774" text-anchor="start" font-size="13" fill="#222">因果掩码：挡住 j &gt; i 的未来键</text>
+<rect x="360" y="756" width="26" height="26" fill="#D55E00" fill-opacity="0.75" stroke="#D55E00" stroke-width="1.5"/>
+<text x="396" y="774" text-anchor="start" font-size="13" fill="#222">padding 掩码：挡住补齐的键</text>
+<rect x="640" y="756" width="26" height="26" fill="#009E73" fill-opacity="0.18" stroke="#009E73" stroke-width="1.5"/>
+<text x="676" y="774" text-anchor="start" font-size="13" fill="#222">目标掩码：决定哪些格计入损失</text>
+<rect x="920" y="756" width="26" height="26" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2" stroke-width="1.5"/>
+<text x="956" y="774" text-anchor="start" font-size="13" fill="#222">真实物品输入</text>
+</svg>

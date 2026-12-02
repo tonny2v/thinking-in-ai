@@ -114,7 +114,7 @@
 [正文](../chapters/ch77.html)
 
 - 2026-11-29 查阅 [FM（ICDM 2010）作者实现和引用](https://github.com/srendle/libfm)，比较给二阶交互求和的 FM 与保留交互列表供顶部 MLP 读取的 DLRM。核对 [DCN V2（The Web Conference 2021）官方交叉层实现](https://github.com/tensorflow/recommenders/blob/main/tensorflow_recommenders/layers/feature_interaction/dcn.py) 和 [DLRM-DCN 参考任务](https://github.com/mlcommons/inference/tree/master/recommendation/dlrm_v2/pytorch) 的多热 Criteo 输入。
-- 查阅 [MLPerf v6.1（2026）任务表](https://github.com/mlcommons/inference#mlperf-inference-v61-submission-deadline-july-31-2026) 和 [DLRMv3 参考实现](https://github.com/mlcommons/inference/tree/master/recommendation/dlrm_v3/pytorch)，核查 HSTU 的用户历史与候选请求。用单行曝光和一次含多候选的请求比较系统计量单位。官方 DLRMv3 工作负载使用合成数据，章内没有将其当成实际线上效果。
+- 查阅 [MLPerf v6.1（2026）任务表](https://github.com/mlcommons/inference#mlperf-inference-v61-submission-deadline-july-31-2026) 和 [DLRMv3 参考实现](https://github.com/mlcommons/inference/tree/3fbc329939999c13d0a7b5e67fb2092287e06047/recommendation/dlrm_v3)，核查 HSTU 的用户历史与候选请求。用单行曝光和一次含多候选的请求比较系统计量单位。官方 DLRMv3 工作负载使用合成数据，章内没有将其当成实际线上效果。
 
 ### 4.16　SASRec 架构解剖：因果行为序列与候选排序
 

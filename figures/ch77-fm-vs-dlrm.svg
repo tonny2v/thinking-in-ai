@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 545" width="1000" height="545" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>FM 与 DLRM 的整数对照</title>
+  <desc>四个二维 ID 向量 page=(1,0)、t1=(0,1)、t2=(1,1)、geo=(2,−1)，t1、t2 同属 tags 袋。FM 六对内积 0、1、2、1、−1、1 相加为 4；DLRM 先求和得 tags=(1,2)，三列点积 [1,2,0] 之和为 3；差值 1 正是袋内 t1·t2。</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666666"/></marker>
+  </defs>
+  <rect width="1000" height="545" fill="#ffffff"/>
+
+  <!-- ===== 左栏 FM ===== -->
+  <rect x="12" y="12" width="468" height="430" rx="8" fill="#56B4E9" fill-opacity="0.05" stroke="#56B4E9" stroke-opacity="0.5"/>
+  <text x="30" y="38" font-size="15" font-weight="bold" fill="#0072B2">FM 二阶项：每对 ID 一条边，全部相加</text>
+
+  <!-- tags 袋 -->
+  <rect x="324" y="62" width="96" height="306" rx="10" fill="#CC79A7" fill-opacity="0.06" stroke="#CC79A7" stroke-dasharray="6 4"/>
+  <text x="370" y="386" text-anchor="middle" font-size="12" fill="#a0507f">tags 袋</text>
+
+  <!-- 边 -->
+  <g stroke="#888" stroke-width="2">
+    <line x1="140" y1="120" x2="340" y2="120"/>
+    <line x1="140" y1="300" x2="340" y2="300"/>
+    <line x1="110" y1="150" x2="110" y2="270"/>
+    <line x1="134" y1="138" x2="346" y2="282"/>
+    <line x1="346" y1="138" x2="134" y2="282"/>
+  </g>
+  <line x1="370" y1="150" x2="370" y2="270" stroke="#CC79A7" stroke-width="3"/>
+  <!-- 边权 -->
+  <g font-size="14" font-weight="bold" text-anchor="middle">
+    <rect x="226" y="108" width="28" height="22" fill="#ffffff"/><text x="240" y="125" fill="#333">0</text>
+    <rect x="226" y="289" width="28" height="22" fill="#ffffff"/><text x="240" y="306" fill="#333">1</text>
+    <rect x="84" y="199" width="24" height="22" fill="#ffffff"/><text x="94" y="216" fill="#333">2</text>
+    <rect x="158" y="155" width="58" height="40" fill="#ffffff"/><text x="187" y="172" fill="#333">1</text>
+    <rect x="264" y="155" width="56" height="40" fill="#ffffff"/><text x="292" y="172" fill="#333">−1</text>
+    <rect x="378" y="194" width="40" height="34" fill="#ffffff"/><text x="397" y="210" fill="#a0507f">1</text>
+  </g>
+  <text x="397" y="226" text-anchor="middle" font-size="12" fill="#a0507f">袋内</text>
+  <g font-size="12" fill="#555" text-anchor="middle">
+    <text x="187" y="189">page·t2</text><text x="292" y="189">t1·geo</text>
+  </g>
+
+  <!-- 节点 -->
+  <g stroke-width="2">
+    <circle cx="110" cy="120" r="30" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2"/>
+    <circle cx="370" cy="120" r="30" fill="#009E73" fill-opacity="0.15" stroke="#009E73"/>
+    <circle cx="370" cy="300" r="30" fill="#009E73" fill-opacity="0.15" stroke="#009E73"/>
+    <circle cx="110" cy="300" r="30" fill="#E69F00" fill-opacity="0.18" stroke="#E69F00"/>
+  </g>
+  <g font-size="14" font-weight="bold" text-anchor="middle" fill="#222">
+    <text x="110" y="125">page</text><text x="370" y="125">t1</text><text x="370" y="305">t2</text><text x="110" y="305">geo</text>
+  </g>
+  <g font-size="12" font-family="Menlo, Consolas, monospace" text-anchor="middle" fill="#444">
+    <text x="110" y="80">(1, 0)</text><text x="370" y="80">(0, 1)</text><text x="370" y="350">(1, 1)</text><text x="110" y="350">(2, −1)</text>
+  </g>
+
+  <!-- 求和 -->
+  <rect x="40" y="398" width="412" height="34" rx="6" fill="#0072B2" fill-opacity="0.1" stroke="#0072B2"/>
+  <text x="246" y="420" text-anchor="middle" font-size="13" fill="#222">Σ 六条边 = 0 + 1 + 2 + 1 − 1 + 1 = <tspan font-weight="bold" fill="#0072B2">4</tspan>　→ 一个分数</text>
+
+  <!-- ===== 右栏 DLRM ===== -->
+  <rect x="520" y="12" width="468" height="430" rx="8" fill="#E69F00" fill-opacity="0.05" stroke="#E69F00" stroke-opacity="0.5"/>
+  <text x="538" y="38" font-size="15" font-weight="bold" fill="#B8860B">DLRM：袋先求和成字段，每对字段一列</text>
+
+  <circle cx="568" cy="92" r="20" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="2"/>
+  <circle cx="568" cy="158" r="20" fill="#009E73" fill-opacity="0.15" stroke="#009E73" stroke-width="2"/>
+  <g font-size="13" font-weight="bold" text-anchor="middle" fill="#222"><text x="568" y="97">t1</text><text x="568" y="163">t2</text></g>
+  <g stroke="#666" stroke-width="1.5" marker-end="url(#a)"><line x1="589" y1="98" x2="626" y2="116"/><line x1="589" y1="152" x2="626" y2="134"/></g>
+  <rect x="628" y="106" width="64" height="38" rx="6" fill="#ffffff" stroke="#009E73" stroke-width="1.5"/>
+  <text x="660" y="130" text-anchor="middle" font-size="13" fill="#00795a">求和</text>
+  <line x1="694" y1="125" x2="728" y2="125" stroke="#666" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- 三字段三角形 -->
+  <g stroke="#E69F00" stroke-width="2.5">
+    <line x1="745" y1="150" x2="642" y2="277"/>
+    <line x1="775" y1="150" x2="878" y2="277"/>
+    <line x1="660" y1="300" x2="860" y2="300"/>
+  </g>
+  <g font-size="14" font-weight="bold" text-anchor="middle" fill="#333">
+    <rect x="672" y="200" width="28" height="22" fill="#ffffff"/><text x="686" y="217">1</text>
+    <rect x="820" y="200" width="28" height="22" fill="#ffffff"/><text x="834" y="217">0</text>
+    <rect x="746" y="289" width="28" height="22" fill="#ffffff"/><text x="760" y="306">2</text>
+  </g>
+  <g stroke-width="2">
+    <circle cx="760" cy="125" r="30" fill="#009E73" fill-opacity="0.15" stroke="#009E73"/>
+    <circle cx="630" cy="300" r="30" fill="#0072B2" fill-opacity="0.15" stroke="#0072B2"/>
+    <circle cx="890" cy="300" r="30" fill="#E69F00" fill-opacity="0.18" stroke="#E69F00"/>
+  </g>
+  <g font-size="14" font-weight="bold" text-anchor="middle" fill="#222"><text x="760" y="130">tags</text><text x="630" y="305">page</text><text x="890" y="305">geo</text></g>
+  <g font-size="12" font-family="Menlo, Consolas, monospace" fill="#444">
+    <text x="798" y="117">= (0,1)+(1,1)</text><text x="798" y="135">= (1, 2)</text>
+    <text x="630" y="350" text-anchor="middle">(1, 0)</text><text x="890" y="350" text-anchor="middle">(2, −1)</text>
+  </g>
+
+  <!-- 三列 -->
+  <g stroke="#ffffff" stroke-width="1.5"><rect x="560" y="394" width="60" height="34" fill="#E69F00"/><rect x="620" y="394" width="60" height="34" fill="#E69F00"/><rect x="680" y="394" width="60" height="34" fill="#E69F00"/></g>
+  <g font-size="15" font-weight="bold" text-anchor="middle" fill="#222"><text x="590" y="417">1</text><text x="650" y="417">2</text><text x="710" y="417">0</text></g>
+  <g font-size="12" text-anchor="middle" fill="#555"><text x="590" y="388">tags·page</text><text x="650" y="372">geo·page</text><text x="710" y="388">geo·tags</text></g>
+  <line x1="745" y1="411" x2="790" y2="411" stroke="#666" stroke-width="1.5" marker-end="url(#a)"/>
+  <rect x="794" y="392" width="92" height="38" rx="6" fill="#CC79A7" fill-opacity="0.14" stroke="#CC79A7" stroke-width="1.5"/>
+  <text x="840" y="416" text-anchor="middle" font-size="13" fill="#a0507f">顶部 MLP</text>
+  <text x="840" y="366" text-anchor="middle" font-size="12" fill="#555">每列位置固定，</text>
+  <text x="840" y="382" text-anchor="middle" font-size="12" fill="#555">可被分别解释</text>
+
+  <!-- 等式 -->
+  <rect x="190" y="456" width="620" height="40" rx="8" fill="#f6f6f6" stroke="#999"/>
+  <text x="500" y="482" text-anchor="middle" font-size="15" fill="#222">FM 二阶项 <tspan font-weight="bold" fill="#0072B2">4</tspan> ＝ DLRM 三列之和 <tspan font-weight="bold" fill="#B8860B">3</tspan>（1+2+0）＋ 袋内 t1·t2 = <tspan font-weight="bold" fill="#a0507f">1</tspan></text>
+  <text x="500" y="525" text-anchor="middle" font-size="12" fill="#555">假设 FM 与 DLRM 用同一组 ID 向量、各特征值为 1（教学设定）。DLRM 另有稠密向量与各字段的点积列，图中省略。</text>
+</svg>

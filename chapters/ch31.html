@@ -10,22 +10,28 @@ opt = torch.optim.Adam(model.parameters(), lr=0.03)
 </code></pre><p class="snippet-source">摘自 foundations/mlp.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-4-2">2.4.2　一层隐藏状态重新组织空间</h2>
 <span class="math-block">\[h=\operatorname{ReLU}(XW_1^{\mathsf T}+b_1),\qquad z=hW_2^{\mathsf T}+b_2\]</span>
 <p>每个隐藏单元先问一个线性问题，再把负结果截为零。不同输入会激活不同区域，第二层把这些局部响应组合成新边界。这里用行样本约定，而 <code>nn.Linear(in,out)</code> 存储的 weight 形状是 out×in，所以公式里有转置。</p>
+<p>ReLU 让每个隐藏单元在输入平面上留下一条折痕，即直线 \(w_i^{\mathsf T}x+b_i=0\)：一侧输出 0，另一侧随输入线性变化。这些折痕把平面切成若干区域。同一区域内哪些单元为正是固定的，整个网络在该区域里就是一个仿射函数。所以 ReLU MLP 计算的是连续的分段线性函数，决策边界是折线，高维时由多块超平面拼成（Arora 等，ICLR 2018，定理 2.1）。非线性来自输入跨过折痕时激活模式的切换。图 2.4-1 用只有两个隐藏单元的手工权重把这个过程画出来：隐藏层先把四个点重新摆放，输出层再画一条直线。</p>
+<figure class="lesson-diagram"><img src="../figures/ch31-xor-fold.svg" alt="三栏图。左栏为输入空间：负例 (0,0)、(1,1) 与正例 (0,1)、(1,0) 交错，三条候选直线各分错至少一个点，点线 x1=x2 是两个隐藏单元共用的折痕。中栏为隐藏空间 h=(ReLU(x1−x2), ReLU(x2−x1))：单位正方形被压到 h1 轴和 h2 轴上的两段线段，两个负例都落到原点，(1,0) 和 (0,1) 保持原位，直线 h1+h2=0.5 把正负例分开。右栏回到输入空间：z=|x1−x2|−0.5，两条平行直线 x1−x2=±0.5 之外为正类，中间带状区为负类，四点 logit 依次为 −0.5、0.5、0.5、−0.5"><figcaption>图 2.4-1　宽度 2 的 ReLU 网络如何解 XOR。两个隐藏单元共用折痕 \(x_1=x_2\)，分别把它两侧的半平面压到一条坐标轴上，两个负例落到同一点，输出层只需一条直线。回到输入空间，边界是两条平行直线，logit 是分段线性函数 \(|x_1-x_2|-0.5\)。教学构造，权重手工给定，不是训练结果。</figcaption></figure>
 <p>去掉 ReLU，两次仿射仍可合成一次：\(W=W_2W_1\)，\(b=W_2b_1+b_2\)。脚本数值验证这件事，避免把层数本身误认为非线性能力。隐藏维数增加可扩大表达，但不自动带来更好的泛化。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/mlp.py" data-snippet="2"><figcaption>片段 2 · 两层网络只增加一个非线性</figcaption><p>输入 [B,2] 经隐藏层再输出一个 logit。</p><pre><code class="language-python">class XORModel(nn.Module):
-    def __init__(self):
-        &quot;&quot;&quot;定义本模型使用的参数与子模块；输入输出约定见 forward。&quot;&quot;&quot;
+    def __init__(self, width=8):
+        &quot;&quot;&quot;定义本模型使用的参数与子模块；width 是隐藏单元数，输入输出约定见 forward。&quot;&quot;&quot;
         super().__init__()
-        self.hidden = nn.Linear(2, 8)
-        self.output = nn.Linear(8, 1)
+        self.hidden = nn.Linear(2, width)
+        self.output = nn.Linear(width, 1)
 
     def forward(self, x):
         &quot;&quot;&quot;输入 x 为 [批次, 2]；隐藏层重组特征，输出每条样本的二分类 logit。&quot;&quot;&quot;
         return self.output(torch.relu(self.hidden(x))).squeeze(-1)
 </code></pre><p class="snippet-source">摘自 foundations/mlp.py · XORModel；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-4-3">2.4.3　logits 与损失要配套</h2>
-<p>模型输出一个原始 logit，用 <code>binary_cross_entropy_with_logits</code> 训练；该损失内部处理 sigmoid 相关的数值稳定计算，不要先 sigmoid 再传进去。预测时才用 sigmoid 得到 0–1 数值，再按阈值分类。多类互斥任务通常使用多个 logits 与 cross entropy，不能不分任务地统一套一个损失。</p>
+<p>模型输出一个原始 logit，用 <code>binary_cross_entropy_with_logits</code> 训练；该损失内部处理 sigmoid 相关的数值稳定计算，不要先 sigmoid 再传进去。这不是小数点后几位的差别。float32 下，logit 达到约 16.64 时 \(\sigma(z)\) 就舍入成 1.0。设目标为 0、logit 为 20：先 sigmoid 再 <code>binary_cross_entropy</code> 要计算 \(\log 0\)，PyTorch 把对数截断在 −100，于是返回损失 100、梯度 0；<code>binary_cross_entropy_with_logits</code> 返回 \(\operatorname{softplus}(20)\approx 20\)，梯度为 1。朴素写法的失效不是渐进的，而是一道悬崖：logit 低于约 16.64 时梯度仍约为 1，学习照常；一旦越过，梯度直接变成 0，这个错得最自信的样本从此不再推动参数（教学设定：PyTorch 2.9.1，CPU）。预测时才用 sigmoid 得到 0–1 数值，再按阈值分类。多类互斥任务用多个 logits 加 <code>cross_entropy</code>；多标签任务的各类不互斥，每个类单独用 <code>binary_cross_entropy_with_logits</code>。不能不分任务地统一套一个损失。</p>
 <h2 id="section-2-4-4">2.4.4　运行一个最小学习闭环</h2>
 <p>脚本显式定义 Linear、ReLU 与输出层，使用 Adam 训练 400 步，然后在 eval 和无梯度上下文中打印四个点的预测。这里只检验真值表被学会：四个输入都已在训练中出现，不能称为独立测试集泛化。</p>
-<p>练习：删去非线性；把隐藏宽度从 8 改为 1；记录不同初始化的结果。比较时固定训练预算并保留失败次数。再到领域部分的表格实验，对有独立保留集的任务比较线性、树与 MLP。</p>
+<p>练习：删去非线性；把 <code>XORModel(width=8)</code> 改为 <code>width=1</code>；记录不同初始化的结果。比较时固定训练预算并保留失败次数。再到领域部分的表格实验，对有独立保留集的任务比较线性、树与 MLP。</p>
+<p>宽度 1 一定失败：\(z=a\,\operatorname{ReLU}(w^{\mathsf T}x+b)+c\) 只随 \(s=w^{\mathsf T}x\) 单调变化，\(z&gt;0\) 仍是一个半平面。宽度 2 已能表示 XOR：取 \(h_1=\operatorname{ReLU}(x_1-x_2)\)、\(h_2=\operatorname{ReLU}(x_2-x_1)\)，则 \(z=h_1+h_2-0.5=|x_1-x_2|-0.5\)，正是图 2.4-1 的构造。但能表示不等于能学到。固定同一训练设定（教学设定：PyTorch 2.9.1，CPU，Adam lr=0.03，全批量 400 步），种子从 0 换到 99，宽度 1、2、3、4、8 学会真值表的次数依次为 0、21、51、65、94；宽度 8 去掉 ReLU 为 0。章末的 <code>mlp_seeds.py</code> 复现这组计数。</p>
+<p>宽度 8 的 6 个失败种子分两种。第一种是四个点的输出都停在 0.5，损失为 ln 2 ≈ 0.693：仍在工作的隐藏单元对四个点全部为正，网络在这四个点上等同于一个线性模型，而线性模型拟合 XOR 的最好结果就是处处输出 0.5。第二种是两个点正确、另两个点停在 0.5，损失约为 ln 2 / 2 ≈ 0.347：在那两个点上所有隐藏单元的预激活都不大于零，ReLU 输出全为 0，logit 只剩输出层偏置，误差也传不回隐藏层。把训练加到 3000 步，只救回 1 个。脚本固定种子 7 并通过，只说明程序正确，不说明这个配置每次都能学会。</p>
+<p>下面的训练循环用种子 7 跑 400 步，得到的网络并不像图 2.4-1 那样整齐。图 2.4-2 直接读出训练后的权重：8 个隐藏单元里有 2 个在四个训练点上从不激活，3 个学到几乎同一条折痕；输入平面上的决策边界由几段直线拼成。</p>
+<figure class="lesson-diagram"><img src="../figures/ch31-trained-regions.png" alt="输入空间 [−0.25,1.25]²，按 logit 符号着色：左上与右下两块为正（浅橙），中间斜带为负（浅蓝），黑色折线是 logit=0 的决策边界；灰色虚线是活单元的折痕（u6 为点划线），u1、u5、u8 几乎重合于 x1=x2，u7 约为 x1+x2=1，u6 过 (1,0) 与 (0,0.92)；四个训练点的 logit 为 (0,0) −7.35、(0,1) +8.05、(1,0) +7.03、(1,1) −7.30。表格列出 8 个隐藏单元的权重、偏置和输出权重：u2、u4 是死单元，四个训练点上预激活都小于 0；u3 在单位正方形内恒激活，相当于线性项；其余 5 个是活单元。输出偏置 −0.488；单位正方形内精确计数 15 种激活模式，其中 6 块面积可辨，另 9 条宽度约 10⁻³ 或更窄的细条。上方左侧为输入空间，右侧为图例与说明，下方为单元表"><figcaption>图 2.4-2　种子 7 训练 400 步后的真实网络。8 个隐藏单元中，2 个在训练点上从不激活，3 个学到几乎同一条折痕 \(x_1=x_2\)。折痕把 \([0,1]^2\) 切成 6 块面积可辨的激活区域；主要在 u1、u5、u8 三条近乎重合的折痕之间，还夹着 9 条宽度约 \(10^{-3}\) 或更窄的细条，逐个激活模式做线性规划，精确计数为 15 种。每个区域内 logit 是仿射函数，所以决策边界是折线。教学设定：PyTorch 2.9.1，CPU；换版本或换种子，图会不同。</figcaption></figure>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/mlp.py" data-snippet="3"><figcaption>片段 3 · 训练循环分成明确步骤</figcaption><p>损失读 logits；逐行检查清梯度、反向和更新。</p><pre><code class="language-python"># 训练时直接给损失 logits，避免重复 sigmoid。
 for _ in range(400):
     model.train()
@@ -35,7 +41,7 @@ for _ in range(400):
     loss.backward()
     opt.step()
 </code></pre><p class="snippet-source">摘自 foundations/mlp.py · main.loop；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-4-5">2.4.5　初始化、正则化与优化各在做什么</h2>
-<p>初始化影响激活与梯度的初始尺度；学习率影响每步移动；权重衰减、dropout 和早停控制不同的训练偏好。它们不等于改变输入信息。小样本训练准确率高也可能只是记忆。学习曲线至少同时画训练与验证指标，检查是欠拟合、过拟合还是优化失败，再决定加宽或加深。</p>
+<p>初始化影响激活与梯度的初始尺度。本页的 <code>nn.Linear</code> 没有指定初始化，PyTorch 默认把权重和偏置都从 \(\mathcal U(-1/\sqrt{n_{\text{in}}},\,1/\sqrt{n_{\text{in}}})\) 中抽取，\(n_{\text{in}}\) 是该层输入维数；练习里换初始化，最简单的做法是换随机种子重新抽这组初值；也可以换初始化方案（如 Xavier、Kaiming）或缩放。学习率影响每步移动；权重衰减、dropout 和早停控制不同的训练偏好。它们不等于改变输入信息。小样本训练准确率高也可能只是记忆。学习曲线至少同时画训练与验证指标，检查是欠拟合、过拟合还是优化失败，再决定加宽或加深。</p>
 <h2>运行与检查</h2><p>在仓库根目录、配置好的 Python 环境中执行：</p><pre><code class="language-bash">python examples/part_b/foundations/mlp.py</code></pre><p>下载完整源码：<a href="../examples/part_b/foundations/mlp.py">mlp.py</a>。先预测形状与输出，再运行代码；下面是同一份源文件。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/foundations/mlp.py">下载 foundations/mlp.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/mlp.py</code></pre><details class="code-example" open><summary>foundations/mlp.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;用两层感知机学习 XOR；同时验证没有非线性时仿射层可合并。&quot;&quot;&quot;
 
 import torch
@@ -43,11 +49,11 @@ from torch import nn
 
 
 class XORModel(nn.Module):
-    def __init__(self):
-        &quot;&quot;&quot;定义本模型使用的参数与子模块；输入输出约定见 forward。&quot;&quot;&quot;
+    def __init__(self, width=8):
+        &quot;&quot;&quot;定义本模型使用的参数与子模块；width 是隐藏单元数，输入输出约定见 forward。&quot;&quot;&quot;
         super().__init__()
-        self.hidden = nn.Linear(2, 8)
-        self.output = nn.Linear(8, 1)
+        self.hidden = nn.Linear(2, width)
+        self.output = nn.Linear(width, 1)
 
     def forward(self, x):
         &quot;&quot;&quot;输入 x 为 [批次, 2]；隐藏层重组特征，输出每条样本的二分类 logit。&quot;&quot;&quot;
@@ -75,7 +81,6 @@ def main():
     with torch.inference_mode():
         probabilities = model(x).sigmoid()
     assert torch.equal((probabilities &gt; 0.5).float(), y)
-    # 移去中间非线性后，两次仿射可合并。
     # 去掉中间非线性后，权重和偏置能合成为一层。
     a, b = nn.Linear(2, 5), nn.Linear(5, 1)
     composed = nn.functional.linear(
@@ -91,4 +96,97 @@ def main():
 
 if __name__ == &quot;__main__&quot;:
     main()
-</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://docs.pytorch.org/tutorials/beginner/basics/buildmodel_tutorial.html">PyTorch：构建神经网络</a></li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch30.html">上一页：2.3 自动求导与训练</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch32.html">下一页：2.5 训练的细节</a></nav></main></body></html>
+</code></pre></details><p><a href="../examples/part_b/foundations/mlp_seeds.py">下载 foundations/mlp_seeds.py</a></p><pre><code class="language-bash">python examples/part_b/foundations/mlp_seeds.py</code></pre><details class="code-example" open><summary>foundations/mlp_seeds.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;复现 2.4.4 的种子扫描：同一训练预算下，不同隐藏宽度学会 XOR 真值表的次数。&quot;&quot;&quot;
+
+import math
+
+import torch
+from torch import nn
+
+from mlp import XORModel
+
+torch.set_num_threads(1)
+# 与 mlp.py 相同的四个训练点；这里统计的是“学会真值表”，不是泛化。
+X = torch.tensor([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]])
+Y = torch.tensor([0.0, 1.0, 1.0, 0.0])
+SEEDS = range(100)
+
+
+class Linear2(nn.Module):
+    def __init__(self, width=8):
+        &quot;&quot;&quot;与 XORModel 同形，但两层仿射之间没有 ReLU。&quot;&quot;&quot;
+        super().__init__()
+        self.hidden = nn.Linear(2, width)
+        self.output = nn.Linear(width, 1)
+
+    def forward(self, x):
+        &quot;&quot;&quot;输入 [批次, 2]，输出 logit；整体仍是一个仿射函数。&quot;&quot;&quot;
+        return self.output(self.hidden(x)).squeeze(-1)
+
+
+def fit(seed, make, steps=400):
+    &quot;&quot;&quot;按 mlp.py 的设定训练（Adam lr=0.03，全批量），返回模型、是否学会与最终损失。&quot;&quot;&quot;
+    torch.manual_seed(seed)
+    model = make()
+    opt = torch.optim.Adam(model.parameters(), lr=0.03)
+    for _ in range(steps):
+        loss = nn.functional.binary_cross_entropy_with_logits(model(X), Y)
+        opt.zero_grad(set_to_none=True)
+        loss.backward()
+        opt.step()
+    with torch.inference_mode():
+        z = model(X)
+        loss = nn.functional.binary_cross_entropy_with_logits(z, Y).item()
+    return model, torch.equal((z &gt; 0).float(), Y), loss
+
+
+def failure_kind(model):
+    &quot;&quot;&quot;按隐藏层预激活区分两类失败，并核对正文描述的机制。&quot;&quot;&quot;
+    with torch.inference_mode():
+        pre = model.hidden(X)
+        p = model(X).sigmoid()
+    stuck = (p - 0.5).abs() &lt; 1e-2
+    if bool(stuck.all()):
+        # 第一类：每个隐藏单元在四个点上要么全激活、要么全不激活，网络退化为线性模型。
+        active = pre &gt; 0
+        assert bool((active.all(0) | (~active).all(0)).all())
+        return &quot;all-0.5&quot;
+    # 第二类：停在 0.5 的点上所有隐藏单元都不激活，logit 只剩输出偏置。
+    assert int(stuck.sum()) == 2
+    assert bool((pre[stuck] &lt;= 0).all())
+    return &quot;two-stuck&quot;
+
+
+def main():
+    &quot;&quot;&quot;扫描种子与宽度，断言宽度 1 与无 ReLU 必然失败，并分类宽度 8 的失败种子。&quot;&quot;&quot;
+    solved = {
+        w: sum(fit(s, lambda w=w: XORModel(w))[1] for s in SEEDS)
+        for w in (1, 2, 3, 4, 8)
+    }
+    no_relu = sum(fit(s, Linear2)[1] for s in SEEDS)
+    # 宽度 1 的决策区域仍是半平面，去掉 ReLU 后整体是仿射函数，二者都不可能学会 XOR。
+    assert solved[1] == 0 and no_relu == 0
+    fails, kinds = [], {}
+    for s in SEEDS:
+        model, ok, loss = fit(s, XORModel)
+        if ok:
+            continue
+        kind = failure_kind(model)
+        # 两类失败的损失分别停在 ln 2 与 ln 2 / 2 附近。
+        target = math.log(2) if kind == &quot;all-0.5&quot; else math.log(2) / 2
+        assert abs(loss - target) &lt; 1e-2, (s, kind, loss)
+        fails.append(s)
+        kinds[s] = kind
+    assert len(fails) == 100 - solved[8]
+    rescued = [s for s in fails if fit(s, XORModel, steps=3000)[1]]
+    print(
+        &quot;mlp_seeds PASS: solved/100 by width&quot;, solved,
+        &quot;; width 8 no ReLU&quot;, no_relu,
+        &quot;; width-8 failures&quot;, kinds,
+        &quot;; rescued at 3000 steps&quot;, rescued,
+    )
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references"><h2>参考资料</h2><ol><li><a href="https://arxiv.org/abs/1611.01491">2018 Arora 等，Understanding Deep Neural Networks with Rectified Linear Units，ICLR 2018（定理 2.1）</a></li><li><a href="https://docs.pytorch.org/tutorials/beginner/basics/buildmodel_tutorial.html">PyTorch：构建神经网络</a></li><li>PyTorch 2.9 文档：<a href="https://docs.pytorch.org/docs/2.9/generated/torch.nn.Linear.html">nn.Linear</a>（权重形状与默认初始化）、<a href="https://docs.pytorch.org/docs/2.9/generated/torch.nn.BCEWithLogitsLoss.html">BCEWithLogitsLoss</a>、<a href="https://docs.pytorch.org/docs/2.9/generated/torch.nn.BCELoss.html">BCELoss</a>（对数截断在 −100）</li></ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch30.html">上一页：2.3 自动求导与训练</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch32.html">下一页：2.5 训练的细节</a></nav></main></body></html>

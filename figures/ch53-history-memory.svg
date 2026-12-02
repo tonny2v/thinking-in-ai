@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 580" width="1000" height="580" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">历史怎样保存：每 token 元素数与 Qwen3.5 单序列存储</title>
+<desc id="d">左栏：每层每 token 保存的元素数（对数轴），DeepSeek-V3 朴素 K/V 40,960，Qwen3-0.6B MHA 反事实 4,096、GQA 2,048，Qwen3.5 完整注意力层 1,024，DeepSeek-V3 MLA 576（V3.2 另加 128 个 FP8 索引键），Gated DeltaNet 层每序列固定 1,097,728 个数。右栏：Qwen3.5-397B-A17B 单条序列历史存储随上下文长度变化，15 层 KV 为 30 KiB×L，45 层状态约 184 MiB（BF16 递归状态时约 94 MiB），60 层全注意力反事实为 120 KiB×L；交点约 6,288 token（BF16 状态约 3,216）；262,144 token 时 7.5 GiB 与 30 GiB。</desc>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker><marker id="arB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker><marker id="arO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker><marker id="arG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#ffffff"/><line x1="0" y1="0" x2="0" y2="6" stroke="#D55E00" stroke-width="2.2"/></pattern></defs>
+<rect width="1000" height="580" fill="#ffffff"/>
+<text x="20" y="30" font-size="15" fill="#222" text-anchor="start" font-weight="bold">A　每层每 token 存多少个数</text>
+<text x="40" y="64" font-size="13" fill="#222" text-anchor="start">DeepSeek-V3 朴素重建 K/V</text>
+<text x="480" y="64" font-size="12" fill="#555" text-anchor="end">128 头 × (192 + 128)</text>
+<rect x="40" y="71" width="339.60679323581064" height="18" rx="0" fill="#999999" stroke="#999999" stroke-width="0" fill-opacity="0.85"/>
+<text x="385.60679323581064" y="85" font-size="13" fill="#222" text-anchor="start" font-weight="bold">40,960</text>
+<text x="40" y="124" font-size="13" fill="#222" text-anchor="start">Qwen3-0.6B 若用 MHA（反事实）</text>
+<text x="480" y="124" font-size="12" fill="#555" text-anchor="end">2 × 16 头 × 128</text>
+<rect x="40" y="131" width="209.60679323581064" height="18" rx="0" fill="#999999" stroke="#999999" stroke-width="0" fill-opacity="0.85"/>
+<text x="255.60679323581064" y="145" font-size="13" fill="#222" text-anchor="start" font-weight="bold">4,096</text>
+<text x="40" y="184" font-size="13" fill="#222" text-anchor="start">Qwen3-0.6B GQA</text>
+<text x="480" y="184" font-size="12" fill="#555" text-anchor="end">2 × 8 头 × 128</text>
+<rect x="40" y="191" width="170.47289379949314" height="18" rx="0" fill="#0072B2" stroke="#0072B2" stroke-width="0" fill-opacity="0.85"/>
+<text x="216.47289379949314" y="205" font-size="13" fill="#222" text-anchor="start" font-weight="bold">2,048</text>
+<text x="40" y="244" font-size="13" fill="#222" text-anchor="start">Qwen3.5 完整注意力层</text>
+<text x="480" y="244" font-size="12" fill="#555" text-anchor="end">2 × 2 头 × 256</text>
+<rect x="40" y="251" width="131.33899436317557" height="18" rx="0" fill="#56B4E9" stroke="#56B4E9" stroke-width="0" fill-opacity="0.85"/>
+<text x="177.33899436317557" y="265" font-size="13" fill="#222" text-anchor="start" font-weight="bold">1,024</text>
+<text x="40" y="304" font-size="13" fill="#222" text-anchor="start">DeepSeek-V3 MLA（吸收形式）</text>
+<text x="480" y="304" font-size="12" fill="#555" text-anchor="end">d_c + d_h^R = 512 + 64</text>
+<rect x="40" y="311" width="98.85492284501754" height="18" rx="0" fill="#009E73" stroke="#009E73" stroke-width="0" fill-opacity="0.85"/>
+<rect x="138.85492284501754" y="311" width="11.329522843457028" height="18" rx="0" fill="none" stroke="#D55E00" stroke-width="1.6" stroke-dasharray="4 3"/>
+<text x="156.18444568847457" y="325" font-size="12" fill="#D55E00" text-anchor="start">576 + 128 FP8 索引键（V3.2 DSA）</text>
+<line x1="40" y1="358" x2="430" y2="358" stroke="#555" stroke-width="1.2"/>
+<line x1="40.0" y1="358" x2="40.0" y2="363" stroke="#555" stroke-width="1.2"/>
+<line x1="40.0" y1="70" x2="40.0" y2="358" stroke="#dddddd" stroke-width="0.8" stroke-dasharray="3 3"/>
+<text x="40.0" y="378" font-size="13" fill="#333" text-anchor="middle">10<tspan font-size="12" dy="-6">2</tspan></text>
+<line x1="170.0" y1="358" x2="170.0" y2="363" stroke="#555" stroke-width="1.2"/>
+<line x1="170.0" y1="70" x2="170.0" y2="358" stroke="#dddddd" stroke-width="0.8" stroke-dasharray="3 3"/>
+<text x="170.0" y="378" font-size="13" fill="#333" text-anchor="middle">10<tspan font-size="12" dy="-6">3</tspan></text>
+<line x1="300.0" y1="358" x2="300.0" y2="363" stroke="#555" stroke-width="1.2"/>
+<line x1="300.0" y1="70" x2="300.0" y2="358" stroke="#dddddd" stroke-width="0.8" stroke-dasharray="3 3"/>
+<text x="300.0" y="378" font-size="13" fill="#333" text-anchor="middle">10<tspan font-size="12" dy="-6">4</tspan></text>
+<line x1="430.0" y1="358" x2="430.0" y2="363" stroke="#555" stroke-width="1.2"/>
+<line x1="430.0" y1="70" x2="430.0" y2="358" stroke="#dddddd" stroke-width="0.8" stroke-dasharray="3 3"/>
+<text x="430.0" y="378" font-size="13" fill="#333" text-anchor="middle">10<tspan font-size="12" dy="-6">5</tspan></text>
+<text x="235.0" y="398" font-size="12" fill="#444" text-anchor="middle">每层每 token 保存的元素个数（对数轴；与精度无关）</text>
+<rect x="40" y="414" width="440" height="54" rx="6" fill="#f7f7f7" stroke="#009E73" stroke-width="1.2" stroke-dasharray="5 3"/>
+<text x="52" y="436" font-size="12.5" fill="#222" text-anchor="start">Qwen3.5 Gated DeltaNet 层：不按 token 存，</text>
+<text x="52" y="456" font-size="12.5" fill="#222" text-anchor="start">每条序列固定 64×128×128 + 12,288×4 = 1,097,728 个数</text>
+<text x="520" y="30" font-size="15" fill="#222" text-anchor="start" font-weight="bold">B　Qwen3.5-397B-A17B 单条序列的历史存储</text>
+<rect x="580" y="70" width="380" height="370" rx="0" fill="#ffffff" stroke="#888" stroke-width="1"/>
+<line x1="580.0" y1="70" x2="580.0" y2="440" stroke="#e5e5e5" stroke-width="0.8"/>
+<line x1="580.0" y1="440" x2="580.0" y2="445" stroke="#555" stroke-width="1.2"/>
+<text x="580.0" y="460" font-size="12.5" fill="#333" text-anchor="middle">1K</text>
+<line x1="675.0" y1="70" x2="675.0" y2="440" stroke="#e5e5e5" stroke-width="0.8"/>
+<line x1="675.0" y1="440" x2="675.0" y2="445" stroke="#555" stroke-width="1.2"/>
+<text x="675.0" y="460" font-size="12.5" fill="#333" text-anchor="middle">4K</text>
+<line x1="770.0" y1="70" x2="770.0" y2="440" stroke="#e5e5e5" stroke-width="0.8"/>
+<line x1="770.0" y1="440" x2="770.0" y2="445" stroke="#555" stroke-width="1.2"/>
+<text x="770.0" y="460" font-size="12.5" fill="#333" text-anchor="middle">16K</text>
+<line x1="865.0" y1="70" x2="865.0" y2="440" stroke="#e5e5e5" stroke-width="0.8"/>
+<line x1="865.0" y1="440" x2="865.0" y2="445" stroke="#555" stroke-width="1.2"/>
+<text x="865.0" y="460" font-size="12.5" fill="#333" text-anchor="middle">64K</text>
+<line x1="960.0" y1="70" x2="960.0" y2="440" stroke="#e5e5e5" stroke-width="0.8"/>
+<line x1="960.0" y1="440" x2="960.0" y2="445" stroke="#555" stroke-width="1.2"/>
+<text x="960.0" y="460" font-size="12.5" fill="#333" text-anchor="middle">256K</text>
+<line x1="580" y1="440.0" x2="960" y2="440.0" stroke="#e5e5e5" stroke-width="0.8"/>
+<line x1="575" y1="440.0" x2="580" y2="440.0" stroke="#555" stroke-width="1.2"/>
+<text x="572" y="444.0" font-size="12" fill="#333" text-anchor="end">10 MiB</text>
+<line x1="580" y1="347.7375747449029" x2="960" y2="347.7375747449029" stroke="#e5e5e5" stroke-width="0.8"/>
+<line x1="575" y1="347.7375747449029" x2="580" y2="347.7375747449029" stroke="#555" stroke-width="1.2"/>
+<text x="572" y="351.7375747449029" font-size="12" fill="#333" text-anchor="end">100 MiB</text>
+<line x1="580" y1="254.52485051019428" x2="960" y2="254.52485051019428" stroke="#e5e5e5" stroke-width="0.8"/>
+<line x1="575" y1="254.52485051019428" x2="580" y2="254.52485051019428" stroke="#555" stroke-width="1.2"/>
+<text x="572" y="258.52485051019426" font-size="12" fill="#333" text-anchor="end">1 GiB</text>
+<line x1="580" y1="162.26242525509718" x2="960" y2="162.26242525509718" stroke="#e5e5e5" stroke-width="0.8"/>
+<line x1="575" y1="162.26242525509718" x2="580" y2="162.26242525509718" stroke="#555" stroke-width="1.2"/>
+<text x="572" y="166.26242525509718" font-size="12" fill="#333" text-anchor="end">10 GiB</text>
+<line x1="580" y1="70.0" x2="960" y2="70.0" stroke="#e5e5e5" stroke-width="0.8"/>
+<line x1="575" y1="70.0" x2="580" y2="70.0" stroke="#555" stroke-width="1.2"/>
+<text x="572" y="74.0" font-size="12" fill="#333" text-anchor="end">100 GiB</text>
+<text x="770.0" y="482" font-size="12.5" fill="#444" text-anchor="middle">上下文长度 L（token，对数轴）</text>
+<text x="522" y="255.0" font-size="12.5" fill="#444" text-anchor="middle" transform="rotate(-90 522 255.0)">单条序列存储（对数轴）</text>
+<line x1="580.0" y1="340.4321209498284" x2="960.0" y2="118.24206115390615" stroke="#888" stroke-width="2.2" stroke-dasharray="7 5"/>
+<line x1="580.0" y1="395.97963589880897" x2="960.0" y2="173.78957610288666" stroke="#0072B2" stroke-width="2.6"/>
+<line x1="580" y1="323.25723198435696" x2="960" y2="323.25723198435696" stroke="#009E73" stroke-width="2.6"/>
+<line x1="580" y1="350.12372665015835" x2="960" y2="350.12372665015835" stroke="#009E73" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="643.8540556260012" y="294.0959724294248" font-size="12" fill="#555" text-anchor="start" transform="rotate(-30.32 643.9 294.1)">60 层全完整注意力（反事实）：120 KiB × L</text>
+<text x="748.7" y="315.4" font-size="12" fill="#0072B2" text-anchor="start" transform="rotate(-30.32 748.7 315.4)">15 层完整注意力 KV：30 KiB × L</text>
+<text x="954" y="367.12372665015835" font-size="12" fill="#009E73" text-anchor="end">若递归状态也用 BF16：≈ 94 MiB（虚线）</text>
+<text x="954" y="387.12372665015835" font-size="12" fill="#009E73" text-anchor="end">实线：45 层 Gated DeltaNet 状态≈184 MiB</text>
+<text x="954" y="404.12372665015835" font-size="12" fill="#009E73" text-anchor="end">Transformers 参考实现：递归状态 FP32，</text>
+<text x="954" y="421.12372665015835" font-size="12" fill="#009E73" text-anchor="end">卷积状态 BF16</text>
+<line x1="704.3733113572838" y1="323.25723198435696" x2="704.3733113572838" y2="440" stroke="#222" stroke-width="1" stroke-dasharray="2 3"/>
+<circle cx="704.3733113572838" cy="323.25723198435696" r="5" fill="#fff" stroke="#222" stroke-width="1.8"/>
+<line x1="658.4249553309991" y1="350.12372665015835" x2="658.4249553309991" y2="440" stroke="#222" stroke-width="1" stroke-dasharray="2 3"/>
+<circle cx="658.4249553309991" cy="350.12372665015835" r="5" fill="#fff" stroke="#222" stroke-width="1.8"/>
+<text x="700.3733113572838" y="432" font-size="12" fill="#222" text-anchor="end" font-weight="bold">6,288</text>
+<text x="654.4249553309991" y="432" font-size="12" fill="#222" text-anchor="end">3,216</text>
+<rect x="588" y="78" width="210" height="58" rx="4" fill="#ffffff" stroke="#cccccc" stroke-width="1" fill-opacity="0.92"/>
+<text x="596" y="96" font-size="12" fill="#222" text-anchor="start">圆点 = 两类存储相等的长度</text>
+<text x="596" y="113" font-size="12" fill="#222" text-anchor="start">交点左侧：短输入时</text>
+<text x="596" y="129" font-size="12" fill="#222" text-anchor="start">递归状态反而占得更多</text>
+<circle cx="960.0" cy="118.24206115390615" r="5" fill="#888" stroke="#ffffff" stroke-width="1.5"/>
+<text x="950.0" y="110.24206115390615" font-size="12.5" fill="#222" text-anchor="end" font-weight="bold">30 GiB</text>
+<circle cx="960.0" cy="173.78957610288666" r="5" fill="#0072B2" stroke="#ffffff" stroke-width="1.5"/>
+<text x="950.0" y="165.78957610288666" font-size="12.5" fill="#222" text-anchor="end" font-weight="bold">7.5 GiB</text>
+<text x="20" y="520" font-size="12" fill="#444" text-anchor="start">DSA 不减少存储，只减少每步主注意力读取的位置数（见图 4.4-3）。左栏元素数取自各检查点配置，与精度无关；右栏字节数按图中标注的精度计。</text>
+<text x="20" y="540" font-size="12" fill="#444" text-anchor="start">右栏算式：KV 每 token = 15 层 × 2(K/V) × 2 头 × 256 维 × 2 B = 30 KiB；</text>
+<text x="20" y="560" font-size="12" fill="#444" text-anchor="start">状态 = 45 层 ×（64 头 × 128 × 128 × 4 B + 12,288 × 4 × 2 B）= 193,167,360 B ≈ 184 MiB；交点 = 193,167,360 / 30,720 ≈ 6,288 token。</text>
+</svg>

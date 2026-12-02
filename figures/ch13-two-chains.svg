@@ -1,13 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 360" width="820" height="360" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 392" width="900" height="392" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>两条生成链：自回归与扩散</title>
+  <desc>左：自回归每步确定一个新单元。右：扩散按 DDPM 线性方差表、固定一份噪声的确定性轨迹，各步 x_t = sqrt(abar_t) x0 + sqrt(1-abar_t) eps，右侧灰条为噪声系数 sqrt(1-abar_t)（不是占比；方差占比为 1-abar_t）。</desc>
   <defs>
     <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
     </marker>
   </defs>
-  <rect width="820" height="360" fill="#ffffff"/>
-  <text x="228" y="28" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">自回归：链沿位置走</text>
-  <text x="228" y="50" text-anchor="middle" font-size="12" fill="#666">每步读出一个新单元（多分类），已定的不再改</text>
-  <text x="80" y="92" text-anchor="end" font-size="12" fill="#666">第 1 步</text>
+  <rect width="900" height="392" fill="#ffffff"/>
+  <text x="228.0" y="28.0" text-anchor="middle" font-size="15" fill="#333" font-weight="bold">自回归：链沿位置走</text>
+  <text x="228.0" y="50.0" text-anchor="middle" font-size="12" fill="#666">每步读出一个新单元（多分类），已定的不再改</text>
+  <text x="80.0" y="92.0" text-anchor="end" font-size="12" fill="#666">第 1 步</text>
   <rect x="92" y="70" width="42" height="34" fill="#d7d7d7" stroke="#888888"/>
   <rect x="138" y="70" width="42" height="34" fill="#fafafa" stroke="#cccccc" stroke-width="1"/>
   <rect x="184" y="70" width="42" height="34" fill="#fafafa" stroke="#cccccc" stroke-width="1"/>
@@ -15,7 +17,7 @@
   <rect x="276" y="70" width="42" height="34" fill="#fafafa" stroke="#cccccc" stroke-width="1"/>
   <rect x="322" y="70" width="42" height="34" fill="#fafafa" stroke="#cccccc" stroke-width="1"/>
   <rect x="90" y="68" width="46" height="38" fill="none" stroke="#009E73" stroke-width="2.5"/>
-  <text x="80" y="132" text-anchor="end" font-size="12" fill="#666">第 2 步</text>
+  <text x="80.0" y="132.0" text-anchor="end" font-size="12" fill="#666">第 2 步</text>
   <rect x="92" y="110" width="42" height="34" fill="#d7d7d7" stroke="#888888"/>
   <rect x="138" y="110" width="42" height="34" fill="#5f5f5f" stroke="#888888"/>
   <rect x="184" y="110" width="42" height="34" fill="#fafafa" stroke="#cccccc" stroke-width="1"/>
@@ -23,7 +25,7 @@
   <rect x="276" y="110" width="42" height="34" fill="#fafafa" stroke="#cccccc" stroke-width="1"/>
   <rect x="322" y="110" width="42" height="34" fill="#fafafa" stroke="#cccccc" stroke-width="1"/>
   <rect x="136" y="108" width="46" height="38" fill="none" stroke="#009E73" stroke-width="2.5"/>
-  <text x="80" y="172" text-anchor="end" font-size="12" fill="#666">第 3 步</text>
+  <text x="80.0" y="172.0" text-anchor="end" font-size="12" fill="#666">第 3 步</text>
   <rect x="92" y="150" width="42" height="34" fill="#d7d7d7" stroke="#888888"/>
   <rect x="138" y="150" width="42" height="34" fill="#5f5f5f" stroke="#888888"/>
   <rect x="184" y="150" width="42" height="34" fill="#9b9b9b" stroke="#888888"/>
@@ -31,7 +33,7 @@
   <rect x="276" y="150" width="42" height="34" fill="#fafafa" stroke="#cccccc" stroke-width="1"/>
   <rect x="322" y="150" width="42" height="34" fill="#fafafa" stroke="#cccccc" stroke-width="1"/>
   <rect x="182" y="148" width="46" height="38" fill="none" stroke="#009E73" stroke-width="2.5"/>
-  <text x="80" y="212" text-anchor="end" font-size="12" fill="#666">第 4 步</text>
+  <text x="80.0" y="212.0" text-anchor="end" font-size="12" fill="#666">第 4 步</text>
   <rect x="92" y="190" width="42" height="34" fill="#d7d7d7" stroke="#888888"/>
   <rect x="138" y="190" width="42" height="34" fill="#5f5f5f" stroke="#888888"/>
   <rect x="184" y="190" width="42" height="34" fill="#9b9b9b" stroke="#888888"/>
@@ -39,7 +41,7 @@
   <rect x="276" y="190" width="42" height="34" fill="#fafafa" stroke="#cccccc" stroke-width="1"/>
   <rect x="322" y="190" width="42" height="34" fill="#fafafa" stroke="#cccccc" stroke-width="1"/>
   <rect x="228" y="188" width="46" height="38" fill="none" stroke="#009E73" stroke-width="2.5"/>
-  <text x="80" y="252" text-anchor="end" font-size="12" fill="#666">第 5 步</text>
+  <text x="80.0" y="252.0" text-anchor="end" font-size="12" fill="#666">第 5 步</text>
   <rect x="92" y="230" width="42" height="34" fill="#d7d7d7" stroke="#888888"/>
   <rect x="138" y="230" width="42" height="34" fill="#5f5f5f" stroke="#888888"/>
   <rect x="184" y="230" width="42" height="34" fill="#9b9b9b" stroke="#888888"/>
@@ -47,7 +49,7 @@
   <rect x="276" y="230" width="42" height="34" fill="#b9b9b9" stroke="#888888"/>
   <rect x="322" y="230" width="42" height="34" fill="#fafafa" stroke="#cccccc" stroke-width="1"/>
   <rect x="274" y="228" width="46" height="38" fill="none" stroke="#009E73" stroke-width="2.5"/>
-  <text x="80" y="292" text-anchor="end" font-size="12" fill="#666">第 6 步</text>
+  <text x="80.0" y="292.0" text-anchor="end" font-size="12" fill="#666">第 6 步</text>
   <rect x="92" y="270" width="42" height="34" fill="#d7d7d7" stroke="#888888"/>
   <rect x="138" y="270" width="42" height="34" fill="#5f5f5f" stroke="#888888"/>
   <rect x="184" y="270" width="42" height="34" fill="#9b9b9b" stroke="#888888"/>
@@ -56,50 +58,72 @@
   <rect x="322" y="270" width="42" height="34" fill="#7d7d7d" stroke="#888888"/>
   <rect x="320" y="268" width="46" height="38" fill="none" stroke="#009E73" stroke-width="2.5"/>
   <line x1="380" y1="72" x2="380" y2="302" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
-  <text x="228" y="328" text-anchor="middle" font-size="12" fill="#666">单元 →（每列一个单元）</text>
-  <text x="638" y="28" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">扩散：链沿噪声水平走</text>
-  <text x="638" y="50" text-anchor="middle" font-size="12" fill="#666">每步对所有单元读出噪声估计（逐单元回归）</text>
-  <text x="490" y="92" text-anchor="end" font-size="12" fill="#666">第 1 步</text>
-  <rect x="502" y="70" width="42" height="34" fill="#8b8b8b" stroke="#888888"/>
-  <rect x="548" y="70" width="42" height="34" fill="#464646" stroke="#888888"/>
-  <rect x="594" y="70" width="42" height="34" fill="#c9c9c9" stroke="#888888"/>
-  <rect x="640" y="70" width="42" height="34" fill="#555555" stroke="#888888"/>
-  <rect x="686" y="70" width="42" height="34" fill="#a1a1a1" stroke="#888888"/>
-  <rect x="732" y="70" width="42" height="34" fill="#a1a1a1" stroke="#888888"/>
+  <text x="228.0" y="328.0" text-anchor="middle" font-size="12" fill="#666">单元 →（每列一个单元）</text>
+  <text x="638.0" y="28.0" text-anchor="middle" font-size="15" fill="#333" font-weight="bold">扩散：链沿噪声水平走</text>
+  <text x="638.0" y="50.0" text-anchor="middle" font-size="12" fill="#666">每步对所有单元读出噪声估计（逐单元回归）</text>
+  <text x="818.0" y="62.0" text-anchor="middle" font-size="12" fill="#555" font-weight="bold">噪声系数</text>
+  <text x="490.0" y="85.0" text-anchor="end" font-size="12" fill="#666">快照 1</text>
+  <text x="490.0" y="100.0" text-anchor="end" font-size="12" fill="#666">t=1000</text>
+  <rect x="502" y="70" width="42" height="34" fill="#909090" stroke="#888888"/>
+  <rect x="548" y="70" width="42" height="34" fill="#6e6e6e" stroke="#888888"/>
+  <rect x="594" y="70" width="42" height="34" fill="#d1d1d1" stroke="#888888"/>
+  <rect x="640" y="70" width="42" height="34" fill="#8c8c8c" stroke="#888888"/>
+  <rect x="686" y="70" width="42" height="34" fill="#3c3c3c" stroke="#888888"/>
+  <rect x="732" y="70" width="42" height="34" fill="#aeaeae" stroke="#888888"/>
   <rect x="500" y="68" width="276" height="38" fill="none" stroke="#009E73" stroke-width="2.5"/>
-  <text x="490" y="132" text-anchor="end" font-size="12" fill="#666">第 2 步</text>
-  <rect x="502" y="110" width="42" height="34" fill="#4f4f4f" stroke="#888888"/>
-  <rect x="548" y="110" width="42" height="34" fill="#7f7f7f" stroke="#888888"/>
-  <rect x="594" y="110" width="42" height="34" fill="#959595" stroke="#888888"/>
-  <rect x="640" y="110" width="42" height="34" fill="#5e5e5e" stroke="#888888"/>
-  <rect x="686" y="110" width="42" height="34" fill="#636363" stroke="#888888"/>
-  <rect x="732" y="110" width="42" height="34" fill="#8e8e8e" stroke="#888888"/>
+  <rect x="790" y="81" width="50" height="12" fill="#f2f2f2" stroke="#cccccc" stroke-width="0.8"/>
+  <rect x="790" y="81" width="50.0" height="12" fill="#999999"/>
+  <text x="815.0" y="106.0" text-anchor="middle" font-size="12" fill="#555">1.00</text>
+  <text x="490.0" y="125.0" text-anchor="end" font-size="12" fill="#666">快照 2</text>
+  <text x="490.0" y="140.0" text-anchor="end" font-size="12" fill="#666">t=800</text>
+  <rect x="502" y="110" width="42" height="34" fill="#939393" stroke="#888888"/>
+  <rect x="548" y="110" width="42" height="34" fill="#6d6d6d" stroke="#888888"/>
+  <rect x="594" y="110" width="42" height="34" fill="#d2d2d2" stroke="#888888"/>
+  <rect x="640" y="110" width="42" height="34" fill="#8a8a8a" stroke="#888888"/>
+  <rect x="686" y="110" width="42" height="34" fill="#3e3e3e" stroke="#888888"/>
+  <rect x="732" y="110" width="42" height="34" fill="#adadad" stroke="#888888"/>
   <rect x="500" y="108" width="276" height="38" fill="none" stroke="#009E73" stroke-width="2.5"/>
-  <text x="490" y="172" text-anchor="end" font-size="12" fill="#666">第 3 步</text>
-  <rect x="502" y="150" width="42" height="34" fill="#989898" stroke="#888888"/>
-  <rect x="548" y="150" width="42" height="34" fill="#a0a0a0" stroke="#888888"/>
-  <rect x="594" y="150" width="42" height="34" fill="#a2a2a2" stroke="#888888"/>
-  <rect x="640" y="150" width="42" height="34" fill="#818181" stroke="#888888"/>
-  <rect x="686" y="150" width="42" height="34" fill="#d1d1d1" stroke="#888888"/>
-  <rect x="732" y="150" width="42" height="34" fill="#bfbfbf" stroke="#888888"/>
+  <rect x="790" y="121" width="50" height="12" fill="#f2f2f2" stroke="#cccccc" stroke-width="0.8"/>
+  <rect x="790" y="121" width="50.0" height="12" fill="#999999"/>
+  <text x="815.0" y="146.0" text-anchor="middle" font-size="12" fill="#555">1.00</text>
+  <text x="490.0" y="165.0" text-anchor="end" font-size="12" fill="#666">快照 3</text>
+  <text x="490.0" y="180.0" text-anchor="end" font-size="12" fill="#666">t=600</text>
+  <rect x="502" y="150" width="42" height="34" fill="#9d9d9d" stroke="#888888"/>
+  <rect x="548" y="150" width="42" height="34" fill="#6a6a6a" stroke="#888888"/>
+  <rect x="594" y="150" width="42" height="34" fill="#d5d5d5" stroke="#888888"/>
+  <rect x="640" y="150" width="42" height="34" fill="#838383" stroke="#888888"/>
+  <rect x="686" y="150" width="42" height="34" fill="#454545" stroke="#888888"/>
+  <rect x="732" y="150" width="42" height="34" fill="#adadad" stroke="#888888"/>
   <rect x="500" y="148" width="276" height="38" fill="none" stroke="#009E73" stroke-width="2.5"/>
-  <text x="490" y="212" text-anchor="end" font-size="12" fill="#666">第 4 步</text>
-  <rect x="502" y="190" width="42" height="34" fill="#e2e2e2" stroke="#888888"/>
-  <rect x="548" y="190" width="42" height="34" fill="#797979" stroke="#888888"/>
-  <rect x="594" y="190" width="42" height="34" fill="#9b9b9b" stroke="#888888"/>
-  <rect x="640" y="190" width="42" height="34" fill="#696969" stroke="#888888"/>
-  <rect x="686" y="190" width="42" height="34" fill="#a7a7a7" stroke="#888888"/>
-  <rect x="732" y="190" width="42" height="34" fill="#a5a5a5" stroke="#888888"/>
+  <rect x="790" y="161" width="50" height="12" fill="#f2f2f2" stroke="#cccccc" stroke-width="0.8"/>
+  <rect x="790" y="161" width="49.4" height="12" fill="#999999"/>
+  <text x="815.0" y="186.0" text-anchor="middle" font-size="12" fill="#555">0.99</text>
+  <text x="490.0" y="205.0" text-anchor="end" font-size="12" fill="#666">快照 4</text>
+  <text x="490.0" y="220.0" text-anchor="end" font-size="12" fill="#666">t=400</text>
+  <rect x="502" y="190" width="42" height="34" fill="#b5b5b5" stroke="#888888"/>
+  <rect x="548" y="190" width="42" height="34" fill="#626262" stroke="#888888"/>
+  <rect x="594" y="190" width="42" height="34" fill="#d5d5d5" stroke="#888888"/>
+  <rect x="640" y="190" width="42" height="34" fill="#707070" stroke="#888888"/>
+  <rect x="686" y="190" width="42" height="34" fill="#5c5c5c" stroke="#888888"/>
+  <rect x="732" y="190" width="42" height="34" fill="#a8a8a8" stroke="#888888"/>
   <rect x="500" y="188" width="276" height="38" fill="none" stroke="#009E73" stroke-width="2.5"/>
-  <text x="490" y="252" text-anchor="end" font-size="12" fill="#666">第 5 步</text>
-  <rect x="502" y="230" width="42" height="34" fill="#cacaca" stroke="#888888"/>
-  <rect x="548" y="230" width="42" height="34" fill="#666666" stroke="#888888"/>
-  <rect x="594" y="230" width="42" height="34" fill="#909090" stroke="#888888"/>
-  <rect x="640" y="230" width="42" height="34" fill="#5b5b5b" stroke="#888888"/>
-  <rect x="686" y="230" width="42" height="34" fill="#b6b6b6" stroke="#888888"/>
-  <rect x="732" y="230" width="42" height="34" fill="#959595" stroke="#888888"/>
+  <rect x="790" y="201" width="50" height="12" fill="#f2f2f2" stroke="#cccccc" stroke-width="0.8"/>
+  <rect x="790" y="201" width="44.9" height="12" fill="#999999"/>
+  <text x="815.0" y="226.0" text-anchor="middle" font-size="12" fill="#555">0.90</text>
+  <text x="490.0" y="245.0" text-anchor="end" font-size="12" fill="#666">快照 5</text>
+  <text x="490.0" y="260.0" text-anchor="end" font-size="12" fill="#666">t=200</text>
+  <rect x="502" y="230" width="42" height="34" fill="#d0d0d0" stroke="#888888"/>
+  <rect x="548" y="230" width="42" height="34" fill="#5b5b5b" stroke="#888888"/>
+  <rect x="594" y="230" width="42" height="34" fill="#c6c6c6" stroke="#888888"/>
+  <rect x="640" y="230" width="42" height="34" fill="#555555" stroke="#888888"/>
+  <rect x="686" y="230" width="42" height="34" fill="#868686" stroke="#888888"/>
+  <rect x="732" y="230" width="42" height="34" fill="#989898" stroke="#888888"/>
   <rect x="500" y="228" width="276" height="38" fill="none" stroke="#009E73" stroke-width="2.5"/>
-  <text x="490" y="292" text-anchor="end" font-size="12" fill="#666">第 6 步</text>
+  <rect x="790" y="241" width="50" height="12" fill="#f2f2f2" stroke="#cccccc" stroke-width="0.8"/>
+  <rect x="790" y="241" width="29.2" height="12" fill="#999999"/>
+  <text x="815.0" y="266.0" text-anchor="middle" font-size="12" fill="#555">0.58</text>
+  <text x="490.0" y="285.0" text-anchor="end" font-size="12" fill="#666">快照 6</text>
+  <text x="490.0" y="300.0" text-anchor="end" font-size="12" fill="#666">t=0</text>
   <rect x="502" y="270" width="42" height="34" fill="#d7d7d7" stroke="#888888"/>
   <rect x="548" y="270" width="42" height="34" fill="#5f5f5f" stroke="#888888"/>
   <rect x="594" y="270" width="42" height="34" fill="#9b9b9b" stroke="#888888"/>
@@ -107,7 +131,10 @@
   <rect x="686" y="270" width="42" height="34" fill="#b9b9b9" stroke="#888888"/>
   <rect x="732" y="270" width="42" height="34" fill="#7d7d7d" stroke="#888888"/>
   <rect x="500" y="268" width="276" height="38" fill="none" stroke="#009E73" stroke-width="2.5"/>
-  <line x1="790" y1="72" x2="790" y2="302" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
-  <text x="638" y="328" text-anchor="middle" font-size="12" fill="#666">单元 →（每列一个单元）</text>
-  <text x="410" y="352" text-anchor="middle" font-size="12" fill="#009E73">绿框：这一步读出头作用的单元</text>
+  <rect x="790" y="281" width="50" height="12" fill="#f2f2f2" stroke="#cccccc" stroke-width="0.8"/>
+  <text x="815.0" y="306.0" text-anchor="middle" font-size="12" fill="#555">0</text>
+  <line x1="866" y1="72" x2="866" y2="302" stroke="#888888" stroke-width="2" marker-end="url(#flow)"/>
+  <text x="638.0" y="328.0" text-anchor="middle" font-size="12" fill="#666">单元 →（每列一个单元）</text>
+  <text x="450.0" y="352.0" text-anchor="middle" font-size="12" fill="#555">绿框：这一步读出头作用的单元　·　灰度 = 单元取值　·　右图 t 为 DDPM 的 1000 步中的位置（教学设定）</text>
+  <text x="450.0" y="374.0" text-anchor="middle" font-size="12" fill="#555">右侧灰条 = 噪声项的系数 √(1−<tspan text-decoration="overline">α</tspan><tspan font-size="9" dy="3">t</tspan><tspan dy="-3">)，不是噪声占比：t=200 时信号系数 0.81、噪声系数 0.58；噪声的方差占比（1−</tspan><tspan text-decoration="overline">α</tspan><tspan font-size="9" dy="3">t</tspan><tspan dy="-3">）只有 0.34</tspan></text>
 </svg>

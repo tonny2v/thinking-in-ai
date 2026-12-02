@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 686" width="1000" height="686" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>结构模块与 recycling</title>
+  <desc>上：AlphaFold 2 结构模块的四个阶段（示意）。①黑洞初始化，所有残基刚体叠在原点、朝向相同；②第 1 层 IPA 后，刚体散开、朝向各异，相邻残基间的肽键可以暂时断开；③第 8 层后，刚体排成连贯的链；④加上扭转角 χ 搭出全原子。输出的结构、比对表第一行和关系单元再嵌入回输入。8 层共享权重，每层输出都算一次辅助 FAPE。中：IPA 放大，残基 i 和 j 各在自己的局部坐标系里生成三维点，投到全局坐标比较距离，距离不随整体旋转平移改变，所以注意力权重不变；更新在局部坐标系里施加，整体等变，不含镜像。下：recycling 回路，输入嵌入、48 个 Evoformer 块、结构模块、输出，再嵌入回输入；推理共 4 遍，训练时随机跑 1 到 4 遍，只对最后一遍算损失。</desc>
+  <defs>
+    <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker>
+    <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="ax1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+    <marker id="ax2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="ax3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+  </defs>
+  <rect width="1000" height="686" fill="#ffffff"/>
+  <text x="20" y="30" font-size="15" fill="#333" font-weight="bold">结构模块：每个残基是一个刚体（蓝色三角，尖端指向它的朝向）</text>
+  <rect x="15" y="60" width="235" height="220" rx="10" fill="none" stroke="#dddddd" stroke-width="1"/>
+  <text x="132.5" y="86" text-anchor="middle" font-size="14" fill="#333" font-weight="bold">① 黑洞初始化</text>
+  <rect x="260" y="60" width="235" height="220" rx="10" fill="none" stroke="#dddddd" stroke-width="1"/>
+  <text x="377.5" y="86" text-anchor="middle" font-size="14" fill="#333" font-weight="bold">② 第 1 层 IPA 后</text>
+  <rect x="505" y="60" width="235" height="220" rx="10" fill="none" stroke="#dddddd" stroke-width="1"/>
+  <text x="622.5" y="86" text-anchor="middle" font-size="14" fill="#333" font-weight="bold">③ 第 8 层后</text>
+  <rect x="750" y="60" width="235" height="220" rx="10" fill="none" stroke="#dddddd" stroke-width="1"/>
+  <text x="867.5" y="86" text-anchor="middle" font-size="14" fill="#333" font-weight="bold">④ + 扭转角 χ → 全原子</text>
+  <polygon points="159.5,169.0 134.3,176.7 134.3,161.3" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.35"/>
+  <polygon points="157.3,171.2 132.1,178.9 132.1,163.5" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.35"/>
+  <polygon points="155.1,173.4 129.9,181.1 129.9,165.7" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.35"/>
+  <polygon points="152.9,175.6 127.7,183.3 127.7,167.9" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.35"/>
+  <polygon points="150.7,177.8 125.5,185.5 125.5,170.1" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="0.35"/>
+  <polygon points="148.5,180.0 123.3,187.7 123.3,172.3" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <circle cx="132.5" cy="180" r="2.5" fill="#333"/>
+  <text x="132.5" y="238" text-anchor="middle" font-size="12" fill="#555">N 个刚体都在原点，</text>
+  <text x="132.5" y="256" text-anchor="middle" font-size="12" fill="#555">旋转为单位阵、朝向相同</text>
+  <line x1="272.7" y1="166.9" x2="295.2" y2="191.4" stroke="#aaaaaa" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <line x1="295.2" y1="191.4" x2="321.3" y2="179.4" stroke="#aaaaaa" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <line x1="321.3" y1="179.4" x2="323.0" y2="209.3" stroke="#aaaaaa" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <line x1="323.0" y1="209.3" x2="348.8" y2="164.9" stroke="#aaaaaa" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <line x1="348.8" y1="164.9" x2="398.3" y2="182.1" stroke="#aaaaaa" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <line x1="398.3" y1="182.1" x2="402.8" y2="134.5" stroke="#aaaaaa" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <line x1="402.8" y1="134.5" x2="416.1" y2="116.1" stroke="#aaaaaa" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <line x1="416.1" y1="116.1" x2="434.9" y2="159.3" stroke="#aaaaaa" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <line x1="434.9" y1="159.3" x2="450.6" y2="175.6" stroke="#aaaaaa" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <polygon points="267.4,157.3 280.3,170.0 271.0,175.0" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <polygon points="305.4,195.7 287.4,193.8 291.5,184.1" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <polygon points="321.9,168.4 326.3,186.0 315.7,185.4" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <polygon points="313.8,203.3 331.2,208.3 325.5,217.2" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <polygon points="345.3,175.4 345.8,157.3 355.8,160.6" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <polygon points="409.1,184.2 391.1,186.0 393.1,175.6" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <polygon points="410.1,126.3 402.5,142.8 394.6,135.7" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <polygon points="405.3,118.0 421.4,109.8 423.2,120.3" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <polygon points="432.7,148.5 441.3,164.5 430.9,166.6" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <polygon points="458.6,168.0 449.7,183.8 442.4,176.1" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <text x="377.5" y="256" text-anchor="middle" font-size="12" fill="#555">朝向各异；肽键可以暂时断开</text>
+  <circle cx="373.6" cy="173.5" r="13" fill="none" stroke="#D55E00" stroke-width="1.4" stroke-dasharray="3 2"/>
+  <text x="373.6" y="206" text-anchor="middle" font-size="12" fill="#B54A00">断开的肽键</text>
+  <line x1="525.0" y1="165.0" x2="543.9" y2="186.9" stroke="#777777" stroke-width="2"/>
+  <line x1="543.9" y1="186.9" x2="562.8" y2="198.5" stroke="#777777" stroke-width="2"/>
+  <line x1="562.8" y1="198.5" x2="581.7" y2="194.4" stroke="#777777" stroke-width="2"/>
+  <line x1="581.7" y1="194.4" x2="600.6" y2="176.6" stroke="#777777" stroke-width="2"/>
+  <line x1="600.6" y1="176.6" x2="619.4" y2="153.4" stroke="#777777" stroke-width="2"/>
+  <line x1="619.4" y1="153.4" x2="638.3" y2="135.6" stroke="#777777" stroke-width="2"/>
+  <line x1="638.3" y1="135.6" x2="657.2" y2="131.5" stroke="#777777" stroke-width="2"/>
+  <line x1="657.2" y1="131.5" x2="676.1" y2="143.1" stroke="#777777" stroke-width="2"/>
+  <line x1="676.1" y1="143.1" x2="695.0" y2="165.0" stroke="#777777" stroke-width="2"/>
+  <polygon points="532.2,173.3 516.9,163.7 524.9,156.8" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <polygon points="552.1,194.2 535.6,186.6 542.7,178.7" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <polygon points="573.6,200.7 555.5,202.4 557.6,192.0" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <polygon points="591.2,188.9 578.9,202.2 573.5,193.0" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <polygon points="608.0,168.5 600.2,184.9 592.4,177.7" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <polygon points="626.9,145.3 619.1,161.6 611.3,154.4" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <polygon points="647.9,130.0 635.5,143.3 630.2,134.1" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <polygon points="668.0,133.7 650.0,135.5 652.1,125.1" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <polygon points="684.3,150.4 667.9,142.9 674.9,135.0" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <polygon points="702.2,173.3 686.9,163.7 694.9,156.8" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <text x="622.5" y="256" text-anchor="middle" font-size="12" fill="#555">排成一条连贯的链</text>
+  <line x1="770.0" y1="165.0" x2="788.9" y2="186.9" stroke="#777777" stroke-width="2"/>
+  <line x1="788.9" y1="186.9" x2="807.8" y2="198.5" stroke="#777777" stroke-width="2"/>
+  <line x1="807.8" y1="198.5" x2="826.7" y2="194.4" stroke="#777777" stroke-width="2"/>
+  <line x1="826.7" y1="194.4" x2="845.6" y2="176.6" stroke="#777777" stroke-width="2"/>
+  <line x1="845.6" y1="176.6" x2="864.4" y2="153.4" stroke="#777777" stroke-width="2"/>
+  <line x1="864.4" y1="153.4" x2="883.3" y2="135.6" stroke="#777777" stroke-width="2"/>
+  <line x1="883.3" y1="135.6" x2="902.2" y2="131.5" stroke="#777777" stroke-width="2"/>
+  <line x1="902.2" y1="131.5" x2="921.1" y2="143.1" stroke="#777777" stroke-width="2"/>
+  <line x1="921.1" y1="143.1" x2="940.0" y2="165.0" stroke="#777777" stroke-width="2"/>
+  <line x1="770.0" y1="165.0" x2="754.9" y2="178.1" stroke="#009E73" stroke-width="1.6"/>
+  <circle cx="754.9" cy="178.1" r="5" fill="#cdeee3" stroke="#009E73" stroke-width="1.4"/>
+  <polygon points="777.2,173.3 761.9,163.7 769.9,156.8" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <line x1="788.9" y1="186.9" x2="802.2" y2="171.9" stroke="#009E73" stroke-width="1.6"/>
+  <circle cx="802.2" cy="171.9" r="5" fill="#cdeee3" stroke="#009E73" stroke-width="1.4"/>
+  <polygon points="797.1,194.2 780.6,186.6 787.7,178.7" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <line x1="807.8" y1="198.5" x2="803.8" y2="218.1" stroke="#009E73" stroke-width="1.6"/>
+  <circle cx="803.8" cy="218.1" r="5" fill="#cdeee3" stroke="#009E73" stroke-width="1.4"/>
+  <polygon points="818.6,200.7 800.5,202.4 802.6,192.0" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <line x1="826.7" y1="194.4" x2="816.7" y2="177.1" stroke="#009E73" stroke-width="1.6"/>
+  <circle cx="816.7" cy="177.1" r="5" fill="#cdeee3" stroke="#009E73" stroke-width="1.4"/>
+  <polygon points="836.2,188.9 823.9,202.2 818.5,193.0" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <line x1="845.6" y1="176.6" x2="860.3" y2="190.2" stroke="#009E73" stroke-width="1.6"/>
+  <circle cx="860.3" cy="190.2" r="5" fill="#cdeee3" stroke="#009E73" stroke-width="1.4"/>
+  <polygon points="853.0,168.5 845.2,184.9 837.4,177.7" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <line x1="864.4" y1="153.4" x2="849.7" y2="139.8" stroke="#009E73" stroke-width="1.6"/>
+  <circle cx="849.7" cy="139.8" r="5" fill="#cdeee3" stroke="#009E73" stroke-width="1.4"/>
+  <polygon points="871.9,145.3 864.1,161.6 856.3,154.4" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <line x1="883.3" y1="135.6" x2="893.3" y2="152.9" stroke="#009E73" stroke-width="1.6"/>
+  <circle cx="893.3" cy="152.9" r="5" fill="#cdeee3" stroke="#009E73" stroke-width="1.4"/>
+  <polygon points="892.9,130.0 880.5,143.3 875.2,134.1" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <line x1="902.2" y1="131.5" x2="906.2" y2="111.9" stroke="#009E73" stroke-width="1.6"/>
+  <circle cx="906.2" cy="111.9" r="5" fill="#cdeee3" stroke="#009E73" stroke-width="1.4"/>
+  <polygon points="913.0,133.7 895.0,135.5 897.1,125.1" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <line x1="921.1" y1="143.1" x2="907.8" y2="158.1" stroke="#009E73" stroke-width="1.6"/>
+  <circle cx="907.8" cy="158.1" r="5" fill="#cdeee3" stroke="#009E73" stroke-width="1.4"/>
+  <polygon points="929.3,150.4 912.9,142.9 919.9,135.0" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <line x1="940.0" y1="165.0" x2="955.1" y2="151.9" stroke="#009E73" stroke-width="1.6"/>
+  <circle cx="955.1" cy="151.9" r="5" fill="#cdeee3" stroke="#009E73" stroke-width="1.4"/>
+  <polygon points="947.2,173.3 931.9,163.7 939.9,156.8" fill="#56B4E9" stroke="#0072B2" stroke-width="1.2" fill-opacity="1"/>
+  <text x="867.5" y="256" text-anchor="middle" font-size="12" fill="#555">侧链（绿色）由扭转角搭出</text>
+  <line x1="251" y1="180" x2="259" y2="180" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
+  <line x1="496" y1="180" x2="504" y2="180" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
+  <line x1="741" y1="180" x2="749" y2="180" stroke="#888888" stroke-width="1.5" marker-end="url(#flow)"/>
+  <path d="M35,292 L35,300 L720,300 L720,292" fill="none" stroke="#E69F00" stroke-width="1.6"/>
+  <text x="377.5" y="320" text-anchor="middle" font-size="13" fill="#b54a00">8 层 IPA，共享权重：每层更新一次所有刚体，每层输出都算一次辅助 FAPE</text>
+  <rect x="15" y="330" width="970" height="180" rx="10" fill="#ffffff" stroke="#E69F00" stroke-width="1.2"/>
+  <text x="30" y="356" font-size="14" fill="#333" font-weight="bold">放大：一层 IPA（不变点注意力）怎样比较残基 i 和 j</text>
+  <line x1="130" y1="438" x2="172.5" y2="426.6" stroke="#D55E00" stroke-width="2" marker-end="url(#ax1)"/>
+  <line x1="130" y1="438" x2="118.6" y2="395.5" stroke="#009E73" stroke-width="2" marker-end="url(#ax2)"/>
+  <line x1="130" y1="438" x2="117.0" y2="460.5" stroke="#0072B2" stroke-width="2" marker-end="url(#ax3)"/>
+  <circle cx="130" cy="438" r="4" fill="#333"/>
+  <text x="140" y="486" text-anchor="middle" font-size="13" fill="#333">残基 i 的坐标系 T<tspan baseline-shift="sub" font-size="75%">i</tspan></text>
+  <line x1="340" y1="430" x2="376.0" y2="455.2" stroke="#D55E00" stroke-width="2" marker-end="url(#ax1)"/>
+  <line x1="340" y1="430" x2="365.2" y2="394.0" stroke="#009E73" stroke-width="2" marker-end="url(#ax2)"/>
+  <line x1="340" y1="430" x2="314.4" y2="434.5" stroke="#0072B2" stroke-width="2" marker-end="url(#ax3)"/>
+  <circle cx="340" cy="430" r="4" fill="#333"/>
+  <text x="330" y="488" text-anchor="middle" font-size="13" fill="#333">残基 j 的坐标系 T<tspan baseline-shift="sub" font-size="75%">j</tspan></text>
+  <line x1="153.8" y1="410.9" x2="332.6" y2="388.2" stroke="#E69F00" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <line x1="185.2" y1="431.5" x2="379.3" y2="408.7" stroke="#E69F00" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <circle cx="153.8" cy="410.9" r="5" fill="#E69F00" stroke="#ffffff" stroke-width="1"/>
+  <circle cx="185.2" cy="431.5" r="5" fill="#E69F00" stroke="#ffffff" stroke-width="1"/>
+  <circle cx="332.6" cy="388.2" r="5" fill="#E69F00" stroke="#ffffff" stroke-width="1"/>
+  <circle cx="379.3" cy="408.7" r="5" fill="#E69F00" stroke="#ffffff" stroke-width="1"/>
+  <text x="230" y="386" text-anchor="middle" font-size="12" fill="#b54a00">距离 ‖T<tspan baseline-shift="sub" font-size="75%">i</tspan>∘q − T<tspan baseline-shift="sub" font-size="75%">j</tspan>∘k‖</text>
+  <text x="470" y="388" font-size="13" fill="#333">每个残基在自己的局部坐标系里生成几个三维点（橙色），</text>
+  <text x="470" y="412" font-size="13" fill="#333">投到全局坐标后比较距离 ‖T<tspan baseline-shift="sub" font-size="75%">i</tspan>∘q − T<tspan baseline-shift="sub" font-size="75%">j</tspan>∘k‖。</text>
+  <text x="470" y="436" font-size="13" fill="#0072B2">→ 距离不随整体旋转平移改变：注意力权重不变</text>
+  <text x="470" y="460" font-size="13" fill="#0072B2">→ 更新放回各自的局部坐标系施加：整体等变（刚体运动不含镜像）</text>
+  <text x="470" y="484" font-size="13" fill="#666">权重还同时取决于内容（q·k）和关系单元给出的偏置</text>
+  <text x="20" y="546" font-size="15" fill="#333" font-weight="bold">整张网络首尾相接：recycling</text>
+  <rect x="30" y="564" width="210" height="56" rx="8" fill="#f4f4f4" stroke="#aaaaaa" stroke-width="1"/>
+  <text x="135.0" y="587" text-anchor="middle" font-size="13" fill="#333" font-weight="bold">输入嵌入</text>
+  <text x="135.0" y="607" text-anchor="middle" font-size="12" fill="#555">比对表、残基对、模板</text>
+  <rect x="270" y="564" width="210" height="56" rx="8" fill="#f4f4f4" stroke="#aaaaaa" stroke-width="1"/>
+  <text x="375.0" y="587" text-anchor="middle" font-size="13" fill="#333" font-weight="bold">主干</text>
+  <text x="375.0" y="607" text-anchor="middle" font-size="12" fill="#555">48 个 Evoformer 块</text>
+  <rect x="510" y="564" width="210" height="56" rx="8" fill="#f4f4f4" stroke="#aaaaaa" stroke-width="1"/>
+  <text x="615.0" y="587" text-anchor="middle" font-size="13" fill="#333" font-weight="bold">结构模块</text>
+  <text x="615.0" y="607" text-anchor="middle" font-size="12" fill="#555">8 层 IPA（上图）</text>
+  <rect x="750" y="564" width="210" height="56" rx="8" fill="#f4f4f4" stroke="#aaaaaa" stroke-width="1"/>
+  <text x="855.0" y="587" text-anchor="middle" font-size="13" fill="#333" font-weight="bold">输出</text>
+  <text x="855.0" y="607" text-anchor="middle" font-size="12" fill="#555">结构 + 比对表首行 + 关系单元</text>
+  <line x1="242" y1="592.0" x2="268" y2="592.0" stroke="#555555" stroke-width="1.6" marker-end="url(#flow)"/>
+  <line x1="482" y1="592.0" x2="508" y2="592.0" stroke="#555555" stroke-width="1.6" marker-end="url(#flow)"/>
+  <line x1="722" y1="592.0" x2="748" y2="592.0" stroke="#555555" stroke-width="1.6" marker-end="url(#flow)"/>
+  <path d="M855.0,622 L855.0,646 L135.0,646 L135.0,624" fill="none" stroke="#888888" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#flow)"/>
+  <text x="500.0" y="668" text-anchor="middle" font-size="13" fill="#555">recycling：输出嵌入回输入，推理时共跑 4 遍；训练时随机跑 1–4 遍，只对最后一遍算损失，前几遍不回传梯度</text>
+</svg>

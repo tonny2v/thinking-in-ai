@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 470" width="880" height="470" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>归一化与不归一化给出不同的信号</title>
+  <desc>教学设定：甲有 1 件 T 恤和 9 个无关行为，乙有 9 件 T 恤和 1 个无关行为，T 恤打分 5、无关 0。softmax 下输出中 e_T 的系数为 0.943 与 0.999，只差 6%；不归一化、T 恤权重 1、无关 0 时为 1 与 9。</desc>
+  <defs>
+    <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666666"/></marker>
+    <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="mixs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="grn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+  </defs>
+  <rect width="880" height="470" fill="#ffffff"/>
+  <text x="20" y="28" font-size="14.5" fill="#222" text-anchor="start" font-weight="bold">同样的打分，归一化与否给出不同的信号（教学设定）</text>
+  <line x1="80" y1="340.0" x2="860" y2="340.0" stroke="#e5e5e5" stroke-width="1"/>
+  <text x="72" y="344.0" font-size="12.5" fill="#444" text-anchor="end">0</text>
+  <line x1="80" y1="288.0" x2="860" y2="288.0" stroke="#e5e5e5" stroke-width="1"/>
+  <text x="72" y="292.0" font-size="12.5" fill="#444" text-anchor="end">2</text>
+  <line x1="80" y1="236.0" x2="860" y2="236.0" stroke="#e5e5e5" stroke-width="1"/>
+  <text x="72" y="240.0" font-size="12.5" fill="#444" text-anchor="end">4</text>
+  <line x1="80" y1="184.0" x2="860" y2="184.0" stroke="#e5e5e5" stroke-width="1"/>
+  <text x="72" y="188.0" font-size="12.5" fill="#444" text-anchor="end">6</text>
+  <line x1="80" y1="132.0" x2="860" y2="132.0" stroke="#e5e5e5" stroke-width="1"/>
+  <text x="72" y="136.0" font-size="12.5" fill="#444" text-anchor="end">8</text>
+  <line x1="80" y1="80.0" x2="860" y2="80.0" stroke="#e5e5e5" stroke-width="1"/>
+  <text x="72" y="84.0" font-size="12.5" fill="#444" text-anchor="end">10</text>
+  <line x1="80" y1="74" x2="80" y2="340" stroke="#444" stroke-width="1.2"/>
+  <line x1="80" y1="340" x2="860" y2="340" stroke="#444" stroke-width="1.2"/>
+  <text x="28" y="210.0" font-size="13" fill="#222" text-anchor="middle" transform="rotate(-90 28 210.0)">输出中 e<tspan baseline-shift="sub" font-size="10">T</tspan> 分量的系数</text>
+  <text x="270.0" y="62" font-size="14" fill="#0072B2" text-anchor="middle" font-weight="bold">softmax（加权平均）</text>
+  <rect x="160.8" y="315.48653391707563" width="60" height="24.513466082924367" fill="#0072B2" fill-opacity="0.85"/>
+  <text x="190.8" y="308.48653391707563" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">0.943</text>
+  <text x="190.8" y="360" font-size="13.5" fill="#222" text-anchor="middle" font-weight="bold">甲</text>
+  <rect x="130.8" y="370" width="10" height="10" fill="#0072B2"/>
+  <rect x="142.8" y="370" width="10" height="10" fill="#bbbbbb"/>
+  <rect x="154.8" y="370" width="10" height="10" fill="#bbbbbb"/>
+  <rect x="166.8" y="370" width="10" height="10" fill="#bbbbbb"/>
+  <rect x="178.8" y="370" width="10" height="10" fill="#bbbbbb"/>
+  <rect x="190.8" y="370" width="10" height="10" fill="#bbbbbb"/>
+  <rect x="202.8" y="370" width="10" height="10" fill="#bbbbbb"/>
+  <rect x="214.8" y="370" width="10" height="10" fill="#bbbbbb"/>
+  <rect x="226.8" y="370" width="10" height="10" fill="#bbbbbb"/>
+  <rect x="238.8" y="370" width="10" height="10" fill="#bbbbbb"/>
+  <text x="190.8" y="398" font-size="12.5" fill="#444" text-anchor="middle">1 件 T 恤 + 9 个无关</text>
+  <rect x="319.2" y="314.0194506183046" width="60" height="25.980549381695425" fill="#0072B2" fill-opacity="0.85"/>
+  <text x="349.2" y="307.0194506183046" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">0.999</text>
+  <text x="349.2" y="360" font-size="13.5" fill="#222" text-anchor="middle" font-weight="bold">乙</text>
+  <rect x="289.2" y="370" width="10" height="10" fill="#0072B2"/>
+  <rect x="301.2" y="370" width="10" height="10" fill="#0072B2"/>
+  <rect x="313.2" y="370" width="10" height="10" fill="#0072B2"/>
+  <rect x="325.2" y="370" width="10" height="10" fill="#0072B2"/>
+  <rect x="337.2" y="370" width="10" height="10" fill="#0072B2"/>
+  <rect x="349.2" y="370" width="10" height="10" fill="#0072B2"/>
+  <rect x="361.2" y="370" width="10" height="10" fill="#0072B2"/>
+  <rect x="373.2" y="370" width="10" height="10" fill="#0072B2"/>
+  <rect x="385.2" y="370" width="10" height="10" fill="#0072B2"/>
+  <rect x="397.2" y="370" width="10" height="10" fill="#bbbbbb"/>
+  <text x="349.2" y="398" font-size="12.5" fill="#444" text-anchor="middle">9 件 T 恤 + 1 个无关</text>
+  <text x="270.0" y="241.2" font-size="13" fill="#005A8C" text-anchor="middle" font-weight="bold">只差约 6%</text>
+  <text x="270.0" y="259.2" font-size="12.5" fill="#444" text-anchor="middle">（0.9993 / 0.943 ≈ 1.06）</text>
+  <text x="670.0" y="62" font-size="14" fill="#9A6700" text-anchor="middle" font-weight="bold">不归一化（加权总和）</text>
+  <line x1="465" y1="64" x2="465" y2="406" stroke="#cccccc" stroke-width="1" stroke-dasharray="4 4"/>
+  <rect x="556.4" y="314.0" width="60" height="26.0" fill="#E69F00" fill-opacity="0.85"/>
+  <text x="586.4" y="307.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">1</text>
+  <text x="586.4" y="360" font-size="13.5" fill="#222" text-anchor="middle" font-weight="bold">甲</text>
+  <rect x="526.4" y="370" width="10" height="10" fill="#0072B2"/>
+  <rect x="538.4" y="370" width="10" height="10" fill="#bbbbbb"/>
+  <rect x="550.4" y="370" width="10" height="10" fill="#bbbbbb"/>
+  <rect x="562.4" y="370" width="10" height="10" fill="#bbbbbb"/>
+  <rect x="574.4" y="370" width="10" height="10" fill="#bbbbbb"/>
+  <rect x="586.4" y="370" width="10" height="10" fill="#bbbbbb"/>
+  <rect x="598.4" y="370" width="10" height="10" fill="#bbbbbb"/>
+  <rect x="610.4" y="370" width="10" height="10" fill="#bbbbbb"/>
+  <rect x="622.4" y="370" width="10" height="10" fill="#bbbbbb"/>
+  <rect x="634.4" y="370" width="10" height="10" fill="#bbbbbb"/>
+  <text x="586.4" y="398" font-size="12.5" fill="#444" text-anchor="middle">1 件 T 恤 + 9 个无关</text>
+  <rect x="723.5999999999999" y="106.0" width="60" height="234.0" fill="#E69F00" fill-opacity="0.85"/>
+  <text x="753.5999999999999" y="99.0" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">9</text>
+  <text x="753.5999999999999" y="360" font-size="13.5" fill="#222" text-anchor="middle" font-weight="bold">乙</text>
+  <rect x="693.5999999999999" y="370" width="10" height="10" fill="#0072B2"/>
+  <rect x="705.5999999999999" y="370" width="10" height="10" fill="#0072B2"/>
+  <rect x="717.5999999999999" y="370" width="10" height="10" fill="#0072B2"/>
+  <rect x="729.5999999999999" y="370" width="10" height="10" fill="#0072B2"/>
+  <rect x="741.5999999999999" y="370" width="10" height="10" fill="#0072B2"/>
+  <rect x="753.5999999999999" y="370" width="10" height="10" fill="#0072B2"/>
+  <rect x="765.5999999999999" y="370" width="10" height="10" fill="#0072B2"/>
+  <rect x="777.5999999999999" y="370" width="10" height="10" fill="#0072B2"/>
+  <rect x="789.5999999999999" y="370" width="10" height="10" fill="#0072B2"/>
+  <rect x="801.5999999999999" y="370" width="10" height="10" fill="#bbbbbb"/>
+  <text x="753.5999999999999" y="398" font-size="12.5" fill="#444" text-anchor="middle">9 件 T 恤 + 1 个无关</text>
+  <text x="670.0" y="204.8" font-size="13" fill="#9A6700" text-anchor="middle" font-weight="bold">相差 9 倍</text>
+  <rect x="80" y="416" width="10" height="10" fill="#0072B2"/>
+  <text x="96" y="426" font-size="12.5" fill="#444" text-anchor="start">T 恤行为（分数 5）</text>
+  <rect x="230" y="416" width="10" height="10" fill="#bbbbbb"/>
+  <text x="246" y="426" font-size="12.5" fill="#444" text-anchor="start">无关行为（分数 0）</text>
+  <text x="390" y="426" font-size="12.5" fill="#444" text-anchor="start">右栏设 T 恤的权重为 1、无关行为为 0</text>
+  <text x="20" y="458" font-size="12.5" fill="#555" text-anchor="start">softmax 回答“相关的历史长什么样”，总和还回答“有多少”。DIN 论文与 HSTU 的作者出于这个考虑去掉了 softmax；数值为教学设定。</text>
+</svg>

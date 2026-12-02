@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" width="800" height="560" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>gather 读取、scatter_add 累加与重复下标</title>
+  <desc>gather(dim=1)：x=[[0,1,2],[3,4,5]]，index=[[2,0],[1,1]]，结果 [[2,0],[4,4]]，x[1,1] 被读两次。scatter_add(dim=1)：src 全 1，同一 index，目标 zeros(2,3)，结果 [[1,0,1],[0,2,0]]，第 1 行两份贡献汇入同一格。c=zeros(3); c[[1,1]]+=1 得 [0,1,0]，只写回一次；index_add_ 得 [0,2,0]。</desc>
+  <defs>
+    <marker id="m-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker>
+    <marker id="m-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="m-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="m-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="m-verm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+  </defs>
+  <rect width="800" height="560" fill="#ffffff"/>
+  <line x1="400" y1="20" x2="400" y2="382" stroke="#cccccc" stroke-width="1.2"/>
+  <text x="200" y="32" font-size="15" fill="#0072B2" text-anchor="middle" font-weight="bold">① gather：按索引表读取（dim=1）</text>
+  <text x="200" y="52" font-size="13" fill="#444" text-anchor="middle" font-family="Menlo, Consolas, PingFang SC, monospace">out[i][j] = x[i][ index[i][j] ]</text>
+  <rect x="30" y="150" width="40" height="32" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+  <text x="50.0" y="171.4" font-size="15" fill="#222" text-anchor="middle">0</text>
+  <rect x="74" y="150" width="40" height="32" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+  <text x="94.0" y="171.4" font-size="15" fill="#222" text-anchor="middle">1</text>
+  <rect x="118" y="150" width="40" height="32" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+  <text x="138.0" y="171.4" font-size="15" fill="#222" text-anchor="middle">2</text>
+  <rect x="30" y="186" width="40" height="32" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+  <text x="50.0" y="207.4" font-size="15" fill="#222" text-anchor="middle">3</text>
+  <rect x="74" y="186" width="40" height="32" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+  <text x="94.0" y="207.4" font-size="15" fill="#222" text-anchor="middle">4</text>
+  <rect x="118" y="186" width="40" height="32" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+  <text x="138.0" y="207.4" font-size="15" fill="#222" text-anchor="middle">5</text>
+  <text x="50.0" y="143" font-size="12" fill="#555" text-anchor="middle">列0</text>
+  <text x="94.0" y="143" font-size="12" fill="#555" text-anchor="middle">列1</text>
+  <text x="138.0" y="143" font-size="12" fill="#555" text-anchor="middle">列2</text>
+  <text x="94" y="296" font-size="13" fill="#444" text-anchor="middle" font-family="Menlo, Consolas, PingFang SC, monospace">x (2,3)</text>
+  <rect x="270" y="150" width="40" height="32" rx="4" fill="#e8f1f8" stroke="#0072B2" stroke-width="1.8"/>
+  <text x="290.0" y="171.4" font-size="15" fill="#222" text-anchor="middle">2</text>
+  <rect x="314" y="150" width="40" height="32" rx="4" fill="#e8f1f8" stroke="#0072B2" stroke-width="1.8"/>
+  <text x="334.0" y="171.4" font-size="15" fill="#222" text-anchor="middle">0</text>
+  <rect x="270" y="186" width="40" height="32" rx="4" fill="#e8f1f8" stroke="#009E73" stroke-width="1.8"/>
+  <text x="290.0" y="207.4" font-size="15" fill="#222" text-anchor="middle">4</text>
+  <rect x="314" y="186" width="40" height="32" rx="4" fill="#e8f1f8" stroke="#009E73" stroke-width="1.8"/>
+  <text x="334.0" y="207.4" font-size="15" fill="#222" text-anchor="middle">4</text>
+  <text x="312" y="296" font-size="13" fill="#444" text-anchor="middle" font-family="Menlo, Consolas, PingFang SC, monospace">out (2,2)</text>
+  <path d="M161.0,166 Q228.0,118 290.0,147" fill="none" stroke="#0072B2" stroke-width="1.6" marker-end="url(#m-blue)"/>
+  <path d="M27.0,166 C-6.0,66 300.0,62 334.0,147" fill="none" stroke="#0072B2" stroke-width="1.6" marker-end="url(#m-blue)"/>
+  <path d="M94.0,220 Q192.0,276 290.0,221" fill="none" stroke="#0072B2" stroke-width="1.6" marker-end="url(#m-blue)"/>
+  <path d="M94.0,220 Q214.0,304 334.0,221" fill="none" stroke="#0072B2" stroke-width="1.6" marker-end="url(#m-blue)"/>
+  <text x="200" y="74" font-size="12" fill="#444" text-anchor="middle">index[0] = [2, 0]：先取列 2，再取列 0</text>
+  <text x="200" y="330" font-size="12" fill="#0072B2" text-anchor="middle" font-weight="bold">index[1] = [1, 1]：x[1][1]=4 被读两次</text>
+  <text x="200" y="350" font-size="12" fill="#444" text-anchor="middle">重复索引＝重复读取，源表不变</text>
+  <text x="600" y="32" font-size="15" fill="#B37A00" text-anchor="middle" font-weight="bold">② scatter_add：按目标累加（dim=1）</text>
+  <text x="600" y="52" font-size="13" fill="#444" text-anchor="middle" font-family="Menlo, Consolas, PingFang SC, monospace">t[i][ index[i][j] ] += src[i][j]</text>
+  <rect x="430" y="150" width="40" height="32" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+  <text x="450.0" y="171.4" font-size="15" fill="#222" text-anchor="middle">1</text>
+  <rect x="474" y="150" width="40" height="32" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+  <text x="494.0" y="171.4" font-size="15" fill="#222" text-anchor="middle">1</text>
+  <rect x="430" y="186" width="40" height="32" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+  <text x="450.0" y="207.4" font-size="15" fill="#222" text-anchor="middle">1</text>
+  <rect x="474" y="186" width="40" height="32" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+  <text x="494.0" y="207.4" font-size="15" fill="#222" text-anchor="middle">1</text>
+  <text x="472" y="296" font-size="13" fill="#444" text-anchor="middle">src (2,2) 全 1</text>
+  <rect x="620" y="150" width="40" height="32" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+  <text x="640.0" y="171.4" font-size="15" fill="#222" text-anchor="middle">1</text>
+  <rect x="664" y="150" width="40" height="32" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+  <text x="684.0" y="171.4" font-size="15" fill="#222" text-anchor="middle">0</text>
+  <rect x="708" y="150" width="40" height="32" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+  <text x="728.0" y="171.4" font-size="15" fill="#222" text-anchor="middle">1</text>
+  <rect x="620" y="186" width="40" height="32" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+  <text x="640.0" y="207.4" font-size="15" fill="#222" text-anchor="middle">0</text>
+  <rect x="664" y="186" width="40" height="32" rx="4" fill="#fdf0d9" stroke="#E69F00" stroke-width="3"/>
+  <text x="684.0" y="207.4" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">2</text>
+  <rect x="708" y="186" width="40" height="32" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+  <text x="728.0" y="207.4" font-size="15" fill="#222" text-anchor="middle">0</text>
+  <text x="640.0" y="143" font-size="12" fill="#555" text-anchor="middle">列0</text>
+  <text x="684.0" y="143" font-size="12" fill="#555" text-anchor="middle">列1</text>
+  <text x="728.0" y="143" font-size="12" fill="#555" text-anchor="middle">列2</text>
+  <text x="684" y="296" font-size="13" fill="#444" text-anchor="middle">目标 zeros(2,3) → 结果</text>
+  <path d="M450.0,148 C520.0,58 792.0,58 751.0,166" fill="none" stroke="#E69F00" stroke-width="1.6" marker-end="url(#m-orange)"/>
+  <path d="M494.0,148 Q560.0,128 617.0,164" fill="none" stroke="#E69F00" stroke-width="1.6" marker-end="url(#m-orange)"/>
+  <path d="M450.0,220 C490.0,298 676.0,298 677.0,221" fill="none" stroke="#E69F00" stroke-width="1.6" marker-end="url(#m-orange)"/>
+  <path d="M494.0,220 C534.0,274 690.0,274 691.0,221" fill="none" stroke="#E69F00" stroke-width="1.6" marker-end="url(#m-orange)"/>
+  <text x="600" y="74" font-size="12" fill="#444" text-anchor="middle">同一个 index：第 0 行写到列 2 和列 0</text>
+  <text x="600" y="330" font-size="12" fill="#B37A00" text-anchor="middle" font-weight="bold">第 1 行两份都写到列 1：0 + 1 + 1 = 2</text>
+  <text x="600" y="350" font-size="12" fill="#444" text-anchor="middle">重复目标的贡献相加，而不是后写覆盖先写</text>
+  <line x1="20" y1="382" x2="780" y2="382" stroke="#cccccc" stroke-width="1.2"/>
+  <text x="400" y="406" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">③ 重复下标的两种写法：c = zeros(3)，idx = [1, 1]</text>
+  <text x="40" y="449" font-size="15" fill="#D55E00" text-anchor="start" font-weight="bold" font-family="Menlo, Consolas, PingFang SC, monospace">c[idx] += 1</text>
+  <text x="305" y="449" font-size="18" fill="#444" text-anchor="middle">→</text>
+  <rect x="330" y="428" width="36" height="30" rx="4" fill="#ffffff" stroke="#888" stroke-width="1.6"/>
+  <text x="348.0" y="448.4" font-size="15" fill="#222" text-anchor="middle">0</text>
+  <rect x="370" y="428" width="36" height="30" rx="4" fill="#ffffff" stroke="#D55E00" stroke-width="3"/>
+  <text x="388.0" y="448.4" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">1</text>
+  <rect x="410" y="428" width="36" height="30" rx="4" fill="#ffffff" stroke="#888" stroke-width="1.6"/>
+  <text x="428.0" y="448.4" font-size="15" fill="#222" text-anchor="middle">0</text>
+  <text x="348" y="472" font-size="12" fill="#666" text-anchor="middle">[0]</text>
+  <text x="388" y="472" font-size="12" fill="#666" text-anchor="middle">[1]</text>
+  <text x="428" y="472" font-size="12" fill="#666" text-anchor="middle">[2]</text>
+  <text x="470" y="441" font-size="13" fill="#D55E00" text-anchor="start">✗ 先读出、加一、再写回，重复下标只生效一次</text>
+  <text x="470" y="459" font-size="12" fill="#555" text-anchor="start">等价于 index_put_(accumulate=False)，重复下标不累加</text>
+  <text x="40" y="499" font-size="14" fill="#009E73" text-anchor="start" font-weight="bold" font-family="Menlo, Consolas, PingFang SC, monospace">c.index_add_(0, idx, ones(2))</text>
+  <text x="305" y="499" font-size="18" fill="#444" text-anchor="middle">→</text>
+  <rect x="330" y="478" width="36" height="30" rx="4" fill="#ffffff" stroke="#888" stroke-width="1.6"/>
+  <text x="348.0" y="498.4" font-size="15" fill="#222" text-anchor="middle">0</text>
+  <rect x="370" y="478" width="36" height="30" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="3"/>
+  <text x="388.0" y="498.4" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">2</text>
+  <rect x="410" y="478" width="36" height="30" rx="4" fill="#ffffff" stroke="#888" stroke-width="1.6"/>
+  <text x="428.0" y="498.4" font-size="15" fill="#222" text-anchor="middle">0</text>
+  <text x="348" y="522" font-size="12" fill="#666" text-anchor="middle">[0]</text>
+  <text x="388" y="522" font-size="12" fill="#666" text-anchor="middle">[1]</text>
+  <text x="428" y="522" font-size="12" fill="#666" text-anchor="middle">[2]</text>
+  <text x="470" y="491" font-size="13" fill="#009E73" text-anchor="start">✓ 两次贡献都累加；scatter_add_、</text>
+  <text x="470" y="509" font-size="13" fill="#009E73" text-anchor="start">index_put_(…, accumulate=True) 同理</text>
+  <text x="400" y="552" font-size="12" fill="#666" text-anchor="middle">数值为 torch 2.9.1（CPU）实测</text>
+</svg>

@@ -1,0 +1,447 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" width="1200" height="620" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">QK-Norm 沿哪个轴归一化：Qwen3、OLMo 2 与 Qwen3-Next 对照</title>
+<desc id="d">上排为 Qwen3 注意力里 Q 的计算顺序：隐藏向量 32 维，q_proj 投影后拆成 4 个头、每头 8 个坐标，先做每头 RMSNorm，再施加 RoPE，再算 QK 点积除以根号 8，最后沿可见键位置做 softmax。下排用 3 个位置、4 个头、每头 8 个坐标的教学张量对照三种归一化：Qwen3 在每个位置每个头的 8 个坐标内求均方，权重长 8、初值 1、全部头共享；OLMo 2 在同一位置全部 32 个坐标上求均方，权重长 32；Qwen3-Next 的轴与 Qwen3 相同，但输出为 u 乘以 1 加 w（u 为除以均方根后的向量），w 初值 0 并参与 weight decay。最右为 3 乘 3 下三角注意力矩阵，softmax 沿每行可见的键位置。</desc>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker><marker id="arG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker></defs>
+<rect width="1200" height="620" fill="#ffffff"/>
+<text x="24" y="34" font-size="20" font-weight="bold" fill="#222">同名的 QK-Norm，归一化的轴和权重形式可以不同</text>
+<text x="24" y="58" font-size="13" fill="#555">上：Qwen3 注意力里 Q 的计算顺序（K 相同，只是 2 个头）。下：教学张量 query 的一个批次，形状 [位置 3, 头 4, 坐标 8]。</text>
+<rect x="24" y="82" width="140" height="58" rx="8" fill="#f6f6f6" stroke="#888" stroke-width="1.5"/>
+<text x="94.0" y="107" text-anchor="middle" font-size="16" font-weight="bold" fill="#222">隐藏向量</text>
+<text x="94.0" y="128" text-anchor="middle" font-size="13" fill="#444">x ∈ ℝ³²</text>
+<line x1="166" y1="111.0" x2="187" y2="111.0" stroke="#555" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="190" y="82" width="140" height="58" rx="8" fill="#f6f6f6" stroke="#888" stroke-width="1.5"/>
+<text x="260.0" y="107" text-anchor="middle" font-size="16" font-weight="bold" fill="#222">q_proj</text>
+<text x="260.0" y="128" text-anchor="middle" font-size="13" fill="#444">32 → 4×8</text>
+<line x1="332" y1="111.0" x2="353" y2="111.0" stroke="#555" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="356" y="82" width="140" height="58" rx="8" fill="#f6f6f6" stroke="#888" stroke-width="1.5"/>
+<text x="426.0" y="107" text-anchor="middle" font-size="16" font-weight="bold" fill="#222">拆成头</text>
+<text x="426.0" y="128" text-anchor="middle" font-size="13" fill="#444">[T, 4, 8]</text>
+<line x1="498" y1="111.0" x2="519" y2="111.0" stroke="#555" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="522" y="82" width="140" height="58" rx="8" fill="#0072B2" fill-opacity="0.12" stroke="#0072B2" stroke-width="2.5"/>
+<text x="592.0" y="107" text-anchor="middle" font-size="16" font-weight="bold" fill="#0072B2">q_norm</text>
+<text x="592.0" y="128" text-anchor="middle" font-size="13" fill="#444">每头 RMSNorm</text>
+<line x1="664" y1="111.0" x2="685" y2="111.0" stroke="#555" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="688" y="82" width="140" height="58" rx="8" fill="#f6f6f6" stroke="#888" stroke-width="1.5"/>
+<text x="758.0" y="107" text-anchor="middle" font-size="16" font-weight="bold" fill="#222">RoPE</text>
+<text x="758.0" y="128" text-anchor="middle" font-size="13" fill="#444">旋转位置</text>
+<line x1="830" y1="111.0" x2="851" y2="111.0" stroke="#555" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="854" y="82" width="140" height="58" rx="8" fill="#f6f6f6" stroke="#888" stroke-width="1.5"/>
+<text x="924.0" y="107" text-anchor="middle" font-size="16" font-weight="bold" fill="#222">QKᵀ / √8</text>
+<text x="924.0" y="128" text-anchor="middle" font-size="13" fill="#444">打分</text>
+<line x1="996" y1="111.0" x2="1017" y2="111.0" stroke="#555" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="1020" y="82" width="140" height="58" rx="8" fill="#009E73" fill-opacity="0.12" stroke="#009E73" stroke-width="2.5"/>
+<text x="1090.0" y="107" text-anchor="middle" font-size="16" font-weight="bold" fill="#009E73">softmax</text>
+<text x="1090.0" y="128" text-anchor="middle" font-size="13" fill="#444">沿可见键位置</text>
+<text x="592.0" y="160" text-anchor="middle" font-size="12" fill="#0072B2">在 RoPE 之前</text>
+<rect x="24" y="196" width="280" height="330" rx="10" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+<text x="38" y="224" font-size="16" font-weight="bold" fill="#0072B2">① Qwen3（稠密与 MoE）</text>
+<text x="84" y="254" text-anchor="middle" font-size="12" fill="#444">头 1</text>
+<text x="146" y="254" text-anchor="middle" font-size="12" fill="#444">头 2</text>
+<text x="208" y="254" text-anchor="middle" font-size="12" fill="#444">头 3</text>
+<text x="270" y="254" text-anchor="middle" font-size="12" fill="#444">头 4</text>
+<text x="50" y="277" text-anchor="end" font-size="12" fill="#444">1</text>
+<rect x="56" y="262" width="56" height="20" fill="#e8e8e8" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="63" y1="262" x2="63" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="70" y1="262" x2="70" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="77" y1="262" x2="77" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="84" y1="262" x2="84" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="91" y1="262" x2="91" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="98" y1="262" x2="98" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="105" y1="262" x2="105" y2="282" stroke="#ffffff" stroke-width="1"/>
+<rect x="118" y="262" width="56" height="20" fill="#d4d4d4" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="125" y1="262" x2="125" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="132" y1="262" x2="132" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="139" y1="262" x2="139" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="146" y1="262" x2="146" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="153" y1="262" x2="153" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="160" y1="262" x2="160" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="167" y1="262" x2="167" y2="282" stroke="#ffffff" stroke-width="1"/>
+<rect x="180" y="262" width="56" height="20" fill="#e8e8e8" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="187" y1="262" x2="187" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="194" y1="262" x2="194" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="201" y1="262" x2="201" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="208" y1="262" x2="208" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="215" y1="262" x2="215" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="222" y1="262" x2="222" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="229" y1="262" x2="229" y2="282" stroke="#ffffff" stroke-width="1"/>
+<rect x="242" y="262" width="56" height="20" fill="#d4d4d4" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="249" y1="262" x2="249" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="256" y1="262" x2="256" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="263" y1="262" x2="263" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="270" y1="262" x2="270" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="277" y1="262" x2="277" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="284" y1="262" x2="284" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="291" y1="262" x2="291" y2="282" stroke="#ffffff" stroke-width="1"/>
+<text x="50" y="305" text-anchor="end" font-size="12" fill="#444">2</text>
+<rect x="56" y="290" width="56" height="20" fill="#e8e8e8" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="63" y1="290" x2="63" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="70" y1="290" x2="70" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="77" y1="290" x2="77" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="84" y1="290" x2="84" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="91" y1="290" x2="91" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="98" y1="290" x2="98" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="105" y1="290" x2="105" y2="310" stroke="#ffffff" stroke-width="1"/>
+<rect x="118" y="290" width="56" height="20" fill="#d4d4d4" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="125" y1="290" x2="125" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="132" y1="290" x2="132" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="139" y1="290" x2="139" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="146" y1="290" x2="146" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="153" y1="290" x2="153" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="160" y1="290" x2="160" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="167" y1="290" x2="167" y2="310" stroke="#ffffff" stroke-width="1"/>
+<rect x="180" y="290" width="56" height="20" fill="#0072B2" fill-opacity="0.85" stroke="#fff" stroke-width="0"/>
+<line x1="187" y1="290" x2="187" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="194" y1="290" x2="194" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="201" y1="290" x2="201" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="208" y1="290" x2="208" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="215" y1="290" x2="215" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="222" y1="290" x2="222" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="229" y1="290" x2="229" y2="310" stroke="#ffffff" stroke-width="1"/>
+<rect x="242" y="290" width="56" height="20" fill="#d4d4d4" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="249" y1="290" x2="249" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="256" y1="290" x2="256" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="263" y1="290" x2="263" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="270" y1="290" x2="270" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="277" y1="290" x2="277" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="284" y1="290" x2="284" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="291" y1="290" x2="291" y2="310" stroke="#ffffff" stroke-width="1"/>
+<text x="50" y="333" text-anchor="end" font-size="12" fill="#444">3</text>
+<rect x="56" y="318" width="56" height="20" fill="#e8e8e8" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="63" y1="318" x2="63" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="70" y1="318" x2="70" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="77" y1="318" x2="77" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="84" y1="318" x2="84" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="91" y1="318" x2="91" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="98" y1="318" x2="98" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="105" y1="318" x2="105" y2="338" stroke="#ffffff" stroke-width="1"/>
+<rect x="118" y="318" width="56" height="20" fill="#d4d4d4" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="125" y1="318" x2="125" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="132" y1="318" x2="132" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="139" y1="318" x2="139" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="146" y1="318" x2="146" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="153" y1="318" x2="153" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="160" y1="318" x2="160" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="167" y1="318" x2="167" y2="338" stroke="#ffffff" stroke-width="1"/>
+<rect x="180" y="318" width="56" height="20" fill="#e8e8e8" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="187" y1="318" x2="187" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="194" y1="318" x2="194" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="201" y1="318" x2="201" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="208" y1="318" x2="208" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="215" y1="318" x2="215" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="222" y1="318" x2="222" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="229" y1="318" x2="229" y2="338" stroke="#ffffff" stroke-width="1"/>
+<rect x="242" y="318" width="56" height="20" fill="#d4d4d4" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="249" y1="318" x2="249" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="256" y1="318" x2="256" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="263" y1="318" x2="263" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="270" y1="318" x2="270" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="277" y1="318" x2="277" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="284" y1="318" x2="284" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="291" y1="318" x2="291" y2="338" stroke="#ffffff" stroke-width="1"/>
+<text x="32" y="254" font-size="12" fill="#444">位置</text>
+<text x="38" y="362" font-size="13" fill="#222">着色 = 一次均方的范围：8 个坐标</text>
+<text x="38" y="382" font-size="13" fill="#444">3 位置 × 4 头 = 12 组各算各的</text>
+<text x="38" y="406" font-size="13" font-weight="bold" fill="#222">可学习权重</text>
+<rect x="56" y="416" width="13" height="16" fill="#0072B2" fill-opacity="0.55"/>
+<rect x="70" y="416" width="13" height="16" fill="#0072B2" fill-opacity="0.55"/>
+<rect x="84" y="416" width="13" height="16" fill="#0072B2" fill-opacity="0.55"/>
+<rect x="98" y="416" width="13" height="16" fill="#0072B2" fill-opacity="0.55"/>
+<rect x="112" y="416" width="13" height="16" fill="#0072B2" fill-opacity="0.55"/>
+<rect x="126" y="416" width="13" height="16" fill="#0072B2" fill-opacity="0.55"/>
+<rect x="140" y="416" width="13" height="16" fill="#0072B2" fill-opacity="0.55"/>
+<rect x="154" y="416" width="13" height="16" fill="#0072B2" fill-opacity="0.55"/>
+<text x="38" y="456" font-size="13" fill="#222">w ∈ ℝ⁸，全部头共享，初值 1</text>
+<text x="38" y="478" font-size="13" fill="#222">输出 u ⊙ w</text>
+<rect x="314" y="196" width="280" height="330" rx="10" fill="#ffffff" stroke="#D55E00" stroke-width="1.8"/>
+<text x="328" y="224" font-size="16" font-weight="bold" fill="#D55E00">② OLMo 2</text>
+<text x="374" y="254" text-anchor="middle" font-size="12" fill="#444">头 1</text>
+<text x="436" y="254" text-anchor="middle" font-size="12" fill="#444">头 2</text>
+<text x="498" y="254" text-anchor="middle" font-size="12" fill="#444">头 3</text>
+<text x="560" y="254" text-anchor="middle" font-size="12" fill="#444">头 4</text>
+<text x="340" y="277" text-anchor="end" font-size="12" fill="#444">1</text>
+<rect x="346" y="262" width="56" height="20" fill="#e8e8e8" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="353" y1="262" x2="353" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="360" y1="262" x2="360" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="367" y1="262" x2="367" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="374" y1="262" x2="374" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="381" y1="262" x2="381" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="388" y1="262" x2="388" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="395" y1="262" x2="395" y2="282" stroke="#ffffff" stroke-width="1"/>
+<rect x="408" y="262" width="56" height="20" fill="#d4d4d4" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="415" y1="262" x2="415" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="422" y1="262" x2="422" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="429" y1="262" x2="429" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="436" y1="262" x2="436" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="443" y1="262" x2="443" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="450" y1="262" x2="450" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="457" y1="262" x2="457" y2="282" stroke="#ffffff" stroke-width="1"/>
+<rect x="470" y="262" width="56" height="20" fill="#e8e8e8" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="477" y1="262" x2="477" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="484" y1="262" x2="484" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="491" y1="262" x2="491" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="498" y1="262" x2="498" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="505" y1="262" x2="505" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="512" y1="262" x2="512" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="519" y1="262" x2="519" y2="282" stroke="#ffffff" stroke-width="1"/>
+<rect x="532" y="262" width="56" height="20" fill="#d4d4d4" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="539" y1="262" x2="539" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="546" y1="262" x2="546" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="553" y1="262" x2="553" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="560" y1="262" x2="560" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="567" y1="262" x2="567" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="574" y1="262" x2="574" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="581" y1="262" x2="581" y2="282" stroke="#ffffff" stroke-width="1"/>
+<text x="340" y="305" text-anchor="end" font-size="12" fill="#444">2</text>
+<rect x="346" y="290" width="56" height="20" fill="#D55E00" fill-opacity="0.85" stroke="#fff" stroke-width="0"/>
+<line x1="353" y1="290" x2="353" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="360" y1="290" x2="360" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="367" y1="290" x2="367" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="374" y1="290" x2="374" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="381" y1="290" x2="381" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="388" y1="290" x2="388" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="395" y1="290" x2="395" y2="310" stroke="#ffffff" stroke-width="1"/>
+<rect x="408" y="290" width="56" height="20" fill="#D55E00" fill-opacity="0.85" stroke="#fff" stroke-width="0"/>
+<line x1="415" y1="290" x2="415" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="422" y1="290" x2="422" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="429" y1="290" x2="429" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="436" y1="290" x2="436" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="443" y1="290" x2="443" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="450" y1="290" x2="450" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="457" y1="290" x2="457" y2="310" stroke="#ffffff" stroke-width="1"/>
+<rect x="470" y="290" width="56" height="20" fill="#D55E00" fill-opacity="0.85" stroke="#fff" stroke-width="0"/>
+<line x1="477" y1="290" x2="477" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="484" y1="290" x2="484" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="491" y1="290" x2="491" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="498" y1="290" x2="498" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="505" y1="290" x2="505" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="512" y1="290" x2="512" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="519" y1="290" x2="519" y2="310" stroke="#ffffff" stroke-width="1"/>
+<rect x="532" y="290" width="56" height="20" fill="#D55E00" fill-opacity="0.85" stroke="#fff" stroke-width="0"/>
+<line x1="539" y1="290" x2="539" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="546" y1="290" x2="546" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="553" y1="290" x2="553" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="560" y1="290" x2="560" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="567" y1="290" x2="567" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="574" y1="290" x2="574" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="581" y1="290" x2="581" y2="310" stroke="#ffffff" stroke-width="1"/>
+<text x="340" y="333" text-anchor="end" font-size="12" fill="#444">3</text>
+<rect x="346" y="318" width="56" height="20" fill="#e8e8e8" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="353" y1="318" x2="353" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="360" y1="318" x2="360" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="367" y1="318" x2="367" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="374" y1="318" x2="374" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="381" y1="318" x2="381" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="388" y1="318" x2="388" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="395" y1="318" x2="395" y2="338" stroke="#ffffff" stroke-width="1"/>
+<rect x="408" y="318" width="56" height="20" fill="#d4d4d4" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="415" y1="318" x2="415" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="422" y1="318" x2="422" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="429" y1="318" x2="429" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="436" y1="318" x2="436" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="443" y1="318" x2="443" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="450" y1="318" x2="450" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="457" y1="318" x2="457" y2="338" stroke="#ffffff" stroke-width="1"/>
+<rect x="470" y="318" width="56" height="20" fill="#e8e8e8" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="477" y1="318" x2="477" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="484" y1="318" x2="484" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="491" y1="318" x2="491" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="498" y1="318" x2="498" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="505" y1="318" x2="505" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="512" y1="318" x2="512" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="519" y1="318" x2="519" y2="338" stroke="#ffffff" stroke-width="1"/>
+<rect x="532" y="318" width="56" height="20" fill="#d4d4d4" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="539" y1="318" x2="539" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="546" y1="318" x2="546" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="553" y1="318" x2="553" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="560" y1="318" x2="560" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="567" y1="318" x2="567" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="574" y1="318" x2="574" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="581" y1="318" x2="581" y2="338" stroke="#ffffff" stroke-width="1"/>
+<text x="322" y="254" font-size="12" fill="#444">位置</text>
+<text x="328" y="362" font-size="13" fill="#222">着色 = 一次均方的范围：32 个坐标</text>
+<text x="328" y="382" font-size="13" fill="#444">每个位置 1 组，4 个头一起缩放</text>
+<text x="328" y="406" font-size="13" font-weight="bold" fill="#222">可学习权重</text>
+<rect x="346" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="353" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="360" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="367" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="374" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="381" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="388" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="395" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="408" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="415" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="422" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="429" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="436" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="443" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="450" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="457" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="470" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="477" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="484" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="491" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="498" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="505" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="512" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="519" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="532" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="539" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="546" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="553" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="560" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="567" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="574" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<rect x="581" y="416" width="6" height="16" fill="#D55E00" fill-opacity="0.55"/>
+<text x="328" y="456" font-size="13" fill="#222">w ∈ ℝ³²，按 头×坐标 展开，初值 1</text>
+<text x="328" y="478" font-size="13" fill="#222">输出 u ⊙ w</text>
+<rect x="604" y="196" width="280" height="330" rx="10" fill="#ffffff" stroke="#CC79A7" stroke-width="1.8"/>
+<text x="618" y="224" font-size="16" font-weight="bold" fill="#CC79A7">③ Qwen3-Next</text>
+<text x="664" y="254" text-anchor="middle" font-size="12" fill="#444">头 1</text>
+<text x="726" y="254" text-anchor="middle" font-size="12" fill="#444">头 2</text>
+<text x="788" y="254" text-anchor="middle" font-size="12" fill="#444">头 3</text>
+<text x="850" y="254" text-anchor="middle" font-size="12" fill="#444">头 4</text>
+<text x="630" y="277" text-anchor="end" font-size="12" fill="#444">1</text>
+<rect x="636" y="262" width="56" height="20" fill="#e8e8e8" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="643" y1="262" x2="643" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="650" y1="262" x2="650" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="657" y1="262" x2="657" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="664" y1="262" x2="664" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="671" y1="262" x2="671" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="678" y1="262" x2="678" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="685" y1="262" x2="685" y2="282" stroke="#ffffff" stroke-width="1"/>
+<rect x="698" y="262" width="56" height="20" fill="#d4d4d4" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="705" y1="262" x2="705" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="712" y1="262" x2="712" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="719" y1="262" x2="719" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="726" y1="262" x2="726" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="733" y1="262" x2="733" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="740" y1="262" x2="740" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="747" y1="262" x2="747" y2="282" stroke="#ffffff" stroke-width="1"/>
+<rect x="760" y="262" width="56" height="20" fill="#e8e8e8" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="767" y1="262" x2="767" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="774" y1="262" x2="774" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="781" y1="262" x2="781" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="788" y1="262" x2="788" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="795" y1="262" x2="795" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="802" y1="262" x2="802" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="809" y1="262" x2="809" y2="282" stroke="#ffffff" stroke-width="1"/>
+<rect x="822" y="262" width="56" height="20" fill="#d4d4d4" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="829" y1="262" x2="829" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="836" y1="262" x2="836" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="843" y1="262" x2="843" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="850" y1="262" x2="850" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="857" y1="262" x2="857" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="864" y1="262" x2="864" y2="282" stroke="#ffffff" stroke-width="1"/>
+<line x1="871" y1="262" x2="871" y2="282" stroke="#ffffff" stroke-width="1"/>
+<text x="630" y="305" text-anchor="end" font-size="12" fill="#444">2</text>
+<rect x="636" y="290" width="56" height="20" fill="#e8e8e8" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="643" y1="290" x2="643" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="650" y1="290" x2="650" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="657" y1="290" x2="657" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="664" y1="290" x2="664" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="671" y1="290" x2="671" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="678" y1="290" x2="678" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="685" y1="290" x2="685" y2="310" stroke="#ffffff" stroke-width="1"/>
+<rect x="698" y="290" width="56" height="20" fill="#d4d4d4" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="705" y1="290" x2="705" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="712" y1="290" x2="712" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="719" y1="290" x2="719" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="726" y1="290" x2="726" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="733" y1="290" x2="733" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="740" y1="290" x2="740" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="747" y1="290" x2="747" y2="310" stroke="#ffffff" stroke-width="1"/>
+<rect x="760" y="290" width="56" height="20" fill="#CC79A7" fill-opacity="0.85" stroke="#fff" stroke-width="0"/>
+<line x1="767" y1="290" x2="767" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="774" y1="290" x2="774" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="781" y1="290" x2="781" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="788" y1="290" x2="788" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="795" y1="290" x2="795" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="802" y1="290" x2="802" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="809" y1="290" x2="809" y2="310" stroke="#ffffff" stroke-width="1"/>
+<rect x="822" y="290" width="56" height="20" fill="#d4d4d4" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="829" y1="290" x2="829" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="836" y1="290" x2="836" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="843" y1="290" x2="843" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="850" y1="290" x2="850" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="857" y1="290" x2="857" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="864" y1="290" x2="864" y2="310" stroke="#ffffff" stroke-width="1"/>
+<line x1="871" y1="290" x2="871" y2="310" stroke="#ffffff" stroke-width="1"/>
+<text x="630" y="333" text-anchor="end" font-size="12" fill="#444">3</text>
+<rect x="636" y="318" width="56" height="20" fill="#e8e8e8" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="643" y1="318" x2="643" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="650" y1="318" x2="650" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="657" y1="318" x2="657" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="664" y1="318" x2="664" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="671" y1="318" x2="671" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="678" y1="318" x2="678" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="685" y1="318" x2="685" y2="338" stroke="#ffffff" stroke-width="1"/>
+<rect x="698" y="318" width="56" height="20" fill="#d4d4d4" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="705" y1="318" x2="705" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="712" y1="318" x2="712" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="719" y1="318" x2="719" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="726" y1="318" x2="726" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="733" y1="318" x2="733" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="740" y1="318" x2="740" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="747" y1="318" x2="747" y2="338" stroke="#ffffff" stroke-width="1"/>
+<rect x="760" y="318" width="56" height="20" fill="#e8e8e8" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="767" y1="318" x2="767" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="774" y1="318" x2="774" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="781" y1="318" x2="781" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="788" y1="318" x2="788" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="795" y1="318" x2="795" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="802" y1="318" x2="802" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="809" y1="318" x2="809" y2="338" stroke="#ffffff" stroke-width="1"/>
+<rect x="822" y="318" width="56" height="20" fill="#d4d4d4" fill-opacity="1" stroke="#fff" stroke-width="0"/>
+<line x1="829" y1="318" x2="829" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="836" y1="318" x2="836" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="843" y1="318" x2="843" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="850" y1="318" x2="850" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="857" y1="318" x2="857" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="864" y1="318" x2="864" y2="338" stroke="#ffffff" stroke-width="1"/>
+<line x1="871" y1="318" x2="871" y2="338" stroke="#ffffff" stroke-width="1"/>
+<text x="612" y="254" font-size="12" fill="#444">位置</text>
+<text x="618" y="362" font-size="13" fill="#222">着色 = 一次均方的范围：8 个坐标</text>
+<text x="618" y="382" font-size="13" fill="#444">3 位置 × 4 头 = 12 组各算各的</text>
+<text x="618" y="406" font-size="13" font-weight="bold" fill="#222">可学习权重</text>
+<rect x="636" y="416" width="13" height="16" fill="#CC79A7" fill-opacity="0.55"/>
+<rect x="650" y="416" width="13" height="16" fill="#CC79A7" fill-opacity="0.55"/>
+<rect x="664" y="416" width="13" height="16" fill="#CC79A7" fill-opacity="0.55"/>
+<rect x="678" y="416" width="13" height="16" fill="#CC79A7" fill-opacity="0.55"/>
+<rect x="692" y="416" width="13" height="16" fill="#CC79A7" fill-opacity="0.55"/>
+<rect x="706" y="416" width="13" height="16" fill="#CC79A7" fill-opacity="0.55"/>
+<rect x="720" y="416" width="13" height="16" fill="#CC79A7" fill-opacity="0.55"/>
+<rect x="734" y="416" width="13" height="16" fill="#CC79A7" fill-opacity="0.55"/>
+<text x="618" y="456" font-size="13" fill="#222">w ∈ ℝ⁸，全部头共享，初值 0</text>
+<text x="618" y="478" font-size="13" fill="#222">输出 u ⊙ (1 + w)</text>
+<text x="618" y="498" font-size="13" fill="#444">w 参与 weight decay</text>
+<rect x="904" y="196" width="272" height="330" rx="10" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+<text x="918" y="224" font-size="16" font-weight="bold" fill="#009E73">对照：softmax 的轴</text>
+<text x="918" y="246" font-size="13" fill="#444">某个头的 3×3 打分（因果遮罩）</text>
+<text x="976" y="280" text-anchor="end" font-size="12" fill="#444">键位置</text>
+<text x="1007.0" y="280" text-anchor="middle" font-size="12" fill="#444">1</text>
+<text x="1053.0" y="280" text-anchor="middle" font-size="12" fill="#444">2</text>
+<text x="1099.0" y="280" text-anchor="middle" font-size="12" fill="#444">3</text>
+<text x="976" y="316" text-anchor="end" font-size="12" fill="#444">查询 1</text>
+<rect x="984" y="288" width="46" height="46" fill="#009E73" fill-opacity="0.25" stroke="#888" stroke-width="1"/>
+<rect x="1030" y="288" width="46" height="46" fill="#ffffff" fill-opacity="1" stroke="#888" stroke-width="1"/>
+<text x="1053.0" y="317" text-anchor="middle" font-size="13" fill="#777">−∞</text>
+<rect x="1076" y="288" width="46" height="46" fill="#ffffff" fill-opacity="1" stroke="#888" stroke-width="1"/>
+<text x="1099.0" y="317" text-anchor="middle" font-size="13" fill="#777">−∞</text>
+<text x="976" y="362" text-anchor="end" font-size="12" fill="#444">查询 2</text>
+<rect x="984" y="334" width="46" height="46" fill="#009E73" fill-opacity="0.25" stroke="#888" stroke-width="1"/>
+<rect x="1030" y="334" width="46" height="46" fill="#009E73" fill-opacity="0.25" stroke="#888" stroke-width="1"/>
+<rect x="1076" y="334" width="46" height="46" fill="#ffffff" fill-opacity="1" stroke="#888" stroke-width="1"/>
+<text x="1099.0" y="363" text-anchor="middle" font-size="13" fill="#777">−∞</text>
+<text x="976" y="408" text-anchor="end" font-size="12" fill="#444">查询 3</text>
+<rect x="984" y="380" width="46" height="46" fill="#009E73" fill-opacity="0.25" stroke="#888" stroke-width="1"/>
+<rect x="1030" y="380" width="46" height="46" fill="#009E73" fill-opacity="0.25" stroke="#888" stroke-width="1"/>
+<rect x="1076" y="380" width="46" height="46" fill="#009E73" fill-opacity="0.25" stroke="#888" stroke-width="1"/>
+<line x1="990" y1="403.0" x2="1116" y2="403.0" stroke="#009E73" stroke-width="3" marker-end="url(#arG)"/>
+<text x="918" y="456" font-size="13" fill="#222">每行沿可见的键位置归一化，</text>
+<text x="918" y="476" font-size="13" fill="#222">行和为 1；与上面的 RMSNorm</text>
+<text x="918" y="496" font-size="13" fill="#222">（沿坐标轴）不是同一个轴。</text>
+<text x="24" y="570" font-size="13" fill="#444">u = x / √(mean(x²) + ε)，均值只在着色范围内取，ε 为 rms_norm_eps。教学配置 head_dim = 8；Qwen3-8B 的 head_dim 为 128，Qwen3-Next 为 256。</text>
+<text x="24" y="592" font-size="12" fill="#666">依据：Transformers 4.57.3 源码 qwen3/modeling_qwen3.py（q_norm 维度为 head_dim，先 norm 后 RoPE）、</text>
+<text x="24" y="610" font-size="12" fill="#666">olmo2/modeling_olmo2.py（维度为 num_heads×head_dim）、qwen3_next/modeling_qwen3_next.py（输出乘 1 + w，w 初值 0）。</text>
+</svg>

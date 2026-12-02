@@ -54,6 +54,12 @@ def main():
         range(32, 36)
     ) + list(range(48, 52))
     model = SlotMixer()
+    # 残差后反对称分量消失：交换 x_0^(1) 与 x_1^(0)，输入改变而输出逐位不变。
+    swapped = x.clone()
+    swapped[0, 0, 4:8], swapped[0, 1, 0:4] = x[0, 1, 0:4], x[0, 0, 4:8]
+    assert not torch.equal(swapped, x)
+    with torch.no_grad():
+        assert torch.equal(model(x / 64), model(swapped / 64))
     model(x / 64).square().mean().backward()
     assert all(
         expert[0].weight.grad.abs().sum() > 0 for expert in model.experts

@@ -1,115 +1,356 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300" width="900" height="300" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
-  <defs>
-    <marker id="flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
-    </marker>
-    <marker id="mix" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
-    </marker>
-    <marker id="mixs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/>
-    </marker>
-  </defs>
-  <rect width="900" height="300" fill="#ffffff"/>
-  <text x="155" y="30" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">普通卷积（宽 3）</text>
-  <rect x="40" y="60" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="40" y="90" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="40" y="120" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="40" y="150" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <text x="55.0" y="194" font-size="11.5" fill="#666" text-anchor="middle">位置 1</text>
-  <rect x="94" y="60" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="94" y="90" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="94" y="120" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="94" y="150" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <text x="109.0" y="194" font-size="11.5" fill="#666" text-anchor="middle">位置 2</text>
-  <rect x="148" y="60" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#E69F00" stroke-width="2"/>
-  <rect x="148" y="90" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#E69F00" stroke-width="2"/>
-  <rect x="148" y="120" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#E69F00" stroke-width="2"/>
-  <rect x="148" y="150" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#E69F00" stroke-width="2"/>
-  <text x="163.0" y="194" font-size="11.5" fill="#666" text-anchor="middle">位置 3</text>
-  <rect x="202" y="60" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="202" y="90" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="202" y="120" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="202" y="150" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <text x="217.0" y="194" font-size="11.5" fill="#666" text-anchor="middle">位置 4</text>
-  <rect x="256" y="60" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="256" y="90" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="256" y="120" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="256" y="150" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <text x="271.0" y="194" font-size="11.5" fill="#666" text-anchor="middle">位置 5</text>
-  <line x1="126" y1="72.0" x2="145" y2="72.0" stroke="#E69F00" stroke-width="2" marker-end="url(#mixs)"/>
-  <line x1="200" y1="72.0" x2="181" y2="72.0" stroke="#E69F00" stroke-width="2" marker-end="url(#mixs)"/>
-  <line x1="126" y1="102.0" x2="145" y2="102.0" stroke="#E69F00" stroke-width="2" marker-end="url(#mixs)"/>
-  <line x1="200" y1="102.0" x2="181" y2="102.0" stroke="#E69F00" stroke-width="2" marker-end="url(#mixs)"/>
-  <line x1="126" y1="132.0" x2="145" y2="132.0" stroke="#E69F00" stroke-width="2" marker-end="url(#mixs)"/>
-  <line x1="200" y1="132.0" x2="181" y2="132.0" stroke="#E69F00" stroke-width="2" marker-end="url(#mixs)"/>
-  <line x1="126" y1="162.0" x2="145" y2="162.0" stroke="#E69F00" stroke-width="2" marker-end="url(#mixs)"/>
-  <line x1="200" y1="162.0" x2="181" y2="162.0" stroke="#E69F00" stroke-width="2" marker-end="url(#mixs)"/>
-  <line x1="163.0" y1="64" x2="163.0" y2="170" stroke="#E69F00" stroke-width="2.5" marker-end="url(#mix)" marker-start="url(#mix)"/>
-  <text x="155" y="222" font-size="13.5" fill="#B37A00" text-anchor="middle" font-weight="bold">横向 + 纵向，一步完成</text>
-  <text x="450" y="30" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">1×1 卷积</text>
-  <rect x="335" y="60" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="335" y="90" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="335" y="120" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="335" y="150" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <text x="350.0" y="194" font-size="11.5" fill="#666" text-anchor="middle">位置 1</text>
-  <rect x="389" y="60" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="389" y="90" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="389" y="120" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="389" y="150" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <text x="404.0" y="194" font-size="11.5" fill="#666" text-anchor="middle">位置 2</text>
-  <rect x="443" y="60" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#E69F00" stroke-width="2"/>
-  <rect x="443" y="90" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#E69F00" stroke-width="2"/>
-  <rect x="443" y="120" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#E69F00" stroke-width="2"/>
-  <rect x="443" y="150" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#E69F00" stroke-width="2"/>
-  <text x="458.0" y="194" font-size="11.5" fill="#666" text-anchor="middle">位置 3</text>
-  <rect x="497" y="60" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="497" y="90" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="497" y="120" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="497" y="150" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <text x="512.0" y="194" font-size="11.5" fill="#666" text-anchor="middle">位置 4</text>
-  <rect x="551" y="60" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="551" y="90" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="551" y="120" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="551" y="150" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <text x="566.0" y="194" font-size="11.5" fill="#666" text-anchor="middle">位置 5</text>
-  <line x1="458.0" y1="64" x2="458.0" y2="170" stroke="#E69F00" stroke-width="2.5" marker-end="url(#mix)" marker-start="url(#mix)"/>
-  <text x="450" y="222" font-size="13.5" fill="#B37A00" text-anchor="middle" font-weight="bold">只有纵向</text>
-  <text x="745" y="30" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">depth-wise 卷积 / 池化</text>
-  <rect x="630" y="60" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="630" y="90" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="630" y="120" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="630" y="150" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <text x="645.0" y="194" font-size="11.5" fill="#666" text-anchor="middle">位置 1</text>
-  <rect x="684" y="60" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="684" y="90" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="684" y="120" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="684" y="150" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <text x="699.0" y="194" font-size="11.5" fill="#666" text-anchor="middle">位置 2</text>
-  <rect x="738" y="60" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#E69F00" stroke-width="2"/>
-  <rect x="738" y="90" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#E69F00" stroke-width="2"/>
-  <rect x="738" y="120" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#E69F00" stroke-width="2"/>
-  <rect x="738" y="150" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#E69F00" stroke-width="2"/>
-  <text x="753.0" y="194" font-size="11.5" fill="#666" text-anchor="middle">位置 3</text>
-  <rect x="792" y="60" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="792" y="90" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="792" y="120" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="792" y="150" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <text x="807.0" y="194" font-size="11.5" fill="#666" text-anchor="middle">位置 4</text>
-  <rect x="846" y="60" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="846" y="90" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="846" y="120" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <rect x="846" y="150" width="30" height="24" rx="0" fill="#f4f4f4" stroke="#888888" stroke-width="1"/>
-  <text x="861.0" y="194" font-size="11.5" fill="#666" text-anchor="middle">位置 5</text>
-  <line x1="716" y1="72.0" x2="735" y2="72.0" stroke="#E69F00" stroke-width="2" marker-end="url(#mixs)"/>
-  <line x1="790" y1="72.0" x2="771" y2="72.0" stroke="#E69F00" stroke-width="2" marker-end="url(#mixs)"/>
-  <line x1="716" y1="102.0" x2="735" y2="102.0" stroke="#E69F00" stroke-width="2" marker-end="url(#mixs)"/>
-  <line x1="790" y1="102.0" x2="771" y2="102.0" stroke="#E69F00" stroke-width="2" marker-end="url(#mixs)"/>
-  <line x1="716" y1="132.0" x2="735" y2="132.0" stroke="#E69F00" stroke-width="2" marker-end="url(#mixs)"/>
-  <line x1="790" y1="132.0" x2="771" y2="132.0" stroke="#E69F00" stroke-width="2" marker-end="url(#mixs)"/>
-  <line x1="716" y1="162.0" x2="735" y2="162.0" stroke="#E69F00" stroke-width="2" marker-end="url(#mixs)"/>
-  <line x1="790" y1="162.0" x2="771" y2="162.0" stroke="#E69F00" stroke-width="2" marker-end="url(#mixs)"/>
-  <text x="745" y="222" font-size="13.5" fill="#B37A00" text-anchor="middle" font-weight="bold">只有横向（各通道分别进行）</text>
-  <text x="30" y="252" font-size="12.5" fill="#555" text-anchor="start">每个方格是一个通道，一列是一个位置（单元）。橙色框标出“输出位置 3”取信息的那一列；</text>
-  <text x="30" y="272" font-size="12.5" fill="#555" text-anchor="start">水平橙色箭头 = 从邻居单元取信息（横向混合），竖直橙色箭头 = 本单元各通道之间混合（纵向混合）。</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 730" width="1000" height="730" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>把卷积拆成两个方向</title>
+  <desc>一维示意，5 个位置、每个位置 4 个通道，输出是位置 3 的 4 个通道。(a) 普通卷积（宽 3）：位置 2、3、4 的每个通道都以独立权重连到 4 个输出通道，共 3×4×4=48 个权重。(b) 1×1 卷积：只有位置 3 的 4 个通道连到 4 个输出通道，16 个权重。(c) depth-wise 卷积或池化：位置 2、3、4 的通道 i 只连到输出通道 i，depth-wise 12 个权重，池化 0 个。(d) 深度可分离卷积：先做 (c) 得到中间的 4 个通道，再做 (b)，12+16=28 个权重，相当于要求 W[δ,o,c]=B[o,c]·a[δ,c]。</desc>
+  <rect width="100%" height="100%" fill="#ffffff"/>
+  <text x="36" y="40" font-size="15" fill="#222" font-weight="bold">(a) 普通卷积（宽 3）</text>
+  <text x="76.0" y="74" font-size="12" fill="#666" text-anchor="middle">位置 1</text>
+  <rect x="36" y="82" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="46.0" y="97" font-size="12" fill="#666" text-anchor="middle">1</text>
+  <rect x="56" y="82" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="66.0" y="97" font-size="12" fill="#666" text-anchor="middle">2</text>
+  <rect x="76" y="82" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="86.0" y="97" font-size="12" fill="#666" text-anchor="middle">3</text>
+  <rect x="96" y="82" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="106.0" y="97" font-size="12" fill="#666" text-anchor="middle">4</text>
+  <text x="168.0" y="74" font-size="12" fill="#222" text-anchor="middle">位置 2</text>
+  <rect x="128" y="82" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="138.0" y="97" font-size="12" fill="#222" text-anchor="middle">1</text>
+  <rect x="148" y="82" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="158.0" y="97" font-size="12" fill="#222" text-anchor="middle">2</text>
+  <rect x="168" y="82" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="178.0" y="97" font-size="12" fill="#222" text-anchor="middle">3</text>
+  <rect x="188" y="82" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="198.0" y="97" font-size="12" fill="#222" text-anchor="middle">4</text>
+  <text x="260.0" y="74" font-size="12" fill="#222" text-anchor="middle">位置 3</text>
+  <rect x="220" y="82" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="230.0" y="97" font-size="12" fill="#222" text-anchor="middle">1</text>
+  <rect x="240" y="82" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="250.0" y="97" font-size="12" fill="#222" text-anchor="middle">2</text>
+  <rect x="260" y="82" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="270.0" y="97" font-size="12" fill="#222" text-anchor="middle">3</text>
+  <rect x="280" y="82" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="290.0" y="97" font-size="12" fill="#222" text-anchor="middle">4</text>
+  <text x="352.0" y="74" font-size="12" fill="#222" text-anchor="middle">位置 4</text>
+  <rect x="312" y="82" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="322.0" y="97" font-size="12" fill="#222" text-anchor="middle">1</text>
+  <rect x="332" y="82" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="342.0" y="97" font-size="12" fill="#222" text-anchor="middle">2</text>
+  <rect x="352" y="82" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="362.0" y="97" font-size="12" fill="#222" text-anchor="middle">3</text>
+  <rect x="372" y="82" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="382.0" y="97" font-size="12" fill="#222" text-anchor="middle">4</text>
+  <text x="444.0" y="74" font-size="12" fill="#666" text-anchor="middle">位置 5</text>
+  <rect x="404" y="82" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="414.0" y="97" font-size="12" fill="#666" text-anchor="middle">1</text>
+  <rect x="424" y="82" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="434.0" y="97" font-size="12" fill="#666" text-anchor="middle">2</text>
+  <rect x="444" y="82" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="454.0" y="97" font-size="12" fill="#666" text-anchor="middle">3</text>
+  <rect x="464" y="82" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="474.0" y="97" font-size="12" fill="#666" text-anchor="middle">4</text>
+  <rect x="220" y="232" width="20" height="20" fill="#f5f5f5" stroke="#E69F00" stroke-width="2"/>
+  <text x="230.0" y="247" font-size="12" fill="#222" text-anchor="middle">1</text>
+  <rect x="240" y="232" width="20" height="20" fill="#f5f5f5" stroke="#E69F00" stroke-width="2"/>
+  <text x="250.0" y="247" font-size="12" fill="#222" text-anchor="middle">2</text>
+  <rect x="260" y="232" width="20" height="20" fill="#f5f5f5" stroke="#E69F00" stroke-width="2"/>
+  <text x="270.0" y="247" font-size="12" fill="#222" text-anchor="middle">3</text>
+  <rect x="280" y="232" width="20" height="20" fill="#f5f5f5" stroke="#E69F00" stroke-width="2"/>
+  <text x="290.0" y="247" font-size="12" fill="#222" text-anchor="middle">4</text>
+  <text x="210" y="247" font-size="12.5" fill="#444" text-anchor="end">输出（位置 3）</text>
+  <line x1="138.0" y1="102.0" x2="230.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="138.0" y1="102.0" x2="250.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="138.0" y1="102.0" x2="270.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="158.0" y1="102.0" x2="230.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="158.0" y1="102.0" x2="250.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="158.0" y1="102.0" x2="270.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="158.0" y1="102.0" x2="290.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="178.0" y1="102.0" x2="230.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="178.0" y1="102.0" x2="250.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="178.0" y1="102.0" x2="270.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="178.0" y1="102.0" x2="290.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="198.0" y1="102.0" x2="230.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="198.0" y1="102.0" x2="250.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="198.0" y1="102.0" x2="270.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="198.0" y1="102.0" x2="290.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="230.0" y1="102.0" x2="230.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="230.0" y1="102.0" x2="250.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="230.0" y1="102.0" x2="270.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="230.0" y1="102.0" x2="290.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="250.0" y1="102.0" x2="230.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="250.0" y1="102.0" x2="250.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="250.0" y1="102.0" x2="270.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="250.0" y1="102.0" x2="290.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="270.0" y1="102.0" x2="230.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="270.0" y1="102.0" x2="250.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="270.0" y1="102.0" x2="270.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="270.0" y1="102.0" x2="290.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="290.0" y1="102.0" x2="230.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="290.0" y1="102.0" x2="250.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="290.0" y1="102.0" x2="270.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="290.0" y1="102.0" x2="290.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="322.0" y1="102.0" x2="230.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="322.0" y1="102.0" x2="250.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="322.0" y1="102.0" x2="270.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="322.0" y1="102.0" x2="290.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="342.0" y1="102.0" x2="230.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="342.0" y1="102.0" x2="250.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="342.0" y1="102.0" x2="270.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="342.0" y1="102.0" x2="290.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="362.0" y1="102.0" x2="230.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="362.0" y1="102.0" x2="250.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="362.0" y1="102.0" x2="270.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="362.0" y1="102.0" x2="290.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="382.0" y1="102.0" x2="230.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="382.0" y1="102.0" x2="250.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="382.0" y1="102.0" x2="270.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="382.0" y1="102.0" x2="290.0" y2="232.0" stroke="#E69F00" stroke-width="1.1" stroke-opacity="0.35"/>
+  <line x1="138.0" y1="102.0" x2="290.0" y2="232.0" stroke="#D55E00" stroke-width="3" stroke-opacity="1"/>
+  <rect x="32" y="156" width="176" height="42" rx="4" fill="#ffffff" fill-opacity="0.92" stroke="#D55E00" stroke-width="1"/>
+  <text x="40" y="174" font-size="13" fill="#D55E00" font-weight="bold">W[−1, o=4, c=1]</text>
+  <text x="40" y="191" font-size="12" fill="#555">位置 2 通道 1 → 输出通道 4</text>
+  <text x="36" y="286" font-size="13" fill="#B37A00" font-weight="bold">参数 3×4×4 = 48</text>
+  <text x="36" y="306" font-size="13" fill="#555">任一（偏移，输入通道）→ 任一输出通道，一步完成横向 + 纵向</text>
+  <text x="536" y="40" font-size="15" fill="#222" font-weight="bold">(b) 1×1 卷积</text>
+  <text x="576.0" y="74" font-size="12" fill="#666" text-anchor="middle">位置 1</text>
+  <rect x="536" y="82" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="546.0" y="97" font-size="12" fill="#666" text-anchor="middle">1</text>
+  <rect x="556" y="82" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="566.0" y="97" font-size="12" fill="#666" text-anchor="middle">2</text>
+  <rect x="576" y="82" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="586.0" y="97" font-size="12" fill="#666" text-anchor="middle">3</text>
+  <rect x="596" y="82" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="606.0" y="97" font-size="12" fill="#666" text-anchor="middle">4</text>
+  <text x="668.0" y="74" font-size="12" fill="#666" text-anchor="middle">位置 2</text>
+  <rect x="628" y="82" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="638.0" y="97" font-size="12" fill="#666" text-anchor="middle">1</text>
+  <rect x="648" y="82" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="658.0" y="97" font-size="12" fill="#666" text-anchor="middle">2</text>
+  <rect x="668" y="82" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="678.0" y="97" font-size="12" fill="#666" text-anchor="middle">3</text>
+  <rect x="688" y="82" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="698.0" y="97" font-size="12" fill="#666" text-anchor="middle">4</text>
+  <text x="760.0" y="74" font-size="12" fill="#222" text-anchor="middle">位置 3</text>
+  <rect x="720" y="82" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="730.0" y="97" font-size="12" fill="#222" text-anchor="middle">1</text>
+  <rect x="740" y="82" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="750.0" y="97" font-size="12" fill="#222" text-anchor="middle">2</text>
+  <rect x="760" y="82" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="770.0" y="97" font-size="12" fill="#222" text-anchor="middle">3</text>
+  <rect x="780" y="82" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="790.0" y="97" font-size="12" fill="#222" text-anchor="middle">4</text>
+  <text x="852.0" y="74" font-size="12" fill="#666" text-anchor="middle">位置 4</text>
+  <rect x="812" y="82" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="822.0" y="97" font-size="12" fill="#666" text-anchor="middle">1</text>
+  <rect x="832" y="82" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="842.0" y="97" font-size="12" fill="#666" text-anchor="middle">2</text>
+  <rect x="852" y="82" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="862.0" y="97" font-size="12" fill="#666" text-anchor="middle">3</text>
+  <rect x="872" y="82" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="882.0" y="97" font-size="12" fill="#666" text-anchor="middle">4</text>
+  <text x="944.0" y="74" font-size="12" fill="#666" text-anchor="middle">位置 5</text>
+  <rect x="904" y="82" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="914.0" y="97" font-size="12" fill="#666" text-anchor="middle">1</text>
+  <rect x="924" y="82" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="934.0" y="97" font-size="12" fill="#666" text-anchor="middle">2</text>
+  <rect x="944" y="82" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="954.0" y="97" font-size="12" fill="#666" text-anchor="middle">3</text>
+  <rect x="964" y="82" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="974.0" y="97" font-size="12" fill="#666" text-anchor="middle">4</text>
+  <rect x="720" y="232" width="20" height="20" fill="#f5f5f5" stroke="#E69F00" stroke-width="2"/>
+  <text x="730.0" y="247" font-size="12" fill="#222" text-anchor="middle">1</text>
+  <rect x="740" y="232" width="20" height="20" fill="#f5f5f5" stroke="#E69F00" stroke-width="2"/>
+  <text x="750.0" y="247" font-size="12" fill="#222" text-anchor="middle">2</text>
+  <rect x="760" y="232" width="20" height="20" fill="#f5f5f5" stroke="#E69F00" stroke-width="2"/>
+  <text x="770.0" y="247" font-size="12" fill="#222" text-anchor="middle">3</text>
+  <rect x="780" y="232" width="20" height="20" fill="#f5f5f5" stroke="#E69F00" stroke-width="2"/>
+  <text x="790.0" y="247" font-size="12" fill="#222" text-anchor="middle">4</text>
+  <text x="710" y="247" font-size="12.5" fill="#444" text-anchor="end">输出（位置 3）</text>
+  <line x1="730.0" y1="102.0" x2="730.0" y2="232.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="730.0" y1="102.0" x2="750.0" y2="232.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="730.0" y1="102.0" x2="770.0" y2="232.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="730.0" y1="102.0" x2="790.0" y2="232.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="750.0" y1="102.0" x2="730.0" y2="232.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="750.0" y1="102.0" x2="750.0" y2="232.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="750.0" y1="102.0" x2="770.0" y2="232.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="750.0" y1="102.0" x2="790.0" y2="232.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="770.0" y1="102.0" x2="730.0" y2="232.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="770.0" y1="102.0" x2="750.0" y2="232.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="770.0" y1="102.0" x2="770.0" y2="232.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="770.0" y1="102.0" x2="790.0" y2="232.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="790.0" y1="102.0" x2="730.0" y2="232.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="790.0" y1="102.0" x2="750.0" y2="232.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="790.0" y1="102.0" x2="770.0" y2="232.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="790.0" y1="102.0" x2="790.0" y2="232.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <text x="536" y="286" font-size="13" fill="#B37A00" font-weight="bold">参数 4×4 = 16</text>
+  <text x="536" y="306" font-size="13" fill="#555">只看自己这个位置，只有纵向（通道之间）</text>
+  <text x="36" y="378" font-size="15" fill="#222" font-weight="bold">(c) depth-wise 卷积 / 池化</text>
+  <text x="76.0" y="412" font-size="12" fill="#666" text-anchor="middle">位置 1</text>
+  <rect x="36" y="420" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="46.0" y="435" font-size="12" fill="#666" text-anchor="middle">1</text>
+  <rect x="56" y="420" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="66.0" y="435" font-size="12" fill="#666" text-anchor="middle">2</text>
+  <rect x="76" y="420" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="86.0" y="435" font-size="12" fill="#666" text-anchor="middle">3</text>
+  <rect x="96" y="420" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="106.0" y="435" font-size="12" fill="#666" text-anchor="middle">4</text>
+  <text x="168.0" y="412" font-size="12" fill="#222" text-anchor="middle">位置 2</text>
+  <rect x="128" y="420" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="138.0" y="435" font-size="12" fill="#222" text-anchor="middle">1</text>
+  <rect x="148" y="420" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="158.0" y="435" font-size="12" fill="#222" text-anchor="middle">2</text>
+  <rect x="168" y="420" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="178.0" y="435" font-size="12" fill="#222" text-anchor="middle">3</text>
+  <rect x="188" y="420" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="198.0" y="435" font-size="12" fill="#222" text-anchor="middle">4</text>
+  <text x="260.0" y="412" font-size="12" fill="#222" text-anchor="middle">位置 3</text>
+  <rect x="220" y="420" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="230.0" y="435" font-size="12" fill="#222" text-anchor="middle">1</text>
+  <rect x="240" y="420" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="250.0" y="435" font-size="12" fill="#222" text-anchor="middle">2</text>
+  <rect x="260" y="420" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="270.0" y="435" font-size="12" fill="#222" text-anchor="middle">3</text>
+  <rect x="280" y="420" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="290.0" y="435" font-size="12" fill="#222" text-anchor="middle">4</text>
+  <text x="352.0" y="412" font-size="12" fill="#222" text-anchor="middle">位置 4</text>
+  <rect x="312" y="420" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="322.0" y="435" font-size="12" fill="#222" text-anchor="middle">1</text>
+  <rect x="332" y="420" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="342.0" y="435" font-size="12" fill="#222" text-anchor="middle">2</text>
+  <rect x="352" y="420" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="362.0" y="435" font-size="12" fill="#222" text-anchor="middle">3</text>
+  <rect x="372" y="420" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="382.0" y="435" font-size="12" fill="#222" text-anchor="middle">4</text>
+  <text x="444.0" y="412" font-size="12" fill="#666" text-anchor="middle">位置 5</text>
+  <rect x="404" y="420" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="414.0" y="435" font-size="12" fill="#666" text-anchor="middle">1</text>
+  <rect x="424" y="420" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="434.0" y="435" font-size="12" fill="#666" text-anchor="middle">2</text>
+  <rect x="444" y="420" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="454.0" y="435" font-size="12" fill="#666" text-anchor="middle">3</text>
+  <rect x="464" y="420" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="474.0" y="435" font-size="12" fill="#666" text-anchor="middle">4</text>
+  <rect x="220" y="570" width="20" height="20" fill="#f5f5f5" stroke="#E69F00" stroke-width="2"/>
+  <text x="230.0" y="585" font-size="12" fill="#222" text-anchor="middle">1</text>
+  <rect x="240" y="570" width="20" height="20" fill="#f5f5f5" stroke="#E69F00" stroke-width="2"/>
+  <text x="250.0" y="585" font-size="12" fill="#222" text-anchor="middle">2</text>
+  <rect x="260" y="570" width="20" height="20" fill="#f5f5f5" stroke="#E69F00" stroke-width="2"/>
+  <text x="270.0" y="585" font-size="12" fill="#222" text-anchor="middle">3</text>
+  <rect x="280" y="570" width="20" height="20" fill="#f5f5f5" stroke="#E69F00" stroke-width="2"/>
+  <text x="290.0" y="585" font-size="12" fill="#222" text-anchor="middle">4</text>
+  <text x="210" y="585" font-size="12.5" fill="#444" text-anchor="end">输出（位置 3）</text>
+  <line x1="138.0" y1="440.0" x2="230.0" y2="570.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="158.0" y1="440.0" x2="250.0" y2="570.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="178.0" y1="440.0" x2="270.0" y2="570.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="198.0" y1="440.0" x2="290.0" y2="570.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="230.0" y1="440.0" x2="230.0" y2="570.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="250.0" y1="440.0" x2="250.0" y2="570.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="270.0" y1="440.0" x2="270.0" y2="570.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="290.0" y1="440.0" x2="290.0" y2="570.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="322.0" y1="440.0" x2="230.0" y2="570.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="342.0" y1="440.0" x2="250.0" y2="570.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="362.0" y1="440.0" x2="270.0" y2="570.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="382.0" y1="440.0" x2="290.0" y2="570.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <text x="36" y="624" font-size="13" fill="#B37A00" font-weight="bold">depth-wise 参数 3×4 = 12；池化 0 个参数</text>
+  <text x="36" y="644" font-size="13" fill="#555">通道 i 只连到输出通道 i，只有横向（同一通道内）</text>
+  <text x="536" y="378" font-size="15" fill="#222" font-weight="bold">(d) 深度可分离 = (c) 后接 (b)</text>
+  <text x="576.0" y="412" font-size="12" fill="#666" text-anchor="middle">位置 1</text>
+  <rect x="536" y="420" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="546.0" y="435" font-size="12" fill="#666" text-anchor="middle">1</text>
+  <rect x="556" y="420" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="566.0" y="435" font-size="12" fill="#666" text-anchor="middle">2</text>
+  <rect x="576" y="420" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="586.0" y="435" font-size="12" fill="#666" text-anchor="middle">3</text>
+  <rect x="596" y="420" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="606.0" y="435" font-size="12" fill="#666" text-anchor="middle">4</text>
+  <text x="668.0" y="412" font-size="12" fill="#222" text-anchor="middle">位置 2</text>
+  <rect x="628" y="420" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="638.0" y="435" font-size="12" fill="#222" text-anchor="middle">1</text>
+  <rect x="648" y="420" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="658.0" y="435" font-size="12" fill="#222" text-anchor="middle">2</text>
+  <rect x="668" y="420" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="678.0" y="435" font-size="12" fill="#222" text-anchor="middle">3</text>
+  <rect x="688" y="420" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="698.0" y="435" font-size="12" fill="#222" text-anchor="middle">4</text>
+  <text x="760.0" y="412" font-size="12" fill="#222" text-anchor="middle">位置 3</text>
+  <rect x="720" y="420" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="730.0" y="435" font-size="12" fill="#222" text-anchor="middle">1</text>
+  <rect x="740" y="420" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="750.0" y="435" font-size="12" fill="#222" text-anchor="middle">2</text>
+  <rect x="760" y="420" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="770.0" y="435" font-size="12" fill="#222" text-anchor="middle">3</text>
+  <rect x="780" y="420" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="790.0" y="435" font-size="12" fill="#222" text-anchor="middle">4</text>
+  <text x="852.0" y="412" font-size="12" fill="#222" text-anchor="middle">位置 4</text>
+  <rect x="812" y="420" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="822.0" y="435" font-size="12" fill="#222" text-anchor="middle">1</text>
+  <rect x="832" y="420" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="842.0" y="435" font-size="12" fill="#222" text-anchor="middle">2</text>
+  <rect x="852" y="420" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="862.0" y="435" font-size="12" fill="#222" text-anchor="middle">3</text>
+  <rect x="872" y="420" width="20" height="20" fill="#f5f5f5" stroke="#999999" stroke-width="1"/>
+  <text x="882.0" y="435" font-size="12" fill="#222" text-anchor="middle">4</text>
+  <text x="944.0" y="412" font-size="12" fill="#666" text-anchor="middle">位置 5</text>
+  <rect x="904" y="420" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="914.0" y="435" font-size="12" fill="#666" text-anchor="middle">1</text>
+  <rect x="924" y="420" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="934.0" y="435" font-size="12" fill="#666" text-anchor="middle">2</text>
+  <rect x="944" y="420" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="954.0" y="435" font-size="12" fill="#666" text-anchor="middle">3</text>
+  <rect x="964" y="420" width="20" height="20" fill="#fbfbfb" stroke="#d0d0d0" stroke-width="1"/>
+  <text x="974.0" y="435" font-size="12" fill="#666" text-anchor="middle">4</text>
+  <rect x="720" y="504" width="20" height="20" fill="#f5f5f5" stroke="#0072B2" stroke-width="2" stroke-dasharray="3 2"/>
+  <text x="730.0" y="519" font-size="12" fill="#222" text-anchor="middle">1</text>
+  <rect x="740" y="504" width="20" height="20" fill="#f5f5f5" stroke="#0072B2" stroke-width="2" stroke-dasharray="3 2"/>
+  <text x="750.0" y="519" font-size="12" fill="#222" text-anchor="middle">2</text>
+  <rect x="760" y="504" width="20" height="20" fill="#f5f5f5" stroke="#0072B2" stroke-width="2" stroke-dasharray="3 2"/>
+  <text x="770.0" y="519" font-size="12" fill="#222" text-anchor="middle">3</text>
+  <rect x="780" y="504" width="20" height="20" fill="#f5f5f5" stroke="#0072B2" stroke-width="2" stroke-dasharray="3 2"/>
+  <text x="790.0" y="519" font-size="12" fill="#222" text-anchor="middle">4</text>
+  <text x="710" y="519" font-size="12.5" fill="#444" text-anchor="end">中间结果</text>
+  <rect x="716" y="500" width="88" height="28" fill="none" stroke="#0072B2" stroke-width="1" stroke-dasharray="4 3"/>
+  <rect x="720" y="570" width="20" height="20" fill="#f5f5f5" stroke="#E69F00" stroke-width="2"/>
+  <text x="730.0" y="585" font-size="12" fill="#222" text-anchor="middle">1</text>
+  <rect x="740" y="570" width="20" height="20" fill="#f5f5f5" stroke="#E69F00" stroke-width="2"/>
+  <text x="750.0" y="585" font-size="12" fill="#222" text-anchor="middle">2</text>
+  <rect x="760" y="570" width="20" height="20" fill="#f5f5f5" stroke="#E69F00" stroke-width="2"/>
+  <text x="770.0" y="585" font-size="12" fill="#222" text-anchor="middle">3</text>
+  <rect x="780" y="570" width="20" height="20" fill="#f5f5f5" stroke="#E69F00" stroke-width="2"/>
+  <text x="790.0" y="585" font-size="12" fill="#222" text-anchor="middle">4</text>
+  <text x="710" y="585" font-size="12.5" fill="#444" text-anchor="end">输出（位置 3）</text>
+  <line x1="638.0" y1="440.0" x2="730.0" y2="500.0" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="658.0" y1="440.0" x2="750.0" y2="500.0" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="678.0" y1="440.0" x2="770.0" y2="500.0" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="698.0" y1="440.0" x2="790.0" y2="500.0" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="730.0" y1="440.0" x2="730.0" y2="500.0" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="750.0" y1="440.0" x2="750.0" y2="500.0" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="770.0" y1="440.0" x2="770.0" y2="500.0" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="790.0" y1="440.0" x2="790.0" y2="500.0" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="822.0" y1="440.0" x2="730.0" y2="500.0" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="842.0" y1="440.0" x2="750.0" y2="500.0" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="862.0" y1="440.0" x2="770.0" y2="500.0" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="882.0" y1="440.0" x2="790.0" y2="500.0" stroke="#0072B2" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="730.0" y1="528.0" x2="730.0" y2="570.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="730.0" y1="528.0" x2="750.0" y2="570.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="730.0" y1="528.0" x2="770.0" y2="570.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="730.0" y1="528.0" x2="790.0" y2="570.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="750.0" y1="528.0" x2="730.0" y2="570.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="750.0" y1="528.0" x2="750.0" y2="570.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="750.0" y1="528.0" x2="770.0" y2="570.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="750.0" y1="528.0" x2="790.0" y2="570.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="770.0" y1="528.0" x2="730.0" y2="570.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="770.0" y1="528.0" x2="750.0" y2="570.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="770.0" y1="528.0" x2="770.0" y2="570.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="770.0" y1="528.0" x2="790.0" y2="570.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="790.0" y1="528.0" x2="730.0" y2="570.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="790.0" y1="528.0" x2="750.0" y2="570.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="790.0" y1="528.0" x2="770.0" y2="570.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <line x1="790.0" y1="528.0" x2="790.0" y2="570.0" stroke="#E69F00" stroke-width="1.4" stroke-opacity="0.8"/>
+  <text x="844" y="474" font-size="12.5" fill="#0072B2">① depth-wise</text>
+  <text x="844" y="492" font-size="12.5" fill="#0072B2">12 个参数</text>
+  <text x="814" y="558" font-size="12.5" fill="#B37A00">② 1×1：16 个参数</text>
+  <text x="536" y="624" font-size="13" fill="#B37A00" font-weight="bold">参数 12 + 16 = 28 &lt; 48</text>
+  <text x="536" y="644" font-size="13" fill="#555">相当于要求 W[δ, o, c] = B[o, c] · a[δ, c]</text>
+  <line x1="20" y1="668" x2="980" y2="668" stroke="#dddddd"/>
+  <text x="36" y="692" font-size="13" fill="#555">每个小方格是一个通道（格内数字是通道号），4 格一组是一个位置（单元）；灰色位置不参与这次计算。</text>
+  <text x="36" y="712" font-size="13" fill="#555">每条线是一条连接：在卷积里代表一个独立的权重；池化时是固定的平均或取最大，不是可学权重。</text>
 </svg>

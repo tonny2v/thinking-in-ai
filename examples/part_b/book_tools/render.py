@@ -83,16 +83,46 @@ def diagram(n, title, flow):
         )
         text(x + w / 2, y + h / 2 + 6, label)
 
-    def arrow(x, y, xx, yy, color="#777"):
+    def arrow(x, y, xx, yy, color="#777", dash=False, marker="a"):
+        style = ' stroke-dasharray="6 4"' if dash else ""
         svg.append(
-            f'<path d="M{x} {y}L{xx} {yy}" stroke="{color}" stroke-width="2" marker-end="url(#a)"/>'
+            f'<path d="M{x} {y}L{xx} {yy}" stroke="{color}" stroke-width="2"{style} marker-end="url(#{marker})"/>'
         )
 
     text(380, 30, title, 20)
-    if n in (28, 29, 58):
+    if n == 29:
+        # 一份存储，三个视图：只改 shape / stride / offset，不复制数据。
+        text(68, 96, "一份存储", 16)
+        text(388, 60, "存储位置 0…5", 14, "#555")
+        for i in range(6):
+            box(130 + i * 86, 70, 70, 40, str(i), "#777")
+        colors = ["#0072B2", "#009E73", "#B37A00"]
+        views = [
+            (40, "x", [[0, 1, 2], [3, 4, 5]], "shape=[2,3]  stride=[3,1]", "offset=0"),
+            (300, "x.T", [[0, 3], [1, 4], [2, 5]], "shape=[3,2]  stride=[1,3]", "offset=0"),
+            (530, "x[:,1:]", [[1, 2], [4, 5]], "shape=[2,2]  stride=[3,1]", "offset=1"),
+        ]
+        for x0, name, grid, meta, offset in views:
+            width = 56 * len(grid[0]) - 4
+            text(x0 + width / 2, 188, name, 17)
+            for r, row in enumerate(grid):
+                for c, value in enumerate(row):
+                    box(x0 + c * 56, 200 + r * 42, 52, 36, str(value), colors[r % 3])
+            text(x0 + width / 2, 342, meta, 14)
+            text(x0 + width / 2, 362, offset, 14)
+        # 每个视图只画一个格子回指存储：位置 = offset + i·stride[0] + j·stride[1]。
+        # 算式放在各视图下方，避免与箭头相交。
+        arrow(122, 198, 248, 113, "#0072B2")
+        text(122, 384, "(0,1)：0+0·3+1·1=1", 13, "#0072B2")
+        arrow(382, 198, 423, 113, "#009E73")
+        text(354, 384, "(0,1)：0+0·1+1·3=3", 13, "#009E73")
+        arrow(556, 198, 270, 113, "#B37A00")
+        text(584, 384, "(0,0)：1+0·3+0·1=1", 13, "#B37A00")
+        text(380, 412, "位置 = offset + i·stride[0] + j·stride[1]；转置和切片都不复制数据", 15)
+    elif n in (28, 58):
         # 具体坐标网格，而不是只有算子名称的方框。
         text(180, 75, "输入：按行排列")
-        text(565, 75, "输出：观察坐标来源")
+        text(565, 75, "输出：转置 x.T" if n == 28 else "输出：观察坐标来源")
         rows, cols = (4, 4) if n == 58 else (2, 3)
         outrows, outcols = (4, 4) if n == 58 else (3, 2)
         for row in range(rows):
@@ -118,11 +148,14 @@ def diagram(n, title, flow):
                     ["#0072B2", "#009E73", "#B37A00", "#8250df"][col % 4],
                 )
         arrow(335, 170, 420, 170)
-        text(380, 310, "颜色标记来源；数字重排不等于学习新的权重", 16)
+        if n == 28:
+            text(378, 160, "x.T", 15)
+        note_y = 338 if n == 58 else 310
+        text(380, note_y, "颜色标记来源；数字重排不等于学习新的权重", 16)
         if n == 58:
-            text(380, 345, "图示为头块编号；每个头块内部仍保留自己的坐标", 16)
+            text(380, note_y + 34, "图示为头块编号；每个头块内部仍保留自己的坐标", 16)
         else:
-            text(380, 345, "reshape 按逻辑顺序分组；transpose 交换轴的角色", 16)
+            text(380, 345, "右图是转置；reshape(3,2) 得到的是 [[0,1],[2,3],[4,5]]，见图 2.1-1", 16)
     elif n == 33:
         for row in range(4):
             for col in range(4):
@@ -137,7 +170,7 @@ def diagram(n, title, flow):
             for col in range(2):
                 box(565 + col * 65, 110 + row * 65, 55, 55, "3", "#009E73")
         text(380, 345, "同一个核移动到四个有效窗口；每个窗口做一次点积", 18)
-    elif n in (35, 36, 49):
+    elif n in (35, 49):
         for i in range(4):
             box(
                 35 + i * 180,
@@ -149,7 +182,12 @@ def diagram(n, title, flow):
             )
             if i < 3:
                 arrow(182 + i * 180, 170, 210 + i * 180, 170)
-            text(108 + i * 180, 250, "同一参数 θ", 16)
+            text(
+                108 + i * 180,
+                250,
+                "初始状态" if i == 0 and n != 49 else "同一参数 θ",
+                16,
+            )
         text(
             380,
             335,
@@ -161,6 +199,86 @@ def diagram(n, title, flow):
             19,
         )
         text(380, 375, "共享参数收集每次使用位置的梯度；共享不等于免费计算", 16)
+    elif n == 36:
+        # 长度 [5,3,1]：补齐 → pack → 按末位置读状态 → 有效 token 平均。
+        lens = [5, 3, 1]
+
+        def grid(x0, y0, mark_last=False):
+            for r, length in enumerate(lens):
+                for t in range(5):
+                    x, y = x0 + t * 26, y0 + r * 30
+                    valid = t < length
+                    svg.append(
+                        f'<rect x="{x}" y="{y}" width="22" height="24" rx="3" '
+                        f'fill="{"#e8f1f8" if valid else "#e4e4e4"}" '
+                        f'stroke="{"#0072B2" if valid else "#999"}" '
+                        f'stroke-width="{3 if mark_last and t == length - 1 else 1.5}"/>'
+                    )
+                    if not valid:
+                        text(x + 11, y + 16, "pad", 9, "#666")
+
+        text(105, 70, "A 补齐 [3,5,2]", 15)
+        for r, length in enumerate(lens):
+            text(30, 102 + r * 30, f"len={length}", 12, "#555")
+        for t in range(5):
+            text(70 + t * 26, 180, f"t={t}", 11, "#555")
+        grid(59, 85)
+        text(120, 205, "有效 9 格 / 矩形 15 格", 13, "#555")
+        arrow(190, 125, 215, 125)
+        text(285, 70, "B pack", 15)
+        for t, size in enumerate([3, 2, 2, 1, 1]):
+            svg.append(
+                f'<rect x="{232 + t * 22}" y="{170 - size * 26}" width="18" '
+                f'height="{size * 26}" fill="#0072B2" fill-opacity="0.75"/>'
+            )
+        text(285, 190, "batch_sizes=[3,2,2,1,1]", 12, "#555")
+        text(285, 205, "data 9 行", 12, "#555")
+        arrow(350, 125, 375, 125)
+        text(450, 70, "C 按末位置读 h_n", 15)
+        grid(385, 85, mark_last=True)
+        svg.append(
+            '<rect x="487" y="81" width="30" height="92" fill="none" '
+            'stroke="#D55E00" stroke-width="2" stroke-dasharray="5 3"/>'
+        )
+        text(450, 195, "短序列的最后一列不是末状态", 12, "#D55E00")
+        arrow(530, 125, 555, 125)
+        text(655, 70, "D 损失分母", 15)
+        text(655, 105, "÷9 有效 token：0.815", 13)
+        text(655, 122, "（权重 5/9, 3/9, 1/9）", 12, "#555")
+        text(655, 150, "逐句平均：0.803", 13)
+        text(655, 167, "（每句 1/3）", 12, "#555")
+        text(655, 195, "÷15 矩形：0.776", 13, "#D55E00")
+        text(655, 212, "pad 输出补 0，仍有偏置损失 0.716", 11, "#555")
+        text(380, 300, "pack 只让有效位置进入 GRU；最终状态与损失都按长度取", 17)
+        text(380, 345, "教学设定：GRU(2,4)，seed 7，长度 [5,3,1]", 15, "#555")
+    elif n == 34:
+        # 主支路与捷径并行：二者只在形状和位置上对齐，计算并不相同。
+        text(380, 64, "y = ReLU(F(x) + W_s x)", 17, "#555")
+        box(20, 196, 120, 64, "x：B×4×8×8")
+        box(178, 92, 170, 56, "3×3，s=2，4→8", "#B37A00")
+        box(372, 92, 80, 56, "ReLU", "#B37A00")
+        box(476, 92, 150, 56, "3×3，s=1，8→8", "#B37A00")
+        text(400, 176, "F(x)：每格看 7×7 输入，输出 B×8×4×4", 15, "#555")
+        svg.append(
+            '<rect x="250" y="300" width="300" height="56" rx="7" fill="#f6f7f9" stroke="#B37A00" stroke-width="2" stroke-dasharray="7 5"/>'
+        )
+        text(400, 334, "W_s：1×1，s=2，4→8")
+        text(370, 386, "W_s x：B×8×4×4，只读 (2i,2j)，3/4 输入不进入", 15, "#555")
+        arrow(140, 215, 176, 125)
+        arrow(348, 120, 370, 120)
+        arrow(452, 120, 474, 120)
+        arrow(140, 240, 248, 322)
+        svg.append(
+            '<circle cx="640" cy="228" r="24" fill="#f6f7f9" stroke="#555" stroke-width="2"/>'
+        )
+        text(640, 236, "+", 26)
+        text(708, 233, "逐坐标", 15, "#555")
+        text(708, 252, "相加", 15, "#555")
+        arrow(610, 150, 630, 205)
+        arrow(550, 322, 624, 248)
+        box(545, 380, 205, 34, "", "#009E73")
+        text(647, 402, "ReLU → 池化 → Linear(8→2)", 14)
+        arrow(640, 252, 640, 376)
     elif n == 41:
         for row in range(4):
             for col in range(4):
@@ -175,6 +293,29 @@ def diagram(n, title, flow):
                 )
         text(380, 365, "行是查询，列是键；上三角的未来位置被屏蔽", 18)
         text(380, 405, "先屏蔽分数，再按行 softmax，最后读取 V", 17)
+    elif n == 46:
+        o, g = "#B37A00", "#009E73"
+        text(195, 72, "训练（Algorithm 1）", 18, o)
+        box(30, 88, 330, 52, "x0~数据，t~U{1..T}，ε~N(0,I)", o)
+        box(30, 168, 330, 52, "xt=√ᾱt x0+√(1−ᾱt) ε（一次采到）", o)
+        box(30, 248, 330, 52, "εθ(xt, t)", o)
+        box(30, 328, 330, 52, "损失 ‖ε − εθ‖²", o)
+        arrow(195, 140, 195, 166)
+        arrow(195, 220, 195, 246)
+        arrow(195, 300, 195, 326)
+        svg.append('<path d="M30 354C4 354 4 274 28 274" fill="none" stroke="#777" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#a)"/>')
+        text(60, 318, "更新 θ", 14, "#555")
+        text(565, 72, "采样（Algorithm 2）", 18, g)
+        box(400, 88, 330, 52, "xT~N(0,I)（不含 x0）", g)
+        box(400, 168, 330, 62, "μθ=(xt−βt/√(1−ᾱt)·εθ)/√αt", g)
+        box(400, 258, 330, 52, "xt−1=μθ+σt z（t=1 时 z=0）", g)
+        arrow(565, 140, 565, 166)
+        arrow(565, 230, 565, 256)
+        svg.append('<path d="M730 284C756 284 756 199 732 199" fill="none" stroke="#777" stroke-width="2" marker-end="url(#a)"/>')
+        text(565, 340, "循环 t=T…1，最后输出 x0", 16, "#555")
+        text(565, 368, "代码下标 0 即论文 t=1；完整循环见 2.21", 15, "#555")
+        svg.append('<path d="M360 274L400 199" stroke="#999" stroke-width="2" stroke-dasharray="5 4"/>')
+        text(380, 410, "两个循环只共享同一个 εθ（参数 θ）", 16, "#555")
     elif n == 45:
         box(50, 100, 180, 65, "浅层：高分辨率")
         box(270, 225, 210, 65, "深层：低分辨率", "#B37A00")
@@ -194,15 +335,73 @@ def diagram(n, title, flow):
         box(405, 245, 250, 70, "G 步：穿过冻结的 D", "#009E73")
         text(380, 380, "更新谁与允许梯度穿过谁，是两件不同的事", 18)
     elif n == 38:
-        box(50, 170, 130, 65, "编码器")
-        box(280, 90, 140, 60, "均值 μ")
-        box(280, 250, 140, 60, "log σ²")
-        box(530, 170, 180, 65, "z = μ + σ ε", "#009E73")
-        arrow(180, 190, 280, 120)
-        arrow(180, 210, 280, 280)
-        arrow(420, 120, 535, 185)
-        arrow(420, 280, 535, 225)
-        text(380, 370, "ε 独立采样；参数通过确定变换参与反向传播", 18)
+        # 实线为前向计算，朱红虚线为梯度回传；ε 与参数无关，不接收梯度。
+        svg.append(
+            '<defs><marker id="g" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#D55E00"/></marker></defs>'
+        )
+        red = "#D55E00"
+
+        def grad(x, y, xx, yy):
+            arrow(x, y, xx, yy, red, dash=True, marker="g")
+
+        def node(cx, cy, label):
+            svg.append(
+                f'<circle cx="{cx}" cy="{cy}" r="14" fill="#f6f7f9" stroke="#555" stroke-width="2"/>'
+            )
+            text(cx, cy + 6, label, 18)
+
+        text(380, 58, "实线：前向计算　　朱红虚线：梯度回传", 14, "#555")
+        box(20, 170, 50, 60, "x", "#555")
+        box(95, 150, 95, 100, "编码器")
+        box(215, 78, 80, 44, "μ")
+        box(215, 178, 80, 44, "log σ²")
+        box(335, 178, 85, 44, "exp(½·)")
+        box(440, 178, 50, 44, "σ")
+        node(540, 100, "+")
+        node(540, 200, "⊙")
+        box(575, 78, 60, 44, "z", "#009E73")
+        box(655, 78, 95, 44, "解码器")
+        box(630, 172, 125, 58, "", "#0072B2")
+        text(692, 196, "重建项")
+        text(692, 219, "−log p(x|z)", 14, "#555")
+        box(630, 330, 125, 44, "−ELBO", "#555")
+        box(215, 330, 190, 44, "KL 闭式", "#E69F00")
+        svg.append(
+            '<rect x="470" y="250" width="140" height="42" rx="7" fill="#fff" stroke="#777" stroke-width="2" stroke-dasharray="5 4"/>'
+        )
+        text(540, 277, "ε ~ N(0, I)", 17, "#555")
+        text(540, 312, "与参数无关，无梯度", 14, "#555")
+        # 前向
+        arrow(70, 200, 95, 200)
+        arrow(190, 170, 215, 100)
+        arrow(190, 215, 215, 200)
+        arrow(295, 94, 526, 94)
+        arrow(295, 194, 335, 194)
+        arrow(420, 194, 440, 194)
+        arrow(490, 194, 526, 194)
+        arrow(540, 250, 540, 214)
+        arrow(540, 186, 540, 114)
+        arrow(554, 94, 575, 94)
+        arrow(635, 94, 655, 94)
+        arrow(690, 122, 690, 172)
+        arrow(690, 230, 690, 330)
+        arrow(292, 122, 330, 330)
+        arrow(240, 222, 240, 330)
+        arrow(405, 345, 630, 345)
+        # 反向：经 z 的一路与经 KL 的一路
+        grad(725, 330, 725, 230)
+        grad(725, 172, 725, 122)
+        grad(655, 110, 637, 110)
+        grad(575, 110, 555, 108)
+        grad(526, 110, 297, 110)
+        grad(549, 112, 549, 187)
+        grad(526, 208, 492, 208)
+        grad(440, 208, 422, 208)
+        grad(335, 208, 297, 208)
+        grad(630, 362, 407, 362)
+        grad(352, 330, 306, 124)
+        grad(265, 330, 265, 224)
+        text(380, 408, "Normal.rsample() 走这条路径；Normal.sample() 在 no_grad 下采样，梯度在此中断", 16)
     elif n == 50:
         text(380, 76, "同一任务给出两行带标签记录，再询问第三行")
         for col, label in enumerate(("行", "字段 A", "字段 B", "标签")):
@@ -246,13 +445,15 @@ def diagram(n, title, flow):
         text(538, 278, "加上位置表示，送入 Transformer", 17)
         text(380, 360, "分类头汇总整图表征，密集预测头保留各位置的输出", 17)
     elif n == 53:
-        for i, sentence in enumerate(("猫 追 鸟", "鸟 追 猫")):
+        for i, sentence in enumerate(("狗 咬 人 了", "人 咬 狗 了")):
             box(75 + i * 340, 80, 270, 60, sentence)
-        text(380, 195, "这两句话含有相同的词，词序决定谁追谁")
-        box(40, 246, 315, 56, "词袋或词嵌入求平均", "#B37A00")
-        box(405, 246, 315, 56, "GRU 按顺序更新状态", "#009E73")
-        text(198, 343, "相同的词频得到相同的表示", 17)
-        text(562, 343, "读到末词时的状态可以不同", 17)
+        text(380, 195, "两句词频相同、末字相同，只有前文顺序不同")
+        box(25, 246, 225, 56, "词袋 / 嵌入平均", "#B37A00")
+        box(268, 246, 225, 56, "只看末字的输出头", "#777")
+        box(511, 246, 225, 56, "GRU 按顺序更新状态", "#009E73")
+        text(137, 343, "两句表示相同", 17)
+        text(380, 343, "末位输出相同", 17)
+        text(623, 343, "末位状态不同", 17)
     elif n == 54:
         box(45, 83, 245, 64, "用户近期点击的物品")
         box(470, 83, 245, 64, "可推荐的物品库")
@@ -346,7 +547,7 @@ def diagram(n, title, flow):
         import math
 
         svg.append(
-            '<path d="M65 230H710M65 80V310" stroke="#888" fill="none"/>'
+            '<path d="M65 195H710M65 80V310" stroke="#888" fill="none"/>'
         )
         for amplitude, color in [
             (70, "#0072B2"),

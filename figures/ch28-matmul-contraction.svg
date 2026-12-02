@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" width="800" height="560" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>逐位置乘法与矩阵乘法</title>
+  <desc>左：x*x 逐位置相乘，(2,3) 仍为 (2,3)，结果 [[0,1,4],[9,16,25]]。右：x@W 沿 f 求和，X 第 1 行 [3,4,5] 与 W 第 0 列 [1,0,1] 点积 3·1+4·0+5·1=8，结果 Y=[[2,3],[8,9]]，f 轴在结果中消失，对应 einsum('bf,fo-&gt;bo')。下：(2,4,3)@(3,2) 得 (2,4,2)，批次轴 2 不求和，W 被每个批次复用，收缩轴 3。</desc>
+  <defs>
+    <marker id="m-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888888"/></marker>
+    <marker id="m-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="m-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+    <marker id="m-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+    <marker id="m-verm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+  </defs>
+  <rect width="800" height="560" fill="#ffffff"/>
+  <line x1="292" y1="20" x2="292" y2="300" stroke="#cccccc" stroke-width="1.2"/>
+  <text x="150" y="32" font-size="16" fill="#222" text-anchor="middle" font-weight="bold">x * x：逐位置</text>
+  <rect x="30" y="70" width="28" height="26" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+  <text x="44.0" y="88.04" font-size="14" fill="#222" text-anchor="middle">0</text>
+  <rect x="61" y="70" width="28" height="26" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+  <text x="75.0" y="88.04" font-size="14" fill="#222" text-anchor="middle">1</text>
+  <rect x="92" y="70" width="28" height="26" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+  <text x="106.0" y="88.04" font-size="14" fill="#222" text-anchor="middle">2</text>
+  <rect x="30" y="99" width="28" height="26" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+  <text x="44.0" y="117.04" font-size="14" fill="#222" text-anchor="middle">3</text>
+  <rect x="61" y="99" width="28" height="26" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+  <text x="75.0" y="117.04" font-size="14" fill="#222" text-anchor="middle">4</text>
+  <rect x="92" y="99" width="28" height="26" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+  <text x="106.0" y="117.04" font-size="14" fill="#222" text-anchor="middle">5</text>
+  <text x="140" y="100" font-size="20" fill="#444" text-anchor="middle">⊙</text>
+  <rect x="160" y="70" width="28" height="26" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+  <text x="174.0" y="88.04" font-size="14" fill="#222" text-anchor="middle">0</text>
+  <rect x="191" y="70" width="28" height="26" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+  <text x="205.0" y="88.04" font-size="14" fill="#222" text-anchor="middle">1</text>
+  <rect x="222" y="70" width="28" height="26" rx="4" fill="#ffffff" stroke="#0072B2" stroke-width="1.8"/>
+  <text x="236.0" y="88.04" font-size="14" fill="#222" text-anchor="middle">2</text>
+  <rect x="160" y="99" width="28" height="26" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+  <text x="174.0" y="117.04" font-size="14" fill="#222" text-anchor="middle">3</text>
+  <rect x="191" y="99" width="28" height="26" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+  <text x="205.0" y="117.04" font-size="14" fill="#222" text-anchor="middle">4</text>
+  <rect x="222" y="99" width="28" height="26" rx="4" fill="#ffffff" stroke="#009E73" stroke-width="1.8"/>
+  <text x="236.0" y="117.04" font-size="14" fill="#222" text-anchor="middle">5</text>
+  <text x="150" y="146" font-size="13" fill="#444" text-anchor="middle">↓ 同一位置相乘</text>
+  <rect x="95" y="162" width="28" height="26" rx="4" fill="#ffffff" stroke="#555" stroke-width="1.8"/>
+  <text x="109.0" y="180.04" font-size="14" fill="#222" text-anchor="middle">0</text>
+  <rect x="126" y="162" width="28" height="26" rx="4" fill="#ffffff" stroke="#555" stroke-width="1.8"/>
+  <text x="140.0" y="180.04" font-size="14" fill="#222" text-anchor="middle">1</text>
+  <rect x="157" y="162" width="28" height="26" rx="4" fill="#ffffff" stroke="#555" stroke-width="1.8"/>
+  <text x="171.0" y="180.04" font-size="14" fill="#222" text-anchor="middle">4</text>
+  <rect x="95" y="191" width="28" height="26" rx="4" fill="#ffffff" stroke="#555" stroke-width="1.8"/>
+  <text x="109.0" y="209.04" font-size="14" fill="#222" text-anchor="middle">9</text>
+  <rect x="126" y="191" width="28" height="26" rx="4" fill="#ffffff" stroke="#555" stroke-width="1.8"/>
+  <text x="140.0" y="209.04" font-size="14" fill="#222" text-anchor="middle">16</text>
+  <rect x="157" y="191" width="28" height="26" rx="4" fill="#ffffff" stroke="#555" stroke-width="1.8"/>
+  <text x="171.0" y="209.04" font-size="14" fill="#222" text-anchor="middle">25</text>
+  <text x="150" y="244" font-size="13" fill="#222" text-anchor="middle" font-weight="bold">shape 不变：(2,3) → (2,3)</text>
+  <text x="150" y="264" font-size="13" fill="#444" text-anchor="middle">位置之间不交换信息</text>
+  <text x="545" y="32" font-size="16" fill="#222" text-anchor="middle" font-weight="bold">x @ W：沿公共轴 f 求和</text>
+  <rect x="340" y="96" width="40" height="32" rx="4" fill="#ffffff" stroke="#888" stroke-width="1.8"/>
+  <text x="360.0" y="117.4" font-size="15" fill="#222" text-anchor="middle">0</text>
+  <rect x="384" y="96" width="40" height="32" rx="4" fill="#ffffff" stroke="#888" stroke-width="1.8"/>
+  <text x="404.0" y="117.4" font-size="15" fill="#222" text-anchor="middle">1</text>
+  <rect x="428" y="96" width="40" height="32" rx="4" fill="#ffffff" stroke="#888" stroke-width="1.8"/>
+  <text x="448.0" y="117.4" font-size="15" fill="#222" text-anchor="middle">2</text>
+  <rect x="340" y="132" width="40" height="32" rx="4" fill="#fdf0d9" stroke="#E69F00" stroke-width="1.8"/>
+  <text x="360.0" y="153.4" font-size="15" fill="#222" text-anchor="middle">3</text>
+  <rect x="384" y="132" width="40" height="32" rx="4" fill="#fdf0d9" stroke="#E69F00" stroke-width="1.8"/>
+  <text x="404.0" y="153.4" font-size="15" fill="#222" text-anchor="middle">4</text>
+  <rect x="428" y="132" width="40" height="32" rx="4" fill="#fdf0d9" stroke="#E69F00" stroke-width="1.8"/>
+  <text x="448.0" y="153.4" font-size="15" fill="#222" text-anchor="middle">5</text>
+  <text x="360.0" y="88" font-size="12" fill="#B37A00" text-anchor="middle">f=0</text>
+  <text x="404.0" y="88" font-size="12" fill="#B37A00" text-anchor="middle">f=1</text>
+  <text x="448.0" y="88" font-size="12" fill="#B37A00" text-anchor="middle">f=2</text>
+  <text x="326" y="126" font-size="15" fill="#0072B2" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, PingFang SC, monospace">b</text>
+  <text x="404" y="70" font-size="15" fill="#E69F00" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, PingFang SC, monospace">f</text>
+  <text x="404" y="188" font-size="13" fill="#444" text-anchor="middle" font-family="Menlo, Consolas, PingFang SC, monospace">X (2,3)</text>
+  <text x="486" y="138" font-size="18" fill="#444" text-anchor="middle">@</text>
+  <rect x="545" y="74" width="40" height="32" rx="4" fill="#fdf0d9" stroke="#E69F00" stroke-width="1.8"/>
+  <text x="565.0" y="95.4" font-size="15" fill="#222" text-anchor="middle">1</text>
+  <rect x="589" y="74" width="40" height="32" rx="4" fill="#ffffff" stroke="#888" stroke-width="1.8"/>
+  <text x="609.0" y="95.4" font-size="15" fill="#222" text-anchor="middle">0</text>
+  <rect x="545" y="110" width="40" height="32" rx="4" fill="#fdf0d9" stroke="#E69F00" stroke-width="1.8"/>
+  <text x="565.0" y="131.4" font-size="15" fill="#222" text-anchor="middle">0</text>
+  <rect x="589" y="110" width="40" height="32" rx="4" fill="#ffffff" stroke="#888" stroke-width="1.8"/>
+  <text x="609.0" y="131.4" font-size="15" fill="#222" text-anchor="middle">1</text>
+  <rect x="545" y="146" width="40" height="32" rx="4" fill="#fdf0d9" stroke="#E69F00" stroke-width="1.8"/>
+  <text x="565.0" y="167.4" font-size="15" fill="#222" text-anchor="middle">1</text>
+  <rect x="589" y="146" width="40" height="32" rx="4" fill="#ffffff" stroke="#888" stroke-width="1.8"/>
+  <text x="609.0" y="167.4" font-size="15" fill="#222" text-anchor="middle">1</text>
+  <text x="537" y="94" font-size="12" fill="#B37A00" text-anchor="end">f=0</text>
+  <text x="537" y="130" font-size="12" fill="#B37A00" text-anchor="end">f=1</text>
+  <text x="537" y="166" font-size="12" fill="#B37A00" text-anchor="end">f=2</text>
+  <text x="587" y="66" font-size="15" fill="#0072B2" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, PingFang SC, monospace">o</text>
+  <text x="587" y="202" font-size="13" fill="#444" text-anchor="middle" font-family="Menlo, Consolas, PingFang SC, monospace">W (3,2)</text>
+  <text x="652" y="138" font-size="18" fill="#444" text-anchor="middle">=</text>
+  <rect x="690" y="96" width="40" height="32" rx="4" fill="#ffffff" stroke="#888" stroke-width="1.8"/>
+  <text x="710.0" y="117.4" font-size="15" fill="#222" text-anchor="middle">2</text>
+  <rect x="734" y="96" width="40" height="32" rx="4" fill="#ffffff" stroke="#888" stroke-width="1.8"/>
+  <text x="754.0" y="117.4" font-size="15" fill="#222" text-anchor="middle">3</text>
+  <rect x="690" y="132" width="40" height="32" rx="4" fill="#fbe4d8" stroke="#D55E00" stroke-width="1.8"/>
+  <text x="710.0" y="153.4" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">8</text>
+  <rect x="734" y="132" width="40" height="32" rx="4" fill="#ffffff" stroke="#888" stroke-width="1.8"/>
+  <text x="754.0" y="153.4" font-size="15" fill="#222" text-anchor="middle">9</text>
+  <text x="678" y="126" font-size="15" fill="#0072B2" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, PingFang SC, monospace">b</text>
+  <text x="732" y="88" font-size="15" fill="#0072B2" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, PingFang SC, monospace">o</text>
+  <text x="720" y="188" font-size="13" fill="#444" text-anchor="start" font-family="Menlo, Consolas, PingFang SC, monospace">Y (2,2)</text>
+  <text x="686" y="62" font-size="15" fill="#E69F00" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, PingFang SC, monospace">f</text>
+  <line x1="680" y1="57" x2="692" y2="57" stroke="#D55E00" stroke-width="2"/>
+  <text x="698" y="62" font-size="13" fill="#D55E00" text-anchor="start">在结果中消失</text>
+  <rect x="350" y="256" width="60" height="28" rx="6" fill="#fdf0d9" stroke="#E69F00" stroke-width="1.5"/>
+  <text x="380" y="275" font-size="14" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, PingFang SC, monospace">3·1</text>
+  <text x="380" y="300" font-size="12" fill="#B37A00" text-anchor="middle">f=0</text>
+  <text x="421" y="275" font-size="15" fill="#444" text-anchor="middle">+</text>
+  <rect x="432" y="256" width="60" height="28" rx="6" fill="#fdf0d9" stroke="#E69F00" stroke-width="1.5"/>
+  <text x="462" y="275" font-size="14" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, PingFang SC, monospace">4·0</text>
+  <text x="462" y="300" font-size="12" fill="#B37A00" text-anchor="middle">f=1</text>
+  <text x="503" y="275" font-size="15" fill="#444" text-anchor="middle">+</text>
+  <rect x="514" y="256" width="60" height="28" rx="6" fill="#fdf0d9" stroke="#E69F00" stroke-width="1.5"/>
+  <text x="544" y="275" font-size="14" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, PingFang SC, monospace">5·1</text>
+  <text x="544" y="300" font-size="12" fill="#B37A00" text-anchor="middle">f=2</text>
+  <text x="600" y="275" font-size="16" fill="#D55E00" text-anchor="middle" font-weight="bold" font-family="Menlo, Consolas, PingFang SC, monospace">= 8</text>
+  <path d="M626,268 C664,268 694,216 698,168" fill="none" stroke="#D55E00" stroke-width="1.6" marker-end="url(#m-verm)"/>
+  <text x="480" y="240" font-size="13" fill="#444" text-anchor="middle">Y[1,0]：X 第 1 行与 W 第 0 列的点积</text>
+  <text x="400" y="334" font-size="17" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, PingFang SC, monospace">einsum('<tspan fill="#0072B2" font-weight="bold">b</tspan><tspan fill="#E69F00" font-weight="bold">f</tspan>,<tspan fill="#E69F00" font-weight="bold">f</tspan><tspan fill="#0072B2" font-weight="bold">o</tspan>-&gt;<tspan fill="#0072B2" font-weight="bold">bo</tspan>', x, W)</text>
+  <text x="400" y="356" font-size="13" fill="#444" text-anchor="middle">b、o 出现在输出里，保留；f 只出现在两个输入里，沿它求和</text>
+  <line x1="20" y1="372" x2="780" y2="372" stroke="#cccccc" stroke-width="1.2"/>
+  <text x="400" y="396" font-size="15" fill="#222" text-anchor="middle" font-weight="bold">带批次轴：(2,4,3) @ (3,2) → (2,4,2)</text>
+  <rect x="160" y="426" width="66" height="64" rx="3" fill="#f2f2f2" stroke="#888" stroke-width="1.6"/>
+  <rect x="150" y="436" width="66" height="64" rx="3" fill="#ffffff" stroke="#888" stroke-width="1.6"/>
+  <text x="183" y="473" font-size="14" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, PingFang SC, monospace">4×3</text>
+  <text x="142" y="473" font-size="13" fill="#444" text-anchor="end">4</text>
+  <text x="183" y="518" font-size="13" fill="#E69F00" text-anchor="middle" font-weight="bold">3</text>
+  <text x="218" y="422" font-size="12" fill="#666" text-anchor="start" font-weight="bold">批次 2</text>
+  <text x="300" y="473" font-size="18" fill="#444" text-anchor="middle">@</text>
+  <rect x="340" y="442" width="44" height="52" rx="3" fill="#ffffff" stroke="#888" stroke-width="1.6"/>
+  <text x="362" y="473" font-size="13" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, PingFang SC, monospace">3×2</text>
+  <text x="332" y="473" font-size="13" fill="#E69F00" text-anchor="end" font-weight="bold">3</text>
+  <text x="362" y="512" font-size="13" fill="#444" text-anchor="middle">2</text>
+  <text x="430" y="473" font-size="18" fill="#444" text-anchor="middle">=</text>
+  <rect x="480" y="426" width="44" height="64" rx="3" fill="#f2f2f2" stroke="#888" stroke-width="1.6"/>
+  <rect x="470" y="436" width="44" height="64" rx="3" fill="#ffffff" stroke="#888" stroke-width="1.6"/>
+  <text x="492" y="473" font-size="13" fill="#222" text-anchor="middle" font-family="Menlo, Consolas, PingFang SC, monospace">4×2</text>
+  <text x="462" y="473" font-size="13" fill="#444" text-anchor="end">4</text>
+  <text x="492" y="518" font-size="13" fill="#444" text-anchor="middle">2</text>
+  <text x="516" y="422" font-size="12" fill="#666" text-anchor="start" font-weight="bold">批次 2</text>
+  <text x="600" y="440" font-size="13" fill="#555" text-anchor="start">批次轴 2（灰）：不求和，</text>
+  <text x="600" y="458" font-size="13" fill="#555" text-anchor="start">W 被每个批次复用</text>
+  <text x="600" y="482" font-size="13" fill="#B37A00" text-anchor="start">收缩轴 3（橙）：每个批次内</text>
+  <text x="600" y="500" font-size="13" fill="#B37A00" text-anchor="start">做一次上图的矩阵乘法</text>
+  <text x="400" y="546" font-size="12" fill="#666" text-anchor="middle">数值为 torch 2.9.1 实测；W 与正文相同</text>
+</svg>

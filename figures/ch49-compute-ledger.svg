@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 440" width="760" height="440" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+  <title>循环次数 r 的账本：参数、计算与 KV cache</title>
+  <desc>Geiping 等的 3.5B 循环模型。左栏：存储的参数恒为 3.5B；每 token 等效计算（物化参数）在 r=1 为 3.6B、r=32 为 52.6B、r=64 为 103B。右栏：每 token 需存 K/V 的层数 4r+4，r=1 为 8 层，r=32 为 132 层，r=64 为 260 层；16 槽 KV 预算在 r≥16 时固定为 68 层。两栏在 r=32 处标出训练设定。</desc>
+  <defs></defs>
+  <rect width="760" height="440" fill="#ffffff"/>
+  <text x="380.0" y="26" font-size="16" fill="#222222" text-anchor="middle" font-weight="bold">Geiping 等 3.5B 循环模型：测试时循环次数 r 的账本</text>
+  <text x="207.5" y="54" font-size="14" fill="#222222" text-anchor="middle" font-weight="bold">B 参数（每 token）</text>
+  <line x1="70" y1="370.0" x2="345" y2="370.0" stroke="#dddddd"/>
+  <text x="64" y="374.0" font-size="12" fill="#555555" text-anchor="end">0</text>
+  <line x1="70" y1="301.8181818181818" x2="345" y2="301.8181818181818" stroke="#dddddd"/>
+  <text x="64" y="305.8181818181818" font-size="12" fill="#555555" text-anchor="end">25</text>
+  <line x1="70" y1="233.63636363636363" x2="345" y2="233.63636363636363" stroke="#dddddd"/>
+  <text x="64" y="237.63636363636363" font-size="12" fill="#555555" text-anchor="end">50</text>
+  <line x1="70" y1="165.45454545454547" x2="345" y2="165.45454545454547" stroke="#dddddd"/>
+  <text x="64" y="169.45454545454547" font-size="12" fill="#555555" text-anchor="end">75</text>
+  <line x1="70" y1="97.27272727272725" x2="345" y2="97.27272727272725" stroke="#dddddd"/>
+  <text x="64" y="101.27272727272725" font-size="12" fill="#555555" text-anchor="end">100</text>
+  <line x1="74.296875" y1="370" x2="74.296875" y2="375" stroke="#888"/>
+  <text x="74.296875" y="389" font-size="12" fill="#555555" text-anchor="middle">1</text>
+  <line x1="104.375" y1="370" x2="104.375" y2="375" stroke="#888"/>
+  <text x="104.375" y="389" font-size="12" fill="#555555" text-anchor="middle">8</text>
+  <line x1="138.75" y1="370" x2="138.75" y2="375" stroke="#888"/>
+  <text x="138.75" y="389" font-size="12" fill="#555555" text-anchor="middle">16</text>
+  <line x1="207.5" y1="370" x2="207.5" y2="375" stroke="#888"/>
+  <text x="207.5" y="389" font-size="12" fill="#555555" text-anchor="middle">32</text>
+  <line x1="345.0" y1="370" x2="345.0" y2="375" stroke="#888"/>
+  <text x="345.0" y="389" font-size="12" fill="#555555" text-anchor="middle">64</text>
+  <line x1="70" y1="370" x2="345" y2="370" stroke="#888"/><line x1="70" y1="70" x2="70" y2="370" stroke="#888"/>
+  <text x="207.5" y="410" font-size="13" fill="#222222" text-anchor="middle">测试时循环次数 r</text>
+  <line x1="207.5" y1="70" x2="207.5" y2="370" stroke="#CC79A7" stroke-dasharray="5 4" stroke-width="1.4"/>
+  <line x1="74.296875" y1="360.45454545454544" x2="345.0" y2="360.45454545454544" stroke="#666" stroke-width="2.2"/>
+  <text x="343.0" y="352.45454545454544" font-size="12.5" fill="#444" text-anchor="end">存储的权重 3.5B</text>
+  <polyline fill="none" stroke="#E69F00" stroke-width="2.4" points="74.3,360.2 87.2,347.4 104.4,330.2 121.6,312.7 155.9,278.4 207.5,226.5 276.2,157.5 345.0,89.1"/>
+  <circle cx="74.3" cy="360.2" r="3.5" fill="#E69F00"/>
+  <circle cx="87.2" cy="347.4" r="3.5" fill="#E69F00"/>
+  <circle cx="104.4" cy="330.2" r="3.5" fill="#E69F00"/>
+  <circle cx="121.6" cy="312.7" r="3.5" fill="#E69F00"/>
+  <circle cx="155.9" cy="278.4" r="3.5" fill="#E69F00"/>
+  <circle cx="207.5" cy="226.5" r="3.5" fill="#E69F00"/>
+  <circle cx="276.2" cy="157.5" r="3.5" fill="#E69F00"/>
+  <circle cx="345.0" cy="89.1" r="3.5" fill="#E69F00"/>
+  <line x1="77.296875" y1="357.1818181818182" x2="128.15625" y2="326.0" stroke="#8a5a00" stroke-width="0.8"/>
+  <text x="130.15625" y="330.0" font-size="12" fill="#8a5a00" text-anchor="start">r=1：3.6B</text>
+  <text x="215.5" y="230.54545454545453" font-size="12.5" fill="#8a5a00" text-anchor="start" font-weight="bold">52.6B</text>
+  <text x="337.0" y="93.09090909090907" font-size="12" fill="#8a5a00" text-anchor="end">103B</text>
+  <text x="155.9375" y="186.54545454545453" font-size="12.5" fill="#8a5a00" text-anchor="middle">每 token 等效计算</text>
+  <text x="155.9375" y="202.54545454545453" font-size="12" fill="#8a5a00" text-anchor="middle">（物化参数）</text>
+  <text x="203.5" y="84" font-size="12" fill="#CC79A7" text-anchor="end">r̄=32</text>
+  <text x="577.5" y="54" font-size="14" fill="#222222" text-anchor="middle" font-weight="bold">每 token 需存 K/V 的层数</text>
+  <line x1="440" y1="370.0" x2="715" y2="370.0" stroke="#dddddd"/>
+  <text x="434" y="374.0" font-size="12" fill="#555555" text-anchor="end">0</text>
+  <line x1="440" y1="294.44444444444446" x2="715" y2="294.44444444444446" stroke="#dddddd"/>
+  <text x="434" y="298.44444444444446" font-size="12" fill="#555555" text-anchor="end">68</text>
+  <line x1="440" y1="223.33333333333334" x2="715" y2="223.33333333333334" stroke="#dddddd"/>
+  <text x="434" y="227.33333333333334" font-size="12" fill="#555555" text-anchor="end">132</text>
+  <line x1="440" y1="147.77777777777777" x2="715" y2="147.77777777777777" stroke="#dddddd"/>
+  <text x="434" y="151.77777777777777" font-size="12" fill="#555555" text-anchor="end">200</text>
+  <line x1="440" y1="81.11111111111109" x2="715" y2="81.11111111111109" stroke="#dddddd"/>
+  <text x="434" y="85.11111111111109" font-size="12" fill="#555555" text-anchor="end">260</text>
+  <line x1="444.296875" y1="370" x2="444.296875" y2="375" stroke="#888"/>
+  <text x="444.296875" y="389" font-size="12" fill="#555555" text-anchor="middle">1</text>
+  <line x1="474.375" y1="370" x2="474.375" y2="375" stroke="#888"/>
+  <text x="474.375" y="389" font-size="12" fill="#555555" text-anchor="middle">8</text>
+  <line x1="508.75" y1="370" x2="508.75" y2="375" stroke="#888"/>
+  <text x="508.75" y="389" font-size="12" fill="#555555" text-anchor="middle">16</text>
+  <line x1="577.5" y1="370" x2="577.5" y2="375" stroke="#888"/>
+  <text x="577.5" y="389" font-size="12" fill="#555555" text-anchor="middle">32</text>
+  <line x1="715.0" y1="370" x2="715.0" y2="375" stroke="#888"/>
+  <text x="715.0" y="389" font-size="12" fill="#555555" text-anchor="middle">64</text>
+  <line x1="440" y1="370" x2="715" y2="370" stroke="#888"/><line x1="440" y1="70" x2="440" y2="370" stroke="#888"/>
+  <text x="577.5" y="410" font-size="13" fill="#222222" text-anchor="middle">测试时循环次数 r</text>
+  <line x1="577.5" y1="70" x2="577.5" y2="370" stroke="#CC79A7" stroke-dasharray="5 4" stroke-width="1.4"/>
+  <polyline fill="none" stroke="#0072B2" stroke-width="2.4" points="444.3,361.1 508.8,294.4 577.5,223.3 715.0,81.1"/>
+  <circle cx="444.3" cy="361.1" r="3.5" fill="#0072B2"/>
+  <circle cx="508.8" cy="294.4" r="3.5" fill="#0072B2"/>
+  <circle cx="577.5" cy="223.3" r="3.5" fill="#0072B2"/>
+  <circle cx="715.0" cy="81.1" r="3.5" fill="#0072B2"/>
+  <polyline fill="none" stroke="#56B4E9" stroke-width="2.4" stroke-dasharray="2 4" stroke-linecap="round" points="444.3,361.1 508.8,294.4 715.0,294.4"/>
+  <text x="462.296875" y="364.1111111111111" font-size="12" fill="#0072B2" text-anchor="start">r=1：8</text>
+  <text x="585.5" y="227.33333333333334" font-size="12.5" fill="#0072B2" text-anchor="start" font-weight="bold">132</text>
+  <text x="707.0" y="85.11111111111109" font-size="12" fill="#0072B2" text-anchor="end">260</text>
+  <text x="452.890625" y="136.66666666666666" font-size="12.5" fill="#0072B2" text-anchor="start">不共享缓存：4r+4 层</text>
+  <text x="715.0" y="284.44444444444446" font-size="12.5" fill="#1f7fb0" text-anchor="end">16 槽预算：4+4·min(r,16)</text>
+  <text x="715.0" y="314.44444444444446" font-size="12" fill="#1f7fb0" text-anchor="end">r≥16 后固定为 68</text>
+  <text x="573.5" y="100" font-size="12" fill="#CC79A7" text-anchor="end">r̄=32</text>
+  <text x="380.0" y="434" font-size="12" fill="#555555" text-anchor="middle">粉色虚线：训练分布参数 r̄=32（实际均值 33），有效深度 2+4×32+2=132 层。数据：论文图 1 上轴、§3.2、§4.1、§6.2</text>
+</svg>

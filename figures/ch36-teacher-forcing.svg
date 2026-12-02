@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="960" height="470" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>teacher forcing 与自回归推理的 decoder 输入</title>
+<desc>左侧 encoder 是 RNN：状态链依次读入源 token x1 到 x4（源长度 S=4），读完后得到向量 c。c 同时送入右侧两行 decoder（目标长度 3）。上行为训练（teacher forcing）：decoder 状态链 s1→s2→s3，输入为 bos 与真实前缀 y1*、y2*（蓝色），输出 ŷ1、ŷ2、ŷ3 各自与真值计算交叉熵 CE(ŷt, yt*)。下行为推理（自回归）：同样的状态链，输入为 bos 与模型自己的输出 ŷ1、ŷ2（橙色），弯箭头把每步输出接回下一步输入；前缀来自模型自身，一次错误会成为下一步的条件。右下注：误差是否累积须实测，He et al. 2021 在语言模型生成上观察到自我恢复。</desc>
+<rect width="960" height="470" fill="#ffffff"/>
+<style>.t{font-size:17px;font-weight:700;fill:#222}.h{font-size:14.5px;font-weight:700;fill:#222}.n{font-size:13.5px;fill:#222}.s{font-size:12px;fill:#555}.w{font-size:13.5px;font-weight:700;fill:#fff}</style>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker><marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker></defs>
+<text x="20" y="30" class="t">训练与推理时，decoder 的输入从哪里来</text>
+<rect x="16" y="150" width="360" height="190" rx="8" fill="#f5f7fa" stroke="#bbb"/>
+<text x="30" y="176" class="h">encoder 读完整个源句，S=4</text>
+<rect x="34" y="286" width="52" height="30" rx="4" fill="#56B4E9" fill-opacity="0.25" stroke="#56B4E9" stroke-width="1.5"/>
+<text x="60.0" y="306.0" text-anchor="middle" class="n">x1</text>
+<circle cx="60" cy="228" r="20" fill="#fff" stroke="#444" stroke-width="1.5"/><text x="60" y="233" text-anchor="middle" class="n">h1</text>
+<line x1="60" y1="286" x2="60" y2="250" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<line x1="80" y1="228" x2="108" y2="228" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect x="104" y="286" width="52" height="30" rx="4" fill="#56B4E9" fill-opacity="0.25" stroke="#56B4E9" stroke-width="1.5"/>
+<text x="130.0" y="306.0" text-anchor="middle" class="n">x2</text>
+<circle cx="130" cy="228" r="20" fill="#fff" stroke="#444" stroke-width="1.5"/><text x="130" y="233" text-anchor="middle" class="n">h2</text>
+<line x1="130" y1="286" x2="130" y2="250" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<line x1="150" y1="228" x2="178" y2="228" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect x="174" y="286" width="52" height="30" rx="4" fill="#56B4E9" fill-opacity="0.25" stroke="#56B4E9" stroke-width="1.5"/>
+<text x="200.0" y="306.0" text-anchor="middle" class="n">x3</text>
+<circle cx="200" cy="228" r="20" fill="#fff" stroke="#444" stroke-width="1.5"/><text x="200" y="233" text-anchor="middle" class="n">h3</text>
+<line x1="200" y1="286" x2="200" y2="250" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<line x1="220" y1="228" x2="248" y2="228" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect x="244" y="286" width="52" height="30" rx="4" fill="#56B4E9" fill-opacity="0.25" stroke="#56B4E9" stroke-width="1.5"/>
+<text x="270.0" y="306.0" text-anchor="middle" class="n">x4</text>
+<circle cx="270" cy="228" r="20" fill="#fff" stroke="#444" stroke-width="1.5"/><text x="270" y="233" text-anchor="middle" class="n">h4</text>
+<line x1="270" y1="286" x2="270" y2="250" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect x="316" y="211" width="46" height="34" rx="4" fill="#CC79A7" stroke="#CC79A7" stroke-width="1.5"/>
+<text x="339.0" y="233.0" text-anchor="middle" class="w">c</text>
+<line x1="290" y1="228" x2="314" y2="228" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<text x="196" y="332" text-anchor="middle" class="s">逐步读入，状态链只在读完后交出 c</text>
+<text x="420" y="60" class="h" style="fill:#0072B2">训练（teacher forcing）</text>
+<rect x="470" y="124" width="64" height="34" rx="4" fill="#fff" stroke="#444" stroke-width="1.5"/>
+<text x="502.0" y="146.0" text-anchor="middle" class="n">s1</text>
+<rect x="479" y="76" width="46" height="28" rx="4" fill="#fff" stroke="#444" stroke-width="1.5"/>
+<text x="502.0" y="95.0" text-anchor="middle" class="n">ŷ1</text>
+<line x1="502" y1="124" x2="502" y2="106" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect x="474" y="174" width="56" height="28" rx="4" fill="#0072B2" fill-opacity="0.22" stroke="#0072B2" stroke-width="1.5"/>
+<text x="502.0" y="193.0" text-anchor="middle" class="n">&lt;bos&gt;</text>
+<line x1="502" y1="174" x2="502" y2="160" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<line x1="536" y1="141" x2="618" y2="141" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect x="534" y="76" width="84" height="28" rx="4" fill="#fff" stroke="#0072B2" stroke-width="1.5" stroke-dasharray="5 3"/>
+<text x="576.0" y="95.0" text-anchor="middle" class="s">CE(ŷ1, y1*)</text>
+<line x1="525" y1="90" x2="534" y2="90" stroke="#0072B2" stroke-width="1.4"/>
+<rect x="620" y="124" width="64" height="34" rx="4" fill="#fff" stroke="#444" stroke-width="1.5"/>
+<text x="652.0" y="146.0" text-anchor="middle" class="n">s2</text>
+<rect x="629" y="76" width="46" height="28" rx="4" fill="#fff" stroke="#444" stroke-width="1.5"/>
+<text x="652.0" y="95.0" text-anchor="middle" class="n">ŷ2</text>
+<line x1="652" y1="124" x2="652" y2="106" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect x="624" y="174" width="56" height="28" rx="4" fill="#0072B2" fill-opacity="0.22" stroke="#0072B2" stroke-width="1.5"/>
+<text x="652.0" y="193.0" text-anchor="middle" class="n">y1*</text>
+<line x1="652" y1="174" x2="652" y2="160" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<line x1="686" y1="141" x2="768" y2="141" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect x="684" y="76" width="84" height="28" rx="4" fill="#fff" stroke="#0072B2" stroke-width="1.5" stroke-dasharray="5 3"/>
+<text x="726.0" y="95.0" text-anchor="middle" class="s">CE(ŷ2, y2*)</text>
+<line x1="675" y1="90" x2="684" y2="90" stroke="#0072B2" stroke-width="1.4"/>
+<rect x="770" y="124" width="64" height="34" rx="4" fill="#fff" stroke="#444" stroke-width="1.5"/>
+<text x="802.0" y="146.0" text-anchor="middle" class="n">s3</text>
+<rect x="779" y="76" width="46" height="28" rx="4" fill="#fff" stroke="#444" stroke-width="1.5"/>
+<text x="802.0" y="95.0" text-anchor="middle" class="n">ŷ3</text>
+<line x1="802" y1="124" x2="802" y2="106" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect x="774" y="174" width="56" height="28" rx="4" fill="#0072B2" fill-opacity="0.22" stroke="#0072B2" stroke-width="1.5"/>
+<text x="802.0" y="193.0" text-anchor="middle" class="n">y2*</text>
+<line x1="802" y1="174" x2="802" y2="160" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect x="834" y="76" width="84" height="28" rx="4" fill="#fff" stroke="#0072B2" stroke-width="1.5" stroke-dasharray="5 3"/>
+<text x="876.0" y="95.0" text-anchor="middle" class="s">CE(ŷ3, y3*)</text>
+<line x1="825" y1="90" x2="834" y2="90" stroke="#0072B2" stroke-width="1.4"/>
+<text x="470" y="226" class="s" style="fill:#0072B2">输入是真实前缀；每步都与对应真值比较</text>
+<text x="420" y="262" class="h" style="fill:#B26B00">推理（自回归）</text>
+<rect x="470" y="326" width="64" height="34" rx="4" fill="#fff" stroke="#444" stroke-width="1.5"/>
+<text x="502.0" y="348.0" text-anchor="middle" class="n">s1</text>
+<rect x="479" y="278" width="46" height="28" rx="4" fill="#fff" stroke="#444" stroke-width="1.5"/>
+<text x="502.0" y="297.0" text-anchor="middle" class="n">ŷ1</text>
+<line x1="502" y1="326" x2="502" y2="308" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect x="474" y="376" width="56" height="28" rx="4" fill="#E69F00" fill-opacity="0.22" stroke="#E69F00" stroke-width="1.5"/>
+<text x="502.0" y="395.0" text-anchor="middle" class="n">&lt;bos&gt;</text>
+<line x1="502" y1="376" x2="502" y2="362" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<line x1="536" y1="343" x2="618" y2="343" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M525.0,292.0 H565.0 Q577.0,292.0 577.0,304.0 V378.0 Q577.0,390.0 589.0,390.0 H622.0" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#ao)"/>
+<rect x="620" y="326" width="64" height="34" rx="4" fill="#fff" stroke="#444" stroke-width="1.5"/>
+<text x="652.0" y="348.0" text-anchor="middle" class="n">s2</text>
+<rect x="629" y="278" width="46" height="28" rx="4" fill="#fff" stroke="#444" stroke-width="1.5"/>
+<text x="652.0" y="297.0" text-anchor="middle" class="n">ŷ2</text>
+<line x1="652" y1="326" x2="652" y2="308" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect x="624" y="376" width="56" height="28" rx="4" fill="#E69F00" fill-opacity="0.22" stroke="#E69F00" stroke-width="1.5"/>
+<text x="652.0" y="395.0" text-anchor="middle" class="n">ŷ1</text>
+<line x1="652" y1="376" x2="652" y2="362" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<line x1="686" y1="343" x2="768" y2="343" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<path d="M675.0,292.0 H715.0 Q727.0,292.0 727.0,304.0 V378.0 Q727.0,390.0 739.0,390.0 H772.0" fill="none" stroke="#E69F00" stroke-width="2" marker-end="url(#ao)"/>
+<rect x="770" y="326" width="64" height="34" rx="4" fill="#fff" stroke="#444" stroke-width="1.5"/>
+<text x="802.0" y="348.0" text-anchor="middle" class="n">s3</text>
+<rect x="779" y="278" width="46" height="28" rx="4" fill="#fff" stroke="#444" stroke-width="1.5"/>
+<text x="802.0" y="297.0" text-anchor="middle" class="n">ŷ3</text>
+<line x1="802" y1="326" x2="802" y2="308" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<rect x="774" y="376" width="56" height="28" rx="4" fill="#E69F00" fill-opacity="0.22" stroke="#E69F00" stroke-width="1.5"/>
+<text x="802.0" y="395.0" text-anchor="middle" class="n">ŷ2</text>
+<line x1="802" y1="376" x2="802" y2="362" stroke="#444" stroke-width="1.6" marker-end="url(#ar)"/>
+<text x="470" y="428" class="s" style="fill:#B26B00">前缀来自模型自身；一次错误会成为下一步的条件</text>
+<text x="915" y="40" text-anchor="end" class="s">目标长度 3</text>
+<path d="M362,228 C400,228 420,141 468,141" fill="none" stroke="#CC79A7" stroke-width="1.8" marker-end="url(#ar)"/>
+<path d="M362,228 C400,228 420,343 468,343" fill="none" stroke="#CC79A7" stroke-width="1.8" marker-end="url(#ar)"/>
+<line x1="410" y1="236" x2="944" y2="236" stroke="#ccc" stroke-dasharray="4 4"/>
+<text x="944" y="456" text-anchor="end" class="s">误差是否累积须实测：He et al. 2021 在语言模型生成上观察到自我恢复。</text>
+</svg>
