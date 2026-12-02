@@ -1,3 +1,15 @@
+# 补验第 6 篇：锁定环境复跑、浏览器目检与文献正式版（2026-12-03）
+
+- 锁定环境复跑：新建 Python 3.12.11 + PyPI torch 2.9.1 CPU（BLAS=Accelerate）+ numpy 2.3.5/2.4.0 + scikit-learn 1.7.2 的临时环境，`examples/data/` 10 个脚本全部退出 0（`-W error::FutureWarning` 无告警），9 个脚本末行输出与 sklearn 1.8 环境逐字相同。
+- 发现并修正：`feature_crosses.py` 的交叉层与 MLP 误差随 torch 构建而变（同为 torch 2.9.1、同 numpy：conda-forge OpenBLAS 构建得交叉层 8.5e-7、MLP-16/128 区间内 0.070/0.062；PyPI Accelerate 构建得 1.7e-7、0.063/0.052；区间外两者均 0.30/0.31）。6.8.4 原文引用的是 OpenBLAS 构建的数字，已改为锁定环境数字，并注明换构建后的取值，量级结论不变。
+- 浏览器（agent-browser，本地 http.server，1280×900 与 390×844）：10 个新章与 ch27 无 `.katex-error`、无未渲染的 `\(`/`\[`、无横向溢出；强制取消懒加载后所有图片 naturalWidth>0；目检 5.4.8 表 5.4-1、6.6 手机宽度首屏与首页第 6 篇目录。
+- 文献正式版：9 条原只引 arXiv 的条目补上正式出处并保留 arXiv 链接（正文节号仍按 arXiv 版本）：DCLM（NeurIPS 2024 D&B）、Zhao 等（ACL 2024）、Ding 等（ICML 2024）、Park 等（Findings of ACL 2024）、Xu 等（ICML 2024）、DeepSeek-R1（Nature 645:633–638）、DAPO（NeurIPS 2025）、Josse 等（Statistical Papers 65(9)，2024）、rStar-Math（ICML 2025）。新链接均返回 200，会议页标题与论文题名一致。
+- 未验证：Tülu 3 是否有会议版没能查到，Step-DPO、VC-PPO、VAPO、Qwen3、DeepSeekMath、Pile、Gopher、FIM、GPT-4、Llama 3、Cutout、PPO 仍按 arXiv 引用（据检索没有正式版或无法确认）；R1 的 Nature 版正文未与 arXiv 版逐数核对。
+
+```text
+PASS: 144 HTML pages; 6675 local links/anchors; 936 unique local resources; 289 source-derived snippets; 104 complete programs; 139 numbered chapters; 853 linked bibliography entries in Part D–L.
+```
+
 # 新增第 6 篇「数据：样本与特征」、原第 6–12 篇顺延，并扩写 5.4 强化学习（2026-12-03）
 
 - 结构：在第 5 篇与原第 6 篇之间插入第 6 篇（锚点 `part-data`，实验在 `examples/data/`），10 章分两组。样本组：6.1 来源、抽样与分布偏移（ch116），6.2 标签（ch117），6.3 权重、配比与负采样（ch118），6.4 增强与合成（ch119），6.5 大模型预训练数据（ch120），6.6 大模型后训练样本（ch125）。特征组：6.7 编码（ch121），6.8 交叉（ch122），6.9 泄露与训练–服务一致性（ch123），6.10 选择与归因（ch124）。导航链 learning-validation → ch116 → … → ch120 → ch125 → ch121 → … → ch124 → ch64；`check_book.py` 的 groups 与 part_ids 同步。
