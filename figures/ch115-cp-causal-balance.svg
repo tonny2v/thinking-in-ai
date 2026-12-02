@@ -1,0 +1,229 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" width="1200" height="700" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>因果注意力下的上下文并行负载</title>
+<desc>教学设定：序列 16 个 token，CP=4，序列切成 8 段、每段 2 个 token。网格行是 Q 段、列是 KV 段，下三角可见、对角块只有一半可见。左：连续切分，rank r 持有第 2r、2r+1 段，可见 (q,k) 对为 10、26、42、58。右：之字形切分，rank r 持有第 r 段与第 7−r 段，四个 rank 各 34 对。</desc>
+<rect width="1200" height="700" fill="#FFFFFF"/>
+<text x="24" y="34" font-size="20" text-anchor="start" fill="#222" font-weight="700">因果掩码下，按序列切分的注意力负载（CP = 4，序列 16，切成 8 段）</text>
+<text x="24" y="58" font-size="13" text-anchor="start" fill="#555" font-weight="400">行：本 rank 持有的 Q 段；列：绕环传来的 KV 段。实心块全部可见，半块为对角块的下三角，灰框为被因果掩码遮住的块。</text>
+<text x="60" y="92" font-size="15" text-anchor="start" fill="#222" font-weight="700">左：连续切分（rank r 持有第 2r、2r+1 段）</text>
+<text x="153.0" y="496" font-size="11" text-anchor="middle" fill="#666" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">K0</text>
+<text x="199.0" y="496" font-size="11" text-anchor="middle" fill="#666" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">K1</text>
+<text x="245.0" y="496" font-size="11" text-anchor="middle" fill="#666" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">K2</text>
+<text x="291.0" y="496" font-size="11" text-anchor="middle" fill="#666" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">K3</text>
+<text x="337.0" y="496" font-size="11" text-anchor="middle" fill="#666" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">K4</text>
+<text x="383.0" y="496" font-size="11" text-anchor="middle" fill="#666" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">K5</text>
+<text x="429.0" y="496" font-size="11" text-anchor="middle" fill="#666" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">K6</text>
+<text x="475.0" y="496" font-size="11" text-anchor="middle" fill="#666" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">K7</text>
+<text x="62" y="137.0" font-size="12" text-anchor="start" fill="#333" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">Q0</text>
+<text x="90" y="137.0" font-size="12" text-anchor="start" fill="#0072B2" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">r0</text>
+<rect x="131" y="111" width="44" height="44" fill="#FFFFFF" stroke="#BBBBBB" stroke-width="1"/>
+<path d="M131,111 L131,155 L175,155 Z" fill="#CFE7F7" stroke="#0072B2" stroke-width="1.2"/>
+<rect x="177" y="111" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="223" y="111" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="269" y="111" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="315" y="111" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="361" y="111" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="407" y="111" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="453" y="111" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<text x="62" y="183.0" font-size="12" text-anchor="start" fill="#333" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">Q1</text>
+<text x="90" y="183.0" font-size="12" text-anchor="start" fill="#0072B2" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">r0</text>
+<rect x="131" y="157" width="44" height="44" fill="#CFE7F7" stroke="#0072B2" stroke-width="1.2"/>
+<rect x="177" y="157" width="44" height="44" fill="#FFFFFF" stroke="#BBBBBB" stroke-width="1"/>
+<path d="M177,157 L177,201 L221,201 Z" fill="#CFE7F7" stroke="#0072B2" stroke-width="1.2"/>
+<rect x="223" y="157" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="269" y="157" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="315" y="157" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="361" y="157" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="407" y="157" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="453" y="157" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<text x="62" y="229.0" font-size="12" text-anchor="start" fill="#333" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">Q2</text>
+<text x="90" y="229.0" font-size="12" text-anchor="start" fill="#E69F00" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">r1</text>
+<rect x="131" y="203" width="44" height="44" fill="#FBE3B3" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="177" y="203" width="44" height="44" fill="#FBE3B3" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="223" y="203" width="44" height="44" fill="#FFFFFF" stroke="#BBBBBB" stroke-width="1"/>
+<path d="M223,203 L223,247 L267,247 Z" fill="#FBE3B3" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="269" y="203" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="315" y="203" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="361" y="203" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="407" y="203" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="453" y="203" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<text x="62" y="275.0" font-size="12" text-anchor="start" fill="#333" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">Q3</text>
+<text x="90" y="275.0" font-size="12" text-anchor="start" fill="#E69F00" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">r1</text>
+<rect x="131" y="249" width="44" height="44" fill="#FBE3B3" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="177" y="249" width="44" height="44" fill="#FBE3B3" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="223" y="249" width="44" height="44" fill="#FBE3B3" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="269" y="249" width="44" height="44" fill="#FFFFFF" stroke="#BBBBBB" stroke-width="1"/>
+<path d="M269,249 L269,293 L313,293 Z" fill="#FBE3B3" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="315" y="249" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="361" y="249" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="407" y="249" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="453" y="249" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<text x="62" y="321.0" font-size="12" text-anchor="start" fill="#333" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">Q4</text>
+<text x="90" y="321.0" font-size="12" text-anchor="start" fill="#009E73" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">r2</text>
+<rect x="131" y="295" width="44" height="44" fill="#C7EBDD" stroke="#009E73" stroke-width="1.2"/>
+<rect x="177" y="295" width="44" height="44" fill="#C7EBDD" stroke="#009E73" stroke-width="1.2"/>
+<rect x="223" y="295" width="44" height="44" fill="#C7EBDD" stroke="#009E73" stroke-width="1.2"/>
+<rect x="269" y="295" width="44" height="44" fill="#C7EBDD" stroke="#009E73" stroke-width="1.2"/>
+<rect x="315" y="295" width="44" height="44" fill="#FFFFFF" stroke="#BBBBBB" stroke-width="1"/>
+<path d="M315,295 L315,339 L359,339 Z" fill="#C7EBDD" stroke="#009E73" stroke-width="1.2"/>
+<rect x="361" y="295" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="407" y="295" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="453" y="295" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<text x="62" y="367.0" font-size="12" text-anchor="start" fill="#333" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">Q5</text>
+<text x="90" y="367.0" font-size="12" text-anchor="start" fill="#009E73" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">r2</text>
+<rect x="131" y="341" width="44" height="44" fill="#C7EBDD" stroke="#009E73" stroke-width="1.2"/>
+<rect x="177" y="341" width="44" height="44" fill="#C7EBDD" stroke="#009E73" stroke-width="1.2"/>
+<rect x="223" y="341" width="44" height="44" fill="#C7EBDD" stroke="#009E73" stroke-width="1.2"/>
+<rect x="269" y="341" width="44" height="44" fill="#C7EBDD" stroke="#009E73" stroke-width="1.2"/>
+<rect x="315" y="341" width="44" height="44" fill="#C7EBDD" stroke="#009E73" stroke-width="1.2"/>
+<rect x="361" y="341" width="44" height="44" fill="#FFFFFF" stroke="#BBBBBB" stroke-width="1"/>
+<path d="M361,341 L361,385 L405,385 Z" fill="#C7EBDD" stroke="#009E73" stroke-width="1.2"/>
+<rect x="407" y="341" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="453" y="341" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<text x="62" y="413.0" font-size="12" text-anchor="start" fill="#333" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">Q6</text>
+<text x="90" y="413.0" font-size="12" text-anchor="start" fill="#CC79A7" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">r3</text>
+<rect x="131" y="387" width="44" height="44" fill="#F1D6E6" stroke="#CC79A7" stroke-width="1.2"/>
+<rect x="177" y="387" width="44" height="44" fill="#F1D6E6" stroke="#CC79A7" stroke-width="1.2"/>
+<rect x="223" y="387" width="44" height="44" fill="#F1D6E6" stroke="#CC79A7" stroke-width="1.2"/>
+<rect x="269" y="387" width="44" height="44" fill="#F1D6E6" stroke="#CC79A7" stroke-width="1.2"/>
+<rect x="315" y="387" width="44" height="44" fill="#F1D6E6" stroke="#CC79A7" stroke-width="1.2"/>
+<rect x="361" y="387" width="44" height="44" fill="#F1D6E6" stroke="#CC79A7" stroke-width="1.2"/>
+<rect x="407" y="387" width="44" height="44" fill="#FFFFFF" stroke="#BBBBBB" stroke-width="1"/>
+<path d="M407,387 L407,431 L451,431 Z" fill="#F1D6E6" stroke="#CC79A7" stroke-width="1.2"/>
+<rect x="453" y="387" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<text x="62" y="459.0" font-size="12" text-anchor="start" fill="#333" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">Q7</text>
+<text x="90" y="459.0" font-size="12" text-anchor="start" fill="#CC79A7" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">r3</text>
+<rect x="131" y="433" width="44" height="44" fill="#F1D6E6" stroke="#CC79A7" stroke-width="1.2"/>
+<rect x="177" y="433" width="44" height="44" fill="#F1D6E6" stroke="#CC79A7" stroke-width="1.2"/>
+<rect x="223" y="433" width="44" height="44" fill="#F1D6E6" stroke="#CC79A7" stroke-width="1.2"/>
+<rect x="269" y="433" width="44" height="44" fill="#F1D6E6" stroke="#CC79A7" stroke-width="1.2"/>
+<rect x="315" y="433" width="44" height="44" fill="#F1D6E6" stroke="#CC79A7" stroke-width="1.2"/>
+<rect x="361" y="433" width="44" height="44" fill="#F1D6E6" stroke="#CC79A7" stroke-width="1.2"/>
+<rect x="407" y="433" width="44" height="44" fill="#F1D6E6" stroke="#CC79A7" stroke-width="1.2"/>
+<rect x="453" y="433" width="44" height="44" fill="#FFFFFF" stroke="#BBBBBB" stroke-width="1"/>
+<path d="M453,433 L453,477 L497,477 Z" fill="#F1D6E6" stroke="#CC79A7" stroke-width="1.2"/>
+<text x="60" y="522" font-size="13" text-anchor="start" fill="#222" font-weight="700">每个 rank 的可见 (q, k) 对</text>
+<text x="60" y="549" font-size="12" text-anchor="start" fill="#0072B2" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">rank 0</text>
+<rect x="130" y="536" width="52.0" height="16" fill="#CFE7F7" stroke="#0072B2" stroke-width="1.2"/>
+<text x="188.0" y="549" font-size="12" text-anchor="start" fill="#333" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">10</text>
+<text x="60" y="573" font-size="12" text-anchor="start" fill="#E69F00" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">rank 1</text>
+<rect x="130" y="560" width="135.2" height="16" fill="#FBE3B3" stroke="#E69F00" stroke-width="1.2"/>
+<text x="271.20000000000005" y="573" font-size="12" text-anchor="start" fill="#333" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">26</text>
+<text x="60" y="597" font-size="12" text-anchor="start" fill="#009E73" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">rank 2</text>
+<rect x="130" y="584" width="218.4" height="16" fill="#C7EBDD" stroke="#009E73" stroke-width="1.2"/>
+<text x="354.4" y="597" font-size="12" text-anchor="start" fill="#333" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">42</text>
+<text x="60" y="621" font-size="12" text-anchor="start" fill="#CC79A7" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">rank 3</text>
+<rect x="130" y="608" width="301.6" height="16" fill="#F1D6E6" stroke="#CC79A7" stroke-width="1.2"/>
+<text x="437.6" y="621" font-size="12" text-anchor="start" fill="#333" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">58</text>
+<text x="640" y="92" font-size="15" text-anchor="start" fill="#222" font-weight="700">右：之字形切分（rank r 持有第 r 段与第 7−r 段）</text>
+<text x="733.0" y="496" font-size="11" text-anchor="middle" fill="#666" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">K0</text>
+<text x="779.0" y="496" font-size="11" text-anchor="middle" fill="#666" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">K1</text>
+<text x="825.0" y="496" font-size="11" text-anchor="middle" fill="#666" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">K2</text>
+<text x="871.0" y="496" font-size="11" text-anchor="middle" fill="#666" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">K3</text>
+<text x="917.0" y="496" font-size="11" text-anchor="middle" fill="#666" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">K4</text>
+<text x="963.0" y="496" font-size="11" text-anchor="middle" fill="#666" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">K5</text>
+<text x="1009.0" y="496" font-size="11" text-anchor="middle" fill="#666" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">K6</text>
+<text x="1055.0" y="496" font-size="11" text-anchor="middle" fill="#666" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">K7</text>
+<text x="642" y="137.0" font-size="12" text-anchor="start" fill="#333" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">Q0</text>
+<text x="670" y="137.0" font-size="12" text-anchor="start" fill="#0072B2" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">r0</text>
+<rect x="711" y="111" width="44" height="44" fill="#FFFFFF" stroke="#BBBBBB" stroke-width="1"/>
+<path d="M711,111 L711,155 L755,155 Z" fill="#CFE7F7" stroke="#0072B2" stroke-width="1.2"/>
+<rect x="757" y="111" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="803" y="111" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="849" y="111" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="895" y="111" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="941" y="111" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="987" y="111" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="1033" y="111" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<text x="642" y="183.0" font-size="12" text-anchor="start" fill="#333" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">Q1</text>
+<text x="670" y="183.0" font-size="12" text-anchor="start" fill="#E69F00" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">r1</text>
+<rect x="711" y="157" width="44" height="44" fill="#FBE3B3" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="757" y="157" width="44" height="44" fill="#FFFFFF" stroke="#BBBBBB" stroke-width="1"/>
+<path d="M757,157 L757,201 L801,201 Z" fill="#FBE3B3" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="803" y="157" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="849" y="157" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="895" y="157" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="941" y="157" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="987" y="157" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="1033" y="157" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<text x="642" y="229.0" font-size="12" text-anchor="start" fill="#333" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">Q2</text>
+<text x="670" y="229.0" font-size="12" text-anchor="start" fill="#009E73" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">r2</text>
+<rect x="711" y="203" width="44" height="44" fill="#C7EBDD" stroke="#009E73" stroke-width="1.2"/>
+<rect x="757" y="203" width="44" height="44" fill="#C7EBDD" stroke="#009E73" stroke-width="1.2"/>
+<rect x="803" y="203" width="44" height="44" fill="#FFFFFF" stroke="#BBBBBB" stroke-width="1"/>
+<path d="M803,203 L803,247 L847,247 Z" fill="#C7EBDD" stroke="#009E73" stroke-width="1.2"/>
+<rect x="849" y="203" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="895" y="203" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="941" y="203" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="987" y="203" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="1033" y="203" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<text x="642" y="275.0" font-size="12" text-anchor="start" fill="#333" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">Q3</text>
+<text x="670" y="275.0" font-size="12" text-anchor="start" fill="#CC79A7" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">r3</text>
+<rect x="711" y="249" width="44" height="44" fill="#F1D6E6" stroke="#CC79A7" stroke-width="1.2"/>
+<rect x="757" y="249" width="44" height="44" fill="#F1D6E6" stroke="#CC79A7" stroke-width="1.2"/>
+<rect x="803" y="249" width="44" height="44" fill="#F1D6E6" stroke="#CC79A7" stroke-width="1.2"/>
+<rect x="849" y="249" width="44" height="44" fill="#FFFFFF" stroke="#BBBBBB" stroke-width="1"/>
+<path d="M849,249 L849,293 L893,293 Z" fill="#F1D6E6" stroke="#CC79A7" stroke-width="1.2"/>
+<rect x="895" y="249" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="941" y="249" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="987" y="249" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="1033" y="249" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<text x="642" y="321.0" font-size="12" text-anchor="start" fill="#333" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">Q4</text>
+<text x="670" y="321.0" font-size="12" text-anchor="start" fill="#CC79A7" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">r3</text>
+<rect x="711" y="295" width="44" height="44" fill="#F1D6E6" stroke="#CC79A7" stroke-width="1.2"/>
+<rect x="757" y="295" width="44" height="44" fill="#F1D6E6" stroke="#CC79A7" stroke-width="1.2"/>
+<rect x="803" y="295" width="44" height="44" fill="#F1D6E6" stroke="#CC79A7" stroke-width="1.2"/>
+<rect x="849" y="295" width="44" height="44" fill="#F1D6E6" stroke="#CC79A7" stroke-width="1.2"/>
+<rect x="895" y="295" width="44" height="44" fill="#FFFFFF" stroke="#BBBBBB" stroke-width="1"/>
+<path d="M895,295 L895,339 L939,339 Z" fill="#F1D6E6" stroke="#CC79A7" stroke-width="1.2"/>
+<rect x="941" y="295" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="987" y="295" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="1033" y="295" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<text x="642" y="367.0" font-size="12" text-anchor="start" fill="#333" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">Q5</text>
+<text x="670" y="367.0" font-size="12" text-anchor="start" fill="#009E73" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">r2</text>
+<rect x="711" y="341" width="44" height="44" fill="#C7EBDD" stroke="#009E73" stroke-width="1.2"/>
+<rect x="757" y="341" width="44" height="44" fill="#C7EBDD" stroke="#009E73" stroke-width="1.2"/>
+<rect x="803" y="341" width="44" height="44" fill="#C7EBDD" stroke="#009E73" stroke-width="1.2"/>
+<rect x="849" y="341" width="44" height="44" fill="#C7EBDD" stroke="#009E73" stroke-width="1.2"/>
+<rect x="895" y="341" width="44" height="44" fill="#C7EBDD" stroke="#009E73" stroke-width="1.2"/>
+<rect x="941" y="341" width="44" height="44" fill="#FFFFFF" stroke="#BBBBBB" stroke-width="1"/>
+<path d="M941,341 L941,385 L985,385 Z" fill="#C7EBDD" stroke="#009E73" stroke-width="1.2"/>
+<rect x="987" y="341" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="1033" y="341" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<text x="642" y="413.0" font-size="12" text-anchor="start" fill="#333" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">Q6</text>
+<text x="670" y="413.0" font-size="12" text-anchor="start" fill="#E69F00" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">r1</text>
+<rect x="711" y="387" width="44" height="44" fill="#FBE3B3" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="757" y="387" width="44" height="44" fill="#FBE3B3" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="803" y="387" width="44" height="44" fill="#FBE3B3" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="849" y="387" width="44" height="44" fill="#FBE3B3" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="895" y="387" width="44" height="44" fill="#FBE3B3" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="941" y="387" width="44" height="44" fill="#FBE3B3" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="987" y="387" width="44" height="44" fill="#FFFFFF" stroke="#BBBBBB" stroke-width="1"/>
+<path d="M987,387 L987,431 L1031,431 Z" fill="#FBE3B3" stroke="#E69F00" stroke-width="1.2"/>
+<rect x="1033" y="387" width="44" height="44" fill="#F7F7F7" stroke="#DDDDDD" stroke-width="1"/>
+<text x="642" y="459.0" font-size="12" text-anchor="start" fill="#333" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">Q7</text>
+<text x="670" y="459.0" font-size="12" text-anchor="start" fill="#0072B2" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">r0</text>
+<rect x="711" y="433" width="44" height="44" fill="#CFE7F7" stroke="#0072B2" stroke-width="1.2"/>
+<rect x="757" y="433" width="44" height="44" fill="#CFE7F7" stroke="#0072B2" stroke-width="1.2"/>
+<rect x="803" y="433" width="44" height="44" fill="#CFE7F7" stroke="#0072B2" stroke-width="1.2"/>
+<rect x="849" y="433" width="44" height="44" fill="#CFE7F7" stroke="#0072B2" stroke-width="1.2"/>
+<rect x="895" y="433" width="44" height="44" fill="#CFE7F7" stroke="#0072B2" stroke-width="1.2"/>
+<rect x="941" y="433" width="44" height="44" fill="#CFE7F7" stroke="#0072B2" stroke-width="1.2"/>
+<rect x="987" y="433" width="44" height="44" fill="#CFE7F7" stroke="#0072B2" stroke-width="1.2"/>
+<rect x="1033" y="433" width="44" height="44" fill="#FFFFFF" stroke="#BBBBBB" stroke-width="1"/>
+<path d="M1033,433 L1033,477 L1077,477 Z" fill="#CFE7F7" stroke="#0072B2" stroke-width="1.2"/>
+<text x="640" y="522" font-size="13" text-anchor="start" fill="#222" font-weight="700">每个 rank 的可见 (q, k) 对</text>
+<text x="640" y="549" font-size="12" text-anchor="start" fill="#0072B2" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">rank 0</text>
+<rect x="710" y="536" width="176.8" height="16" fill="#CFE7F7" stroke="#0072B2" stroke-width="1.2"/>
+<text x="892.8" y="549" font-size="12" text-anchor="start" fill="#333" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">34</text>
+<text x="640" y="573" font-size="12" text-anchor="start" fill="#E69F00" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">rank 1</text>
+<rect x="710" y="560" width="176.8" height="16" fill="#FBE3B3" stroke="#E69F00" stroke-width="1.2"/>
+<text x="892.8" y="573" font-size="12" text-anchor="start" fill="#333" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">34</text>
+<text x="640" y="597" font-size="12" text-anchor="start" fill="#009E73" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">rank 2</text>
+<rect x="710" y="584" width="176.8" height="16" fill="#C7EBDD" stroke="#009E73" stroke-width="1.2"/>
+<text x="892.8" y="597" font-size="12" text-anchor="start" fill="#333" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">34</text>
+<text x="640" y="621" font-size="12" text-anchor="start" fill="#CC79A7" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">rank 3</text>
+<rect x="710" y="608" width="176.8" height="16" fill="#F1D6E6" stroke="#CC79A7" stroke-width="1.2"/>
+<text x="892.8" y="621" font-size="12" text-anchor="start" fill="#333" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">34</text>
+<text x="24" y="664" font-size="12" text-anchor="start" fill="#555" font-weight="400">之字形下，rank r 收到 j &lt; r 的 KV 时只用其前一段（全部 Q × 前半 KV）；收到 j &gt; r 的 KV 时只有后一段 Q 用得上（后半 Q × 全部 KV）。</text>
+<text x="24" y="686" font-size="12" text-anchor="start" fill="#555" font-weight="400">两种情况都是半块计算，环上每一步四个 rank 的工作量相同（Transformer Engine v2.21.0 的 p2p 实现）。</text>
+</svg>

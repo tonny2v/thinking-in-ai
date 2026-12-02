@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>CPU 训练的线程预算</title>
+<desc>左：主进程有 intra-op 线程池（默认取 OMP_NUM_THREADS、MKL_NUM_THREADS 或物理核数，Apple 芯片取性能核数）和 inter-op 线程池（默认物理核数，只能设一次）；两个 DataLoader worker 子进程各用 1 个 intra-op 线程，种子为 base_seed 加 worker id，按轮转处理批，每个 worker 最多预取 2 批。右：本机实测，4 个进程各 8 线程共 32 线程时合计 26 步每秒，4 个进程各 2 线程时合计 121 步每秒；torchrun 默认把 OMP_NUM_THREADS 设为 1。</desc>
+<defs>
+<marker id="ga" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#999"/></marker>
+<marker id="oa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#E69F00"/></marker>
+</defs>
+<rect width="1200" height="600" fill="#ffffff"/>
+<text x="600" y="34" font-size="21" fill="#111" text-anchor="middle" font-weight="bold">一个 CPU 训练进程里有几组线程，几个进程合起来又有多少</text>
+<text x="600" y="58" font-size="13" fill="#555" text-anchor="middle" font-weight="normal">左：PyTorch 2.9.1 的默认规则（源码）；右：本机实测，Apple M1 Pro（8 性能核 + 2 能效核），每进程同一个 MLP 训练 60 步</text>
+<rect x="20" y="78" width="570" height="500" rx="10" fill="#ffffff" stroke="#bbb" stroke-width="1.4"/>
+<text x="305" y="102" font-size="15.5" fill="#111" text-anchor="middle" font-weight="bold">单进程：主进程两组线程池 + DataLoader worker 进程</text>
+<rect x="40" y="118" width="530" height="236" rx="10" fill="#0072B20f" stroke="#0072B2" stroke-width="2"/>
+<text x="56" y="142" font-size="15" fill="#0072B2" text-anchor="start" font-weight="bold">主进程（训练循环）</text>
+<text x="56" y="172" font-size="13.5" fill="#111" text-anchor="start" font-weight="bold">intra-op 线程池：一个算子内部切块并行</text>
+<rect x="60" y="184" width="36" height="30" rx="4" fill="#0072B2cc" stroke="#0072B2" stroke-width="1.2"/>
+<text x="78" y="204" font-size="12.5" fill="#fff" text-anchor="middle" font-weight="bold">0</text>
+<rect x="104" y="184" width="36" height="30" rx="4" fill="#0072B2cc" stroke="#0072B2" stroke-width="1.2"/>
+<text x="122" y="204" font-size="12.5" fill="#fff" text-anchor="middle" font-weight="bold">1</text>
+<rect x="148" y="184" width="36" height="30" rx="4" fill="#0072B2cc" stroke="#0072B2" stroke-width="1.2"/>
+<text x="166" y="204" font-size="12.5" fill="#fff" text-anchor="middle" font-weight="bold">2</text>
+<rect x="192" y="184" width="36" height="30" rx="4" fill="#0072B2cc" stroke="#0072B2" stroke-width="1.2"/>
+<text x="210" y="204" font-size="12.5" fill="#fff" text-anchor="middle" font-weight="bold">3</text>
+<rect x="236" y="184" width="36" height="30" rx="4" fill="#0072B2cc" stroke="#0072B2" stroke-width="1.2"/>
+<text x="254" y="204" font-size="12.5" fill="#fff" text-anchor="middle" font-weight="bold">4</text>
+<rect x="280" y="184" width="36" height="30" rx="4" fill="#0072B2cc" stroke="#0072B2" stroke-width="1.2"/>
+<text x="298" y="204" font-size="12.5" fill="#fff" text-anchor="middle" font-weight="bold">5</text>
+<rect x="324" y="184" width="36" height="30" rx="4" fill="#0072B2cc" stroke="#0072B2" stroke-width="1.2"/>
+<text x="342" y="204" font-size="12.5" fill="#fff" text-anchor="middle" font-weight="bold">6</text>
+<rect x="368" y="184" width="36" height="30" rx="4" fill="#0072B2cc" stroke="#0072B2" stroke-width="1.2"/>
+<text x="386" y="204" font-size="12.5" fill="#fff" text-anchor="middle" font-weight="bold">7</text>
+<text x="420" y="198" font-size="14" fill="#111" text-anchor="start" font-weight="bold">T 个</text>
+<text x="56" y="236" font-size="12.8" fill="#333" text-anchor="start" font-weight="normal">默认：MKL_NUM_THREADS 或 OMP_NUM_THREADS，都未设时取物理核数</text>
+<text x="56" y="256" font-size="12.8" fill="#333" text-anchor="start" font-weight="normal">（Apple 芯片取性能核数，本机 8）；torch.set_num_threads(T) 可改</text>
+<text x="56" y="286" font-size="13.5" fill="#111" text-anchor="start" font-weight="bold">inter-op 线程池：执行 at::launch 提交的独立任务</text>
+<text x="56" y="308" font-size="12.8" fill="#333" text-anchor="start" font-weight="normal">默认物理核数（本机 10）；set_num_interop_threads 只能在</text>
+<text x="56" y="328" font-size="12.8" fill="#333" text-anchor="start" font-weight="normal">任何 inter-op 工作开始前调用一次，第二次调用抛 RuntimeError</text>
+<rect x="40" y="388" width="160" height="96" rx="8" fill="#E69F001c" stroke="#E69F00" stroke-width="2"/>
+<text x="120" y="412" font-size="14" fill="#8a5a00" text-anchor="middle" font-weight="bold">worker 0（子进程）</text>
+<text x="120" y="436" font-size="12.8" fill="#333" text-anchor="middle" font-weight="normal">set_num_threads(1)</text>
+<text x="120" y="458" font-size="12.8" fill="#333" text-anchor="middle" font-weight="normal">种子 base_seed + 0</text>
+<text x="120" y="476" font-size="12" fill="#666" text-anchor="middle" font-weight="normal">处理第 0、2、4… 个批</text>
+<rect x="215" y="388" width="160" height="96" rx="8" fill="#E69F001c" stroke="#E69F00" stroke-width="2"/>
+<text x="295" y="412" font-size="14" fill="#8a5a00" text-anchor="middle" font-weight="bold">worker 1（子进程）</text>
+<text x="295" y="436" font-size="12.8" fill="#333" text-anchor="middle" font-weight="normal">set_num_threads(1)</text>
+<text x="295" y="458" font-size="12.8" fill="#333" text-anchor="middle" font-weight="normal">种子 base_seed + 1</text>
+<text x="295" y="476" font-size="12" fill="#666" text-anchor="middle" font-weight="normal">处理第 1、3、5… 个批</text>
+<rect x="410" y="388" width="160" height="96" rx="8" fill="#f3f3f3" stroke="#888" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="490" y="412" font-size="14" fill="#444" text-anchor="middle" font-weight="bold">预取队列</text>
+<text x="490" y="436" font-size="12.8" fill="#333" text-anchor="middle" font-weight="normal">每个 worker 最多</text>
+<text x="490" y="456" font-size="12.8" fill="#333" text-anchor="middle" font-weight="normal">prefetch_factor=2 批</text>
+<text x="490" y="476" font-size="12" fill="#666" text-anchor="middle" font-weight="normal">W=2 时至多 4 批在途</text>
+<polyline points="120,484 120,496 490,496 490,490" fill="none" stroke="#999" stroke-width="2" marker-end="url(#ga)"/>
+<line x1="295" y1="484" x2="295" y2="496" stroke="#999" stroke-width="2"/>
+<line x1="490" y1="386" x2="490" y2="358" stroke="#E69F00" stroke-width="2" marker-end="url(#oa)"/>
+<text x="305" y="522" font-size="13.5" fill="#111" text-anchor="middle" font-weight="bold">同时运行的线程 ≈ T + W（前向与 CPU 反向都由主线程调度）</text>
+<text x="305" y="544" font-size="13" fill="#333" text-anchor="middle" font-weight="normal">worker 越多，留给 intra-op 的核越少；两者之和不宜超过物理核数</text>
+<text x="305" y="566" font-size="12.5" fill="#666" text-anchor="middle" font-weight="normal">IterableDataset 在每个 worker 里各有一份副本，需按 worker id 切分</text>
+<rect x="610" y="78" width="570" height="500" rx="10" fill="#ffffff" stroke="#bbb" stroke-width="1.4"/>
+<text x="895" y="102" font-size="15.5" fill="#111" text-anchor="middle" font-weight="bold">多进程：每个进程都按默认值开满线程</text>
+<text x="630" y="138" font-size="14.5" fill="#111" text-anchor="start" font-weight="bold">4 进程 × 8 线程 = 32 个 intra-op 线程</text>
+<rect x="632" y="152" width="26" height="20" rx="3" fill="#0072B2cc" stroke="#0072B2" stroke-width="1"/>
+<rect x="663" y="152" width="26" height="20" rx="3" fill="#0072B2cc" stroke="#0072B2" stroke-width="1"/>
+<rect x="694" y="152" width="26" height="20" rx="3" fill="#0072B2cc" stroke="#0072B2" stroke-width="1"/>
+<rect x="725" y="152" width="26" height="20" rx="3" fill="#0072B2cc" stroke="#0072B2" stroke-width="1"/>
+<rect x="756" y="152" width="26" height="20" rx="3" fill="#0072B2cc" stroke="#0072B2" stroke-width="1"/>
+<rect x="787" y="152" width="26" height="20" rx="3" fill="#0072B2cc" stroke="#0072B2" stroke-width="1"/>
+<rect x="818" y="152" width="26" height="20" rx="3" fill="#0072B2cc" stroke="#0072B2" stroke-width="1"/>
+<rect x="849" y="152" width="26" height="20" rx="3" fill="#0072B2cc" stroke="#0072B2" stroke-width="1"/>
+<rect x="880" y="152" width="26" height="20" rx="3" fill="#E69F00cc" stroke="#E69F00" stroke-width="1"/>
+<rect x="911" y="152" width="26" height="20" rx="3" fill="#E69F00cc" stroke="#E69F00" stroke-width="1"/>
+<rect x="942" y="152" width="26" height="20" rx="3" fill="#E69F00cc" stroke="#E69F00" stroke-width="1"/>
+<rect x="973" y="152" width="26" height="20" rx="3" fill="#E69F00cc" stroke="#E69F00" stroke-width="1"/>
+<rect x="1004" y="152" width="26" height="20" rx="3" fill="#E69F00cc" stroke="#E69F00" stroke-width="1"/>
+<rect x="1035" y="152" width="26" height="20" rx="3" fill="#E69F00cc" stroke="#E69F00" stroke-width="1"/>
+<rect x="1066" y="152" width="26" height="20" rx="3" fill="#E69F00cc" stroke="#E69F00" stroke-width="1"/>
+<rect x="1097" y="152" width="26" height="20" rx="3" fill="#E69F00cc" stroke="#E69F00" stroke-width="1"/>
+<rect x="632" y="178" width="26" height="20" rx="3" fill="#009E73cc" stroke="#009E73" stroke-width="1"/>
+<rect x="663" y="178" width="26" height="20" rx="3" fill="#009E73cc" stroke="#009E73" stroke-width="1"/>
+<rect x="694" y="178" width="26" height="20" rx="3" fill="#009E73cc" stroke="#009E73" stroke-width="1"/>
+<rect x="725" y="178" width="26" height="20" rx="3" fill="#009E73cc" stroke="#009E73" stroke-width="1"/>
+<rect x="756" y="178" width="26" height="20" rx="3" fill="#009E73cc" stroke="#009E73" stroke-width="1"/>
+<rect x="787" y="178" width="26" height="20" rx="3" fill="#009E73cc" stroke="#009E73" stroke-width="1"/>
+<rect x="818" y="178" width="26" height="20" rx="3" fill="#009E73cc" stroke="#009E73" stroke-width="1"/>
+<rect x="849" y="178" width="26" height="20" rx="3" fill="#009E73cc" stroke="#009E73" stroke-width="1"/>
+<rect x="880" y="178" width="26" height="20" rx="3" fill="#CC79A7cc" stroke="#CC79A7" stroke-width="1"/>
+<rect x="911" y="178" width="26" height="20" rx="3" fill="#CC79A7cc" stroke="#CC79A7" stroke-width="1"/>
+<rect x="942" y="178" width="26" height="20" rx="3" fill="#CC79A7cc" stroke="#CC79A7" stroke-width="1"/>
+<rect x="973" y="178" width="26" height="20" rx="3" fill="#CC79A7cc" stroke="#CC79A7" stroke-width="1"/>
+<rect x="1004" y="178" width="26" height="20" rx="3" fill="#CC79A7cc" stroke="#CC79A7" stroke-width="1"/>
+<rect x="1035" y="178" width="26" height="20" rx="3" fill="#CC79A7cc" stroke="#CC79A7" stroke-width="1"/>
+<rect x="1066" y="178" width="26" height="20" rx="3" fill="#CC79A7cc" stroke="#CC79A7" stroke-width="1"/>
+<rect x="1097" y="178" width="26" height="20" rx="3" fill="#CC79A7cc" stroke="#CC79A7" stroke-width="1"/>
+<rect x="632" y="212" width="26" height="14" rx="2" fill="#555" stroke="#555" stroke-width="1"/>
+<rect x="663" y="212" width="26" height="14" rx="2" fill="#555" stroke="#555" stroke-width="1"/>
+<rect x="694" y="212" width="26" height="14" rx="2" fill="#555" stroke="#555" stroke-width="1"/>
+<rect x="725" y="212" width="26" height="14" rx="2" fill="#555" stroke="#555" stroke-width="1"/>
+<rect x="756" y="212" width="26" height="14" rx="2" fill="#555" stroke="#555" stroke-width="1"/>
+<rect x="787" y="212" width="26" height="14" rx="2" fill="#555" stroke="#555" stroke-width="1"/>
+<rect x="818" y="212" width="26" height="14" rx="2" fill="#555" stroke="#555" stroke-width="1"/>
+<rect x="849" y="212" width="26" height="14" rx="2" fill="#555" stroke="#555" stroke-width="1"/>
+<rect x="880" y="212" width="26" height="14" rx="2" fill="#555" stroke="#555" stroke-width="1"/>
+<rect x="911" y="212" width="26" height="14" rx="2" fill="#555" stroke="#555" stroke-width="1"/>
+<text x="950" y="224" font-size="12.5" fill="#555" text-anchor="start" font-weight="normal">← 本机 10 个核</text>
+<text x="630" y="252" font-size="13.5" fill="#333" text-anchor="start" font-weight="normal">线程数超过核数，进程互相抢核：合计吞吐低于单进程 8 线程（59 步/秒）</text>
+<text x="1160" y="138" font-size="19" fill="#C0392B" text-anchor="end" font-weight="bold">26 步/秒</text>
+<text x="630" y="296" font-size="14.5" fill="#111" text-anchor="start" font-weight="bold">4 进程 × 2 线程 = 8 个 intra-op 线程</text>
+<rect x="632" y="310" width="26" height="20" rx="3" fill="#0072B2cc" stroke="#0072B2" stroke-width="1"/>
+<rect x="663" y="310" width="26" height="20" rx="3" fill="#0072B2cc" stroke="#0072B2" stroke-width="1"/>
+<rect x="694" y="310" width="26" height="20" rx="3" fill="#E69F00cc" stroke="#E69F00" stroke-width="1"/>
+<rect x="725" y="310" width="26" height="20" rx="3" fill="#E69F00cc" stroke="#E69F00" stroke-width="1"/>
+<rect x="756" y="310" width="26" height="20" rx="3" fill="#009E73cc" stroke="#009E73" stroke-width="1"/>
+<rect x="787" y="310" width="26" height="20" rx="3" fill="#009E73cc" stroke="#009E73" stroke-width="1"/>
+<rect x="818" y="310" width="26" height="20" rx="3" fill="#CC79A7cc" stroke="#CC79A7" stroke-width="1"/>
+<rect x="849" y="310" width="26" height="20" rx="3" fill="#CC79A7cc" stroke="#CC79A7" stroke-width="1"/>
+<rect x="632" y="344" width="26" height="14" rx="2" fill="#555" stroke="#555" stroke-width="1"/>
+<rect x="663" y="344" width="26" height="14" rx="2" fill="#555" stroke="#555" stroke-width="1"/>
+<rect x="694" y="344" width="26" height="14" rx="2" fill="#555" stroke="#555" stroke-width="1"/>
+<rect x="725" y="344" width="26" height="14" rx="2" fill="#555" stroke="#555" stroke-width="1"/>
+<rect x="756" y="344" width="26" height="14" rx="2" fill="#555" stroke="#555" stroke-width="1"/>
+<rect x="787" y="344" width="26" height="14" rx="2" fill="#555" stroke="#555" stroke-width="1"/>
+<rect x="818" y="344" width="26" height="14" rx="2" fill="#555" stroke="#555" stroke-width="1"/>
+<rect x="849" y="344" width="26" height="14" rx="2" fill="#555" stroke="#555" stroke-width="1"/>
+<rect x="880" y="344" width="26" height="14" rx="2" fill="#555" stroke="#555" stroke-width="1"/>
+<rect x="911" y="344" width="26" height="14" rx="2" fill="#555" stroke="#555" stroke-width="1"/>
+<text x="950" y="356" font-size="12.5" fill="#555" text-anchor="start" font-weight="normal">← 本机 10 个核</text>
+<text x="630" y="384" font-size="13.5" fill="#333" text-anchor="start" font-weight="normal">每进程 floor(N/M) 个线程以内，合计吞吐约为上一行的 4 倍</text>
+<text x="1160" y="296" font-size="19" fill="#009E73" text-anchor="end" font-weight="bold">121 步/秒</text>
+<text x="895" y="426" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">torchrun 在 nproc_per_node&gt;1 且未设 OMP_NUM_THREADS 时，</text>
+<text x="895" y="448" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">给每个子进程设 OMP_NUM_THREADS=1；之后再按机器调大</text>
+<text x="895" y="476" font-size="12.5" fill="#666" text-anchor="middle" font-weight="normal">计时为本机 5 次中位数，只说明趋势；其他机器的数值会不同</text>
+</svg>

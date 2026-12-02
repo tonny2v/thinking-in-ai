@@ -2577,7 +2577,7 @@
         "source": "@/examples/training/ddp_step.py"
       },
       {
-        "section": 4,
+        "section": 3,
         "node": "one_update",
         "caption": "用 Accelerate 累积两个 microbatch，并抵消它的损失缩放",
         "explanation": "backward 先除以累积步数，DDP 再按进程平均；按全局有效条数加权时把两个除数乘回来。",
@@ -2819,6 +2819,191 @@
         "caption": "在相同预算下汇总配对结果",
         "explanation": "成功数相同的两个版本，实际花费和具体解出的任务仍可能不同。",
         "source": "@/examples/rsi/proposer_eval.py"
+      }
+    ]
+  },
+  "112": {
+    "sources": [
+      "@/examples/training/cpu_threads.py"
+    ],
+    "flow": [
+      "在新解释器里核对 intra-op 与 inter-op 线程池的设定规则",
+      "改变线程数重算同一次更新，只在容差内比较",
+      "读回 DataLoader worker 的线程数、种子与流式数据切分",
+      "在 CPU BF16 autocast 下逐个核对算子输出 dtype"
+    ],
+    "snippets": [
+      {
+        "section": 1,
+        "node": "thread_settings",
+        "caption": "intra-op 线程数由环境变量决定",
+        "explanation": "OMP_NUM_THREADS 决定 intra-op 线程数；inter-op 线程数只能设一次，第二次调用被拒绝。",
+        "source": "@/examples/training/cpu_threads.py"
+      },
+      {
+        "section": 2,
+        "node": "worker_seeds_and_threads",
+        "caption": "worker 进程的线程数与种子",
+        "explanation": "每个 worker 只有 1 个 intra-op 线程，种子为 base_seed 加 worker id；改变 worker 数会改变增强随机数。",
+        "source": "@/examples/training/cpu_threads.py"
+      },
+      {
+        "section": 3,
+        "node": "cpu_autocast_dtypes",
+        "caption": "CPU 上 BF16 autocast 的算子 dtype",
+        "explanation": "linear 转 BF16，layer_norm 与 softmax 不在 CPU 表中而沿用 BF16，cross_entropy 转回 FP32；梯度仍是 FP32。",
+        "source": "@/examples/training/cpu_threads.py"
+      }
+    ]
+  },
+  "113": {
+    "sources": [
+      "@/examples/training/parameter_server.py"
+    ],
+    "flow": [
+      "embedding 表按 key 区间分到两个 server",
+      "worker 只拉本批出现的 id，算出稀疏梯度",
+      "push 回各分片，空 push 也推进时钟",
+      "读请求按陈旧度 s 等待，s=0 时等于同步 SGD"
+    ],
+    "snippets": [
+      {
+        "section": 1,
+        "node": "worker_step",
+        "caption": "只拉本批出现的行，只推这些行的梯度",
+        "explanation": "按 key 区间找到负责的 server；分母取所有 worker 本步样本总数，两份梯度相加就是整批均值的梯度。",
+        "source": "@/examples/training/parameter_server.py"
+      },
+      {
+        "section": 1,
+        "node": "server_push",
+        "caption": "server 应用稀疏梯度并推进时钟",
+        "explanation": "不带行的空 push 也会把该 worker 在本分片上的时钟推进一格。",
+        "source": "@/examples/training/parameter_server.py"
+      },
+      {
+        "section": 2,
+        "node": "server_pull",
+        "caption": "读请求上的有界陈旧度闸门",
+        "explanation": "所有 worker 都提交到 clock − s 之前，读请求一直等待；程序的 RPC 部分只用 s=0，即 BSP。",
+        "source": "@/examples/training/parameter_server.py"
+      },
+      {
+        "section": 2,
+        "node": "simulate",
+        "caption": "事件模拟中的 SSP 闸门",
+        "explanation": "单进程模拟（教学设定）：最快与最慢 worker 的时钟差不超过 s 时才允许开始新时钟，梯度在读到的旧参数上计算。",
+        "source": "@/examples/training/parameter_server.py"
+      }
+    ]
+  },
+  "114": {
+    "sources": [
+      "@/examples/training/activation_memory.py"
+    ],
+    "flow": [
+      "真跑一步 Adam，逐张量量出 16 B/参数",
+      "用 saved_tensors_hooks 量出每层保存的激活",
+      "逐层检查点：梯度逐位相同，前向次数翻倍",
+      "编译、autocast 与卸载各核对一笔账"
+    ],
+    "snippets": [
+      {
+        "section": 1,
+        "node": "saved_activation_bytes",
+        "caption": "用 pack 钩子量出 autograd 保存了多少激活",
+        "explanation": "前向中每保存一个张量，pack 就被调用一次；按底层存储去重并排除参数，得到的字节数与 40·sbh·L 逐字节相等。",
+        "source": "@/examples/training/activation_memory.py"
+      },
+      {
+        "section": 2,
+        "node": "Stack.forward",
+        "caption": "把 16 层均分成 k 段做非重入式检查点",
+        "explanation": "每段只经 save_for_backward 保存段输入，段内激活在反向时重算；use_reentrant 显式写成 False。",
+        "source": "@/examples/training/activation_memory.py"
+      },
+      {
+        "section": 2,
+        "node": "checkpoint_gradients",
+        "caption": "在同一随机种子下比较梯度、前向次数和保存量",
+        "explanation": "preserve_rng_state 为 True 时梯度与不做检查点逐位相同，前向从 16 次变为 32 次。",
+        "source": "@/examples/training/activation_memory.py"
+      },
+      {
+        "section": 3,
+        "node": "compile_check",
+        "caption": "核对断图、编译数值与形状守卫触发的重编译",
+        "explanation": "依赖张量值的 if 断图 1 处；TorchInductor 的 CPU 结果与 eager 一致；dynamic=False 时换序列长重编译 1 次。",
+        "source": "@/examples/training/activation_memory.py"
+      },
+      {
+        "section": 4,
+        "node": "offload_bytes_per_parameter",
+        "caption": "ZeRO-Offload 把每参数 16 B 拆到 GPU 与 CPU",
+        "explanation": "GPU 只留 2 B 的 FP16 权重，其余 14 B 与 Adam 更新在 CPU，每步经 PCIe 搬 4 B/参数。",
+        "source": "@/examples/training/activation_memory.py"
+      }
+    ]
+  },
+  "115": {
+    "sources": [
+      "@/examples/training/context_expert_parallel.py"
+    ],
+    "flow": [
+      "LayerNorm 按序列切，all-gather 进 TP，reduce-scatter 切回",
+      "KV 段绕环传递，online softmax 合并；之字形切分平衡因果负载",
+      "Ulysses 两次 all-to-all：序列分片换成头分片再换回",
+      "MoE 按容量填槽、丢弃溢出，经 dispatch/combine 两次 all-to-all 回到原位"
+    ],
+    "snippets": [
+      {
+        "section": 1,
+        "node": "sequence_parallel_mlp",
+        "caption": "序列并行的 LayerNorm 与 MLP",
+        "explanation": "t 个模拟 rank 各自对本段 token 做 LayerNorm，all-gather 后乘列切、行切权重，reduce-scatter 直接得到按序列切开的输出。",
+        "source": "@/examples/training/context_expert_parallel.py"
+      },
+      {
+        "section": 2,
+        "node": "ring_attention",
+        "caption": "KV 绕环一周的分块注意力",
+        "explanation": "每个 rank 固定持有一段 Q，KV 段每步传给下一个 rank；行最大值、指数和与未归一化输出三项状态完成 online softmax 合并。",
+        "source": "@/examples/training/context_expert_parallel.py"
+      },
+      {
+        "section": 2,
+        "node": "zigzag_balance",
+        "caption": "因果掩码下连续切分与之字形切分的负载",
+        "explanation": "切成 2P 段后让 rank r 持有第 r 段与第 2P-1-r 段，数出每个 rank 的可见 (q, k) 对。",
+        "source": "@/examples/training/context_expert_parallel.py"
+      },
+      {
+        "section": 2,
+        "node": "ulysses_attention",
+        "caption": "Ulysses：两次 all-to-all 换轴",
+        "explanation": "进入时按序列切分，第一次 all-to-all 换成整条序列、部分头，各 rank 做完整注意力后再换回。",
+        "source": "@/examples/training/context_expert_parallel.py"
+      },
+      {
+        "section": 3,
+        "node": "capacity_routing",
+        "caption": "按容量填槽，先满足第一选择",
+        "explanation": "GShard 算法 1 去掉随机路由后的确定性版本：每个专家按到达顺序计数，达到容量的分配被丢弃。",
+        "source": "@/examples/training/context_expert_parallel.py"
+      },
+      {
+        "section": 3,
+        "node": "expert_parallel_moe",
+        "caption": "专家并行的 dispatch 与 combine",
+        "explanation": "每个 rank 按本地 token 数定容量，写入固定形状的缓冲，两次 all-to-all 把 token 送到专家所在 rank 再送回。",
+        "source": "@/examples/training/context_expert_parallel.py"
+      },
+      {
+        "section": 4,
+        "node": "rank_groups",
+        "caption": "按编号顺序生成并行组",
+        "explanation": "rank 等于各维下标乘步长之和，变化最快的维在前；固定其余维、遍历指定维即得一个组。",
+        "source": "@/examples/training/context_expert_parallel.py"
       }
     ]
   }

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 600" width="1300" height="600" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>检查点分段的显存账</title>
+<desc>16 层教学模型：不做检查点时保存 160 KiB 激活；分 k 段检查点时前向后只留 k KiB 的段输入，反向重算一段再加 160/k KiB，合计 161、82、44、28、26 KiB（k=1,2,4,8,16），前向都执行 32 次。最优段数 k* = √(rL) ≈ 12.6。</desc>
+<rect width="1300" height="600" fill="#ffffff"/>
+<text x="650.0" y="34.0" font-size="23" fill="#111" text-anchor="middle" font-weight="bold">把 16 层分成 k 段做检查点：前向后留多少，反向重算一段时再加多少</text>
+<text x="650.0" y="60.0" font-size="13" fill="#555" text-anchor="middle" font-weight="normal">examples/training/activation_memory.py 教学设定：s=8，b=2，h=16，L=16，FP32；单位 KiB（1 KiB = 1024 B）</text>
+<line x1="140" y1="470" x2="1220" y2="470" stroke="#555" stroke-width="1.2"/>
+<line x1="140" y1="470.0" x2="1220" y2="470.0" stroke="#eee"/>
+<text x="130.0" y="474.0" font-size="12" fill="#555" text-anchor="end" font-weight="normal">0</text>
+<line x1="140" y1="385.3" x2="1220" y2="385.3" stroke="#eee"/>
+<text x="130.0" y="389.3" font-size="12" fill="#555" text-anchor="end" font-weight="normal">40</text>
+<line x1="140" y1="300.6" x2="1220" y2="300.6" stroke="#eee"/>
+<text x="130.0" y="304.6" font-size="12" fill="#555" text-anchor="end" font-weight="normal">80</text>
+<line x1="140" y1="215.9" x2="1220" y2="215.9" stroke="#eee"/>
+<text x="130.0" y="219.9" font-size="12" fill="#555" text-anchor="end" font-weight="normal">120</text>
+<line x1="140" y1="131.2" x2="1220" y2="131.2" stroke="#eee"/>
+<text x="130.0" y="135.2" font-size="12" fill="#555" text-anchor="end" font-weight="normal">160</text>
+<text x="130.0" y="100.0" font-size="12" fill="#555" text-anchor="end" font-weight="normal">KiB</text>
+<rect x="180.0" y="131.2" width="120.0" height="338.8" rx="0" fill="#CC79A7" fill-opacity="0.45" stroke="none" stroke-width="1.2"/>
+<text x="240.0" y="123.2" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">160（实测）</text>
+<text x="240.0" y="492.0" font-size="13.5" fill="#111" text-anchor="middle" font-weight="bold">不做检查点</text>
+<rect x="360.0" y="467.9" width="120.0" height="2.1" rx="0" fill="#111" fill-opacity="0.85" stroke="none" stroke-width="1.2"/>
+<rect x="360.0" y="129.1" width="120.0" height="338.8" rx="0" fill="#CC79A7" fill-opacity="0.18" stroke="#CC79A7" stroke-width="1.2" stroke-dasharray="5 3"/>
+<text x="420.0" y="105.1" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">1 + 160 = 161</text>
+<text x="420.0" y="121.1" font-size="11.5" fill="#555" text-anchor="middle" font-weight="normal">前向 32 次</text>
+<text x="420.0" y="492.0" font-size="13.5" fill="#111" text-anchor="middle" font-weight="bold">k = 1</text>
+<rect x="540.0" y="465.8" width="120.0" height="4.2" rx="0" fill="#111" fill-opacity="0.85" stroke="none" stroke-width="1.2"/>
+<rect x="540.0" y="296.4" width="120.0" height="169.4" rx="0" fill="#CC79A7" fill-opacity="0.18" stroke="#CC79A7" stroke-width="1.2" stroke-dasharray="5 3"/>
+<text x="600.0" y="272.4" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">2 + 80 = 82</text>
+<text x="600.0" y="288.4" font-size="11.5" fill="#555" text-anchor="middle" font-weight="normal">前向 32 次</text>
+<text x="600.0" y="492.0" font-size="13.5" fill="#111" text-anchor="middle" font-weight="bold">k = 2</text>
+<rect x="720.0" y="461.5" width="120.0" height="8.5" rx="0" fill="#111" fill-opacity="0.85" stroke="none" stroke-width="1.2"/>
+<rect x="720.0" y="376.8" width="120.0" height="84.7" rx="0" fill="#CC79A7" fill-opacity="0.18" stroke="#CC79A7" stroke-width="1.2" stroke-dasharray="5 3"/>
+<text x="780.0" y="352.8" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">4 + 40 = 44</text>
+<text x="780.0" y="368.8" font-size="11.5" fill="#555" text-anchor="middle" font-weight="normal">前向 32 次</text>
+<text x="780.0" y="492.0" font-size="13.5" fill="#111" text-anchor="middle" font-weight="bold">k = 4</text>
+<rect x="900.0" y="453.1" width="120.0" height="16.9" rx="0" fill="#111" fill-opacity="0.85" stroke="none" stroke-width="1.2"/>
+<rect x="900.0" y="410.7" width="120.0" height="42.4" rx="0" fill="#CC79A7" fill-opacity="0.18" stroke="#CC79A7" stroke-width="1.2" stroke-dasharray="5 3"/>
+<text x="960.0" y="386.7" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">8 + 20 = 28</text>
+<text x="960.0" y="402.7" font-size="11.5" fill="#555" text-anchor="middle" font-weight="normal">前向 32 次</text>
+<text x="960.0" y="492.0" font-size="13.5" fill="#111" text-anchor="middle" font-weight="bold">k = 8</text>
+<rect x="1080.0" y="436.1" width="120.0" height="33.9" rx="0" fill="#111" fill-opacity="0.85" stroke="none" stroke-width="1.2"/>
+<rect x="1080.0" y="414.9" width="120.0" height="21.2" rx="0" fill="#CC79A7" fill-opacity="0.18" stroke="#CC79A7" stroke-width="1.2" stroke-dasharray="5 3"/>
+<text x="1140.0" y="390.9" font-size="13" fill="#111" text-anchor="middle" font-weight="bold">16 + 10 = 26</text>
+<text x="1140.0" y="406.9" font-size="11.5" fill="#555" text-anchor="middle" font-weight="normal">前向 32 次</text>
+<text x="1140.0" y="492.0" font-size="13.5" fill="#111" text-anchor="middle" font-weight="bold">k = 16</text>
+<rect x="140.0" y="518.0" width="18.0" height="14.0" rx="0" fill="#CC79A7" fill-opacity="0.45" stroke="none" stroke-width="1.2"/>
+<text x="166.0" y="530.0" font-size="12.5" fill="#333" text-anchor="start" font-weight="normal">不做检查点：16 层 × 每层 10 KiB（40·sbh 字节，钩子实测）</text>
+<rect x="140.0" y="540.0" width="18.0" height="14.0" rx="0" fill="#111" fill-opacity="0.85" stroke="none" stroke-width="1.2"/>
+<text x="166.0" y="552.0" font-size="12.5" fill="#333" text-anchor="start" font-weight="normal">k 段的输入，前向后常驻（钩子实测，每段 1 KiB = 4·sbh）</text>
+<rect x="760.0" y="518.0" width="18.0" height="14.0" rx="0" fill="#CC79A7" fill-opacity="0.18" stroke="#CC79A7" stroke-width="1.2" stroke-dasharray="5 3"/>
+<text x="786.0" y="530.0" font-size="12.5" fill="#333" text-anchor="start" font-weight="normal">反向时重算一段的激活：(16/k) × 10 KiB（估算）</text>
+<text x="760.0" y="552.0" font-size="12.5" fill="#333" text-anchor="start" font-weight="normal">峰值 k·c + (L/k)·m 在 k* = √(rL) 处最小；r = m/c = 10，k* ≈ 12.6</text>
+<text x="760.0" y="572.0" font-size="12.5" fill="#333" text-anchor="start" font-weight="normal">Chen 等按 r = 1 得 √L = 4；Transformer 层按 Korthikanti 式 (1) 有 r ≥ 17，最优段更多</text>
+</svg>

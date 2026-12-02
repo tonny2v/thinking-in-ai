@@ -11,7 +11,7 @@
 
 - **Part G　泛化与评测**。7.1–7.4 依次讲评测问题、测试设计、指标与分组以及比较的不确定性。7.5–7.6 把方法用到推荐日志，7.7 讲生成评测，7.8 讲上线随机实验。
 
-- **Part H　模型训练**。8.1 讲 PyTorch 的优化器更新和有效 token 分母，8.2 讲 DDP 与 FSDP2，并说明 Accelerate 怎样把同一训练循环分派到这些后端，8.3 讲 Megatron 的张量和流水线并行，8.4 讲 DeepSpeed ZeRO 与检查点。
+- **Part H　模型训练**。按硬件分组。8.1 讲 PyTorch 的优化器更新和有效 token 分母（共同基础）；CPU 一组：8.2 单机 CPU 训练（线程池、DataLoader worker、CPU BF16），8.3 参数服务器（稀疏 pull/push、BSP/ASP/SSP、Hogwild!）；GPU 单卡：8.4 显存账本、激活重计算与 torch.compile；GPU 多卡：8.5 DDP 与 Accelerate，8.6 FSDP2 与 DeepSpeed ZeRO，8.7 Megatron 的张量和流水线并行，8.8 序列、上下文与专家并行。
 
 - **Part I　模型推理**。9.1–9.4 覆盖解码、KV 缓存、调度与测试时计算，9.5–9.6 把这些机制放进 vLLM 和 SGLang 的源码与论文案例。
 

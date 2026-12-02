@@ -1,3 +1,20 @@
+# 第 8 篇按硬件重排并新增 4 章（2026-12-02）
+
+- 结构：第 8 篇改为四组。共同基础 8.1（ch95）；CPU：8.2 单机 CPU 训练（新 ch112）、8.3 参数服务器（新 ch113）；GPU 单卡：8.4 显存账本与吞吐（新 ch114）；GPU 多卡：8.5 DDP 与 Accelerate（ch96，原 8.2）、8.6 FSDP2 与 DeepSpeed ZeRO（ch98，原 8.4）、8.7 Megatron（ch97，原 8.3）、8.8 序列/上下文/专家并行（新 ch115）。文件名不变；首页用 `toc-group` 分组；导航链 ch84→ch95→ch112→ch113→ch114→ch96→ch98→ch97→ch115→ch91；`check_book.py` 的 groups 同步。
+- 搬移：原 8.2.3 FSDP2 移入 ch98 成为 8.6.2；原 ch96 的 ZeRO 账本段与 `figures/ch96-memory-comm-ledger.svg` 与 ch98 的表和图重复，删除；ch98 的通用每参数账本、激活与碎片例子、ZeRO-Offload 单卡推导改为指向 8.4.1/8.4.4；第 8 篇收尾段从 ch98 移到 ch115 并改写。ch96/97/98 的节号、图号、引用标签（S8.5/S8.6/S8.7）按新编号重编，参考文献按年份重排；ch25 的“图 8.3-2”、ch104 的“8.3 并行训练”同步改为 8.7。
+- 新章由四个子代理分别撰写（各自只写本章 HTML、实验脚本与 SVG），主代理负责全部共享文件。独立审查代理对照固定版本源码与论文核对约 100 项具体论断，未发现数值或定理错误；采纳的修正 9 项：checkpoint 的设备 RNG 取自输入张量设备、删除 ch98 一处来源不支持的引用、SSP 引理 1 的排序表述与 s≥1 假设、8.8.4 的 AG/RS 次数补注反向额外 all-gather、Switch“丢弃少于 1%”与辅助损失拆成两句、8.2 计时改写为“各轮波动”、intra-op 线程数在首次使用时确定、OpenBLAS 逐位一致的原因改为未核实推测、去掉 8.8.4 重复的 Megatron 建议并改写收尾段。
+- 运行（macOS M1 Pro CPU，Python 3.11，torch 2.9.1 conda-forge 构建；Accelerate 1.16.0 在隔离 venv）：第 8 篇 9 个脚本全部退出 0。新增脚本输出：
+  - `cpu_threads.py`：OMP_NUM_THREADS=3 给出 3 个 intra-op 线程；1/2/4 线程更新最大差 0；worker [0,1,0,1,0,1]、种子 base_seed+id；流式数据 12→6 条；BF16 autocast 梯度相对误差 0.38%。
+  - `parameter_server.py`：RPC 2 分片 2 worker 4 步 BSP 等于同步 SGD；事件模拟（教学设定）s=0/1/3/ASP 用时 144/139/127/31、超额损失 0/0.0078/0.0528/0.1909。子代理做了 5 种变异，均按预期失败。
+  - `activation_memory.py`：FP32 Adam 实测 16 B/参数；保存激活 163840→16384 B，前向 16→32 次，梯度逐位相同；torch.compile 断图 1 处、重编译 1 次。
+  - `context_expert_parallel.py`：序列并行、Ring Attention、Ulysses 与整段注意力一致；之字形负载 [34]×4；容量因子 1.0/1.25/2.0 丢弃 [2,1,0]。子代理做了 10 种变异，均被断言捕获。
+- `render.py` 重复执行后 diff 不变；`git diff --check` 通过；新 lesson 图 lesson-ch112–115 用 rsvg-convert 目检（ch115 第一框溢出，已缩短 flow 文案）；新章外链由各子代理逐个检查返回 200。
+- 未验证：所有多 GPU 路径（FSDP2、ZeRO、Megatron CP/EP、Ulysses、TE p2p）与 GPU 显存峰值、加速比，正文均标为依据源码/论文、未实跑；参数服务器真实多进程只跑了 s=0；oneDNN/channels_last/CPU BF16 的速度未测（本机构建 USE_MKLDNN=0）；NUMA 未测；页面未在浏览器中目检（本地服务器与浏览器截图被权限拦截），只核对了首页目录 HTML 结构。
+
+```text
+PASS: 127 HTML pages; 5987 local links/anchors; 883 unique local resources; 247 source-derived snippets; 94 complete programs; 122 numbered chapters; 703 linked bibliography entries in Part D–L.
+```
+
 # 8.2.4 Accelerate 补节（2026-12-02）
 
 - 范围：`ch96.html` 新增 8.2.4“Accelerate：同一个训练循环怎样换后端”及参考文献 S8.2-8、S8.2-9（Accelerate v1.16.0 源码与文档，固定到提交 f938aab，6 个链接均返回 200）；新增 `examples/training/accelerate_step.py`，`snippets.json` 第 96 章加入该程序与 1 个片段；`requirements.txt` 增加 `accelerate==1.16.0`（2026-11-16 发布）；同步更新 `examples/training/README.md`、`examples/part_b/README.md`、`BOOK_STRUCTURE.md`、`RESEARCH_H_I.md`。

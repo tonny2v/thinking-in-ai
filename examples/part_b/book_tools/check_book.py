@@ -252,7 +252,7 @@ def main():
         ],
         [f"ch{n}.html" for n in range(64, 75)],
         [f"ch{n}.html" for n in (85, 80, 81, 82, 79, 86, 83, 84)],
-        [f"ch{n}.html" for n in range(95, 99)],
+        [f"ch{n}.html" for n in (95, 112, 113, 114, 96, 98, 97, 115)],
         [f"ch{n}.html" for n in (91, 92, 93, 94, 99, 100)],
         [f"ch{n}.html" for n in range(87, 91)],
         [f"ch{n}.html" for n in range(101, 106)],

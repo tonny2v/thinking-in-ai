@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660" width="1200" height="660" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>专家容量与 token 丢弃</title>
+<desc>教学设定：8 个 token、4 个专家、top-1，第一选择为 0,0,0,1,1,2,0,3。容量因子 1.0 时每个专家容量 2，专家 0 收下 token 0、1，token 2 与 6 溢出，只经残差进入下一层；专家 2、3 各空一个槽位。专家 0、1 在 EP rank 0，专家 2、3 在 EP rank 1。下表：容量因子 1.0、1.25、2.0 时容量 2、3、4，丢弃 2、1、0 个，空槽 2、5、8 个。</desc>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666"/></marker><marker id="arrd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker></defs>
+<rect width="1200" height="660" fill="#FFFFFF"/>
+<text x="24" y="34" font-size="20" text-anchor="start" fill="#222" font-weight="700">专家容量：按到达顺序填槽，满了就丢（8 个 token，4 个专家，top-1，容量因子 1.0）</text>
+<text x="24" y="58" font-size="13" text-anchor="start" fill="#555" font-weight="400">容量 = ⌈token 数 × k ÷ 专家数 × 容量因子⌉ = ⌈8 × 1 ÷ 4 × 1.0⌉ = 2。缓冲形状固定为 [专家, 容量, 隐藏]，空槽也参与计算与传输。</text>
+<text x="60" y="98" font-size="14" text-anchor="start" fill="#222" font-weight="700">路由结果（token → 第一选择）</text>
+<rect x="60" y="120" width="56" height="40" rx="6" fill="#CFE7F7" stroke="#0072B2" stroke-width="1.4"/>
+<text x="88" y="138" font-size="14" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">t0</text>
+<text x="88" y="154" font-size="11" text-anchor="middle" fill="#0072B2" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">→e0</text>
+<rect x="130" y="120" width="56" height="40" rx="6" fill="#CFE7F7" stroke="#0072B2" stroke-width="1.4"/>
+<text x="158" y="138" font-size="14" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">t1</text>
+<text x="158" y="154" font-size="11" text-anchor="middle" fill="#0072B2" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">→e0</text>
+<rect x="200" y="120" width="56" height="40" rx="6" fill="#FBE0D0" stroke="#D55E00" stroke-width="2.2"/>
+<text x="228" y="138" font-size="14" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">t2</text>
+<text x="228" y="154" font-size="11" text-anchor="middle" fill="#0072B2" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">→e0</text>
+<rect x="270" y="120" width="56" height="40" rx="6" fill="#FBE3B3" stroke="#E69F00" stroke-width="1.4"/>
+<text x="298" y="138" font-size="14" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">t3</text>
+<text x="298" y="154" font-size="11" text-anchor="middle" fill="#E69F00" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">→e1</text>
+<rect x="340" y="120" width="56" height="40" rx="6" fill="#FBE3B3" stroke="#E69F00" stroke-width="1.4"/>
+<text x="368" y="138" font-size="14" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">t4</text>
+<text x="368" y="154" font-size="11" text-anchor="middle" fill="#E69F00" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">→e1</text>
+<rect x="410" y="120" width="56" height="40" rx="6" fill="#C7EBDD" stroke="#009E73" stroke-width="1.4"/>
+<text x="438" y="138" font-size="14" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">t5</text>
+<text x="438" y="154" font-size="11" text-anchor="middle" fill="#009E73" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">→e2</text>
+<rect x="480" y="120" width="56" height="40" rx="6" fill="#FBE0D0" stroke="#D55E00" stroke-width="2.2"/>
+<text x="508" y="138" font-size="14" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">t6</text>
+<text x="508" y="154" font-size="11" text-anchor="middle" fill="#0072B2" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">→e0</text>
+<rect x="550" y="120" width="56" height="40" rx="6" fill="#F1D6E6" stroke="#CC79A7" stroke-width="1.4"/>
+<text x="578" y="138" font-size="14" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">t7</text>
+<text x="578" y="154" font-size="11" text-anchor="middle" fill="#CC79A7" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">→e3</text>
+<text x="120" y="294" font-size="13" text-anchor="middle" fill="#0072B2" font-weight="700">专家 0</text>
+<rect x="60" y="300" width="120" height="38" rx="5" fill="#CFE7F7" stroke="#0072B2" stroke-width="1.4"/>
+<text x="120" y="324" font-size="13" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">t0</text>
+<path d="M88,162 L80,276" stroke="#999" stroke-width="1.1" fill="none" marker-end="url(#arr)"/>
+<rect x="60" y="346" width="120" height="38" rx="5" fill="#CFE7F7" stroke="#0072B2" stroke-width="1.4"/>
+<text x="120" y="370" font-size="13" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">t1</text>
+<path d="M158,162 L160,276" stroke="#999" stroke-width="1.1" fill="none" marker-end="url(#arr)"/>
+<text x="260" y="294" font-size="13" text-anchor="middle" fill="#E69F00" font-weight="700">专家 1</text>
+<rect x="200" y="300" width="120" height="38" rx="5" fill="#FBE3B3" stroke="#E69F00" stroke-width="1.4"/>
+<text x="260" y="324" font-size="13" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">t3</text>
+<path d="M298,162 L220,276" stroke="#999" stroke-width="1.1" fill="none" marker-end="url(#arr)"/>
+<rect x="200" y="346" width="120" height="38" rx="5" fill="#FBE3B3" stroke="#E69F00" stroke-width="1.4"/>
+<text x="260" y="370" font-size="13" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">t4</text>
+<path d="M368,162 L300,276" stroke="#999" stroke-width="1.1" fill="none" marker-end="url(#arr)"/>
+<text x="430" y="294" font-size="13" text-anchor="middle" fill="#009E73" font-weight="700">专家 2</text>
+<rect x="370" y="300" width="120" height="38" rx="5" fill="#C7EBDD" stroke="#009E73" stroke-width="1.4"/>
+<text x="430" y="324" font-size="13" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">t5</text>
+<path d="M438,162 L390,276" stroke="#999" stroke-width="1.1" fill="none" marker-end="url(#arr)"/>
+<rect x="370" y="346" width="120" height="38" rx="5" fill="#FFFFFF" stroke="#009E73" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="430" y="370" font-size="12" text-anchor="middle" fill="#888" font-weight="400">空槽（补零）</text>
+<text x="570" y="294" font-size="13" text-anchor="middle" fill="#CC79A7" font-weight="700">专家 3</text>
+<rect x="510" y="300" width="120" height="38" rx="5" fill="#F1D6E6" stroke="#CC79A7" stroke-width="1.4"/>
+<text x="570" y="324" font-size="13" text-anchor="middle" fill="#222" font-weight="700" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">t7</text>
+<path d="M578,162 L530,276" stroke="#999" stroke-width="1.1" fill="none" marker-end="url(#arr)"/>
+<rect x="510" y="346" width="120" height="38" rx="5" fill="#FFFFFF" stroke="#CC79A7" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="570" y="370" font-size="12" text-anchor="middle" fill="#888" font-weight="400">空槽（补零）</text>
+<rect x="48" y="258" width="294" height="140" rx="10" fill="none" stroke="#9A9A9A" stroke-width="1.4" stroke-dasharray="3 3"/>
+<text x="195" y="416" font-size="12" text-anchor="middle" fill="#555" font-weight="400">EP rank 0（专家 0、1）</text>
+<rect x="358" y="258" width="294" height="140" rx="10" fill="none" stroke="#9A9A9A" stroke-width="1.4" stroke-dasharray="3 3"/>
+<text x="505" y="416" font-size="12" text-anchor="middle" fill="#555" font-weight="400">EP rank 1（专家 2、3）</text>
+<rect x="690" y="270" width="190" height="100" rx="8" fill="#FDF0E8" stroke="#D55E00" stroke-width="1.6"/>
+<text x="785" y="294" font-size="14" text-anchor="middle" fill="#D55E00" font-weight="700">溢出：t2、t6</text>
+<text x="785" y="318" font-size="12" text-anchor="middle" fill="#555" font-weight="400">专家 0 已满，这一层</text>
+<text x="785" y="336" font-size="12" text-anchor="middle" fill="#555" font-weight="400">只走残差：y = x</text>
+<text x="785" y="356" font-size="11" text-anchor="middle" fill="#777" font-weight="400">（Switch §2.2）</text>
+<path d="M228,162 C228,200 750,190 785,268" stroke="#D55E00" stroke-width="1.4" fill="none" stroke-dasharray="5 3" marker-end="url(#arrd)"/>
+<path d="M508,162 C508,200 750,190 785,268" stroke="#D55E00" stroke-width="1.4" fill="none" stroke-dasharray="5 3" marker-end="url(#arrd)"/>
+<text x="910" y="276" font-size="13" text-anchor="start" fill="#333" font-weight="700">dispatch：源 rank 把缓冲</text>
+<text x="910" y="296" font-size="12" text-anchor="start" fill="#555" font-weight="400">[专家, 槽位, h] 沿专家维切开</text>
+<text x="910" y="314" font-size="12" text-anchor="start" fill="#555" font-weight="400">做 all-to-all，专家所在 rank</text>
+<text x="910" y="332" font-size="12" text-anchor="start" fill="#555" font-weight="400">收齐各源的槽位；combine 是</text>
+<text x="910" y="350" font-size="12" text-anchor="start" fill="#555" font-weight="400">逆向 all-to-all，再乘门值写回。</text>
+<text x="60" y="450" font-size="14" text-anchor="start" fill="#222" font-weight="700">改变容量因子（同一组路由）</text>
+<text x="60" y="484" font-size="13" text-anchor="start" fill="#555" font-weight="700">容量因子</text>
+<text x="200" y="484" font-size="13" text-anchor="start" fill="#555" font-weight="700">容量</text>
+<text x="300" y="484" font-size="13" text-anchor="start" fill="#555" font-weight="700">缓冲槽位总数</text>
+<text x="460" y="484" font-size="13" text-anchor="start" fill="#555" font-weight="700">丢弃 token</text>
+<text x="620" y="484" font-size="13" text-anchor="start" fill="#555" font-weight="700">空槽（白算的位置）</text>
+<line x1="60" y1="494" x2="820" y2="494" stroke="#CCC"/>
+<text x="60" y="520" font-size="13" text-anchor="start" fill="#222" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">1.0</text>
+<text x="200" y="520" font-size="13" text-anchor="start" fill="#222" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">2</text>
+<text x="300" y="520" font-size="13" text-anchor="start" fill="#222" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">8</text>
+<text x="460" y="520" font-size="13" text-anchor="start" fill="#222" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">2（t2、t6）</text>
+<text x="620" y="520" font-size="13" text-anchor="start" fill="#222" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">2</text>
+<text x="60" y="548" font-size="13" text-anchor="start" fill="#222" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">1.25</text>
+<text x="200" y="548" font-size="13" text-anchor="start" fill="#222" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">3</text>
+<text x="300" y="548" font-size="13" text-anchor="start" fill="#222" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">12</text>
+<text x="460" y="548" font-size="13" text-anchor="start" fill="#222" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">1（t6）</text>
+<text x="620" y="548" font-size="13" text-anchor="start" fill="#222" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">5</text>
+<text x="60" y="576" font-size="13" text-anchor="start" fill="#222" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">2.0</text>
+<text x="200" y="576" font-size="13" text-anchor="start" fill="#222" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">4</text>
+<text x="300" y="576" font-size="13" text-anchor="start" fill="#222" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">16</text>
+<text x="460" y="576" font-size="13" text-anchor="start" fill="#222" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">0</text>
+<text x="620" y="576" font-size="13" text-anchor="start" fill="#222" font-weight="400" font-family="Menlo, Consolas, DejaVu Sans Mono, monospace">8</text>
+<text x="60" y="630" font-size="12" text-anchor="start" fill="#555" font-weight="400">Megatron Core 0.20.1 的 get_capacity 取上整、按 k 倍 token 数计，默认丢弃路由概率最低的分配（drop_policy="probs"）；本图按 token 顺序丢弃，与 GShard 算法 1 相同。</text>
+</svg>

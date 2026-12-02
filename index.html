@@ -1408,7 +1408,8 @@
 </section>
 <section class="toc-part" aria-labelledby="part-training">
 <h2 id="part-training" class="part-heading">第 8 篇　模型训练</h2>
-<p>从 PyTorch 的一次更新出发，看 DDP、FSDP2、Megatron 和 DeepSpeed 怎样分配数据、计算和训练状态。<a href="examples/training/README.md">运行本篇示例</a>。</p>
+<p>先在一张卡或一台 CPU 机器上把一次更新做对；再按硬件分两条路：CPU 用多线程和参数服务器扩展，GPU 先算清一张卡为什么放不下，再用副本、分片与模型并行把训练分到多张卡上。<a href="examples/training/README.md">运行本篇示例</a>。</p>
+<p class="toc-group">共同基础</p>
 <ol class="toc">
 <li class="toc-chapter" data-chapter="ch95.html">
   <h3><a href="chapters/ch95.html"><span class="toc-number">8.1</span> <span>PyTorch：一次训练更新怎样完成</span></a></h3>
@@ -1422,37 +1423,94 @@
     </ol>
   </details>
 </li>
-<li class="toc-chapter" data-chapter="ch96.html">
-  <h3><a href="chapters/ch96.html"><span class="toc-number">8.2</span> <span>从 DDP 到 FSDP2：副本与分片</span></a></h3>
+</ol>
+<p class="toc-group">CPU：单机与参数服务器</p>
+<ol class="toc">
+<li class="toc-chapter" data-chapter="ch112.html">
+  <h3><a href="chapters/ch112.html"><span class="toc-number">8.2</span> <span>单机 CPU 训练：线程、数据管线与 BF16</span></a></h3>
   <details>
     <summary aria-label="8.2 章小节">小节</summary>
     <ol class="toc toc-sections">
-      <li><a href="chapters/ch96.html#ddp-gradient-average"><span class="toc-number">8.2.1</span> <span>DDP 同步的是梯度</span></a></li>
-      <li><a href="chapters/ch96.html#ddp-accumulation"><span class="toc-number">8.2.2</span> <span>几个 microbatch 什么时候同步一次</span></a></li>
-      <li><a href="chapters/ch96.html#fsdp2-state-sharding"><span class="toc-number">8.2.3</span> <span>用 FSDP2 缩小副本占用</span></a></li>
-      <li><a href="chapters/ch96.html#accelerate-backends"><span class="toc-number">8.2.4</span> <span>Accelerate：同一个训练循环怎样换后端</span></a></li>
+      <li><a href="chapters/ch112.html#intra-inter-op-threads"><span class="toc-number">8.2.1</span> <span>一个进程里的两组线程池</span></a></li>
+      <li><a href="chapters/ch112.html#dataloader-workers"><span class="toc-number">8.2.2</span> <span>DataLoader worker：另起进程，与计算重叠</span></a></li>
+      <li><a href="chapters/ch112.html#cpu-bf16-autocast"><span class="toc-number">8.2.3</span> <span>CPU 上的 BF16 autocast 与 channels_last</span></a></li>
+      <li><a href="chapters/ch112.html#when-cpu-training"><span class="toc-number">8.2.4</span> <span>什么时候值得在 CPU 上训练</span></a></li>
     </ol>
   </details>
 </li>
-<li class="toc-chapter" data-chapter="ch97.html">
-  <h3><a href="chapters/ch97.html"><span class="toc-number">8.3</span> <span>Megatron：把一层和多层分给不同设备</span></a></h3>
+<li class="toc-chapter" data-chapter="ch113.html">
+  <h3><a href="chapters/ch113.html"><span class="toc-number">8.3</span> <span>参数服务器：多机 CPU 训练</span></a></h3>
   <details>
     <summary aria-label="8.3 章小节">小节</summary>
     <ol class="toc toc-sections">
-      <li><a href="chapters/ch97.html#megatron-tp"><span class="toc-number">8.3.1</span> <span>宽层沿哪个轴切</span></a></li>
-      <li><a href="chapters/ch97.html#megatron-pp"><span class="toc-number">8.3.2</span> <span>模型深了，让微批在多个阶段流动</span></a></li>
-      <li><a href="chapters/ch97.html#megatron-topology"><span class="toc-number">8.3.3</span> <span>先画设备组，再选并行度</span></a></li>
+      <li><a href="chapters/ch113.html#server-worker-push-pull"><span class="toc-number">8.3.1</span> <span>server、worker 与按 key 分片的 pull/push</span></a></li>
+      <li><a href="chapters/ch113.html#bsp-asp-ssp"><span class="toc-number">8.3.2</span> <span>BSP、ASP 与 SSP：用陈旧度换吞吐</span></a></li>
+      <li><a href="chapters/ch113.html#hogwild-downpour"><span class="toc-number">8.3.3</span> <span>异步什么时候可行：Hogwild!、Downpour 与容错</span></a></li>
+      <li><a href="chapters/ch113.html#ps-vs-allreduce"><span class="toc-number">8.3.4</span> <span>与 all-reduce 数据并行相比</span></a></li>
+    </ol>
+  </details>
+</li>
+</ol>
+<p class="toc-group">GPU 单卡：一张卡为什么放不下</p>
+<ol class="toc">
+<li class="toc-chapter" data-chapter="ch114.html">
+  <h3><a href="chapters/ch114.html"><span class="toc-number">8.4</span> <span>单卡 GPU：显存账本与吞吐</span></a></h3>
+  <details>
+    <summary aria-label="8.4 章小节">小节</summary>
+    <ol class="toc toc-sections">
+      <li><a href="chapters/ch114.html#memory-ledger"><span class="toc-number">8.4.1</span> <span>显存账本：模型状态、激活与其余部分</span></a></li>
+      <li><a href="chapters/ch114.html#activation-checkpointing"><span class="toc-number">8.4.2</span> <span>激活重计算：多算一次前向，少存中间结果</span></a></li>
+      <li><a href="chapters/ch114.html#throughput"><span class="toc-number">8.4.3</span> <span>吞吐：编译、microbatch 与精度</span></a></li>
+      <li><a href="chapters/ch114.html#beyond-one-gpu"><span class="toc-number">8.4.4</span> <span>一张卡仍放不下时</span></a></li>
+    </ol>
+  </details>
+</li>
+</ol>
+<p class="toc-group">GPU 多卡：副本、分片与模型并行</p>
+<ol class="toc">
+<li class="toc-chapter" data-chapter="ch96.html">
+  <h3><a href="chapters/ch96.html"><span class="toc-number">8.5</span> <span>DDP 与 Accelerate：用副本加速</span></a></h3>
+  <details>
+    <summary aria-label="8.5 章小节">小节</summary>
+    <ol class="toc toc-sections">
+      <li><a href="chapters/ch96.html#ddp-gradient-average"><span class="toc-number">8.5.1</span> <span>DDP 同步的是梯度</span></a></li>
+      <li><a href="chapters/ch96.html#ddp-accumulation"><span class="toc-number">8.5.2</span> <span>几个 microbatch 什么时候同步一次</span></a></li>
+      <li><a href="chapters/ch96.html#accelerate-backends"><span class="toc-number">8.5.3</span> <span>Accelerate：同一个训练循环怎样换后端</span></a></li>
     </ol>
   </details>
 </li>
 <li class="toc-chapter" data-chapter="ch98.html">
-  <h3><a href="chapters/ch98.html"><span class="toc-number">8.4</span> <span>DeepSpeed ZeRO：训练状态放在哪里</span></a></h3>
+  <h3><a href="chapters/ch98.html"><span class="toc-number">8.6</span> <span>FSDP2 与 DeepSpeed ZeRO：把训练状态分片</span></a></h3>
   <details>
-    <summary aria-label="8.4 章小节">小节</summary>
+    <summary aria-label="8.6 章小节">小节</summary>
     <ol class="toc toc-sections">
-      <li><a href="chapters/ch98.html#zero-ledger"><span class="toc-number">8.4.1</span> <span>先算清每个状态占多少</span></a></li>
-      <li><a href="chapters/ch98.html#zero-offload"><span class="toc-number">8.4.2</span> <span>分片和 offload 各自把数据移去哪</span></a></li>
-      <li><a href="chapters/ch98.html#training-to-inference"><span class="toc-number">8.4.3</span> <span>从训练检查点走到推理权重</span></a></li>
+      <li><a href="chapters/ch98.html#zero-ledger"><span class="toc-number">8.6.1</span> <span>先算清每个状态占多少</span></a></li>
+      <li><a href="chapters/ch98.html#fsdp2-state-sharding"><span class="toc-number">8.6.2</span> <span>FSDP2：PyTorch 原生的全分片</span></a></li>
+      <li><a href="chapters/ch98.html#zero-offload"><span class="toc-number">8.6.3</span> <span>分片和 offload 各自把数据移去哪</span></a></li>
+      <li><a href="chapters/ch98.html#training-to-inference"><span class="toc-number">8.6.4</span> <span>从训练检查点走到推理权重</span></a></li>
+    </ol>
+  </details>
+</li>
+<li class="toc-chapter" data-chapter="ch97.html">
+  <h3><a href="chapters/ch97.html"><span class="toc-number">8.7</span> <span>Megatron：把一层和多层分给不同设备</span></a></h3>
+  <details>
+    <summary aria-label="8.7 章小节">小节</summary>
+    <ol class="toc toc-sections">
+      <li><a href="chapters/ch97.html#megatron-tp"><span class="toc-number">8.7.1</span> <span>宽层沿哪个轴切</span></a></li>
+      <li><a href="chapters/ch97.html#megatron-pp"><span class="toc-number">8.7.2</span> <span>模型深了，让微批在多个阶段流动</span></a></li>
+      <li><a href="chapters/ch97.html#megatron-topology"><span class="toc-number">8.7.3</span> <span>先画设备组，再选并行度</span></a></li>
+    </ol>
+  </details>
+</li>
+<li class="toc-chapter" data-chapter="ch115.html">
+  <h3><a href="chapters/ch115.html"><span class="toc-number">8.8</span> <span>序列并行、上下文并行与专家并行</span></a></h3>
+  <details>
+    <summary aria-label="8.8 章小节">小节</summary>
+    <ol class="toc toc-sections">
+      <li><a href="chapters/ch115.html#sequence-parallel"><span class="toc-number">8.8.1</span> <span>序列并行：把 TP 组里剩下的激活也切开</span></a></li>
+      <li><a href="chapters/ch115.html#context-parallel"><span class="toc-number">8.8.2</span> <span>上下文并行：KV 绕环，还是让头换位</span></a></li>
+      <li><a href="chapters/ch115.html#expert-parallel"><span class="toc-number">8.8.3</span> <span>专家并行：容量、丢弃与两次 all-to-all</span></a></li>
+      <li><a href="chapters/ch115.html#parallel-mesh"><span class="toc-number">8.8.4</span> <span>把 TP、CP、EP、PP、DP 排进一张设备网格</span></a></li>
     </ol>
   </details>
 </li>
