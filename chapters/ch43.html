@@ -47,7 +47,7 @@
         model(ids[:, :-1]).flatten(0, 1), ids[:, 1:].flatten()
     )
 </code></pre><p class="snippet-source">摘自 foundations/transformer.py · main.nll；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-16-4">2.16.4　从课堂模型到现代 Transformer</h2>
-<p>现代实现可能把 LayerNorm 换成只按均方根缩放的 RMSNorm，把普通 MLP 换成 SwiGLU 等门控 FFN，把多头注意力换成让多个查询头共享 K/V 的 GQA，或换成把 K/V 压成低维潜向量的 MLA，把稠密 FFN 换成按 token 路由的专家，把全部历史读取换成稀疏或压缩状态。<a href="ch56.html">4.10</a> 用 Llama 3 的真实配置逐项走过 RMSNorm、门控 FFN 与 GQA 三种替换。每次都应问改变了张量、求导、信息可达性还是执行算法。KV 缓存存放的是推理时为已读 token 算出的 K、V 中间结果，随输入而变，不参与梯度更新；参数是训练得到、推理时固定的权重。二者不是一件事（缓存机制见 <a href="ch92.html">9.2</a>）。</p>
+<p>现代实现可能把 LayerNorm 换成只按均方根缩放的 RMSNorm，把普通 MLP 换成 SwiGLU 等门控 FFN，把多头注意力换成让多个查询头共享 K/V 的 GQA，或换成把 K/V 压成低维潜向量的 MLA，把稠密 FFN 换成按 token 路由的专家，把全部历史读取换成稀疏或压缩状态。<a href="ch56.html">4.10</a> 用 Llama 3 的真实配置逐项走过 RMSNorm、门控 FFN 与 GQA 三种替换。每次都应问改变了张量、求导、信息可达性还是执行算法。KV 缓存存放的是推理时为已读 token 算出的 K、V 中间结果，随输入而变，不参与梯度更新；参数是训练得到、推理时固定的权重。二者不是一件事（缓存机制见 <a href="ch92.html">10.2</a>）。</p>
 <p>课堂模型没有缓存和真实 tokenizer；4.4 自然语言一章使用真正 Transformers 小配置检查缓存与正式标签接口，再提供真实权重入口。应先区分随机初始化、从头训练、预训练与后训练，再比较架构效果。</p>
 <h2 id="section-2-16-5">2.16.5　进入领域篇：沿历史看取舍</h2>
 <p>第 4 篇的表格、时序、视觉、语言、推荐和多模态各章（4.1–4.6）会把这些部件放回各自的数据约束。经典路线作为对照保留，重点看现代模型为何选择新的 token、目标、状态与适配方式。相同的 API 或骨干，不代表相同的预训练能力，也不能替代严格的数据切分与实际评测。</p>

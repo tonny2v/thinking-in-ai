@@ -251,6 +251,7 @@ def main():
             "learning-nested.html",
             "learning-validation.html",
         ],
+        [f"ch{n}.html" for n in (116, 117, 118, 119, 120, 125, 121, 122, 123, 124)],
         [f"ch{n}.html" for n in range(64, 75)],
         [f"ch{n}.html" for n in (85, 80, 81, 82, 79, 86, 83, 84)],
         [f"ch{n}.html" for n in (95, 112, 113, 114, 96, 98, 97, 115)],
@@ -259,7 +260,7 @@ def main():
         [f"ch{n}.html" for n in range(101, 106)],
         [f"ch{n}.html" for n in range(106, 112)],
     )
-    part_ids = [f"part-{letter}" for letter in "abcdefg"] + ["part-training", "part-inference", "part-h", "part-rsi", "part-outlook"]
+    part_ids = [f"part-{letter}" for letter in "abcde"] + ["part-data", "part-f", "part-g"] + ["part-training", "part-inference", "part-h", "part-rsi", "part-outlook"]
     numbered = check_numbering(pages, groups, part_ids)
     cited = check_citations(groups[3:])
     chain = [name for group in groups for name in group]

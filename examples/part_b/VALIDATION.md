@@ -1,3 +1,18 @@
+# 新增第 6 篇「数据：样本与特征」、原第 6–12 篇顺延，并扩写 5.4 强化学习（2026-12-03）
+
+- 结构：在第 5 篇与原第 6 篇之间插入第 6 篇（锚点 `part-data`，实验在 `examples/data/`），10 章分两组。样本组：6.1 来源、抽样与分布偏移（ch116），6.2 标签（ch117），6.3 权重、配比与负采样（ch118），6.4 增强与合成（ch119），6.5 大模型预训练数据（ch120），6.6 大模型后训练样本（ch125）。特征组：6.7 编码（ch121），6.8 交叉（ch122），6.9 泄露与训练–服务一致性（ch123），6.10 选择与归因（ch124）。导航链 learning-validation → ch116 → … → ch120 → ch125 → ch121 → … → ch124 → ch64；`check_book.py` 的 groups 与 part_ids 同步。
+- 顺延：原第 6–12 篇改为第 7–13 篇，文件名与锚点 id 不变。脚本按上下文改了 h1/h2、title、目录、图号、引用标签 S6.x→S7.x 等、导航文字、站内链接文字与「第 N 篇」。歧义编号逐条人工判定：100 处待判中 12 处二级编号判为章节引用；61 处数值（如「7.7 个百分点」「7.5B」）、论文节号「§6.2」保持不变。文档与脚本注释同步顺延，intro.html 的全书地图与 index 的研究笔记链接手工改写。
+- 过程事故：文档重编脚本导入了顶层直接执行的 `renumber.py`，导致全书被二次顺延。已从 HEAD 恢复全部被跟踪文件，重跑一次重编；不受 git 跟踪的 CLAUDE.md 与 `examples/data/README.md` 手工改回。复核：全书「链接文字编号 = 目标章实际编号」校验 0 处不一致（6,675 个本地链接与锚点）。
+- 5.4（ch27）：新增 5.4.3 三条主线（价值与信用分配、策略优化、探索与算力分配，配图 5.4-2）、5.4.4 两次耦合（AlphaZero；推理模型）、5.4.8 语言模型后训练的三要素（表 5.4-1）。原节显示号顺延，id 不变；参考文献由 12 条增至 32 条。用户材料中三处按原文修正：R1 补充材料 G.2 报告 PRM 与 MCTS 未奏效，MCTS+PRM 写为研究路线（rStar-Math、AlphaProof、Lightman PRM、Math-Shepherd）；DPO 写为由 KL 约束目标推出的离线偏好损失，是策略线的旁支；RND 与伪计数分写。
+- 撰写：7 个子代理分写 10 章与 5.4，主代理负责全部共享文件。新增论文数字均对照原文 PDF 的节、表、图。用户提供的订票 Agent 样本用作 6.6 的贯穿例子（教学设定）；查不到出处的做法写成本书的设计建议（配套变体、label_reason、保存行为 logprob 与策略版本、跨 tokenizer 按字符边界对齐）。
+- 运行（macOS，Python 3.11，torch 2.9.1，numpy 2.4.0，scikit-learn 1.8.0）：`python examples/data/run_all.py` 中 10 个脚本全部退出 0，关键输出：MAR 下 IPW 0.601（真值 0.600），μ=1 时 ESS/n 0.370；偏斜表 κ 0.444，前向校正 0.826（噪声标签直接训练 0.717），置信学习精确率 0.929；欠采样先验校正后平均概率 0.0101（基率 0.0100），logQ 校正后 RMSE 1.16→0.36；平移增强 0.56→0.79，SMOTE k=40 越界 15%；LSH 召回 0.932，13-gram 原文污染召回 1.00、改写后 0.00；SFT 监督 16/41 个 token，GRPO 优势 ±0.866，反向 KL 枚举 0.6624、采样估计 0.6639；目标编码样本内测试 AUC 0.730、K 折 0.749，哈希碰撞率 0.2636（理论 0.2630）；未见组合 AUC：显式交叉 0.587、FM 0.815；窗口泄露离线/线上 AUC 0.866/0.688，先选特征后 CV 0.967、折内选择 0.600；x2 边际/条件置换 0.215/−0.002。
+- 检查：`render.py` 后 `check_book.py` 通过，重复执行 render.py 无 diff，`git diff --check` 通过；9 张新图 xmllint 通过，rsvg-convert 转 1400 px 目检无溢出或重叠；正文「片段 N」引用与生成编号一致；新章与 5.4 的 169 个外链中，普通链接全部返回 200、DOI 全部已注册。
+- 未验证：页面未在浏览器中目检；脚本只在 scikit-learn 1.8 上运行过（书中锁定 1.7.2，所用 API 两版都有）；部分文献只引 arXiv 版本，未核对正式发表信息（DCLM、rStar-Math、Tülu 3、VC-PPO、VAPO 等）；R1 只对照了 arXiv 当前版本；feature_attribution.py 在高负载机器上用时超过 30 秒的目标。
+
+```text
+PASS: 144 HTML pages; 6675 local links/anchors; 936 unique local resources; 289 source-derived snippets; 104 complete programs; 139 numbered chapters; 853 linked bibliography entries in Part D–L.
+```
+
 # 第 1 篇拆为 8 章并逐章扩写（2026-12-02）
 
 - 结构：原 1.1 单章 9 节拆为 8 章：1.1 从可计算的问题开始（`a-history.html`，兼全篇入口）、1.2 符号主义（新 `a-symbolic.html`）、1.3 统计学习（新 `a-statistical.html`）、1.4 深度学习（新 `a-deep-learning.html`）、1.5 强化学习（新 `a-reinforcement.html`）、1.6 序列与 Transformer（新 `a-transformer.html`）、1.7 规模与基础模型（新 `a-scale.html`）、1.8 生成、推理与工具（新 `a-generative.html`）。每章 4 节，正文合计约 3.07 万汉字（各章 2.9k–4.8k）。原 h2 id 随节迁入新章；`a-history.html` 的“1.1.4 本篇路线”以同名 `li id`（history-2…6、statistical-learning、reinforcement-learning、scale-and-compute）保留旧锚点并链到新章。导航链 a-history→a-symbolic→…→a-generative→b-intro；首页目录与 `check_book.py` groups 同步。图号随章重编（原图 1.1-2/3/4/5 → 1.4-1、1.6-1、1.7-1、1.7-2），新增图 1.2-1、1.3-1、1.5-1、1.7-3（教学设定，按 Schaeffer 等 2023 §2 公式计算）、1.8-1。含公式的 1.2、1.7、1.8 在 head 中加载本地 KaTeX 与 `math.js`（原 1.1 页面未加载，公式显示为原文）。

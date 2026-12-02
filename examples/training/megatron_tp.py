@@ -1,4 +1,4 @@
-"""用 Megatron Core 0.20.1 在两张 CUDA 卡上复现 8.3 的张量分片。"""
+"""用 Megatron Core 0.20.1 在两张 CUDA 卡上复现 9.3 的张量分片。"""
 
 import os
 

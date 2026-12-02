@@ -1,0 +1,311 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>6.7　特征编码：数值、类别、缺失与哈希 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 6 篇 · 数据：样本与特征</p><h1>6.7　特征编码：数值、类别、缺失与哈希</h1><p class="lead">原始字段要先变成数，模型才能读。每一种变法都替模型做了一个假设：哪些差别算大、缺失意味着什么、两个类别有多像。本章逐一说明这些假设各在什么条件下成立，失效时怎样识别。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch121.svg" alt="6.7　特征编码：数值、类别、缺失与哈希的计算示意"><figcaption>数值：线性模型看尺度，树只看排序；缺失：插补值之外再给一列指示；目标编码：自己的标签不进自己的特征；哈希：用碰撞换掉词表</figcaption></figure><!-- lesson-generated:end -->
+<h2 id="section-6-7-1">6.7.1　一个例子：收入取对数之后，谁的结果变了</h2>
+<p>三位客户的月收入是 3、30、300（千元），教学设定。标准化先减均值 111、再除以总体标准差 134.1，得到 −0.805、−0.604、1.409。前两位只差 0.20，后两位差 2.01。线性模型给这一列一个系数 \(w\)，于是它断定“3 千到 3 万”的影响只有“3 万到 30 万”的十分之一。换成 \(\log_{10}\) 后三者是 0.477、1.477、2.477，间距相等，断言变成“每翻十倍，影响相同”。两种编码对同一组数据给出两个不同的模型族，选哪个取决于目标与收入的真实关系，不取决于数值本身。</p>
+<p>对决策树，两种编码没有区别。树只问“收入是否大于阈值 \(t\)”，在原始值上把 30 和 300 分开的阈值，取对数后恰好对应 1.477 与 2.477 之间的某个阈值，左右两边的样本集合完全相同。任何严格单调变换 \(g\) 都满足 \(\{i: x_i\le t\}=\{i: g(x_i)\le g(t)\}\)，所以树的训练集划分、叶子取值都不变。实验在 1 万条合成样本上核对了这一点：深度 4 的树在原始收入和对数收入上，每个训练样本落入的叶子编号逐一相同。同一份数据上，目标的真实对数几率是 \(1.5(\ln x-3)\) 加另一个正态特征，逻辑回归用标准化原始收入时测试 AUC 为 0.850，用对数收入时为 0.866。单独一列时两者 AUC 必然相等，因为单列线性打分只是单调变换，排序不变；差别只在与其他特征相加时出现。</p>
+<p>由此可以把常见的数值编码按“改变了什么”归类。标准化与 min-max 缩放是仿射变换，不改变线性模型能表达的函数集合，只改变优化的条件数和正则化的相对强度：L2 惩罚 \(\lambda w^2\) 对一列乘以 1000 的特征几乎不起作用，对同一列除以 1000 后则压得很重。对数、Box-Cox 与分位数变换是非线性单调变换，改变了线性模型族本身。scikit-learn 的 <code>QuantileTransformer</code> 把每列映射到均匀分布，或经 <code>output_distribution='normal'</code> 映射到正态分布，正态输出在两端截断，使训练集的最小值、最大值不会变成无穷 <a class="cite" href="#ref-8">[S6.7-8]</a>。它对重尾和离群点稳健，代价是把原始间距全部换成秩，训练集外的值被压到边界。</p>
+<p>分箱更进一步：把数值切成若干区间，每个区间一个指示变量，线性模型于是能学分段常数函数。<code>KBinsDiscretizer</code> 提供等宽、等频和按一维 k-means 三种切法 <a class="cite" href="#ref-8">[S6.7-8]</a>。分箱的代价是箱内信息丢失、箱边界处预测跳变。Gorishniy 等提出的分段线性编码（PLE）在箱内保留位置：第 \(t\) 维在 \(x\) 越过第 \(t\) 箱时为 1，落在箱内时取箱内相对位置，未到时为 0；只有一个箱时就退化为原标量（§3.2，式 1）<a class="cite" href="#ref-7">[S6.7-7]</a>。同文还用周期函数 \(\sin,\cos\) 加可学习频率给数值做嵌入。作者报告，配上合适的数值嵌入，简单的 MLP 类模型常能与基于注意力的表格模型持平（摘要）<a class="cite" href="#ref-7">[S6.7-7]</a>。这说明神经网络对数值特征的“读入”方式本身是一个自由度，不只是预处理细节。树模型不需要这些：<code>HistGradientBoosting</code> 先把每列分进至多 255 个箱，阈值只在箱边界上选 <a class="cite" href="#ref-9">[S6.7-9]</a>，它内部已经做了分箱。树与 MLP 在交互机制上的差别见 <a href="ch50.html#section-4-1-2">4.1.2</a>。</p>
+<h2 id="missing-values">6.7.2　缺失值：缺失本身可能就是信号</h2>
+<p>插补之前要先问缺失怎样产生。Rubin 把缺失机制分为三类 <a class="cite" href="#ref-1">[S6.7-1]</a>。设 \(M\) 为缺失指示，\(X_{\text{obs}}\)、\(X_{\text{mis}}\) 为观测到和缺失的部分。完全随机缺失（MCAR）指 \(P(M\mid X)\) 与 \(X\) 无关，例如传感器随机掉线。随机缺失（MAR）指 \(P(M\mid X)=P(M\mid X_{\text{obs}})\)，缺失只取决于观测到的变量，例如年长用户更常不填收入，而年龄已知。非随机缺失（MNAR）指缺失还取决于缺失值本身，例如高收入者更常不填收入。三类机制在统计推断里的后果不同：Rubin 证明在 MAR 及参数可分的条件下，基于似然的推断可以忽略缺失机制，MNAR 下不行。样本层面的选择偏差与 MNAR 的关系见 <a href="ch116.html">6.1</a>。</p>
+<p>预测与推断的要求不同。Josse 等把这些经典结论改写到“训练和测试都有缺失”的监督学习设定，得到一个与推断直觉相反的结论：训练与测试用同一个常数插补，再交给一个普适一致的学习器，在 MAR 条件下预测是一致的（§4.2，定理 3）<a class="cite" href="#ref-5">[S6.7-5]</a>。理由是插补值本身成为一个可识别的取值，足够灵活的模型能学到“等于这个常数时意味着缺失”。推断里均值插补会扭曲分布、低估方差，预测里只要训练与测试一致，这些扭曲不一定有害。同一定理也说明了一致性的来源：若测试集改用测试集自己的均值插补，插补值变了，模型学到的“缺失标记”就失效。这属于训练–服务不一致，归 <a href="ch123.html">6.9</a>。</p>
+<p>当缺失本身携带信息时，Josse 等在 §4.1.4 给出一个例子：仅靠插补（无论单次还是多重）都恢复不了目标函数，必须把缺失指示作为额外输入 <a class="cite" href="#ref-5">[S6.7-5]</a>。“普适一致”在这里是关键前提。逻辑回归不是普适一致的，它只能给插补值一个与其他数值共用的斜率。实验构造了 MNAR：\(x\sim\mathcal N(0,1)\)，目标对数几率为 \(2x\)，\(x\) 越大越可能缺失，缺失率 33.3%。均值插补后逻辑回归的测试 AUC 为 0.704；再加一列缺失指示，AUC 升到 0.837。指示变量给缺失组一个独立的截距，缺失组的平均点击率因此不再被压到中位附近。</p>
+<p>树模型可以在分裂时直接处理缺失。<code>HistGradientBoosting</code> 训练时在每个分裂点学习缺失样本走左还是走右，依据是哪边增益更大；训练中某列没见过缺失时，测试中的缺失样本走样本较多的一侧 <a class="cite" href="#ref-9">[S6.7-9]</a>。这正是 Josse 等推荐的“缺失并入属性”（MIA）思路，它对缺失有信息和无信息两种情况都适用（§5）<a class="cite" href="#ref-5">[S6.7-5]</a>。同一份实验数据上，直接把 NaN 交给 HGB，测试 AUC 为 0.834，与“均值插补 + 指示变量”的逻辑回归相当。实践上的判断规则可以归纳为两条：模型容量有限时显式加指示变量；训练与测试必须用同一套从训练数据拟合的插补参数。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/feature_encoding.py" data-snippet="1"><figcaption>片段 1 · MNAR 下的均值插补与缺失指示</figcaption><p>数值越大越容易缺失。均值插补后，逻辑回归只能给插补值一个共用斜率；加一列指示变量，缺失组就有了自己的截距。HGB 直接接收 NaN 作对照。</p><pre><code class="language-python">def missing_indicator(rng: np.random.Generator, n=40_000):
+    &quot;&quot;&quot;MNAR：数值越大越容易缺失。均值插补后，线性模型需要指示变量才能用上“缺失”本身。&quot;&quot;&quot;
+    x = rng.normal(size=n)
+    y = rng.random(n) &lt; 1 / (1 + np.exp(-2.0 * x))
+    missing = rng.random(n) &lt; 1 / (1 + np.exp(-3.0 * (x - 0.5)))
+    observed = np.where(missing, np.nan, x)
+    half = n // 2
+    mean = np.nanmean(observed[:half])
+    imputed = np.where(missing, mean, observed)
+    with_flag = np.column_stack([imputed, missing.astype(float)])
+    auc_mean = auc_of(LogisticRegression(), imputed[:half, None], y[:half],
+                      imputed[half:, None], y[half:])
+    auc_flag = auc_of(LogisticRegression(), with_flag[:half], y[:half],
+                      with_flag[half:], y[half:])
+    # HGB 把 NaN 当作可以单独分到左或右的取值，不需要人工指示变量。
+    auc_tree = auc_of(HistGradientBoostingClassifier(random_state=0),
+                      observed[:half, None], y[:half], observed[half:, None], y[half:])
+    return missing.mean(), auc_mean, auc_flag, auc_tree
+</code></pre><p class="snippet-source">摘自 examples/data/feature_encoding.py · missing_indicator；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="categorical-encoding">6.7.3　类别编码：one-hot、计数与目标编码</h2>
+<p>one-hot 不对类别做任何相似性假设，任意两个类别的距离都相同（<a href="ch02.html#section-3-3-2">3.3.2</a>）。线性模型在 one-hot 上为每个类别学一个权重，等价于按类别估计偏置；类别很多、样本很少时，这个估计方差很大，只能靠正则化往零收缩。对树而言，一次 one-hot 分裂只能把一个类别与其余类别分开，高基数字段要很多次分裂才能用上，所以 one-hot 对树往往不合适。计数编码把类别换成它在训练集中的出现次数，不用标签，不会造成目标泄露。代价是频次相同的类别被合并，且频次本身未必与目标有关。</p>
+<p>目标编码用类别内的目标均值代替类别，平滑后为：</p>
+\[\hat x_c=\frac{\sum_{j:\,c_j=c}y_j+m\,p}{n_c+m},\]
+<p>其中 \(n_c\) 是类别 \(c\) 的样本数，\(p\) 是先验（通常取全局均值），\(m\) 控制向先验收缩的强度。scikit-learn 文档写成 \(\lambda_c\,\bar y_c+(1-\lambda_c)\,p\)，\(\lambda_c=n_c/(m+n_c)\)，并说明这种混合方案来自 Micci-Barreca <a class="cite" href="#ref-2">[S6.7-2]</a><a class="cite" href="#ref-8">[S6.7-8]</a>。<code>smooth="auto"</code> 时 \(m=\sigma_c^2/\tau^2\) 是一个经验贝叶斯估计，\(\sigma_c^2\) 是类内目标方差，\(\tau^2\) 是全局目标方差 <a class="cite" href="#ref-8">[S6.7-8]</a>。手算一例（教学设定）：类别 A 有三行，标签为 1、1、0，先验 \(p=0.2\)，\(m=2\)，编码为 \((2+0.4)/(3+2)=0.48\)。</p>
+<p>问题在于这一行自己的标签参与了自己特征的计算。Prokhorenkova 等（CatBoost）把它称为目标泄露，后果是条件偏移：\(\hat x\mid y\) 在训练样本与测试样本上分布不同（§3.2）<a class="cite" href="#ref-4">[S6.7-4]</a>。他们给出一个极端例子：若每个类别只出现一次、且 \(P(y=1\mid c)=0.5\)，训练集上的编码等于 \((y_k+mp)/(1+m)\)，一次阈值分裂就能完美分开训练标签；测试集上所有类别都没见过，编码都等于 \(p\)，准确率只有 0.5。他们据此提出要求 P1：\(E(\hat x\mid y=v)\) 在训练样本与测试样本上应当相等。</p>
+<p>直觉上的补救是留一法：算第 \(k\) 行时去掉它自己。上面的类别 A 里，标签为 1 的行得到 \((1+0.4)/(2+2)=0.35\)，标签为 0 的行得到 \((2+0.4)/4=0.60\)。标签越高，编码越低，泄露方向反了过来，却没有消失。CatBoost 论文用一个常数类别说明这一点：所有行同属一个类别时，留一编码 \((n^+-y_k+mp)/(n-1+m)\) 是 \(y_k\) 的严格减函数，一个阈值就能完美分开训练集（§3.2）<a class="cite" href="#ref-4">[S6.7-4]</a>。实验里 1000 行常数类别的留一编码，对训练标签的 AUC 恰为 1.000。</p>
+<p>可行的做法有两类，原则都是让 \(\hat x_k\) 只用一个不含第 \(k\) 行、也不随 \(y_k\) 改变的子集 \(D_k\) 来计算。一类是 K 折交叉拟合：每一折用其余 K−1 折的统计量编码，测试集用全部训练数据编码。scikit-learn 的 <code>TargetEncoder.fit_transform</code> 默认 <code>cv=5</code> 就是这样做的，所以 <code>fit(X, y).transform(X)</code> 与 <code>fit_transform(X, y)</code> 的结果不同 <a class="cite" href="#ref-8">[S6.7-8]</a>。另一类是 CatBoost 的有序目标统计：随机排列样本，每行只用排在它前面的样本计算编码，并在提升的不同步骤使用不同排列，以降低排在前面的样本方差过大的问题（§3.2）<a class="cite" href="#ref-4">[S6.7-4]</a>。</p>
+<p>实验用 2000 个类别、1.2 万行训练数据（平均每类 6 行），真实对数几率是类别效应加一个数值特征（图 6.7-1）。样本内编码的训练 AUC 为 0.861，测试 AUC 跌到 0.730，下游逻辑回归给编码列的系数是 6.56。五折交叉拟合的训练 AUC 为 0.752，测试 AUC 为 0.749，系数是 2.38。只用数值特征的基线是 0.704。三组数说明了泄露的具体机制：样本内编码让编码列在训练集上看起来比实际更可靠，下游模型因此过度信任它，在测试集上被拖累；交叉拟合让训练集上的编码与测试集上的编码同分布，训练 AUC 与测试 AUC 几乎相等。实验中自写的五折编码与 <code>TargetEncoder(smooth=1.0, cv=5, random_state=0)</code> 的输出逐行相同。K 折编码并不消除所有泄露：如果折的划分没有按用户或时间分组，同一用户的行可以跨折互相提供标签信息。这类分组泄露和时间泄露归 <a href="ch123.html">6.9</a>。</p>
+<figure class="lesson-diagram"><img src="../figures/ch121-target-encoding.svg" alt="分组柱状图，三组分别是样本内目标编码、五折交叉拟合目标编码、只用数值特征的基线。样本内编码训练 AUC 0.861、测试 AUC 0.730；五折编码训练 0.752、测试 0.749；基线测试 0.704。样本内编码训练与测试之间相差 0.131" loading="lazy"><figcaption>图 6.7-1　同一份合成数据上三种编码的训练与测试 AUC。样本内编码的训练–测试差为 0.131，测试 AUC 低于五折编码 0.019；五折编码的训练与测试几乎相等。数值来自本章实验脚本输出，属教学设定。</figcaption></figure>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/feature_encoding.py" data-snippet="2"><figcaption>片段 2 · 五折交叉拟合的目标编码</figcaption><p>每一折用其余四折的类内均值编码，先验也只在其余折上计算；与 scikit-learn 的 TargetEncoder 在相同折与平滑参数下逐行相同。</p><pre><code class="language-python">def kfold_target_encode(codes, y, n_levels, smooth, folds=5, seed=0):
+    &quot;&quot;&quot;交叉拟合：每一折用其余折的统计量编码，自己的标签不进入自己的特征。&quot;&quot;&quot;
+    encoded = np.empty(len(codes))
+    splitter = StratifiedKFold(folds, shuffle=True, random_state=seed)
+    for fit_idx, enc_idx in splitter.split(codes, y):
+        prior = y[fit_idx].mean()
+        table = target_mean_encode(codes[fit_idx], y[fit_idx], n_levels, prior, smooth)
+        encoded[enc_idx] = table[codes[enc_idx]]
+    return encoded
+</code></pre><p class="snippet-source">摘自 examples/data/feature_encoding.py · kfold_target_encode；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/feature_encoding.py" data-snippet="3"><figcaption>片段 3 · 留一编码在常数类别上仍然泄露</figcaption><p>CatBoost 论文 §3.2 的反例：所有行属于同一类别时，留一编码是自身标签的严格减函数，对训练标签的 AUC 恰为 1。</p><pre><code class="language-python">def leave_one_out_constant(rng: np.random.Generator, n=1_000, smooth=1.0):
+    &quot;&quot;&quot;Prokhorenkova 等 §3.2 的反例：所有行同一类别，留一编码仍能完美分开训练标签。&quot;&quot;&quot;
+    y = (rng.random(n) &lt; 0.3).astype(float)
+    prior = y.mean()
+    loo = (y.sum() - y + smooth * prior) / (n - 1 + smooth)
+    # loo 是 y 的严格递减函数，所以按 -loo 排序的 AUC 恰为 1。
+    return roc_auc_score(y, -loo)
+</code></pre><p class="snippet-source">摘自 examples/data/feature_encoding.py · leave_one_out_constant；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="hashing-trick">6.7.4　哈希技巧：用碰撞换掉词表</h2>
+<p>one-hot 需要一张“类别 → 列号”的词表。词表要在训练前建好，新类别无处安放，广告和文本中的特征空间又常以亿计。哈希技巧不建词表，直接把特征名经哈希函数映射到 \(m\) 个桶之一。Weinberger 等的定义里有两个哈希函数：\(h\) 把特征 \(i\) 映到桶 \(h(i)\in\{1,\dots,m\}\)，\(\xi\) 给特征一个符号 \(\xi(i)\in\{\pm1\}\)，哈希后的向量为 \(\phi_j(x)=\sum_{i:\,h(i)=j}\xi(i)\,x_i\)（定义 1）<a class="cite" href="#ref-3">[S6.7-3]</a>。符号哈希是他们对前人无符号版本的修改。引理 2 证明了哈希后的内积是无偏的，\(E_\phi[\langle x,x'\rangle_\phi]=\langle x,x'\rangle\)，方差为 \(\frac1m\sum_{i\neq j}(x_i^2x_j'^2+x_ix_i'x_jx_j')\)，单位向量时为 \(O(1/m)\) <a class="cite" href="#ref-3">[S6.7-3]</a>。没有符号时，碰撞项总是同号相加，内积系统性偏大。实验在 \(m=64\) 时对 2000 个随机种子取平均：真实内积 4.824，带符号哈希的平均值为 4.827（标准误 0.040），无符号哈希为 11.184。</p>
+<p>碰撞率可以直接算。\(n\) 个不同特征独立均匀地落入 \(m\) 个桶，某个特征与至少一个其他特征同桶的概率为</p>
+\[1-\Bigl(1-\frac1m\Bigr)^{n-1}\approx 1-e^{-(n-1)/m}.\]
+<p>取 \(n=20000\)、\(m=2^{16}=65536\)，理论值为 0.2630，即约四分之一的特征至少与一个其他特征共享权重。实验用 MurmurHash3 实际哈希 2 万个特征名，测得的比例是 0.2636。碰撞对数的期望是 \(n(n-1)/(2m)\approx 3052\)，所以“存在碰撞”几乎必然，要问的是碰撞造成多少损失。对线性模型，两个特征共用一个权重，相当于强制它们的系数相等（带符号时相等或相反）。若其中一个特征频次高、另一个罕见，罕见特征的预测几乎完全由高频特征决定。这就是 Weinberger 等在 §3.2 指出的：特征值幅度很大时，哪怕一次碰撞也可能造成显著失真 <a class="cite" href="#ref-3">[S6.7-3]</a>。</p>
+<p>碰撞也有可利用的一面。Weinberger 等把用户 id 拼到每个词前面再哈希，让每个用户在同一张表里有自己的个性化权重。不哈希时，40 万用户与 4000 万词的组合有 16 万亿个个性化特征；哈希表索引取 22 位时，个性化把漏判的垃圾邮件减少了 30%（§5，图 2）<a class="cite" href="#ref-3">[S6.7-3]</a>。即使在训练集中没有任何标注邮件的用户也减少了近 20%（图 3）。作者的解释是：个性化部分吸收了用户各自的主观标准，全局部分因此学到更干净的共同定义。这里哈希的对象已经是“用户 × 词”的交叉特征，下一章 <a href="ch122.html">6.8</a> 从交叉的角度讨论它。哈希技巧的工程代价是不可逆：从桶号无法读回特征名，调试和特征重要性分析因此变难。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/feature_encoding.py" data-snippet="4"><figcaption>片段 4 · 实测碰撞比例与理论值</figcaption><p>用 MurmurHash3 把 2 万个特征名放进 2^16 个桶，数与其他特征共桶的比例，对照 1-(1-1/m)^(n-1)。</p><pre><code class="language-python">def hash_collisions(n_features=20_000, m=2**16, seed=0):
+    &quot;&quot;&quot;把 n 个不同特征名哈希进 m 个桶，数与他人共桶的特征比例，对照 1-(1-1/m)^(n-1)。&quot;&quot;&quot;
+    buckets = np.array(
+        [murmurhash3_32(f&quot;user_{i}&quot;, seed=seed, positive=True) % m for i in range(n_features)]
+    )
+    occupancy = np.bincount(buckets, minlength=m)
+    collided = (occupancy[buckets] &gt; 1).mean()
+    theory = 1 - (1 - 1 / m) ** (n_features - 1)
+    return collided, theory
+</code></pre><p class="snippet-source">摘自 examples/data/feature_encoding.py · hash_collisions；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="embedding-tables">6.7.5　嵌入表与长尾：词表截断、OOV 与压缩</h2>
+<p>神经网络通常为每个类别查一行稠密向量（<a href="ch02.html#section-3-3-2">3.3.2</a>），推荐模型的 ID 字段动辄上千万行。Shi 等给出的量级是：一个类别字段可达约 \(10^7\) 个取值，嵌入维度约 100，单张表就要数 GB，嵌入表是 DLRM 训练和推理的主要内存瓶颈 <a class="cite" href="#ref-6">[S6.7-6]</a>。DLRM 怎样查表、怎样把多值字段汇成一个向量，见 <a href="ch77.html#section-4-15-2">4.15.2</a>。本节只讨论这张表的行该怎样分配。</p>
+<p>类别频次通常是长尾的。实验从 100 万个 ID 的 Zipf 分布（指数 1.05）抽 50 万次曝光作训练集、10 万次作测试集。训练集中出现过的 ID 有 106,394 个，测试流量中仍有 15.6% 属于训练中从未出现的 ID。只保留出现至少 5 次的 ID，词表缩到 7,581 个，测试 OOV 比例升到 26.7%；至少 20 次时缩到 1,694 个，OOV 比例为 35.6%。频次截断把词表缩小了一到两个数量级，代价是把更多流量交给 OOV 处理。常见做法是给 OOV 一行共享向量，或把低频 ID 哈希进少量桶。对模型而言，这些行的含义是“新的或罕见的类别”，所以它们的嵌入近似于这一群体的平均行为。冷启动物品因此在 OOV 行上获得了一个有意义的先验，而不是随机初始化的向量。</p>
+<p>只用取余哈希压缩表，会把毫不相干的类别映射到同一行。Shi 等的商–余技巧用两张小表：类别 \(i\) 取第一张表的第 \(i\bmod m\) 行和第二张表的第 \(\lfloor i/m\rfloor\) 行，再把两行组合（例如逐元素相乘）。任意两个不同类别至少在一张表上的行不同，因此组合出的向量互不相同（§2–3）<a class="cite" href="#ref-6">[S6.7-6]</a>。取 \(m\approx\sqrt{|S|}\) 时，参数量从 \(O(|S|D)\) 降到 \(O(\sqrt{|S|}D)\)；推广到 \(k\) 个互补划分时为 \(O(k|S|^{1/k}D)\)。作者在 Criteo 上报告，同等参数压缩比下，它的损失与准确率优于哈希技巧。</p>
+<p>回头比较两类模型对编码的需求。树对数值的单调变换不敏感，自带分箱和缺失分支，类别字段宜用目标编码（配交叉拟合）或原生类别分裂，不宜用高基数 one-hot。线性模型需要编码替它表达非线性：分箱、对数、缺失指示，以及下一章的显式交叉。神经网络对数值的尺度敏感，需要标准化或分位数变换，也可以用 PLE、周期嵌入这类可学习的读入；对类别用嵌入表，主要问题转为长尾行的样本量和内存。编码一旦确定，它在训练与服务两侧必须由同一份代码、同一组从训练数据拟合的参数产生。这一点的失效方式与检测，见 <a href="ch123.html">6.9</a>。</p>
+<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/data/feature_encoding.py">下载 examples/data/feature_encoding.py</a></p><pre><code class="language-bash">python examples/data/feature_encoding.py</code></pre><details class="code-example" open><summary>examples/data/feature_encoding.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;特征编码的四个可检验结论：单调变换、缺失指示、目标编码泄露与哈希碰撞。&quot;&quot;&quot;
+
+import numpy as np
+import torch
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+from sklearn.model_selection import StratifiedKFold
+from sklearn.preprocessing import StandardScaler, TargetEncoder
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.utils import murmurhash3_32
+
+torch.set_num_threads(1)
+
+
+def auc_of(model, x_train, y_train, x_test, y_test):
+    model.fit(x_train, y_train)
+    return roc_auc_score(y_test, model.predict_proba(x_test)[:, 1])
+
+
+def monotone_transform(rng: np.random.Generator, n=20_000):
+    &quot;&quot;&quot;对数正态特征加一个正态特征：线性模型依赖尺度，树只依赖排序。&quot;&quot;&quot;
+    income = rng.lognormal(mean=3.0, sigma=1.2, size=n)
+    other = rng.normal(size=n)
+    logit = 1.5 * (np.log(income) - 3.0) + other
+    y = rng.random(n) &lt; 1 / (1 + np.exp(-logit))
+    half = n // 2
+    raw, logged = income[:, None], np.log(income)[:, None]
+    results = {}
+    for name, x in ((&quot;raw&quot;, raw), (&quot;log&quot;, logged)):
+        both = np.column_stack([x, other])
+        scaled = StandardScaler().fit(both[:half]).transform(both)
+        results[name] = auc_of(
+            LogisticRegression(), scaled[:half], y[:half], scaled[half:], y[half:]
+        )
+    # 同一棵树在原始值与取对数后的值上给出完全相同的训练集划分。
+    tree_raw = DecisionTreeClassifier(max_depth=4, random_state=0).fit(raw[:half], y[:half])
+    tree_log = DecisionTreeClassifier(max_depth=4, random_state=0).fit(logged[:half], y[:half])
+    same = np.array_equal(tree_raw.apply(raw[:half]), tree_log.apply(logged[:half]))
+    return results[&quot;raw&quot;], results[&quot;log&quot;], same
+
+
+def missing_indicator(rng: np.random.Generator, n=40_000):
+    &quot;&quot;&quot;MNAR：数值越大越容易缺失。均值插补后，线性模型需要指示变量才能用上“缺失”本身。&quot;&quot;&quot;
+    x = rng.normal(size=n)
+    y = rng.random(n) &lt; 1 / (1 + np.exp(-2.0 * x))
+    missing = rng.random(n) &lt; 1 / (1 + np.exp(-3.0 * (x - 0.5)))
+    observed = np.where(missing, np.nan, x)
+    half = n // 2
+    mean = np.nanmean(observed[:half])
+    imputed = np.where(missing, mean, observed)
+    with_flag = np.column_stack([imputed, missing.astype(float)])
+    auc_mean = auc_of(LogisticRegression(), imputed[:half, None], y[:half],
+                      imputed[half:, None], y[half:])
+    auc_flag = auc_of(LogisticRegression(), with_flag[:half], y[:half],
+                      with_flag[half:], y[half:])
+    # HGB 把 NaN 当作可以单独分到左或右的取值，不需要人工指示变量。
+    auc_tree = auc_of(HistGradientBoostingClassifier(random_state=0),
+                      observed[:half, None], y[:half], observed[half:, None], y[half:])
+    return missing.mean(), auc_mean, auc_flag, auc_tree
+
+
+def target_mean_encode(codes, y, n_levels, prior, smooth):
+    &quot;&quot;&quot;平滑目标编码：(类内正例数 + smooth·先验) / (类内样本数 + smooth)。&quot;&quot;&quot;
+    count = np.bincount(codes, minlength=n_levels)
+    positive = np.bincount(codes, weights=y, minlength=n_levels)
+    return (positive + smooth * prior) / (count + smooth)
+
+
+def kfold_target_encode(codes, y, n_levels, smooth, folds=5, seed=0):
+    &quot;&quot;&quot;交叉拟合：每一折用其余折的统计量编码，自己的标签不进入自己的特征。&quot;&quot;&quot;
+    encoded = np.empty(len(codes))
+    splitter = StratifiedKFold(folds, shuffle=True, random_state=seed)
+    for fit_idx, enc_idx in splitter.split(codes, y):
+        prior = y[fit_idx].mean()
+        table = target_mean_encode(codes[fit_idx], y[fit_idx], n_levels, prior, smooth)
+        encoded[enc_idx] = table[codes[enc_idx]]
+    return encoded
+
+
+def target_encoding_leak(rng: np.random.Generator, n_levels=2_000, n=24_000, smooth=1.0):
+    &quot;&quot;&quot;高基数类别（平均每类 6 行训练样本）加一个数值特征，比较三种目标编码。&quot;&quot;&quot;
+    effect = rng.normal(scale=1.0, size=n_levels)
+    codes = rng.integers(0, n_levels, size=n)
+    x = rng.normal(size=n)
+    y = (rng.random(n) &lt; 1 / (1 + np.exp(-(effect[codes] + x)))).astype(float)
+    half = n // 2
+    tr, te = slice(0, half), slice(half, n)
+    prior = y[tr].mean()
+    full_table = target_mean_encode(codes[tr], y[tr], n_levels, prior, smooth)
+    test_feature = full_table[codes[te]]
+    encodings = {
+        &quot;in_sample&quot;: full_table[codes[tr]],
+        &quot;kfold&quot;: kfold_target_encode(codes[tr], y[tr], n_levels, smooth),
+    }
+    # 同样的折与平滑参数下，scikit-learn 的 TargetEncoder 给出逐行相同的编码。
+    sk = TargetEncoder(target_type=&quot;binary&quot;, smooth=smooth, cv=5, shuffle=True, random_state=0)
+    sk_train = sk.fit_transform(codes[tr, None], y[tr]).ravel()
+    sk_test = sk.transform(codes[te, None]).ravel()
+    matches_sklearn = np.allclose(sk_train, encodings[&quot;kfold&quot;]) and np.allclose(sk_test, test_feature)
+    report = {}
+    for name, train_feature in encodings.items():
+        train_x = np.column_stack([train_feature, x[tr]])
+        test_x = np.column_stack([test_feature, x[te]])
+        model = LogisticRegression().fit(train_x, y[tr])
+        train_auc = roc_auc_score(y[tr], model.predict_proba(train_x)[:, 1])
+        test_auc = roc_auc_score(y[te], model.predict_proba(test_x)[:, 1])
+        report[name] = (train_auc, test_auc, model.coef_[0, 0])
+    # 只用数值特征的基线：编码若不能超过它，类别信息就没有被用上。
+    base = auc_of(LogisticRegression(), x[tr, None], y[tr], x[te, None], y[te])
+    return report, base, matches_sklearn
+
+
+def leave_one_out_constant(rng: np.random.Generator, n=1_000, smooth=1.0):
+    &quot;&quot;&quot;Prokhorenkova 等 §3.2 的反例：所有行同一类别，留一编码仍能完美分开训练标签。&quot;&quot;&quot;
+    y = (rng.random(n) &lt; 0.3).astype(float)
+    prior = y.mean()
+    loo = (y.sum() - y + smooth * prior) / (n - 1 + smooth)
+    # loo 是 y 的严格递减函数，所以按 -loo 排序的 AUC 恰为 1。
+    return roc_auc_score(y, -loo)
+
+
+def hash_collisions(n_features=20_000, m=2**16, seed=0):
+    &quot;&quot;&quot;把 n 个不同特征名哈希进 m 个桶，数与他人共桶的特征比例，对照 1-(1-1/m)^(n-1)。&quot;&quot;&quot;
+    buckets = np.array(
+        [murmurhash3_32(f&quot;user_{i}&quot;, seed=seed, positive=True) % m for i in range(n_features)]
+    )
+    occupancy = np.bincount(buckets, minlength=m)
+    collided = (occupancy[buckets] &gt; 1).mean()
+    theory = 1 - (1 - 1 / m) ** (n_features - 1)
+    return collided, theory
+
+
+def signed_hash_inner_product(m=64, n_seeds=2_000, nnz=40):
+    &quot;&quot;&quot;带符号哈希（Weinberger 等 2009）对内积无偏；不带符号时碰撞只会往一个方向加。&quot;&quot;&quot;
+    rng = np.random.default_rng(1)
+    a = np.zeros(1000)
+    b = np.zeros(1000)
+    ids = rng.choice(1000, size=nnz, replace=False)
+    a[ids] = rng.random(nnz)
+    b[ids[: nnz // 2]] = rng.random(nnz // 2)
+    b[rng.choice(np.setdiff1d(np.arange(1000), ids), size=nnz // 2, replace=False)] = rng.random(nnz // 2)
+    truth = a @ b
+    signed, unsigned = [], []
+    for s in range(n_seeds):
+        h = np.array([murmurhash3_32(i, seed=s, positive=True) % m for i in range(1000)])
+        sign = np.array([1 if murmurhash3_32(i, seed=s + 10_000) &gt;= 0 else -1 for i in range(1000)])
+        signed.append(np.bincount(h, a * sign, m) @ np.bincount(h, b * sign, m))
+        unsigned.append(np.bincount(h, a, m) @ np.bincount(h, b, m))
+    return truth, np.mean(signed), np.std(signed) / np.sqrt(n_seeds), np.mean(unsigned)
+
+
+def long_tail_vocabulary(rng: np.random.Generator, n_ids=1_000_000, n_train=500_000, n_test=100_000):
+    &quot;&quot;&quot;Zipf 流量下按最小频次截断词表：词表大小与测试流量的 OOV 比例。&quot;&quot;&quot;
+    weights = 1 / np.arange(1, n_ids + 1) ** 1.05
+    weights /= weights.sum()
+    train = rng.choice(n_ids, size=n_train, p=weights)
+    test = rng.choice(n_ids, size=n_test, p=weights)
+    counts = np.bincount(train, minlength=n_ids)
+    rows = []
+    for min_count in (1, 5, 20):
+        kept = counts &gt;= min_count
+        rows.append((min_count, int(kept.sum()), float((~kept[test]).mean())))
+    return rows
+
+
+def main() -&gt; None:
+    rng = np.random.default_rng(0)
+
+    auc_raw, auc_log, same_tree = monotone_transform(rng)
+    assert same_tree, &quot;单调变换改变了树的训练集划分&quot;
+    assert auc_log &gt; auc_raw + 0.01, (auc_raw, auc_log)
+    print(f&quot;scaling: LR AUC raw={auc_raw:.3f} log={auc_log:.3f}; tree leaves identical={same_tree}&quot;)
+
+    miss_rate, auc_mean, auc_flag, auc_tree = missing_indicator(rng)
+    assert auc_flag &gt; auc_mean + 0.02, (auc_mean, auc_flag)
+    assert abs(auc_tree - auc_flag) &lt; 0.01, (auc_tree, auc_flag)
+    print(f&quot;missing (MNAR, rate={miss_rate:.3f}): mean-impute AUC={auc_mean:.3f} &quot;
+          f&quot;+indicator={auc_flag:.3f} HGB-native-NaN={auc_tree:.3f}&quot;)
+
+    report, base, matches_sklearn = target_encoding_leak(rng)
+    in_tr, in_te, in_coef = report[&quot;in_sample&quot;]
+    kf_tr, kf_te, kf_coef = report[&quot;kfold&quot;]
+    for name, (tr_auc, te_auc, coef) in report.items():
+        print(f&quot;target-encoding {name:9s}: train AUC={tr_auc:.3f} test AUC={te_auc:.3f} coef={coef:.2f}&quot;)
+    print(f&quot;target-encoding baseline (numeric only): test AUC={base:.3f}&quot;)
+    assert in_tr - in_te &gt; 0.10, &quot;样本内编码应当造成明显的训练/测试落差&quot;
+    assert kf_te &gt; in_te + 0.01, &quot;交叉拟合应当提高测试 AUC&quot;
+    assert abs(kf_tr - kf_te) &lt; 0.03, &quot;交叉拟合的训练 AUC 应接近测试 AUC&quot;
+    assert in_coef &gt; 2 * kf_coef, &quot;样本内编码让下游模型过度信任该特征&quot;
+    assert kf_te &gt; base and matches_sklearn
+    print(f&quot;k-fold encoding identical to sklearn TargetEncoder: {matches_sklearn}&quot;)
+
+    loo_auc = leave_one_out_constant(rng)
+    assert loo_auc == 1.0
+    print(f&quot;leave-one-out on a constant category: train AUC={loo_auc:.3f}&quot;)
+
+    collided, theory = hash_collisions()
+    assert abs(collided - theory) &lt; 0.01, (collided, theory)
+    print(f&quot;hashing n=20000 into m=2^16: collided fraction={collided:.4f} theory={theory:.4f}&quot;)
+
+    truth, signed, se, unsigned = signed_hash_inner_product()
+    assert abs(signed - truth) &lt; 4 * se, (truth, signed, se)
+    assert unsigned &gt; truth + 10 * se
+    print(f&quot;inner product m=64: true={truth:.3f} signed mean={signed:.3f}±{se:.3f} unsigned mean={unsigned:.3f}&quot;)
+
+    rows = long_tail_vocabulary(rng)
+    for min_count, size, oov in rows:
+        print(f&quot;vocab min_count={min_count:2d}: size={size:7d} test OOV={oov:.3f}&quot;)
+    assert rows[0][2] &lt; rows[1][2] &lt; rows[2][2] and rows[2][1] &lt; rows[0][1] / 5
+
+    print(
+        f&quot;feature_encoding PASS: log-vs-raw LR AUC {auc_raw:.3f}-&gt;{auc_log:.3f}; &quot;
+        f&quot;indicator {auc_mean:.3f}-&gt;{auc_flag:.3f}; TE in-sample test {in_te:.3f} vs k-fold {kf_te:.3f}; &quot;
+        f&quot;hash collided {collided:.4f}~{theory:.4f}&quot;
+    )
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references">
+<h2>参考文献</h2>
+<ol>
+  <li id="ref-1"><span class="ref-year">1976</span> Donald B. Rubin. <cite>Inference and Missing Data</cite>. Biometrika 63(3): 581–592. <a href="https://doi.org/10.1093/biomet/63.3.581">DOI:10.1093/biomet/63.3.581</a>. <span class="ref-ids">S6.7-1</span></li>
+  <li id="ref-2"><span class="ref-year">2001</span> Daniele Micci-Barreca. <cite>A Preprocessing Scheme for High-Cardinality Categorical Attributes in Classification and Prediction Problems</cite>. SIGKDD Explorations 3(1): 27–32. <a href="https://doi.org/10.1145/507533.507538">DOI:10.1145/507533.507538</a>. <span class="ref-ids">S6.7-2</span></li>
+  <li id="ref-3"><span class="ref-year">2009</span> Kilian Weinberger, Anirban Dasgupta, John Langford, Alex Smola, Josh Attenberg. <cite>Feature Hashing for Large Scale Multitask Learning</cite>. ICML 2009. <a href="https://arxiv.org/abs/0902.2206">arXiv:0902.2206</a>. <span class="ref-ids">S6.7-3</span></li>
+  <li id="ref-4"><span class="ref-year">2018</span> Liudmila Prokhorenkova, Gleb Gusev, Aleksandr Vorobev, Anna Veronika Dorogush, Andrey Gulin. <cite>CatBoost: Unbiased Boosting with Categorical Features</cite>. NeurIPS 2018. <a href="https://arxiv.org/abs/1706.09516">arXiv:1706.09516</a>. <span class="ref-ids">S6.7-4</span></li>
+  <li id="ref-5"><span class="ref-year">2019</span> Julie Josse, Jacob M. Chen, Nicolas Prost, Gaël Varoquaux, Erwan Scornet. <cite>On the Consistency of Supervised Learning with Missing Values</cite>. arXiv 预印本（本章依据 2024 年 v5）. <a href="https://arxiv.org/abs/1902.06931v5">arXiv:1902.06931v5</a>. <span class="ref-ids">S6.7-5</span></li>
+  <li id="ref-6"><span class="ref-year">2020</span> Hao-Jun Michael Shi, Dheevatsa Mudigere, Maxim Naumov, Jiyan Yang. <cite>Compositional Embeddings Using Complementary Partitions for Memory-Efficient Recommendation Systems</cite>. KDD 2020. <a href="https://arxiv.org/abs/1909.02107">arXiv:1909.02107</a>. <span class="ref-ids">S6.7-6</span></li>
+  <li id="ref-7"><span class="ref-year">2022</span> Yury Gorishniy, Ivan Rubachev, Artem Babenko. <cite>On Embeddings for Numerical Features in Tabular Deep Learning</cite>. NeurIPS 2022. <a href="https://arxiv.org/abs/2203.05556">arXiv:2203.05556</a>. <span class="ref-ids">S6.7-7</span></li>
+  <li id="ref-8"><span class="ref-year">—</span> scikit-learn 开发团队. <cite>Preprocessing data</cite>. 用户指南（TargetEncoder 的平滑公式与交叉拟合、QuantileTransformer、KBinsDiscretizer），scikit-learn 1.7. <a href="https://scikit-learn.org/1.7/modules/preprocessing.html">scikit-learn.org</a>. <span class="ref-ids">S6.7-8</span></li>
+  <li id="ref-9"><span class="ref-year">—</span> scikit-learn 开发团队. <cite>Histogram-Based Gradient Boosting</cite>. 用户指南 1.11.1 节（分箱与缺失值支持），scikit-learn 1.7. <a href="https://scikit-learn.org/1.7/modules/ensemble.html#histogram-based-gradient-boosting">scikit-learn.org</a>. <span class="ref-ids">S6.7-9</span></li>
+</ol>
+<p class="ref-note">本章实验 <code>examples/data/feature_encoding.py</code> 只用合成数据，断言的是编码机制在指定生成过程下成立（树对单调变换不变、缺失指示的作用、样本内目标编码的训练–测试落差、哈希碰撞率与理论值一致），不代表任何真实数据集上的效果大小。</p>
+</section><nav class="chapter-nav"><a class="nav-prev" href="ch125.html">上一页：6.6 后训练样本</a><a class="nav-toc" href="../index.html#part-data">第 6 篇目录</a><a class="nav-next" href="ch122.html">下一页：6.8 特征交叉</a></nav></main></body></html>

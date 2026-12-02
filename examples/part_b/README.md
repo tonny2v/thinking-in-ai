@@ -1,6 +1,6 @@
 # 配套代码：Part B 基础实现、Part D 领域演进、Part F 学习目标、Part G 泛化评测、Part H 模型训练、Part I 模型推理、Part J Agent 与 Part K 递归自我改进
 
-全书现在按十二篇组织：A 历史与科普导读；B 从直觉、图解和数学到代码；C 统一结构分析；D 领域模型的演进；E 学习与改进机制；F 学习目标与损失函数；G 泛化与评测；H 模型训练；I 模型推理；J Agent 与任务执行；K 递归自我改进；L 展望。B 不要求先掌握 C 的分析术语。 第 11 篇的合成实验见 [RSI 示例](../rsi/README.md)。第 12 篇的论文、实证范围与开放问题见[展望篇研究笔记](../RESEARCH_L.md)。
+全书现在按十三篇组织：A 历史与科普导读；B 从直觉、图解和数学到代码；C 统一结构分析；D 领域模型的演进；E 学习与改进机制；第 6 篇数据：样本与特征（[示例](../data/README.md)）；F 学习目标与损失函数；G 泛化与评测；H 模型训练；I 模型推理；J Agent 与任务执行；K 递归自我改进；L 展望。B 不要求先掌握 C 的分析术语。 第 12 篇的合成实验见 [RSI 示例](../rsi/README.md)。第 13 篇的论文、实证范围与开放问题见[展望篇研究笔记](../RESEARCH_L.md)。
 
 页面用“篇.章.节”显示编号。例如 2.1 是 Part B 第一章，2.1.1 是其中第一节。HTML 文件路径沿用原数字。
 
@@ -71,7 +71,7 @@ B、D、F 的 58 个 CPU 实验已执行通过。G 篇的 10 个示例和共用�
 | 4.1–4.6 领域演进 | 表格、时序、视觉、语言、推荐、多模态 | classic_*.py 与同领域的非 classic 脚本 |
 | 4.7–4.8 AI4S | 周期晶胞、结构预测、谱算子与集合预报 | domains/ai4s_molecules.py、scientific_fields.py |
 | 4.9 具身智能 | 动作块监督、示范聚合、绕行与滚动执行 | domains/embodied.py |
-| 6.1–6.11 目标与损失 | 概率、预测、排序、对比、生成、偏好与复合目标 | [Part F 运行说明](../part_f/README.md) |
+| 7.1–7.11 目标与损失 | 概率、预测、排序、对比、生成、偏好与复合目标 | [Part F 运行说明](../part_f/README.md) |
 | 4.10–4.12 深入案例 | Llama、Qwen、RankMixer | architectures/llama.py、qwen.py、rankmixer.py |
 | 4.13–4.14 语言深入案例 | GPT-2 标签与缓存对齐、DeepSeek-V3 MLA 和分组路由 | architectures/gpt2.py、deepseek_v3.py |
 | 4.15–4.16 推荐深入案例 | DLRM 的 embedding bag 与点积、SASRec 的因果序列与候选打分 | architectures/dlrm.py、sasrec.py |

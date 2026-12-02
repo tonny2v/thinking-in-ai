@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 640" width="900" height="640" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>强化学习演进的三条主线</title>
+<desc>三条泳道。价值与信用分配线：动态规划、TD(λ) 与 Q 学习、DQN、C51、Dreamer，现代形态是给推理步打分的过程奖励模型与价值模型（研究路线）。策略优化线：REINFORCE、Actor-Critic、TRPO、PPO、GRPO，DPO 作为从 KL 约束目标推出的离线旁支，现代形态是 RLHF 与可验证奖励 RLVR。探索与算力分配线：UCB1、UCT、PUCT，旁边是伪计数与 RND 两种内在奖励，现代形态是多条 rollout 与测试时搜索。底部注明 AlphaZero 与推理模型两次把三条线接在一起。</desc>
+<defs>
+<marker id="mv" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+<marker id="mp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#009E73"/></marker>
+<marker id="me" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#D55E00"/></marker>
+</defs>
+<rect width="900" height="640" fill="#ffffff"/>
+<text x="20" y="30" font-size="17" font-weight="bold" fill="#222">强化学习演进的三条主线：每一步修补前一步的什么</text>
+<text x="20" y="52" font-size="12" fill="#555">箭头按机制逻辑排列（不按年份），箭头上是这一步补上的东西；方框下是发表年份；右栏是大模型时代的对应形态，虚线框为研究路线</text>
+<rect x="12" y="75" width="876" height="150" rx="10" fill="#0072B2" fill-opacity="0.03" stroke="#dddddd"/>
+<text x="24" y="99" font-size="14" fill="#0072B2" text-anchor="start" font-weight="bold">价值与信用分配</text>
+<text x="24" y="117" font-size="11" fill="#555" text-anchor="start">一步动作对多远的未来负责</text>
+<line x1="700" y1="83" x2="700" y2="217" stroke="#cccccc" stroke-dasharray="3 3"/>
+<rect x="12" y="245" width="876" height="150" rx="10" fill="#009E73" fill-opacity="0.03" stroke="#dddddd"/>
+<text x="24" y="269" font-size="14" fill="#009E73" text-anchor="start" font-weight="bold">策略优化</text>
+<text x="24" y="287" font-size="11" fill="#555" text-anchor="start">高维参数里稳定地改策略</text>
+<line x1="700" y1="253" x2="700" y2="387" stroke="#cccccc" stroke-dasharray="3 3"/>
+<rect x="12" y="415" width="876" height="150" rx="10" fill="#D55E00" fill-opacity="0.03" stroke="#dddddd"/>
+<text x="24" y="439" font-size="14" fill="#D55E00" text-anchor="start" font-weight="bold">探索与算力分配</text>
+<text x="24" y="457" font-size="11" fill="#555" text-anchor="start">有限预算先试哪里</text>
+<line x1="700" y1="423" x2="700" y2="557" stroke="#cccccc" stroke-dasharray="3 3"/>
+<rect x="24" y="147" width="74" height="34" rx="7" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.6"/>
+<text x="61.0" y="169.0" font-size="13" fill="#0072B2" text-anchor="middle" font-weight="bold">DP</text>
+<text x="61.0" y="196" font-size="11" fill="#777" text-anchor="middle">1957</text>
+<rect x="130" y="147" width="104" height="34" rx="7" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.6"/>
+<text x="182.0" y="169.0" font-size="13" fill="#0072B2" text-anchor="middle" font-weight="bold">TD(λ)/Q 学习</text>
+<text x="182.0" y="196" font-size="11" fill="#777" text-anchor="middle">1988 / 1989</text>
+<rect x="272" y="147" width="70" height="34" rx="7" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.6"/>
+<text x="307.0" y="169.0" font-size="13" fill="#0072B2" text-anchor="middle" font-weight="bold">DQN</text>
+<text x="307.0" y="196" font-size="11" fill="#777" text-anchor="middle">2015</text>
+<rect x="380" y="147" width="70" height="34" rx="7" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.6"/>
+<text x="415.0" y="169.0" font-size="13" fill="#0072B2" text-anchor="middle" font-weight="bold">C51</text>
+<text x="415.0" y="196" font-size="11" fill="#777" text-anchor="middle">2017</text>
+<rect x="488" y="147" width="82" height="34" rx="7" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.6"/>
+<text x="529.0" y="169.0" font-size="13" fill="#0072B2" text-anchor="middle" font-weight="bold">Dreamer</text>
+<text x="529.0" y="196" font-size="11" fill="#777" text-anchor="middle">2019</text>
+<line x1="100" y1="164.0" x2="128" y2="164.0" stroke="#0072B2" stroke-width="1.6" marker-end="url(#mv)"/>
+<text x="114.0" y="139" font-size="10" fill="#555" text-anchor="middle">采样代替模型</text>
+<line x1="236" y1="164.0" x2="270" y2="164.0" stroke="#0072B2" stroke-width="1.6" marker-end="url(#mv)"/>
+<text x="253.0" y="139" font-size="10" fill="#555" text-anchor="middle">函数近似</text>
+<line x1="344" y1="164.0" x2="378" y2="164.0" stroke="#0072B2" stroke-width="1.6" marker-end="url(#mv)"/>
+<text x="361.0" y="139" font-size="10" fill="#555" text-anchor="middle">估整个分布</text>
+<line x1="452" y1="164.0" x2="486" y2="164.0" stroke="#0072B2" stroke-width="1.6" marker-end="url(#mv)"/>
+<text x="469.0" y="139" font-size="10" fill="#555" text-anchor="middle">在想象中估值</text>
+<rect x="712" y="133" width="164" height="46" rx="7" fill="#0072B2" fill-opacity="0.08" stroke="#0072B2" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="794.0" y="161.0" font-size="13" fill="#0072B2" text-anchor="middle" font-weight="bold">PRM / 价值模型</text>
+<text x="794" y="195" font-size="11" fill="#555" text-anchor="middle">给推理中间步打分</text>
+<text x="794" y="210" font-size="10" fill="#777" text-anchor="middle">Lightman 2023；Math-Shepherd</text>
+<rect x="24" y="311" width="94" height="34" rx="7" fill="#009E73" fill-opacity="0.08" stroke="#009E73" stroke-width="1.6"/>
+<text x="71.0" y="333.0" font-size="13" fill="#009E73" text-anchor="middle" font-weight="bold">REINFORCE</text>
+<text x="71.0" y="360" font-size="11" fill="#777" text-anchor="middle">1992</text>
+<rect x="150" y="311" width="96" height="34" rx="7" fill="#009E73" fill-opacity="0.08" stroke="#009E73" stroke-width="1.6"/>
+<text x="198.0" y="333.0" font-size="13" fill="#009E73" text-anchor="middle" font-weight="bold">Actor-Critic</text>
+<text x="198.0" y="360" font-size="11" fill="#777" text-anchor="middle">1983</text>
+<rect x="276" y="311" width="64" height="34" rx="7" fill="#009E73" fill-opacity="0.08" stroke="#009E73" stroke-width="1.6"/>
+<text x="308.0" y="333.0" font-size="13" fill="#009E73" text-anchor="middle" font-weight="bold">TRPO</text>
+<text x="308.0" y="360" font-size="11" fill="#777" text-anchor="middle">2015</text>
+<rect x="370" y="311" width="60" height="34" rx="7" fill="#009E73" fill-opacity="0.08" stroke="#009E73" stroke-width="1.6"/>
+<text x="400.0" y="333.0" font-size="13" fill="#009E73" text-anchor="middle" font-weight="bold">PPO</text>
+<text x="400.0" y="360" font-size="11" fill="#777" text-anchor="middle">2017</text>
+<rect x="460" y="311" width="64" height="34" rx="7" fill="#009E73" fill-opacity="0.08" stroke="#009E73" stroke-width="1.6"/>
+<text x="492.0" y="333.0" font-size="13" fill="#009E73" text-anchor="middle" font-weight="bold">GRPO</text>
+<text x="492.0" y="360" font-size="11" fill="#777" text-anchor="middle">2024</text>
+<line x1="120" y1="328.0" x2="148" y2="328.0" stroke="#009E73" stroke-width="1.6" marker-end="url(#mp)"/>
+<text x="134.0" y="303" font-size="9.5" fill="#555" text-anchor="middle">价值作基线</text>
+<line x1="248" y1="328.0" x2="274" y2="328.0" stroke="#009E73" stroke-width="1.6" marker-end="url(#mp)"/>
+<text x="261.0" y="303" font-size="9.5" fill="#555" text-anchor="middle">KL 信赖域</text>
+<line x1="342" y1="328.0" x2="368" y2="328.0" stroke="#009E73" stroke-width="1.6" marker-end="url(#mp)"/>
+<text x="355.0" y="303" font-size="9.5" fill="#555" text-anchor="middle">一阶裁剪</text>
+<line x1="432" y1="328.0" x2="458" y2="328.0" stroke="#009E73" stroke-width="1.6" marker-end="url(#mp)"/>
+<text x="445.0" y="303" font-size="9.5" fill="#555" text-anchor="middle">组均值代替价值</text>
+<rect x="560" y="361" width="64" height="28" rx="7" fill="#009E73" fill-opacity="0.08" stroke="#009E73" stroke-width="1.6"/>
+<text x="592.0" y="380.0" font-size="13" fill="#009E73" text-anchor="middle" font-weight="bold">DPO</text>
+<text x="640" y="380" font-size="11" fill="#777" text-anchor="start">2023</text>
+<path d="M376,345 V375 H558" fill="none" stroke="#009E73" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#mp)"/>
+<text x="466" y="389" font-size="9.5" fill="#555" text-anchor="middle">同一 KL 约束目标推出的离线偏好损失</text>
+<rect x="712" y="297" width="164" height="46" rx="7" fill="#009E73" fill-opacity="0.08" stroke="#009E73" stroke-width="1.6"/>
+<text x="794.0" y="325.0" font-size="13" fill="#009E73" text-anchor="middle" font-weight="bold">RLHF / RLVR</text>
+<text x="794" y="359" font-size="11" fill="#555" text-anchor="middle">后训练的主力引擎</text>
+<text x="794" y="374" font-size="10" fill="#777" text-anchor="middle">InstructGPT；R1；Tülu 3</text>
+<rect x="24" y="491" width="74" height="34" rx="7" fill="#D55E00" fill-opacity="0.08" stroke="#D55E00" stroke-width="1.6"/>
+<text x="61.0" y="513.0" font-size="13" fill="#D55E00" text-anchor="middle" font-weight="bold">UCB1</text>
+<text x="61.0" y="540" font-size="11" fill="#777" text-anchor="middle">2002</text>
+<rect x="150" y="491" width="70" height="34" rx="7" fill="#D55E00" fill-opacity="0.08" stroke="#D55E00" stroke-width="1.6"/>
+<text x="185.0" y="513.0" font-size="13" fill="#D55E00" text-anchor="middle" font-weight="bold">UCT</text>
+<text x="185.0" y="540" font-size="11" fill="#777" text-anchor="middle">2006</text>
+<rect x="270" y="491" width="74" height="34" rx="7" fill="#D55E00" fill-opacity="0.08" stroke="#D55E00" stroke-width="1.6"/>
+<text x="307.0" y="513.0" font-size="13" fill="#D55E00" text-anchor="middle" font-weight="bold">PUCT</text>
+<text x="307.0" y="540" font-size="11" fill="#777" text-anchor="middle">2011</text>
+<line x1="100" y1="508.0" x2="148" y2="508.0" stroke="#D55E00" stroke-width="1.6" marker-end="url(#me)"/>
+<text x="124.0" y="483" font-size="9.5" fill="#555" text-anchor="middle">每节点一台老虎机</text>
+<line x1="222" y1="508.0" x2="268" y2="508.0" stroke="#D55E00" stroke-width="1.6" marker-end="url(#me)"/>
+<text x="245.0" y="483" font-size="9.5" fill="#555" text-anchor="middle">策略先验引导</text>
+<rect x="410" y="469" width="96" height="28" rx="7" fill="#D55E00" fill-opacity="0.08" stroke="#D55E00" stroke-width="1.6"/>
+<text x="458.0" y="488.0" font-size="13" fill="#D55E00" text-anchor="middle" font-weight="bold">伪计数</text>
+<rect x="410" y="513" width="96" height="28" rx="7" fill="#D55E00" fill-opacity="0.08" stroke="#D55E00" stroke-width="1.6"/>
+<text x="458.0" y="532.0" font-size="13" fill="#D55E00" text-anchor="middle" font-weight="bold">RND</text>
+<text x="516" y="488" font-size="11" fill="#777" text-anchor="start">2016</text>
+<text x="516" y="532" font-size="11" fill="#777" text-anchor="start">2018</text>
+<text x="552" y="488" font-size="10" fill="#555" text-anchor="start">密度模型 → 计数</text>
+<text x="552" y="532" font-size="10" fill="#555" text-anchor="start">预测误差 → 新颖度</text>
+<text x="410" y="459" font-size="10.5" fill="#777" text-anchor="start">没有树可搜时：内在奖励</text>
+<rect x="712" y="477" width="164" height="46" rx="7" fill="#D55E00" fill-opacity="0.08" stroke="#D55E00" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="794.0" y="505.0" font-size="13" fill="#D55E00" text-anchor="middle" font-weight="bold">测试时搜索</text>
+<text x="794" y="539" font-size="11" fill="#555" text-anchor="middle">多条 rollout、ToT、MCTS</text>
+<text x="794" y="554" font-size="10" fill="#777" text-anchor="middle">rStar-Math；AlphaProof</text>
+<rect x="12" y="577" width="876" height="52" rx="10" fill="#f6f6f6" stroke="#dddddd"/>
+<text x="24" y="598" font-size="13" fill="#222" text-anchor="start" font-weight="bold">两次耦合</text>
+<text x="100" y="598" font-size="11.5" fill="#333" text-anchor="start">AlphaZero：PUCT 决定往哪搜，价值网络截断深度，自弈把搜索分布蒸馏回策略（见 5.4.4）</text>
+<text x="100" y="618" font-size="11.5" fill="#333" text-anchor="start">推理模型：R1 只取规则奖励 + GRPO，报告 PRM 与 MCTS 未奏效；MCTS + PRM 再蒸馏是另一条研究路线</text>
+</svg>

@@ -1,0 +1,351 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>6.8　特征交叉与组合 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 6 篇 · 数据：样本与特征</p><h1>6.8　特征交叉与组合</h1><p class="lead">两个特征的效果不能相加时，需要交叉：把它们的组合当作新特征，或让模型的结构能表达乘积。本章从特征的角度比较各种交叉，看它们各自付出多少参数，在稀疏数据上能否推广到没见过的组合，以及什么时候值得手工构造。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch122.svg" alt="6.8　特征交叉与组合的计算示意"><figcaption>显式交叉：每个组合一个权重；未见组合的权重停在 0；FM：内积让未见组合借到信息；交叉层精确表示乘法，ReLU 只能逼近</figcaption></figure><!-- lesson-generated:end -->
+<h2 id="section-6-8-1">6.8.1　一个例子：没见过的用户–物品组合</h2>
+<p>两位用户 Alice、Bob，两件物品 A、B，教学设定。训练日志里 Alice 常点 A，Bob 很少点 A、常点 B，Alice 从未见过 B。只有一阶项的逻辑回归给每个用户、每件物品各一个偏置，它只能表达“Bob 爱点”“B 更受欢迎”，无法表达“Alice 喜欢 A 却不一定喜欢 B”。Wide &amp; Deep 论文把显式交叉写成 \(\phi_k(x)=\prod_i x_i^{c_{ki}}\)，\(c_{ki}\in\{0,1\}\)：对二值特征，只有组成它的特征都为 1 时交叉才为 1（式 1）<a class="cite" href="#ref-5">[S6.8-5]</a>。在本例中加上“用户 × 物品”四个指示列，模型就能为每个组合单独记一个权重。</p>
+<p>问题出在 (Alice, B)。这一列在训练中从未取 1，它的权重收不到任何来自数据的梯度，在 L2 正则下最优值恰为 0，预测只剩两个偏置。Rendle 在提出 FM 时用同一个论证说明二次多项式核 SVM 在协同过滤中的局限：测试中的用户–物品对通常在训练中没有任何观测，对应交互参数的最大间隔解为 0，多项式 SVM 因而用不上任何二阶交互，不会比线性 SVM 更好（§IV.B）<a class="cite" href="#ref-3">[S6.8-3]</a>。Wide &amp; Deep 的作者也写道，交叉变换推广不到训练数据中没出现过的特征对 <a class="cite" href="#ref-5">[S6.8-5]</a>。</p>
+<p>FM 换一种参数化：每个特征一个 \(k\) 维向量，组合 \((i,j)\) 的权重是内积 \(\langle v_i,v_j\rangle\) <a class="cite" href="#ref-3">[S6.8-3]</a>。取 \(k=1\)：\(v_{\text{Alice}}=1\)、\(v_{\text{Bob}}=-1\)、\(v_A=1\)、\(v_B=-1\)，三条观测的符号都对上了：(Alice, A) 为 +1，(Bob, A) 为 −1，(Bob, B) 为 +1。没见过的 (Alice, B) 得到 \(1\times(-1)=-1\)，模型推断 Alice 不太会点 B。这个推断来自一个低秩假设：用户对物品的偏好可以由少数几个共享维度解释。假设成立，没见过的组合就能从见过的组合中借到信息；假设不成立，FM 会把真实存在的个别组合效应抹平。FM 的两两内积怎样写成线性时间的恒等式，见 <a href="ch54.html#classic-route">4.5.1</a>；它在本书框架中为何是横向混合，见 <a href="ch17.html#section-3-18-3">3.18.3</a>。</p>
+<p>实验把这个例子放大：200 个用户、200 件物品，点击率的对数几率由用户偏置、物品偏置和一个秩 2 的用户–物品交互组成。训练集只覆盖 4000 个组合（全部组合的 10%），每个组合 8 次曝光。测试分成两组：已见组合上的新曝光，以及从未见过的组合（图 6.8-1）。只有一阶项的逻辑回归，在已见组合上 AUC 为 0.654，在未见组合上为 0.589。加上 4 万列完整的组合 one-hot 后，已见组合升到 0.813，未见组合为 0.587，与不加交叉几乎一样；训练中从未出现的组合列，权重的最大绝对值是 0。\(k=4\) 的 FM 在已见组合上为 0.836，在未见组合上为 0.815。这组数说明了显式交叉的作用边界：它只能记住见过的组合。FM 在已见组合上也高于显式交叉，原因是本例的数据恰好按低秩生成，每个组合的 8 次曝光又不足以单独估准一个权重。真实数据若含有大量低秩结构解释不了的个别组合效应，结论可能反过来。</p>
+<figure class="lesson-diagram"><img src="../figures/ch122-seen-unseen.svg" alt="分组柱状图，横轴为三种模型：只有一阶项的逻辑回归、加组合 one-hot 的逻辑回归、k=4 的 FM；每组两根柱分别是已见组合与未见组合的测试 AUC。一阶 0.654 与 0.589；加交叉 0.813 与 0.587；FM 0.836 与 0.815" loading="lazy"><figcaption>图 6.8-1　显式交叉提高了已见组合上的 AUC（0.654→0.813），在未见组合上与不加交叉相同（0.589 与 0.587）；FM 在两组上都较高（0.836、0.815）。数据按秩 2 交互生成，训练只覆盖 10% 的组合。数值来自本章实验脚本输出，属教学设定。</figcaption></figure>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/feature_crosses.py" data-snippet="1"><figcaption>片段 1 · 一阶逻辑回归与加组合 one-hot 的逻辑回归</figcaption><p>两种设计分别在已见组合与未见组合上评测；最后检查训练中从未出现的组合列，其权重在 L2 正则下恰为 0。</p><pre><code class="language-python">def explicit_cross_vs_additive(split, n_users, n_items):
+    &quot;&quot;&quot;逻辑回归：只有一阶项，或再加完整的组合 one-hot（Poly2 在两字段上的形式）。&quot;&quot;&quot;
+    users, items, y = split[&quot;train&quot;]
+    result = {}
+    for with_cross in (False, True):
+        model = LogisticRegression(C=1.0, max_iter=2_000)
+        model.fit(one_hot_design(users, items, n_users, n_items, with_cross), y)
+        aucs = {}
+        for name in (&quot;seen&quot;, &quot;unseen&quot;):
+            u, i, t = split[name]
+            score = model.decision_function(one_hot_design(u, i, n_users, n_items, with_cross))
+            aucs[name] = roc_auc_score(t, score)
+        result[&quot;cross&quot; if with_cross else &quot;additive&quot;] = (aucs, model)
+    # 训练中从未出现的组合列，梯度只来自 L2 项，最优权重恰为 0。
+    cross_w = result[&quot;cross&quot;][1].coef_[0, n_users + n_items:]
+    trained_pairs = np.unique(users * n_items + items)
+    untouched = np.delete(cross_w, trained_pairs)
+    return {k: v[0] for k, v in result.items()}, float(np.abs(untouched).max())
+</code></pre><p class="snippet-source">摘自 examples/data/feature_crosses.py · explicit_cross_vs_additive；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/feature_crosses.py" data-snippet="2"><figcaption>片段 2 · 两字段 FM</figcaption><p>组合权重不再是独立参数，而是用户向量与物品向量的内积，所以没见过的组合也有非零的交互项。</p><pre><code class="language-python">class FactorizationMachine(torch.nn.Module):
+    &quot;&quot;&quot;两字段 FM：偏置 + 一阶 + 用户向量与物品向量的内积。&quot;&quot;&quot;
+
+    def __init__(self, n_users, n_items, k):
+        super().__init__()
+        self.bias = torch.nn.Parameter(torch.zeros(1))
+        self.wu = torch.nn.Embedding(n_users, 1)
+        self.wi = torch.nn.Embedding(n_items, 1)
+        self.vu = torch.nn.Embedding(n_users, k)
+        self.vi = torch.nn.Embedding(n_items, k)
+        for table in (self.wu, self.wi):
+            torch.nn.init.zeros_(table.weight)
+        for table in (self.vu, self.vi):
+            torch.nn.init.normal_(table.weight, std=0.1)
+
+    def forward(self, users, items):
+        first = self.wu(users).squeeze(-1) + self.wi(items).squeeze(-1)
+        return self.bias + first + (self.vu(users) * self.vi(items)).sum(-1)
+</code></pre><p class="snippet-source">摘自 examples/data/feature_crosses.py · FactorizationMachine；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="expressiveness-parameters">6.8.2　表达力与参数量：Poly2、FM、FFM</h2>
+<p>把所有二阶组合都显式加进线性模型，就是二次多项式映射（Poly2）。Chang 等表明，用快速线性 SVM 直接训练显式的低阶多项式映射，训练和预测都很快，在一些数据上准确率接近高度非线性的核方法 <a class="cite" href="#ref-2">[S6.8-2]</a>。这种做法的代价在参数量上。设有 \(F\) 个类别字段，第 \(f\) 个字段有 \(c_f\) 个取值，\(n=\sum_f c_f\)。只交叉不同字段，组合权重的个数是 \(\sum_{f&lt;g}c_fc_g\)；FM 需要 \(nk\) 个因子。实验按 26 个字段、每字段 1 万个取值、\(k=16\) 计算：Poly2 有 325 亿个组合权重，FM 有 416 万个因子。更关键的是样本覆盖：325 亿个组合中，绝大多数在训练集里一次也不会出现，它们的权重只能停在 0。</p>
+<p>高阶交叉的组合数增长更快。只看字段层面，\(F\) 个字段的 \(k\) 阶组合有 \(\binom{F}{k}\) 种：\(F=26\) 时，二阶 325 种，三阶 2600 种，四阶 14950 种；每一种字段组合下的取值组合，还要乘上各字段的基数。手工交叉因此通常停在二阶，至多挑少数业务上明确的三阶组合。DCN 论文给出另一种思路：\(n\) 阶多元多项式有 \(O(d^n)\) 个系数，交叉网络只用 \(O(d)\) 个参数就含有同阶多项式中的全部交叉项，只是这些项的系数不再独立，由各层参数的乘积共同决定（§3.1）<a class="cite" href="#ref-8">[S6.8-8]</a>。这与 FM 用内积代替独立的二阶权重是同一类做法：放弃系数之间的独立性，换取参数量和对稀疏组合的推广。决策树处在另一端。从根到叶的一条路径是若干条件的合取，深度为 \(D\) 的树最多表达 \(D\) 阶交叉；它不需要事先指定交叉哪些字段，但每条规则只在落入该叶子的样本上估计，对高基数类别字段的组合覆盖很差。</p>
+<p>FFM（field-aware FM）在 FM 与 Poly2 之间取一个中间点：一个特征与不同字段的特征交互时，使用不同的隐向量 <a class="cite" href="#ref-6">[S6.8-6]</a>。Juan 等后来把它写成 \(\sum_{f_1&lt;f_2}\langle w_{i_1},w_{i_2}\rangle\)，其中 \(i_1=\Phi(v_{f_1},f_1,f_2)\) 是“字段 \(f_1\) 的取值在与字段 \(f_2\) 交互时”的索引；用字典实现时，嵌入表共有 \(F\sum_f c_f\) 行（式 1）<a class="cite" href="#ref-7">[S6.8-7]</a>。按上面的配置，不计与本字段的交互时，因子数为 \(n(F-1)k\)，约 1.04 亿，是 FM 的 25 倍。同一篇论文报告了生产部署的代价：一次预测的运算量是 \(O(F^2k)\)，而带全部交叉的逻辑回归只需 \(O(F^2)\)；若不缩小哈希空间，FFM 模型会比基线逻辑回归大 100 倍以上；他们把哈希空间缩到与逻辑回归同等的模型大小，并发现 \(k=2\) 相比 \(k=4\) 只损失约 0.1% 的负对数似然（§2.2）<a class="cite" href="#ref-7">[S6.8-7]</a>。</p>
+<p>工业系统常用哈希来容纳显式交叉：把“字段 A 的值 + 字段 B 的值”拼成一个字符串再哈希，组合列就无需事先枚举。Weinberger 等把用户 id 拼到每个词上再哈希，40 万用户与 4000 万词的 16 万亿个组合被压进一张 \(2^{22}\) 行的表，漏判的垃圾邮件仍减少了 30%（§5，图 2）<a class="cite" href="#ref-1">[S6.8-1]</a>。哈希解决的是内存问题，没有解决覆盖问题：没见过的组合落进的桶里，权重来自碰撞到该桶的其他组合，而不是来自相关的组合。哈希碰撞率怎样计算，见 <a href="ch121.html#hashing-trick">6.7.4</a>。</p>
+<p>记忆与泛化之间的权衡，Wide &amp; Deep 给了一个具体的线上数据点。在 Google Play 上，以带丰富交叉特征的 wide 逻辑回归为对照，deep 模型的离线 AUC 为 0.722，低于对照的 0.726，线上安装量却提升了 2.9%；两者联合训练的 Wide &amp; Deep 离线 AUC 为 0.728，线上提升 3.9%（表 1）<a class="cite" href="#ref-5">[S6.8-5]</a>。离线 AUC 与线上收益的排序并不一致。作者给出的一种可能解释是：离线数据中的曝光与标签是固定的，线上系统却能把泛化与记忆结合起来，产生新的探索性推荐，并从新的用户反馈中学习（§5.1）<a class="cite" href="#ref-5">[S6.8-5]</a>。这与 6.8.1 的实验指向同一个问题：离线评测若只覆盖旧模型展示过的组合，泛化能力强的模型就会被系统性地低估（这是推论，论文没有做这项分解）。推荐评测中曝光偏差带来的问题，见 <a href="ch79.html">8.5</a>。</p>
+<h2 id="tree-leaves">6.8.3　提升树的叶子：自动生成的交叉特征</h2>
+<p>He 等在 Facebook 广告点击预测中讨论了两种手工变换：连续特征分箱，把箱号当类别特征，线性模型由此学到分段常数函数；类别特征做笛卡尔积，生成元组特征，再剪掉没用的组合（§3.1）<a class="cite" href="#ref-4">[S6.8-4]</a>。他们发现提升树能方便地同时完成这两件事：把每棵树看成一个类别特征，取值是样本落入的叶子编号，做 1-of-K 编码后交给线性分类器。从根到叶的一条路径是若干特征上的一条规则，叶子特征因此是数据驱动的分箱和交叉，线性模型在其上学习的是每条规则的权重 <a class="cite" href="#ref-4">[S6.8-4]</a>。</p>
+<p>论文的表 1 以“只用树”的归一化熵（NE，对数损失除以背景点击率的熵）为 100%：只用逻辑回归为 99.43%，逻辑回归加树特征为 96.58%。作者说明，一次典型的特征工程实验只能把 NE 降低几十分之一个百分点，相比之下这是很大的改进 <a class="cite" href="#ref-4">[S6.8-4]</a>。树的数量从 1 增加到 2000（每棵不超过 12 个叶子）时，几乎全部 NE 改进来自前 500 棵，最后 1000 棵降低不到 0.1%（§5.1）<a class="cite" href="#ref-4">[S6.8-4]</a>。这种分工的工程动机写在同一节：提升树批量训练，一天或几天更新一次；线性层可以在线学习，跟上数据的时效性。</p>
+<p>实验复现了这种结构，但没有复现论文中的优势顺序。数据的对数几率含一个合取项 \(2.5\cdot\mathbb 1[x_1&gt;0.2\wedge x_2&gt;0.2]\) 和一个线性项。30 棵、每棵至多 8 叶的提升树给出 240 个叶子列。逻辑回归直接用原始特征时测试 AUC 为 0.677，用叶子 one-hot 时为 0.715，只用提升树本身为 0.723。叶子特征确实替线性模型补上了合取结构，但在这份平稳的合成数据上，并没有胜过树本身。论文中逻辑回归加树特征胜过只用树，本实验不足以说明这个增益来自哪里；论文用的是真实数据，线性层又按在线方式训练，两者都与本实验不同。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/feature_crosses.py" data-snippet="3"><figcaption>片段 3 · 提升树叶子作为逻辑回归的输入</figcaption><p>每棵树落入的叶子编号做 one-hot，共 240 列；与原始特征上的逻辑回归、只用提升树两者对照。</p><pre><code class="language-python">def tree_leaf_features(rng: np.random.Generator, n=30_000):
+    &quot;&quot;&quot;He 等 2014 的做法：把每棵提升树落入的叶子编号做 one-hot，交给逻辑回归。&quot;&quot;&quot;
+    x = rng.uniform(-1, 1, size=(n, 4))
+    both = (x[:, 0] &gt; 0.2) &amp; (x[:, 1] &gt; 0.2)
+    logit = -1.0 + 2.5 * both + 0.8 * x[:, 2]
+    y = (rng.random(n) &lt; 1 / (1 + np.exp(-logit))).astype(int)
+    half = n // 2
+    trees = GradientBoostingClassifier(n_estimators=30, max_leaf_nodes=8, random_state=0)
+    trees.fit(x[:half], y[:half])
+    leaves = trees.apply(x)[:, :, 0]
+    encoder = OneHotEncoder(handle_unknown=&quot;ignore&quot;).fit(leaves[:half])
+    leaf_lr = LogisticRegression(max_iter=2_000).fit(encoder.transform(leaves[:half]), y[:half])
+    raw_lr = LogisticRegression().fit(x[:half], y[:half])
+    test = slice(half, n)
+    return {
+        &quot;LR raw&quot;: roc_auc_score(y[test], raw_lr.decision_function(x[test])),
+        &quot;trees only&quot;: roc_auc_score(y[test], trees.decision_function(x[test])),
+        &quot;LR + leaves&quot;: roc_auc_score(y[test], leaf_lr.decision_function(encoder.transform(leaves[test]))),
+        &quot;leaf columns&quot;: encoder.transform(leaves[:1]).shape[1],
+    }
+</code></pre><p class="snippet-source">摘自 examples/data/feature_crosses.py · tree_leaf_features；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="neural-crosses">6.8.4　神经网络中的交叉：乘法是否需要显式结构</h2>
+<p>把所有字段嵌入拼成一个向量，再交给 ReLU MLP，交叉便隐含在全连接层里。几项研究指出，这种结构学乘法的效率很低。Beutel 等用一层 ReLU 隐层的网络拟合合成的低秩数据，以对训练集预测的 Pearson 相关系数衡量拟合程度（表 3）<a class="cite" href="#ref-9">[S6.8-9]</a>。乘两个标量（\(m=2,r=1\)）时，5 个隐单元达到 0.997；乘三个标量、秩为 2（\(m=3,r=2\)）时，10 个隐单元只有 0.806，要 20 个才到 0.981。Rendle 等重做神经协同过滤的实验后得出两个结论：调好超参数的点积明显胜过 MLP 学到的相似度；MLP 理论上能逼近任意函数，但用它学一个点积并不容易（摘要，§4）<a class="cite" href="#ref-11">[S6.8-11]</a>。</p>
+<p>原因可以从一个恒等式看出：\(x_1x_2=\tfrac14\bigl[(x_1+x_2)^2-(x_1-x_2)^2\bigr]\)。ReLU 网络要表示乘积，就得用分段线性函数逼近两个抛物线。在长度为 \(L\) 的区间上，用 \(h\) 段折线逼近 \(u^2\)，最大误差按 \(L^2/h^2\) 的量级下降，所以精度每提高 4 倍，需要的隐单元大约翻一倍；要乘的因子越多、秩越高，需要逼近的抛物线也越多。区间之外，折线只能沿最后一段的斜率线性延伸，而抛物线是二次增长的，误差随距离平方增大。</p>
+<p>DCN 的交叉网络显式构造乘积：\(x_{l+1}=x_0x_l^\top w_l+b_l+x_l\)。\(l\) 层交叉网络含有 1 到 \(l+1\) 阶的全部交叉项，参数量只有 \(d\times L_c\times 2\)（§2.2）<a class="cite" href="#ref-8">[S6.8-8]</a>。DCN-V2 把向量 \(w_l\) 换成矩阵：\(x_{l+1}=x_0\odot(W_lx_l+b_l)+x_l\)，\(W_l\in\mathbb R^{d\times d}\)；当 \(W=\mathbf 1w^\top\) 时退回 DCN（式 1）<a class="cite" href="#ref-12">[S6.8-12]</a>。作者在生产模型中观察到学到的 \(W\) 在数值上是低秩的，于是用 \(U,V\in\mathbb R^{d\times r}\) 近似，\(r\le d/2\) 时开始节省计算（§3.5）。同文第 6 节的合成实验最直接：目标是 \(x\in\mathbb R^{100}\) 上 100 个随机两两乘积之和（\(f_3\)），一层 DCN-V2 用 1 万个参数达到 RMSE \(6.7\times10^{-7}\)；层宽为 [1024, 512, 256]、75.8 万参数的 DNN，RMSE 为 \(7.8\times10^{-2}\)（表 1）<a class="cite" href="#ref-12">[S6.8-12]</a>。</p>
+<p>本章实验仿照 \(f_3\) 做了一个小版本：\(x\in[-1,1]^{10}\)，目标是 10 个随机两两乘积的加权和，2000 个训练样本。一层 DCN-V2 式交叉层（121 个参数）的相对 RMSE（除以目标标准差）为 \(8.5\times10^{-7}\)，因为目标本身就在它的函数族里。两层 ReLU MLP 宽 16（465 个参数）时为 0.070，宽 128（18,049 个参数）时为 0.062。把测试输入放到 \([-2,2]^{10}\)，交叉层仍为 \(8.8\times10^{-7}\)，两个 MLP 升到 0.30 和 0.31。ReLU 网络是分段线性的，在训练区间外只能线性外推，保持不了乘法结构。对推荐与广告特征，这里的“区间外”对应的是数值特征的分布漂移，或两个嵌入出现了训练中少见的组合方向。</p>
+<p>显式交叉结构在真实基准上的收益要小得多。DCN-V2 论文在 Criteo 上为各模型做了充分的超参数搜索，测试 AUC 分别为：DNN 0.8098，DCN 0.8099，DeepFM 0.8099，AutoInt+ 0.8101，DCN-V2 0.8115（表 6，5 次运行平均）<a class="cite" href="#ref-12">[S6.8-12]</a>。各模型相差不到 0.002，这说明拼接加 MLP 在真实数据上已经学到了大部分交叉，显式结构的价值主要体现在参数效率和更高阶、更稀疏的交叉上。AutoInt 用多头自注意力在字段嵌入之间计算交互，叠多层得到更高阶的组合 <a class="cite" href="#ref-10">[S6.8-10]</a>；它与 FM、DCN 在“横向混合”谱系中的位置见 <a href="ch17.html#section-3-18-4">3.18.4</a>，DLRM 的点积交互与 DLRM-DCN 的结构见 <a href="ch77.html#section-4-15-3">4.15.3</a>。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/feature_crosses.py" data-snippet="4"><figcaption>片段 4 · DCN-V2 式交叉层</figcaption><p>x0 ⊙ (W x0 + b) + x0 后接线性读出，二阶多项式恰在它的函数族中；实验将它与两层 ReLU MLP 在训练区间内外比较。</p><pre><code class="language-python">class CrossLayer(torch.nn.Module):
+    &quot;&quot;&quot;DCN-V2 式交叉层 x0 ⊙ (W x0 + b) + x0，后接线性读出。&quot;&quot;&quot;
+
+    def __init__(self, d):
+        super().__init__()
+        self.mix = torch.nn.Linear(d, d)
+        self.out = torch.nn.Linear(d, 1)
+
+    def forward(self, x):
+        return self.out(x * self.mix(x) + x).squeeze(-1)
+</code></pre><p class="snippet-source">摘自 examples/data/feature_crosses.py · CrossLayer；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="choosing-crosses">6.8.5　选择交叉：数据覆盖决定上限</h2>
+<p>前面四节可以归结为一个判断：一种交叉能否起作用，取决于训练数据对该组合的覆盖，以及模型对没覆盖组合所作的假设。显式交叉不作假设，所以只对高频组合有用，适合“记住”业务上明确的强规则；它的权重数随字段基数相乘增长，通常要靠哈希放进内存。FM 与 FFM 假设交互低秩，用 \(nk\) 或 \(n(F-1)k\) 个参数换取对未见组合的推广，代价是抹平个别组合效应。提升树叶子从数据中挑出少数有用的合取规则，适合数值特征丰富的场景，但树的更新频率和叶子编号在新旧模型之间的对应关系，是额外的工程负担。DCN、DCN-V2 和 AutoInt 把乘法放进网络结构，参数效率高；在调好的基准上，它们相对拼接加 MLP 的提升在千分之几的 AUC 量级。</p>
+<p>实践上有三点可以检验。第一，评测要把测试集按组合是否在训练中出现过分开报告，否则会把记忆能力误当成泛化能力，6.8.1 的实验就是这样分组的。第二，加入显式交叉之前，先数清组合在训练集中的频次分布；大多数组合只出现一两次时，它们的权重主要由正则化决定。第三，类别字段的目标编码可以看作一阶交叉的特殊形式；对组合字段做目标编码，必须同样使用交叉拟合（<a href="ch121.html#categorical-encoding">6.7.3</a>），因为组合越细、每个组合的样本越少，泄露越严重。交叉特征的统计量若在离线与在线两侧用不同时间窗口计算，就会产生训练–服务偏差，这一问题归 <a href="ch123.html">6.9</a>。</p>
+<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/data/feature_crosses.py">下载 examples/data/feature_crosses.py</a></p><pre><code class="language-bash">python examples/data/feature_crosses.py</code></pre><details class="code-example" open><summary>examples/data/feature_crosses.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;特征交叉的三个可检验结论：显式交叉只记住见过的组合，分解交叉能推到没见过的组合，ReLU 网络学乘法代价高。&quot;&quot;&quot;
+
+import numpy as np
+import torch
+from scipy import sparse
+from sklearn.ensemble import GradientBoostingClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+from sklearn.preprocessing import OneHotEncoder
+
+torch.set_num_threads(1)
+
+
+def simulate_ctr(rng: np.random.Generator, n_users=200, n_items=200, rank=2,
+                 n_pairs=4_000, per_pair=8, n_test=10_000):
+    &quot;&quot;&quot;点击概率含用户、物品偏置与一个秩 2 的用户×物品交互；训练只覆盖 10% 的组合。&quot;&quot;&quot;
+    p = rng.normal(scale=1.0, size=(n_users, rank))
+    q = rng.normal(scale=1.0, size=(n_items, rank))
+    a, b = rng.normal(scale=0.5, size=n_users), rng.normal(scale=0.5, size=n_items)
+
+    def draw(users, items):
+        logit = -0.5 + a[users] + b[items] + 1.5 * (p[users] * q[items]).sum(1)
+        return (rng.random(len(users)) &lt; 1 / (1 + np.exp(-logit))).astype(float)
+
+    pair_ids = rng.choice(n_users * n_items, size=n_pairs, replace=False)
+    seen = np.zeros(n_users * n_items, bool)
+    seen[pair_ids] = True
+    train_pairs = np.repeat(pair_ids, per_pair)
+    seen_test = rng.choice(pair_ids, size=n_test)
+    unseen_pool = np.flatnonzero(~seen)
+    unseen_test = rng.choice(unseen_pool, size=n_test)
+    split = {}
+    for name, pairs in ((&quot;train&quot;, train_pairs), (&quot;seen&quot;, seen_test), (&quot;unseen&quot;, unseen_test)):
+        users, items = pairs // n_items, pairs % n_items
+        split[name] = (users, items, draw(users, items))
+    return split, n_users, n_items
+
+
+def one_hot_design(users, items, n_users, n_items, with_cross):
+    &quot;&quot;&quot;用户、物品各一段 one-hot；with_cross 时再加一段“用户×物品”组合 one-hot。&quot;&quot;&quot;
+    n = len(users)
+    rows = np.repeat(np.arange(n), 3 if with_cross else 2)
+    cols = [users, n_users + items]
+    if with_cross:
+        cols.append(n_users + n_items + users * n_items + items)
+    cols = np.stack(cols, 1).ravel()
+    width = n_users + n_items + (n_users * n_items if with_cross else 0)
+    return sparse.csr_matrix((np.ones(len(cols)), (rows, cols)), shape=(n, width))
+
+
+def explicit_cross_vs_additive(split, n_users, n_items):
+    &quot;&quot;&quot;逻辑回归：只有一阶项，或再加完整的组合 one-hot（Poly2 在两字段上的形式）。&quot;&quot;&quot;
+    users, items, y = split[&quot;train&quot;]
+    result = {}
+    for with_cross in (False, True):
+        model = LogisticRegression(C=1.0, max_iter=2_000)
+        model.fit(one_hot_design(users, items, n_users, n_items, with_cross), y)
+        aucs = {}
+        for name in (&quot;seen&quot;, &quot;unseen&quot;):
+            u, i, t = split[name]
+            score = model.decision_function(one_hot_design(u, i, n_users, n_items, with_cross))
+            aucs[name] = roc_auc_score(t, score)
+        result[&quot;cross&quot; if with_cross else &quot;additive&quot;] = (aucs, model)
+    # 训练中从未出现的组合列，梯度只来自 L2 项，最优权重恰为 0。
+    cross_w = result[&quot;cross&quot;][1].coef_[0, n_users + n_items:]
+    trained_pairs = np.unique(users * n_items + items)
+    untouched = np.delete(cross_w, trained_pairs)
+    return {k: v[0] for k, v in result.items()}, float(np.abs(untouched).max())
+
+
+class FactorizationMachine(torch.nn.Module):
+    &quot;&quot;&quot;两字段 FM：偏置 + 一阶 + 用户向量与物品向量的内积。&quot;&quot;&quot;
+
+    def __init__(self, n_users, n_items, k):
+        super().__init__()
+        self.bias = torch.nn.Parameter(torch.zeros(1))
+        self.wu = torch.nn.Embedding(n_users, 1)
+        self.wi = torch.nn.Embedding(n_items, 1)
+        self.vu = torch.nn.Embedding(n_users, k)
+        self.vi = torch.nn.Embedding(n_items, k)
+        for table in (self.wu, self.wi):
+            torch.nn.init.zeros_(table.weight)
+        for table in (self.vu, self.vi):
+            torch.nn.init.normal_(table.weight, std=0.1)
+
+    def forward(self, users, items):
+        first = self.wu(users).squeeze(-1) + self.wi(items).squeeze(-1)
+        return self.bias + first + (self.vu(users) * self.vi(items)).sum(-1)
+
+
+def fit_fm(split, n_users, n_items, k=4, steps=400, weight_decay=1e-4):
+    torch.manual_seed(0)
+    users, items, y = (torch.as_tensor(v) for v in split[&quot;train&quot;])
+    model = FactorizationMachine(n_users, n_items, k)
+    opt = torch.optim.Adam(model.parameters(), lr=0.05, weight_decay=weight_decay)
+    for _ in range(steps):
+        opt.zero_grad()
+        loss = torch.nn.functional.binary_cross_entropy_with_logits(model(users, items), y.float())
+        loss.backward()
+        opt.step()
+    aucs = {}
+    with torch.no_grad():
+        for name in (&quot;seen&quot;, &quot;unseen&quot;):
+            u, i, t = split[name]
+            aucs[name] = roc_auc_score(t, model(torch.as_tensor(u), torch.as_tensor(i)).numpy())
+    return aucs
+
+
+def tree_leaf_features(rng: np.random.Generator, n=30_000):
+    &quot;&quot;&quot;He 等 2014 的做法：把每棵提升树落入的叶子编号做 one-hot，交给逻辑回归。&quot;&quot;&quot;
+    x = rng.uniform(-1, 1, size=(n, 4))
+    both = (x[:, 0] &gt; 0.2) &amp; (x[:, 1] &gt; 0.2)
+    logit = -1.0 + 2.5 * both + 0.8 * x[:, 2]
+    y = (rng.random(n) &lt; 1 / (1 + np.exp(-logit))).astype(int)
+    half = n // 2
+    trees = GradientBoostingClassifier(n_estimators=30, max_leaf_nodes=8, random_state=0)
+    trees.fit(x[:half], y[:half])
+    leaves = trees.apply(x)[:, :, 0]
+    encoder = OneHotEncoder(handle_unknown=&quot;ignore&quot;).fit(leaves[:half])
+    leaf_lr = LogisticRegression(max_iter=2_000).fit(encoder.transform(leaves[:half]), y[:half])
+    raw_lr = LogisticRegression().fit(x[:half], y[:half])
+    test = slice(half, n)
+    return {
+        &quot;LR raw&quot;: roc_auc_score(y[test], raw_lr.decision_function(x[test])),
+        &quot;trees only&quot;: roc_auc_score(y[test], trees.decision_function(x[test])),
+        &quot;LR + leaves&quot;: roc_auc_score(y[test], leaf_lr.decision_function(encoder.transform(leaves[test]))),
+        &quot;leaf columns&quot;: encoder.transform(leaves[:1]).shape[1],
+    }
+
+
+class CrossLayer(torch.nn.Module):
+    &quot;&quot;&quot;DCN-V2 式交叉层 x0 ⊙ (W x0 + b) + x0，后接线性读出。&quot;&quot;&quot;
+
+    def __init__(self, d):
+        super().__init__()
+        self.mix = torch.nn.Linear(d, d)
+        self.out = torch.nn.Linear(d, 1)
+
+    def forward(self, x):
+        return self.out(x * self.mix(x) + x).squeeze(-1)
+
+
+def mlp(d, width):
+    return torch.nn.Sequential(
+        torch.nn.Linear(d, width), torch.nn.ReLU(),
+        torch.nn.Linear(width, width), torch.nn.ReLU(),
+        torch.nn.Linear(width, 1), torch.nn.Flatten(0),
+    )
+
+
+def fit_regressor(model, x, y, steps=1_500, lr=1e-2):
+    opt = torch.optim.Adam(model.parameters(), lr=lr)
+    for _ in range(steps):
+        opt.zero_grad()
+        loss = (model(x) - y).square().mean()
+        loss.backward()
+        opt.step()
+    return model
+
+
+def relu_vs_cross(d=10, n_terms=10, n=2_000):
+    &quot;&quot;&quot;目标是 10 个随机两两乘积之和（仿 DCN-V2 §6 的 f3）。在 [-1,1] 内外分别测 RMSE。&quot;&quot;&quot;
+    gen = torch.Generator().manual_seed(0)
+    pairs = torch.randint(0, d, (n_terms, 2), generator=gen)
+    weights = torch.randn(n_terms, generator=gen)
+
+    def target(x):
+        return (weights * x[:, pairs[:, 0]] * x[:, pairs[:, 1]]).sum(1)
+
+    x_train = torch.rand(n, d, generator=gen) * 2 - 1
+    x_in = torch.rand(n, d, generator=gen) * 2 - 1
+    x_out = torch.rand(n, d, generator=gen) * 4 - 2
+    y_train = target(x_train)
+    scale = y_train.std().item()
+    rows = []
+    for name, model in ((&quot;cross&quot;, CrossLayer(d)), (&quot;mlp-16&quot;, mlp(d, 16)), (&quot;mlp-128&quot;, mlp(d, 128))):
+        torch.manual_seed(0)
+        model = fit_regressor(model, x_train, y_train)
+        params = sum(p.numel() for p in model.parameters())
+        with torch.no_grad():
+            rmse_in = (model(x_in) - target(x_in)).square().mean().sqrt().item() / scale
+            # 区间外目标的方差约为区间内的 16 倍，各自用本区间目标的标准差归一化。
+            rmse_out = (model(x_out) - target(x_out)).square().mean().sqrt().item() / target(x_out).std().item()
+        rows.append((name, params, rmse_in, rmse_out))
+    return rows
+
+
+def cross_param_counts(cardinalities, k, d_embed):
+    &quot;&quot;&quot;二阶显式交叉、FM、FFM 与一层 DCN/DCN-V2 的参数量（不含一阶项和嵌入以外的部分）。&quot;&quot;&quot;
+    c = np.asarray(cardinalities, dtype=np.int64)
+    n, f = int(c.sum()), len(c)
+    poly2 = int((np.outer(c, c).sum() - (c * c).sum()) // 2)
+    d = f * d_embed
+    return {
+        &quot;poly2 cross weights&quot;: poly2,
+        &quot;FM factors&quot;: n * k,
+        &quot;FFM factors&quot;: n * (f - 1) * k,
+        &quot;DCN layer (w,b)&quot;: 2 * d,
+        &quot;DCN-V2 layer (W,b)&quot;: d * d + d,
+    }
+
+
+def main() -&gt; None:
+    rng = np.random.default_rng(0)
+    split, n_users, n_items = simulate_ctr(rng)
+    lr_aucs, untouched = explicit_cross_vs_additive(split, n_users, n_items)
+    fm_aucs = fit_fm(split, n_users, n_items)
+    for name, aucs in ((&quot;LR additive&quot;, lr_aucs[&quot;additive&quot;]), (&quot;LR + cross&quot;, lr_aucs[&quot;cross&quot;]), (&quot;FM k=4&quot;, fm_aucs)):
+        print(f&quot;{name:12s}: AUC seen pairs={aucs[&#x27;seen&#x27;]:.3f} unseen pairs={aucs[&#x27;unseen&#x27;]:.3f}&quot;)
+    print(f&quot;max |weight| of cross columns never seen in training: {untouched:.1e}&quot;)
+    assert untouched &lt; 1e-6
+    assert lr_aucs[&quot;cross&quot;][&quot;seen&quot;] &gt; lr_aucs[&quot;additive&quot;][&quot;seen&quot;] + 0.03
+    assert abs(lr_aucs[&quot;cross&quot;][&quot;unseen&quot;] - lr_aucs[&quot;additive&quot;][&quot;unseen&quot;]) &lt; 0.01
+    assert fm_aucs[&quot;unseen&quot;] &gt; lr_aucs[&quot;cross&quot;][&quot;unseen&quot;] + 0.05
+
+    leaf = tree_leaf_features(rng)
+    print(&quot;tree leaves: &quot; + &quot;, &quot;.join(f&quot;{k}={v:.3f}&quot; if isinstance(v, float) else f&quot;{k}={v}&quot; for k, v in leaf.items()))
+    assert leaf[&quot;LR + leaves&quot;] &gt; leaf[&quot;LR raw&quot;] + 0.03
+
+    rows = relu_vs_cross()
+    for name, params, rmse_in, rmse_out in rows:
+        print(f&quot;{name:8s}: params={params:6d} relative RMSE in [-1,1]={rmse_in:.1e} in [-2,2]={rmse_out:.1e}&quot;)
+    cross, small, big = rows
+    assert cross[2] &lt; 0.01 and cross[3] &lt; 0.01, &quot;交叉层应精确表示二阶多项式&quot;
+    assert small[2] &gt; 10 * cross[2] and big[3] &gt; 0.2 and big[3] &gt; 3 * big[2], &quot;ReLU 网络在训练区间外不能保持乘法结构&quot;
+
+    counts = cross_param_counts([10_000] * 26, k=16, d_embed=16)
+    for name, value in counts.items():
+        print(f&quot;params {name:20s}: {value:,}&quot;)
+    assert counts[&quot;poly2 cross weights&quot;] == 325 * 10_000**2
+
+    print(
+        f&quot;feature_crosses PASS: unseen-pair AUC LR+cross {lr_aucs[&#x27;cross&#x27;][&#x27;unseen&#x27;]:.3f} vs FM {fm_aucs[&#x27;unseen&#x27;]:.3f}; &quot;
+        f&quot;leaves {leaf[&#x27;LR raw&#x27;]:.3f}-&gt;{leaf[&#x27;LR + leaves&#x27;]:.3f}; &quot;
+        f&quot;cross layer RMSE {cross[2]:.1e} vs MLP-128 {big[2]:.3f} (in) {big[3]:.3f} (out)&quot;
+    )
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references">
+<h2>参考文献</h2>
+<ol>
+  <li id="ref-1"><span class="ref-year">2009</span> Kilian Weinberger, Anirban Dasgupta, John Langford, Alex Smola, Josh Attenberg. <cite>Feature Hashing for Large Scale Multitask Learning</cite>. ICML 2009. <a href="https://arxiv.org/abs/0902.2206">arXiv:0902.2206</a>. <span class="ref-ids">S6.8-1</span></li>
+  <li id="ref-2"><span class="ref-year">2010</span> Yin-Wen Chang, Cho-Jui Hsieh, Kai-Wei Chang, Michael Ringgaard, Chih-Jen Lin. <cite>Training and Testing Low-degree Polynomial Data Mappings via Linear SVM</cite>. JMLR 11: 1471–1490. <a href="https://www.jmlr.org/papers/v11/chang10a.html">JMLR</a>. <span class="ref-ids">S6.8-2</span></li>
+  <li id="ref-3"><span class="ref-year">2010</span> Steffen Rendle. <cite>Factorization Machines</cite>. IEEE ICDM 2010. <a href="https://doi.org/10.1109/ICDM.2010.127">DOI:10.1109/ICDM.2010.127</a>. <span class="ref-ids">S6.8-3</span></li>
+  <li id="ref-4"><span class="ref-year">2014</span> Xinran He, Junfeng Pan, Ou Jin, Tianbing Xu, Bo Liu, Tao Xu, Yanxin Shi, Antoine Atallah, Ralf Herbrich, Stuart Bowers, Joaquin Quiñonero Candela. <cite>Practical Lessons from Predicting Clicks on Ads at Facebook</cite>. ADKDD 2014. <a href="https://doi.org/10.1145/2648584.2648589">DOI:10.1145/2648584.2648589</a>. <span class="ref-ids">S6.8-4</span></li>
+  <li id="ref-5"><span class="ref-year">2016</span> Heng-Tze Cheng, Levent Koc, Jeremiah Harmsen 等. <cite>Wide &amp; Deep Learning for Recommender Systems</cite>. DLRS 2016. <a href="https://arxiv.org/abs/1606.07792">arXiv:1606.07792</a>. <span class="ref-ids">S6.8-5</span></li>
+  <li id="ref-6"><span class="ref-year">2016</span> Yuchin Juan, Yong Zhuang, Wei-Sheng Chin, Chih-Jen Lin. <cite>Field-aware Factorization Machines for CTR Prediction</cite>. RecSys 2016. <a href="https://doi.org/10.1145/2959100.2959134">DOI:10.1145/2959100.2959134</a>. <span class="ref-ids">S6.8-6</span></li>
+  <li id="ref-7"><span class="ref-year">2017</span> Yuchin Juan, Damien Lefortier, Olivier Chapelle. <cite>Field-aware Factorization Machines in a Real-world Online Advertising System</cite>. WWW 2017 Companion. <a href="https://arxiv.org/abs/1701.04099">arXiv:1701.04099</a>. <span class="ref-ids">S6.8-7</span></li>
+  <li id="ref-8"><span class="ref-year">2017</span> Ruoxi Wang, Bin Fu, Gang Fu, Mingliang Wang. <cite>Deep &amp; Cross Network for Ad Click Predictions</cite>. ADKDD 2017. <a href="https://arxiv.org/abs/1708.05123">arXiv:1708.05123</a>. <span class="ref-ids">S6.8-8</span></li>
+  <li id="ref-9"><span class="ref-year">2018</span> Alex Beutel, Paul Covington, Sagar Jain, Can Xu, Jia Li, Vince Gatto, Ed H. Chi. <cite>Latent Cross: Making Use of Context in Recurrent Recommender Systems</cite>. WSDM 2018. <a href="https://doi.org/10.1145/3159652.3159727">DOI:10.1145/3159652.3159727</a>. <span class="ref-ids">S6.8-9</span></li>
+  <li id="ref-10"><span class="ref-year">2019</span> Weiping Song, Chence Shi, Zhiping Xiao 等. <cite>AutoInt: Automatic Feature Interaction Learning via Self-Attentive Neural Networks</cite>. CIKM 2019. <a href="https://arxiv.org/abs/1810.11921">arXiv:1810.11921</a>. <span class="ref-ids">S6.8-10</span></li>
+  <li id="ref-11"><span class="ref-year">2020</span> Steffen Rendle, Walid Krichene, Li Zhang, John Anderson. <cite>Neural Collaborative Filtering vs. Matrix Factorization Revisited</cite>. RecSys 2020. <a href="https://arxiv.org/abs/2005.09683">arXiv:2005.09683</a>. <span class="ref-ids">S6.8-11</span></li>
+  <li id="ref-12"><span class="ref-year">2021</span> Ruoxi Wang, Rakesh Shivanna, Derek Z. Cheng 等. <cite>DCN V2: Improved Deep &amp; Cross Network and Practical Lessons for Web-scale Learning to Rank Systems</cite>. The Web Conference 2021. <a href="https://arxiv.org/abs/2008.13535">arXiv:2008.13535</a>. <span class="ref-ids">S6.8-12</span></li>
+</ol>
+<p class="ref-note">本章实验 <code>examples/data/feature_crosses.py</code> 只用合成数据，断言的是交叉机制在指定生成过程下成立（未见组合的显式交叉权重为 0、FM 推广到未见组合、叶子特征补上合取结构、交叉层精确表示二阶多项式而 ReLU 网络在区间外失效），不代表任何真实数据集上的效果大小。</p>
+</section><nav class="chapter-nav"><a class="nav-prev" href="ch121.html">上一页：6.7 特征编码</a><a class="nav-toc" href="../index.html#part-data">第 6 篇目录</a><a class="nav-next" href="ch123.html">下一页：6.9 特征泄露</a></nav></main></body></html>

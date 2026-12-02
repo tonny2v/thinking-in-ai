@@ -45,7 +45,7 @@ def main():
     print(f"测试用户 {len(differences)}，曝光 {len(rows)}")
     print(f"用户等权的平均差 A−B = {fmean(differences):+.5f}")
     print(f"用户配对 bootstrap 95% 百分位区间 = [{lower:+.5f}, {upper:+.5f}]")
-    # 与第 7.3 章的假设一致，所有人记录数相同，用户比例和曝光比例一一对应。
+    # 与第 8.3 章的假设一致，所有人记录数相同，用户比例和曝光比例一一对应。
     fixed_mix = [
         (user_differences(row for row in rows if row.cohort == cohort), weight)
         for cohort, weight in (("returning", 0.10), ("new", 0.90))

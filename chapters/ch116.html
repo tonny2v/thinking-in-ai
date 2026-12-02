@@ -1,0 +1,329 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>6.1　样本从哪里来：总体、抽样与分布偏移 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 6 篇 · 数据：样本与特征</p><h1>6.1　样本从哪里来：总体、抽样与分布偏移</h1><p class="lead">训练集只是从某个总体里取出的一份样本，部署时面对的又是另一份。本章回答三个问题：什么时候可以把手头的数据当作目标分布的独立同分布样本；不能时，偏差从哪里进来、怎样检测；用重要性加权纠偏需要什么条件，要付出多大的方差代价。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch116.svg" alt="6.1　样本从哪里来：总体、抽样与分布偏移的计算示意"><figcaption>抽样概率是否只依赖可观测量；判断偏移类型：哪个条件分布不变；两样本检验或判别分类器检测；重要性加权，盯住有效样本量</figcaption></figure><!-- lesson-generated:end -->
+<h2 id="section-6-1-1">6.1.1　一个例子：350 份回执里的满意率</h2>
+<p>教学设定。某产品有 1000 名用户，老客户、新客户各 500 人。老客户中 400 人满意，新客户中 200 人满意，总体满意率是 0.6。我们发问卷，老客户回复概率 0.5，新客户 0.2。期望收回 250 份老客户回执（其中 200 份满意）和 100 份新客户回执（其中 40 份满意），回执里的满意率是 240/350≈0.686，比真值高出 8.6 个百分点。问卷本身没有说谎，偏差来自“谁回了问卷”：回复率高的组恰好满意率也高。</p>
+<p>修正的办法是给每份回执乘上回复概率的倒数：老客户每份算 2 人，新客户每份算 5 人。加权后满意人数 200×2+40×5=600，总人数 250×2+100×5=1000，满意率回到 0.6。这就是逆概率加权（inverse probability weighting, IPW）。它成立的前提是：回复概率只取决于我们观测得到的组别，在组内与满意与否无关。</p>
+<p>把前提改一下：组内不满意的人回复概率再减半。老客户收回 200 份满意、25 份不满意，新客户收回 40 份满意、30 份不满意。仍按组别加权，满意人数 200×2+40×5=600，总人数 225×2+70×5=800，得到 0.75。它比朴素的 240/295≈0.814 好一些，仍比真值高 15 个百分点。组别权重只能修正“由组别造成的”选择；回复与结果本身相关的那一部分，任何只依赖观测变量的权重都修不掉。下面的片段把这个例子放大到 20 万人，抽样结果与手算一致：真值 0.600，朴素估计 0.686，MAR 下按组加权 0.601，MNAR 下按组加权 0.749。</p>
+<p>这两种情形在缺失数据理论里有名字。Rubin 把“缺失机制在给定已观测值后不依赖未观测值”定义为随机缺失（missing at random, MAR），并证明此时基于似然的推断可以忽略缺失机制（还需参数可分离的条件）<a class="cite" href="#ref-1">[S6.1-1]</a>；第二种情形的缺失依赖未观测的结果本身，后来称为非随机缺失（missing not at random, MNAR）。MNAR 下，数据本身无法区分“不满意的人不回复”与“本来就满意”，要么引入关于选择机制的模型假设，要么去补采一部分无回复者。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/distribution_shift.py" data-snippet="1"><figcaption>片段 1 · 问卷例子：MAR 与 MNAR 下的逆概率加权</figcaption><p>回复概率只依赖组别时，按组取倒数加权还原总体满意率；组内回复还依赖满意与否时，同样的权重仍然偏高。</p><pre><code class="language-python">def survey_ipw(seed=0, n=200_000):
+    &quot;&quot;&quot;6.1.1 的问卷例子放大到 n 人：MAR 下按组加权能还原，MNAR 下不能。&quot;&quot;&quot;
+    rng = np.random.default_rng(seed)
+    old = rng.random(n) &lt; 0.5
+    satisfied = rng.random(n) &lt; np.where(old, 0.8, 0.4)
+    truth = satisfied.mean()
+    # MAR：回复概率只取决于可观测的老/新客户身份。
+    p_mar = np.where(old, 0.5, 0.2)
+    r = rng.random(n) &lt; p_mar
+    naive_mar = satisfied[r].mean()
+    w = 1 / p_mar[r]
+    ipw_mar = (w * satisfied[r]).sum() / w.sum()
+    # MNAR：组内还取决于满意与否本身，组别权重无法补救。
+    p_mnar = p_mar * np.where(satisfied, 1.0, 0.5)
+    r = rng.random(n) &lt; p_mnar
+    w = 1 / p_mar[r]
+    ipw_mnar = (w * satisfied[r]).sum() / w.sum()
+    return truth, naive_mar, ipw_mar, ipw_mnar
+</code></pre><p class="snippet-source">摘自 examples/data/distribution_shift.py · survey_ipw；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="sampling-frame">6.1.2　总体、抽样框与 i.i.d. 何时成立</h2>
+<p>统计学习的大部分保证都从同一句话开始：训练样本与测试样本独立同分布（i.i.d.）地取自同一个分布 \(P(x,y)\)。这句话包含三个可以分别出错的环节。第一，总体：我们真正关心的是哪个分布，例如“明年所有活跃用户的请求”。第二，抽样框：实际能抽到的单位清单，例如“过去三个月留下日志的用户”。第三，抽样机制：从框里取哪些单位、以什么概率取。总体与抽样框不一致，叫覆盖误差；抽样概率与结果相关，叫选择偏差。两者都不会因为样本变多而消失，只会让一个有偏的估计越来越精确。</p>
+<p>独立性和同分布也分别会坏。同一用户的多条记录、同一病人的多张切片、同一网页的多个片段彼此相关，样本是成簇的；把簇拆散到训练与测试两边，测试成绩会偏高，切分方式见 <a href="ch80.html#section-7-2-1">8.2</a>，按特征看的同类泄露见 <a href="ch123.html">6.9</a>。时间序列里，今天的样本取决于昨天，越往后分布越可能漂移。在推荐和搜索中，训练日志由旧策略选择展示的内容生成，模型上线后又改变了下一批日志，这种反馈回路下“同分布”从一开始就不成立，<a href="ch79.html#section-7-5-2">8.5</a> 专门讨论怎样用旧日志评估新策略。</p>
+<p>选择偏差最难识别的形态，是被筛掉的样本根本不在数据里。二战期间 Wald 为美国统计研究组写的备忘录，要用返航飞机上的弹孔分布估计各部位中弹后被击落的概率；困难在于被击落的飞机不会出现在样本里，返航飞机上弹孔少的部位，恰恰可能是中弹后最难返航的部位。Mangel 与 Samaniego 重新整理了这些备忘录的方法 <a class="cite" href="#ref-3">[S6.1-3]</a>。机器学习里同样的结构随处可见：只用“批准了的贷款”训练违约模型，被拒绝的申请人没有标签；只用“被点击过的商品”训练评分模型；只用“训练成功的运行”总结超参数经验（<a href="learning-validation.html#section-5-8-3">5.8.3</a>）。计量经济学把这类问题形式化为样本选择模型：Heckman 指出，在只观测到被选中样本时直接回归，等于遗漏了一个与选择概率相关的变量，并给出了用选择方程修正的两步估计 <a class="cite" href="#ref-2">[S6.1-2]</a>。它的代价是要对选择机制和误差分布作参数假设，这些假设本身无法从被选中的样本里检验。</p>
+<p>实践上可以问三个问题来判断 i.i.d. 是否可信：样本是怎样进入数据集的，进入的概率是否可能与标签相关；样本之间是否共享用户、设备、时间段或来源；部署时的输入是否由模型自己的决策参与生成。任何一个回答是“是”，就要把后面三节的诊断当成必做项。</p>
+<h2 id="shift-types">6.1.3　三种偏移：哪个条件分布没变</h2>
+<p>训练分布记为 \(p(x,y)\)，部署分布记为 \(q(x,y)\)。“分布变了”太宽泛，可用的分类取决于联合分布的哪一种分解在两边保持不变 <a class="cite" href="#ref-9">[S6.1-9]</a>：</p>
+\[\text{协变量偏移：}\;q(x)\ne p(x),\;q(y\mid x)=p(y\mid x);\qquad \text{标签偏移：}\;q(y)\ne p(y),\;q(x\mid y)=p(x\mid y);\]
+\[\text{概念偏移：}\;q(y\mid x)\ne p(y\mid x)\;\text{（或}\;q(x\mid y)\ne p(x\mid y)\text{）}.\]
+<p>选哪一种假设，取决于因果方向。若 \(x\) 产生 \(y\)（由图像内容决定标签），输入人群变化而判定规则不变，属于协变量偏移。若 \(y\) 产生 \(x\)（疾病产生症状），流行期病人比例上升而“某病的症状长什么样”不变，属于标签偏移。两个假设一般不能同时成立：标签偏移下 \(q(y\mid x)\propto q(y)\,p(x\mid y)\)，后验跟着先验一起变。</p>
+<p>标签偏移有一个干净的解法。设源域上训练好的分类器 \(f\)，其混淆矩阵 \(C_{ij}=P_p(f(x)=i,\,y=j)\) 可以在源域留出集上估计。因为 \(p(x\mid y)\) 不变，目标域上的预测分布满足 \(\mu_i=q(f(x)=i)=\sum_j C_{ij}\,w_j\)，其中 \(w_j=q(j)/p(j)\)。解线性方程 \(\hat w=\hat C^{-1}\hat\mu\) 就得到目标先验，只需要目标域的无标签输入。Lipton 等称之为黑箱偏移估计（BBSE），并证明只要混淆矩阵可逆，即使分类器有偏、未校准，估计也是一致的 <a class="cite" href="#ref-11">[S6.1-11]</a>。更早的 Saerens 等用 EM 在目标数据上交替更新先验与后验，要求分类器输出校准良好的概率 <a class="cite" href="#ref-5">[S6.1-5]</a>。拿到 \(\hat w\) 后，把后验改成 \(q(y\mid x)\propto \hat w_y\,p(y\mid x)\)，即在 logit 上加 \(\log \hat w_y\)，这与 <a href="ch65.html#section-6-2-3">7.2.3</a> 里按类别先验平移 logit 是同一个运算。</p>
+<p>片段 2 的教学设定：三类二维高斯，源域先验 (0.6, 0.3, 0.1)，目标域翻转成 (0.1, 0.3, 0.6)。BBSE 估计得 (0.109, 0.285, 0.606)；按估计先验校正后，目标域准确率从 0.571 升到 0.792。需要留意，BBSE 和 EM 都完全依赖 \(p(x\mid y)\) 不变；目标域若混入新类别或标注规则变了，方程照样有解，解却没有意义。</p>
+<p>拿到一批新数据时，怎样判断属于哪种偏移？若能在目标域补标少量样本，可以分别比较：各类内部的输入分布 \(p(x\mid y)\) 与 \(q(x\mid y)\) 是否可区分（用 6.1.4 的两样本检验逐类做），以及在输入分布相近的区域里源模型的误差是否变了。前者不变而类别比例变了，是标签偏移；输入分布变了、同一区域的误差不变，是协变量偏移；同一区域里误差变了，就要怀疑概念偏移。没有目标标签时，只能检验 \(q(x)\) 是否变化，以及 BBSE 解出的 \(\hat w\) 是否合理（非负、与业务常识相符）；这些检验通过并不能排除概念偏移。</p>
+<p>概念偏移最麻烦：同一个输入的正确答案变了。欺诈手法更新、法规修改、“垃圾邮件”的定义变化都属于此类。没有目标域标签时，它在输入分布上可以毫无痕迹，因此无法只靠无标签数据检测或纠正；唯一可靠的信号是持续采集新标签并监控线上误差。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/distribution_shift.py" data-snippet="2"><figcaption>片段 2 · BBSE：用混淆矩阵反解目标先验</figcaption><p>在源域留出集上估计联合混淆矩阵 C，解 C w = μ 得到类别权重，再把源后验乘以 w 做先验校正。</p><pre><code class="language-python">def label_shift_bbse(seed=1, n=20_000):
+    &quot;&quot;&quot;标签偏移：p(x|y) 不变、先验改变；用源域混淆矩阵反解目标先验（BBSE）。&quot;&quot;&quot;
+    rng = np.random.default_rng(seed)
+    means = np.array([[0.0, 0.0], [2.0, 0.0], [1.0, 1.7]])
+    prior_s = np.array([0.6, 0.3, 0.1])
+    prior_t = np.array([0.1, 0.3, 0.6])
+
+    def draw(prior, m):
+        y = rng.choice(3, size=m, p=prior)
+        return means[y] + rng.normal(size=(m, 2)), y
+
+    x_tr, y_tr = draw(prior_s, n)
+    x_val, y_val = draw(prior_s, n)
+    x_t, y_t = draw(prior_t, n)  # y_t 只用于评估
+    clf = LogisticRegression().fit(x_tr, y_tr)
+    # C[i, j] = P_s(预测 i, 真实 j)；目标域预测分布 mu = C w，w_j = q(j)/p(j)。
+    c = confusion_matrix(clf.predict(x_val), y_val, labels=[0, 1, 2]).astype(float)
+    c /= c.sum()
+    mu = np.bincount(clf.predict(x_t), minlength=3) / len(x_t)
+    w = np.clip(np.linalg.solve(c, mu), 0, None)
+    prior_hat = w * prior_s
+    prior_hat /= prior_hat.sum()
+    # 先验校正：p_t(y|x) 正比于 w_y p_s(y|x)。
+    proba = clf.predict_proba(x_t)
+    acc_before = (proba.argmax(1) == y_t).mean()
+    acc_after = ((proba * w).argmax(1) == y_t).mean()
+    return prior_t, prior_hat, acc_before, acc_after
+</code></pre><p class="snippet-source">摘自 examples/data/distribution_shift.py · label_shift_bbse；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="shift-detection">6.1.4　检测：两样本检验与判别分类器</h2>
+<p>检测偏移就是两样本检验：给定源样本 \(\{x_i\}\sim p\) 与目标样本 \(\{x'_j\}\sim q\)，检验 \(H_0: p=q\)。低维时可以对每个特征做 Kolmogorov–Smirnov 检验再做多重比较校正；高维时常用最大均值差异（MMD），即两组样本在核再生希尔伯特空间里均值嵌入的距离，Gretton 等给出了它的无偏估计与零分布 <a class="cite" href="#ref-8">[S6.1-8]</a>。</p>
+<p>另一条路更贴近机器学习工程：把源样本标 0、目标样本标 1，训练一个分类器区分两者，在留出集上看准确率。若 \(p=q\)，任何分类器在留出集上的正确数都服从 \(\mathrm{Binomial}(n,1/2)\)，由此直接得到 p 值；若准确率显著高于 0.5，说明分布不同，而且分类器给出的高置信样本就是“最像目标域”的样本，可用来解释偏移发生在哪里。Lopez-Paz 与 Oquab 系统研究了这种分类器两样本检验 <a class="cite" href="#ref-10">[S6.1-10]</a>。片段 3 的教学设定：10 维标准正态，每侧 5000 个样本，目标域只在第一维上平移 0.25 个标准差。无偏移时留出准确率 0.502、p=0.394；有偏移时准确率只有 0.545，但 p≈1.3×10⁻¹⁰。准确率离 0.5 不远，不代表偏移小到可以忽略；准确率的大小与偏移对下游模型的伤害也不是一回事。</p>
+<p>后一点是检测的根本局限。Rabanser 等在多种图像数据和人工扰动上比较了降维方式与检验方法，发现用源域上训练好的分类器输出作降维、再做两样本检验的组合整体表现最好，同时指出“检测到偏移”和“偏移会伤害模型”需要分别判断，判别分类器有助于刻画偏移的性质和危害 <a class="cite" href="#ref-13">[S6.1-13]</a>。</p>
+<p>样本足够多时，任何真实数据流都会被判为“有偏移”；工程上更有用的问法是：在模型最依赖的那些特征或输出上，偏移有多大，被判为目标域的样本上源模型的误差是否变高。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/distribution_shift.py" data-snippet="3"><figcaption>片段 3 · 分类器两样本检验</figcaption><p>源、目标样本标成 0/1，一半训练一半测试；零假设下留出正确数服从 Binomial(n, 1/2)，据此给出 p 值。</p><pre><code class="language-python">def classifier_two_sample_test(source, target, seed=0):
+    &quot;&quot;&quot;把源/目标样本标成 0/1，留出一半测准确率；零假设下正确数服从 Binomial(n, 1/2)。&quot;&quot;&quot;
+    rng = np.random.default_rng(seed)
+    x = np.vstack([source, target])
+    z = np.r_[np.zeros(len(source)), np.ones(len(target))]
+    idx = rng.permutation(len(x))
+    half = len(x) // 2
+    tr, te = idx[:half], idx[half:]
+    clf = LogisticRegression().fit(x[tr], z[tr])
+    correct = int((clf.predict(x[te]) == z[te]).sum())
+    return correct / len(te), binomial_upper_tail(correct, len(te))
+</code></pre><p class="snippet-source">摘自 examples/data/distribution_shift.py · classifier_two_sample_test；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="importance-weighting">6.1.5　重要性加权：条件与方差代价</h2>
+<p>协变量偏移下，目标风险可以写成源分布上的加权期望：</p>
+\[R_q(f)=\mathbb{E}_{q(x,y)}[\ell(f(x),y)]=\mathbb{E}_{p(x,y)}\!\left[w(x)\,\ell(f(x),y)\right],\qquad w(x)=\frac{q(x)}{p(x)}.\]
+<p>等式依赖两个条件。一是 \(q(y\mid x)=p(y\mid x)\)，否则权重还要乘上条件分布之比，而后者没有目标标签无法估计。二是支撑覆盖：凡是 \(q(x)>0\) 的地方都要有 \(p(x)>0\)。目标域里出现源域从未出现的输入时，没有哪个权重能把信息变出来；6.1.1 的问卷例子若新客户回复率为 0，IPW 就无从谈起。</p>
+<p>片段 4 的教学设定：源域 \(x\sim N(0,1)\)，目标域 \(x\sim N(1,1)\)，真实关系 \(y=x^2+\varepsilon\)，模型是在源域上拟合的一条直线。直线在源域中心附近还过得去，到目标域的右侧误差迅速增大。用 100 万个目标样本算得真实目标风险 7.066；源域样本的平均损失只有 2.075；按真实密度比 \(w(x)=e^{x-1/2}\) 加权得 7.183。密度比未知时，用 6.1.4 的判别分类器估计：若源、目标样本数相等，\(\hat w(x)=\hat P(\text{目标}\mid x)/\hat P(\text{源}\mid x)\)。Bickel 等把这一思路发展为在判别框架里直接学习协变量偏移下的分类器 <a class="cite" href="#ref-6">[S6.1-6]</a>。这里用逻辑回归估计权重并做自归一化，得到 6.895。</p>
+<p>这个例子的模型是设定错误的，这一点不是偶然。Shimodaira 证明，在参数模型设定正确时，普通的不加权最大似然渐近最优；只有设定错误时，最优权重才渐近等于密度比，有限样本下则应在两者之间按信息准则折中 <a class="cite" href="#ref-4">[S6.1-4]</a>。直观上，模型能表达真实的 \(p(y\mid x)\) 时，在哪里拟合都会拟合到同一个函数，加权只增加方差；模型表达不了时，加权决定“在哪里犯错”，应该让误差落在目标域不在乎的区域。</p>
+<p>代价是方差。加权估计的方差由 \(\mathbb{E}_p[w^2]\) 控制，常用有效样本量 \(\mathrm{ESS}=(\sum_i w_i)^2/\sum_i w_i^2\) 概括：权重全等时 ESS=n，权重集中在少数样本时 ESS 接近 1。对单位方差高斯平移 \(\mu\)，\(\mathbb{E}_p[w^2]=\int q^2/p\,dx=e^{\mu^2}\)，于是 \(\mathrm{ESS}/n\to e^{-\mu^2}\)。平移 1 个标准差只剩约 37% 的有效样本，平移 2 个标准差只剩 1.8%（图 6.1-1）。平移 3 个标准差时理论值约 1.2×10⁻⁴，而 10 万个样本上算出的 ESS/n 是 0.0016，高出十几倍：决定 \(\sum w^2\) 的极端样本在有限样本里几乎抽不到，样本 ESS 本身就低估了方差。权重越重尾，诊断量越乐观，这是重要性加权最危险的地方。</p>
+<figure class="lesson-diagram"><img src="../figures/ch116-ess-shift.svg" alt="半对数图，横轴为目标均值相对源分布的平移 mu，纵轴为有效样本量占比 ESS/n。橙色曲线为理论值 exp(-mu^2)，蓝点为 10 万个源样本上的实测值：mu=1 时约 0.37，mu=2 时约 0.022，与理论接近；mu=3 时实测 0.0016，远高于理论值 0.0001" loading="lazy"><figcaption>图 6.1-1　源 N(0,1)、目标 N(μ,1) 时密度比加权的有效样本量占比。μ≤2 时实测与 exp(−μ²) 吻合；μ=3 时样本 ESS 比理论值高十几倍，因为决定二阶矩的极端权重在样本里几乎没有出现。数据来自片段 5，属教学设定。</figcaption></figure>
+<p>回到 6.1.1 的问卷算一遍：250 份权重 2、100 份权重 5，\(\mathrm{ESS}=(250\cdot2+100\cdot5)^2/(250\cdot4+100\cdot25)=10^6/3500\approx286\)，350 份回执只相当于 286 份等权样本。新客户回复率若从 0.2 降到 0.02，权重变成 50，同样的计算给出的 ESS 会跌到 100 以下，而且估计几乎完全由少数几位新客户决定。</p>
+<p>理论上，Cortes、Mansour 与 Mohri 给出了一个具体例子说明重要性加权可能失败，并证明在权重无界时，只要权重的二阶矩（与训练、测试分布之间的 Rényi 散度相关）有界，仍有学习保证 <a class="cite" href="#ref-7">[S6.1-7]</a>。实践上常见三种降方差手段，都以引入偏差为代价：截断权重（把大于阈值的权重压到阈值）；把权重开方或取更小的幂（介于不加权与全加权之间）；自归一化（除以 \(\sum w_i\)），它有偏但通常方差小得多。</p>
+<p>对深度网络还有一层现实问题。Byrd 与 Lipton 发现，在能把训练集拟合到零误差的过参数化网络上，重要性加权的效果在训练早期明显，随着训练继续逐渐消失；L2 正则和批归一化能部分恢复加权的效果，dropout 不能 <a class="cite" href="#ref-12">[S6.1-12]</a>。原因是加权改变的是各样本在损失里的比重，模型一旦把每个训练样本都拟合好，比重就不再影响解。于是在大模型上，与其指望权重，更常见的做法是直接改变采样配比（<a href="ch118.html">6.3</a>）或补采目标域数据。</p>
+<p>回到 6.1.1 的问卷：IPW 能修正的只有“进入样本的概率由可观测量决定”的那一部分偏差；本节的重要性加权是同一件事在连续输入上的版本。两者共享同一张检查表：选择或偏移是否只经过可观测变量，目标区域在源数据里是否有覆盖，权重的二阶矩有多大。三问中任何一项答不上来，加权得到的数字都不比朴素估计更可信。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/distribution_shift.py" data-snippet="4"><figcaption>片段 4 · 协变量偏移下估计目标风险</figcaption><p>线性模型拟合二次真值；源域平均损失远低于目标风险，按真实密度比或判别器几率加权后回到真值附近。</p><pre><code class="language-python">def covariate_shift_risk(seed=3, n=5_000, mu=1.0):
+    &quot;&quot;&quot;协变量偏移：p(y|x) 不变，x 的分布从 N(0,1) 移到 N(mu,1)。
+    用源域样本估计一个固定（设定错误的）线性模型在目标域上的风险。&quot;&quot;&quot;
+    rng = np.random.default_rng(seed)
+
+    def outcome(x):
+        return x**2 + 0.3 * rng.normal(size=x.shape)
+
+    x_s = rng.normal(size=n)
+    y_s = outcome(x_s)
+    coef = np.polyfit(x_s, y_s, 1)  # 线性模型拟合二次真值：误差随 x 变化
+    loss_s = (np.polyval(coef, x_s) - y_s) ** 2
+    x_big = rng.normal(mu, 1, size=1_000_000)
+    true_risk = ((np.polyval(coef, x_big) - outcome(x_big)) ** 2).mean()
+    naive = loss_s.mean()
+    w_true = np.exp(mu * x_s - mu**2 / 2)  # N(mu,1)/N(0,1) 的密度比
+    iw_true = (w_true * loss_s).mean()
+    # 不知道密度时：用源/目标判别器的几率估计密度比。
+    x_t = rng.normal(mu, 1, size=n)  # 目标域只有无标签的 x
+    disc = LogisticRegression().fit(
+        np.r_[x_s, x_t][:, None], np.r_[np.zeros(n), np.ones(n)]
+    )
+    p_t = disc.predict_proba(x_s[:, None])[:, 1]
+    w_hat = p_t / (1 - p_t)  # 两侧样本量相等，先验比为 1
+    iw_hat = (w_hat * loss_s).sum() / w_hat.sum()
+    return true_risk, naive, iw_true, iw_hat
+</code></pre><p class="snippet-source">摘自 examples/data/distribution_shift.py · covariate_shift_risk；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/distribution_shift.py" data-snippet="5"><figcaption>片段 5 · 有效样本量随偏移的衰减</figcaption><p>高斯平移 μ 时 E[w²]=exp(μ²)，ESS/n 约为 exp(−μ²)；μ 很大时样本 ESS 反而高估。</p><pre><code class="language-python">def ess_under_shift(seed=4, n=100_000, mus=(0.25, 0.5, 1.0, 1.5, 2.0, 3.0)):
+    &quot;&quot;&quot;密度比 w 的二阶矩 E_s[w^2] = exp(mu^2)，于是 ESS/n 约为 exp(-mu^2)。&quot;&quot;&quot;
+    rng = np.random.default_rng(seed)
+    rows = []
+    for mu in mus:
+        x = rng.normal(size=n)
+        w = np.exp(mu * x - mu**2 / 2)
+        rows.append((mu, effective_sample_size(w) / n, math.exp(-mu * mu)))
+    return rows
+</code></pre><p class="snippet-source">摘自 examples/data/distribution_shift.py · ess_under_shift；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/data/distribution_shift.py">下载 examples/data/distribution_shift.py</a></p><pre><code class="language-bash">python examples/data/distribution_shift.py</code></pre><details class="code-example" open><summary>examples/data/distribution_shift.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;选择偏差、分布偏移的检测与重要性加权纠偏：在已知真值的合成数据上逐项核对。&quot;&quot;&quot;
+
+import math
+
+import numpy as np
+import torch
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import confusion_matrix
+
+torch.set_num_threads(1)
+
+
+def survey_ipw(seed=0, n=200_000):
+    &quot;&quot;&quot;6.1.1 的问卷例子放大到 n 人：MAR 下按组加权能还原，MNAR 下不能。&quot;&quot;&quot;
+    rng = np.random.default_rng(seed)
+    old = rng.random(n) &lt; 0.5
+    satisfied = rng.random(n) &lt; np.where(old, 0.8, 0.4)
+    truth = satisfied.mean()
+    # MAR：回复概率只取决于可观测的老/新客户身份。
+    p_mar = np.where(old, 0.5, 0.2)
+    r = rng.random(n) &lt; p_mar
+    naive_mar = satisfied[r].mean()
+    w = 1 / p_mar[r]
+    ipw_mar = (w * satisfied[r]).sum() / w.sum()
+    # MNAR：组内还取决于满意与否本身，组别权重无法补救。
+    p_mnar = p_mar * np.where(satisfied, 1.0, 0.5)
+    r = rng.random(n) &lt; p_mnar
+    w = 1 / p_mar[r]
+    ipw_mnar = (w * satisfied[r]).sum() / w.sum()
+    return truth, naive_mar, ipw_mar, ipw_mnar
+
+
+def label_shift_bbse(seed=1, n=20_000):
+    &quot;&quot;&quot;标签偏移：p(x|y) 不变、先验改变；用源域混淆矩阵反解目标先验（BBSE）。&quot;&quot;&quot;
+    rng = np.random.default_rng(seed)
+    means = np.array([[0.0, 0.0], [2.0, 0.0], [1.0, 1.7]])
+    prior_s = np.array([0.6, 0.3, 0.1])
+    prior_t = np.array([0.1, 0.3, 0.6])
+
+    def draw(prior, m):
+        y = rng.choice(3, size=m, p=prior)
+        return means[y] + rng.normal(size=(m, 2)), y
+
+    x_tr, y_tr = draw(prior_s, n)
+    x_val, y_val = draw(prior_s, n)
+    x_t, y_t = draw(prior_t, n)  # y_t 只用于评估
+    clf = LogisticRegression().fit(x_tr, y_tr)
+    # C[i, j] = P_s(预测 i, 真实 j)；目标域预测分布 mu = C w，w_j = q(j)/p(j)。
+    c = confusion_matrix(clf.predict(x_val), y_val, labels=[0, 1, 2]).astype(float)
+    c /= c.sum()
+    mu = np.bincount(clf.predict(x_t), minlength=3) / len(x_t)
+    w = np.clip(np.linalg.solve(c, mu), 0, None)
+    prior_hat = w * prior_s
+    prior_hat /= prior_hat.sum()
+    # 先验校正：p_t(y|x) 正比于 w_y p_s(y|x)。
+    proba = clf.predict_proba(x_t)
+    acc_before = (proba.argmax(1) == y_t).mean()
+    acc_after = ((proba * w).argmax(1) == y_t).mean()
+    return prior_t, prior_hat, acc_before, acc_after
+
+
+def binomial_upper_tail(k, n, p=0.5):
+    &quot;&quot;&quot;P(Binomial(n, p) &gt;= k)，对数空间累加避免下溢。&quot;&quot;&quot;
+    logs = [
+        math.lgamma(n + 1) - math.lgamma(i + 1) - math.lgamma(n - i + 1)
+        + i * math.log(p) + (n - i) * math.log(1 - p)
+        for i in range(k, n + 1)
+    ]
+    top = max(logs)
+    return math.exp(top) * sum(math.exp(v - top) for v in logs)
+
+
+def classifier_two_sample_test(source, target, seed=0):
+    &quot;&quot;&quot;把源/目标样本标成 0/1，留出一半测准确率；零假设下正确数服从 Binomial(n, 1/2)。&quot;&quot;&quot;
+    rng = np.random.default_rng(seed)
+    x = np.vstack([source, target])
+    z = np.r_[np.zeros(len(source)), np.ones(len(target))]
+    idx = rng.permutation(len(x))
+    half = len(x) // 2
+    tr, te = idx[:half], idx[half:]
+    clf = LogisticRegression().fit(x[tr], z[tr])
+    correct = int((clf.predict(x[te]) == z[te]).sum())
+    return correct / len(te), binomial_upper_tail(correct, len(te))
+
+
+def detection_demo(seed=2, n=5_000, d=10, delta=0.25):
+    rng = np.random.default_rng(seed)
+    source = rng.normal(size=(n, d))
+    same = rng.normal(size=(n, d))
+    shifted = rng.normal(size=(n, d))
+    shifted[:, 0] += delta  # 只有一维均值移动 delta 个标准差
+    return classifier_two_sample_test(source, same), classifier_two_sample_test(
+        source, shifted
+    )
+
+
+def covariate_shift_risk(seed=3, n=5_000, mu=1.0):
+    &quot;&quot;&quot;协变量偏移：p(y|x) 不变，x 的分布从 N(0,1) 移到 N(mu,1)。
+    用源域样本估计一个固定（设定错误的）线性模型在目标域上的风险。&quot;&quot;&quot;
+    rng = np.random.default_rng(seed)
+
+    def outcome(x):
+        return x**2 + 0.3 * rng.normal(size=x.shape)
+
+    x_s = rng.normal(size=n)
+    y_s = outcome(x_s)
+    coef = np.polyfit(x_s, y_s, 1)  # 线性模型拟合二次真值：误差随 x 变化
+    loss_s = (np.polyval(coef, x_s) - y_s) ** 2
+    x_big = rng.normal(mu, 1, size=1_000_000)
+    true_risk = ((np.polyval(coef, x_big) - outcome(x_big)) ** 2).mean()
+    naive = loss_s.mean()
+    w_true = np.exp(mu * x_s - mu**2 / 2)  # N(mu,1)/N(0,1) 的密度比
+    iw_true = (w_true * loss_s).mean()
+    # 不知道密度时：用源/目标判别器的几率估计密度比。
+    x_t = rng.normal(mu, 1, size=n)  # 目标域只有无标签的 x
+    disc = LogisticRegression().fit(
+        np.r_[x_s, x_t][:, None], np.r_[np.zeros(n), np.ones(n)]
+    )
+    p_t = disc.predict_proba(x_s[:, None])[:, 1]
+    w_hat = p_t / (1 - p_t)  # 两侧样本量相等，先验比为 1
+    iw_hat = (w_hat * loss_s).sum() / w_hat.sum()
+    return true_risk, naive, iw_true, iw_hat
+
+
+def effective_sample_size(w):
+    return w.sum() ** 2 / (w**2).sum()
+
+
+def ess_under_shift(seed=4, n=100_000, mus=(0.25, 0.5, 1.0, 1.5, 2.0, 3.0)):
+    &quot;&quot;&quot;密度比 w 的二阶矩 E_s[w^2] = exp(mu^2)，于是 ESS/n 约为 exp(-mu^2)。&quot;&quot;&quot;
+    rng = np.random.default_rng(seed)
+    rows = []
+    for mu in mus:
+        x = rng.normal(size=n)
+        w = np.exp(mu * x - mu**2 / 2)
+        rows.append((mu, effective_sample_size(w) / n, math.exp(-mu * mu)))
+    return rows
+
+
+def main():
+    truth, naive_mar, ipw_mar, ipw_mnar = survey_ipw()
+    print(f&quot;问卷：真值 {truth:.3f}，MAR 下朴素 {naive_mar:.3f}，&quot;
+          f&quot;按组 IPW {ipw_mar:.3f}；MNAR 下按组 IPW {ipw_mnar:.3f}&quot;)
+    assert naive_mar - truth &gt; 0.05
+    assert abs(ipw_mar - truth) &lt; 0.01
+    assert ipw_mnar - truth &gt; 0.05
+
+    prior_t, prior_hat, acc0, acc1 = label_shift_bbse()
+    print(f&quot;标签偏移：目标先验 {prior_t}，BBSE 估计 {np.round(prior_hat, 3)}，&quot;
+          f&quot;目标域准确率 {acc0:.3f} → 先验校正后 {acc1:.3f}&quot;)
+    assert np.abs(prior_hat - prior_t).max() &lt; 0.03
+    assert acc1 &gt; acc0 + 0.03
+
+    (acc_same, p_same), (acc_shift, p_shift) = detection_demo()
+    print(f&quot;分类器两样本检验：无偏移 准确率 {acc_same:.3f} p={p_same:.3f}；&quot;
+          f&quot;一维移动 0.25σ 准确率 {acc_shift:.3f} p={p_shift:.2g}&quot;)
+    assert p_same &gt; 0.05 and p_shift &lt; 0.01
+
+    true_risk, naive, iw_true, iw_hat = covariate_shift_risk()
+    print(f&quot;协变量偏移风险：目标真值 {true_risk:.3f}，源域平均 {naive:.3f}，&quot;
+          f&quot;真密度比加权 {iw_true:.3f}，判别器估计加权 {iw_hat:.3f}&quot;)
+    assert naive &lt; 0.5 * true_risk
+    assert abs(iw_true - true_risk) / true_risk &lt; 0.15
+    assert abs(iw_hat - true_risk) / true_risk &lt; 0.15
+
+    rows = ess_under_shift()
+    for mu, ratio, theory in rows:
+        print(f&quot;  mu={mu:&lt;4} ESS/n={ratio:.4f}  理论 exp(-mu^2)={theory:.4f}&quot;)
+    for mu, ratio, theory in rows:
+        if mu &lt;= 1.5:
+            assert abs(ratio / theory - 1) &lt; 0.25
+    assert rows[-1][1] &gt; 5 * rows[-1][2]  # mu=3：重尾权重下样本 ESS 严重高估
+
+    print(f&quot;PASS truth={truth:.3f} ipw={ipw_mar:.3f} ctst_p={p_shift:.2g} &quot;
+          f&quot;risk={true_risk:.3f} naive={naive:.3f} iw_hat={iw_hat:.3f} &quot;
+          f&quot;ess(mu=1)={rows[2][1]:.3f}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references">
+<h2>参考文献</h2>
+<p class="ref-note">论文按发表年份排列。条目末尾是正文引用编号。</p>
+<p class="ref-note">本章程序 examples/data/distribution_shift.py 只用合成数据核对估计量的偏差、检验的 p 值与有效样本量；不代表任何真实数据集上的偏移程度或纠偏效果。</p>
+<ol>
+  <li id="ref-1"><span class="ref-year">1976</span> Donald B. Rubin. <cite>Inference and Missing Data</cite>. Biometrika 63(3), 581–592. <a href="https://doi.org/10.1093/biomet/63.3.581">doi:10.1093/biomet/63.3.581</a>. <span class="ref-ids">S6.1-1</span></li>
+  <li id="ref-2"><span class="ref-year">1979</span> James J. Heckman. <cite>Sample Selection Bias as a Specification Error</cite>. Econometrica 47(1), 153–161. <a href="https://doi.org/10.2307/1912352">doi:10.2307/1912352</a>. <span class="ref-ids">S6.1-2</span></li>
+  <li id="ref-3"><span class="ref-year">1984</span> Marc Mangel, Francisco J. Samaniego. <cite>Abraham Wald's Work on Aircraft Survivability</cite>. Journal of the American Statistical Association 79(386), 259–267. <a href="https://doi.org/10.1080/01621459.1984.10478038">doi:10.1080/01621459.1984.10478038</a>. <span class="ref-ids">S6.1-3</span></li>
+  <li id="ref-4"><span class="ref-year">2000</span> Hidetoshi Shimodaira. <cite>Improving Predictive Inference under Covariate Shift by Weighting the Log-Likelihood Function</cite>. Journal of Statistical Planning and Inference 90(2), 227–244. <a href="https://doi.org/10.1016/S0378-3758(00)00115-4">doi:10.1016/S0378-3758(00)00115-4</a>. <span class="ref-ids">S6.1-4</span></li>
+  <li id="ref-5"><span class="ref-year">2002</span> Marco Saerens, Patrice Latinne, Christine Decaestecker. <cite>Adjusting the Outputs of a Classifier to New a Priori Probabilities: A Simple Procedure</cite>. Neural Computation 14(1), 21–41. <a href="https://doi.org/10.1162/089976602753284446">doi:10.1162/089976602753284446</a>. <span class="ref-ids">S6.1-5</span></li>
+  <li id="ref-6"><span class="ref-year">2009</span> Steffen Bickel, Michael Brückner, Tobias Scheffer. <cite>Discriminative Learning Under Covariate Shift</cite>. JMLR 10, 2137–2155. <a href="https://jmlr.org/papers/v10/bickel09a.html">JMLR</a>. <span class="ref-ids">S6.1-6</span></li>
+  <li id="ref-7"><span class="ref-year">2010</span> Corinna Cortes, Yishay Mansour, Mehryar Mohri. <cite>Learning Bounds for Importance Weighting</cite>. NeurIPS 2010, 442–450. <a href="https://proceedings.neurips.cc/paper_files/paper/2010/hash/59c33016884a62116be975a9bb8257e3-Abstract.html">论文</a>. <span class="ref-ids">S6.1-7</span></li>
+  <li id="ref-8"><span class="ref-year">2012</span> Arthur Gretton, Karsten M. Borgwardt, Malte J. Rasch, Bernhard Schölkopf, Alexander Smola. <cite>A Kernel Two-Sample Test</cite>. JMLR 13, 723–773. <a href="https://jmlr.org/papers/v13/gretton12a.html">JMLR</a>. <span class="ref-ids">S6.1-8</span></li>
+  <li id="ref-9"><span class="ref-year">2012</span> Jose G. Moreno-Torres, Troy Raeder, Rocío Alaiz-Rodríguez, Nitesh V. Chawla, Francisco Herrera. <cite>A Unifying View on Dataset Shift in Classification</cite>. Pattern Recognition 45(1), 521–530. <a href="https://doi.org/10.1016/j.patcog.2011.06.019">doi:10.1016/j.patcog.2011.06.019</a>. <span class="ref-ids">S6.1-9</span></li>
+  <li id="ref-10"><span class="ref-year">2017</span> David Lopez-Paz, Maxime Oquab. <cite>Revisiting Classifier Two-Sample Tests</cite>. ICLR 2017. <a href="https://arxiv.org/abs/1610.06545">arXiv:1610.06545</a>. <span class="ref-ids">S6.1-10</span></li>
+  <li id="ref-11"><span class="ref-year">2018</span> Zachary C. Lipton, Yu-Xiang Wang, Alexander J. Smola. <cite>Detecting and Correcting for Label Shift with Black Box Predictors</cite>. ICML 2018 (PMLR 80). <a href="https://proceedings.mlr.press/v80/lipton18a.html">PMLR</a>；<a href="https://arxiv.org/abs/1802.03916">arXiv:1802.03916</a>. <span class="ref-ids">S6.1-11</span></li>
+  <li id="ref-12"><span class="ref-year">2019</span> Jonathon Byrd, Zachary C. Lipton. <cite>What is the Effect of Importance Weighting in Deep Learning?</cite>. ICML 2019 (PMLR 97). <a href="https://proceedings.mlr.press/v97/byrd19a.html">PMLR</a>；<a href="https://arxiv.org/abs/1812.03372">arXiv:1812.03372</a>. <span class="ref-ids">S6.1-12</span></li>
+  <li id="ref-13"><span class="ref-year">2019</span> Stephan Rabanser, Stephan Günnemann, Zachary C. Lipton. <cite>Failing Loudly: An Empirical Study of Methods for Detecting Dataset Shift</cite>. NeurIPS 2019. <a href="https://arxiv.org/abs/1810.11953">arXiv:1810.11953</a>. <span class="ref-ids">S6.1-13</span></li>
+</ol>
+</section><nav class="chapter-nav"><a class="nav-prev" href="learning-validation.html">上一页：5.8 反馈失效时</a><a class="nav-toc" href="../index.html#part-data">第 6 篇目录</a><a class="nav-next" href="ch117.html">下一页：6.2 标签</a></nav></main></body></html>

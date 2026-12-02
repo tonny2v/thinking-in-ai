@@ -1,0 +1,346 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>6.2　标签：标注、噪声与弱监督 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 6 篇 · 数据：样本与特征</p><h1>6.2　标签：标注、噪声与弱监督</h1><p class="lead">监督学习把标签当作真值，标签却是人或程序在某种流程下给出的判断。本章回答：怎样度量这些判断彼此是否一致；标签有噪声时，训练目标怎样被带偏、怎样校正；能否找出具体哪几条标签错了；没有人工标签时，怎样把多条粗糙规则合成可训练的标签；测试集本身的错标又会怎样改变模型排名。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch117.svg" alt="6.2　标签：标注、噪声与弱监督的计算示意"><figcaption>多人标注，κ / α 量一致性；类条件噪声：转移矩阵 T；前向校正或置信学习找错标；标注函数经标签模型合成标签</figcaption></figure><!-- lesson-generated:end -->
+<h2 id="section-6-2-1">6.2.1　一个例子：一致率 0.9，κ 只有 0.44</h2>
+<p>教学设定。两位标注者各自判断 100 条评论是否违规。第一批数据里，两人都判违规 45 条，都判正常 35 条，各有 10 条意见相左。原始一致率 \(p_o=0.80\)。但两人即使闭着眼按各自的比例乱选，也会碰巧一致一部分：A 判违规的比例是 0.55，B 也是 0.55，偶然一致率 \(p_e=0.55\times0.55+0.45\times0.45=0.505\)。Cohen 的 κ 把一致率中超出偶然的部分，除以可能超出的最大值 <a class="cite" href="#ref-1">[S6.2-1]</a>：</p>
+\[\kappa=\frac{p_o-p_e}{1-p_e}=\frac{0.80-0.505}{0.495}\approx0.596.\]
+<p>第二批数据换成违规很常见的场景：都判违规 85 条，都判正常 5 条，分歧仍是各 5 条。原始一致率升到 0.90，偶然一致率却升得更多，\(p_e=0.9^2+0.1^2=0.82\)，于是 \(\kappa=0.08/0.18\approx0.444\)。一致率更高，κ 反而更低。Feinstein 与 Cicchetti 把它称为“高一致、低 κ”悖论 <a class="cite" href="#ref-5">[S6.2-6]</a>。它不是 κ 的缺陷，而是在说：类别极不均衡时，大部分一致是白来的，真正有信息的只是少数类上的判断。第二批的 10 条正常评论里，两人只在 5 条上同意，这才是该担心的地方。</p>
+<p>所以报告标注质量时，κ 要和类别比例、各类上的一致率一起给。下面的片段用列联表直接算 κ，并与 scikit-learn 的 cohen_kappa_score 对照。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/label_noise.py" data-snippet="1"><figcaption>片段 1 · Cohen κ：扣除偶然一致</figcaption><p>偶然一致率是两位标注者各自边际分布的内积；类别越偏斜，偶然一致越高。</p><pre><code class="language-python">def cohen_kappa(table):
+    &quot;&quot;&quot;table[i, j]：标注者 A 给 i、B 给 j 的条目数。&quot;&quot;&quot;
+    p = table / table.sum()
+    p_o = np.trace(p)
+    p_e = p.sum(1) @ p.sum(0)  # 两人各自边际分布独立时的偶然一致
+    return (p_o - p_e) / (1 - p_e)
+</code></pre><p class="snippet-source">摘自 examples/data/label_noise.py · cohen_kappa；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="agreement">6.2.2　标注流程与一致性指标</h2>
+<p>κ 只适用于两位固定的标注者。实际项目里往往是一批标注者轮流标，每条由 r 人标注，但不同条目由不同的人标。Fleiss κ 处理这种情况：对每个条目计算 r 人中两两一致的比例，取平均作为 \(\bar P\)，再以全体标注的类别比例 \(p_k\) 计算偶然一致 \(\bar P_e=\sum_k p_k^2\)，\(\kappa=(\bar P-\bar P_e)/(1-\bar P_e)\) <a class="cite" href="#ref-2">[S6.2-2]</a>。注意它推广的其实是 Scott 的 π，偶然一致用的是所有人共用的边际分布，而不是 Cohen 那样每人各自的边际。</p>
+<p>Krippendorff α 走得更远：允许每条的标注人数不同、允许缺失，可以换用名义、有序、区间、比率等不同的距离度量，并带有限样本校正 <a class="cite" href="#ref-6">[S6.2-5]</a>。它写成 \(\alpha=1-D_o/D_e\)，即观测到的不一致与偶然期望不一致之比。程序中的 agreement_demo 让 5 位标注者给 400 条三类数据打标，每人以 0.8 的概率给出真类、否则均匀乱选：Fleiss κ 与名义尺度 α 都是 0.651。没有缺失、条目数较多时两者几乎相同；有缺失或要用有序距离时，只有 α 还能直接用。</p>
+<p>“κ 多少算好”常引用 Landis 与 Koch 的分档（0.41–0.60 为中等，0.61–0.80 为相当好等），但两位作者自己就说这些划分是任意的 <a class="cite" href="#ref-3">[S6.2-3]</a>。更根本的是，一致性度量的是可靠性而不是正确性：两位标注者共享同一种误解时，κ 可以很高，标签照样系统地错。高一致只说明标注规范足够明确、可以复现；规范本身是否对应任务真正需要的概念，要靠专家抽查和下游误差分析。</p>
+<p>由此得出几条流程上的做法。先让多人试标一小批，算一致性，把分歧集中的条目拿出来改写标注规范，再正式开标；正式标注中保留一部分条目多人重复标，持续监控每位标注者与多数意见的偏离；分歧条目交给仲裁者，而不是简单丢弃，因为分歧条目常常正是边界样本。对主观任务（毒性、偏好、美学），分歧本身就是信号，多人标签的分布比多数票更有用，可以作为软目标训练（<a href="ch65.html#section-6-2-2">7.2.2</a>）。大模型后训练里偏好对的标注同样适用这些做法（<a href="ch125.html">6.6</a>）。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/label_noise.py" data-snippet="2"><figcaption>片段 2 · 名义尺度 Krippendorff α</figcaption><p>按条目累计一致矩阵，α=1−观测不一致/期望不一致；可处理每条人数不同的情形。</p><pre><code class="language-python">def krippendorff_alpha_nominal(counts):
+    &quot;&quot;&quot;名义尺度 alpha（无缺失时也可每条人数不同）：1 - 观测不一致 / 期望不一致。&quot;&quot;&quot;
+    m = counts.sum(1)
+    keep = m &gt;= 2  # 只有一人标注的条目不构成可比对
+    counts, m = counts[keep], m[keep]
+    # 一致矩阵 o[c, k]：每个条目内有序标注对按 1/(m-1) 计入
+    o = np.einsum(&quot;ic,ik,i-&gt;ck&quot;, counts, counts, 1 / (m - 1))
+    o -= np.diag((counts / (m - 1)[:, None]).sum(0))
+    n_c = o.sum(1)
+    n = n_c.sum()
+    d_o = n - np.trace(o)
+    d_e = (n * n - (n_c**2).sum()) / (n - 1)
+    return 1 - d_o / d_e
+</code></pre><p class="snippet-source">摘自 examples/data/label_noise.py · krippendorff_alpha_nominal；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="noise-models">6.2.3　噪声标签模型与前向校正</h2>
+<p>把真标签记为 \(y\)，观测标签记为 \(\tilde y\)。最常用的噪声模型是类条件噪声：翻转概率只取决于真类，不取决于输入，用转移矩阵 \(T_{ij}=P(\tilde y=j\mid y=i)\) 描述。对称噪声是它的特例：以概率 \(\varepsilon\) 均匀翻到其他类。更现实的实例相关噪声让翻转概率也依赖 \(x\)（模糊的图片更容易标错），但它一般不可辨识，绝大多数有理论保证的方法都停在类条件假设上。</p>
+<p>噪声为什么有害？过参数化网络能把任何标签记住：Zhang 等把 CIFAR-10 的标签换成随机标签，网络仍能把训练误差降到零 <a class="cite" href="#ref-8">[S6.2-8]</a>。训练足够久，错标会被逐条拟合进模型。即使模型容量有限，类条件噪声也会系统地移动决策边界：若 40% 的类 0 被标成类 1，用交叉熵学到的是 \(p(\tilde y\mid x)\)，类 1 的区域会侵入类 0。</p>
+<p>并非所有噪声都会移动决策边界。对 K 类对称噪声，\(p(\tilde y=j\mid x)=\tfrac{\varepsilon}{K-1}+\big(1-\varepsilon-\tfrac{\varepsilon}{K-1}\big)\,p(y=j\mid x)\)，只要 \(\varepsilon&lt;(K-1)/K\)，括号里的系数为正，噪声后验是干净后验的单调变换，argmax 不变：理想情况下贝叶斯分类器不受影响，受损的只是概率校准和有限样本下的方差。类条件噪声则不同。片段 3 的转移矩阵把 40% 的类 0 标成类 1，在类 0 与类 1 交界处，\(p(\tilde y=1\mid x)\) 会在 \(p(y=1\mid x)\) 还远小于 1/2 时就超过 \(p(\tilde y=0\mid x)\)，边界整体向类 0 一侧推移。区分这两种情形，是决定要不要做噪声校正的第一步。</p>
+<p>知道 \(T\) 时有两种校正，都出自 Patrini 等 <a class="cite" href="#ref-9">[S6.2-9]</a>。后向校正（§4.1，定理 1）把各类损失组成的向量左乘 \(T^{-1}\)，得到在噪声分布下期望等于干净损失的无偏估计；代价是需要求逆，损失可以为负，\(T\) 病态时方差很大。前向校正（§4.2，定理 2）让模型输出干净后验 \(\hat p(y\mid x)\)，再用 \(T\) 把它“弄脏”后与噪声标签比较：</p>
+\[\ell_{\rightarrow}(x,\tilde y)=-\log\big(T^{\top}\hat p(y\mid x)\big)_{\tilde y}.\]
+<p>它不保证损失无偏，但保证在噪声分布上的最小化者就是干净分布上的最小化者，且不需要求逆。片段 3 的教学设定：三类二维高斯，转移矩阵为</p>
+\[T=\begin{pmatrix}0.6&0.4&0\\0&0.8&0.2\\0.1&0&0.9\end{pmatrix},\]
+<p>用线性 softmax 训练。干净标签训练的测试准确率是 0.826；直接用噪声标签训练降到 0.717；已知 \(T\) 做前向校正回到 0.826。</p>
+<p>实际中 \(T\) 未知，要估计。Patrini 等的做法（§4.3，式 (12)(13)）是：先用噪声标签训练一个模型，对每个类 i 找一个“锚点”样本，即 \(\hat p(\tilde y=i\mid x)\) 最大的样本，假定它确实属于类 i，它的预测分布就是 \(T\) 的第 i 行；实验中用第 97 百分位点代替最大值以抵抗离群点（§5）。片段 3 用同样方法估计 \(T\)，第一行得到 (0.74, 0.16, 0.11)，与真值 (0.6, 0.4, 0) 差得不少，校正后准确率只到 0.783。锚点法依赖两个假设：每个类都有几乎确定属于它的样本，以及模型能准确拟合噪声后验 \(p(\tilde y\mid x)\)；三个重叠的高斯加一个线性模型，两条都只是近似成立。噪声严重时 \(T\) 接近奇异，估计误差会被放大：Han 等在 MNIST 上用 45% 的成对翻转噪声做实验，前向校正（估计 \(T\)）的测试准确率只有 0.24%，CIFAR-10 上为 6.61%（Table 4、Table 5）<a class="cite" href="#ref-11">[S6.2-10]</a>。</p>
+<p>Han 等提出的 Co-teaching 不估计 \(T\)，而是利用一个经验现象：网络先学会干净样本，后记住错标样本，所以训练早期损失小的样本更可能是干净的。它同时训练两个网络，每个小批量里各自挑出损失最小的 \(R(T)\) 比例的样本，交给对方更新；\(R(T)=1-\tau\min(T/T_k,1)\) 随轮次 \(T\) 从 1 降到 \(1-\tau\)，\(\tau\) 取噪声率，\(T_k=10\)（§2 算法 1、§4）。交换的目的是让两个网络不会自我强化同一种选择错误。同样在 45% 成对翻转噪声下，CIFAR-10 上标准训练的测试准确率为 49.50%，Co-teaching 为 72.62%（Table 5）。还要注意验证集。若验证集同样带噪，用它选模型或早停，会偏向记住错标的模型；Patrini 等指出，用校正后的损失在带噪验证集上做验证，比直接看带噪准确率更合理（§5）。条件允许时，最划算的投入是人工复核一个小的干净验证集。Co-teaching 的代价是需要知道或估计噪声率，并且会系统地丢掉难但干净的样本，这对长尾类别不利。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/label_noise.py" data-snippet="3"><figcaption>片段 3 · 前向校正：损失作用在 Tᵀp 上</figcaption><p>模型输出干净后验，乘上转移矩阵后再与噪声标签算负对数似然；不给 T 时就是普通交叉熵。</p><pre><code class="language-python">def train_softmax(x, y_noisy, t=None, epochs=300):
+    &quot;&quot;&quot;线性 softmax；给定 t 时做前向校正：损失作用在 T^T p(y|x) 上。&quot;&quot;&quot;
+    x, y = torch.tensor(x, dtype=torch.float32), torch.tensor(y_noisy)
+    lin = torch.nn.Linear(x.shape[1], 3)
+    opt = torch.optim.LBFGS(lin.parameters(), max_iter=epochs, line_search_fn=&quot;strong_wolfe&quot;)
+    tt = None if t is None else torch.tensor(t, dtype=torch.float32)
+
+    def closure():
+        opt.zero_grad()
+        p_clean = lin(x).softmax(-1)
+        p_obs = p_clean if tt is None else p_clean @ tt  # 行向量右乘 T 即 T^T p
+        loss = -torch.log(p_obs[torch.arange(len(y)), y] + 1e-12).mean()
+        loss.backward()
+        return loss
+
+    opt.step(closure)
+    return lin
+</code></pre><p class="snippet-source">摘自 examples/data/label_noise.py · train_softmax；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="confident-learning">6.2.4　置信学习：找出具体哪些标签错了</h2>
+<p>前向校正和 Co-teaching 只让训练更稳健，不告诉我们哪几条标签错了。置信学习（confident learning）直接估计噪声标签与真标签的联合分布，并据此列出可疑样本 <a class="cite" href="#ref-12">[S6.2-11]</a>。输入是每个样本的样本外预测概率 \(\hat p(\tilde y=j;x)\)，一般用 K 折交叉验证得到（论文中 K=4）；必须是样本外，否则模型已经把错标拟合进去，预测会与错标一致。</p>
+<p>算法有两步。第一步，对每个类 j 设阈值 \(t_j\)，等于所有被标为 j 的样本在类 j 上预测概率的平均值（式 (2)）。第二步，把被标为 i 的样本 x 计入“置信联合”矩阵的 \((i,j)\) 格，条件是 \(\hat p(\tilde y=j;x)\ge t_j\)；若有多个类过阈值，取概率最大的一类（式 (1)）。非对角格里的样本就是可疑错标。按类设阈值是关键：模型对某些类普遍过度自信、对另一些类普遍信心不足时，统一用 argmax 会偏向前者。式 (3) 再把置信联合按行和归一化，得到联合分布 \(\hat Q_{\tilde y,y^*}\)，可以估计每类的噪声率。论文证明了在一定条件下这一过程能精确找出错标，并配套开源了 cleanlab 实现。</p>
+<p>片段 4 的教学设定：三类高斯分得更开，6000 个样本中有 926 条按类条件噪声翻转。置信学习标出 709 条，精确率 0.929、召回率 0.712；把“预测类不等于给定标签”当作错标的 argmax 基线标出 1214 条，精确率 0.695、召回率 0.911。前者更保守、标出的条数更接近真实错标数，后者把大量本身就模糊、但标签并没有错的样本也算了进去。哪种更合用取决于后续动作：自动删除样本时精确率更重要；交给人工复核时召回率更重要，此时可以按边际 \(\hat p_{x,\tilde y=j}-\hat p_{x,\tilde y=i}\) 排序，从最可疑的开始看。</p>
+<p>置信学习最有影响的应用是检查测试集。Northcutt、Athalye 与 Mueller 对 10 个常用基准的测试集运行置信学习，再把每条候选交给 5 名 Mechanical Turk 工作者独立判断，少于 3 人认同原标签即确认为错标（§4）<a class="cite" href="#ref-13">[S6.2-12]</a>。按此标准，错标率从 MNIST 的 0.15%（15 条）到 QuickDraw 的 10.12%（估计值）不等，ImageNet 验证集有 2916 条，占 5.83%（Table 1），10 个数据集平均至少 3.3%。他们另请专家复核 ImageNet 中未被标出的样本，估计验证集的真实错标率接近 20%（§6）。</p>
+<p>错标对排名的影响更值得注意。作者先删除测试集中原标签正确的部分样本，人为提高“可修正错标”的占比，再比较各模型在原标签与修正标签上的准确率。ImageNet 上，这个占比从 2.9% 升到 9%（约 6 个百分点）时，在修正标签下 ResNet-18 就超过了 ResNet-50（Figure 4）；CIFAR-10 上，占比增加约 5 个百分点时 VGG-11 超过 VGG-19。原因是容量更大的模型也更擅长拟合训练集里与测试错标同类的系统性错误。基准上不到一个百分点的差距，可能完全落在测试集标签误差之内；比较前先估计测试集的错标率，是与 <a href="ch80.html#section-7-2-3">8.2</a> 中锁住测试集同等重要的一步。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/label_noise.py" data-snippet="4"><figcaption>片段 4 · 置信联合与可疑样本</figcaption><p>每类阈值取该类样本的平均自信度，过阈值的类中取概率最大者计入联合矩阵，非对角即可疑错标。</p><pre><code class="language-python">def confident_learning(proba, labels):
+    &quot;&quot;&quot;Northcutt 等式 (1)(2)：按类平均自信度设阈值，计数置信联合，返回非对角样本。&quot;&quot;&quot;
+    k = proba.shape[1]
+    thresholds = np.array([proba[labels == j, j].mean() for j in range(k)])
+    above = proba &gt;= thresholds
+    has = above.any(1)
+    # 多类过阈值时取概率最大的那一类（式 (1) 的碰撞处理）
+    guess = np.where(above, proba, -1).argmax(1)
+    joint = np.zeros((k, k), dtype=int)
+    np.add.at(joint, (labels[has], guess[has]), 1)
+    issues = has &amp; (guess != labels)
+    return joint, issues
+</code></pre><p class="snippet-source">摘自 examples/data/label_noise.py · confident_learning；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="weak-supervision">6.2.5　弱监督：标注函数与标签模型</h2>
+<p>另一条路是不逐条人工标注，而写一批粗糙的规则自动打标：关键词匹配、正则、知识库查询、已有模型的输出、众包工作者的标签。每条规则只覆盖一部分样本，准确率各不相同，彼此还会冲突。怎样把它们合成一个标签？</p>
+<p>多数投票把每条规则一视同仁。若知道每条规则的准确率 \(a_j\)，且在给定真标签时规则彼此条件独立，二分类的最优合成是加权投票：</p>
+\[\log\frac{P(y=+1\mid \lambda)}{P(y=-1\mid \lambda)}=\log\frac{\pi}{1-\pi}+\sum_{j:\lambda_j\ne0}\lambda_j\log\frac{a_j}{1-a_j},\]
+<p>其中 \(\lambda_j\in\{-1,0,+1\}\) 是规则 j 的投票，0 表示弃权。准确率未知时，可以把真标签当作隐变量，用 EM 在无标签数据上同时估计准确率与后验，这正是 Dawid 与 Skene 为多位观察者估计误判率提出的方法 <a class="cite" href="#ref-4">[S6.2-4]</a>（原文为每位观察者估计一个完整的混淆矩阵，片段 5 简化为每条规则一个准确率）。可辨识性来自规则之间的一致与分歧模式：三条以上条件独立的规则，彼此一致率就足以解出各自的准确率。</p>
+<p>Ratner 等把这一思路称为数据编程（data programming）：用户写标注函数，系统用生成模型学习各函数的准确率（以及函数间的依赖），输出概率标签，再用考虑噪声的损失训练判别模型 <a class="cite" href="#ref-7">[S6.2-13]</a>。在 TAC-KBP 2014 槽填充任务上，这样训练的 LSTM 比当时最好的 LSTM 基线高近 6 个 F1 点。Snorkel 把它做成系统；论文报告的用户研究中，领域专家用 Snorkel 建模比花 7 小时手工标注快 2.8 倍，预测性能平均高 45.5% <a class="cite" href="#ref-10">[S6.2-14]</a>。这些数字来自作者选定的任务与用户研究，不能外推为普遍的提升幅度。</p>
+<p>片段 5 的教学设定：二分类，5 条标注函数，准确率分别为 0.92、0.85、0.65、0.62、0.60，覆盖率分别为 0.3、0.5、0.9、0.9、0.9。两条准确的函数覆盖面小，三条弱函数覆盖面大。在至少一条函数投票的样本上，多数投票（平票记为错）的准确率是 0.675；Dawid–Skene 式 EM 达到 0.812，估计出的五个准确率与真值相差不到 0.01。</p>
+<p>标签模型的弱点在条件独立假设。把最弱的那条函数复制三份（现实中就是同一条启发式被不同的人写了三遍，或三条规则都依赖同一个上游字段），EM 会把三份副本之间的完美一致解释为它们都很准，估计准确率冲到 0.99（上限截断值），其他函数的估计被压到 0.53–0.59，整体准确率降到 0.624。数据编程允许显式建模函数间的依赖，部分原因正在于此；工程上更简单的检查是看函数两两之间的一致率是否远高于“各自准确率所隐含的”一致率。</p>
+<p>弱监督、置信学习和测试集复核其实回答的是同一个问题：在没有完美真值的情况下，如何从多个不完美的判断中估计真值，以及每个判断有多可信。它们共享一个前提：错误在某种意义上是独立的，或只依赖类别。当错误由同一个原因系统地产生时，无论是多数投票、EM 还是交叉验证，都会把它当作真值学进去，这时只能回到人工复核和更好的标注规范。用模型生成的标签继续训练模型（伪标签、自训练）的问题在 <a href="ch119.html">6.4</a> 讨论。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/label_noise.py" data-snippet="5"><figcaption>片段 5 · 条件独立标签模型的 EM</figcaption><p>E 步按各函数准确率的对数几率加权投票得后验，M 步用后验重估每个函数投对的比例。</p><pre><code class="language-python">def dawid_skene_binary(votes, iters=50):
+    &quot;&quot;&quot;votes[i, j] ∈ {-1, 0, +1}，0 表示弃权。假设各标注函数在给定真标签下条件独立，
+    每个函数一个准确率参数，用 EM 求后验 P(y=+1 | votes)。&quot;&quot;&quot;
+    m = votes.shape[1]
+    acc = np.full(m, 0.7)
+    prior = 0.5
+    fired = votes != 0
+    for _ in range(iters):
+        log_odds = np.log(prior / (1 - prior)) + (votes * np.log(acc / (1 - acc))).sum(1)
+        post = 1 / (1 + np.exp(-log_odds))
+        # 函数 j 投对的期望次数 / 投票次数
+        agree = np.where(votes &gt; 0, post[:, None], 1 - post[:, None])
+        acc = np.clip((agree * fired).sum(0) / fired.sum(0), 0.51, 0.99)
+        prior = post.mean()
+    return post, acc
+</code></pre><p class="snippet-source">摘自 examples/data/label_noise.py · dawid_skene_binary；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/data/label_noise.py">下载 examples/data/label_noise.py</a></p><pre><code class="language-bash">python examples/data/label_noise.py</code></pre><details class="code-example" open><summary>examples/data/label_noise.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;标注一致性、类条件噪声的前向校正、置信学习找错标与弱监督标签模型：合成数据上逐项核对。&quot;&quot;&quot;
+
+import numpy as np
+import torch
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import cohen_kappa_score
+from sklearn.model_selection import cross_val_predict
+
+torch.set_num_threads(1)
+
+
+def cohen_kappa(table):
+    &quot;&quot;&quot;table[i, j]：标注者 A 给 i、B 给 j 的条目数。&quot;&quot;&quot;
+    p = table / table.sum()
+    p_o = np.trace(p)
+    p_e = p.sum(1) @ p.sum(0)  # 两人各自边际分布独立时的偶然一致
+    return (p_o - p_e) / (1 - p_e)
+
+
+def fleiss_kappa(counts):
+    &quot;&quot;&quot;counts[i, k]：第 i 个条目被判为类 k 的人数，每条人数相同。&quot;&quot;&quot;
+    r = counts.sum(1)[0]
+    p_i = ((counts * (counts - 1)).sum(1)) / (r * (r - 1))
+    p_k = counts.sum(0) / counts.sum()
+    return (p_i.mean() - (p_k**2).sum()) / (1 - (p_k**2).sum())
+
+
+def krippendorff_alpha_nominal(counts):
+    &quot;&quot;&quot;名义尺度 alpha（无缺失时也可每条人数不同）：1 - 观测不一致 / 期望不一致。&quot;&quot;&quot;
+    m = counts.sum(1)
+    keep = m &gt;= 2  # 只有一人标注的条目不构成可比对
+    counts, m = counts[keep], m[keep]
+    # 一致矩阵 o[c, k]：每个条目内有序标注对按 1/(m-1) 计入
+    o = np.einsum(&quot;ic,ik,i-&gt;ck&quot;, counts, counts, 1 / (m - 1))
+    o -= np.diag((counts / (m - 1)[:, None]).sum(0))
+    n_c = o.sum(1)
+    n = n_c.sum()
+    d_o = n - np.trace(o)
+    d_e = (n * n - (n_c**2).sum()) / (n - 1)
+    return 1 - d_o / d_e
+
+
+def agreement_demo(seed=0):
+    balanced = np.array([[45, 10], [10, 35]])
+    skewed = np.array([[85, 5], [5, 5]])
+    k_bal, k_skew = cohen_kappa(balanced), cohen_kappa(skewed)
+    # 与 sklearn 对照：把列联表展开成逐条标注
+    a, b = np.repeat([0, 0, 1, 1], skewed.ravel()), np.repeat([0, 1, 0, 1], skewed.ravel())
+    assert abs(cohen_kappa_score(a, b) - k_skew) &lt; 1e-12
+    # 5 人标 400 条三类数据：各人以 0.8 概率给出真类，否则均匀乱选
+    rng = np.random.default_rng(seed)
+    truth = rng.choice(3, size=400, p=[0.5, 0.3, 0.2])
+    noisy = np.where(rng.random((400, 5)) &lt; 0.8, truth[:, None], rng.integers(0, 3, (400, 5)))
+    counts = np.stack([(noisy == k).sum(1) for k in range(3)], 1)
+    return k_bal, k_skew, fleiss_kappa(counts), krippendorff_alpha_nominal(counts)
+
+
+def make_blobs(rng, n, prior, sep=1.0):
+    means = sep * np.array([[0.0, 0.0], [2.5, 0.0], [1.25, 2.2]])
+    y = rng.choice(3, size=n, p=prior)
+    return means[y] + rng.normal(size=(n, 2)), y
+
+
+def corrupt(rng, y, t):
+    &quot;&quot;&quot;按转移矩阵 t[i, j] = P(观测 j | 真实 i) 翻转标签。&quot;&quot;&quot;
+    return np.array([rng.choice(len(t), p=t[k]) for k in y])
+
+
+def train_softmax(x, y_noisy, t=None, epochs=300):
+    &quot;&quot;&quot;线性 softmax；给定 t 时做前向校正：损失作用在 T^T p(y|x) 上。&quot;&quot;&quot;
+    x, y = torch.tensor(x, dtype=torch.float32), torch.tensor(y_noisy)
+    lin = torch.nn.Linear(x.shape[1], 3)
+    opt = torch.optim.LBFGS(lin.parameters(), max_iter=epochs, line_search_fn=&quot;strong_wolfe&quot;)
+    tt = None if t is None else torch.tensor(t, dtype=torch.float32)
+
+    def closure():
+        opt.zero_grad()
+        p_clean = lin(x).softmax(-1)
+        p_obs = p_clean if tt is None else p_clean @ tt  # 行向量右乘 T 即 T^T p
+        loss = -torch.log(p_obs[torch.arange(len(y)), y] + 1e-12).mean()
+        loss.backward()
+        return loss
+
+    opt.step(closure)
+    return lin
+
+
+def estimate_t_anchor(proba_noisy, q=97):
+    &quot;&quot;&quot;Patrini 等式 (12)-(13)：对每类取 p(ỹ=i|x) 的第 q 百分位点附近的样本作锚点。&quot;&quot;&quot;
+    t = np.zeros((3, 3))
+    for i in range(3):
+        cut = np.percentile(proba_noisy[:, i], q)
+        anchor = np.argmin(np.abs(proba_noisy[:, i] - cut))
+        t[i] = proba_noisy[anchor]
+    return t / t.sum(1, keepdims=True)
+
+
+def forward_correction_demo(seed=1, n=6_000):
+    rng = np.random.default_rng(seed)
+    prior = [0.4, 0.35, 0.25]
+    t = np.array([[0.6, 0.4, 0.0], [0.0, 0.8, 0.2], [0.1, 0.0, 0.9]])  # 类条件、不对称
+    x, y = make_blobs(rng, n, prior)
+    y_noisy = corrupt(rng, y, t)
+    x_te, y_te = make_blobs(rng, 20_000, prior)
+
+    def accuracy(model):
+        with torch.no_grad():
+            pred = model(torch.tensor(x_te, dtype=torch.float32)).argmax(-1).numpy()
+        return (pred == y_te).mean()
+
+    plain = train_softmax(x, y_noisy)
+    with torch.no_grad():
+        proba = plain(torch.tensor(x, dtype=torch.float32)).softmax(-1).numpy()
+    t_hat = estimate_t_anchor(proba)
+    clean = train_softmax(x, y)
+    return (accuracy(clean), accuracy(plain), accuracy(train_softmax(x, y_noisy, t)),
+            accuracy(train_softmax(x, y_noisy, t_hat)), t_hat)
+
+
+def confident_learning(proba, labels):
+    &quot;&quot;&quot;Northcutt 等式 (1)(2)：按类平均自信度设阈值，计数置信联合，返回非对角样本。&quot;&quot;&quot;
+    k = proba.shape[1]
+    thresholds = np.array([proba[labels == j, j].mean() for j in range(k)])
+    above = proba &gt;= thresholds
+    has = above.any(1)
+    # 多类过阈值时取概率最大的那一类（式 (1) 的碰撞处理）
+    guess = np.where(above, proba, -1).argmax(1)
+    joint = np.zeros((k, k), dtype=int)
+    np.add.at(joint, (labels[has], guess[has]), 1)
+    issues = has &amp; (guess != labels)
+    return joint, issues
+
+
+def confident_learning_demo(seed=2, n=6_000):
+    rng = np.random.default_rng(seed)
+    t = np.array([[0.8, 0.2, 0.0], [0.0, 0.9, 0.1], [0.15, 0.0, 0.85]])
+    x, y = make_blobs(rng, n, [0.4, 0.35, 0.25], sep=1.6)
+    y_noisy = corrupt(rng, y, t)
+    # 必须用样本外概率：模型见过的样本会把错标也拟合进去
+    proba = cross_val_predict(LogisticRegression(), x, y_noisy, cv=4, method=&quot;predict_proba&quot;)
+    joint, issues = confident_learning(proba, y_noisy)
+    flipped = y_noisy != y
+    baseline = proba.argmax(1) != y_noisy  # C_confusion：预测与给定标签不符即判错
+    def pr(flag):
+        hit = (flag &amp; flipped).sum()
+        return hit / flag.sum(), hit / flipped.sum(), int(flag.sum())
+    return int(flipped.sum()), pr(issues), pr(baseline), joint
+
+
+def dawid_skene_binary(votes, iters=50):
+    &quot;&quot;&quot;votes[i, j] ∈ {-1, 0, +1}，0 表示弃权。假设各标注函数在给定真标签下条件独立，
+    每个函数一个准确率参数，用 EM 求后验 P(y=+1 | votes)。&quot;&quot;&quot;
+    m = votes.shape[1]
+    acc = np.full(m, 0.7)
+    prior = 0.5
+    fired = votes != 0
+    for _ in range(iters):
+        log_odds = np.log(prior / (1 - prior)) + (votes * np.log(acc / (1 - acc))).sum(1)
+        post = 1 / (1 + np.exp(-log_odds))
+        # 函数 j 投对的期望次数 / 投票次数
+        agree = np.where(votes &gt; 0, post[:, None], 1 - post[:, None])
+        acc = np.clip((agree * fired).sum(0) / fired.sum(0), 0.51, 0.99)
+        prior = post.mean()
+    return post, acc
+
+
+def weak_supervision_demo(seed=3, n=20_000):
+    rng = np.random.default_rng(seed)
+    y = np.where(rng.random(n) &lt; 0.5, 1, -1)
+    true_acc = np.array([0.92, 0.85, 0.65, 0.62, 0.60])
+    coverage = np.array([0.3, 0.5, 0.9, 0.9, 0.9])
+
+    def lf(acc, cov):
+        vote = np.where(rng.random(n) &lt; acc, y, -y)
+        return np.where(rng.random(n) &lt; cov, vote, 0)
+
+    votes = np.stack([lf(a, c) for a, c in zip(true_acc, coverage)], 1)
+    covered = (votes != 0).any(1)
+    mv = np.sign(votes.sum(1))
+    mv_acc = (mv[covered] == y[covered]).mean()  # 平票记为错
+    post, acc_hat = dawid_skene_binary(votes)
+    ds_acc = (np.where(post &gt; 0.5, 1, -1)[covered] == y[covered]).mean()
+    # 违反条件独立：最弱的函数复制三份（同一条规则被写了三遍）
+    weak = votes[:, 4:5]
+    dup = np.hstack([votes[:, :4], weak, weak, weak])
+    post_dup, acc_dup = dawid_skene_binary(dup)
+    dup_acc = (np.where(post_dup &gt; 0.5, 1, -1)[covered] == y[covered]).mean()
+    return true_acc, acc_hat, mv_acc, ds_acc, dup_acc, acc_dup
+
+
+def main():
+    k_bal, k_skew, fk, alpha = agreement_demo()
+    print(f&quot;一致性：均衡表 κ={k_bal:.3f}，偏斜表 κ={k_skew:.3f}（原始一致率都≥0.8）；&quot;
+          f&quot;5 人三类 Fleiss κ={fk:.3f}，Krippendorff α={alpha:.3f}&quot;)
+    assert abs(k_bal - 0.596) &lt; 1e-3 and abs(k_skew - 0.444) &lt; 1e-3
+    assert abs(fk - alpha) &lt; 0.01
+
+    acc_clean, acc_plain, acc_fwd, acc_fwd_hat, t_hat = forward_correction_demo()
+    print(f&quot;前向校正：干净标签 {acc_clean:.3f}，噪声标签直接训练 {acc_plain:.3f}，&quot;
+          f&quot;已知 T 校正 {acc_fwd:.3f}，锚点估计 T 校正 {acc_fwd_hat:.3f}&quot;)
+    print(&quot;  估计的 T：&quot;, np.round(t_hat, 2).tolist())
+    assert acc_fwd &gt; acc_plain + 0.03
+    assert abs(acc_fwd - acc_clean) &lt; 0.02
+
+    n_err, (cl_p, cl_r, cl_n), (base_p, base_r, base_n), joint = confident_learning_demo()
+    print(f&quot;置信学习：实际错标 {n_err} 条；CL 标出 {cl_n} 条，精确率 {cl_p:.3f} 召回率 {cl_r:.3f}；&quot;
+          f&quot;argmax 基线标出 {base_n} 条，精确率 {base_p:.3f} 召回率 {base_r:.3f}&quot;)
+    print(&quot;  置信联合（行=给定标签，列=推断真标签）：&quot;, joint.tolist())
+    assert cl_p &gt; base_p + 0.15 and cl_p &gt; 0.9
+    assert abs(cl_n - n_err) &lt; abs(base_n - n_err)
+
+    true_acc, acc_hat, mv_acc, ds_acc, dup_acc, acc_dup = weak_supervision_demo()
+    print(f&quot;弱监督：多数投票 {mv_acc:.3f}，Dawid–Skene {ds_acc:.3f}；&quot;
+          f&quot;估计准确率 {np.round(acc_hat, 3).tolist()}（真值 {true_acc.tolist()}）&quot;)
+    print(f&quot;  最弱函数复制三份后 Dawid–Skene {dup_acc:.3f}，&quot;
+          f&quot;估计准确率 {np.round(acc_dup, 3).tolist()}&quot;)
+    assert ds_acc &gt; mv_acc + 0.02
+    assert np.abs(acc_hat - true_acc).max() &lt; 0.02
+    assert dup_acc &lt; ds_acc and acc_dup[4] &gt; true_acc[4] + 0.05
+
+    print(f&quot;PASS kappa_skew={k_skew:.3f} fwd={acc_fwd:.3f} plain={acc_plain:.3f} &quot;
+          f&quot;cl_precision={cl_p:.3f} ds={ds_acc:.3f} mv={mv_acc:.3f} ds_dup={dup_acc:.3f}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references">
+<h2>参考文献</h2>
+<p class="ref-note">论文按发表年份排列。条目末尾是正文引用编号。</p>
+<p class="ref-note">本章程序 examples/data/label_noise.py 只用合成数据核对一致性系数、噪声校正、错标检出与标签模型的行为；不代表这些方法在真实数据集上的效果。</p>
+<ol>
+  <li id="ref-1"><span class="ref-year">1960</span> Jacob Cohen. <cite>A Coefficient of Agreement for Nominal Scales</cite>. Educational and Psychological Measurement 20(1), 37–46. <a href="https://doi.org/10.1177/001316446002000104">doi:10.1177/001316446002000104</a>. <span class="ref-ids">S6.2-1</span></li>
+  <li id="ref-2"><span class="ref-year">1971</span> Joseph L. Fleiss. <cite>Measuring Nominal Scale Agreement Among Many Raters</cite>. Psychological Bulletin 76(5), 378–382. <a href="https://doi.org/10.1037/h0031619">doi:10.1037/h0031619</a>. <span class="ref-ids">S6.2-2</span></li>
+  <li id="ref-3"><span class="ref-year">1977</span> J. Richard Landis, Gary G. Koch. <cite>The Measurement of Observer Agreement for Categorical Data</cite>. Biometrics 33(1), 159–174. <a href="https://doi.org/10.2307/2529310">doi:10.2307/2529310</a>. <span class="ref-ids">S6.2-3</span></li>
+  <li id="ref-4"><span class="ref-year">1979</span> A. P. Dawid, A. M. Skene. <cite>Maximum Likelihood Estimation of Observer Error-Rates Using the EM Algorithm</cite>. Applied Statistics 28(1), 20–28. <a href="https://doi.org/10.2307/2346806">doi:10.2307/2346806</a>. <span class="ref-ids">S6.2-4</span></li>
+  <li id="ref-5"><span class="ref-year">1990</span> Alvan R. Feinstein, Domenic V. Cicchetti. <cite>High Agreement but Low Kappa: I. The Problems of Two Paradoxes</cite>. Journal of Clinical Epidemiology 43(6), 543–549. <a href="https://doi.org/10.1016/0895-4356(90)90158-L">doi:10.1016/0895-4356(90)90158-L</a>. <span class="ref-ids">S6.2-6</span></li>
+  <li id="ref-6"><span class="ref-year">2007</span> Andrew F. Hayes, Klaus Krippendorff. <cite>Answering the Call for a Standard Reliability Measure for Coding Data</cite>. Communication Methods and Measures 1(1), 77–89. <a href="https://doi.org/10.1080/19312450709336664">doi:10.1080/19312450709336664</a>. <span class="ref-ids">S6.2-5</span></li>
+  <li id="ref-7"><span class="ref-year">2016</span> Alexander Ratner, Christopher De Sa, Sen Wu, Daniel Selsam, Christopher Ré. <cite>Data Programming: Creating Large Training Sets, Quickly</cite>. NeurIPS 2016, 3567–3575. <a href="https://proceedings.neurips.cc/paper_files/paper/2016/hash/6709e8d64a5f47269ed5cea9f625f7ab-Abstract.html">论文</a>；<a href="https://arxiv.org/abs/1605.07723">arXiv:1605.07723</a>. <span class="ref-ids">S6.2-13</span></li>
+  <li id="ref-8"><span class="ref-year">2017</span> Chiyuan Zhang, Samy Bengio, Moritz Hardt, Benjamin Recht, Oriol Vinyals. <cite>Understanding Deep Learning Requires Rethinking Generalization</cite>. ICLR 2017. <a href="https://arxiv.org/abs/1611.03530">arXiv:1611.03530</a>. <span class="ref-ids">S6.2-8</span></li>
+  <li id="ref-9"><span class="ref-year">2017</span> Giorgio Patrini, Alessandro Rozza, Aditya Krishna Menon, Richard Nock, Lizhen Qu. <cite>Making Deep Neural Networks Robust to Label Noise: A Loss Correction Approach</cite>. CVPR 2017. <a href="https://arxiv.org/abs/1609.03683">arXiv:1609.03683</a>. <span class="ref-ids">S6.2-9</span></li>
+  <li id="ref-10"><span class="ref-year">2017</span> Alexander Ratner, Stephen H. Bach, Henry Ehrenberg, Jason Fries, Sen Wu, Christopher Ré. <cite>Snorkel: Rapid Training Data Creation with Weak Supervision</cite>. PVLDB 11(3), 269–282. <a href="https://arxiv.org/abs/1711.10160">arXiv:1711.10160</a>. <span class="ref-ids">S6.2-14</span></li>
+  <li id="ref-11"><span class="ref-year">2018</span> Bo Han, Quanming Yao, Xingrui Yu, Gang Niu, Miao Xu, Weihua Hu, Ivor Tsang, Masashi Sugiyama. <cite>Co-teaching: Robust Training of Deep Neural Networks with Extremely Noisy Labels</cite>. NeurIPS 2018. <a href="https://arxiv.org/abs/1804.06872">arXiv:1804.06872</a>. <span class="ref-ids">S6.2-10</span></li>
+  <li id="ref-12"><span class="ref-year">2021</span> Curtis G. Northcutt, Lu Jiang, Isaac L. Chuang. <cite>Confident Learning: Estimating Uncertainty in Dataset Labels</cite>. JAIR 70, 1373–1411. <a href="https://doi.org/10.1613/jair.1.12125">doi:10.1613/jair.1.12125</a>；<a href="https://arxiv.org/abs/1911.00068">arXiv:1911.00068</a>. <span class="ref-ids">S6.2-11</span></li>
+  <li id="ref-13"><span class="ref-year">2021</span> Curtis G. Northcutt, Anish Athalye, Jonas Mueller. <cite>Pervasive Label Errors in Test Sets Destabilize Machine Learning Benchmarks</cite>. NeurIPS 2021 Datasets and Benchmarks. <a href="https://arxiv.org/abs/2103.14749">arXiv:2103.14749</a>. <span class="ref-ids">S6.2-12</span></li>
+</ol>
+</section><nav class="chapter-nav"><a class="nav-prev" href="ch116.html">上一页：6.1 样本从哪里来</a><a class="nav-toc" href="../index.html#part-data">第 6 篇目录</a><a class="nav-next" href="ch118.html">下一页：6.3 样本权重与负采样</a></nav></main></body></html>

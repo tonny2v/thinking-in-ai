@@ -1,0 +1,233 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>6.9　特征泄露与训练–服务一致性 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 6 篇 · 数据：样本与特征</p><h1>6.9　特征泄露与训练–服务一致性</h1><p class="lead">切分做对了，离线指标仍然可能虚高：某一列特征在训练时读到了预测时刻还拿不到的信息，或者线上用另一段代码算出了不同的值。本章回答两件事：怎样判断一列特征在预测时刻是否合法可得，以及怎样保证训练和服务算出的是同一个数。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch123.svg" alt="6.9　特征泄露与训练–服务一致性的计算示意"><figcaption>写下每列特征的产生与写入时间；as-of 计算只看打分前已写入的记录；带参数的预处理放进每一折里拟合；线上记录特征，与离线重算逐行比对</figcaption></figure><!-- lesson-generated:end -->
+<h2 id="section-6-9-1">6.9.1　一个例子：七天窗口多算了一天</h2>
+<p>教学设定：要在每天开始时预测一个用户当天会不会购买，特征是“近 7 天购买次数”。某用户只在第 3 天和第 9 天各买过一次。对第 \(t\) 天这一行，正确的窗口是第 \(t-7\) 到 \(t-1\) 天：</p>
+\[x_{u,t}=\sum_{d=t-7}^{t-1} b_{u,d},\qquad x^{\text{bug}}_{u,t}=\sum_{d=t-6}^{t} b_{u,d},\]
+<p>其中 \(b_{u,d}\in\{0,1\}\) 表示第 \(d\) 天是否购买。离线批处理时，按“截至当天结束”取窗口是很自然的写法，于是得到右边那个右端多一天的版本。手算两行（图 6.9-1）：预测第 9 天（标签 1），正确窗口第 2–8 天，计数 1；错误窗口第 3–9 天，把当天那次购买也数了进去，计数 2。预测第 10 天（标签 0），正确窗口第 3–9 天计数 2；错误窗口第 4–10 天计数 1。正确版本里，这两行的特征与标签反向；错误版本里，特征恰好把标签加了进去。</p>
+<p>错误版本有一个可以严格写出的后果：标签为 1 的行，当天的购买一定被计入，所以 \(x^{\text{bug}}\ge 1\)。在训练集上，“计数为 0”就推出“今天不买”，零错误。线上服务在第 \(t\) 天开始时打分，当天还没有发生的购买不可能出现在计数器里，于是模型拿到的是另一个分布的输入。</p>
+<figure class="lesson-diagram"><img src="../figures/ch123-window-off-by-one.svg" alt="横轴为第 2 到第 10 天，第 3、9 天标为购买。预测第 9 天时，正确窗口第 2 到 8 天计数 1，多算一天的窗口第 3 到 9 天计数 2；预测第 10 天时，正确窗口计数 2，错误窗口计数 1。下方表格：正确窗口离线与上线 AUC 都是 0.688，对数损失都是 0.3794；多算一天的窗口离线 AUC 0.866、对数损失 0.2994，上线 AUC 0.688、对数损失 0.4100。" loading="lazy"><figcaption>图 6.9-1　“近 7 天购买次数”的窗口右端多算一天（教学设定）。虚线是打分时刻。多算的那一天正是标签所在的那一天。下方数字来自本章实验：3000 个合成用户，按时间切分，训练第 10–29 天，测试第 30–39 天。</figcaption></figure>
+<p>本章实验把这件事放大到 3000 个合成用户、40 天。每个用户的日购买概率取自 Beta(1, 6)，前 30 天中第 10–29 天的行用来训练逻辑回归，第 30–39 天的行用来测试。切分本身按时间做对了，问题只在特征。用错误窗口时，离线测试集的特征同样按错误窗口算，AUC 为 0.866、对数损失 0.2994；把同一个模型接到线上计数器上，AUC 掉到 0.688，对数损失升到 0.4100。用正确窗口训练的模型，离线和线上都是 AUC 0.688、对数损失 0.3794。线上计数器和离线 as-of 计算是两段独立实现，脚本断言二者在每一行上取值完全相同。</p>
+<p>两个模型上线后的 AUC 一样，是因为只有一个特征：逻辑回归对单一特征是单调变换，不改变排序。差别全在概率上：错误窗口学到的系数过大，上线后概率失准，对数损失比正确模型高 0.031。多特征时，泄露特征还会在训练中挤占其他特征的权重，排序也会受损，本实验没有测这一点。更值得注意的是离线的 0.866：它比真实能达到的 0.688 高出 0.18，而这次评测的切分在 <a href="ch80.html#section-7-2-1">8.2</a> 的意义上没有任何问题。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/feature_leakage.py" data-snippet="1"><figcaption>片段 1 · 右端是否包含预测日</figcaption><p>inclusive=False 时只数第 t−7 到 t−1 天；inclusive=True 把标签所在的那一天也数了进去。</p><pre><code class="language-python">def window_count(buys: np.ndarray, day: int, window: int, inclusive: bool):
+    # point-in-time 正确：只数预测日之前的 window 天。inclusive=True 把预测日本身也算进来。
+    end = day + 1 if inclusive else day
+    return buys[:, max(0, end - window):end].sum(axis=1)
+</code></pre><p class="snippet-source">摘自 examples/data/feature_leakage.py · window_count；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/feature_leakage.py" data-snippet="2"><figcaption>片段 2 · 线上计数器：先打分，后写入</figcaption><p>独立于离线 as-of 计算的第二段实现；脚本断言两者在测试期每一行取值相同。</p><pre><code class="language-python">def online_counts(buys: np.ndarray, days: range, window: int = 7):
+    # 线上实现：打分时读计数器，打完分才把当天事件写入，与离线 as-of join 各自独立实现。
+    n_users = buys.shape[0]
+    history = [[] for _ in range(n_users)]
+    served = []
+    for day in range(days.stop):
+        if day in days:
+            served.append([sum(1 for d in h if d &gt;= day - window) for h in history])
+        for u in np.flatnonzero(buys[:, day]):
+            history[u].append(day)
+    return np.asarray(served, dtype=float).reshape(-1, 1)
+</code></pre><p class="snippet-source">摘自 examples/data/feature_leakage.py · online_counts；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="target-leakage">6.9.2　合法性：特征在预测时刻是否可得</h2>
+<p>Kaufman、Rosset 与 Perlich 把泄露定义为：数据收集、聚合和准备过程无意中引入了关于目标的预测信息，而这些信息在要求预测时本不该合法可得（§1、§3.1）<a class="cite" href="#ref-2">[S6.9-2]</a>。最常用的具体化是“不许用时间机器”：合法的特征只能建立在预测时刻之前可观测的信息上。他们还给出一个扩展：有时要求特征在预测时刻之前留出一段间隔就已可观测，以排除那些直接触发目标的信息（§3.2，式 4）。这比“在标签之前”更严：如果任务是在顾客成为大客户之前识别出他，“刚买了一颗钻石”在时间上早于“成为大客户”的标签日期，却仍然不该进入特征。</p>
+<p>他们在 §2 与 §3.1 列举的案例几乎都可以归到同一条因果链上：特征位于标签的下游，或与标签共享同一个下游原因。网站分析里预测用户看完当前页后会不会离开，“本次会话总页数”是在会话结束时才回填到每一条浏览记录上的，正确的替代是“当前是本次会话的第几页”。IBM 的一个商机识别项目用潜在客户网站上的关键词作特征，而训练用的网页恰好是在对方已经成为客户之后抓取的，页面里出现了 Websphere 等产品名。INFORMS 2010 数据挖掘竞赛要预测股价走势，约 30 支队伍的 AUC 超过 0.9，最好的超过 0.99；原因是解释变量里有来自未来的、与目标高度协整的数据。KDD Cup 2008 用乳腺 X 光片检测癌症，“病人 ID”这一列有出人意料的预测力：数据由多个来源合并，某些来源的病人在入组时已知病情，而每个来源分到了一段连续的 ID（§2）<a class="cite" href="#ref-2">[S6.9-2]</a>。最后这个例子说明泄露不一定通过时间：ID 本身没有“未来”，它编码的是采样来源，而来源与标签相关。</p>
+<p>Kapoor 与 Narayanan 在跨学科综述里把这类问题单列为 L2“模型使用了不合法的特征”，并明确不再细分：一列特征是否合法，需要领域知识逐个判断，作者建议研究者在论文里说明每一列为什么合法（arXiv v1 §2.4）<a class="cite" href="#ref-6">[S6.9-6]</a>。他们举的例子是用“是否服用降压药”预测高血压。这个判断无法交给自动工具，但可以把它变成一张表：对每一列写下“它在业务上何时产生、何时写进我们能读的存储、对第 \(t\) 行打分时它的哪个版本可见”。三列时间里任何一列说不清，这个特征就还不能用。</p>
+<p>时间泄露有一个容易被漏掉的变体：特征值本身的时间戳没错，但这个值是后来才写进去的。特征存储 Feast 的历史检索做 point-in-time join：对实体表的每一行，从该行时间戳向前回溯，取 TTL 窗口内最近的一条特征记录。它的文档写明，默认只约束特征的事件时间戳；若同一事件时间有多条记录，用 created 时间戳去重、取最新一条，但并不用它过滤。所以一个在实体时间之后才回填或更正的值，仍可能被取到训练集里。要排除这种情况，需显式打开 <code>filter_by_created_timestamp=True</code>，即在 join 上加 created ≤ 实体时间戳的条件；文档同时说明并非所有离线存储都支持这个开关（文档 “Retrieving features as of the event time” 一节）<a class="cite" href="#ref-7">[S6.9-7]</a>。换句话说，事件时间回答“这个值描述的是哪一刻”，写入时间回答“我们从哪一刻起能读到它”，point-in-time 正确需要后者。推荐系统里还原用户当时能看到的历史，是同一个问题在评测侧的版本，见 <a href="ch86.html#section-7-6-1">8.6.1</a>。</p>
+<p>分组泄露在特征上也有对应物。同一用户、同一病人的多条记录分到训练和测试两侧，是切分问题，<a href="ch80.html#section-7-2-1">8.2.1</a> 已讨论。即使按实体整组切分，若某列特征是“该病人全部就诊记录里某项检查的平均值”这类按实体在全表上聚合的统计量，它仍然把同一实体未来的记录带进了过去的行。目标编码在训练行上不做 K 折时，把本行自己的标签写进了本行特征，是同一机制的极端情形，见 <a href="ch121.html">6.7</a>。判断规则与时间泄露一致：聚合只能覆盖打分时刻之前、并且已写入的记录。</p>
+<h2 id="fit-inside-folds">6.9.3　拟合过的预处理也是模型的一部分</h2>
+<p>标准化的均值方差、缺失值插补用的统计量、特征选择留下的列、PCA 的投影矩阵、目标编码的映射表，都是从数据里估出来的参数。它们若在切分前用全量数据估计，评测集就参与了训练。Kapoor 与 Narayanan 的分类把这一类记为 L1“训练集与测试集没有干净分离”，其下 L1.2 是在训练和测试数据上一起做预处理（如插补、过采样），L1.3 是在全量数据上做特征选择（arXiv v1 §2.4）<a class="cite" href="#ref-6">[S6.9-6]</a>。过采样的情形最直观：先对全量数据做过采样再切分，由训练样本合成出的点会同时落在测试集里。</p>
+<p>这几种泄露的量级差别很大，关键在于拟合时读没读标签。特征选择按每列与标签的关联打分，测试样本的标签直接参与了“留哪些列”的决定。Ambroise 与 McLachlan 在 2002 年指出，当时若干基因表达研究报告只用几个基因就能做到可以忽略的预测误差，但误差要么在选基因用过的样本上测得，要么交叉验证没有把选基因放进每一折里（摘要）<a class="cite" href="#ref-1">[S6.9-1]</a>。他们复核的一例：在结肠癌和白血病数据上只用 3 个基因，原文按 95/5 划分报告的 Fisher 判别测试误差分别为 10.7% 和 0%；把选择放进交叉验证或自助法之后，估计误差约为 15% 和 5%。作者建议把选择步骤放在交叉验证内部，并且用 10 折而不是留一法。</p>
+<p>实验把这个机制推到极端：60 个样本、5000 列纯噪声特征，标签与所有特征独立，真实准确率只能是 50%。先用全部 60 个样本按 F 统计量挑出 20 列，再对逻辑回归做 5 折交叉验证，准确率为 0.967。把 SelectKBest 和逻辑回归装进同一个 Pipeline，让每一折只在自己的训练部分上选列，准确率为 0.600。60 个样本下准确率的标准误约为 0.065，0.600 与 0.5 的差距落在噪声范围里。5000 列里总有一些列在这 60 个样本上碰巧与标签相关，先选后验证等于把这次碰巧当成了信号。</p>
+<p>标准化不读标签。同一个实验在 400 个样本、10 列特征、标签由两列线性决定的数据上，比较全量拟合 StandardScaler 与折内拟合：两种做法的 5 折准确率都是 0.805。这说明不读标签的预处理通常只把测试集的分布信息带进来，量级小；但“通常”不是保证。分布随时间漂移时，用全量数据估计的均值包含了未来时段，按时间切分的评测会因此偏乐观；KNN 插补、过采样这类在样本之间传递信息的步骤，则可能把具体的测试点搬进训练集。工程上没有理由区分这几类：把所有带参数的步骤放进同一个 Pipeline，在每一折里一起拟合，最省事也最不容易出错。</p>
+<p>这类错误在论文里通常读不出来。Kapoor 与 Narayanan 复核了政治学中用机器学习预测内战爆发的研究：12 篇有完整代码和数据的论文里，恰好是声称复杂模型优于逻辑回归的那 4 篇都有泄露，类型各不相同；修正之后，复杂模型在其中 3 篇里不再优于逻辑回归，另一篇的 AUC 差距从 0.14 降到 0.01（arXiv v1 §4，图 1）<a class="cite" href="#ref-6">[S6.9-6]</a>。作者指出，这些错误都无法通过阅读论文发现，需要代码和数据。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/feature_leakage.py" data-snippet="3"><figcaption>片段 3 · 先选后验证与折内选择</figcaption><p>标签与 5000 列噪声特征独立；同样挑 20 列，只差在选择发生在交叉验证之外还是之内。</p><pre><code class="language-python">def selection_leak_experiment(rng: np.random.Generator):
+    # 纯噪声：标签与 5000 个特征都独立。
+    x = rng.standard_normal((60, 5000))
+    y = np.repeat([0, 1], 30)
+    rng.shuffle(y)
+    folds = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED)
+    selected = SelectKBest(f_classif, k=20).fit(x, y).transform(x)
+    wrong = cross_val_score(LogisticRegression(), selected, y, cv=folds).mean()
+    inside = make_pipeline(SelectKBest(f_classif, k=20), LogisticRegression())
+    right = cross_val_score(inside, x, y, cv=folds).mean()
+    return wrong, right
+</code></pre><p class="snippet-source">摘自 examples/data/feature_leakage.py · selection_leak_experiment；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="training-serving-skew">6.9.4　训练–服务偏差：同一个特征的两段代码</h2>
+<p>前两节的泄露发生在离线：训练和评测都用了不该有的信息。训练–服务偏差发生在离线和线上之间：同一个特征，训练时由批处理代码算出，服务时由低延迟代码算出，两段代码的结果不一致。Breck 等的 ML Test Score 把“训练与服务不偏斜”列为七项监控测试中的第 3 项，并说明常见的成因：新特征上线时，线上值来自实时行为，训练数据里却没有这一列，只能用另一段独立代码从存储中回填；或者训练时的实现灵活但慢，服务时为延迟重写了一遍（§V，Monitor 3）。他们按这份评分表与谷歌内部 36 个团队做过结构化访谈，结论是这项测试可能最重要，却最少被实现（§VII）<a class="cite" href="#ref-4">[S6.9-4]</a>。</p>
+<p>Breck 等 2019 年描述 TFX 数据验证系统时，把训练–服务偏差分成三类（§4）<a class="cite" href="#ref-5">[S6.9-5]</a>。特征偏差：同一条样本的某个特征在训练和服务时取值不同，例如开发者只在训练路径上增删了一个特征。其中一种机制他们称为“时间旅行”：广告展示的特征里有一项点击数，从数据库查询得到；生成训练数据时再查同一个数据库，点击数会包括服务之后才发生的点击，于是训练分布系统性偏高。这与 6.9.1 的窗口错误是同一件事。分布偏差：训练批次与服务数据的特征分布不同，例如用当天服务流量的抽样作次日训练数据，抽样方案有缺陷。打分–服务偏差：模型给 100 个视频打分，只展示 10 个，另外 90 个永远拿不到标签，形成反馈环；这一类与曝光偏差相连，见 <a href="ch79.html#section-7-5-2">8.5</a>。</p>
+<p>检测特征偏差最直接的办法，是在服务时记录一部分请求的特征值和样本 ID，再用离线代码对同样的 ID 重算，按键连接后逐列比对。ML Test Score 建议监控两个数：出现偏差的特征有几个，每个偏差特征有多少样本出现偏差；对同一条样本，两边的值应当完全相同（§V）<a class="cite" href="#ref-4">[S6.9-4]</a>。TFX 的做法相同：服务端把抽样数据导回训练流水线，先按键连接，再逐特征比较（§4）<a class="cite" href="#ref-5">[S6.9-5]</a>。他们报告的一个案例：Google Play 推荐系统借助该系统发现有几个特征在服务日志里一直缺失、在训练数据里却一直存在；在线 A/B 实验显示，消除这一偏差后，应用商店首页的应用安装率提高了 2%（§6）。</p>
+<p>实验里的偏差更隐蔽：第一列特征有 10% 缺失，训练代码用训练集均值插补，线上服务代码把缺失填成 0。特征均值约为 3，填 0 等于给这些样本一个极端值。离线测试 AUC 为 0.878，同一批测试样本走线上补法后为 0.824。逐行比对的不一致率为 0.104，恰好就是缺失率：比对只需要日志和同一套离线代码，不需要等标签回流。</p>
+<p>分布比对能补充逐行比对，但阈值要小心设。Breck 等做过一个实验：从 \(N(0,1)\) 抽 1 亿个点，再随机把其中 1 万个换成来自 \(N(0,2)\) 的点，人会认为两个分布“相同”；卡方检验在 1% 水平上，10 次试验里有 7 次拒绝原假设，会触发不必要的告警（§4，图 5）<a class="cite" href="#ref-5">[S6.9-5]</a>。原因是检验统计量的方差随样本量反比下降，样本越大，越小的差异也显著。他们因此对类别分布改用 \(d_\infty(p,q)=\max_i|p_i-q_i|\)：它的含义是某个取值的概率最多变了多少，业务方可以直接设阈值，例如“每个取值最多变 1%”。</p>
+<p>根治的方向是让同一个特征只有一份定义。Sculley 等把从其他系统消费输入信号称为“不稳定数据依赖”：上游的一次“改进”，例如修正了一个原本未校准的信号，也会让依赖它的模型突然变坏，常见缓解是为信号建立冻结的版本（§3）；他们还把数据准备中不断增生的抓取、连接、采样步骤称为“流水线丛林”（§5）<a class="cite" href="#ref-3">[S6.9-3]</a>。特征存储把特征定义、离线 point-in-time 检索和在线读取放在同一个系统里，目的就是让训练和服务读同一份定义。它解决的是“两段代码”的问题，不自动解决“写入时间”的问题：如 6.9.2 所述，回填值是否会进入训练集，取决于检索时是否按写入时间过滤。最后一道防线是监控输出：Sculley 等建议持续比较预测标签分布与观测标签分布，并按维度切片，这一检查本身很弱，常数模型也能通过，但对“世界突然变了”或“某条输入路径坏了”很敏感（§7）<a class="cite" href="#ref-3">[S6.9-3]</a>。</p>
+<p>与 <a href="ch80.html">8.2</a> 的分工可以这样概括：8.2 决定哪些行进入测试、以什么时间为界；本章检查每一行的每一列，在那个时间点上是否真能以同样的方式算出来。两件事都做对，离线数字才可能预言上线后的表现。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/feature_leakage.py" data-snippet="4"><figcaption>片段 4 · 缺失值补法不一致与逐行比对</figcaption><p>训练侧用训练集均值插补，服务侧填 0；按同一键逐行比较两边的特征即可发现，不需要等标签。</p><pre><code class="language-python">def serving_skew_experiment(rng: np.random.Generator):
+    n = 20000
+    x = rng.normal(3.0, 1.0, size=(n, 2))
+    y = (x[:, 0] - x[:, 1] + rng.standard_normal(n) &gt; 0).astype(int)
+    missing = rng.random(n) &lt; 0.1
+    x_raw = x.copy()
+    x_raw[missing, 0] = np.nan
+    tr, te = slice(0, n // 2), slice(n // 2, n)
+    fill = np.nanmean(x_raw[tr, 0])
+    offline = np.where(np.isnan(x_raw), fill, x_raw)
+    # 线上服务的补法写成了 0，训练侧用的是训练集均值。
+    online = np.where(np.isnan(x_raw), 0.0, x_raw)
+    model = LogisticRegression().fit(offline[tr], y[tr])
+    auc_off = roc_auc_score(y[te], model.predict_proba(offline[te])[:, 1])
+    auc_on = roc_auc_score(y[te], model.predict_proba(online[te])[:, 1])
+    # 检测：把线上记录下来的特征与离线按同一键重算的特征逐行比对。
+    skew_rate = np.mean(np.any(~np.isclose(online[te], offline[te]), axis=1))
+    return auc_off, auc_on, skew_rate
+</code></pre><p class="snippet-source">摘自 examples/data/feature_leakage.py · serving_skew_experiment；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/data/feature_leakage.py">下载 examples/data/feature_leakage.py</a></p><pre><code class="language-bash">python examples/data/feature_leakage.py</code></pre><details class="code-example" open><summary>examples/data/feature_leakage.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;特征泄露三例：窗口多算一天、在全量数据上选特征、线上缺失值补法与离线不一致。&quot;&quot;&quot;
+
+import numpy as np
+import torch
+from sklearn.feature_selection import SelectKBest, f_classif
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import log_loss, roc_auc_score
+from sklearn.model_selection import StratifiedKFold, cross_val_score
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+torch.set_num_threads(1)
+SEED = 0
+
+
+def simulate_purchases(n_users: int, n_days: int, rng: np.random.Generator):
+    # 每个用户有固定的日购买概率；buys[u, d] 为第 d 天是否购买。
+    propensity = rng.beta(1.0, 6.0, size=n_users)
+    buys = rng.random((n_users, n_days)) &lt; propensity[:, None]
+    return buys.astype(float)
+
+
+def window_count(buys: np.ndarray, day: int, window: int, inclusive: bool):
+    # point-in-time 正确：只数预测日之前的 window 天。inclusive=True 把预测日本身也算进来。
+    end = day + 1 if inclusive else day
+    return buys[:, max(0, end - window):end].sum(axis=1)
+
+
+def build_rows(buys: np.ndarray, days: range, inclusive: bool):
+    feats, labels = [], []
+    for day in days:
+        feats.append(window_count(buys, day, window=7, inclusive=inclusive))
+        labels.append(buys[:, day])
+    return np.concatenate(feats)[:, None], np.concatenate(labels)
+
+
+def online_counts(buys: np.ndarray, days: range, window: int = 7):
+    # 线上实现：打分时读计数器，打完分才把当天事件写入，与离线 as-of join 各自独立实现。
+    n_users = buys.shape[0]
+    history = [[] for _ in range(n_users)]
+    served = []
+    for day in range(days.stop):
+        if day in days:
+            served.append([sum(1 for d in h if d &gt;= day - window) for h in history])
+        for u in np.flatnonzero(buys[:, day]):
+            history[u].append(day)
+    return np.asarray(served, dtype=float).reshape(-1, 1)
+
+
+def time_leak_experiment(rng: np.random.Generator):
+    buys = simulate_purchases(n_users=3000, n_days=40, rng=rng)
+    train_days, test_days = range(10, 30), range(30, 40)
+    result = {}
+    for name, inclusive in ((&quot;pit&quot;, False), (&quot;leaky&quot;, True)):
+        x_tr, y_tr = build_rows(buys, train_days, inclusive)
+        x_off, y_te = build_rows(buys, test_days, inclusive)
+        model = LogisticRegression().fit(x_tr, y_tr)
+        x_on = online_counts(buys, test_days)
+        result[name] = (
+            roc_auc_score(y_te, model.predict_proba(x_off)[:, 1]),
+            roc_auc_score(y_te, model.predict_proba(x_on)[:, 1]),
+            log_loss(y_te, model.predict_proba(x_off)[:, 1]),
+            log_loss(y_te, model.predict_proba(x_on)[:, 1]),
+        )
+    x_pit, _ = build_rows(buys, test_days, inclusive=False)
+    assert np.array_equal(x_pit, online_counts(buys, test_days)), &quot;离线 as-of 与线上计数器不一致&quot;
+    return result
+
+
+def selection_leak_experiment(rng: np.random.Generator):
+    # 纯噪声：标签与 5000 个特征都独立。
+    x = rng.standard_normal((60, 5000))
+    y = np.repeat([0, 1], 30)
+    rng.shuffle(y)
+    folds = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED)
+    selected = SelectKBest(f_classif, k=20).fit(x, y).transform(x)
+    wrong = cross_val_score(LogisticRegression(), selected, y, cv=folds).mean()
+    inside = make_pipeline(SelectKBest(f_classif, k=20), LogisticRegression())
+    right = cross_val_score(inside, x, y, cv=folds).mean()
+    return wrong, right
+
+
+def scaling_leak_experiment(rng: np.random.Generator):
+    # 标准化不读标签：全量拟合与折内拟合的差别很小。
+    x = rng.standard_normal((400, 10))
+    y = (x[:, 0] + 0.5 * x[:, 1] + rng.standard_normal(400) &gt; 0).astype(int)
+    folds = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED)
+    x_full = StandardScaler().fit_transform(x)
+    full = cross_val_score(LogisticRegression(), x_full, y, cv=folds).mean()
+    inside = cross_val_score(make_pipeline(StandardScaler(), LogisticRegression()), x, y, cv=folds).mean()
+    return full, inside
+
+
+def serving_skew_experiment(rng: np.random.Generator):
+    n = 20000
+    x = rng.normal(3.0, 1.0, size=(n, 2))
+    y = (x[:, 0] - x[:, 1] + rng.standard_normal(n) &gt; 0).astype(int)
+    missing = rng.random(n) &lt; 0.1
+    x_raw = x.copy()
+    x_raw[missing, 0] = np.nan
+    tr, te = slice(0, n // 2), slice(n // 2, n)
+    fill = np.nanmean(x_raw[tr, 0])
+    offline = np.where(np.isnan(x_raw), fill, x_raw)
+    # 线上服务的补法写成了 0，训练侧用的是训练集均值。
+    online = np.where(np.isnan(x_raw), 0.0, x_raw)
+    model = LogisticRegression().fit(offline[tr], y[tr])
+    auc_off = roc_auc_score(y[te], model.predict_proba(offline[te])[:, 1])
+    auc_on = roc_auc_score(y[te], model.predict_proba(online[te])[:, 1])
+    # 检测：把线上记录下来的特征与离线按同一键重算的特征逐行比对。
+    skew_rate = np.mean(np.any(~np.isclose(online[te], offline[te]), axis=1))
+    return auc_off, auc_on, skew_rate
+
+
+def main() -&gt; None:
+    rng = np.random.default_rng(SEED)
+    torch.manual_seed(SEED)
+
+    leak = time_leak_experiment(rng)
+    for name, (auc_off, auc_on, nll_off, nll_on) in leak.items():
+        print(f&quot;{name:5s} 离线 AUC {auc_off:.3f} 对数损失 {nll_off:.4f}  线上 AUC {auc_on:.3f} 对数损失 {nll_on:.4f}&quot;)
+    assert leak[&quot;leaky&quot;][0] &gt; leak[&quot;pit&quot;][0] + 0.1, &quot;窗口多算一天应让离线 AUC 虚高&quot;
+    assert leak[&quot;leaky&quot;][1] &lt; leak[&quot;pit&quot;][1] + 0.005, &quot;上线后泄露特征不再带来增益&quot;
+    assert leak[&quot;leaky&quot;][3] &gt; leak[&quot;pit&quot;][3], &quot;泄露模型上线后概率更差&quot;
+    assert abs(leak[&quot;pit&quot;][0] - leak[&quot;pit&quot;][1]) &lt; 1e-12
+
+    wrong, right = selection_leak_experiment(rng)
+    print(f&quot;纯噪声上选 20/5000 个特征：先选后 CV 准确率 {wrong:.3f}，折内选择 {right:.3f}&quot;)
+    assert wrong &gt; 0.8 and 0.3 &lt; right &lt; 0.7
+
+    full, inside = scaling_leak_experiment(rng)
+    print(f&quot;标准化：全量拟合 {full:.3f}，折内拟合 {inside:.3f}&quot;)
+    assert abs(full - inside) &lt; 0.01
+
+    auc_off, auc_on, skew_rate = serving_skew_experiment(rng)
+    print(f&quot;缺失值补法不一致：离线 AUC {auc_off:.3f}，线上 AUC {auc_on:.3f}，逐行比对不一致率 {skew_rate:.3f}&quot;)
+    assert auc_off - auc_on &gt; 0.02 and 0.08 &lt; skew_rate &lt; 0.12
+
+    print(
+        f&quot;关键数字：窗口泄露离线/线上 AUC {leak[&#x27;leaky&#x27;][0]:.3f}/{leak[&#x27;leaky&#x27;][1]:.3f}，&quot;
+        f&quot;正确窗口 {leak[&#x27;pit&#x27;][0]:.3f}；先选后 CV {wrong:.3f} 对 {right:.3f}；&quot;
+        f&quot;补法不一致 AUC {auc_off:.3f}→{auc_on:.3f}&quot;
+    )
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references">
+<h2>参考文献</h2>
+<ol>
+  <li id="ref-1"><span class="ref-year">2002</span> Christophe Ambroise, Geoffrey J. McLachlan. <cite>Selection bias in gene extraction on the basis of microarray gene-expression data</cite>. PNAS 99(10), 6562–6566（摘要；3 基因例子见正文对 Xiong 等的复核）. <a href="https://doi.org/10.1073/pnas.102102699">DOI</a>. <span class="ref-ids">S6.9-1</span></li>
+  <li id="ref-2"><span class="ref-year">2011</span> Shachar Kaufman, Saharon Rosset, Claudia Perlich. <cite>Leakage in Data Mining: Formulation, Detection, and Avoidance</cite>. KDD 2011, 556–563；扩展版见 ACM TKDD 6(4), 2012（案例见会议版 §2，合法性定义见 §3.1–3.2）. <a href="https://doi.org/10.1145/2020408.2020496">DOI</a>. <span class="ref-ids">S6.9-2</span></li>
+  <li id="ref-3"><span class="ref-year">2015</span> D. Sculley, Gary Holt, Daniel Golovin 等. <cite>Hidden Technical Debt in Machine Learning Systems</cite>. NeurIPS 2015（§3 数据依赖，§5 流水线丛林，§7 预测偏差监控）. <a href="https://papers.nips.cc/paper_files/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html">论文</a>. <span class="ref-ids">S6.9-3</span></li>
+  <li id="ref-4"><span class="ref-year">2017</span> Eric Breck, Shanqing Cai, Eric Nielsen, Michael Salib, D. Sculley. <cite>The ML Test Score: A Rubric for ML Production Readiness and Technical Debt Reduction</cite>. IEEE BigData 2017, 1123–1132（§V Monitor 3，§VII）. <a href="https://doi.org/10.1109/BigData.2017.8258038">DOI</a>. <span class="ref-ids">S6.9-4</span></li>
+  <li id="ref-5"><span class="ref-year">2019</span> Eric Breck, Neoklis Polyzotis, Sudip Roy, Steven Euijong Whang, Martin Zinkevich. <cite>Data Validation for Machine Learning</cite>. SysML 2019（§4 训练–服务偏差与分布距离，图 5；§6 Google Play 案例）. <a href="https://mlsys.org/Conferences/2019/doc/2019/167.pdf">论文</a>. <span class="ref-ids">S6.9-5</span></li>
+  <li id="ref-6"><span class="ref-year">2023</span> Sayash Kapoor, Arvind Narayanan. <cite>Leakage and the reproducibility crisis in machine-learning-based science</cite>. Patterns 4(9), 100804. <a href="https://doi.org/10.1016/j.patter.2023.100804">DOI</a>；本章引用的分类与内战案例按 <a href="https://arxiv.org/abs/2207.07048v1">arXiv 2207.07048v1</a>（§2.4，§4，图 1）. <span class="ref-ids">S6.9-6</span></li>
+  <li id="ref-7"><span class="ref-year">—</span> Feast 开发团队. <cite>Point-in-time joins</cite>. Feast 文档（含 “Retrieving features as of the event time” 一节）. <a href="https://github.com/feast-dev/feast/blob/79b33ce4329ef29322dddde18a0877d75e1039c8/docs/getting-started/concepts/point-in-time-joins.md">文档源文件 @79b33ce</a>. <span class="ref-ids">S6.9-7</span></li>
+</ol>
+<p class="ref-note">本章实验数字均来自 <code>examples/data/feature_leakage.py</code> 的合成数据，属教学设定：只说明泄露与偏差的机制和方向，不代表任何真实系统的量级。</p>
+</section><nav class="chapter-nav"><a class="nav-prev" href="ch122.html">上一页：6.8 特征交叉</a><a class="nav-toc" href="../index.html#part-data">第 6 篇目录</a><a class="nav-next" href="ch124.html">下一页：6.10 特征选择与归因</a></nav></main></body></html>

@@ -3006,5 +3006,429 @@
         "source": "@/examples/training/context_expert_parallel.py"
       }
     ]
+  },
+  "116": {
+    "sources": [
+      "@/examples/data/distribution_shift.py"
+    ],
+    "flow": [
+      "抽样概率是否只依赖可观测量",
+      "判断偏移类型：哪个条件分布不变",
+      "两样本检验或判别分类器检测",
+      "重要性加权，盯住有效样本量"
+    ],
+    "snippets": [
+      {
+        "section": 1,
+        "node": "survey_ipw",
+        "caption": "问卷例子：MAR 与 MNAR 下的逆概率加权",
+        "explanation": "回复概率只依赖组别时，按组取倒数加权还原总体满意率；组内回复还依赖满意与否时，同样的权重仍然偏高。",
+        "source": "@/examples/data/distribution_shift.py"
+      },
+      {
+        "section": 3,
+        "node": "label_shift_bbse",
+        "caption": "BBSE：用混淆矩阵反解目标先验",
+        "explanation": "在源域留出集上估计联合混淆矩阵 C，解 C w = μ 得到类别权重，再把源后验乘以 w 做先验校正。",
+        "source": "@/examples/data/distribution_shift.py"
+      },
+      {
+        "section": 4,
+        "node": "classifier_two_sample_test",
+        "caption": "分类器两样本检验",
+        "explanation": "源、目标样本标成 0/1，一半训练一半测试；零假设下留出正确数服从 Binomial(n, 1/2)，据此给出 p 值。",
+        "source": "@/examples/data/distribution_shift.py"
+      },
+      {
+        "section": 5,
+        "node": "covariate_shift_risk",
+        "caption": "协变量偏移下估计目标风险",
+        "explanation": "线性模型拟合二次真值；源域平均损失远低于目标风险，按真实密度比或判别器几率加权后回到真值附近。",
+        "source": "@/examples/data/distribution_shift.py"
+      },
+      {
+        "section": 5,
+        "node": "ess_under_shift",
+        "caption": "有效样本量随偏移的衰减",
+        "explanation": "高斯平移 μ 时 E[w²]=exp(μ²)，ESS/n 约为 exp(−μ²)；μ 很大时样本 ESS 反而高估。",
+        "source": "@/examples/data/distribution_shift.py"
+      }
+    ]
+  },
+  "117": {
+    "sources": [
+      "@/examples/data/label_noise.py"
+    ],
+    "flow": [
+      "多人标注，κ / α 量一致性",
+      "类条件噪声：转移矩阵 T",
+      "前向校正或置信学习找错标",
+      "标注函数经标签模型合成标签"
+    ],
+    "snippets": [
+      {
+        "section": 1,
+        "node": "cohen_kappa",
+        "caption": "Cohen κ：扣除偶然一致",
+        "explanation": "偶然一致率是两位标注者各自边际分布的内积；类别越偏斜，偶然一致越高。",
+        "source": "@/examples/data/label_noise.py"
+      },
+      {
+        "section": 2,
+        "node": "krippendorff_alpha_nominal",
+        "caption": "名义尺度 Krippendorff α",
+        "explanation": "按条目累计一致矩阵，α=1−观测不一致/期望不一致；可处理每条人数不同的情形。",
+        "source": "@/examples/data/label_noise.py"
+      },
+      {
+        "section": 3,
+        "node": "train_softmax",
+        "caption": "前向校正：损失作用在 Tᵀp 上",
+        "explanation": "模型输出干净后验，乘上转移矩阵后再与噪声标签算负对数似然；不给 T 时就是普通交叉熵。",
+        "source": "@/examples/data/label_noise.py"
+      },
+      {
+        "section": 4,
+        "node": "confident_learning",
+        "caption": "置信联合与可疑样本",
+        "explanation": "每类阈值取该类样本的平均自信度，过阈值的类中取概率最大者计入联合矩阵，非对角即可疑错标。",
+        "source": "@/examples/data/label_noise.py"
+      },
+      {
+        "section": 5,
+        "node": "dawid_skene_binary",
+        "caption": "条件独立标签模型的 EM",
+        "explanation": "E 步按各函数准确率的对数几率加权投票得后验，M 步用后验重估每个函数投对的比例。",
+        "source": "@/examples/data/label_noise.py"
+      }
+    ]
+  },
+  "118": {
+    "sources": [
+      "@/examples/data/sample_weighting.py"
+    ],
+    "flow": [
+      "负例留存 β：logit 加 ln β 复原",
+      "按损失挑难例：排序不变，概率偏移",
+      "负例按 Q 抽：学到相对 Q 的对数比",
+      "流式估计间隔，logit 减 log p̂"
+    ],
+    "snippets": [
+      {
+        "section": 1,
+        "node": "prior_correct",
+        "caption": "欠采样后的先验校正",
+        "explanation": "几率比乘回留存率 β，等价于 logit 加 ln β；对所有输入是同一个常数，所以不改变排序。",
+        "source": "@/examples/data/sample_weighting.py"
+      },
+      {
+        "section": 3,
+        "node": "ohem_step",
+        "caption": "OHEM：全部前向，只对难例反向",
+        "explanation": "先在 no_grad 下算出整批损失，取最大的 keep 个，再只对它们重新前向并反向传播。",
+        "source": "@/examples/data/sample_weighting.py"
+      },
+      {
+        "section": 4,
+        "node": "in_batch_softmax_loss",
+        "caption": "批内负例与 logQ 修正",
+        "explanation": "批里其他样本的正物品充当负例；传入 log_q 时每列 logit 减去该物品被抽中的对数概率。",
+        "source": "@/examples/data/sample_weighting.py"
+      },
+      {
+        "section": 4,
+        "node": "streaming_frequency",
+        "caption": "按出现间隔流式估计抽样概率",
+        "explanation": "Yi 等算法 2 的单哈希版本：A 记上次出现步号，B 记平均间隔的滑动平均，概率估计为 1/B。",
+        "source": "@/examples/data/sample_weighting.py"
+      }
+    ]
+  },
+  "119": {
+    "sources": [
+      "@/examples/data/augmentation.py"
+    ],
+    "flow": [
+      "标签在变换下不变：增强写入先验",
+      "标签被变换改写：增强制造错标",
+      "混合样本：标签权重跟随实际面积",
+      "伪标签：只收置信样本，逐步并入"
+    ],
+    "snippets": [
+      {
+        "section": 1,
+        "node": "augment_reverse",
+        "caption": "破坏标签的增强：时间反转",
+        "explanation": "一半样本被反转后仍沿用原标签；与 augment_shift 对照，后者只改位置、保持标签。",
+        "source": "@/examples/data/augmentation.py"
+      },
+      {
+        "section": 2,
+        "node": "cutmix_box",
+        "caption": "CutMix 的框与面积校正",
+        "explanation": "框面积按 1−λ 取，中心均匀落点；越界部分裁掉后按实际粘贴面积重算 λ，与原文附录算法 A1 一致。",
+        "source": "@/examples/data/augmentation.py"
+      },
+      {
+        "section": 3,
+        "node": "smote",
+        "caption": "SMOTE：少数类近邻之间插值",
+        "explanation": "近邻只在少数类内部找；k 越大，越可能连到另一簇，线段穿过多数类区域。",
+        "source": "@/examples/data/augmentation.py"
+      },
+      {
+        "section": 4,
+        "node": "self_train_nearest",
+        "caption": "按距离逐步并入的自训练",
+        "explanation": "置信度取到已标注集的距离，每轮只给最近的 fraction 比例打标签；fraction 越大，越容易跨过两类之间的窄处。",
+        "source": "@/examples/data/augmentation.py"
+      }
+    ]
+  },
+  "120": {
+    "sources": [
+      "@/examples/data/dedup_contamination.py"
+    ],
+    "flow": [
+      "行规则删菜单提示，文档规则判整页去留",
+      "MinHash 签名分段入桶，同桶即候选对",
+      "加 EOS 拼接切窗，掩码挡住跨文档注意力",
+      "13-gram 查重，忽略高频模板短语"
+    ],
+    "snippets": [
+      {
+        "section": 1,
+        "node": "c4_clean",
+        "caption": "C4 的行级与页级规则",
+        "explanation": "逐行检查句末标点、最少 5 个词和 JavaScript、cookie 等政策字样；整页含花括号或 lorem ipsum 即丢弃，剩下不足 3 句也丢弃。",
+        "source": "@/examples/data/dedup_contamination.py"
+      },
+      {
+        "section": 3,
+        "node": "lsh_candidates",
+        "caption": "分段 LSH：任一段签名完全相同即成为候选",
+        "explanation": "把 b×r 维 MinHash 签名切成 b 段，每段的 r 个值拼成桶键；同桶文档两两成对，相似度为 s 的一对被选中的概率是 1−(1−s^r)^b。",
+        "source": "@/examples/data/dedup_contamination.py"
+      },
+      {
+        "section": 4,
+        "node": "document_causal_mask",
+        "caption": "文档内因果掩码",
+        "explanation": "位置 i 只能看到同一文档中 j ≤ i 的位置；章末程序验证掩码下打包后的注意力输出与单独计算该文档时逐位相同。",
+        "source": "@/examples/data/dedup_contamination.py"
+      },
+      {
+        "section": 5,
+        "node": "flag_contaminated",
+        "caption": "n-gram 重叠的污染判定",
+        "explanation": "测试样本的任一 n-gram 出现在训练索引中即判脏；可忽略出现在超过若干篇训练文档中的 n-gram，GPT-3 附录 C 取 10 篇。",
+        "source": "@/examples/data/dedup_contamination.py"
+      }
+    ]
+  },
+  "123": {
+    "sources": [
+      "@/examples/data/feature_leakage.py"
+    ],
+    "flow": [
+      "写下每列特征的产生与写入时间",
+      "as-of 计算只看打分前已写入的记录",
+      "带参数的预处理放进每一折里拟合",
+      "线上记录特征，与离线重算逐行比对"
+    ],
+    "snippets": [
+      {
+        "section": 1,
+        "node": "window_count",
+        "caption": "右端是否包含预测日",
+        "explanation": "inclusive=False 时只数第 t−7 到 t−1 天；inclusive=True 把标签所在的那一天也数了进去。",
+        "source": "@/examples/data/feature_leakage.py"
+      },
+      {
+        "section": 1,
+        "node": "online_counts",
+        "caption": "线上计数器：先打分，后写入",
+        "explanation": "独立于离线 as-of 计算的第二段实现；脚本断言两者在测试期每一行取值相同。",
+        "source": "@/examples/data/feature_leakage.py"
+      },
+      {
+        "section": 3,
+        "node": "selection_leak_experiment",
+        "caption": "先选后验证与折内选择",
+        "explanation": "标签与 5000 列噪声特征独立；同样挑 20 列，只差在选择发生在交叉验证之外还是之内。",
+        "source": "@/examples/data/feature_leakage.py"
+      },
+      {
+        "section": 4,
+        "node": "serving_skew_experiment",
+        "caption": "缺失值补法不一致与逐行比对",
+        "explanation": "训练侧用训练集均值插补，服务侧填 0；按同一键逐行比较两边的特征即可发现，不需要等标签。",
+        "source": "@/examples/data/feature_leakage.py"
+      }
+    ]
+  },
+  "124": {
+    "sources": [
+      "@/examples/data/feature_attribution.py"
+    ],
+    "flow": [
+      "先说清问的是模型、信息还是因果",
+      "过滤、包裹、嵌入都只为预测选列",
+      "相关特征下边际与条件置换分歧",
+      "Shapley 份额取决于价值函数 v(S)"
+    ],
+    "snippets": [
+      {
+        "section": 1,
+        "node": "correlated_data",
+        "caption": "只有 x1、x3 起作用的合成数据",
+        "explanation": "x2 由 x1 加独立噪声构成，相关系数为 rho；x4、x5 与 y 无关。",
+        "source": "@/examples/data/feature_attribution.py"
+      },
+      {
+        "section": 3,
+        "node": "impurity_bias",
+        "caption": "零信号下的不纯度重要性",
+        "explanation": "仿照 Strobl 等 2007 的零假设设定：标签与五个取值个数不同的特征都独立，比较训练集上的不纯度重要性与独立测试集上的置换重要性。",
+        "source": "@/examples/data/feature_attribution.py"
+      },
+      {
+        "section": 3,
+        "node": "conditional_permutation_importance",
+        "caption": "只打乱 x2 中不能由 x1 解释的部分",
+        "explanation": "利用已知的线性高斯结构，保持 (x1, x2) 的联合分布；真实数据中这一步需要另建条件模型。",
+        "source": "@/examples/data/feature_attribution.py"
+      },
+      {
+        "section": 4,
+        "node": "exact_shapley",
+        "caption": "对 2^d 个联盟精确枚举 Shapley 值",
+        "explanation": "干预式价值函数：联盟内特征取当前样本的值，其余取背景数据，再对背景行平均。",
+        "source": "@/examples/data/feature_attribution.py"
+      }
+    ]
+  },
+  "121": {
+    "sources": [
+      "@/examples/data/feature_encoding.py"
+    ],
+    "flow": [
+      "数值：线性模型看尺度，树只看排序",
+      "缺失：插补值之外再给一列指示",
+      "目标编码：自己的标签不进自己的特征",
+      "哈希：用碰撞换掉词表"
+    ],
+    "snippets": [
+      {
+        "section": 2,
+        "node": "missing_indicator",
+        "caption": "MNAR 下的均值插补与缺失指示",
+        "explanation": "数值越大越容易缺失。均值插补后，逻辑回归只能给插补值一个共用斜率；加一列指示变量，缺失组就有了自己的截距。HGB 直接接收 NaN 作对照。",
+        "source": "@/examples/data/feature_encoding.py"
+      },
+      {
+        "section": 3,
+        "node": "kfold_target_encode",
+        "caption": "五折交叉拟合的目标编码",
+        "explanation": "每一折用其余四折的类内均值编码，先验也只在其余折上计算；与 scikit-learn 的 TargetEncoder 在相同折与平滑参数下逐行相同。",
+        "source": "@/examples/data/feature_encoding.py"
+      },
+      {
+        "section": 3,
+        "node": "leave_one_out_constant",
+        "caption": "留一编码在常数类别上仍然泄露",
+        "explanation": "CatBoost 论文 §3.2 的反例：所有行属于同一类别时，留一编码是自身标签的严格减函数，对训练标签的 AUC 恰为 1。",
+        "source": "@/examples/data/feature_encoding.py"
+      },
+      {
+        "section": 4,
+        "node": "hash_collisions",
+        "caption": "实测碰撞比例与理论值",
+        "explanation": "用 MurmurHash3 把 2 万个特征名放进 2^16 个桶，数与其他特征共桶的比例，对照 1-(1-1/m)^(n-1)。",
+        "source": "@/examples/data/feature_encoding.py"
+      }
+    ]
+  },
+  "122": {
+    "sources": [
+      "@/examples/data/feature_crosses.py"
+    ],
+    "flow": [
+      "显式交叉：每个组合一个权重",
+      "未见组合的权重停在 0",
+      "FM：内积让未见组合借到信息",
+      "交叉层精确表示乘法，ReLU 只能逼近"
+    ],
+    "snippets": [
+      {
+        "section": 1,
+        "node": "explicit_cross_vs_additive",
+        "caption": "一阶逻辑回归与加组合 one-hot 的逻辑回归",
+        "explanation": "两种设计分别在已见组合与未见组合上评测；最后检查训练中从未出现的组合列，其权重在 L2 正则下恰为 0。",
+        "source": "@/examples/data/feature_crosses.py"
+      },
+      {
+        "section": 1,
+        "node": "FactorizationMachine",
+        "caption": "两字段 FM",
+        "explanation": "组合权重不再是独立参数，而是用户向量与物品向量的内积，所以没见过的组合也有非零的交互项。",
+        "source": "@/examples/data/feature_crosses.py"
+      },
+      {
+        "section": 3,
+        "node": "tree_leaf_features",
+        "caption": "提升树叶子作为逻辑回归的输入",
+        "explanation": "每棵树落入的叶子编号做 one-hot，共 240 列；与原始特征上的逻辑回归、只用提升树两者对照。",
+        "source": "@/examples/data/feature_crosses.py"
+      },
+      {
+        "section": 4,
+        "node": "CrossLayer",
+        "caption": "DCN-V2 式交叉层",
+        "explanation": "x0 ⊙ (W x0 + b) + x0 后接线性读出，二阶多项式恰在它的函数族中；实验将它与两层 ReLU MLP 在训练区间内外比较。",
+        "source": "@/examples/data/feature_crosses.py"
+      }
+    ]
+  },
+  "125": {
+    "sources": [
+      "@/examples/data/posttrain_samples.py"
+    ],
+    "flow": [
+      "同一超时前缀，套模板编码成 token",
+      "SFT：只有 assistant 位置进损失",
+      "DPO：两段 logprob 的参考相对分差",
+      "rollout 组内优势；蒸馏估计反向 KL"
+    ],
+    "snippets": [
+      {
+        "section": 2,
+        "node": "render_chat",
+        "caption": "模板与按消息的监督掩码",
+        "explanation": "角色头和工具返回只进上下文；supervise 为真的 assistant 轮，正文与结束符进损失。",
+        "source": "@/examples/data/posttrain_samples.py"
+      },
+      {
+        "section": 3,
+        "node": "check_dpo",
+        "caption": "Δ 相同则损失相同，共享前缀在 Δ 中抵消",
+        "explanation": "先用两组不同的 logprob 验证损失只看分差；再把约束样本分别从助手轮开头和首个不同 token 处切开，两种切法的 Δ 相等。",
+        "source": "@/examples/data/posttrain_samples.py"
+      },
+      {
+        "section": 4,
+        "node": "grpo_advantages",
+        "caption": "组内居中与定标",
+        "explanation": "奖励 [1,0,0,1] 得到 ±0.866；全同组分子为 0，分母的 eps 让优势精确为 0。",
+        "source": "@/examples/data/posttrain_samples.py"
+      },
+      {
+        "section": 5,
+        "node": "check_reverse_kl",
+        "caption": "采样 token 反向 KL 估计与枚举核对",
+        "explanation": "3 个 token 的词表上枚举全部长度为 3 的序列，精确 KL 与链式和相等；从学生采样 2 万条序列的估计落在 4 个标准误内；学生等于教师时逐项为 0。",
+        "source": "@/examples/data/posttrain_samples.py"
+      }
+    ]
   }
 }

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 500" width="900" height="500" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>密度比加权的有效样本量</title>
+<desc>半对数坐标。横轴为目标分布均值相对源分布的平移 mu（单位为标准差），纵轴为有效样本量占比 ESS/n。橙色曲线为理论值 exp(-mu^2)，蓝点为 10 万个源样本上的实测值：mu=1 时约 0.37，mu=2 时约 0.02；mu=3 时实测 0.0016，比理论值 0.0001 高十几倍，因为决定结果的极端权重在样本里几乎没有出现。</desc>
+<rect width="900" height="500" fill="#ffffff"/>
+<text x="20" y="30" font-size="17" font-weight="bold" fill="#222">均值平移 mu 个标准差时，重要性加权还剩多少有效样本</text>
+<text x="20" y="52" font-size="12" fill="#555">源 N(0,1)、目标 N(mu,1)，权重 w=exp(mu·x−mu²/2)；ESS=(Σw)²/Σw²；n=100000，数字来自 distribution_shift.py</text>
+<line x1="100" y1="420.0" x2="820" y2="420.0" stroke="#e3e3e3"/>
+<text x="92" y="424.0" font-size="12" fill="#555" text-anchor="end">0.0001</text>
+<line x1="100" y1="337.5" x2="820" y2="337.5" stroke="#e3e3e3"/>
+<text x="92" y="341.5" font-size="12" fill="#555" text-anchor="end">0.001</text>
+<line x1="100" y1="255.0" x2="820" y2="255.0" stroke="#e3e3e3"/>
+<text x="92" y="259.0" font-size="12" fill="#555" text-anchor="end">0.01</text>
+<line x1="100" y1="172.5" x2="820" y2="172.5" stroke="#e3e3e3"/>
+<text x="92" y="176.5" font-size="12" fill="#555" text-anchor="end">0.1</text>
+<line x1="100" y1="90.0" x2="820" y2="90.0" stroke="#e3e3e3"/>
+<text x="92" y="94.0" font-size="12" fill="#555" text-anchor="end">1</text>
+<line x1="100.0" y1="90" x2="100.0" y2="420" stroke="#e3e3e3"/>
+<text x="100.0" y="440" font-size="12" fill="#555" text-anchor="middle">0</text>
+<line x1="220.0" y1="90" x2="220.0" y2="420" stroke="#e3e3e3"/>
+<text x="220.0" y="440" font-size="12" fill="#555" text-anchor="middle">0.5</text>
+<line x1="340.0" y1="90" x2="340.0" y2="420" stroke="#e3e3e3"/>
+<text x="340.0" y="440" font-size="12" fill="#555" text-anchor="middle">1</text>
+<line x1="460.0" y1="90" x2="460.0" y2="420" stroke="#e3e3e3"/>
+<text x="460.0" y="440" font-size="12" fill="#555" text-anchor="middle">1.5</text>
+<line x1="580.0" y1="90" x2="580.0" y2="420" stroke="#e3e3e3"/>
+<text x="580.0" y="440" font-size="12" fill="#555" text-anchor="middle">2</text>
+<line x1="700.0" y1="90" x2="700.0" y2="420" stroke="#e3e3e3"/>
+<text x="700.0" y="440" font-size="12" fill="#555" text-anchor="middle">2.5</text>
+<line x1="820.0" y1="90" x2="820.0" y2="420" stroke="#e3e3e3"/>
+<text x="820.0" y="440" font-size="12" fill="#555" text-anchor="middle">3</text>
+<rect x="100" y="90" width="720" height="330" fill="none" stroke="#444" stroke-width="1.2"/>
+<text x="460.0" y="466" font-size="13" fill="#333" text-anchor="middle">均值平移 mu（源分布标准差的倍数）</text>
+<text x="30" y="255.0" font-size="13" fill="#333" text-anchor="middle" transform="rotate(-90 30 255.0)">ESS / n（对数坐标）</text>
+<polyline points="100.0,90.0 112.0,90.1 124.0,90.4 136.0,90.8 148.0,91.4 160.0,92.2 172.0,93.2 184.0,94.4 196.0,95.7 208.0,97.3 220.0,99.0 232.0,100.8 244.0,102.9 256.0,105.1 268.0,107.6 280.0,110.2 292.0,112.9 304.0,115.9 316.0,119.0 328.0,122.3 340.0,125.8 352.0,129.5 364.0,133.4 376.0,137.4 388.0,141.6 400.0,146.0 412.0,150.6 424.0,155.3 436.0,160.2 448.0,165.3 460.0,170.6 472.0,176.1 484.0,181.7 496.0,187.5 508.0,193.5 520.0,199.7 532.0,206.1 544.0,212.6 556.0,219.3 568.0,226.2 580.0,233.3 592.0,240.6 604.0,248.0 616.0,255.6 628.0,263.4 640.0,271.4 652.0,279.5 664.0,287.9 676.0,296.4 688.0,305.1 700.0,313.9 712.0,323.0 724.0,332.2 736.0,341.6 748.0,351.2 760.0,361.0 772.0,370.9 784.0,381.0 796.0,391.3 808.0,401.8 820.0,412.5" fill="none" stroke="#E69F00" stroke-width="2.5"/>
+<circle cx="160.0" cy="92.2" r="6" fill="#0072B2" stroke="#fff" stroke-width="1"/>
+<circle cx="220.0" cy="99.0" r="6" fill="#0072B2" stroke="#fff" stroke-width="1"/>
+<circle cx="340.0" cy="125.6" r="6" fill="#0072B2" stroke="#fff" stroke-width="1"/>
+<circle cx="460.0" cy="166.5" r="6" fill="#0072B2" stroke="#fff" stroke-width="1"/>
+<circle cx="580.0" cy="226.4" r="6" fill="#0072B2" stroke="#fff" stroke-width="1"/>
+<circle cx="820.0" cy="320.7" r="6" fill="#0072B2" stroke="#fff" stroke-width="1"/>
+<text x="352.0" y="115.6" font-size="12" fill="#0072B2" text-anchor="start" stroke="#fff" stroke-width="4" paint-order="stroke">0.37</text>
+<text x="592.0" y="216.4" font-size="12" fill="#0072B2" text-anchor="start" stroke="#fff" stroke-width="4" paint-order="stroke">0.022</text>
+<text x="808.0" y="308.7" font-size="12" fill="#0072B2" text-anchor="end" stroke="#fff" stroke-width="4" paint-order="stroke">0.0016</text>
+<text x="616.0" y="323.0" font-size="12" fill="#B36B00" text-anchor="end">理论 exp(−mu²)</text>
+<text x="808.0" y="412.0" font-size="12" fill="#B36B00" text-anchor="end">mu=3 理论 0.0001</text>
+<circle cx="480" cy="116" r="6" fill="#0072B2"/><text x="492" y="120" font-size="12" fill="#333">实测（10 万个源样本）</text>
+<line x1="474" y1="140" x2="488" y2="140" stroke="#E69F00" stroke-width="2.5"/><text x="492" y="144" font-size="12" fill="#333">理论 E[w²]=exp(mu²) 给出的 exp(−mu²)</text>
+<text x="474" y="168" font-size="12" fill="#333">mu=3 的实测点高出理论十几倍：</text>
+<text x="474" y="186" font-size="12" fill="#333">决定 Σw² 的极端样本几乎从未抽到，</text>
+<text x="474" y="204" font-size="12" fill="#333">样本 ESS 本身已不可信</text>
+</svg>

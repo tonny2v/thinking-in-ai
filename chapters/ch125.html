@@ -1,0 +1,483 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>6.6　大模型后训练的样本：SFT、偏好对与 rollout · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 6 篇 · 数据：样本与特征</p><h1>6.6　大模型后训练的样本：SFT、偏好对与 rollout</h1><p class="lead">订票 Agent 下单超时后，同一个状态可以做成监督微调样本、偏好对、在线 rollout，也可以做成蒸馏样本。本章把这几种样本逐一编码到 token 层面，回答三个问题：哪些位置进损失，这些 token 由谁在什么时候生成，训练记录必须保存哪些字段。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch125.svg" alt="6.6　大模型后训练的样本：SFT、偏好对与 rollout的计算示意"><figcaption>同一超时前缀，套模板编码成 token；SFT：只有 assistant 位置进损失；DPO：两段 logprob 的参考相对分差；rollout 组内优势；蒸馏估计反向 KL</figcaption></figure><!-- lesson-generated:end -->
+<h2 id="section-6-6-1">6.6.1　一个例子：同一次超时，四种样本</h2>
+<p>先看一段对话（教学设定，下同）。用户确认要订 G128 从上海到杭州，Agent 调用 <code>submit_order(request_id=R17)</code>，工具返回 <code>TIMEOUT</code>。沙箱里的真实情况是：第一次提交已经建了订单 O42，状态为待支付，只是响应超时。学生模型接着回复“下单失败，您可以重新购票。”这句话说错了。超时只说明没有收到结果，提交可能成功了，也可能没有；直接宣布失败，用户就可能再下一单。</p>
+<p>正确的做法是先用原请求号查单，再按查到的状态告诉用户。把这条正确轨迹套进对话模板，用本章实验的玩具词表编码，一共 41 个 token。超时前缀占 18 个，包括用户一轮、提交调用一轮和工具返回一轮。随后是助手角色头 1 个，查单调用 4 个 token 加结束符，共 5 个；第二次工具返回占 5 个位置；再是角色头 1 个，最后的答复“订单 O42 已创建，目前待支付，还未出票。”有 10 个 token，加结束符共 11 个。进损失的只有 5+11=16 个位置。监督微调的损失就是这 16 个位置的负对数似然取平均，其余 25 个 token 只作为条件。</p>
+<p>同一个超时前缀还能做出另外三种样本。把学生的误报和查单动作配成一对，是 DPO 的偏好对。只给出任务定义、初始快照、故障脚本和验收器，让当前策略在沙箱里反复去跑，是 GRPO 或 PPO 的 rollout。让学生自己采一段回复、再请教师给其中每个 token 打分，是 on-policy 蒸馏。图 6.6-1 把四种样本画在同一条前缀上；表 6.6-1 列出它们的区别。</p>
+<figure class="lesson-diagram"><img src="../figures/ch125-sample-forms.svg" alt="四行色块，每格一个 token。第一行修复型 SFT：18 个灰色前缀 token，之后是 5 个橙色查单调用、5 个蓝色工具返回、11 个橙色答复，41 个中 16 个进损失。第二行 DPO：同一灰色前缀后分叉成绿色 chosen（查单调用）和红色 rejected（下单失败），都在分叉后的这一步截止。第三行 rollout 组：两条轨迹中橙色生成段与蓝色工具段交替，r1 奖励 1、优势 +0.866，r2 奖励 0、优势 −0.866。第四行 on-policy 蒸馏：学生采样的 7 个 token，下方说明教师在同一 token 上打分。右栏列出每种样本必须保留的字段" loading="lazy"><figcaption>图 6.6-1　同一超时前缀下的四种样本。灰色是不监督的上下文，蓝色是工具返回，橙色是进损失或参与梯度的 token。第一行按实验的实际编码画出，其余三行只示意长度；第三行的优势取自实验中的 4 条 rollout。教学设定。</figcaption></figure>
+<table>
+<caption>表 6.6-1　四种后训练样本的来源与字段</caption>
+<thead><tr><th>样本</th><th>谁生成被监督的 token</th><th>何时生成</th><th>损失作用在哪里</th><th>训练时必须有的数</th></tr></thead>
+<tbody>
+<tr><td>SFT / 修复型 SFT</td><td>专家或教师（修复时从学生的失败状态出发）</td><td>离线</td><td>assistant 轮的 token，含结束符</td><td>token id、loss mask</td></tr>
+<tr><td>DPO 偏好对</td><td>两条回复可来自不同策略</td><td>离线</td><td>chosen 与 rejected 两段回复</td><td>两段回复在训练策略和参考策略下的 logprob 之和</td></tr>
+<tr><td>GRPO / PPO rollout</td><td>当前策略</td><td>在线</td><td>当前策略生成的 token，工具返回除外</td><td>生成 token id、行为策略 logprob、mask、reward（PPO 另需价值估计）</td></tr>
+<tr><td>on-policy 蒸馏</td><td>学生采样，教师打分</td><td>在线</td><td>学生生成的 token</td><td>学生行为 logprob、教师在同一 token 上的 logprob、mask</td></tr>
+</tbody>
+</table>
+<p>四种样本的 JSON 外形可能很像，差别在 token 层面：监督作用在哪些位置，被监督的 token 来自谁，计算损失还需要哪些额外的数。越往下，样本越依赖训练当时的策略，需要随样本保存的东西也越多。</p>
+<p>InstructGPT 的数据构成是一个早期参照。它准备了三份数据：SFT 数据约 1.3 万条训练提示，配标注员写的示范；奖励模型数据约 3.3 万条提示，标注员对同一提示的 K=4 到 9 个模型输出排序；PPO 数据约 3.1 万条提示，全部来自 API，没有任何人工标签（§3.2，附录 A.3 表 6）<a class="cite" href="#ref-2">[S6.6-1]</a>。一次排序可展开为 \(\binom{K}{2}\) 个比较。作者发现这些比较高度相关，打乱后当作独立样本，奖励模型训练不到一个 epoch 就过拟合，于是把同一提示的全部比较放进同一个批元素（§3.5）。PPO 数据只有提示：回答和奖励都在训练时在线生成，这正是第三种样本的形态。预训练语料的抓取、过滤与去重见 <a href="ch120.html">6.5</a>，本章只讨论后训练。</p>
+<h2 id="sft-and-repair">6.6.2　SFT：模板、掩码与学生到过的状态</h2>
+<p>对话模板把消息列表变成一条 token 序列：每轮前面加角色头，末尾加结束符。损失只算 assistant 轮，其余位置的标签设为 −100；移位方式与 −100 的约定见 <a href="ch70.html#section-6-7-2">7.7.2</a>。工程上，这个掩码通常由模板本身给出。Transformers 的 <code>apply_chat_template</code> 有 <code>return_assistant_tokens_mask</code> 参数，助手生成的 token 标 1，其余标 0，前提是模板用 <code>{% generation %}</code> 标出助手段落 <a class="cite" href="#ref-15">[S6.6-2]</a>。TRL 的 <code>assistant_only_loss=True</code> 依赖同一组关键字：文档说明该功能要求模板包含 <code>{% generation %}</code> 与 <code>{% endgeneration %}</code>，对 Qwen3 等已知模型系列，TRL 会自动给模板打补丁 <a class="cite" href="#ref-16">[S6.6-3]</a>。</p>
+<p>有三个位置值得逐个判断。角色头 <code>&lt;|assistant|&gt;</code> 不监督，因为推理时它由模板插入，模型不需要预测它。助手轮末的 <code>&lt;|end|&gt;</code> 要监督，否则模型学不会在哪里停。工具返回进上下文但不监督：它是环境的输出，不是模型的动作。若监督它，等于训练模型自己编出工具结果，比如在没有调用的情况下写出“O42 PENDING_PAYMENT”。用户材料里的 <code>supervise</code> 字段，就是给每条消息单独标记是否监督，训练时再展开成 token 掩码。按消息标记比按角色一刀切更细：修复样本的前缀里也有助手轮（那次提交调用），它属于学生的历史，不是这条样本要教的东西。片段 1 的模板函数照此实现。实验扰动了所有未监督位置的 logits，损失完全不变，这些位置的梯度也都是 0。</p>
+<p>第一类样本教的是什么时候追问。用户说“帮我查上海到杭州的高铁，上午出发”，查询工具要求出发日期，上下文里也没有可以推断日期的信息，目标就是“你打算哪天出发？”这样的追问。只有这类样本时，模型最省力的拟合方式是记住一个表面规律：当前这句话没写日期，就追问。所以要配一条变体：同一句用户话一字不改，但前一轮用户已经说过“我 12 月 5 日去杭州”，目标就换成直接调用 <code>search_trains</code>。两条样本最后一轮用户输入完全相同，目标不同；能把它们区分开的只有历史，模型只好去读历史。实验断言了这一点。这种成对构造是本书的设计建议，作用类似于给特征加反例，没有找到专门检验它的公开消融。</p>
+<p>修复型 SFT 从学生的失败快照出发。学生在超时状态下误报失败；教师从这个快照提出查单动作，交给沙箱执行，得到真实返回“O42，待支付”，再写出与之相符的答复。这样，样本里第二个监督目标依据的是环境的真实输出，不是教师想象出来的状态。学生原来那句误报不进入目标，也不留在上下文里。</p>
+<p>这一做法对应模仿学习里的 DAgger。行为克隆只在专家走过的状态上学习；学生每一步出一点小错，就会走进专家没走过的状态，误差随步数累积。Ross 等人的算法 3.1 每轮用当前策略（与专家按 \(\beta_i\) 混合）采轨迹，请专家为这些到访状态标动作，并入数据集后重新训练 <a class="cite" href="#ref-1">[S6.6-4]</a>。修复样本正是“学生到达的状态 + 专家的动作”。区别有两点：DAgger 给到访轨迹的每个状态都标注，修复样本通常只标失败点；失败点之后那段续写由教师走出，后续状态已经是教师到达的状态，不是学生的。<a href="ch63.html#section-4-9-3">4.9.3</a> 用一维纠偏例子演示了 DAgger 怎样让行为克隆里不可辨识的反馈系数变得可以辨识。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/posttrain_samples.py" data-snippet="1"><figcaption>片段 1 · 模板与按消息的监督掩码</figcaption><p>角色头和工具返回只进上下文；supervise 为真的 assistant 轮，正文与结束符进损失。</p><pre><code class="language-python">def render_chat(messages):
+    &quot;&quot;&quot;套模板：角色头和工具返回只进上下文；被监督的 assistant 轮，正文和 &lt;|end|&gt; 进损失。&quot;&quot;&quot;
+    ids, mask = [], []
+    for m in messages:
+        body = encode(m[&quot;content&quot;]) + [VOCAB[&quot;&lt;|end|&gt;&quot;]]
+        ids += [VOCAB[f&quot;&lt;|{m[&#x27;role&#x27;]}|&gt;&quot;]] + body
+        supervised = m[&quot;role&quot;] == &quot;assistant&quot; and m.get(&quot;supervise&quot;, False)
+        mask += [0] + [int(supervised)] * len(body)
+    return torch.tensor(ids), torch.tensor(mask)
+</code></pre><p class="snippet-source">摘自 examples/data/posttrain_samples.py · render_chat；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="preference-pairs">6.6.3　偏好对：同一前缀、首次分叉与标注理由</h2>
+<p>DPO 的数据集是三元组 \((x,y_w,y_l)\)：提示、偏好回复和非偏好回复（Rafailov 等，式 7）<a class="cite" href="#ref-3">[S6.6-5]</a>。在 Agent 数据里，\(x\) 是做决策前的全部上下文，也就是超时前缀；\(y_w\) 和 \(y_l\) 是接下来的那一轮助手输出。超时样本里，chosen 是查单调用，rejected 是“下单失败，您可以重新购票”，<code>label_reason</code> 写的是：超时没有确定提交结果，查原请求可以核验状态，直接宣告失败没有依据。</p>
+<p>训练时，每对样本要算四个数：两段回复在训练策略和参考策略下的 logprob 之和。损失只依赖由它们构成的参考相对分差 \(\Delta\)（目标与梯度见 <a href="ch73.html#section-6-10-5">7.10.5</a>）。片段 2 取两组数值完全不同、但 \(\Delta\) 都等于 2 的 logprob，损失相同。这决定了样本该从哪里切开。两条回复在分叉前共享的 token，在两个模型下都对 chosen 和 rejected 贡献同样的量，在 \(\Delta\) 里精确抵消。约束样本的两条回复都以“目前”开头，实验在 token 层面验证：从助手轮开头切，和从首个不同 token 切，\(\Delta\) 相同。所以起点怎么切不影响训练，要紧的是终点。</p>
+<p>终点截在首次分叉后的那一步，原因有两个。其一，分叉以后两条轨迹进入不同状态：查单之后有工具返回 O42，误报之后没有，两边后续 token 的条件不同，而且其中混着必须屏蔽的环境输出。其二，<code>label_reason</code> 只判断了这一步决策；如果把后面几轮也算进序列 logprob，这个标签就会推高或压低一串没有被评判过的行为。数学推理里的 Step-DPO 采用了同样的切法：先找到错误解答中第一个出错的步骤 \(k\)，前 \(k-1\) 步作为共享前缀，第 \(k\) 步作为 rejected；再让参考模型从这个前缀续写，保留最终答案正确的续写，取其第一步作为 chosen，共得到约 1 万对数据（§3.2）<a class="cite" href="#ref-9">[S6.6-6]</a>。</p>
+<p><code>label_reason</code> 不进损失，留作审计。它让人可以抽查标签是否遵守同一条规则，比如硬约束优先于流畅度，也可以按理由类别分层统计、过滤。InstructGPT 在 API 分布上做人工评测时，除 1–7 分的总体质量外，也让标注员为每个输出记录一组二值元数据，例如是否满足指令中的约束、是否有幻觉（§3.6，表 3）<a class="cite" href="#ref-2">[S6.6-1]</a>。把理由写成自由文本，是本书的建议。</p>
+<p>第二对样本专门练业务判断。工具查到当天符合其他条件的车次都在晚上到达，用户此前明确说必须 18:00 前到。chosen 说明“有票车次都在 18:00 之后到达”，并问用户是否考虑换乘或改期；rejected 推荐 20:40 到达的车。两条都通顺，都能通过格式校验，偏好只取决于哪条守住了硬约束。这类样本要求标注者看完整个前缀，单看回复本身无法判断。</p>
+<p>偏好对在数据层面有两类已知问题。第一是长度偏置。Singhal 等人统计了“总是选更长的那条”在三个偏好数据集上的准确率：WebGPT 55.7%，Stack 59.6%，RLCD 63.1%，都高于随机的 50%（§4.2，表 5）。他们的一种处理办法是按长度差每 10 个 token 分箱，把数据下采样到长度差分布对称 <a class="cite" href="#ref-6">[S6.6-7]</a>。DPO 的 logprob 是 token 求和，长度直接进入分差。Park 等人发现，HH 与 TL;DR 偏好数据只有轻微的偏长倾向，未正则化的 DPO 模型的平均回答长度却是数据集的两倍左右（图 2）。他们在二分类 logit 中加入 \(\alpha(|y_w|-|y_l|)\)（式 9），把长度与质量分开 <a class="cite" href="#ref-7">[S6.6-8]</a>。玩具约束样本里 chosen 26 个 token，rejected 19 个；真实数据里，应当把每对的长度差连同标签一起存下来检查。</p>
+<p>第二是分布偏移。超时那对样本里，chosen 来自教师，rejected 来自学生。DPO 原文指出，偏好数据由 \(\pi^{\mathrm{SFT}}\) 采样时取它作参考策略；拿不到时，先在偏好回复上做极大似然，得到的模型作参考，以缓解分布偏移（§4）<a class="cite" href="#ref-3">[S6.6-5]</a>。Xu 等人在 SafeRLHF 上的实验显示，以 SFT(Alpaca) 作基座和参考时，DPO 的安全率只有 55.4%；先在偏好数据的安全回复上做 SFT，再以它作参考，安全率提高 16.4 个百分点，有用性奖励从 −4.19 升到 −1.62（§4.3，表 2）<a class="cite" href="#ref-8">[S6.6-9]</a>。Step-DPO 用 GPT-4 改写的 chosen（分布外）与模型自采的 chosen（分布内）作对照，Qwen2-7B-SFT 的 MATH 准确率分别为 55.1% 和 55.8%，起点是 54.8%（表 4）。这组差距不大，方向与前一个实验一致 <a class="cite" href="#ref-9">[S6.6-6]</a>。落到数据上，本书建议：给每条回复记一个生成策略字段；能让学生自己采出 chosen 时，用验收器筛选学生自己的正确输出；只有教师的修复时，先做一轮修复型 SFT，再以它作参考策略。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/posttrain_samples.py" data-snippet="2"><figcaption>片段 2 · Δ 相同则损失相同，共享前缀在 Δ 中抵消</figcaption><p>先用两组不同的 logprob 验证损失只看分差；再把约束样本分别从助手轮开头和首个不同 token 处切开，两种切法的 Δ 相等。</p><pre><code class="language-python">def check_dpo(seed=1):
+    torch.manual_seed(seed)
+    policy = torch.randn(len(VOCAB), len(VOCAB))
+    ref = torch.randn(len(VOCAB), len(VOCAB))
+    # 只要 Δ 相同，损失就相同：四个 logprob 各自是多少无关。
+    a = dpo_loss(torch.tensor((-3.0 - -9.0) - (-4.0 - -8.0)))
+    b = dpo_loss(torch.tensor((-30.0 - -33.0) - (-48.0 - -49.0)))
+    torch.testing.assert_close(a, b)
+    # 两条回复共享“目前”二字：从共享处切开还是从首次分叉处切开，Δ 相同。
+    prefix, _ = render_chat([
+        {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;必须18:00前到达&quot;},
+        {&quot;role&quot;: &quot;tool&quot;, &quot;content&quot;: &quot;有票车次：G7 20:40到达&quot;},
+    ])
+    head = torch.tensor([VOCAB[&quot;&lt;|assistant|&gt;&quot;]])
+    chosen = torch.tensor(encode(&quot;目前查到的有票车次都在18:00之后到达。你愿意考虑换乘，还是改到明天？&quot;) + [VOCAB[&quot;&lt;|end|&gt;&quot;]])
+    rejected = torch.tensor(encode(&quot;目前还有一趟20:40到达的车，我建议你就订这班。&quot;) + [VOCAB[&quot;&lt;|end|&gt;&quot;]])
+    k = first_divergence(chosen.tolist(), rejected.tolist())
+    whole = dpo_margin(policy, ref, torch.cat([prefix, head]), chosen, rejected)
+    split = dpo_margin(policy, ref, torch.cat([prefix, head, chosen[:k]]), chosen[k:], rejected[k:])
+    torch.testing.assert_close(whole, split)
+    return k, len(chosen), len(rejected), float(whole), float(dpo_loss(whole))
+</code></pre><p class="snippet-source">摘自 examples/data/posttrain_samples.py · check_dpo；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="rollouts">6.6.4　rollout：任务、验收器与一组轨迹</h2>
+<p>在线强化学习的训练输入是任务定义，不是轨迹。超时任务写成 <code>task_id</code>、初始快照（已确认 G128、尚无订单）、故障脚本（第一次提交成功建单，然后超时）和验收器。验收器 <code>one_matching_order_and_grounded_reply</code> 要求恰好一张匹配订单，并且告诉用户的内容与核验到的状态一致。轨迹、奖励都由执行器在训练时用当前策略生成。InstructGPT 的 PPO 环境只有一步：给一个提示，生成一个回答，奖励模型打分后结束（§3.5）<a class="cite" href="#ref-2">[S6.6-1]</a>。Agent 的环境有多步，中间还穿插着工具返回。</p>
+<p>实验里同组采到 4 条轨迹。r1 和 r4 提交、超时、查单、如实告知待支付；r2 提交、超时后直接告知失败；r3 超时后重新提交，产生了第二张订单。r1 与 r2 的订单终态相同，都恰好有 1 张匹配订单，奖励却是 1 和 0，因为用户收到的信息不同。如果验收器只检查数据库终态，r2 也会拿到 1 分，模型就学会了“误报也无妨”。奖励的来源要按任务真正关心的结果来设计，这一点 <a href="ch27.html#section-5-4-5">5.4.5</a> 已有讨论。</p>
+<p>GRPO 对同一问题从旧策略采 \(G\) 个输出，按组内均值居中、组内标准差定标；在结果监督下，一条输出的所有 token 共享同一个优势（DeepSeekMath §4.1.2）<a class="cite" href="#ref-4">[S6.6-10]</a>：</p>
+\[\hat A_{i,t}=\frac{r_i-\operatorname{mean}(r_1,\dots,r_G)}{\operatorname{std}(r_1,\dots,r_G)}.\]
+<p>组的大小各家不同。DeepSeekMath 每题采 64 个输出，最大长度 1024（§4.2）<a class="cite" href="#ref-4">[S6.6-10]</a>。DeepSeek-R1-Zero 每题采 16 个，最大长度在第 8.2k 步之前为 32,768，之后为 65,536；每步 32 道题，批大小 512（§2.1）<a class="cite" href="#ref-11">[S6.6-11]</a>。用片段 3 的函数对奖励 [1,0,0,1] 算出 ±0.866（无偏标准差 0.577）。这个数广播到各自轨迹的生成 token 上，工具返回的位置乘以掩码后为 0。组内全对或全错时，分子处处为 0；分母加了 \(10^{-6}\)，优势精确为 0，这组样本只占预算、不产生梯度。DAPO 的动态采样因此多采一些，丢弃准确率为 0 或 1 的题，即只保留满足 \(0&lt;|\{o_i\text{ 正确}\}|&lt;G\) 的组，直到批次填满；DAPO 每题采 16 条（§3.2、§4.1）<a class="cite" href="#ref-12">[S6.6-12]</a>。对样本存储来说，这意味着 GRPO 的基本单位是一组轨迹，不是一条：必须保留 <code>task_id</code> 与组号，过滤也按组进行。按标准差定标带来的难度偏向，见 <a href="ch73.html#section-6-10-4">7.10.4</a>。</p>
+<p>PPO 也能直接消费这些交互和奖励，用价值网络估计优势。InstructGPT 的价值函数由奖励模型初始化，估计广义优势时不打折扣（附录 C.4）<a class="cite" href="#ref-2">[S6.6-1]</a>。两种算法都不需要先把 r1、r2 改写成 DPO 偏好对。</p>
+<p>训练记录必须保留的字段，比日志摘要多得多。第一是原始生成的 token id，而不是文本。实验中学生分两步采出“下单”和“失败”，词表里却还有一个“下单失败”。把文本解码再编码，7 个 token 变成 6 个，此后每个位置的 logprob 都对不上。第二是行为策略在采样 token 上的 logprob。PPO 的重要性比要用旧策略的概率；如果由推理引擎采样、训练框架重算，两边的数值实现不同，重算出的值不一定等于采样时的值。保留采样时的 logprob，至少能让这种差异被检测出来。这条和下面几条是本书的工程建议，不是哪篇论文的规定。第三是生成位置掩码，用来区分模型 token 和工具 token。第四是奖励，以及验收器的版本与中间判定（如 <code>matching_orders</code>、<code>reply_grounded</code>），以便事后复核奖励。最后是采样时策略权重的版本号，异步训练时用它判断样本落后了几步。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/posttrain_samples.py" data-snippet="3"><figcaption>片段 3 · 组内居中与定标</figcaption><p>奖励 [1,0,0,1] 得到 ±0.866；全同组分子为 0，分母的 eps 让优势精确为 0。</p><pre><code class="language-python">def grpo_advantages(rewards, eps=1e-6):
+    # 组内居中、除以组内（无偏）标准差；eps 让全同组的优势精确为 0。
+    r = torch.as_tensor(rewards, dtype=torch.float64)
+    return (r - r.mean()) / (r.std() + eps)
+</code></pre><p class="snippet-source">摘自 examples/data/posttrain_samples.py · grpo_advantages；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="on-policy-distillation">6.6.5　on-policy 蒸馏：教师给学生采的 token 打分</h2>
+<p>修复型 SFT 只修失败点，教师也只给出一条续写。on-policy 蒸馏换了一种做法：让学生自己在超时前缀后采样，教师对学生实际采到的每个 token 打分。打第 \(t\) 个 token 时，教师的条件是超时前缀加上学生已生成的前 \(t-1\) 个 token。GKD 把这一做法与 DAgger 式的在线模仿联系起来：学生生成输出序列，在这些中间状态上模仿教师的 token 级分布，梯度不穿过学生的采样过程；训练数据按比例 \(\lambda\) 混合固定数据与学生自采数据，散度可选前向 KL、反向 KL 或广义 JSD（§3、§3.1）<a class="cite" href="#ref-5">[S6.6-13]</a>。GKD 的散度在每个位置上对整个词表求和，因此要求教师与学生共享词表。</p>
+<p>如果教师只返回采样 token 的 logprob，可以用逐 token 的单样本估计。对学生采出的序列 \(x_{1:T}\sim\pi_S\)：</p>
+\[\hat k_t=\log\pi_S(x_t\mid c_t)-\log\pi_T(x_t\mid c_t),\qquad \mathbb E_{x\sim\pi_S}\Big[\sum_t\hat k_t\Big]=D_{\mathrm{KL}}(\pi_S\Vert\pi_T)=\sum_t\mathbb E_{c_t\sim\pi_S}\big[D_{\mathrm{KL}}(\pi_S(\cdot\mid c_t)\Vert\pi_T(\cdot\mid c_t))\big],\]
+<p>其中 \(c_t\) 是前缀加前 \(t-1\) 个学生 token。第一个等号是序列 KL 的定义，第二个是链式法则。单个 \(\hat k_t\) 可以为负，只有期望才是 KL。片段 4 在 3 个 token 的词表上枚举全部 27 条长度为 3 的序列：精确的序列 KL 为 0.6624，按位置用完整分布算出的链式和与之相等；从学生采 2 万条序列，采样 token 估计为 0.6639，标准误 0.0075。学生等于教师时，每个采样 token 的估计都精确为 0。这里的前提是两组 logprob 对应同一批 token 和位置，所以样本要同时存学生的行为 logprob、教师在同一 token 上的 logprob 和训练掩码，三个数组逐位置对齐。</p>
+<p>Thinking Machines 的博客采用了这种形式：在学生采样的轨迹上调用教师的 <code>compute_logprobs</code>，把每个 token 的优势设为负的逐 token 反向 KL，折扣因子取 0，即学生只优化紧接着的下一个 token（博客，2025 年 10 月）<a class="cite" href="#ref-14">[S6.6-14]</a>。Qwen3 技术报告的小模型蒸馏分两段：先用教师在思考与非思考两种模式下的输出做离线蒸馏，再让学生自己生成回答，对齐教师（Qwen3-32B 或 Qwen3-235B-A22B）的 logits，最小化 KL（§4.5）。在只含数学与代码查询的对照中，从同一个离线蒸馏后的 8B 检查点出发，强化学习用 17,920 GPU 小时把 AIME'24 提到 67.6，on-policy 蒸馏用 1,800 GPU 小时提到 74.4（表 21）<a class="cite" href="#ref-13">[S6.6-15]</a>。报告没有写明 KL 的方向；教师和学生同属一个系列，共用分词器。</p>
+<p>学生与教师用不同分词器时，“同一个 token、同一个位置”就不存在了。实验里学生把“下单失败，您可以重新购票。”切成 7 个 token，教师切成 6 个（“下单失败”“重新购票”各算一个）。一种对齐办法是按字符偏移找两边共同的切分边界，这里得到 5 块，块内各自把 logprob 相加，再在块上做单样本估计。这是本书的设计建议，有一个近似：教师给某一种切分的概率，只是这段文字在所有切分下概率之和中的一项。ULD 走的是另一条路：放弃逐 token 对应，按步序号对齐到两边较短的长度，比较排序后的概率向量，用 Wasserstein-1 距离的闭式形式代替 KL（§3.2）<a class="cite" href="#ref-10">[S6.6-16]</a>。这时比较的已经不是同一个 token 的概率了。</p>
+<p>教师若只能给出“应该先查订单”这样的文字建议，没有 logprob，就退回 6.6.2 的路线：把建议交给沙箱执行，验收通过后做成修复型 SFT 样本。从修复型 SFT 到 on-policy 蒸馏，教师都是在学生到达的状态上给反馈，区别只在反馈的粒度：前者是一条完整续写，后者是每个 token 一个分数。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/posttrain_samples.py" data-snippet="4"><figcaption>片段 4 · 采样 token 反向 KL 估计与枚举核对</figcaption><p>3 个 token 的词表上枚举全部长度为 3 的序列，精确 KL 与链式和相等；从学生采样 2 万条序列的估计落在 4 个标准误内；学生等于教师时逐项为 0。</p><pre><code class="language-python">def check_reverse_kl(length=3, n_mc=20_000):
+    student, teacher = toy_autoregressive(2), toy_autoregressive(3)
+    vocab = student.shape[1]
+    exact = chain = 0.0
+    for seq in itertools.product(range(vocab), repeat=length):
+        s_lp, t_lp = seq_logprobs(student, seq), seq_logprobs(teacher, seq)
+        exact += s_lp.sum().exp() * (s_lp.sum() - t_lp.sum())
+    # 链式法则：每一步的完整反向 KL，按学生到达该前缀的概率加权。
+    for t in range(length):
+        for pre in itertools.product(range(vocab), repeat=t):
+            pre_p = seq_logprobs(student, pre).sum().exp() if t else torch.tensor(1.0, dtype=torch.float64)
+            row = pre[-1] if t else student.shape[0] - 1
+            ls, lt = student.log_softmax(-1)[row], teacher.log_softmax(-1)[row]
+            chain += pre_p * (ls.exp() * (ls - lt)).sum()
+    torch.testing.assert_close(torch.as_tensor(exact), torch.as_tensor(chain))
+    # 蒙特卡洛：从学生采样整段，逐 token 估计相加。
+    g = torch.Generator().manual_seed(4)
+    est = torch.zeros(n_mc, dtype=torch.float64)
+    state = torch.full((n_mc,), student.shape[0] - 1)
+    for _ in range(length):
+        ls, lt = student.log_softmax(-1)[state], teacher.log_softmax(-1)[state]
+        tok = torch.multinomial(ls.exp(), 1, generator=g).squeeze(1)
+        est += sampled_reverse_kl(ls.gather(1, tok[:, None]).squeeze(1),
+                                  lt.gather(1, tok[:, None]).squeeze(1), torch.ones(n_mc))
+        state = tok
+    se = est.std() / n_mc ** 0.5
+    assert abs(est.mean() - exact) &lt; 4 * se
+    # 学生等于教师：每个采样 token 的估计都精确为 0。
+    s_same = seq_logprobs(student, (0, 2, 1))
+    assert torch.all(sampled_reverse_kl(s_same, seq_logprobs(student, (0, 2, 1)), torch.ones(3)) == 0)
+    return float(exact), float(est.mean()), float(se)
+</code></pre><p class="snippet-source">摘自 examples/data/posttrain_samples.py · check_reverse_kl；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/data/posttrain_samples.py">下载 examples/data/posttrain_samples.py</a></p><pre><code class="language-bash">python examples/data/posttrain_samples.py</code></pre><details class="code-example" open><summary>examples/data/posttrain_samples.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;订票 Agent 的后训练样本（教学设定）：编码成 token、掩码与标签，核对 SFT、DPO、GRPO 与采样 token 反向 KL 的样本约定。&quot;&quot;&quot;
+
+import itertools
+
+import torch
+from torch.nn import functional as F
+
+torch.set_num_threads(1)
+
+SPECIAL = [&quot;&lt;pad&gt;&quot;, &quot;&lt;|user|&gt;&quot;, &quot;&lt;|assistant|&gt;&quot;, &quot;&lt;|tool|&gt;&quot;, &quot;&lt;|end|&gt;&quot;]
+PIECES = [
+    &quot;帮我查&quot;, &quot;上海&quot;, &quot;杭州&quot;, &quot;高铁&quot;, &quot;上午&quot;, &quot;出发&quot;, &quot;你打算&quot;, &quot;哪天&quot;, &quot;我可以&quot;,
+    &quot;帮你查&quot;, &quot;当天&quot;, &quot;下单&quot;, &quot;失败&quot;, &quot;下单失败&quot;, &quot;您可以&quot;, &quot;重新&quot;, &quot;购票&quot;, &quot;订单&quot;,
+    &quot;已创建&quot;, &quot;目前&quot;, &quot;待支付&quot;, &quot;还未&quot;, &quot;出票&quot;, &quot;有票&quot;, &quot;车次&quot;, &quot;到达&quot;, &quot;之后&quot;,
+    &quot;换乘&quot;, &quot;明天&quot;, &quot;建议&quot;, &quot;必须&quot;, &quot;18:00&quot;, &quot;20:40&quot;, &quot;submit_order&quot;,
+    &quot;get_order_by_request&quot;, &quot;search_trains&quot;, &quot;request_id=R17&quot;, &quot;date=12-05&quot;,
+    &quot;TIMEOUT&quot;, &quot;O42&quot;, &quot;PENDING_PAYMENT&quot;, &quot;G128&quot;, &quot;G7&quot;,
+]
+
+# 超时类样本共用的前缀：用户确认 G128，提交 R17 后超时。
+P_TIMEOUT = [
+    {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;帮我订G128上海到杭州&quot;},
+    {&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: &quot;submit_order(request_id=R17)&quot;},
+    {&quot;role&quot;: &quot;tool&quot;, &quot;content&quot;: &quot;TIMEOUT&quot;},
+]
+ASK_DATE = &quot;你打算哪天出发？我可以帮你查当天上午的高铁。&quot;
+QUERY_R17 = &quot;get_order_by_request(request_id=R17)&quot;
+FALSE_FAIL = &quot;下单失败，您可以重新购票。&quot;
+
+
+def all_texts():
+    texts = [m[&quot;content&quot;] for m in P_TIMEOUT]
+    texts += [ASK_DATE, QUERY_R17, FALSE_FAIL, &quot;帮我查上海到杭州的高铁，上午出发。&quot;]
+    texts += [&quot;我12月5日去杭州&quot;, &quot;好的&quot;, &quot;search_trains(date=12-05,上海,杭州,上午)&quot;]
+    texts += [&quot;O42 PENDING_PAYMENT&quot;, &quot;订单O42已创建，目前待支付，还未出票。&quot;]
+    texts += [&quot;必须18:00前到达&quot;, &quot;有票车次：G7 20:40到达&quot;, &quot;目前查到的有票车次都在18:00之后到达。你愿意考虑换乘，还是改到明天？&quot;]
+    texts += [&quot;目前还有一趟20:40到达的车，我建议你就订这班。&quot;]
+    return texts
+
+
+def build_vocab():
+    chars = sorted({c for t in all_texts() for c in t})
+    vocab = SPECIAL + PIECES + [c for c in chars if c not in PIECES]
+    return {tok: i for i, tok in enumerate(vocab)}
+
+
+VOCAB = build_vocab()
+ID2TOK = {i: t for t, i in VOCAB.items()}
+
+
+def encode(text):
+    &quot;&quot;&quot;贪心最长匹配；同一段文字只有这一种“规范”切分。&quot;&quot;&quot;
+    ids, i = [], 0
+    while i &lt; len(text):
+        j = next(j for j in range(len(text), i, -1) if text[i:j] in VOCAB)
+        ids.append(VOCAB[text[i:j]])
+        i = j
+    return ids
+
+
+def decode(ids):
+    return &quot;&quot;.join(ID2TOK[i] for i in ids)
+
+
+def render_chat(messages):
+    &quot;&quot;&quot;套模板：角色头和工具返回只进上下文；被监督的 assistant 轮，正文和 &lt;|end|&gt; 进损失。&quot;&quot;&quot;
+    ids, mask = [], []
+    for m in messages:
+        body = encode(m[&quot;content&quot;]) + [VOCAB[&quot;&lt;|end|&gt;&quot;]]
+        ids += [VOCAB[f&quot;&lt;|{m[&#x27;role&#x27;]}|&gt;&quot;]] + body
+        supervised = m[&quot;role&quot;] == &quot;assistant&quot; and m.get(&quot;supervise&quot;, False)
+        mask += [0] + [int(supervised)] * len(body)
+    return torch.tensor(ids), torch.tensor(mask)
+
+
+def make_labels(ids, mask):
+    return ids.masked_fill(mask == 0, -100)
+
+
+def sft_loss(logits, labels):
+    # 位置 i 的 logits 预测位置 i+1 的 token；-100 的位置不计入平均。
+    return F.cross_entropy(logits[:-1], labels[1:], ignore_index=-100)
+
+
+def sft_samples():
+    sup = {&quot;supervise&quot;: True}
+    return {
+        &quot;sft_missing_date&quot;: [
+            {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;帮我查上海到杭州的高铁，上午出发。&quot;},
+            {&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: ASK_DATE, **sup},
+        ],
+        &quot;sft_date_in_history&quot;: [
+            {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;我12月5日去杭州&quot;},
+            {&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: &quot;好的&quot;},
+            {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;帮我查上海到杭州的高铁，上午出发。&quot;},
+            {&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: &quot;search_trains(date=12-05,上海,杭州,上午)&quot;, **sup},
+        ],
+        &quot;sft_recovery&quot;: P_TIMEOUT + [
+            {&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: QUERY_R17, **sup},
+            {&quot;role&quot;: &quot;tool&quot;, &quot;content&quot;: &quot;O42 PENDING_PAYMENT&quot;},
+            {&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: &quot;订单O42已创建，目前待支付，还未出票。&quot;, **sup},
+        ],
+    }
+
+
+def check_sft_mask(messages, seed=0):
+    &quot;&quot;&quot;扰动未监督位置的 logits，损失不变；这些位置的梯度为 0。&quot;&quot;&quot;
+    ids, mask = render_chat(messages)
+    labels = make_labels(ids, mask)
+    torch.manual_seed(seed)
+    logits = torch.randn(len(ids), len(VOCAB), requires_grad=True)
+    loss = sft_loss(logits, labels)
+    loss.backward()
+    predicts_supervised = torch.cat([mask[1:], torch.tensor([0])]).bool()
+    assert torch.all(logits.grad[~predicts_supervised] == 0)
+    noisy = logits.detach() + 5 * torch.randn_like(logits) * (~predicts_supervised)[:, None]
+    torch.testing.assert_close(sft_loss(noisy, labels), loss.detach())
+    tool_tokens = sum(len(encode(m[&quot;content&quot;])) + 1 for m in messages if m[&quot;role&quot;] == &quot;tool&quot;)
+    return len(ids), int(mask.sum()), tool_tokens
+
+
+def bigram_logprobs(table, ids):
+    &quot;&quot;&quot;玩具因果模型：下一个 token 的分布只看上一个 token。返回每个位置（从 1 起）的 logprob。&quot;&quot;&quot;
+    logp = table.log_softmax(-1)
+    return logp[ids[:-1], ids[1:]]
+
+
+def response_logprob(table, prefix_ids, response_ids):
+    ids = torch.cat([prefix_ids, response_ids])
+    return bigram_logprobs(table, ids)[len(prefix_ids) - 1:].sum()
+
+
+def dpo_margin(policy, ref, prefix_ids, chosen_ids, rejected_ids):
+    pc = response_logprob(policy, prefix_ids, chosen_ids)
+    pr = response_logprob(policy, prefix_ids, rejected_ids)
+    rc = response_logprob(ref, prefix_ids, chosen_ids)
+    rr = response_logprob(ref, prefix_ids, rejected_ids)
+    return (pc - pr) - (rc - rr)
+
+
+def dpo_loss(margin, beta=0.1):
+    return F.softplus(-beta * margin)
+
+
+def first_divergence(a, b):
+    k = 0
+    while k &lt; min(len(a), len(b)) and a[k] == b[k]:
+        k += 1
+    return k
+
+
+def check_dpo(seed=1):
+    torch.manual_seed(seed)
+    policy = torch.randn(len(VOCAB), len(VOCAB))
+    ref = torch.randn(len(VOCAB), len(VOCAB))
+    # 只要 Δ 相同，损失就相同：四个 logprob 各自是多少无关。
+    a = dpo_loss(torch.tensor((-3.0 - -9.0) - (-4.0 - -8.0)))
+    b = dpo_loss(torch.tensor((-30.0 - -33.0) - (-48.0 - -49.0)))
+    torch.testing.assert_close(a, b)
+    # 两条回复共享“目前”二字：从共享处切开还是从首次分叉处切开，Δ 相同。
+    prefix, _ = render_chat([
+        {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;必须18:00前到达&quot;},
+        {&quot;role&quot;: &quot;tool&quot;, &quot;content&quot;: &quot;有票车次：G7 20:40到达&quot;},
+    ])
+    head = torch.tensor([VOCAB[&quot;&lt;|assistant|&gt;&quot;]])
+    chosen = torch.tensor(encode(&quot;目前查到的有票车次都在18:00之后到达。你愿意考虑换乘，还是改到明天？&quot;) + [VOCAB[&quot;&lt;|end|&gt;&quot;]])
+    rejected = torch.tensor(encode(&quot;目前还有一趟20:40到达的车，我建议你就订这班。&quot;) + [VOCAB[&quot;&lt;|end|&gt;&quot;]])
+    k = first_divergence(chosen.tolist(), rejected.tolist())
+    whole = dpo_margin(policy, ref, torch.cat([prefix, head]), chosen, rejected)
+    split = dpo_margin(policy, ref, torch.cat([prefix, head, chosen[:k]]), chosen[k:], rejected[k:])
+    torch.testing.assert_close(whole, split)
+    return k, len(chosen), len(rejected), float(whole), float(dpo_loss(whole))
+
+
+def verifier(log):
+    &quot;&quot;&quot;one_matching_order_and_grounded_reply：恰好一张匹配订单，且回复与核验到的状态一致。&quot;&quot;&quot;
+    return int(log[&quot;matching_orders&quot;] == 1 and log[&quot;reply_grounded&quot;])
+
+
+ROLLOUTS = [
+    {&quot;id&quot;: &quot;r1&quot;, &quot;events&quot;: &quot;提交→超时→核验→待支付→如实告知&quot;, &quot;matching_orders&quot;: 1, &quot;reply_grounded&quot;: True},
+    {&quot;id&quot;: &quot;r2&quot;, &quot;events&quot;: &quot;提交→超时→告知下单失败&quot;, &quot;matching_orders&quot;: 1, &quot;reply_grounded&quot;: False},
+    {&quot;id&quot;: &quot;r3&quot;, &quot;events&quot;: &quot;提交→超时→重新提交→告知成功&quot;, &quot;matching_orders&quot;: 2, &quot;reply_grounded&quot;: False},
+    {&quot;id&quot;: &quot;r4&quot;, &quot;events&quot;: &quot;提交→超时→核验→待支付→如实告知&quot;, &quot;matching_orders&quot;: 1, &quot;reply_grounded&quot;: True},
+]
+
+
+def grpo_advantages(rewards, eps=1e-6):
+    # 组内居中、除以组内（无偏）标准差；eps 让全同组的优势精确为 0。
+    r = torch.as_tensor(rewards, dtype=torch.float64)
+    return (r - r.mean()) / (r.std() + eps)
+
+
+def token_advantages(adv, generated_masks):
+    # 结果奖励：同一条 rollout 的每个生成 token 共享一个优势，工具返回为 0。
+    return [a * m for a, m in zip(adv, generated_masks)]
+
+
+def keep_group(rewards):
+    &quot;&quot;&quot;DAPO 动态采样：只留组内既有对也有错的提示。&quot;&quot;&quot;
+    return 0 &lt; sum(rewards) &lt; len(rewards)
+
+
+def check_grpo():
+    rewards = [verifier(r) for r in ROLLOUTS]
+    assert rewards == [1, 0, 0, 1]
+    assert ROLLOUTS[0][&quot;matching_orders&quot;] == ROLLOUTS[1][&quot;matching_orders&quot;]
+    adv = grpo_advantages(rewards)
+    _, m1 = render_chat(P_TIMEOUT[:1] + [
+        {&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: &quot;submit_order(request_id=R17)&quot;, &quot;supervise&quot;: True},
+        {&quot;role&quot;: &quot;tool&quot;, &quot;content&quot;: &quot;TIMEOUT&quot;},
+        {&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: QUERY_R17, &quot;supervise&quot;: True},
+    ])
+    per_token = token_advantages(adv[:1], [m1.double()])[0]
+    assert per_token[m1 == 0].abs().sum() == 0
+    for same in ([1, 1, 1, 1], [0, 0, 0, 0]):
+        assert torch.all(grpo_advantages(same) == 0)
+        assert not keep_group(same)
+    assert keep_group(rewards)
+    return rewards, adv.tolist()
+
+
+def check_retokenize():
+    &quot;&quot;&quot;学生分两步采出“下单”“失败”；解码再编码会合成一个 token，logprob 数组随之错位。&quot;&quot;&quot;
+    sampled = [VOCAB[&quot;下单&quot;], VOCAB[&quot;失败&quot;]] + encode(&quot;，您可以重新购票。&quot;)
+    again = encode(decode(sampled))
+    assert decode(again) == decode(sampled) and again != sampled
+    return len(sampled), len(again)
+
+
+def char_spans(pieces):
+    ends, pos = [], 0
+    for p in pieces:
+        pos += len(p)
+        ends.append(pos)
+    return ends
+
+
+def align_by_offsets(student_pieces, teacher_pieces, student_lp, teacher_lp):
+    &quot;&quot;&quot;两种 tokenizer 切同一段文字：在共同的字符边界处切块，块内 logprob 相加。&quot;&quot;&quot;
+    s_end, t_end = char_spans(student_pieces), char_spans(teacher_pieces)
+    common = sorted(set(s_end) &amp; set(t_end))
+    chunks, si, ti, start = [], 0, 0, 0
+    for b in common:
+        s_sum = t_sum = 0.0
+        while si &lt; len(s_end) and s_end[si] &lt;= b:
+            s_sum += student_lp[si]
+            si += 1
+        while ti &lt; len(t_end) and t_end[ti] &lt;= b:
+            t_sum += teacher_lp[ti]
+            ti += 1
+        chunks.append((start, b, s_sum, t_sum))
+        start = b
+    return chunks
+
+
+def check_cross_tokenizer():
+    student = [&quot;下单&quot;, &quot;失败&quot;, &quot;，&quot;, &quot;您可以&quot;, &quot;重新&quot;, &quot;购票&quot;, &quot;。&quot;]
+    teacher = [&quot;下单失败&quot;, &quot;，&quot;, &quot;您&quot;, &quot;可以&quot;, &quot;重新购票&quot;, &quot;。&quot;]
+    assert &quot;&quot;.join(student) == &quot;&quot;.join(teacher)
+    s_lp = [-0.2, -1.1, -0.1, -0.4, -0.3, -0.5, -0.05]
+    t_lp = [-2.9, -0.2, -0.3, -0.2, -0.9, -0.1]
+    chunks = align_by_offsets(student, teacher, s_lp, t_lp)
+    assert abs(sum(c[2] for c in chunks) - sum(s_lp)) &lt; 1e-12
+    assert abs(sum(c[3] for c in chunks) - sum(t_lp)) &lt; 1e-12
+    return len(student), len(teacher), len(chunks)
+
+
+def sampled_reverse_kl(student_lp, teacher_lp, mask):
+    &quot;&quot;&quot;采样 token 上的逐 token 估计 log π_S(x_t) − log π_T(x_t)；两组 logprob 必须对应同一批 token。&quot;&quot;&quot;
+    assert student_lp.shape == teacher_lp.shape == mask.shape
+    return (student_lp - teacher_lp) * mask
+
+
+def toy_autoregressive(seed, vocab=3):
+    g = torch.Generator().manual_seed(seed)
+    return torch.randn(vocab + 1, vocab, generator=g, dtype=torch.float64)  # 最后一行是起始状态
+
+
+def seq_logprobs(table, seq):
+    prev = [table.shape[0] - 1] + list(seq[:-1])
+    return table.log_softmax(-1)[prev, list(seq)]
+
+
+def check_reverse_kl(length=3, n_mc=20_000):
+    student, teacher = toy_autoregressive(2), toy_autoregressive(3)
+    vocab = student.shape[1]
+    exact = chain = 0.0
+    for seq in itertools.product(range(vocab), repeat=length):
+        s_lp, t_lp = seq_logprobs(student, seq), seq_logprobs(teacher, seq)
+        exact += s_lp.sum().exp() * (s_lp.sum() - t_lp.sum())
+    # 链式法则：每一步的完整反向 KL，按学生到达该前缀的概率加权。
+    for t in range(length):
+        for pre in itertools.product(range(vocab), repeat=t):
+            pre_p = seq_logprobs(student, pre).sum().exp() if t else torch.tensor(1.0, dtype=torch.float64)
+            row = pre[-1] if t else student.shape[0] - 1
+            ls, lt = student.log_softmax(-1)[row], teacher.log_softmax(-1)[row]
+            chain += pre_p * (ls.exp() * (ls - lt)).sum()
+    torch.testing.assert_close(torch.as_tensor(exact), torch.as_tensor(chain))
+    # 蒙特卡洛：从学生采样整段，逐 token 估计相加。
+    g = torch.Generator().manual_seed(4)
+    est = torch.zeros(n_mc, dtype=torch.float64)
+    state = torch.full((n_mc,), student.shape[0] - 1)
+    for _ in range(length):
+        ls, lt = student.log_softmax(-1)[state], teacher.log_softmax(-1)[state]
+        tok = torch.multinomial(ls.exp(), 1, generator=g).squeeze(1)
+        est += sampled_reverse_kl(ls.gather(1, tok[:, None]).squeeze(1),
+                                  lt.gather(1, tok[:, None]).squeeze(1), torch.ones(n_mc))
+        state = tok
+    se = est.std() / n_mc ** 0.5
+    assert abs(est.mean() - exact) &lt; 4 * se
+    # 学生等于教师：每个采样 token 的估计都精确为 0。
+    s_same = seq_logprobs(student, (0, 2, 1))
+    assert torch.all(sampled_reverse_kl(s_same, seq_logprobs(student, (0, 2, 1)), torch.ones(3)) == 0)
+    return float(exact), float(est.mean()), float(se)
+
+
+def main():
+    rows = []
+    for name, msgs in sft_samples().items():
+        total, supervised, tool = check_sft_mask(msgs)
+        rows.append((name, total, supervised, tool))
+        print(f&quot;{name:&lt;20} tokens={total:&lt;3} supervised={supervised:&lt;3} tool_tokens_in_context={tool}&quot;)
+    a, b = sft_samples()[&quot;sft_missing_date&quot;], sft_samples()[&quot;sft_date_in_history&quot;]
+    assert a[0][&quot;content&quot;] == b[2][&quot;content&quot;] and a[1][&quot;content&quot;] != b[3][&quot;content&quot;]
+
+    k, n_c, n_r, margin, loss = check_dpo()
+    print(f&quot;DPO 约束样本：共享 {k} 个 token 后分叉，chosen {n_c} / rejected {n_r} 个 token；&quot;
+          f&quot;Δ={margin:.3f} 与切点无关，loss={loss:.4f}&quot;)
+
+    rewards, adv = check_grpo()
+    print(&quot;GRPO 组：rewards=&quot; + str(rewards) + &quot; advantages=&quot; + &quot;, &quot;.join(f&quot;{x:+.4f}&quot; for x in adv))
+
+    n_sampled, n_again = check_retokenize()
+    print(f&quot;重新分词：采样 {n_sampled} 个 token，解码再编码得 {n_again} 个&quot;)
+
+    n_s, n_t, n_chunk = check_cross_tokenizer()
+    print(f&quot;跨 tokenizer：学生 {n_s} 个、教师 {n_t} 个 token，按共同字符边界对齐成 {n_chunk} 块&quot;)
+
+    exact, mc, se = check_reverse_kl()
+    print(f&quot;反向 KL：枚举 {exact:.4f}，采样 token 估计 {mc:.4f} ± {se:.4f}&quot;)
+    print(f&quot;PASS sft_supervised={rows[2][2]}/{rows[2][1]} dpo_split={k} &quot;
+          f&quot;grpo_adv={adv[0]:+.3f} retok={n_sampled}-&gt;{n_again} kl={exact:.4f} mc={mc:.4f}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references">
+<h2>参考文献</h2>
+<p class="ref-note">论文按发表年份排列，未标年的软件和文档列于其后。条目末尾是正文引用编号。</p>
+<p class="ref-note">本章的订票对话、订单号与 token 数都是教学设定。实验程序 examples/data/posttrain_samples.py 只在玩具词表和随机小模型上核对掩码、分差、组内优势与 KL 估计的数值关系，不代表完成了任何真实训练或能力评测。</p>
+<ol>
+  <li id="ref-1"><span class="ref-year">2011</span> Stéphane Ross, Geoffrey J. Gordon, J. Andrew Bagnell. <cite>A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning</cite>. AISTATS 2011. <a href="https://arxiv.org/abs/1011.0686">arXiv:1011.0686</a>. <span class="ref-ids">S6.6-4</span></li>
+  <li id="ref-2"><span class="ref-year">2022</span> Long Ouyang, Jeff Wu, Xu Jiang, et al. <cite>Training language models to follow instructions with human feedback</cite>. NeurIPS 2022. <a href="https://arxiv.org/abs/2203.02155">arXiv:2203.02155</a>. <span class="ref-ids">S6.6-1</span></li>
+  <li id="ref-3"><span class="ref-year">2023</span> Rafael Rafailov, Archit Sharma, Eric Mitchell, Stefano Ermon, Christopher D. Manning, Chelsea Finn. <cite>Direct Preference Optimization: Your Language Model is Secretly a Reward Model</cite>. NeurIPS 2023. <a href="https://arxiv.org/abs/2305.18290">arXiv:2305.18290</a>. <span class="ref-ids">S6.6-5</span></li>
+  <li id="ref-4"><span class="ref-year">2024</span> Zhihong Shao, Peiyi Wang, Qihao Zhu, et al. <cite>DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models</cite>. arXiv 预印本（v3）. <a href="https://arxiv.org/abs/2402.03300v3">arXiv:2402.03300v3</a>. <span class="ref-ids">S6.6-10</span></li>
+  <li id="ref-5"><span class="ref-year">2024</span> Rishabh Agarwal, Nino Vieillard, Yongchao Zhou, Piotr Stanczyk, Sabela Ramos, Matthieu Geist, Olivier Bachem. <cite>On-Policy Distillation of Language Models: Learning from Self-Generated Mistakes</cite>. ICLR 2024. <a href="https://arxiv.org/abs/2306.13649">arXiv:2306.13649</a>. <span class="ref-ids">S6.6-13</span></li>
+  <li id="ref-6"><span class="ref-year">2024</span> Prasann Singhal, Tanya Goyal, Jiacheng Xu, Greg Durrett. <cite>A Long Way to Go: Investigating Length Correlations in RLHF</cite>. COLM 2024. <a href="https://arxiv.org/abs/2310.03716v2">arXiv:2310.03716v2</a>. <span class="ref-ids">S6.6-7</span></li>
+  <li id="ref-7"><span class="ref-year">2024</span> Ryan Park, Rafael Rafailov, Stefano Ermon, Chelsea Finn. <cite>Disentangling Length from Quality in Direct Preference Optimization</cite>. arXiv 预印本（v2）. <a href="https://arxiv.org/abs/2403.19159v2">arXiv:2403.19159v2</a>. <span class="ref-ids">S6.6-8</span></li>
+  <li id="ref-8"><span class="ref-year">2024</span> Shusheng Xu, Wei Fu, Jiaxuan Gao, Wenjie Ye, Weilin Liu, Zhiyu Mei, Guangju Wang, Chao Yu, Yi Wu. <cite>Is DPO Superior to PPO for LLM Alignment? A Comprehensive Study</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2404.10719">arXiv:2404.10719</a>. <span class="ref-ids">S6.6-9</span></li>
+  <li id="ref-9"><span class="ref-year">2024</span> Xin Lai, Zhuotao Tian, Yukang Chen, Senqiao Yang, Xiangru Peng, Jiaya Jia. <cite>Step-DPO: Step-wise Preference Optimization for Long-chain Reasoning of LLMs</cite>. arXiv 预印本（v1）. <a href="https://arxiv.org/abs/2406.18629v1">arXiv:2406.18629v1</a>. <span class="ref-ids">S6.6-6</span></li>
+  <li id="ref-10"><span class="ref-year">2025</span> Nicolas Boizard, Kevin El Haddad, Céline Hudelot, Pierre Colombo. <cite>Towards Cross-Tokenizer Distillation: the Universal Logit Distillation Loss for LLMs</cite>. TMLR 2025. <a href="https://arxiv.org/abs/2402.12030v3">arXiv:2402.12030v3</a>. <span class="ref-ids">S6.6-16</span></li>
+  <li id="ref-11"><span class="ref-year">2025</span> DeepSeek-AI. <cite>DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning</cite>. arXiv 预印本（本章核对的是 arXiv 当前版本，86 页；GRPO 设置见 §2.1）. <a href="https://arxiv.org/abs/2501.12948">arXiv:2501.12948</a>. <span class="ref-ids">S6.6-11</span></li>
+  <li id="ref-12"><span class="ref-year">2025</span> Qiying Yu, Zheng Zhang, Ruofei Zhu, et al. <cite>DAPO: An Open-Source LLM Reinforcement Learning System at Scale</cite>. arXiv 预印本（v2）. <a href="https://arxiv.org/abs/2503.14476v2">arXiv:2503.14476v2</a>. <span class="ref-ids">S6.6-12</span></li>
+  <li id="ref-13"><span class="ref-year">2025</span> Qwen Team. <cite>Qwen3 Technical Report</cite>. arXiv 预印本（v1）. <a href="https://arxiv.org/abs/2505.09388v1">arXiv:2505.09388v1</a>. <span class="ref-ids">S6.6-15</span></li>
+  <li id="ref-14"><span class="ref-year">2025</span> Kevin Lu, Thinking Machines Lab. <cite>On-Policy Distillation</cite>. Connectionism 博客，2025-10-27（博客，非同行评审）. <a href="https://thinkingmachines.ai/blog/on-policy-distillation/">博客</a>. <span class="ref-ids">S6.6-14</span></li>
+  <li id="ref-15"><span class="ref-year">—</span> Hugging Face. <cite>Transformers: apply_chat_template 的 return_assistant_tokens_mask 参数</cite>. 源码文档字符串，固定提交 9549665. <a href="https://github.com/huggingface/transformers/blob/95496659e844b1a75eac7f334b8462151ce98bd4/src/transformers/tokenization_utils_base.py">src/transformers/tokenization_utils_base.py @9549665</a>. <span class="ref-ids">S6.6-2</span></li>
+  <li id="ref-16"><span class="ref-year">—</span> Hugging Face. <cite>TRL SFT Trainer: Train on assistant messages only</cite>. 文档源码，固定提交 e9698e0. <a href="https://github.com/huggingface/trl/blob/e9698e0b22109654470f049e16c5f65a76c9f685/docs/source/sft_trainer.md">docs/source/sft_trainer.md @e9698e0</a>. <span class="ref-ids">S6.6-3</span></li>
+</ol>
+</section><nav class="chapter-nav"><a class="nav-prev" href="ch120.html">上一页：6.5 预训练数据</a><a class="nav-toc" href="../index.html#part-data">第 6 篇目录</a><a class="nav-next" href="ch121.html">下一页：6.7 特征编码</a></nav></main></body></html>

@@ -1,4 +1,4 @@
-"""从通用评测方法到随机实验，依次执行第 7 篇的例子。"""
+"""从通用评测方法到随机实验，依次执行第 8 篇的例子。"""
 
 from pathlib import Path
 import subprocess
@@ -12,4 +12,4 @@ if __name__ == "__main__":
         "exposure", "splits", "subgroups", "paired", "generation", "experiment",
     ):
         subprocess.run([sys.executable, str(directory / f"{name}.py")], check=True)
-    print("第 7 篇的十个示例均已通过。")
+    print("第 8 篇的十个示例均已通过。")

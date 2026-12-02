@@ -1,0 +1,290 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>6.4　数据增强与合成数据 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 6 篇 · 数据：样本与特征</p><h1>6.4　数据增强与合成数据</h1><p class="lead">增强与合成都是在已有样本之外造出新的训练行。本章回答：一条造出来的样本带进了什么信息，什么时候它的标签仍然可信，什么时候它只是在重复模型已经知道的东西。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch119.svg" alt="6.4　数据增强与合成数据的计算示意"><figcaption>标签在变换下不变：增强写入先验；标签被变换改写：增强制造错标；混合样本：标签权重跟随实际面积；伪标签：只收置信样本，逐步并入</figcaption></figure><!-- lesson-generated:end -->
+<h2 id="section-6-4-1">6.4.1　一个例子：把上升的斜坡倒过来，标签还是“上升”吗</h2>
+<p>教学设定：信号长 16 个点，首尾相接；其中一段长 5 的斜坡 \((-1,-0.5,0,0.5,1)\) 放在随机位置，再加标准差 0.3 的噪声。斜坡上升记为类 1，下降记为类 0。标签只取决于方向，与斜坡在哪里无关。</p>
+<p>手算两种变换。把信号循环右移 3 格，斜坡仍是 \((-1,-0.5,0,0.5,1)\)，只是位置变了，标签不变。把信号在时间上反转，斜坡变成 \((1,0.5,0,-0.5,-1)\)，真实标签已经变成 0，增强却照搬原来的 1。若每条样本以 1/2 的概率被反转，训练集中“看起来上升”的信号有一半标着 0、一半标着 1，方向与标签在训练分布里统计独立，最优分类器只能猜。</p>
+<p>实验用 40 条训练样本训练一个两层 MLP（三个随机种子取平均，片段 1）。不增强时测试准确率 0.564，每步对整批做随机循环平移后为 0.789，随机反转后为 0.499。MLP 本身没有平移不变性，40 条样本不足以让它从数据里学到这一点；平移增强等于把“标签与位置无关”这一先验直接写进了训练分布。反转写进的是一个错误的先验。</p>
+<p>这可以写成一般的形式。设 \(G\) 是一组变换，增强后的经验风险是 \(\frac1n\sum_i\mathbb E_{g\sim Q}\,\ell(f(gx_i),y_i)\)。Chen、Dobriban 与 Lee 证明，若数据分布在 \(G\) 下精确不变（\(gX\) 与 \(X\) 同分布），这相当于把损失在每个样本的轨道上取平均，一种 Rao–Blackwell 化：偏差不变，方差按 Loewner 序不增；对强凸损失，误差界中的 \(\mathrm{tr}\,\mathrm{Cov}\,\nabla L\) 被减去 \(\mathbb E_X\mathrm{Cov}_g\nabla L(\theta,gX)\)，梯度沿轨道变化越大，收益越大（§3.1 式 (5)，§4 引理 1、命题 2、定理 4）。分布只近似不变时会多出一项偏差，变成偏差–方差权衡（§6）<a class="cite" href="#ref-10">[S6.4-6]</a>。Dao 等从核方法的角度给出互补的解释：对线性模型，增强在一阶近似下等于把特征换成所有变换版本的平均特征，二阶项则是输出 \(w^\top\phi\) 在变换下的方差正则（§4.1–4.2）<a class="cite" href="#ref-7">[S6.4-5]</a>。</p>
+<p>所以判断一个增强能不能用，问的不是“图像看起来还像不像”，而是 \(P(y\mid gx)=P(y\mid x)\) 是否成立。水平翻转对猫狗分类成立，对数字“6”与“9”、对左右转向的驾驶指令不成立；循环平移对上面的斜坡成立，对需要绝对时间位置的事件检测不成立。</p>
+<p>不变性是否成立，很难从训练指标上看出来。模型在增强数据上训练后，会学会对变换前后给出一致的预测，所以“验证集原图与变换图的预测是否一致”只能说明增强被学进去了，说明不了标签是否正确。可检查的做法有三种：从增强后的样本中抽一批交给标注者重新打标签，直接估计标签翻转率；在不做增强的保留集上逐个变换做消融，看去掉哪一个变换后哪些类别的指标回升；对有物理或语义约束的任务（左右、方向、计数、时间先后），先写下任务的对称群，再只从中选变换。实验里的反转增强在训练损失上并不显眼，测试准确率却是 0.499，与随机猜测无异。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/augmentation.py" data-snippet="1"><figcaption>片段 1 · 破坏标签的增强：时间反转</figcaption><p>一半样本被反转后仍沿用原标签；与 augment_shift 对照，后者只改位置、保持标签。</p><pre><code class="language-python">def augment_reverse(x, rng):
+    # 时间反转把上升变成下降：标签不再保持，增强在制造错标样本。
+    flip = rng.random(len(x)) &lt; 0.5
+    out = x.copy()
+    out[flip] = out[flip, ::-1]
+    return out
+</code></pre><p class="snippet-source">摘自 examples/data/augmentation.py · augment_reverse；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="image-augmentation">6.4.2　图像：保持标签的变换与混合标签的变换</h2>
+<p>图像增强大致分两类。第一类改输入、不改标签，默认不变性成立：随机裁剪、翻转、颜色扰动，以及 Cutout。DeVries 与 Taylor 的 Cutout 在随机位置遮掉一个方块，CIFAR-10 取 16×16，CIFAR-100 取 8×8，类别越多最优方块越小（§4.1）；方块中心在整张图内均匀选取，允许方块部分落在图外，作者说这一点对效果至关重要（§3.2）。在标准翻转加裁剪的基础上，ResNet-18 在 CIFAR-10 上的测试错误率由 4.72% 降到 3.99%（表 1）<a class="cite" href="#ref-4">[S6.4-1]</a>。</p>
+<p>第二类同时改输入和标签。mixup 取两条样本做凸组合 \(\tilde x=\lambda x_i+(1-\lambda)x_j\)，\(\tilde y=\lambda y_i+(1-\lambda)y_j\)，\(\lambda\sim\mathrm{Beta}(\alpha,\alpha)\)，\(\alpha\to0\) 时退回普通经验风险最小化（§2）；作者把它表述为一种邻域风险最小化（§5）。ImageNet 上 \(\alpha\in[0.1,0.4]\) 有效，\(\alpha\) 大时欠拟合（§3.1）；ResNet-50 训练 200 个 epoch，top-1 错误率由 23.6% 降到 22.1%（表 1）<a class="cite" href="#ref-5">[S6.4-2]</a>。因为交叉熵对目标线性，软标签的损失恰好等于两份硬标签交叉熵按 \(\lambda\) 加权，实现时不必构造软标签（实验断言了这一等式）。CutMix 把 B 图中的一个矩形贴到 A 图上，标签按面积混合：\(\lambda\) 取自均匀分布，框宽高为 \(W\sqrt{1-\lambda}\)、\(H\sqrt{1-\lambda}\)，中心均匀落点（§3.1，式 (1)(2)）。ResNet-50 在 ImageNet 上的 top-1 错误率：基线 23.68%，Cutout 22.93%，Mixup 22.58%，CutMix 21.40%（表 3）<a class="cite" href="#ref-6">[S6.4-3]</a>。</p>
+<p>CutMix 有一个容易漏掉的细节：框越界时被裁掉，附录算法 A1 随后按实际粘贴面积重算 \(\lambda\) <a class="cite" href="#ref-6">[S6.4-3]</a>。实验在 32×32 图上抽 1000 次（片段 2），每次都核对标签权重等于真实像素比例；名义 \(\lambda\) 的均值为 0.516，重算后为 0.707。也就是说，实际的标签混合比例并不服从均匀分布，而是偏向 A 图。若实现里省掉重算，标签与像素就不再对应，等于引入了系统性的标签噪声。</p>
+<p>混合类增强并不假定 \(P(y\mid gx)=P(y\mid x)\)，它假定的是“输入的部分混合对应标签的同比例混合”。对 CutMix 而言，若贴上的矩形恰好盖住 A 图的目标物体，标签仍给 A 留下 \(\lambda\) 的份额，这时标签保持性同样被破坏，只是以概率出现。</p>
+<p>手工挑选增强组合与强度的搜索空间很大。RandAugment 把它压到两个整数：每张图从 14 种变换中等概率选 \(N\) 个依次施加，所有变换共用一个强度 \(M\)（§3，图 2）；搜索空间约 \(10^2\)，AutoAugment 约 \(10^{32}\)（表 1）。ResNet-50 上它与 AutoAugment 同为 77.6% top-1（表 3）。在 CIFAR-10 的 Wide-ResNet 上，最优强度随网络变大、训练集变大而单调上升（§4.1，图 3）<a class="cite" href="#ref-9">[S6.4-4]</a>。可以用 6.4.1 的偏差–方差权衡来理解：模型容量越大，方差项越重要，越能承受强增强带来的偏差。</p>
+<p>平均准确率上升，不等于每一类都受益。Balestriero、Bottou 与 LeCun 发现，ImageNet 上的 ResNet-50 加入随机裁剪后，“barn spider”类的测试准确率从 68% 降到 46%（摘要）；增强越强，平均准确率越高，同时部分类别的准确率越低，Welch t 检验在 95% 置信度下对 4.4% 的类别拒绝了“无影响”的原假设（§2.3，图 4）<a class="cite" href="#ref-14">[S6.4-7]</a>。裁剪掉的区域恰好是区分这些类别的证据。评估增强应同时报告逐类指标，而不只是平均值。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/augmentation.py" data-snippet="2"><figcaption>片段 2 · CutMix 的框与面积校正</figcaption><p>框面积按 1−λ 取，中心均匀落点；越界部分裁掉后按实际粘贴面积重算 λ，与原文附录算法 A1 一致。</p><pre><code class="language-python">def cutmix_box(height, width, lam, rng):
+    &quot;&quot;&quot;CutMix：框面积约为 (1−λ)HW，中心均匀落点，越界部分裁掉后按实际面积重算 λ。&quot;&quot;&quot;
+    cut_h, cut_w = int(height * np.sqrt(1 - lam)), int(width * np.sqrt(1 - lam))
+    cy, cx = rng.integers(height), rng.integers(width)
+    y0, y1 = np.clip([cy - cut_h // 2, cy + cut_h // 2], 0, height)
+    x0, x1 = np.clip([cx - cut_w // 2, cx + cut_w // 2], 0, width)
+    lam_adjusted = 1 - (y1 - y0) * (x1 - x0) / (height * width)
+    return (y0, y1, x0, x1), lam_adjusted
+</code></pre><p class="snippet-source">摘自 examples/data/augmentation.py · cutmix_box；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="text-tabular-timeseries">6.4.3　文本、表格与时序</h2>
+<p>文本是离散的，换一个词就可能改变意思，因而难以定义保持标签的连续扰动。回译把方向倒过来：Sennrich 等用一个目标语言到源语言的模型，把目标语言的单语语料翻成“合成源句”，与人工平行语料混合训练，不区分两者（§3.2）。关键在于只有源端是合成的，目标端是真实文本（§3.2）；作者预期这比自训练对自动翻译中的噪声更稳健，因为模型要学着输出的永远是人写的句子（§5）。WMT 英德翻译 newstest2015 上，单模型 BLEU 由 22.8 升到 25.7；只加空源句的单语数据为 23.2（表 3）<a class="cite" href="#ref-3">[S6.4-8]</a>。</p>
+<p>EDA 是四种词级操作：同义词替换、随机插入同义词、随机交换两个词、按概率随机删除，改动比例由 \(\alpha\) 控制（§2）。在五个分类任务上，训练集 500 条时平均提升 3.0 个百分点，全量数据时只有 0.8（§4.1，表 2）；推荐参数随训练集规模变化，500 条时 \(\alpha=0.05\)、每句造 16 条（表 3）。标签是否保持，作者只用 t-SNE 做了定性检查（§4.3），同时承认用预训练模型时收益可以忽略（§6）<a class="cite" href="#ref-8">[S6.4-9]</a>。一种解释（本书观点）是：EDA 引入的先验是“少量词序和同义词扰动不改标签”，预训练模型已经从大规模语料中学到了这一点，再加一遍就没有多少新信息。</p>
+<p>表格数据没有天然的不变变换，过采样少数类时常用插值。SMOTE 在每个少数类样本与它的 \(k\) 个少数类近邻（原文取 5）之间的线段上随机取点，\(x_{\text{new}}=x+\text{gap}\cdot(x_{\text{nn}}-x)\)，\(\text{gap}\in[0,1]\)（§4.2）；含类别特征的版本 SMOTE-NC 在距离中为类别差异加上连续特征标准差的中位数，并取近邻中的多数值（§6.1）<a class="cite" href="#ref-1">[S6.4-10]</a>。插值隐含的假设是少数类在近邻之间的线段上仍是少数类，即少数类区域局部凸。实验把 60 个少数类样本分成中心相距 6、标准差 0.5 的两簇，并把两簇之间 \(|x_1|<1.5\) 的带状区域设为多数类区域（片段 3）：\(k=5\) 时近邻都在本簇，合成点落入中间带的比例为 0；\(k=40\) 时近邻必然跨簇，比例升到 14.7%，这些点是贴着少数类标签的多数类区域样本。插值的线段长度和少数类区域的形状一起决定标签是否保持，而这两者都没有被任何检验约束。</p>
+<p>时序增强分作用于幅值的（加噪、缩放、幅值扭曲）、作用于时间轴的（切片、置换、时间扭曲、窗口扭曲）和作用于频域的。Iwana 与 Uchida 在 128 个 UCR 数据集、6 种网络上比较了 12 种方法：切片、窗口扭曲等效果最好，旋转、置换和时间扭曲常显著降低准确率，对 MLP 和 LSTM-FCN 多数增强是有害的（§7）；他们最推荐窗口扭曲（§8）<a class="cite" href="#ref-13">[S6.4-11]</a>。置换打乱片段顺序，会破坏依赖顺序的标签，这又是一个 \(P(y\mid gx)\ne P(y\mid x)\) 的例子。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/augmentation.py" data-snippet="3"><figcaption>片段 3 · SMOTE：少数类近邻之间插值</figcaption><p>近邻只在少数类内部找；k 越大，越可能连到另一簇，线段穿过多数类区域。</p><pre><code class="language-python">def smote(minority, n_new, k, rng):
+    # 在少数类样本与其 k 个少数类近邻之间的线段上均匀取点。
+    d = np.linalg.norm(minority[:, None] - minority[None], axis=2)
+    np.fill_diagonal(d, np.inf)
+    neighbors = np.argsort(d, axis=1)[:, :k]
+    base = rng.integers(len(minority), size=n_new)
+    pick = neighbors[base, rng.integers(k, size=n_new)]
+    gap = rng.random((n_new, 1))
+    return minority[base] + gap * (minority[pick] - minority[base])
+</code></pre><p class="snippet-source">摘自 examples/data/augmentation.py · smote；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="pseudo-labels">6.4.4　伪标签与自训练</h2>
+<p>前面的增强只改输入。伪标签更进一步：用模型给无标签样本造标签。Lee 把每次权重更新时模型的 argmax 当作无标签样本的标签，与有标签损失一起训练，权重 \(\alpha(t)\) 从 0 线性升到 3，过早给大权重会干扰有标签数据的训练（§2.4，式 (14)–(16)）；他把这一做法解释为熵正则，让决策边界穿过低密度区（§3.1、§3.3）。MNIST 只用 600 个标签时，测试错误率由 8.57% 降到 5.03%（表 2）<a class="cite" href="#ref-2">[S6.4-12]</a>。</p>
+<p>伪标签的风险是确认偏差：模型早期的错误被写成标签，又被模型学回去。两个后续工作都用“限制伪标签进入的条件”加“在学生端加噪”来控制它。Noisy Student 用不加噪的教师给干净的无标签图像打软或硬伪标签，再训练一个同样大或更大、带 RandAugment、dropout 与随机深度的学生，然后学生当教师迭代（§2，算法 1）。无标签数据来自约 3 亿张 JFT 图像，只保留教师置信度高于 0.3 的图，并按类均衡到每类至多 13 万张（§3.1）。EfficientNet-L2 在 ImageNet 上达到 88.4% top-1，此前最好的结果是 86.4%（表 1、表 2）。消融中，B5 学生在 1.3 亿张无标签图上为 85.1%，去掉输入增强为 84.6%，去掉全部噪声为 84.3%，纯监督为 84.0%（表 6）<a class="cite" href="#ref-11">[S6.4-13]</a>。</p>
+<p>Noisy Student 还有两个容易被忽略的设定。软伪标签与硬伪标签在域内无标签数据上效果相近，但对域外无标签数据，硬伪标签可能拉低性能，软伪标签更稳健（§3.1，附录研究 3）；按类均衡无标签数据主要帮助小模型，大模型上差距缩小（表 12）。教师–学生迭代三轮，top-1 依次为 87.6%、88.1%、88.4%（表 7）<a class="cite" href="#ref-11">[S6.4-13]</a>。前者说明伪标签携带的置信度本身有用；后者的增幅逐轮变小。</p>
+<p>FixMatch 把两件事合进一个损失：对无标签图像做弱增强（翻转加平移），取模型的 argmax 作为硬伪标签，只有最大概率不低于 \(\tau\) 时才用它，去监督同一图像强增强（RandAugment 或 CTAugment 加 Cutout）后的预测（§2.2，式 (3)(4)；§2.3）。\(\tau=0.95\) 时错误率最低（§4，§5.1）。CIFAR-10 上 40 个标签的错误率为 13.81±3.37%，250 个标签为 5.07±0.65%（表 2，RandAugment 版本）。每类只给一个标签时，四组随机标签的准确率在 48.58% 到 85.32% 之间，中位数 64.28%（§4.4）<a class="cite" href="#ref-12">[S6.4-14]</a>：结果强烈依赖初始标签落在哪里。</p>
+<p>实验把这一机制拆到最小（片段 4）。双月数据每类 3 个标签、1000 个无标签点，换 12 组标签各跑一次。分类器是最近邻，置信度取到已标注集的距离，每轮只给最近的一部分无标签点打标签并并入已标注集。只用 6 个标签时平均准确率 0.845；每轮只收 2% 时为 0.994，最差一组 0.990，标签沿着每条月牙传播；每轮收 20% 时平均降到 0.894，最差一组 0.713，大步长让标签越过两月之间最窄处传到另一条月牙上。作为对照，用 RBF 特征上的 logistic 回归、阈值 0.95 做自训练，平均由 0.788 到 0.818，但 12 组里 5 组上升、5 组下降。区别在于置信度是否反映数据的簇结构：最近邻的距离直接度量“离已知样本有多远”，logistic 回归离开数据后仍可以给出很高的概率。阈值只有在置信度可信时才是安全阀，FixMatch 依赖弱、强增强之间的一致性，Noisy Student 依赖不加噪的教师，都是为了让置信度更接近这一点。伪标签本身的噪声建模与清洗方法见 <a href="ch117.html">6.2</a>。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/augmentation.py" data-snippet="4"><figcaption>片段 4 · 按距离逐步并入的自训练</figcaption><p>置信度取到已标注集的距离，每轮只给最近的 fraction 比例打标签；fraction 越大，越容易跨过两类之间的窄处。</p><pre><code class="language-python">def self_train_nearest(x_lab, y_lab, x_unlab, fraction):
+    &quot;&quot;&quot;置信度取到已标注集的距离：每轮只给最近的 fraction 比例无标签点打标签，再并入已标注集。&quot;&quot;&quot;
+    x_lab, y_lab, x_unlab = x_lab.copy(), y_lab.copy(), x_unlab.copy()
+    while len(x_unlab):
+        labels, dist = nearest_label(x_lab, y_lab, x_unlab)
+        take = np.argsort(dist)[:max(1, int(fraction * len(x_unlab)))]
+        x_lab, y_lab = np.vstack([x_lab, x_unlab[take]]), np.concatenate([y_lab, labels[take]])
+        x_unlab = np.delete(x_unlab, take, axis=0)
+    return x_lab, y_lab
+</code></pre><p class="snippet-source">摘自 examples/data/augmentation.py · self_train_nearest；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="synthetic-boundary">6.4.5　合成数据：什么时候只是在重复已知</h2>
+<p>把本章的方法按“新信息来自哪里”排一下。保持标签的增强，新信息来自人写下的不变性先验；回译的新信息来自真实的目标端文本，合成的只是输入；伪标签的新信息来自无标签输入的分布形状，标签本身来自模型；完全由生成模型产生的样本，输入和标签都来自模型，新信息只能来自生成模型训练时见过的数据，以及生成之后的筛选与验证。</p>
+<p>最后一种若不加约束地循环使用，会出现模型崩溃。Shumailov 等把它定义为一个退化过程：一代模型生成的数据污染下一代的训练集，模型逐渐误读现实；早期崩溃丢失分布的尾部，晚期收敛到与原分布相去甚远、方差显著缩小的分布。在 OPT-125m 的实验里，每一代都只用上一代生成的文本微调时性能下降；每代保留 10% 原始数据时只有轻微退化（“Model collapse in language models”一节，图 1）<a class="cite" href="#ref-15">[S6.4-15]</a>。这一结论针对的是“只用生成数据替换真实数据”的设定，不等于说合成数据一定有害：回译、带验证的程序合成和经过筛选的推理轨迹，都在生成之外引入了外部信号。尾部为什么先丢、怎样通过验证让生成数据带来新知识，见 <a href="ch107.html#tails-and-replacement">13.2</a>；大模型后训练中 SFT 与 rollout 样本怎样生成和筛选，见 <a href="ch125.html">6.6</a>。</p>
+<p>回到本章的判据：一条造出来的样本是否有用，取决于两个可检查的问题。它的标签在变换或生成之后是否仍对，这要逐类、逐变换检查，而不是看平均准确率；它带进的信息是否已经被模型掌握，预训练模型上 EDA 收益消失、只用生成数据迭代导致崩溃，都是“没有新信息”的表现。</p>
+<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/data/augmentation.py">下载 examples/data/augmentation.py</a></p><pre><code class="language-bash">python examples/data/augmentation.py</code></pre><details class="code-example" open><summary>examples/data/augmentation.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;增强是不变性先验：保持标签的变换帮助小样本，破坏标签的变换把准确率推回随机；附 Mixup/CutMix 标签、SMOTE 越界与自训练的确认偏差。&quot;&quot;&quot;
+
+import numpy as np
+import torch
+from sklearn.linear_model import LogisticRegression
+
+torch.set_num_threads(1)
+
+LENGTH = 16
+
+
+def make_ramps(n, rng):
+    &quot;&quot;&quot;长度 16 的循环信号：一段长 5 的斜坡放在随机位置，上升为类 1、下降为类 0，叠加噪声。&quot;&quot;&quot;
+    y = rng.integers(0, 2, n)
+    ramp = np.linspace(-1, 1, 5)
+    x = np.zeros((n, LENGTH))
+    for i in range(n):
+        start = rng.integers(LENGTH)
+        segment = ramp if y[i] == 1 else ramp[::-1]
+        x[i, (start + np.arange(5)) % LENGTH] = segment
+    return x + 0.3 * rng.normal(size=x.shape), y
+
+
+def augment_shift(x, rng):
+    # 循环平移：标签只看斜坡方向，与位置无关，所以这一变换保持标签。
+    shifts = rng.integers(LENGTH, size=len(x))
+    return np.stack([np.roll(row, s) for row, s in zip(x, shifts)])
+
+
+def augment_reverse(x, rng):
+    # 时间反转把上升变成下降：标签不再保持，增强在制造错标样本。
+    flip = rng.random(len(x)) &lt; 0.5
+    out = x.copy()
+    out[flip] = out[flip, ::-1]
+    return out
+
+
+def train_mlp(x, y, steps, seed, augment=None):
+    torch.manual_seed(seed)
+    rng = np.random.default_rng(seed)
+    model = torch.nn.Sequential(torch.nn.Linear(LENGTH, 64), torch.nn.ReLU(), torch.nn.Linear(64, 2))
+    opt = torch.optim.Adam(model.parameters(), lr=3e-3, weight_decay=1e-4)
+    yt = torch.tensor(y)
+    for _ in range(steps):
+        xb = x if augment is None else augment(x, rng)
+        opt.zero_grad()
+        loss = torch.nn.functional.cross_entropy(model(torch.tensor(xb, dtype=torch.float32)), yt)
+        loss.backward()
+        opt.step()
+    return model
+
+
+def accuracy(model, x, y):
+    with torch.no_grad():
+        pred = model(torch.tensor(x, dtype=torch.float32)).argmax(1).numpy()
+    return float((pred == y).mean())
+
+
+def mixup_loss(logits, y_a, y_b, lam):
+    # 混合标签的交叉熵对目标是线性的，等于两份硬标签交叉熵的加权和。
+    soft = lam * torch.nn.functional.one_hot(y_a, logits.shape[1]) + (1 - lam) * torch.nn.functional.one_hot(y_b, logits.shape[1])
+    return -(soft * logits.log_softmax(1)).sum(1).mean()
+
+
+def cutmix_box(height, width, lam, rng):
+    &quot;&quot;&quot;CutMix：框面积约为 (1−λ)HW，中心均匀落点，越界部分裁掉后按实际面积重算 λ。&quot;&quot;&quot;
+    cut_h, cut_w = int(height * np.sqrt(1 - lam)), int(width * np.sqrt(1 - lam))
+    cy, cx = rng.integers(height), rng.integers(width)
+    y0, y1 = np.clip([cy - cut_h // 2, cy + cut_h // 2], 0, height)
+    x0, x1 = np.clip([cx - cut_w // 2, cx + cut_w // 2], 0, width)
+    lam_adjusted = 1 - (y1 - y0) * (x1 - x0) / (height * width)
+    return (y0, y1, x0, x1), lam_adjusted
+
+
+def smote(minority, n_new, k, rng):
+    # 在少数类样本与其 k 个少数类近邻之间的线段上均匀取点。
+    d = np.linalg.norm(minority[:, None] - minority[None], axis=2)
+    np.fill_diagonal(d, np.inf)
+    neighbors = np.argsort(d, axis=1)[:, :k]
+    base = rng.integers(len(minority), size=n_new)
+    pick = neighbors[base, rng.integers(k, size=n_new)]
+    gap = rng.random((n_new, 1))
+    return minority[base] + gap * (minority[pick] - minority[base])
+
+
+def make_two_moons(n, rng, noise=0.12):
+    y = rng.integers(0, 2, n)
+    t = rng.random(n) * np.pi
+    x = np.where(y[:, None] == 0,
+                 np.c_[np.cos(t), np.sin(t)],
+                 np.c_[1 - np.cos(t), 0.5 - np.sin(t)])
+    return x + noise * rng.normal(size=x.shape), y
+
+
+def rbf_features(x, centers, gamma=4.0):
+    return np.exp(-gamma * np.square(x[:, None] - centers[None]).sum(2))
+
+
+def self_train_logistic(x_lab, y_lab, x_unlab, threshold, rounds, centers):
+    &quot;&quot;&quot;每轮用当前模型给无标签样本打伪标签，只收下最大概率不低于阈值的样本重新训练。&quot;&quot;&quot;
+    feats_lab, feats_unlab = rbf_features(x_lab, centers), rbf_features(x_unlab, centers)
+    clf = LogisticRegression(C=10.0, max_iter=2000).fit(feats_lab, y_lab)
+    for _ in range(rounds):
+        prob = clf.predict_proba(feats_unlab)
+        keep = prob.max(1) &gt;= threshold
+        clf = LogisticRegression(C=10.0, max_iter=2000).fit(
+            np.vstack([feats_lab, feats_unlab[keep]]), np.concatenate([y_lab, prob[keep].argmax(1)]))
+    return clf
+
+
+def nearest_label(x_lab, y_lab, x):
+    d = np.linalg.norm(x[:, None] - x_lab[None], axis=2)
+    return y_lab[d.argmin(1)], d.min(1)
+
+
+def self_train_nearest(x_lab, y_lab, x_unlab, fraction):
+    &quot;&quot;&quot;置信度取到已标注集的距离：每轮只给最近的 fraction 比例无标签点打标签，再并入已标注集。&quot;&quot;&quot;
+    x_lab, y_lab, x_unlab = x_lab.copy(), y_lab.copy(), x_unlab.copy()
+    while len(x_unlab):
+        labels, dist = nearest_label(x_lab, y_lab, x_unlab)
+        take = np.argsort(dist)[:max(1, int(fraction * len(x_unlab)))]
+        x_lab, y_lab = np.vstack([x_lab, x_unlab[take]]), np.concatenate([y_lab, labels[take]])
+        x_unlab = np.delete(x_unlab, take, axis=0)
+    return x_lab, y_lab
+
+
+def compare_self_training(n_draws):
+    x_eval, y_eval = make_two_moons(4000, np.random.default_rng(2))
+    centers = np.random.default_rng(3).uniform([-1.2, -0.8], [2.2, 1.3], size=(60, 2))
+    rows = []
+    for draw in range(n_draws):
+        x_all, y_all = make_two_moons(1006, np.random.default_rng(10 + draw))
+        lab = np.r_[np.flatnonzero(y_all == 0)[:3], np.flatnonzero(y_all == 1)[:3]]
+        unlab = np.setdiff1d(np.arange(len(y_all)), lab)
+        acc = lambda pred: float((pred == y_eval).mean())
+        nn_sup = acc(nearest_label(x_all[lab], y_all[lab], x_eval)[0])
+        nn_self = []
+        for fraction in (0.02, 0.2):
+            x_grow, y_grow = self_train_nearest(x_all[lab], y_all[lab], x_all[unlab], fraction)
+            nn_self.append(acc(nearest_label(x_grow, y_grow, x_eval)[0]))
+        lr_sup = acc(self_train_logistic(x_all[lab], y_all[lab], x_all[unlab], 1.1, 0, centers).predict(rbf_features(x_eval, centers)))
+        lr_self = acc(self_train_logistic(x_all[lab], y_all[lab], x_all[unlab], 0.95, 10, centers).predict(rbf_features(x_eval, centers)))
+        rows.append((nn_sup, *nn_self, lr_sup, lr_self))
+    return np.array(rows)
+
+
+def main():
+    rng = np.random.default_rng(0)
+
+    # 不变性：40 个训练样本，平移保持标签，反转破坏标签。
+    x_train, y_train = make_ramps(40, rng)
+    x_test, y_test = make_ramps(4000, rng)
+    accs = {name: np.mean([accuracy(train_mlp(x_train, y_train, 400, seed, aug), x_test, y_test) for seed in range(3)])
+            for name, aug in [(&quot;none&quot;, None), (&quot;shift&quot;, augment_shift), (&quot;reverse&quot;, augment_reverse)]}
+    print(&quot;ramps n=40: test accuracy &quot; + &quot;, &quot;.join(f&quot;{k} {v:.3f}&quot; for k, v in accs.items()))
+    assert accs[&quot;shift&quot;] &gt; accs[&quot;none&quot;] + 0.1
+    assert accs[&quot;reverse&quot;] &lt; 0.6
+
+    # Mixup：软标签交叉熵等于两份交叉熵按 λ 加权。
+    logits = torch.randn(8, 5, generator=torch.Generator().manual_seed(0))
+    y_a, y_b, lam = torch.arange(8) % 5, (torch.arange(8) + 2) % 5, 0.3
+    ce = torch.nn.functional.cross_entropy
+    torch.testing.assert_close(mixup_loss(logits, y_a, y_b, lam), lam * ce(logits, y_a) + (1 - lam) * ce(logits, y_b))
+
+    # CutMix：越界裁剪后，标签权重仍等于真实粘贴面积。
+    img_a, img_b = np.zeros((32, 32)), np.ones((32, 32))
+    lam_requested, lam_used = [], []
+    for _ in range(1000):
+        lam = rng.random()
+        (y0, y1, x0, x1), lam_adj = cutmix_box(32, 32, lam, rng)
+        mixed = img_a.copy()
+        mixed[y0:y1, x0:x1] = img_b[y0:y1, x0:x1]
+        assert abs((1 - mixed.mean()) - lam_adj) &lt; 1e-12
+        lam_requested.append(lam)
+        lam_used.append(lam_adj)
+    drift = np.mean(lam_used) - np.mean(lam_requested)
+    print(f&quot;cutmix: mean requested lambda {np.mean(lam_requested):.3f}, mean area-adjusted {np.mean(lam_used):.3f}&quot;)
+    assert drift &gt; 0.05
+
+    # SMOTE：少数类分成两簇，中间是多数类；k 越大，越多合成点落进多数类区域。
+    minority = np.vstack([rng.normal([-3, 0], 0.5, (30, 2)), rng.normal([3, 0], 0.5, (30, 2))])
+    in_majority = {}
+    for k in (5, 40):
+        synthetic = smote(minority, 3000, k, np.random.default_rng(k))
+        in_majority[k] = float(np.mean(np.abs(synthetic[:, 0]) &lt; 1.5))
+    print(f&quot;smote: share of synthetic points in majority band |x|&lt;1.5: k=5 {in_majority[5]:.3f}, k=40 {in_majority[40]:.3f}&quot;)
+    assert in_majority[5] &lt; 0.02 and in_majority[40] &gt; 0.1
+
+    # 自训练：双月数据，每类 3 个标签、1000 个无标签样本，换 12 组标签各跑一次。
+    rows = compare_self_training(12)
+    nn_sup, nn_slow, nn_fast, lr_sup, lr_self = rows.mean(0)
+    lr_up = int((rows[:, 4] &gt; rows[:, 3] + 0.01).sum())
+    lr_down = int((rows[:, 4] &lt; rows[:, 3] - 0.01).sum())
+    print(f&quot;self-training, two moons, 6 labels, 12 draws: nearest-neighbour {nn_sup:.3f}, &quot;
+          f&quot;admit 2%/round {nn_slow:.3f} (worst {rows[:, 1].min():.3f}), admit 20%/round {nn_fast:.3f} &quot;
+          f&quot;(worst {rows[:, 2].min():.3f}); logistic-RBF tau=0.95 {lr_sup:.3f} -&gt; {lr_self:.3f} (up {lr_up}, down {lr_down})&quot;)
+    assert nn_slow &gt; nn_sup + 0.1 and rows[:, 1].min() &gt; 0.95
+    assert nn_fast &lt; nn_slow - 0.03
+    assert lr_down &gt; 0
+
+    print(f&quot;augmentation PASS: shift {accs[&#x27;none&#x27;]:.2f}-&gt;{accs[&#x27;shift&#x27;]:.2f}, reverse {accs[&#x27;reverse&#x27;]:.2f}; &quot;
+          f&quot;smote k=40 majority share {in_majority[40]:.2f}; nearest-neighbour self-training {nn_sup:.2f}-&gt;{nn_slow:.2f}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references">
+<h2>参考文献</h2>
+<p class="ref-note">论文按发表年份排列，条目末尾是正文引用编号。</p>
+<p class="ref-note">本章程序用合成数据核对增强的不变性先验、Mixup/CutMix 标签、SMOTE 插值越界和自训练的确认偏差；不代表真实数据集上的效果。</p>
+<ol>
+  <li id="ref-1"><span class="ref-year">2002</span> Nitesh V. Chawla, Kevin W. Bowyer, Lawrence O. Hall, W. Philip Kegelmeyer. <cite>SMOTE: Synthetic Minority Over-sampling Technique</cite>. Journal of Artificial Intelligence Research 16:321–357. <a href="https://arxiv.org/abs/1106.1813">arXiv:1106.1813</a>. <span class="ref-ids">S6.4-10</span></li>
+  <li id="ref-2"><span class="ref-year">2013</span> Dong-Hyun Lee. <cite>Pseudo-Label: The Simple and Efficient Semi-Supervised Learning Method for Deep Neural Networks</cite>. ICML 2013 Workshop on Challenges in Representation Learning. <a href="http://web.archive.org/web/20180219003323/http://deeplearning.net:80/wp-content/uploads/2013/03/pseudo_label_final.pdf">PDF（Wayback 存档）</a>. <span class="ref-ids">S6.4-12</span></li>
+  <li id="ref-3"><span class="ref-year">2016</span> Rico Sennrich, Barry Haddow, Alexandra Birch. <cite>Improving Neural Machine Translation Models with Monolingual Data</cite>. ACL 2016, 86–96. <a href="https://aclanthology.org/P16-1009/">ACL Anthology P16-1009</a>. <span class="ref-ids">S6.4-8</span></li>
+  <li id="ref-4"><span class="ref-year">2017</span> Terrance DeVries, Graham W. Taylor. <cite>Improved Regularization of Convolutional Neural Networks with Cutout</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/1708.04552">arXiv:1708.04552</a>. <span class="ref-ids">S6.4-1</span></li>
+  <li id="ref-5"><span class="ref-year">2018</span> Hongyi Zhang, Moustapha Cisse, Yann N. Dauphin, David Lopez-Paz. <cite>mixup: Beyond Empirical Risk Minimization</cite>. ICLR 2018. <a href="https://arxiv.org/abs/1710.09412">arXiv:1710.09412</a>. <span class="ref-ids">S6.4-2</span></li>
+  <li id="ref-6"><span class="ref-year">2019</span> Sangdoo Yun, Dongyoon Han, Seong Joon Oh, Sanghyuk Chun, Junsuk Choe, Youngjoon Yoo. <cite>CutMix: Regularization Strategy to Train Strong Classifiers with Localizable Features</cite>. ICCV 2019, 6023–6032. <a href="https://arxiv.org/abs/1905.04899">arXiv:1905.04899</a>. <span class="ref-ids">S6.4-3</span></li>
+  <li id="ref-7"><span class="ref-year">2019</span> Tri Dao, Albert Gu, Alexander J. Ratner, Virginia Smith, Christopher De Sa, Christopher Ré. <cite>A Kernel Theory of Modern Data Augmentation</cite>. ICML 2019 (PMLR 97), 1528–1537. <a href="https://arxiv.org/abs/1803.06084">arXiv:1803.06084</a>. <span class="ref-ids">S6.4-5</span></li>
+  <li id="ref-8"><span class="ref-year">2019</span> Jason Wei, Kai Zou. <cite>EDA: Easy Data Augmentation Techniques for Boosting Performance on Text Classification Tasks</cite>. EMNLP-IJCNLP 2019, 6382–6388. <a href="https://aclanthology.org/D19-1670/">ACL Anthology D19-1670</a>. <span class="ref-ids">S6.4-9</span></li>
+  <li id="ref-9"><span class="ref-year">2020</span> Ekin D. Cubuk, Barret Zoph, Jonathon Shlens, Quoc V. Le. <cite>RandAugment: Practical Automated Data Augmentation with a Reduced Search Space</cite>. CVPR Workshops 2020. <a href="https://arxiv.org/abs/1909.13719">arXiv:1909.13719</a>. <span class="ref-ids">S6.4-4</span></li>
+  <li id="ref-10"><span class="ref-year">2020</span> Shuxiao Chen, Edgar Dobriban, Jane H. Lee. <cite>A Group-Theoretic Framework for Data Augmentation</cite>. Journal of Machine Learning Research 21(245):1–71. <a href="https://arxiv.org/abs/1907.10905">arXiv:1907.10905</a>. <span class="ref-ids">S6.4-6</span></li>
+  <li id="ref-11"><span class="ref-year">2020</span> Qizhe Xie, Minh-Thang Luong, Eduard Hovy, Quoc V. Le. <cite>Self-Training With Noisy Student Improves ImageNet Classification</cite>. CVPR 2020, 10684–10695. <a href="https://arxiv.org/abs/1911.04252">arXiv:1911.04252</a>. <span class="ref-ids">S6.4-13</span></li>
+  <li id="ref-12"><span class="ref-year">2020</span> Kihyuk Sohn, David Berthelot, Chun-Liang Li, Zizhao Zhang, Nicholas Carlini, Ekin D. Cubuk, Alex Kurakin, Han Zhang, Colin Raffel. <cite>FixMatch: Simplifying Semi-Supervised Learning with Consistency and Confidence</cite>. NeurIPS 2020（作者顺序按 arXiv 版）. <a href="https://arxiv.org/abs/2001.07685">arXiv:2001.07685</a>. <span class="ref-ids">S6.4-14</span></li>
+  <li id="ref-13"><span class="ref-year">2021</span> Brian Kenji Iwana, Seiichi Uchida. <cite>An Empirical Survey of Data Augmentation for Time Series Classification with Neural Networks</cite>. PLOS ONE 16(7): e0254841（节号按 arXiv v4）. <a href="https://doi.org/10.1371/journal.pone.0254841">DOI:10.1371/journal.pone.0254841</a>；<a href="https://arxiv.org/abs/2007.15951v4">arXiv:2007.15951v4</a>. <span class="ref-ids">S6.4-11</span></li>
+  <li id="ref-14"><span class="ref-year">2022</span> Randall Balestriero, Léon Bottou, Yann LeCun. <cite>The Effects of Regularization and Data Augmentation are Class Dependent</cite>. NeurIPS 2022. <a href="https://arxiv.org/abs/2204.03632">arXiv:2204.03632</a>. <span class="ref-ids">S6.4-7</span></li>
+  <li id="ref-15"><span class="ref-year">2024</span> Ilia Shumailov, Zakhar Shumaylov, Yiren Zhao, Nicolas Papernot, Ross Anderson, Yarin Gal. <cite>AI Models Collapse When Trained on Recursively Generated Data</cite>. Nature 631:755–759；2025 年更正只涉及“理论直觉”一节. <a href="https://doi.org/10.1038/s41586-024-07566-y">DOI:10.1038/s41586-024-07566-y</a>. <span class="ref-ids">S6.4-15</span></li>
+</ol>
+</section><nav class="chapter-nav"><a class="nav-prev" href="ch118.html">上一页：6.3 样本权重与负采样</a><a class="nav-toc" href="../index.html#part-data">第 6 篇目录</a><a class="nav-next" href="ch120.html">下一页：6.5 预训练数据</a></nav></main></body></html>

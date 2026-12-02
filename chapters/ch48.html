@@ -38,7 +38,7 @@ assert chunks[[0, 1, 3, 4]].sum() == 0
 assert block.attn.in_proj_weight.grad.abs().sum() == 0
 assert block.ffn[0].weight.grad.abs().sum() == 0
 assert time.weight.grad.abs().sum() == 0
-</code></pre><p class="snippet-source">摘自 architectures/dit.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-21-4">2.21.4　DiT 是骨干，生成目标另选</h2><p>同一 latent Transformer 可预测噪声、速度或其他目标，但时间标度、损失与采样公式必须一起适配。<a href="ch72.html#section-6-9-1">第 6.9 节</a>会用 SiT 给出受控对照：骨干、参数量和计算量都与 DiT 相同，只换训练目标与采样器，FID 就有明显差别。真实 DiT 还有条件编码、训练配方和自编码器；小脚本没有完整训练，不生成有意义图像。领域篇会再将 U-Net 与 DiT 放回算力、分辨率和数据预算中比较。</p>
+</code></pre><p class="snippet-source">摘自 architectures/dit.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-21-4">2.21.4　DiT 是骨干，生成目标另选</h2><p>同一 latent Transformer 可预测噪声、速度或其他目标，但时间标度、损失与采样公式必须一起适配。<a href="ch72.html#section-6-9-1">第 7.9 节</a>会用 SiT 给出受控对照：骨干、参数量和计算量都与 DiT 相同，只换训练目标与采样器，FID 就有明显差别。真实 DiT 还有条件编码、训练配方和自编码器；小脚本没有完整训练，不生成有意义图像。领域篇会再将 U-Net 与 DiT 放回算力、分辨率和数据预算中比较。</p>
 <h2 id="section-2-21-5">2.21.5　把骨干接到真实的噪声预测目标</h2>
 <p>扩散 Transformer 是噪声或速度预测器的一种骨干。完整接口包括图像/latent 编码、带噪样本、噪声时间、条件、位置、输出头和反向采样器。DiT 与 DDPM、Flow Matching 不是互斥名字：可以改变训练目标而保留骨干，也可以改变骨干而保留路径。</p>
 <p>本章新增 NoiseDiT 直接复用前面的 AdaptiveBlock。4 通道、8×8 合成 latent 切成 16 个 token，时间嵌入参与 adaLN，输出头为每个 patch 预测噪声，再恢复原网格。单独下载运行时，需要把本章的 dit.py 与 diffusion_transformer.py 放在同一目录。</p>

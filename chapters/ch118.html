@@ -1,0 +1,307 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>6.3　样本权重、配比与负采样 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 6 篇 · 数据：样本与特征</p><h1>6.3　样本权重、配比与负采样</h1><p class="lead">训练集里每一行该出现几次、算多重，负样本从哪里抽，都不必照搬总体的比例。本章回答：改动样本的出现频率或权重之后，模型学到的量变成了什么，怎样换算回想要的量，代价落在哪里。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch118.svg" alt="6.3　样本权重、配比与负采样的计算示意"><figcaption>负例留存 β：logit 加 ln β 复原；按损失挑难例：排序不变，概率偏移；负例按 Q 抽：学到相对 Q 的对数比；流式估计间隔，logit 减 log p̂</figcaption></figure><!-- lesson-generated:end -->
+<h2 id="section-6-3-1">6.3.1　一个例子：丢掉九成负例之后，0.5 还是 0.5 吗</h2>
+<p>教学设定：一万条点击日志里有 100 次点击（正例）、9900 次未点击（负例），基率 1%。为了省算力，正例全留，负例各自以概率 \(\beta=0.1\) 留下，期望剩 990 条。训练集的正例比例变成 \(100/1090\approx9.17\%\)。在这份数据上训练的模型对某个输入输出 \(p_s=0.5\)，它在原始流量里的点击概率是多少？</p>
+<p>对任何固定输入 \(x\)，欠采样只改变负例被看到的次数，不改变正例，所以采样后的几率比是原几率比的 \(1/\beta\) 倍：</p>
+\[\frac{p_s}{1-p_s}=\frac{1}{\beta}\cdot\frac{p}{1-p}\quad\Longrightarrow\quad p=\frac{\beta p_s}{\beta p_s-p_s+1}.\]
+<p>代入 \(p_s=0.5\)：几率比 1 乘 0.1 得 0.1，\(p=0.05/0.55\approx0.091\)。模型说“一半一半”，真实点击率约 9%。换到 logit 上，校正就是加一个常数 \(\ln\beta=-2.303\)；它对所有输入相同，因此不改变排序，只改变概率的刻度。</p>
+<p>这一换算在统计里有两个出处。King 与 Zeng 讨论稀有事件的 logistic 回归时指出，在病例–对照或按结果抽样的设计下，斜率的最大似然估计仍然一致，只有截距需要按样本正例率 \(\bar y\) 与总体正例率 \(\tau\) 校正：\(\hat\beta_0-\ln\!\big[\tfrac{1-\tau}{\tau}\cdot\tfrac{\bar y}{1-\bar y}\big]\)（§4.1，式 (7)）<a class="cite" href="#ref-1">[S6.3-1]</a>。Dal Pozzolo 等把同一关系写成上面的概率形式，并把 \(\beta\) 定义为负例被欠采样留下的概率（§III，式 (4) 与式 (9)），同时说明这一变换不改变 \(p_s\) 给出的排序 <a class="cite" href="#ref-4">[S6.3-4]</a>。7.2 节推导过的正类权重 \(w\) 让最优 logit 整体加 \(\ln w\)（见 <a href="ch65.html#section-6-2-3">7.2.3</a>），这里是同一件事的样本侧版本：把负例留下 \(\beta\) 倍，在期望上等于给负例乘权重 \(\beta\)。</p>
+<p>实验把基率定为 1%，负例留存率 \(\beta=0.05\)，在 40 万条二维高斯数据上拟合几乎不加正则的 logistic 回归（片段 1）。全量拟合的截距为 −6.834；欠采样后的截距为 −3.907，加上 \(\ln0.05\) 得 −6.903，回到全量值附近。两组斜率分别是 (1.486, 1.510) 与 (1.500, 1.554)，差异在抽样误差的量级。测试集上，未校正模型的平均预测概率为 0.0865，是基率 0.0100 的 8.6 倍；校正后为 0.0101。两个模型的 AUC 都是 0.9322。</p>
+<p>校正公式成立有两个前提。其一，抽样只依赖标签，不依赖 \(x\)；若负例按某个特征分层抽取（例如只留活跃用户的未点击），留存率就是 \(\beta(x)\)，校正量随输入变化，需要逐层记录。其二，模型族足够描述 \(\log\frac{p}{1-p}\)。King 与 Zeng 提醒，模型设定有误时，先验校正的截距和斜率都没有加权估计稳健；他们因此在已知 \(\tau\) 时倾向加权，同时指出加权的常规标准误有严重偏差（§4.1–4.2）<a class="cite" href="#ref-1">[S6.3-1]</a>。</p>
+<p>识别漏做校正的最直接检查，是在未经抽样的验证集上比较平均预测概率与实际正例率（calibration-in-the-large）。实验里未校正模型的这一比值约为 8.6，校正后为 1.01。AUC、precision@k 这类只看排序的指标对此完全不敏感，两个模型的 AUC 相同；只用排序指标验收的模型，往往到接入出价、阈值决策或与其他模型的分数相加时才暴露问题。验证集本身不能跟着训练集一起欠采样，否则这项检查也随之失效。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/sample_weighting.py" data-snippet="1"><figcaption>片段 1 · 欠采样后的先验校正</figcaption><p>几率比乘回留存率 β，等价于 logit 加 ln β；对所有输入是同一个常数，所以不改变排序。</p><pre><code class="language-python">def prior_correct(p_sample, beta):
+    # 欠采样把几率比放大 1/beta 倍；乘回 beta 即还原，等价于 logit 加 ln(beta)。
+    return beta * p_sample / (beta * p_sample - p_sample + 1)
+</code></pre><p class="snippet-source">摘自 examples/data/sample_weighting.py · prior_correct；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="resample-or-reweight">6.3.2　重采样还是重加权：同一期望，不同方差</h2>
+<p>设训练集的样本分布是 \(q\)，想要优化的是分布 \(p\) 下的风险。只要 \(q\) 在 \(p\) 有质量的地方都有质量，就有两种等价的写法：按权重 \(w=p/q\) 加权平均损失，或者按 \(p\) 重新抽样再不加权地平均。两者的期望梯度相同，差别在方差和实现。</p>
+<p>加权估计的方差随权重的离散程度增长。一个常用的度量是 Kish 有效样本量 \(n_{\text{eff}}=(\sum_i w_i)^2/\sum_i w_i^2\)：权重全相等时等于行数，权重越不均匀越小。实验中欠采样后的 23834 行，若给负例乘回 \(1/\beta=20\)，有效样本量为 20229，约为行数的 85%（章末完整代码中的 <code>kish_effective_size</code>）。权重比更悬殊、或权重来自估计的密度比时（见 <a href="ch116.html">6.1</a> 的重要性加权），这个比例会小得多，少数大权重样本主导梯度。重采样把同样的不均匀性转成了重复：过采样让少数类样本在一个 epoch 里出现多次，欠采样直接扔掉信息。哪种更好取决于模型会不会记住重复样本。Buda 等在 MNIST、CIFAR-10 与 ImageNet 上系统比较了卷积网络的处理方式，结论是过采样在几乎所有场景里占优，应过采样到完全消除不平衡，且与某些经典模型不同，过采样没有使 CNN 过拟合（摘要；§4.6，图 8）；若关心整体正确率，应再按先验做阈值校正，并且阈值校正宜与过采样搭配，不宜与欠采样搭配（§5）<a class="cite" href="#ref-7">[S6.3-7]</a>。</p>
+<p>深度网络还有一个线性模型没有的现象。Byrd 与 Lipton 发现，只要网络能把训练集完全分开，重要性加权的作用在训练早期明显，随后逐渐消失：权重比在 256:1 到 1:256 之间时，训练足够多 epoch 后，加权与不加权的分类结果难以区分（§1.2）。L2 正则与批归一化能恢复一部分效果，dropout 不能；而对训练集中的某一类做子采样，则明确改变了网络的预测（§6）<a class="cite" href="#ref-8">[S6.3-8]</a>。一个与作者 §6 讨论一致的解释是：可分数据上交叉熵的梯度把参数推向范数无穷大的最大间隔方向，这个方向不依赖每个样本前面的常数权重。所以“加权”与“重采样”在凸模型上可以互换，在过参数化网络上要按训练时长与正则强度分开检验。</p>
+<p>介于两者之间，可以只改变抽样频率的幂次。Kang 等把类别级抽样写成 \(p_j=n_j^{\,q}/\sum_i n_i^{\,q}\)：\(q=1\) 是按实例自然抽样，\(q=0\) 是类别均衡，\(q=1/2\) 是平方根抽样（§3，式 (1)）。他们把训练拆成表示和分类器两段，发现自然抽样学到的表示最好，长尾识别所需的大部分改进只靠用类别均衡抽样重训分类器就能拿到（§5.2）；在 ImageNet-LT 上，ResNeXt-50 联合训练的 top-1 为 44.4%，固定表示、类别均衡重训分类器（cRT）为 49.5%（表 2）<a class="cite" href="#ref-12">[S6.3-12]</a>。同一族公式也管多数据源的配比。Lample 与 Conneau 定义 \(q_i=p_i^{\alpha}/\sum_j p_j^{\alpha}\)（§3.1），并用它在语言间抽取训练批次（§3.3，\(\alpha=0.7\)）<a class="cite" href="#ref-10">[S6.3-10]</a>，XLM-R 把 \(\alpha\) 定为 0.3，理由是高资源语言与低资源语言之间的此消彼长（§3，§5.1 图 5）<a class="cite" href="#ref-13">[S6.3-13]</a>。Arivazhagan 等的多语言翻译用温度 \(p_l^{1/T}\)，取 \(T=5\)：英译其他语言时，25 种低资源语言的平均 BLEU 由 \(T=1\) 的 6.24 升到 12.75，25 种高资源语言则由 28.63 降到 28.03（§4.2，表 2）<a class="cite" href="#ref-11">[S6.3-11]</a>。幂次越小，稀有来源出现越多，但每条稀有样本被重复的次数也越多。预训练语料的配比另有基于代理模型的方法，见 <a href="ch120.html">6.5</a>。</p>
+<h2 id="hard-example-mining">6.3.3　难例挖掘：按损失挑样本</h2>
+<p>另一类抽样不看类别，而看模型当前的损失。实验在基率 20% 的数据上拟合好 logistic 回归后，按损失排序，最难的 10% 样本贡献了 48.7% 的梯度范数（章末完整代码中的 <code>gradient_share_of_hardest</code>）。大量容易样本的梯度接近零，却照样占用前向与反向计算。</p>
+<p>Shrivastava 等的在线难例挖掘（OHEM）针对的是两阶段目标检测，候选区域里大量是容易判断的背景。做法是先对一个小批次内所有候选区域前向算损失，按损失排序，只取损失最大的 B/N 个做反向传播（N=2 张图，B=128）；排序前用 IoU 阈值 0.7 的非极大值抑制去掉高度重叠的区域，因为它们的损失相关，会被重复计数（§4.1）。实现上不把非难例的损失置零，而是维护一份只读的网络副本，只做全部区域的前向，再让正常副本只对选中的区域做前向和反向，因为置零的写法仍要为所有区域分配显存并执行反向（§4.2，图 2）。在 PASCAL VOC 2007 上，VGG16 的 mAP 从 67.2 升到 69.9（表 3）。原方法要把前景与背景比例维持在 1:3，并设背景重叠下限 bg_lo；OHEM 去掉了这两个超参数，理由是任何一类若被忽略，其损失就会上升，直到它被选中的概率变高（§3.1，§4.1）<a class="cite" href="#ref-6">[S6.3-6]</a>。</p>
+<p>难例挖掘改变了训练分布，因此和 6.3.1 一样改变了概率的含义，只是这次的变化依赖于 \(x\)，没有一个常数可以校正回来。实验用同样的 SGD 训练两个 logistic 回归，一个用整批 256 个样本，另一个每批只对损失最高的 32 个反向传播（片段 2）。两者的 AUC 为 0.9341 与 0.9339，排序几乎相同；但在基率 0.20 的测试集上，前者的平均预测概率为 0.199，后者为 0.485。被挑出的难例集中在决策边界附近，在那里正负各半，模型就学会了在那里输出接近 0.5 的值。需要概率的下游（出价、风险定价）在用难例挖掘训练的模型后面必须重新校准。</p>
+<p>按损失挑样本还会放大标签错误：错标的样本损失一直很高，会被反复选中。6.2 讨论的置信学习（<a href="ch117.html">6.2</a>）恰好用相反的方向利用同一信号，把高损失样本当作可疑标签。focal 损失可以看成难例挖掘的“软”版本：不丢样本，而按 \((1-p_t)^\gamma\) 连续降权，它的梯度性质与概率偏移见 <a href="ch65.html#section-6-2-3">7.2.3</a>。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/sample_weighting.py" data-snippet="2"><figcaption>片段 2 · OHEM：全部前向，只对难例反向</figcaption><p>先在 no_grad 下算出整批损失，取最大的 keep 个，再只对它们重新前向并反向传播。</p><pre><code class="language-python">def ohem_step(model, x, y, keep):
+    # OHEM：前向算全部样本的损失，只对损失最大的 keep 个反向传播。
+    with torch.no_grad():
+        losses = torch.nn.functional.binary_cross_entropy_with_logits(model(x).squeeze(1), y, reduction=&quot;none&quot;)
+    hard = losses.topk(keep).indices
+    loss = torch.nn.functional.binary_cross_entropy_with_logits(model(x[hard]).squeeze(1), y[hard])
+    loss.backward()
+</code></pre><p class="snippet-source">摘自 examples/data/sample_weighting.py · ohem_step；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="negative-sampling">6.3.4　负采样：噪声分布决定学到什么</h2>
+<p>当类别数是词表或物品库的大小时，softmax 的分母无法每步算全，只能抽一部分负例。抽样分布 \(Q\) 不仅影响方差，还决定模型学到的分数等于什么。</p>
+<p>word2vec 的负采样（NEG）把每个 \(\log P(w_O\mid w_I)\) 换成一个正对的 \(\log\sigma(v'^{\top}_{w_O}v_{w_I})\) 与 \(k\) 个从噪声分布 \(P_n(w)\) 抽出的负对 \(\log\sigma(-v'^{\top}_{w_i}v_{w_I})\) 之和（§2.2，式 (4)）。Mikolov 等试了几种 \(P_n\)，一元词频的 3/4 次方 \(U(w)^{3/4}/Z\) 在 NCE 与 NEG 的所有任务上都明显好于原始词频和均匀分布；小数据集上 \(k\) 取 5–20，大数据集 2–5 即可（§2.2）<a class="cite" href="#ref-2">[S6.3-2]</a>。0.75 次方是在两端之间折中：在一万词、Zipf 分布的教学设定里，最高频的 100 个词在原词频下占噪声样本的 52.9%，在 0.75 次方下占 25.2%，均匀分布下占 1.0%（章末完整代码中的 <code>noise_distribution</code>）。同一篇论文还对高频词做下采样：词 \(w_i\) 以概率 \(1-\sqrt{t/f(w_i)}\) 被丢弃，\(t\) 通常取 \(10^{-5}\)（§2.3，式 (5)）；在 10 亿词新闻语料上，NEG-5 的训练时间由 38 分钟降到 14 分钟，类比任务准确率由 59% 升到 60%（表 1）<a class="cite" href="#ref-2">[S6.3-2]</a>。这里一个是负例的抽样分布，一个是正例的出现频率，两个旋钮的作用不同。</p>
+<p>学到的分数是什么，可以直接写出来。Levy 与 Goldberg 证明，在维度足够、每个内积可以自由取值时，NEG 目标的最优解是 \(\vec w\cdot\vec c=\mathrm{PMI}(w,c)-\log k\)，也就是词与上下文的点互信息减一个常数；同样的推导给出 NCE 的最优解是 \(\log P(w\mid c)-\log k\)（§3.1，式 (7)、(8)）<a class="cite" href="#ref-3">[S6.3-3]</a>。两者的差别正是 \(\log Q\)：NCE 在 logit 里减去了噪声分布的对数，NEG 没有。他们的推导取噪声为一元分布；换成 3/4 次方后，PMI 分母里的 \(P(c)\) 相应换成 \(P^{3/4}(c)\)（§2 脚注 1）。负例个数 \(k\) 也进入了最优解：负例越多，所有分数整体下移 \(\log k\)，排序不变，但若把 \(\sigma(\vec w\cdot\vec c)\) 当作概率使用，就必须同时知道 \(k\) 与 \(Q\)。一般地，用从 \(Q\) 抽出的负例训练、不做修正时，最优分数是 \(\log P(j\mid c)-\log Q(j)\) 加一个只依赖 \(c\) 的常数。</p>
+<p>推荐里的批内负例是这一结论的直接后果。双塔召回常把同一批次里其他样本的正物品当作当前样本的负例，省去单独抽样。但批次里的物品是按流行度出现的，所以 \(Q(j)\) 就是物品的曝光或点击频率，热门物品被当作负例的次数远多于冷门物品。不加修正，模型学到的是 \(\log P(j\mid c)-\log P(j)\)，即“相对于大盘有多偏好”，热门物品被系统性压低。Yi 等在 YouTube 的双塔模型中把每个 logit 改成 \(s(x_i,y_j)-\log p_j\)，其中 \(p_j\) 是物品 \(j\) 出现在随机批次中的概率（§3，位于式 (3) 与式 (4) 之间），并说明这一修正受 sampled softmax 的 logQ 修正启发 <a class="cite" href="#ref-9">[S6.3-9]</a>。Jean 等的 sampled softmax 把重要性权重写成 \(\exp\{E(y_k)-\log Q(y_k)\}\)（§3.1，式 (11)），不过他们实际按词表分区取均匀的 \(Q\)，修正项相消，并注明这样的估计是有偏的 <a class="cite" href="#ref-5">[S6.3-5]</a>。</p>
+<p>实验构造 8 个上下文、40 个物品，物品整体流行度服从 Zipf，每个上下文另有随机偏好，用批量 64 的批内 softmax 直接学一张分数表（片段 3）。在每个上下文内去均值后，与真实 \(\log P(j\mid c)\) 的均方根误差：不修正为 1.159，减去 \(\log P(j)\) 后为 0.357；而不修正的分数与 \(\log P(j\mid c)-\log P(j)\) 的误差只有 0.375，说明它学到的确实是点互信息形式（图 6.3-1）。</p>
+<figure class="lesson-diagram"><img src="../figures/ch118-in-batch-logq.svg" alt="横轴为 40 个物品按整体流行度从高到低排列，纵轴为上下文 0 内去均值后的分数。黑线是真实 log P(j|c)，随流行度下降整体下降；蓝点是 logQ 修正后学到的分数，贴着黑线；橙点是不修正时学到的分数，在热门端明显低于黑线（最热门物品约 1.6 对 5.0），在冷门端高于黑线，整体贴近灰色虚线 log P(j|c) − log P(j)" loading="lazy"><figcaption>图 6.3-1　批内负例学到的分数（教学设定，上下文 0，数据来自本章实验）。不做 logQ 修正时，分数贴近点互信息 \(\log P(j\mid c)-\log P(j)\)，流行度信息被抽样分布抵消；修正后才回到 \(\log P(j\mid c)\)。所有曲线都在上下文内去均值。</figcaption></figure>
+<p>线上系统不知道 \(p_j\)，而且物品库和流行度都在变。Yi 等用两个哈希数组做流式估计：\(A\) 记物品上一次出现的步数，\(B\) 记相邻两次出现的平均间隔，按 \(B\leftarrow(1-\alpha)B+\alpha(t-A)\) 更新，取 \(\hat p=1/B\)，例如每 50 步出现一次就是 0.02（§4，算法 2，式 (6)）<a class="cite" href="#ref-9">[S6.3-9]</a>。实验用 \(\alpha=0.01\) 跑两万步，估计的批内出现概率中位相对误差为 2.4%，最热门 10 个物品的最大误差为 4.5%（片段 4）。注意它估计的是“出现在一个批次里”的概率 \(1-(1-P(j))^B\)，而不是单次抽中的概率 \(P(j)\)；两者对冷门物品只差常数因子 \(B\)，在 softmax 里可以吸收，对极热门物品则会饱和，修正量偏小。在 Wikipedia 链接预测上，同一温度 0.05 下修正把 Recall@10 从 0.0579 提到 0.0987（表 1）；YouTube 线上 A/B 中，相对生产系统的参与度提升由不修正的 +0.20% 变为修正后的 +0.37%（表 3）<a class="cite" href="#ref-9">[S6.3-9]</a>。批内 softmax 的损失形式、温度与候选集合的定义见 <a href="ch68.html#section-6-5-3">7.5.3</a>，那里有一个三物品的 logQ 手算例；对比学习中批内同类样本被当作负例的“假负例”问题见 <a href="ch69.html#section-6-6-4">7.6.4</a>。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/sample_weighting.py" data-snippet="3"><figcaption>片段 3 · 批内负例与 logQ 修正</figcaption><p>批里其他样本的正物品充当负例；传入 log_q 时每列 logit 减去该物品被抽中的对数概率。</p><pre><code class="language-python">def in_batch_softmax_loss(scores, ctx, items, log_q):
+    &quot;&quot;&quot;批内负例：批里其余样本的正物品当作负例；log_q 不为 None 时做 logQ 修正。&quot;&quot;&quot;
+    logits = scores[ctx][:, items]
+    if log_q is not None:
+        logits = logits - log_q[items][None, :]
+    target = torch.arange(len(items))
+    return torch.nn.functional.cross_entropy(logits, target)
+</code></pre><p class="snippet-source">摘自 examples/data/sample_weighting.py · in_batch_softmax_loss；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/sample_weighting.py" data-snippet="4"><figcaption>片段 4 · 按出现间隔流式估计抽样概率</figcaption><p>Yi 等算法 2 的单哈希版本：A 记上次出现步号，B 记平均间隔的滑动平均，概率估计为 1/B。</p><pre><code class="language-python">def streaming_frequency(item_stream, n_items, alpha):
+    &quot;&quot;&quot;Yi 等的流式估计：记下每个物品上次出现的步号 A 和平均间隔 B，出现概率估计为 1/B。&quot;&quot;&quot;
+    last_step = np.zeros(n_items)
+    gap = np.full(n_items, 1.0 / alpha)
+    for step, batch_items in enumerate(item_stream, start=1):
+        for j in np.unique(batch_items):
+            gap[j] = (1 - alpha) * gap[j] + alpha * (step - last_step[j])
+            last_step[j] = step
+    return 1.0 / gap
+</code></pre><p class="snippet-source">摘自 examples/data/sample_weighting.py · streaming_frequency；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="exposure-boundary">6.3.5　抽样之外：曝光与选择留下的偏差</h2>
+<p>前四节的抽样都由训练者自己控制，\(\beta\)、权重、幂次和 \(Q\) 都是已知的，所以能算出修正量。推荐和广告日志里还有一层不受训练者控制的抽样：用户只能对被展示的物品作出反应，而展示由旧策略决定。把“未展示”记为负例，等于用旧策略的选择概率当作未知的 \(Q\)；把“展示未点击”记为负例，又混进了位置和注意力的影响。这类偏差的修正需要记录旧策略的展示概率，并在评测侧用逆倾向加权等估计处理，旧策略从不展示的物品则无法从日志中纠正，见 <a href="ch79.html#section-7-5-2">8.5.2</a>；按时间与人群构造推荐测试集的方法见 <a href="ch86.html">8.6</a>。总体与抽样框不一致带来的选择偏差，在 <a href="ch116.html">6.1</a> 讨论；大模型后训练里偏好对的负样本从哪里来，见 <a href="ch125.html">6.6</a>。</p>
+<p>可以把本章的修正写成同一张表：负例留存率 \(\beta\) 对应 logit 加 \(\ln\beta\)；类别权重 \(w\) 对应加 \(\ln w\)；负采样分布 \(Q\) 对应减 \(\log Q\)。三者都只在抽样概率已知且只依赖标签或物品身份时成立。难例挖掘和曝光选择的抽样概率依赖输入，不能用一个常数修正，只能重新校准或在评测侧估计。</p>
+<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/data/sample_weighting.py">下载 examples/data/sample_weighting.py</a></p><pre><code class="language-bash">python examples/data/sample_weighting.py</code></pre><details class="code-example" open><summary>examples/data/sample_weighting.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;欠采样后的先验校正、难例挖掘的梯度集中，以及负采样分布决定学到的分数。&quot;&quot;&quot;
+
+import numpy as np
+import torch
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_auc_score
+
+torch.set_num_threads(1)
+
+
+def make_rare_events(n, base_rate, rng):
+    &quot;&quot;&quot;二维高斯：正类均值 (1.5, 1.5)，负类均值 0，协方差都为单位阵。&quot;&quot;&quot;
+    y = (rng.random(n) &lt; base_rate).astype(int)
+    x = rng.normal(size=(n, 2)) + 1.5 * y[:, None]
+    return x, y
+
+
+def undersample_negatives(x, y, beta, rng):
+    # 正例全留，负例各自以概率 beta 留下。
+    keep = (y == 1) | (rng.random(len(y)) &lt; beta)
+    return x[keep], y[keep]
+
+
+def prior_correct(p_sample, beta):
+    # 欠采样把几率比放大 1/beta 倍；乘回 beta 即还原，等价于 logit 加 ln(beta)。
+    return beta * p_sample / (beta * p_sample - p_sample + 1)
+
+
+def resample_vs_reweight(x, y, beta, rng):
+    xs, ys = undersample_negatives(x, y, beta, rng)
+    fitted = LogisticRegression(C=1e6, max_iter=1000).fit(xs, ys)
+    weights = np.where(ys == 0, 1 / beta, 1.0)
+    weighted = LogisticRegression(C=1e6, max_iter=1000).fit(xs, ys, sample_weight=weights)
+    return fitted, weighted
+
+
+def kish_effective_size(weights):
+    return weights.sum() ** 2 / np.square(weights).sum()
+
+
+def gradient_share_of_hardest(x, y, model, top_fraction):
+    &quot;&quot;&quot;逻辑回归每个样本对 logit 的梯度是 p−y；按损失排序，看最难的那部分占多少梯度范数。&quot;&quot;&quot;
+    p = model.predict_proba(x)[:, 1]
+    loss = -np.log(np.where(y == 1, p, 1 - p))
+    grad = np.abs(p - y) * np.sqrt(1 + np.square(x).sum(1))
+    order = np.argsort(-loss)
+    k = int(top_fraction * len(y))
+    return grad[order[:k]].sum() / grad.sum()
+
+
+def ohem_step(model, x, y, keep):
+    # OHEM：前向算全部样本的损失，只对损失最大的 keep 个反向传播。
+    with torch.no_grad():
+        losses = torch.nn.functional.binary_cross_entropy_with_logits(model(x).squeeze(1), y, reduction=&quot;none&quot;)
+    hard = losses.topk(keep).indices
+    loss = torch.nn.functional.binary_cross_entropy_with_logits(model(x[hard]).squeeze(1), y[hard])
+    loss.backward()
+
+
+def train_logistic_torch(x, y, keep, steps, seed):
+    torch.manual_seed(seed)
+    model = torch.nn.Linear(2, 1)
+    opt = torch.optim.SGD(model.parameters(), lr=0.5)
+    xt, yt = torch.tensor(x, dtype=torch.float32), torch.tensor(y, dtype=torch.float32)
+    gen = torch.Generator().manual_seed(seed)
+    for _ in range(steps):
+        idx = torch.randint(len(yt), (256,), generator=gen)
+        opt.zero_grad()
+        if keep is None:
+            loss = torch.nn.functional.binary_cross_entropy_with_logits(model(xt[idx]).squeeze(1), yt[idx])
+            loss.backward()
+        else:
+            ohem_step(model, xt[idx], yt[idx], keep)
+        opt.step()
+    return model
+
+
+def noise_distribution(counts, power):
+    # word2vec 的噪声分布取一元频次的 0.75 次方；power=1 为原频次，0 为均匀。
+    w = counts.astype(float) ** power
+    return w / w.sum()
+
+
+def make_contextual_clicks(n_ctx, n_items, rng):
+    &quot;&quot;&quot;每个上下文 c 下物品的点击分布 p(j|c)，物品整体流行度服从 Zipf。&quot;&quot;&quot;
+    popularity = 1.0 / np.arange(1, n_items + 1) ** 1.1
+    taste = rng.normal(scale=1.0, size=(n_ctx, n_items))
+    logits = np.log(popularity)[None, :] + taste
+    p_j_given_c = np.exp(logits) / np.exp(logits).sum(1, keepdims=True)
+    return p_j_given_c
+
+
+def in_batch_softmax_loss(scores, ctx, items, log_q):
+    &quot;&quot;&quot;批内负例：批里其余样本的正物品当作负例；log_q 不为 None 时做 logQ 修正。&quot;&quot;&quot;
+    logits = scores[ctx][:, items]
+    if log_q is not None:
+        logits = logits - log_q[items][None, :]
+    target = torch.arange(len(items))
+    return torch.nn.functional.cross_entropy(logits, target)
+
+
+def train_in_batch(p_j_given_c, p_ctx, log_q, steps, batch, seed):
+    rng = np.random.default_rng(seed)
+    torch.manual_seed(seed)
+    n_ctx, n_items = p_j_given_c.shape
+    scores = torch.zeros(n_ctx, n_items, requires_grad=True)
+    opt = torch.optim.Adam([scores], lr=0.05)
+    cum = p_j_given_c.cumsum(1)
+    log_q_t = None if log_q is None else torch.tensor(log_q, dtype=torch.float32)
+    for _ in range(steps):
+        ctx = rng.choice(n_ctx, size=batch, p=p_ctx)
+        u = rng.random(batch)
+        items = (u[:, None] &gt; cum[ctx]).sum(1).clip(max=n_items - 1)
+        opt.zero_grad()
+        in_batch_softmax_loss(scores, torch.tensor(ctx), torch.tensor(items), log_q_t).backward()
+        opt.step()
+    return scores.detach().numpy()
+
+
+def centered_error(learned, target_log):
+    # softmax 分数在每个上下文内只确定到一个常数，比较前先各自去均值。
+    a = learned - learned.mean(1, keepdims=True)
+    b = target_log - target_log.mean(1, keepdims=True)
+    return np.sqrt(np.mean(np.square(a - b)))
+
+
+def streaming_frequency(item_stream, n_items, alpha):
+    &quot;&quot;&quot;Yi 等的流式估计：记下每个物品上次出现的步号 A 和平均间隔 B，出现概率估计为 1/B。&quot;&quot;&quot;
+    last_step = np.zeros(n_items)
+    gap = np.full(n_items, 1.0 / alpha)
+    for step, batch_items in enumerate(item_stream, start=1):
+        for j in np.unique(batch_items):
+            gap[j] = (1 - alpha) * gap[j] + alpha * (step - last_step[j])
+            last_step[j] = step
+    return 1.0 / gap
+
+
+def main():
+    rng = np.random.default_rng(0)
+
+    # 手算例：基率 1%，负例留 10%，采样后模型输出 0.5。
+    hand = prior_correct(0.5, 0.1)
+    assert abs(hand - 0.05 / 0.55) &lt; 1e-12
+
+    x, y = make_rare_events(400_000, 0.01, rng)
+    x_test, y_test = make_rare_events(400_000, 0.01, rng)
+    full = LogisticRegression(C=1e6, max_iter=1000).fit(x, y)
+    fitted, weighted = resample_vs_reweight(x, y, 0.05, rng)
+    p_full = full.predict_proba(x_test)[:, 1]
+    p_raw = fitted.predict_proba(x_test)[:, 1]
+    p_corr = prior_correct(p_raw, 0.05)
+    p_w = weighted.predict_proba(x_test)[:, 1]
+    auc_full, auc_raw = roc_auc_score(y_test, p_full), roc_auc_score(y_test, p_raw)
+    print(f&quot;undersample beta=0.05: test base rate {y_test.mean():.4f}; mean prob full {p_full.mean():.4f}, &quot;
+          f&quot;raw {p_raw.mean():.4f}, corrected {p_corr.mean():.4f}, reweighted {p_w.mean():.4f}&quot;)
+    print(f&quot;  intercept full {full.intercept_[0]:.3f}, raw {fitted.intercept_[0]:.3f} &quot;
+          f&quot;(raw+ln0.05={fitted.intercept_[0] + np.log(0.05):.3f}); slope full {full.coef_[0].round(3)}, raw {fitted.coef_[0].round(3)}&quot;)
+    print(f&quot;  AUC full {auc_full:.4f}, undersampled {auc_raw:.4f}&quot;)
+    assert p_raw.mean() &gt; 5 * y_test.mean()
+    assert abs(p_corr.mean() / y_test.mean() - 1) &lt; 0.1
+    assert abs(p_w.mean() / y_test.mean() - 1) &lt; 0.1
+    assert abs(auc_full - auc_raw) &lt; 0.005
+
+    # 重加权的代价：负例权重 1/beta 时的 Kish 有效样本量。
+    xs, ys = undersample_negatives(x, y, 0.05, np.random.default_rng(1))
+    w = np.where(ys == 0, 1 / 0.05, 1.0)
+    n_eff = kish_effective_size(w)
+    print(f&quot;  undersampled rows {len(ys)}, Kish effective size of reweighted set {n_eff:.0f} ({n_eff / len(ys):.2f} of rows)&quot;)
+    assert n_eff &lt; len(ys)
+
+    # 难例：训练好的模型上，损失最高的 10% 样本拿走多少梯度。
+    x_bal, y_bal = make_rare_events(100_000, 0.2, rng)
+    model = LogisticRegression(C=1e6, max_iter=1000).fit(x_bal, y_bal)
+    share = gradient_share_of_hardest(x_bal, y_bal, model, 0.1)
+    print(f&quot;hard examples: top 10% by loss carry {share:.1%} of gradient norm&quot;)
+    assert share &gt; 0.4
+
+    # OHEM 只用难例更新：模型输出的平均概率偏离基率。
+    plain = train_logistic_torch(x_bal, y_bal, None, 600, 0)
+    ohem = train_logistic_torch(x_bal, y_bal, 32, 600, 0)
+    x_eval, y_eval = make_rare_events(100_000, 0.2, np.random.default_rng(7))
+    xe = torch.tensor(x_eval, dtype=torch.float32)
+    with torch.no_grad():
+        m_plain = torch.sigmoid(plain(xe)).mean().item()
+        m_ohem = torch.sigmoid(ohem(xe)).mean().item()
+        auc_plain = roc_auc_score(y_eval, plain(xe).squeeze(1).numpy())
+        auc_ohem = roc_auc_score(y_eval, ohem(xe).squeeze(1).numpy())
+    print(f&quot;  base rate {y_eval.mean():.3f}; mean prob plain SGD {m_plain:.3f}, OHEM top-32/256 {m_ohem:.3f}; &quot;
+          f&quot;AUC {auc_plain:.4f} vs {auc_ohem:.4f}&quot;)
+    assert abs(m_plain - y_eval.mean()) &lt; 0.02
+    assert abs(m_ohem - y_eval.mean()) &gt; 0.05
+
+    # 负采样：Zipf 词频下，最高频 1% 的词在噪声分布里占多少。
+    counts = np.round(1e6 / np.arange(1, 10_001)).astype(int) + 1
+    shares = {pw: noise_distribution(counts, pw)[:100].sum() for pw in (1.0, 0.75, 0.0)}
+    print(&quot;noise share of top-100 of 10k words: &quot; + &quot;, &quot;.join(f&quot;power {k}: {v:.3f}&quot; for k, v in shares.items()))
+    assert shares[1.0] &gt; shares[0.75] &gt; shares[0.0]
+
+    # 批内负例：负例按物品流行度出现，不修正时学到 log p(j|c) − log p(j)。
+    n_ctx, n_items = 8, 40
+    p_jc = make_contextual_clicks(n_ctx, n_items, np.random.default_rng(3))
+    p_ctx = np.full(n_ctx, 1 / n_ctx)
+    p_j = p_ctx @ p_jc
+    batch = 64
+    q_in_batch = 1 - (1 - p_j) ** batch
+    raw = train_in_batch(p_jc, p_ctx, None, 3000, batch, 0)
+    corrected = train_in_batch(p_jc, p_ctx, np.log(p_j), 3000, batch, 0)
+    err_raw = centered_error(raw, np.log(p_jc))
+    err_corr = centered_error(corrected, np.log(p_jc))
+    err_raw_pmi = centered_error(raw, np.log(p_jc) - np.log(p_j)[None, :])
+    print(f&quot;in-batch negatives: RMSE to log p(j|c) uncorrected {err_raw:.3f}, logQ-corrected {err_corr:.3f}; &quot;
+          f&quot;uncorrected RMSE to log p(j|c)-log p(j) {err_raw_pmi:.3f}&quot;)
+    assert err_corr &lt; 0.5 * err_raw
+    assert err_raw_pmi &lt; 0.5 * err_raw
+
+    # 流式频率估计：每步看到一个批次，估计物品出现在批次中的概率。
+    stream_rng = np.random.default_rng(5)
+    stream = [stream_rng.choice(n_items, size=batch, p=p_j) for _ in range(20_000)]
+    est = streaming_frequency(stream, n_items, alpha=0.01)
+    rel = np.abs(est / q_in_batch - 1)
+    print(f&quot;streaming frequency: median relative error {np.median(rel):.3f}, max over top-10 items {rel[:10].max():.3f}&quot;)
+    assert np.median(rel) &lt; 0.15
+
+    print(f&quot;sample_weighting PASS: corrected mean prob {p_corr.mean():.4f} vs base {y_test.mean():.4f}; &quot;
+          f&quot;top-10% loss share {share:.2f}; logQ RMSE {err_raw:.2f}-&gt;{err_corr:.2f}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references">
+<h2>参考文献</h2>
+<p class="ref-note">论文按发表年份排列，条目末尾是正文引用编号。</p>
+<p class="ref-note">本章程序用合成数据核对先验校正、梯度集中、难例挖掘造成的概率偏移和 logQ 修正；不代表任何真实系统上的效果。</p>
+<ol>
+  <li id="ref-1"><span class="ref-year">2001</span> Gary King, Langche Zeng. <cite>Logistic Regression in Rare Events Data</cite>. Political Analysis 9(2):137–163. <a href="https://doi.org/10.1093/oxfordjournals.pan.a004868">DOI:10.1093/oxfordjournals.pan.a004868</a>；<a href="https://gking.harvard.edu/files/0s.pdf">作者 PDF</a>. <span class="ref-ids">S6.3-1</span></li>
+  <li id="ref-2"><span class="ref-year">2013</span> Tomas Mikolov, Ilya Sutskever, Kai Chen, Greg Corrado, Jeffrey Dean. <cite>Distributed Representations of Words and Phrases and their Compositionality</cite>. NIPS 2013. <a href="https://arxiv.org/abs/1310.4546v1">arXiv:1310.4546v1</a>. <span class="ref-ids">S6.3-2</span></li>
+  <li id="ref-3"><span class="ref-year">2014</span> Omer Levy, Yoav Goldberg. <cite>Neural Word Embedding as Implicit Matrix Factorization</cite>. NIPS 2014. <a href="https://papers.nips.cc/paper/5477-neural-word-embedding-as-implicit-matrix-factorization.pdf">论文</a>. <span class="ref-ids">S6.3-3</span></li>
+  <li id="ref-4"><span class="ref-year">2015</span> Andrea Dal Pozzolo, Olivier Caelen, Reid A. Johnson, Gianluca Bontempi. <cite>Calibrating Probability with Undersampling for Unbalanced Classification</cite>. IEEE SSCI 2015, 159–166. <a href="https://doi.org/10.1109/SSCI.2015.33">DOI:10.1109/SSCI.2015.33</a>；<a href="https://dalpozz.github.io/static/pdf/SSCI_calib_final_noCC.pdf">作者 PDF</a>. <span class="ref-ids">S6.3-4</span></li>
+  <li id="ref-5"><span class="ref-year">2015</span> Sébastien Jean, Kyunghyun Cho, Roland Memisevic, Yoshua Bengio. <cite>On Using Very Large Target Vocabulary for Neural Machine Translation</cite>. ACL-IJCNLP 2015, 1–10. <a href="https://arxiv.org/abs/1412.2007">arXiv:1412.2007</a>. <span class="ref-ids">S6.3-5</span></li>
+  <li id="ref-6"><span class="ref-year">2016</span> Abhinav Shrivastava, Abhinav Gupta, Ross Girshick. <cite>Training Region-Based Object Detectors with Online Hard Example Mining</cite>. CVPR 2016, 761–769. <a href="https://arxiv.org/abs/1604.03540">arXiv:1604.03540</a>. <span class="ref-ids">S6.3-6</span></li>
+  <li id="ref-7"><span class="ref-year">2018</span> Mateusz Buda, Atsuto Maki, Maciej A. Mazurowski. <cite>A Systematic Study of the Class Imbalance Problem in Convolutional Neural Networks</cite>. Neural Networks 106:249–259. <a href="https://arxiv.org/abs/1710.05381v2">arXiv:1710.05381v2</a>；<a href="https://doi.org/10.1016/j.neunet.2018.07.011">DOI</a>. <span class="ref-ids">S6.3-7</span></li>
+  <li id="ref-8"><span class="ref-year">2019</span> Jonathon Byrd, Zachary C. Lipton. <cite>What is the Effect of Importance Weighting in Deep Learning?</cite>. ICML 2019 (PMLR 97). <a href="https://arxiv.org/abs/1812.03372v3">arXiv:1812.03372v3</a>. <span class="ref-ids">S6.3-8</span></li>
+  <li id="ref-9"><span class="ref-year">2019</span> Xinyang Yi, Ji Yang, Lichan Hong, Derek Zhiyuan Cheng, Lukasz Heldt, Aditee Kumthekar, Zhe Zhao, Li Wei, Ed Chi. <cite>Sampling-Bias-Corrected Neural Modeling for Large Corpus Item Recommendations</cite>. RecSys 2019. <a href="https://doi.org/10.1145/3298689.3346996">DOI:10.1145/3298689.3346996</a>. <span class="ref-ids">S6.3-9</span></li>
+  <li id="ref-10"><span class="ref-year">2019</span> Guillaume Lample, Alexis Conneau. <cite>Cross-lingual Language Model Pretraining</cite>. NeurIPS 2019. <a href="https://arxiv.org/abs/1901.07291">arXiv:1901.07291</a>. <span class="ref-ids">S6.3-10</span></li>
+  <li id="ref-11"><span class="ref-year">2019</span> Naveen Arivazhagan, Ankur Bapna, Orhan Firat, Dmitry Lepikhin, Melvin Johnson, Maxim Krikun, Mia Xu Chen, Yuan Cao, George Foster, Colin Cherry, Wolfgang Macherey, Zhifeng Chen, Yonghui Wu. <cite>Massively Multilingual Neural Machine Translation in the Wild: Findings and Challenges</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/1907.05019">arXiv:1907.05019</a>. <span class="ref-ids">S6.3-11</span></li>
+  <li id="ref-12"><span class="ref-year">2020</span> Bingyi Kang, Saining Xie, Marcus Rohrbach, Zhicheng Yan, Albert Gordo, Jiashi Feng, Yannis Kalantidis. <cite>Decoupling Representation and Classifier for Long-Tailed Recognition</cite>. ICLR 2020. <a href="https://arxiv.org/abs/1910.09217v2">arXiv:1910.09217v2</a>. <span class="ref-ids">S6.3-12</span></li>
+  <li id="ref-13"><span class="ref-year">2020</span> Alexis Conneau, Kartikay Khandelwal, Naman Goyal, Vishrav Chaudhary, Guillaume Wenzek, Francisco Guzmán, Edouard Grave, Myle Ott, Luke Zettlemoyer, Veselin Stoyanov. <cite>Unsupervised Cross-lingual Representation Learning at Scale</cite>. ACL 2020, 8440–8451. <a href="https://arxiv.org/abs/1911.02116">arXiv:1911.02116</a>. <span class="ref-ids">S6.3-13</span></li>
+</ol>
+</section><nav class="chapter-nav"><a class="nav-prev" href="ch117.html">上一页：6.2 标签</a><a class="nav-toc" href="../index.html#part-data">第 6 篇目录</a><a class="nav-next" href="ch119.html">下一页：6.4 增强与合成</a></nav></main></body></html>

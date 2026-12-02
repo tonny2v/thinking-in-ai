@@ -1,8 +1,8 @@
-# 第 11 篇研究笔记　递归自我改进
+# 第 12 篇研究笔记　递归自我改进
 
 核对日期为 2026 年 11 月 29 日。本篇用 Harness、Model、Infra 标出发生改变的对象。项目是否形成递归，要沿产物回到下一轮的路径逐个判断。以下基础材料读取了 Good 的原刊扫描页、Gödel Machine 的作者稿、DGM 的会议论文及固定版本源码。实证数字采用原作者的任务、预算与评测口径。这里没有重跑论文的长期演化实验。
 
-## 11.1　递归的历史命题与证据
+## 12.1　递归的历史命题与证据
 
 - **Good 的前提是机器设计能力。** 在 1965 年 *Advances in Computers* 第 6 卷第 33 页，Good 从一台全面超过人的机器出发，将「设计机器」也列为智力活动，继而推想到后继机器及可能出现的 *intelligence explosion*。同一页明说本文是推测。用它引出「改进下一代的能力」这个问题时，应保留假设和推测的语气。[出版社 DOI](https://doi.org/10.1016/S0065-2458(08)60418-0) · [原刊扫描，第 33 页在 PDF 第 2 页](https://github.com/asimfish/awesome_rsi/blob/ad716c6f13c750ae2e622382a643952c56103eda/papers/classics/1965_Good_UltraintelligentMachine.pdf)
 - **Gödel Machine 给出了在什么条件下采用改写的形式定义。** Schmidhuber 的技术报告首版于 2003 年，本次读的是 2006 年第 5 版。初始公理描述硬件、程序及效用。执行切换前，在该系统内证明现在切换比继续运行当前程序、继续搜索其他改写具有更高期望效用。证明搜索器本身也在可改写范围内。文中的全局最优性附着于这个带搜索成本的决策、给定的效用和公理。能找到适用证明是实质条件。参考 §2.2、§2.4 和 §4。[作者稿 v5](https://arxiv.org/abs/cs/0309048v5) · [英文原稿副本](https://github.com/asimfish/awesome_rsi/blob/ad716c6f13c750ae2e622382a643952c56103eda/papers/classics/2003_Schmidhuber_GoedelMachines.pdf)
@@ -11,7 +11,7 @@
 - **用消融问是谁在提高改进能力。** DGM 的固定改写器对照让初始 Agent 一直负责产生修改。另一个对照沿最近一个可工作的版本走。附录表 1 的 Polyglot 口径下，完整系统、固定改写器、仅沿最近版本的成绩分别为 38%、28%、14%。附录 E.1 估算在 SWE 上完整运行约 22,000 美元，两个主要对照各约 10,000 美元。同迭代数和同成本是两个实验条件。单看「至今最好」曲线上升还会混入尝试次数和筛选作用。若要判断实际改进速度，可给不同代改写器相同的起点、候选预算、算力和留出协议，再比较各自产生的后继质量及达到同一门槛的成本。这是本书建议的鉴别实验。[作者论文 §4.3 及附录 A.3、E.1](https://arxiv.org/abs/2505.22954) · [公开消融实现](https://github.com/jennyzzt/dgm/blob/a565fd2d1dca504ef5104a7cc0f3bdc4ab9b4fd2/self_improve_step.py#L292-L301)
 - **评分器自身变化时，要留一条独立检验线。** Zhang 等 2026 年预印本 *Who Grades the Grader?* 让系统搜索由多个小检测器组成的评价函数，选择依据含十条带金标准的锚定样本，以及无标签输出上的一致性。另有锁定集只用于判断评分器与参考答案的一致程度。其消融报告去掉锚定约束后会出现总是判通过的评价器，下游技能表现仍可能看似正常。研究还讨论了小锚定集和有限种子的限制。该例说明改评分器时还应验收评分本身。[作者稿 v2](https://arxiv.org/abs/2607.12790v2) · [作者实现](https://github.com/amazon-science/Self-Evolving-Agents-Double-Ratchet/tree/0f14e910d361196422d9b938f45280919952d4fd)
 
-## 11.2　Harness RSI
+## 12.2　Harness RSI
 
 - **Meta-Harness 的优化对象。** Lee、Nair、Zhang 等的作者仓库把 harness 定义为固定工作模型周围决定存储、检索和呈现信息的程序。分类参考版的 few-shot 基线保存训练问题与标签，再将示范写入输入。提案者可以查看历史源码、验证结果与逐例轨迹并提出新的记忆系统，外层另行跑分。分类默认配置对 LawBench 设训练 200、验证 50、测试 100，候选在验证集上演化；冻结一次命名运行后才执行测试，开源仓库中的测试数据仍公开可见。阅读了作者源码与 README。[论文](https://arxiv.org/abs/2603.28052) · [参考实验](https://github.com/stanford-iris-lab/meta-harness/tree/430235011563837090d9c608f8ab4a72dc053de4/reference_examples/text_classification) · [上手设计](https://github.com/stanford-iris-lab/meta-harness/blob/430235011563837090d9c608f8ab4a72dc053de4/ONBOARDING.md)
 - **Terminal-Bench 的解释范围。** 作者公布的候选继承 Terminus-KIRA，在首轮提示中提供预先取得的环境概况，例如工作目录和已安装工具。制品 README 报告 Claude Opus 4.6、89 题、每题五次，成绩 76.4%。参考版搜索默认同一 89 题、每题两次，最后重跑只能考查这些题上重复运行的表现。读取分类版的留出协议时不能将它推及终端版。[制品与条件](https://github.com/stanford-iris-lab/meta-harness-tbench2-artifact/blob/57fefdb2ff84af3fd81b69d67814acbe69bd0743/README.md) · [搜索与复测协议](https://github.com/stanford-iris-lab/meta-harness/blob/430235011563837090d9c608f8ab4a72dc053de4/reference_examples/terminal_bench_2/README.md)
@@ -20,7 +20,7 @@
 - **Meta-ARE 的任务、环境和受改动对象。** Andrews 等作者的 Meta Agents Research Environments 将应用状态、事件和验证器封装在可重置环境中，GAIA2 是在其上执行的任务基准。五种基础能力是执行、搜索、适应变化、时间和歧义，每种标准验证场景 160 条。官方适应性例题要求安排看房，朋友随后若推荐新地点或时间，就应更改安排。AutoSaddler V2 的全量配置基于固定的适配仓库，允许改默认 Agent、配置与接口、钩子，禁止改场景、验证器、基准与测试。三者对应执行者、环境和改进执行者的外层程序。[ARE 论文](https://arxiv.org/abs/2509.17158) · [官方任务与实例](https://github.com/facebookresearch/meta-agents-research-environments/blob/a9fd2edccb4bc7e22fbf45c8482a5fef30a2a5a4/docs/user_guide/gaia2_evaluation.rst) · [AutoSaddler 适配范围](https://github.com/microsoft/AutoSaddler/blob/bb0217ae9743e5e1bc3428458fd2d75be3f67894/configs/v2/meta_are_full.yaml)
 - **原文结果复核。** 逐段对照两篇原论文后，Meta-Harness §4.1 表 5 在 9 个搜索未见的数据集上，所选 harness 的平均正确率为 73.1%，ACE 为 70.2%，这与 §4.3 同一 89 题搜索和复测回答了不同问题。AutoSaddler §5.1–5.3 表 2 在该设置采用一次主搜索、对所得 harness 三次测试；主消融同时移除开发筛选和反思，单个部件的因果收益需另做消融。附录另一次独立 GAIA2 搜索测试为 58.6%。本书数字直接引自原文，不把重跑评测误作重跑搜索。[Meta-Harness 原文](https://arxiv.org/abs/2603.28052) · [AutoSaddler 原文](https://arxiv.org/abs/2608.23041)
 
-## 11.3　Model RSI 与下一轮训练信号
+## 12.3　Model RSI 与下一轮训练信号
 
 - **AlphaZero（2018）**将当前网络的走子先验和局面价值用于蒙特卡洛树搜索，自博弈留下的搜索访问分布和最终胜负用来训练网络。新版网络进入下一轮自博弈。棋规、胜负定义和搜索程序在这个例子中固定。已读 OpenSpiel 的 AlphaZero 文档与采样、训练代码，这套开源教学实现与产生论文成绩的程序应分别表述。[Science 论文](https://doi.org/10.1126/science.aar6404) · [OpenSpiel 文档](https://github.com/google-deepmind/open_spiel/blob/4956843d7375e29a4c986425c66f897d7ac15340/docs/alpha_zero.md) · [自博弈代码](https://github.com/google-deepmind/open_spiel/blob/4956843d7375e29a4c986425c66f897d7ac15340/open_spiel/python/algorithms/alpha_zero/alpha_zero.py)
 - **STaR（NeurIPS 2022）**在作者的 iteration_train.py 中，上轮模型生成本次训练集，每轮微调的起点由同一个 base_model_location 指定。device_inference.py 抽取末答与已知标签比较，成功轨迹才写入训练文件。启用 rationalization 时，将答错问题重新输入并提示答案，默认 p_show_hint_save 为 0。可验证的是答案匹配，解释的逻辑正确性需要另一项检查。[论文](https://openreview.net/forum?id=_3ELRdg2sgI) · [外层迭代](https://github.com/ezelikman/STaR/blob/6ffd3c4743da6c7a7369834c434359d9f7e0ac38/iteration_train.py) · [答案筛选与提示](https://github.com/ezelikman/STaR/blob/6ffd3c4743da6c7a7369834c434359d9f7e0ac38/device_inference.py)
@@ -30,13 +30,13 @@
 
 上述机制与结果核自固定版本作者实现、项目实验表、OpenSpiel 教学实现及当月作者报告。当前环境直连部分论文站点返回 HTTP 403，论文条目为出版或预印本入口。训练数字来自作者报告；书内仅运行独立的单参数教学模型。
 
-## 11.4　基础设施改进的测量与回投
+## 12.4　基础设施改进的测量与回投
 
 - **Ansor，OSDI 2020。** Apache TVM v0.12.0 的 SketchPolicy 先从既有状态生成候选调度，在目标硬件测量，用运行结果更新代价模型，已测状态能参加后续进化搜索。官方 ResNet-50/x86 教程把子图出现次数作权重，以各任务延迟乘权重的和近似网络时延，最后编译并运行网络测端到端。这个闭环改善排布与候选排序。公开例子没有把找到的算子用于训练新一代调优器的测量。会议正文网站访问受限，机制据官方实现与教程核对。[作者会议论文](https://www.usenix.org/conference/osdi20/presentation/zheng) · [搜索实现](https://github.com/apache/tvm/blob/v0.12.0/src/auto_scheduler/search_policy/sketch_policy.cc#L157-L237) · [端到端教程](https://github.com/apache/tvm/blob/v0.12.0/gallery/how_to/tune_with_autoscheduler/tune_network_x86.py#L159-L179)
 - **AlphaEvolve，2025。** 阅读原作者报告 §3.3.1–3.3.2。Borg 的可行性筛选保留，候选程序改变可用机器的优先级。用历史负载模拟，留出较新的工作负载验收，部署后作者报告平均回收约占 Google 全机队的 0.7% 算力资源。另一实验演化 Pallas 矩阵乘法内核的 tiling 启发式，目标是选分块。作者报告相对专家启发式平均 23% 的内核加速，Gemini 整体训练时间下降 1%，策略已部署。报告支持生产反馈进入训练基础设施这一环，没有给出连续数代固定预算、自主再投入的受控曲线。Google 原站直连受限，实际阅读的是原作者白皮书 PDF 的存档副本，同时读取作者仓库固定版本 step_loop，核对选父候选、生成差异、评估、入库这几步。两个百分比的分母各自保留。[作者论文](https://arxiv.org/abs/2506.13131) · [实际读取的作者白皮书 PDF 存档](https://raw.githubusercontent.com/JuliGTV/rEVOLVE/7cf849aa6697c07d7ccad8e9b47d34c8882b97d3/AlphaEvolve.pdf) · [作者简化实现](https://github.com/google-deepmind/alphaevolve/blob/c42694909d50f92cb01c2d50916f022b1c7e74d1/src/alpha_evolve.py#L51-L94)
 - **KernelBench 与 CUDA Agent。** KernelBench 的实验对象是给定设备、基线和 PyTorch 参考任务上的正确性与加速。CUDA Agent 项目公开训练数据来自 torch、transformers 算子及其融合，筛出可执行、确定性任务，并过滤与测试高度相似的样本。核对作者的 verification.py 对五组输入的引用输出比较，张量使用 atol、rtol 均为 0.01；profiling.py 比较 eager、torch.compile 与候选，先预热再计时。已读作者全文 §4.1 与表 1。测试覆盖 KernelBench 的 100+100+50=250 个任务，验证和性能测量使用 H20 GPU 池，每任务挑轨迹里相对 torch.compile 最快的合格解。Overall 的通过率 98.8%、正确且快于 compile 的比例 96.8% 的分母是全部任务；几何平均加速比 2.11× 只对正确解计算。作者网页的 Level-3 比例在概览和表格出现差异，本章采用论文表 1 的总体数据。[KernelBench 论文](https://arxiv.org/abs/2502.10517) · [CUDA Agent 论文](https://arxiv.org/abs/2602.24286) · [作者全文和表 1](https://github.com/cuda-agent/cuda-agent.github.io/blob/4ab389079d262b1f0cdcae9f4766983510046a56/static/pdf/CUDA_Agent_Arxiv_Version.pdf) · [正确性检查](https://github.com/BytedTsinghua-SIA/CUDA-Agent/blob/473025c8af7878e928525138b5cb327d6bcdf9dd/agent_workdir/utils/verification.py#L85-L97) · [计时实现](https://github.com/BytedTsinghua-SIA/CUDA-Agent/blob/473025c8af7878e928525138b5cb327d6bcdf9dd/agent_workdir/utils/profiling.py#L99-L118)
 - **从局部加速到净预算。** 固定负载、串行关键路径、不与通信重叠时，Amdahl 账本为 T' = T × (1−f+f/s)。教材构造 T=100 秒、f=0.2、s=2 的例子，得到 90 秒与 1.111… 倍端到端加速。一次搜索和验收共 180 等价设备秒，部署后 18 次刚好收回投入，19 次净省 10 秒。实际生产效果需要目标硬件独立测量。判断递归回投还需观察资源究竟给了谁，下一代是否在同资源条件下改善，并扣除调优开销。[Amdahl 原文索引](https://doi.org/10.1145/1465482.1465560)
 
-## 11.5　独立比较与实验预算
+## 12.5　独立比较与实验预算
 
 METR 在 RE-Bench 中以 AI 研发任务衡量 agent 与专家在不同时间预算下的工作表现。仓库已标记为弃用，书中引用原研究的测量设计。教材的 1、3、8 次提议实验使用独立合成数据。DGM 的固定改写器消融与论文成本估计见上方研究记录。[作者任务库与论文](https://github.com/METR/RE-Bench)

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" width="900" height="440" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>七天窗口多算一天</title>
+<desc>同一用户在第 3 天和第 9 天购买。预测第 9 天时，正确窗口为第 2 到 8 天，计数 1；多算一天的窗口为第 3 到 9 天，把当天的购买也数进去，计数 2。预测第 10 天时，正确窗口第 3 到 9 天计数 2，错误窗口第 4 到 10 天计数 1。右侧为实验结果：错误窗口离线 AUC 0.866、上线 0.688；正确窗口离线与上线均为 0.688。</desc>
+<rect width="900" height="440" fill="#ffffff"/>
+<text x="20" y="30" font-size="17" font-weight="bold" fill="#222">“近 7 天购买次数”：窗口右端多算一天</text>
+<text x="20" y="52" font-size="12" fill="#555">教学设定：某用户在第 3 天、第 9 天各购买一次；在第 t 天开始时（虚线）预测当天是否购买</text>
+<text x="96.0" y="80" font-size="12" fill="#555" text-anchor="middle">第 2 天</text>
+<rect x="74" y="88" width="44" height="22" rx="3" fill="#f2f2f2"/>
+<text x="148.0" y="80" font-size="12" fill="#555" text-anchor="middle">第 3 天</text>
+<rect x="126" y="88" width="44" height="22" rx="3" fill="#E69F00"/>
+<text x="148.0" y="104" font-size="12" fill="#222" text-anchor="middle">购买</text>
+<text x="200.0" y="80" font-size="12" fill="#555" text-anchor="middle">第 4 天</text>
+<rect x="178" y="88" width="44" height="22" rx="3" fill="#f2f2f2"/>
+<text x="252.0" y="80" font-size="12" fill="#555" text-anchor="middle">第 5 天</text>
+<rect x="230" y="88" width="44" height="22" rx="3" fill="#f2f2f2"/>
+<text x="304.0" y="80" font-size="12" fill="#555" text-anchor="middle">第 6 天</text>
+<rect x="282" y="88" width="44" height="22" rx="3" fill="#f2f2f2"/>
+<text x="356.0" y="80" font-size="12" fill="#555" text-anchor="middle">第 7 天</text>
+<rect x="334" y="88" width="44" height="22" rx="3" fill="#f2f2f2"/>
+<text x="408.0" y="80" font-size="12" fill="#555" text-anchor="middle">第 8 天</text>
+<rect x="386" y="88" width="44" height="22" rx="3" fill="#f2f2f2"/>
+<text x="460.0" y="80" font-size="12" fill="#555" text-anchor="middle">第 9 天</text>
+<rect x="438" y="88" width="44" height="22" rx="3" fill="#E69F00"/>
+<text x="460.0" y="104" font-size="12" fill="#222" text-anchor="middle">购买</text>
+<text x="512.0" y="80" font-size="12" fill="#555" text-anchor="middle">第 10 天</text>
+<rect x="490" y="88" width="44" height="22" rx="3" fill="#f2f2f2"/>
+<text x="20" y="145" font-size="13" font-weight="bold" fill="#333">预测第 9 天（标签 1）</text>
+<rect x="74" y="157" width="356" height="18" rx="3" fill="#0072B2" fill-opacity="0.18" stroke="#0072B2"/>
+<text x="438" y="170" font-size="12" fill="#0072B2">正确 t−7…t−1：1 次</text>
+<rect x="126" y="183" width="356" height="18" rx="3" fill="#D55E00" fill-opacity="0.18" stroke="#D55E00"/>
+<text x="490" y="196" font-size="12" fill="#D55E00">多算一天 t−6…t：2 次</text>
+<line x1="434" y1="147" x2="434" y2="205" stroke="#444" stroke-dasharray="3,3"/>
+<text x="20" y="231" font-size="13" font-weight="bold" fill="#333">预测第 10 天（标签 0）</text>
+<rect x="126" y="243" width="356" height="18" rx="3" fill="#0072B2" fill-opacity="0.18" stroke="#0072B2"/>
+<text x="490" y="256" font-size="12" fill="#0072B2">正确 t−7…t−1：2 次</text>
+<rect x="178" y="269" width="356" height="18" rx="3" fill="#D55E00" fill-opacity="0.18" stroke="#D55E00"/>
+<text x="542" y="282" font-size="12" fill="#D55E00">多算一天 t−6…t：1 次</text>
+<line x1="486" y1="233" x2="486" y2="291" stroke="#444" stroke-dasharray="3,3"/>
+<text x="20" y="355" font-size="13" font-weight="bold" fill="#333">合成实验（3000 用户，训练第 10–29 天，测试第 30–39 天）</text>
+<text x="20" y="379" font-size="12" fill="#555">窗口</text>
+<text x="150" y="379" font-size="12" fill="#555">离线 AUC</text>
+<text x="280" y="379" font-size="12" fill="#555">上线 AUC</text>
+<text x="410" y="379" font-size="12" fill="#555">离线对数损失</text>
+<text x="560" y="379" font-size="12" fill="#555">上线对数损失</text>
+<text x="20" y="399" font-size="12" fill="#0072B2">正确</text>
+<text x="150" y="399" font-size="12" fill="#0072B2">0.688</text>
+<text x="280" y="399" font-size="12" fill="#0072B2">0.688</text>
+<text x="410" y="399" font-size="12" fill="#0072B2">0.3794</text>
+<text x="560" y="399" font-size="12" fill="#0072B2">0.3794</text>
+<text x="20" y="419" font-size="12" fill="#D55E00">多算一天</text>
+<text x="150" y="419" font-size="12" fill="#D55E00">0.866</text>
+<text x="280" y="419" font-size="12" fill="#D55E00">0.688</text>
+<text x="410" y="419" font-size="12" fill="#D55E00">0.2994</text>
+<text x="560" y="419" font-size="12" fill="#D55E00">0.4100</text>
+</svg>

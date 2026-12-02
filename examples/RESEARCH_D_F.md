@@ -1,6 +1,6 @@
-# 第 4–6 篇逐章研究核对
+# 第 4–7 篇逐章研究核对
 
-核对日期为 2026 年 11 月 29 日。覆盖第 4 篇「领域模型的演进」、第 5 篇「学习与改进机制」和第 6 篇「学习目标与损失函数」的 35 章。每个条目写明所用的一手材料及其在正文中的作用。对于经典工作，重点追溯反复被后续模型或损失函数采用的设计。对于近期研究，优先选能澄清机制、比较条件或指标边界的论文、技术报告与发布记录。
+核对日期为 2026 年 11 月 29 日。覆盖第 4 篇「领域模型的演进」、第 5 篇「学习与改进机制」和第 7 篇「学习目标与损失函数」的 35 章。每个条目写明所用的一手材料及其在正文中的作用。对于经典工作，重点追溯反复被后续模型或损失函数采用的设计。对于近期研究，优先选能澄清机制、比较条件或指标边界的论文、技术报告与发布记录。
 
 能读取论文正文时按相关章节核对；只取得论文元数据、摘要或作者实现时，在相应条目标明。教学示例中的比较方案用来说明怎样检验结论。论文规模实验与发布方榜单未作独立复现。
 
@@ -180,72 +180,72 @@
 - Cawley 和 Talbot（2010）沿用章内原引用；scikit-learn 官方嵌套交叉验证示例核对内层选参、外层估计选择流程的做法。LiveBench（ICLR 2025）项目官方 README 说明自动评分与更新设计，官方更新记录确认 2026-01-08 增加积分数学题与连续事件数据分析题。正文据此区分评估流程的外层保留数据与公开基准的迭代版本，未复跑排行榜或推断模型训练数据。[Cawley 与 Talbot 论文](https://jmlr.org/papers/v11/cawley10a.html) · [scikit-learn 官方示例](https://github.com/scikit-learn/scikit-learn/blob/main/examples/model_selection/plot_nested_cross_validation_iris.py) · [LiveBench 论文](https://arxiv.org/abs/2406.19314) · [官方文档](https://github.com/LiveBench/LiveBench) · [版本记录](https://github.com/LiveBench/LiveBench/blob/main/changelog.md)
 - Akhtar 等（ICML 2026）的正式论文 §2.1、§5.4 将领先模型是否仍可统计区分、是否达到经验上限作为关键判断。正文把它与测试集独立性并列，使用接近上限的邮件成绩举例；论文 §6 指出排行榜自报与更新不齐等限制。[论文](https://proceedings.mlr.press/v306/akhtar26a.html) · [出版社 PDF](https://raw.githubusercontent.com/mlresearch/v306/main/assets/akhtar26a/akhtar26a.pdf)
 
-## 第 6 篇　学习目标与损失函数
+## 第 7 篇　学习目标与损失函数
 
 检索与核对日期为 2026-11-29。会议论文以 PMLR 正式论文 PDF 为据，软件或发行内容依据作者仓库与明确版本。所列论文和实现分别核对具体段落或代码。
 
 
-### 6.1　学习目标：从任务到一个可优化的数
+### 7.1　学习目标：从任务到一个可优化的数
 
 [正文](../chapters/ch64.html)
 
 - Gneiting 与 Raftery 的正文原有引用涵盖严格恰当性，Brier 分解由展开平方独立复核。通读 ICML 2026 论文第 2–4 节，区分严格恰当性、下游曲率与倾向估计的识别和重叠条件。 [Tailoring Strictly Proper Scoring Rules for Downstream Tasks: An Application to Causal Inference](https://proceedings.mlr.press/v306/plaud26a.html)
 
-### 6.2　分类目标：交叉熵、KL 与不平衡
+### 7.2　分类目标：交叉熵、KL 与不平衡
 
 [正文](../chapters/ch65.html)
 
 - 核对 LDAM 作者 losses.py 中真实类 margin、频数四次根公式与 README 的 deferred re-weighting；核读 ICML 2025 论文 §4.1、式 (4)–(5)，验证在目标中直接归一化与共享映射的顺序性质。 补读 Benger 与 Ligett ICML 2026 论文，核对按组校准分数经过阈值后与决策充分性之间的区别，核对有限分数与随机决策条件。 [Learning Imbalanced Datasets with Label-Distribution-Aware Margin Loss](https://github.com/kaidic/LDAM-DRW) [Improving Multi-Class Calibration through Normalization-Aware Isotonic Techniques](https://proceedings.mlr.press/v267/arad25a.html) [Fair Decisions from Calibrated Scores: Achieving Optimal Classification While Satisfying Sufficiency](https://proceedings.mlr.press/v306/benger26a.html)
 
-### 6.3　回归目标：均值、中位数、分位数与不确定性
+### 7.3　回归目标：均值、中位数、分位数与不确定性
 
 [正文](../chapters/ch66.html)
 
 - 从原有 Koenker–Bassett 分位数风险推导单侧导数、经验最优区间。核读 TimesFM 3.0 官方 2026 年 8 月发布记录及量化输出代码示例。发布材料只用于公开推理能力、分位数轴和协变量接口，未外推训练损失或联合分布。 [TimesFM 3.0](https://github.com/google-research/timesfm)
 
-### 6.4　结构化输出：掩码、重叠与物理约束
+### 7.4　结构化输出：掩码、重叠与物理约束
 
 [正文](../chapters/ch67.html)
 
 - 核读 MONAI 实现中的 α、β、平滑和 batch 聚合，独立核算像素算例。核读 ICML 2025 PITA 全文摘要、问题构造、对齐方法及长程滚动实验；限于一般时变场和监督设计。 补读 ResPINNs 正文 §3.2–3.3，核对逐层残差修正、总梯度与单项约束梯度的区分，限于已知时变场中一般 PINN 的损失与误差诊断。 [Tversky Loss Function for Image Segmentation Using 3D Fully Convolutional Deep Networks](https://github.com/Project-MONAI/MONAI/blob/dev/monai/losses/tversky.py) [Physics-informed Temporal Alignment for Auto-regressive PDE Foundation Models](https://proceedings.mlr.press/v267/zhu25w.html) [Physics-Informed Residual Flows](https://proceedings.mlr.press/v306/abijuru26a.html)
 
-### 6.5　排序目标：点、对与候选列表
+### 7.5　排序目标：点、对与候选列表
 
 [正文](../chapters/ch68.html)
 
 - 核对 LightGBM 排序目标实现的增益差、折扣差和 IDCG 归一化。通读 ICML 2026 Wang 等第 3–5 节，核对梯度等价限定条件、无偏与有偏观测以及正边观测模型。 [From RankNet to LambdaRank to LambdaMART: An Overview](https://github.com/microsoft/LightGBM/blob/master/src/objective/rank_objective.hpp) [Negative Sampling From the Ground Up: A Redesign for Recommendations](https://proceedings.mlr.press/v306/wang26db.html)
 
-### 6.6　对比目标：InfoNCE、CLIP 与正负样本
+### 7.6　对比目标：InfoNCE、CLIP 与正负样本
 
 [正文](../chapters/ch69.html)
 
 - 阅读此前 CLIP 全文及 Google big_vision SigLIP 实现的逐对 sigmoid、缩放与偏置；核读 SigLIP 2 官方训练方案摘要与文献元数据，没有从整套训练方案结果外推任一损失的独立作用。 补读 BayesNCL 正文 §§3–5，核对非负特征、Bernoulli 门控和实验范围，区分配对标签与相似度内的维度选择。 [Sigmoid Loss for Language Image Pre-Training](https://github.com/google-research/big_vision/blob/main/big_vision/trainers/proj/image_text/siglip.py) [SigLIP 2: Multilingual Vision-Language Encoders with Improved Semantic Understanding, Localization, and Dense Features](https://github.com/google-research/big_vision/blob/main/big_vision/configs/proj/image_text/README_siglip2.md) [Bayesian Gated Non-Negative Contrastive Learning](https://proceedings.mlr.press/v306/cui26k.html)
 
-### 6.7　序列目标：下一 token、掩码与码长
+### 7.7　序列目标：下一 token、掩码与码长
 
 [正文](../chapters/ch70.html)
 
 - 核读 Transformers 维护方说明及 4.57.3 loss_utils.py，验证右移、忽略项、sum 与窗口分母；核读 TRL v0.29.1 数据整理器源码和 2026 年 3 月版本标签，区分损失掩码与 attention 边界；核读 ICML 2026 多语 UTF-8 实验，保留具体模型与协议限制。 [Fixing Gradient Accumulation](https://huggingface.co/blog/gradient_accumulation) [TRL v0.29.1: sft_trainer.py](https://github.com/huggingface/trl/blob/v0.29.1/trl/trainer/sft_trainer.py) [Beyond Perplexity: UTF-8 Validity in Byte-aware Language Models](https://proceedings.mlr.press/v306/moon26a.html)
 
-### 6.8　潜变量与对抗：ELBO、KL 和 GAN 目标
+### 7.8　潜变量与对抗：ELBO、KL 和 GAN 目标
 
 [正文](../chapters/ch71.html)
 
 - 核读 Cremer 等正文和图 1，核对冻结生成模型时推断误差的两段分解及近似求解限制。核读 DMVAE 论文的分布匹配问题和两阶段评价，区分逐样本后验约束与整体潜分布。 [Inference Suboptimality in Variational Autoencoders](https://proceedings.mlr.press/v80/cremer18a.html) [Distribution Matching Variational AutoEncoder](https://proceedings.mlr.press/v306/ye26o.html)
 
-### 6.9　扩散与流：预测对象、时间采样与加权
+### 7.9　扩散与流：预测对象、时间采样与加权
 
 [正文](../chapters/ch72.html)
 
 - 阅读 Improved DDPM 全文 §3.3 和公式 (17)，核对分时刻变分界、二阶矩和历史值估计；核查 MeanFlow 与 Pixel Mean Flows 作者说明、实现入口与文献元数据，区分瞬时速度和区间位移。 [Improved Denoising Diffusion Probabilistic Models](https://proceedings.mlr.press/v139/nichol21a.html) [Mean Flows for One-step Generative Modeling](https://github.com/Gsunshine/meanflow) [One-step Latent-free Image Generation with Pixel Mean Flows](https://github.com/Lyy-iiis/pMF)
 
-### 6.10　奖励与偏好：策略、价值、PPO 和 DPO
+### 7.10　奖励与偏好：策略、价值、PPO 和 DPO
 
 [正文](../chapters/ch73.html)
 
 - 从策略概率归一化复算状态基线期望为零。核读 DAPO 发布、veRL 目标代码和 Dr. GRPO 作者论文说明，区分裁剪、token 归约和组内标准化。该章保留 2025 年一手证据，未把这些训练变体泛化为对任意环境都无偏。 补读 Noise-corrected GRPO 正文 §§4–5，核对正负奖励翻转、可识别性和理论与估计条件，区别奖励测量噪声与归约偏向。 [DAPO: An Open-Source LLM Reinforcement Learning System at Scale](https://github.com/BytedTsinghua-SIA/DAPO) [Understanding R1-Zero-Like Training: A Critical Perspective](https://github.com/sail-sg/understand-r1-zero) [Noise-corrected GRPO: From Noisy Rewards to Unbiased Gradients](https://proceedings.mlr.press/v306/mansouri26a.html)
 
-### 6.11　复合目标：权重、梯度冲突与目标检验
+### 7.11　复合目标：权重、梯度冲突与目标检验
 
 [正文](../chapters/ch74.html)
 

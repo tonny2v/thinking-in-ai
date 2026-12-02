@@ -1,0 +1,242 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>6.10　特征选择与归因 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 6 篇 · 数据：样本与特征</p><h1>6.10　特征选择与归因</h1><p class="lead">“这个特征重要吗”至少有三种不同的问法：去掉它，模型还能不能同样好；模型在做出这次预测时用了它多少；它在真实世界里是不是原因。本章分开这三个问题，说明过滤、包裹、嵌入式选择，不纯度、置换与条件置换重要性，以及 Shapley 值各自回答的是哪一个，在特征相关时又会怎样分歧。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch124.svg" alt="6.10　特征选择与归因的计算示意"><figcaption>先说清问的是模型、信息还是因果；过滤、包裹、嵌入都只为预测选列；相关特征下边际与条件置换分歧；Shapley 份额取决于价值函数 v(S)</figcaption></figure><!-- lesson-generated:end -->
+<h2 id="section-6-10-1">6.10.1　一个例子：两个一模一样的特征怎样分功劳</h2>
+<p>教学设定：\(x_1\sim N(0,1)\)，\(x_2=x_1\) 是它的精确拷贝，目标 \(y=x_1\)。两个模型都在训练集上零误差：模型 A 是 \(f_A=x_1\)，模型 B 是 \(f_B=(x_1+x_2)/2\)。在数据所在的流形 \(x_2=x_1\) 上，它们是同一个函数。</p>
+<p>先看置换重要性：在测试集上打乱一列，记录均方误差增加多少。模型 A 打乱 \(x_1\) 后，预测变成 \(x_1'\)，误差增加 \(\mathbb E[(x_1'-x_1)^2]=2\)；打乱 \(x_2\)，误差不变。模型 B 打乱任一列，预测偏离 \((x_1'-x_1)/2\)，误差增加 \(2/4=0.5\)。再看单点 \(x=(1,1)\) 的 Shapley 归因（下文 6.10.4 定义，以均值 0 为基线）：A 给 \((1,0)\)，B 给 \((0.5,0.5)\)。再换成“去掉这一列重新训练”：去掉任何一列，剩下那列都能零误差拟合，两列的重要性都是 0。最后是条件置换：给定 \(x_1\)，\(x_2\) 只有一个可能值，打乱它什么都不改变，两个模型、两列的重要性也都是 0。</p>
+<p>同一份数据、两个等价的模型、四种方法，给出了四组答案。它们不矛盾，因为问的不是同一件事：置换和 Shapley 描述某个已训练模型怎样使用输入，去掉重训和条件置换问的是这一列在其他列之外还带来多少信息。两个特征完全冗余时，前一类答案取决于模型恰好怎样分配权重，后一类答案对每一列都是 0，尽管两列合起来决定了全部预测。</p>
+<p>本章实验把这个例子换成带噪声的版本：\(y=x_1+x_3+0.3\varepsilon\)，\(x_2\) 与 \(x_1\) 的相关系数为 0.95，\(x_4,x_5\) 是噪声，4000 个训练样本。最小二乘几乎把全部权重给了 \(x_1\)，\(x_2\) 的系数为 −0.004；每次分裂只能从随机 2 列里选的随机森林（60 棵树，测试 MSE 0.126，噪声方差为 0.09），则把一部分功劳分给了 \(x_2\)。图 6.10-1 汇总了后面各节的数字。</p>
+<figure class="lesson-diagram"><img src="../figures/ch124-importance-disagree.svg" alt="三个面板。A：平均绝对 SHAP 值，线性回归与随机森林分别为 x1 0.755 与 0.527，x2 0.003 与 0.240，x3 0.871 与 0.813。B：随机森林中 x2 的边际置换重要性 0.215，条件置换重要性 −0.002。C：标签与特征独立时，随机森林不纯度重要性为连续 0.360、2 类 0.059、4 类 0.134、10 类 0.182、20 类 0.266。" loading="lazy"><figcaption>图 6.10-1　同一份数据，三种“重要性”给出不同答案。A：真实机制里 \(x_2\) 不起作用，线性模型几乎不给它功劳，随机森林把 \(x_1\) 的功劳分了约三分之一给它；B：边际置换认为 \(x_2\) 有用，给定 \(x_1\) 后的条件置换认为它没有增量信息；C：零信号下，取值越多的特征不纯度重要性越高。数字来自本章实验（教学设定）。</figcaption></figure>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/feature_attribution.py" data-snippet="1"><figcaption>片段 1 · 只有 x1、x3 起作用的合成数据</figcaption><p>x2 由 x1 加独立噪声构成，相关系数为 rho；x4、x5 与 y 无关。</p><pre><code class="language-python">def correlated_data(n: int, rho: float, rng: np.random.Generator):
+    # y 只由 x1、x3 生成；x2 与 x1 高度相关；x4、x5 为噪声。
+    x = rng.standard_normal((n, 5))
+    x[:, 1] = rho * x[:, 0] + np.sqrt(1 - rho**2) * x[:, 1]
+    y = x[:, 0] + x[:, 2] + 0.3 * rng.standard_normal(n)
+    return x, y
+</code></pre><p class="snippet-source">摘自 examples/data/feature_attribution.py · correlated_data；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="selection-methods">6.10.2　选特征：过滤、包裹与嵌入</h2>
+<p>Guyon 与 Elisseeff 的综述把特征选择分成三类（§4）<a class="cite" href="#ref-5">[S6.10-5]</a>：过滤法在训练预测器之前、独立于预测器给特征打分；包裹法把学习机当黑箱，用它的预测表现给特征子集打分；嵌入法在训练过程中完成选择，通常与特定学习机绑定。</p>
+<p>过滤法最便宜，常见的打分是每列与标签的相关系数、F 统计量或互信息。互信息 \(I(X_j;Y)\) 能捕捉非线性、非单调的依赖，但仍是逐列计算的，因此继承了逐列打分的两个盲点。综述用构造例子说明（§3.1–3.3）：两个单独看分离能力相同的变量，若类条件分布里的噪声方向与类中心连线不一致，合在一起可以大幅改善分离，高度相关并不意味着没有互补性；反过来，一个单独毫无分离能力的变量，与另一个变量组合后可以显著提升表现，异或是极端情形。逐列打分看不到这两种情况，也去不掉冗余：两列完全拷贝时，它们的互信息相同，会一起入选或一起落选。</p>
+<p>包裹法直接对准目标，代价是计算量和过拟合风险。递归特征消除（RFE）是常用的折中：训练一个线性模型，去掉权重最小的特征，再训练，重复到剩下指定个数；Guyon 等最初用线性 SVM 的权重在基因表达数据上做这件事 <a class="cite" href="#ref-4">[S6.10-4]</a>。包裹法每一步都在用标签挑选，所以整个选择过程必须放在交叉验证的每一折里，否则就是 <a href="ch123.html#fit-inside-folds">6.9.3</a> 演示的选择偏差：在纯噪声上，先选后验证能报出 0.967 的准确率。</p>
+<p>嵌入法里最常见的是 L1 正则。Lasso 最小化 \(\tfrac{1}{2n}\lVert y-X\beta\rVert^2+\lambda\lVert\beta\rVert_1\)，L1 球的角点落在坐标轴上，使一部分系数恰好为零 <a class="cite" href="#ref-2">[S6.10-2]</a>。它对相关特征的行为恰好与 6.10.1 的问题相关：Zou 与 Hastie 指出，若一组变量两两高度相关，Lasso 倾向于只从中选一个，而且不在乎选哪一个（§1）；他们提出的弹性网加入 L2 项，使强相关的变量倾向于一起进入或一起退出模型，称为分组效应（§2.3）<a class="cite" href="#ref-6">[S6.10-6]</a>。所以 Lasso 留下的特征集合是“一个足够好的子集”，不是“真正起作用的变量”。判断选择是否稳定，一个直接办法是在自助样本上重复选择，看每列被选中的频率；若两列轮流入选，说明数据无法区分它们。</p>
+<p>三类方法都在回答“去掉哪些列，预测损失不大”。它们关心预测，不关心哪一列才是原因。Sculley 等把这一点写成维护代价：两个特征强相关、只有一个更直接地起作用时，许多方法会平分功劳，甚至选中不起作用的那个；一旦世界里的相关性改变，模型就会变脆；他们建议定期做逐个去掉特征的评估，清理冗余特征（§3）<a class="cite" href="#ref-9">[S6.10-9]</a>。</p>
+<h2 id="global-importance">6.10.3　全局重要性：不纯度、置换与条件置换</h2>
+<p>树模型自带的不纯度重要性，把每个特征在所有分裂上带来的不纯度下降加总。它在训练集上计算，并且偏向可选切点多的特征。Strobl 等的零假设模拟很干净（表 1、表 2）<a class="cite" href="#ref-7">[S6.10-7]</a>：一个连续特征 \(N(0,1)\)，四个类别特征分别有 2、4、10、20 个等概率取值，二元标签与所有特征独立，\(n=120\)。理想的重要性应当对五个特征一样。1000 次模拟的平均结果里，Gini 重要性强烈偏好连续特征和类别多的特征；置换重要性的均值接近零，但方差随类别数变化，单次运行仍可能高估或低估（图 1–4）。他们把原因归为两点：单棵树在切点多的变量上更容易碰巧找到好分裂，以及有放回自助抽样带来的效应；改用无偏变量选择的条件推断树并配合无放回子抽样，可以消除偏差（摘要）。</p>
+<p>实验在 scikit-learn 的随机森林上重复了零假设设定（200 棵树）。scikit-learn 把整数编码的类别当作有序变量，\(k\) 个取值只有 \(k-1\) 个切点，与原文的名义变量处理不同，但机制相同：切点越多，越容易碰巧分出纯度。结果是连续 0.360、20 类 0.266、10 类 0.182、4 类 0.134、2 类 0.059，严格按切点数排序；同一森林在 4000 个独立测试样本上的置换重要性全部在 ±0.02 以内（图 6.10-1C）。</p>
+<p>置换重要性来自 Breiman：每棵树建好后，把袋外样本中第 \(m\) 个变量随机打乱，再送进这棵树，比较打乱前后的误分率（§10）<a class="cite" href="#ref-3">[S6.10-3]</a>。在留出数据上计算时，它不再奖励过拟合，但在特征相关时有自己的偏差。Strobl 等 2008 年用置换检验的语言说明了原因（§2.4）<a class="cite" href="#ref-8">[S6.10-8]</a>：把 \(X_j\) 相对于标签 \(Y\) 和其余特征 \(Z\) 一起打乱，对应的零假设是 \(X_j\perp (Y,Z)\)；重要性为正，既可能因为 \(X_j\) 与 \(Y\) 相关，也可能只是因为 \(X_j\) 与 \(Z\) 相关。只关心前者时，应在 \(Z\) 取值相同的组内打乱 \(X_j\)，对应零假设 \((X_j\perp Y)\mid Z\)；他们用树的划分作为条件分组的网格。两种方案在 \(X_j\) 与 \(Z\) 独立时结果相同。</p>
+<p>Hooker、Mentch 与 Zhou 从模型的角度给了另一种解释：边际打乱破坏了特征间的依赖，把点送进训练数据几乎没有覆盖的区域，模型在那里是外推，置换重要性测到的部分是模型在无数据区域的任意行为；他们建议改用需要额外建模的方法，如条件置换，或去掉特征后重新训练再比较（摘要，§5）<a class="cite" href="#ref-14">[S6.10-14]</a>。</p>
+<p>实验里，随机森林中 \(x_2\) 的边际置换重要性（测试 ΔMSE）为 0.215，约为 \(x_1\) 的 0.957 的四分之一。条件置换利用了合成数据已知的结构：\(x_2=0.95\,x_1+\sqrt{1-0.95^2}\,e\)，只打乱残差 \(e\)，保持 \((x_1,x_2)\) 的联合分布，结果为 −0.002（图 6.10-1B）。给定 \(x_1\)，\(x_2\) 没有增量信息，这与生成机制一致。同时，\(x_1\) 的边际置换重要性 0.957 明显低于同样系数为 1 的 \(x_3\) 的 1.855：打乱 \(x_1\) 时，模型还能从 \(x_2\) 读到一部分信号。真实数据里条件分布未知，需要另建模型去估计它，这就是 Hooker 等所说“至少再要一个模型”的含义。</p>
+<p>另一条路是去掉一列后重新训练，比较留出损失。它不需要估计条件分布，也不会把点送到无数据区域，代价是每个特征重训一次，而且测到的是“这个学习算法在没有这一列时能做到多好”，不再是某个已训练模型的属性。对冗余特征，它和条件置换一样会给每一列接近零的分数，6.10.1 的两列拷贝就是例子。所以单列分数接近零不能推出“这一列可以和它的伙伴一起删掉”。实际处理相关特征时，更稳妥的做法是先按相关性把特征聚成组，对整组一起置换或一起去掉：组内怎样分配功劳无法识别，整组的贡献则是可以估计的。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/feature_attribution.py" data-snippet="2"><figcaption>片段 2 · 零信号下的不纯度重要性</figcaption><p>仿照 Strobl 等 2007 的零假设设定：标签与五个取值个数不同的特征都独立，比较训练集上的不纯度重要性与独立测试集上的置换重要性。</p><pre><code class="language-python">def impurity_bias(rng: np.random.Generator):
+    # Strobl 等 2007 的零假设设定：标签与五个特征都独立，特征取值个数不同。
+    n = 120
+    x = np.column_stack([
+        rng.standard_normal(n),
+        rng.integers(0, 2, n),
+        rng.integers(0, 4, n),
+        rng.integers(0, 10, n),
+        rng.integers(0, 20, n),
+    ]).astype(float)
+    y = rng.integers(0, 2, n)
+    x_test = np.column_stack([
+        rng.standard_normal(4000),
+        rng.integers(0, 2, 4000),
+        rng.integers(0, 4, 4000),
+        rng.integers(0, 10, 4000),
+        rng.integers(0, 20, 4000),
+    ]).astype(float)
+    y_test = rng.integers(0, 2, 4000)
+    forest = RandomForestClassifier(n_estimators=200, random_state=SEED, n_jobs=1).fit(x, y)
+    held_out = permutation_importance(forest, x_test, y_test, n_repeats=5, random_state=SEED, n_jobs=1)
+    return forest.feature_importances_, held_out.importances_mean
+</code></pre><p class="snippet-source">摘自 examples/data/feature_attribution.py · impurity_bias；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/feature_attribution.py" data-snippet="3"><figcaption>片段 3 · 只打乱 x2 中不能由 x1 解释的部分</figcaption><p>利用已知的线性高斯结构，保持 (x1, x2) 的联合分布；真实数据中这一步需要另建条件模型。</p><pre><code class="language-python">def conditional_permutation_importance(model, x, y, rho, rng, repeats=10):
+    # 只打乱 x2 中不能由 x1 解释的残差，保持 (x1, x2) 的联合分布。
+    base = np.mean((model.predict(x) - y) ** 2)
+    residual = x[:, 1] - rho * x[:, 0]
+    drops = []
+    for _ in range(repeats):
+        shuffled = x.copy()
+        shuffled[:, 1] = rho * x[:, 0] + rng.permutation(residual)
+        drops.append(np.mean((model.predict(shuffled) - y) ** 2) - base)
+    return float(np.mean(drops))
+</code></pre><p class="snippet-source">摘自 examples/data/feature_attribution.py · conditional_permutation_importance；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="shapley-shap">6.10.4　Shapley 值与 SHAP</h2>
+<p>局部归因问的是：对这一个样本，预测值 \(f(x)\) 与某个基线的差，应当怎样分给 \(d\) 个特征。Shapley 值把特征看作合作博弈的参与者，给定价值函数 \(v(S)\)（只知道特征子集 \(S\) 时的预测），特征 \(j\) 的份额是它在所有加入顺序下边际贡献的平均：</p>
+\[\phi_j=\sum_{S\subseteq N\setminus\{j\}}\frac{|S|!\,(d-|S|-1)!}{d!}\bigl[v(S\cup\{j\})-v(S)\bigr].\]
+<p>它是唯一同时满足效率（各份额之和等于 \(v(N)-v(\varnothing)\)）、对称（边际贡献处处相同的两个参与者份额相同）、虚拟（边际贡献处处为零的参与者份额为零）和可加性的分配 <a class="cite" href="#ref-1">[S6.10-1]</a>；Kumar 等在 §2.1 写出了对称、虚拟、可加三条公理，效率体现为分配的总量恰好是大联盟的价值 <a class="cite" href="#ref-12">[S6.10-12]</a>。Lundberg 与 Lee 把局部解释统一写成加性特征归因模型，提出局部准确性、缺失性、一致性三条性质，并证明满足这三条的加性归因只有一种，即 Shapley 值（§3，定理 1）<a class="cite" href="#ref-10">[S6.10-10]</a>。</p>
+<p>公理只在 \(v\) 给定之后才起作用，真正的选择在 \(v\)。Lundberg 与 Lee 把 SHAP 值定义为条件期望 \(v(S)=\mathbb E[f(X)\mid X_S=x_S]\) 的 Shapley 值，计算时再假设特征独立，把它近似成 \(\mathbb E_{X_{\bar S}}[f(x_S,X_{\bar S})]\)，即固定 \(x_S\)、其余特征从背景数据的边际分布里取（§4，式 9–11）。在这个近似下，线性模型 \(f=\sum_j w_jx_j+b\) 的 SHAP 值有闭式 \(\phi_j=w_j(x_j-\mathbb E[x_j])\)（推论 1）。后一种价值函数常被称为干预式，因为它相当于对 \(X_{\bar S}\) 做干预而不是条件化。Janzing 等认为，归因针对的是模型的输入—输出行为，应当用干预式的无条件期望，条件期望才是需要纠正的概念（摘要）<a class="cite" href="#ref-11">[S6.10-11]</a>。Kumar 等则指出这是两难：条件式会把功劳分给对模型没有干预效应的特征，因为这个特征能帮助预测其他特征；干预式把特征组合拼成训练数据里没有的点，带来与置换重要性相同的分布外问题（§3.1）<a class="cite" href="#ref-12">[S6.10-12]</a>。这一争议目前没有定论，读归因结果之前要先查清它用的是哪种 \(v\)。</p>
+<p>实验用干预式价值函数做精确枚举：\(d=5\)，每个样本 \(2^5=32\) 个联盟，每个联盟在 100 行背景数据上取平均。在线性模型上，枚举结果与推论 1 的闭式在 5 个测试样本上一致到 \(10^{-9}\)；在随机森林的 100 个测试样本上，各特征份额之和等于 \(f(x)\) 减去背景平均预测，误差在 \(10^{-8}\) 以内，这是效率公理的数值检查。平均绝对 SHAP 值见图 6.10-1A：线性模型给 \(x_1,x_2,x_3\) 的是 0.755、0.003、0.871，随机森林给的是 0.527、0.240、0.813。森林中 \(x_1\) 与 \(x_2\) 的份额之和 0.767 接近 \(x_3\) 的 0.813：两者在生成机制中的作用相同，\(x_1\) 的那份被拆给了它的相关伙伴。两个模型在同一测试集上都接近噪声下限，差别只在怎样使用输入，SHAP 忠实地报告了这个差别。</p>
+<p>精确枚举的代价随特征数指数增长。树模型可以避开这一点：Lundberg 等的 Tree SHAP 沿树结构递归地统计各子集比例，对 \(T\) 棵树、最大深度 \(D\)、叶子数 \(L\) 的集成，最坏复杂度为 \(O(TLD^2)\)，此前的精确方法是 \(O(TLM2^M)\)，\(M\) 为特征数（Methods 10.1）<a class="cite" href="#ref-13">[S6.10-13]</a>。它默认用训练时各分支的样本覆盖来近似条件期望；另有 Independent Tree SHAP，对每个背景样本强制独立假设，对应干预式价值函数（Methods 10.2）。两种算法在相关特征上的结果可以不同，原因与上一段的争议相同。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/feature_attribution.py" data-snippet="4"><figcaption>片段 4 · 对 2^d 个联盟精确枚举 Shapley 值</figcaption><p>干预式价值函数：联盟内特征取当前样本的值，其余取背景数据，再对背景行平均。</p><pre><code class="language-python">def exact_shapley(predict, x: np.ndarray, background: np.ndarray) -&gt; np.ndarray:
+    # 干预式价值函数 v(S)=E_b f(x_S, b_{~S})；对 2^d 个联盟逐一求值，d ≤ 6 时可行。
+    d = x.shape[0]
+    value = {}
+    for size in range(d + 1):
+        for subset in combinations(range(d), size):
+            rows = background.copy()
+            rows[:, list(subset)] = x[list(subset)]
+            value[subset] = predict(rows).mean()
+    phi = np.zeros(d)
+    for j in range(d):
+        others = [k for k in range(d) if k != j]
+        for size in range(d):
+            weight = factorial(size) * factorial(d - size - 1) / factorial(d)
+            for subset in combinations(others, size):
+                with_j = tuple(sorted(subset + (j,)))
+                phi[j] += weight * (value[with_j] - value[subset])
+    return phi
+</code></pre><p class="snippet-source">摘自 examples/data/feature_attribution.py · exact_shapley；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="attribution-causality">6.10.5　归因不是因果，特征工程何时让位给表示学习</h2>
+<p>前面各种方法回答的都是模型的问题。随机森林给 \(x_2\) 0.240 的平均绝对 SHAP 值，是在如实报告“这个模型用了 \(x_2\)”；生成机制里 \(x_2\) 没有任何作用。若据此去干预 \(x_2\)，\(y\) 不会变。要回答“改变这个特征，结果会不会变”，需要的是干预数据或因果假设，而不是更精细的归因算法。条件置换或去掉重训能告诉我们“给定其他特征，这一列有没有增量信息”，比边际方法更接近这个问题，但仍不是因果：若真正的原因没有被观测到，与它相关的代理变量照样会显示出条件重要性。</p>
+<p>这并不让归因失去用处。它擅长发现模型依赖了不该依赖的东西：<a href="ch123.html#target-leakage">6.9.2</a> 里 KDD Cup 2008 的病人 ID，如果出现在重要性排行榜前列，就是需要追查的信号。它也是调试训练–服务偏差的工具：某个特征的线上归因分布与离线差别很大，往往说明两边算出的不是同一个数。使用时把三件事写清楚：报告的是哪种重要性，基线或背景分布是什么，相关特征是否被分组处理。</p>
+<p>最后是范围问题。本章和前三章讨论的编码、交叉、选择，都是在为模型手工构造输入。<a href="a-statistical.html#ensembles-features">1.3.4</a> 讲过，统计学习路线的表现很大程度上取决于这一步；<a href="a-deep-learning.html#history-3">1.4.3</a> 讲的是端到端训练在图像上取代了手工特征。像素、波形、文本这类原始信号有很强的局部结构，卷积或注意力可以直接从中学到表示，手工特征工程在这些领域基本让位。表格数据的情况不同。Grinsztajn 等在 45 个数据集上比较，结论是在中等规模（约 1 万样本）的典型表格数据上，树模型仍是最好的；他们提出神经网络要追上需要满足三个条件：对无信息特征稳健、保持数据的方向（不对特征做旋转混合）、能容易地学到不规则函数（摘要）<a class="cite" href="#ref-15">[S6.10-15]</a>。表格的每一列有各自的语义和尺度，旋转混合会破坏这一点，这是树与 MLP 在表格上表现不同的一个原因，见 <a href="ch50.html#section-4-1-2">4.1.2</a>。在这类数据上，特征的定义、时间合法性和选择仍然需要人来负责；即使改用预训练的表格模型，6.9 讨论的泄露与一致性问题也不会因此消失。</p>
+<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/data/feature_attribution.py">下载 examples/data/feature_attribution.py</a></p><pre><code class="language-bash">python examples/data/feature_attribution.py</code></pre><details class="code-example" open><summary>examples/data/feature_attribution.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;精确 Shapley 枚举、边际与条件置换重要性，以及不纯度重要性在零信号下的偏差。&quot;&quot;&quot;
+
+from itertools import combinations
+from math import factorial
+
+import numpy as np
+import torch
+from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
+from sklearn.inspection import permutation_importance
+from sklearn.linear_model import LinearRegression
+
+torch.set_num_threads(1)
+SEED = 0
+
+
+def exact_shapley(predict, x: np.ndarray, background: np.ndarray) -&gt; np.ndarray:
+    # 干预式价值函数 v(S)=E_b f(x_S, b_{~S})；对 2^d 个联盟逐一求值，d ≤ 6 时可行。
+    d = x.shape[0]
+    value = {}
+    for size in range(d + 1):
+        for subset in combinations(range(d), size):
+            rows = background.copy()
+            rows[:, list(subset)] = x[list(subset)]
+            value[subset] = predict(rows).mean()
+    phi = np.zeros(d)
+    for j in range(d):
+        others = [k for k in range(d) if k != j]
+        for size in range(d):
+            weight = factorial(size) * factorial(d - size - 1) / factorial(d)
+            for subset in combinations(others, size):
+                with_j = tuple(sorted(subset + (j,)))
+                phi[j] += weight * (value[with_j] - value[subset])
+    return phi
+
+
+def correlated_data(n: int, rho: float, rng: np.random.Generator):
+    # y 只由 x1、x3 生成；x2 与 x1 高度相关；x4、x5 为噪声。
+    x = rng.standard_normal((n, 5))
+    x[:, 1] = rho * x[:, 0] + np.sqrt(1 - rho**2) * x[:, 1]
+    y = x[:, 0] + x[:, 2] + 0.3 * rng.standard_normal(n)
+    return x, y
+
+
+def conditional_permutation_importance(model, x, y, rho, rng, repeats=10):
+    # 只打乱 x2 中不能由 x1 解释的残差，保持 (x1, x2) 的联合分布。
+    base = np.mean((model.predict(x) - y) ** 2)
+    residual = x[:, 1] - rho * x[:, 0]
+    drops = []
+    for _ in range(repeats):
+        shuffled = x.copy()
+        shuffled[:, 1] = rho * x[:, 0] + rng.permutation(residual)
+        drops.append(np.mean((model.predict(shuffled) - y) ** 2) - base)
+    return float(np.mean(drops))
+
+
+def impurity_bias(rng: np.random.Generator):
+    # Strobl 等 2007 的零假设设定：标签与五个特征都独立，特征取值个数不同。
+    n = 120
+    x = np.column_stack([
+        rng.standard_normal(n),
+        rng.integers(0, 2, n),
+        rng.integers(0, 4, n),
+        rng.integers(0, 10, n),
+        rng.integers(0, 20, n),
+    ]).astype(float)
+    y = rng.integers(0, 2, n)
+    x_test = np.column_stack([
+        rng.standard_normal(4000),
+        rng.integers(0, 2, 4000),
+        rng.integers(0, 4, 4000),
+        rng.integers(0, 10, 4000),
+        rng.integers(0, 20, 4000),
+    ]).astype(float)
+    y_test = rng.integers(0, 2, 4000)
+    forest = RandomForestClassifier(n_estimators=200, random_state=SEED, n_jobs=1).fit(x, y)
+    held_out = permutation_importance(forest, x_test, y_test, n_repeats=5, random_state=SEED, n_jobs=1)
+    return forest.feature_importances_, held_out.importances_mean
+
+
+def main() -&gt; None:
+    rng = np.random.default_rng(SEED)
+    torch.manual_seed(SEED)
+    rho = 0.95
+    x, y = correlated_data(4000, rho, rng)
+    x_test, y_test = correlated_data(2000, rho, rng)
+    background = x[:100]
+
+    # 线性模型的干预式 Shapley 有闭式解 beta_j (x_j - E x_j)，用它校验枚举。
+    linear = LinearRegression().fit(x, y)
+    for row in x_test[:5]:
+        phi = exact_shapley(linear.predict, row, background)
+        closed = linear.coef_ * (row - background.mean(axis=0))
+        assert np.allclose(phi, closed, atol=1e-9)
+
+    forest = RandomForestRegressor(
+        n_estimators=60, max_features=2, min_samples_leaf=5, random_state=SEED, n_jobs=1
+    ).fit(x, y)
+    explained = x_test[:100]
+    phis = np.array([exact_shapley(forest.predict, row, background) for row in explained])
+    # 效率公理：各特征贡献之和等于 f(x) 减去背景上的平均预测。
+    gap = forest.predict(explained) - forest.predict(background).mean()
+    assert np.allclose(phis.sum(axis=1), gap, atol=1e-8)
+    mean_abs_shap = np.abs(phis).mean(axis=0)
+
+    marginal = permutation_importance(
+        forest, x_test, y_test, scoring=&quot;neg_mean_squared_error&quot;, n_repeats=10, random_state=SEED, n_jobs=1
+    ).importances_mean
+    conditional_x2 = conditional_permutation_importance(forest, x_test, y_test, rho, rng)
+    linear_shap = np.abs(linear.coef_ * (explained - background.mean(axis=0))).mean(axis=0)
+    names = [&quot;x1&quot;, &quot;x2&quot;, &quot;x3&quot;, &quot;x4&quot;, &quot;x5&quot;]
+    print(&quot;特征    线性系数  线性 mean|SHAP|  森林 mean|SHAP|  边际置换 ΔMSE&quot;)
+    for j, name in enumerate(names):
+        print(f&quot;{name:4s} {linear.coef_[j]:9.3f} {linear_shap[j]:15.3f} {mean_abs_shap[j]:15.3f} {marginal[j]:14.3f}&quot;)
+    print(f&quot;x2 的条件置换 ΔMSE {conditional_x2:.3f}，测试 MSE {np.mean((forest.predict(x_test) - y_test) ** 2):.3f}&quot;)
+    assert abs(linear.coef_[1]) &lt; 0.05, &quot;最小二乘几乎不给 x2 系数&quot;
+    assert mean_abs_shap[1] &gt; 0.15 * mean_abs_shap[0], &quot;森林把 x1 的一部分功劳分给了 x2&quot;
+    assert marginal[1] &gt; 0.05 and conditional_x2 &lt; 0.25 * marginal[1]
+
+    impurity, held_out = impurity_bias(rng)
+    labels = [&quot;连续&quot;, &quot;2 类&quot;, &quot;4 类&quot;, &quot;10 类&quot;, &quot;20 类&quot;]
+    print(&quot;零信号下  &quot; + &quot;  &quot;.join(f&quot;{a}:{b:.3f}/{c:+.3f}&quot; for a, b, c in zip(labels, impurity, held_out)))
+    assert impurity[0] &gt; impurity[4] &gt; impurity[3] &gt; impurity[2] &gt; impurity[1]
+    assert np.all(np.abs(held_out) &lt; 0.02)
+
+    print(
+        f&quot;关键数字：x2 线性系数 {linear.coef_[1]:.3f}、森林 mean|SHAP| {mean_abs_shap[1]:.3f}&quot;
+        f&quot;（x1 为 {mean_abs_shap[0]:.3f}）、边际/条件置换 {marginal[1]:.3f}/{conditional_x2:.3f}；&quot;
+        f&quot;零信号不纯度 连续 {impurity[0]:.3f} 对 二值 {impurity[1]:.3f}&quot;
+    )
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references">
+<h2>参考文献</h2>
+<ol>
+  <li id="ref-1"><span class="ref-year">1953</span> Lloyd S. Shapley. <cite>A Value for n-Person Games</cite>. In H. W. Kuhn, A. W. Tucker (eds.), Contributions to the Theory of Games II, Annals of Mathematics Studies 28, 307–318. Princeton University Press. <a href="https://doi.org/10.1515/9781400881970-018">DOI</a>. <span class="ref-ids">S6.10-1</span></li>
+  <li id="ref-2"><span class="ref-year">1996</span> Robert Tibshirani. <cite>Regression Shrinkage and Selection via the Lasso</cite>. Journal of the Royal Statistical Society Series B 58(1), 267–288. <a href="https://doi.org/10.1111/j.2517-6161.1996.tb02080.x">DOI</a>. <span class="ref-ids">S6.10-2</span></li>
+  <li id="ref-3"><span class="ref-year">2001</span> Leo Breiman. <cite>Random Forests</cite>. Machine Learning 45, 5–32（§10 变量重要性）. <a href="https://doi.org/10.1023/A:1010933404324">DOI</a>. <span class="ref-ids">S6.10-3</span></li>
+  <li id="ref-4"><span class="ref-year">2002</span> Isabelle Guyon, Jason Weston, Stephen Barnhill, Vladimir Vapnik. <cite>Gene Selection for Cancer Classification using Support Vector Machines</cite>. Machine Learning 46(1–3), 389–422. <a href="https://doi.org/10.1023/A:1012487302797">DOI</a>. <span class="ref-ids">S6.10-4</span></li>
+  <li id="ref-5"><span class="ref-year">2003</span> Isabelle Guyon, André Elisseeff. <cite>An Introduction to Variable and Feature Selection</cite>. JMLR 3, 1157–1182（§3.1–3.3、§4）. <a href="https://www.jmlr.org/papers/v3/guyon03a.html">论文</a>. <span class="ref-ids">S6.10-5</span></li>
+  <li id="ref-6"><span class="ref-year">2005</span> Hui Zou, Trevor Hastie. <cite>Regularization and Variable Selection via the Elastic Net</cite>. Journal of the Royal Statistical Society Series B 67(2), 301–320（§1、§2.3）. <a href="https://doi.org/10.1111/j.1467-9868.2005.00503.x">DOI</a>. <span class="ref-ids">S6.10-6</span></li>
+  <li id="ref-7"><span class="ref-year">2007</span> Carolin Strobl, Anne-Laure Boulesteix, Achim Zeileis, Torsten Hothorn. <cite>Bias in random forest variable importance measures: Illustrations, sources and a solution</cite>. BMC Bioinformatics 8, 25（表 1–2，图 1–4）. <a href="https://doi.org/10.1186/1471-2105-8-25">DOI</a>. <span class="ref-ids">S6.10-7</span></li>
+  <li id="ref-8"><span class="ref-year">2008</span> Carolin Strobl, Anne-Laure Boulesteix, Thomas Kneib, Thomas Augustin, Achim Zeileis. <cite>Conditional variable importance for random forests</cite>. BMC Bioinformatics 9, 307（§2.4）. <a href="https://doi.org/10.1186/1471-2105-9-307">DOI</a>. <span class="ref-ids">S6.10-8</span></li>
+  <li id="ref-9"><span class="ref-year">2015</span> D. Sculley, Gary Holt, Daniel Golovin 等. <cite>Hidden Technical Debt in Machine Learning Systems</cite>. NeurIPS 2015（§3 Correlated Features）. <a href="https://papers.nips.cc/paper_files/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html">论文</a>. <span class="ref-ids">S6.10-9</span></li>
+  <li id="ref-10"><span class="ref-year">2017</span> Scott M. Lundberg, Su-In Lee. <cite>A Unified Approach to Interpreting Model Predictions</cite>. NeurIPS 2017（§3 定理 1，§4 式 9–12 与推论 1）. <a href="https://arxiv.org/abs/1705.07874">arXiv:1705.07874</a>. <span class="ref-ids">S6.10-10</span></li>
+  <li id="ref-11"><span class="ref-year">2020</span> Dominik Janzing, Lenon Minorics, Patrick Blöbaum. <cite>Feature relevance quantification in explainable AI: A causal problem</cite>. AISTATS 2020，PMLR 108. <a href="https://arxiv.org/abs/1910.13413">arXiv:1910.13413</a>. <span class="ref-ids">S6.10-11</span></li>
+  <li id="ref-12"><span class="ref-year">2020</span> I. Elizabeth Kumar, Suresh Venkatasubramanian, Carlos Scheidegger, Sorelle A. Friedler. <cite>Problems with Shapley-value-based explanations as feature importance measures</cite>. ICML 2020，PMLR 119（§2.1、§3.1）. <a href="https://arxiv.org/abs/2002.11097">arXiv:2002.11097</a>. <span class="ref-ids">S6.10-12</span></li>
+  <li id="ref-13"><span class="ref-year">2020</span> Scott M. Lundberg, Gabriel Erion, Hugh Chen 等. <cite>From local explanations to global understanding with explainable AI for trees</cite>. Nature Machine Intelligence 2, 56–67（复杂度见 arXiv 版 Methods 10.1–10.2）. <a href="https://doi.org/10.1038/s42256-019-0138-9">DOI</a>；<a href="https://arxiv.org/abs/1905.04610">arXiv:1905.04610</a>. <span class="ref-ids">S6.10-13</span></li>
+  <li id="ref-14"><span class="ref-year">2021</span> Giles Hooker, Lucas Mentch, Siyu Zhou. <cite>Unrestricted permutation forces extrapolation: variable importance requires at least one more model, or there is no free variable importance</cite>. Statistics and Computing 31, 82. <a href="https://doi.org/10.1007/s11222-021-10057-z">DOI</a>；<a href="https://arxiv.org/abs/1905.03151">arXiv:1905.03151</a>. <span class="ref-ids">S6.10-14</span></li>
+  <li id="ref-15"><span class="ref-year">2022</span> Léo Grinsztajn, Edouard Oyallon, Gaël Varoquaux. <cite>Why do tree-based models still outperform deep learning on typical tabular data?</cite>. NeurIPS 2022 Datasets and Benchmarks. <a href="https://arxiv.org/abs/2207.08815">arXiv:2207.08815</a>. <span class="ref-ids">S6.10-15</span></li>
+</ol>
+<p class="ref-note">本章实验数字均来自 <code>examples/data/feature_attribution.py</code> 的合成数据，属教学设定。精确 Shapley 枚举不依赖 shap 包，只适用于特征数 ≤ 6 的演示。</p>
+</section><nav class="chapter-nav"><a class="nav-prev" href="ch123.html">上一页：6.9 特征泄露</a><a class="nav-toc" href="../index.html#part-data">第 6 篇目录</a><a class="nav-next" href="ch64.html">下一页：7.1 学习目标</a></nav></main></body></html>
