@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10.7　投机解码：从 MTP 到 DFlash 2 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script defer src="../math.js"></script>
+<script defer src="../vendor/prism/prism-core.min.js"></script>
+<script defer src="../vendor/prism/prism-python.min.js"></script>
+<script defer src="../vendor/prism/prism-bash.min.js"></script>
+</head>
+<body><main>
+<p class="part-label">第 10 篇 · 模型推理</p>
+<h1>10.7　投机解码：从 MTP 到 DFlash 2</h1>
+<p class="lead">模型已经写出「把窗户」。如果下一步很可能是「关上吧」，能不能先猜完这三个位置，再请大模型一次看完？前三个位置都猜对时，确实可以少等几轮。猜到第二个位置就错了，第三个位置明明也像是对的，为什么还得丢掉？</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch126.svg" alt="10.7　投机解码：从 MTP 到 DFlash 2的计算示意"><figcaption>草稿提出多个候选 token；目标模型并行算出各位置的分布；从左向右保留通过校验的前缀；补上一个目标 token 并回退无效缓存</figcaption></figure><!-- lesson-generated:end -->
+<h2 id="verify-prefix">10.7.1　候选写出来以后，目标模型能并行检查什么？</h2>
+<p>普通解码要先选出当前位置的 token，才有下一步的输入。一旦草稿给出 \(d_1,d_2,d_3\)，三个候选位置的输入就已经知道了。目标模型在已有 KV 缓存的后面一次处理这段候选。因果掩码使每个位置只能读到该位置为止，得到四组分布：给定旧前缀预测第一位，给定旧前缀和 \(d_1\) 预测第二位，依此类推，最后一组预测整段之后的 token。实现可把前一轮刚取出的目标 token 当作块的起点。目标前向可以一次计算这些位置，校验时仍按前缀顺序决定留下哪几个。<a class="cite" href="#ref-1">[S10.7-1]</a></p>
+<table><caption>贪婪解码的教学例。字母代表 token ID，每行是一条可能的校验结果</caption>
+<thead><tr><th scope="col">草稿</th><th scope="col">目标模型沿草稿路径的选择</th><th scope="col">本轮实际交付</th></tr></thead>
+<tbody>
+<tr><td>A B C</td><td>A X C，块后 Z</td><td>A X</td></tr>
+<tr><td>A B C</td><td>A B C，块后 Z</td><td>A B C Z</td></tr>
+</tbody></table>
+<p>第一行的 C 是读完 A B 之后算出的。现在第二位提交的是 X，接下来需要的是读完 A X 之后的分布。即使 C 恰好相同，也要等新的前缀得到验证。服务端保留已验证的缓存前缀，把按错误草稿写入的后缀回退，再从纠正位置续跑。整段都被接受时，已经算出来的块后分布还可以多送一个 token。遇到结束符或长度上限要按正常解码规则截停。<a class="cite" href="#ref-1">[S10.7-1]</a> <a class="cite" href="#ref-6">[S10.7-6]</a></p>
+<h2 id="exact-sampling">10.7.2　目标模型在采样时，怎样补回少抽的概率？</h2>
+<p>贪婪校验比较的是 argmax。随机生成时，设 \(p\) 是目标模型在当前位置实际使用的采样分布，例如已施加温度和 top-p，\(q\) 是草稿在同一个前缀下实际用来提议的分布。抽到 \(x\sim q\) 后，以 \(\min(1,p(x)/q(x))\) 接受。这样经草稿直接交付的概率质量是 \(\min(p(x),q(x))\)。首次拒绝时，改从 \((p-q)_+\) 归一化后的分布抽取一个替代 token。两部分相加，正好得到每个 token 的目标概率；后续位置沿正确的条件前缀继续，才能得到目标序列分布。<a class="cite" href="#ref-1">[S10.7-1]</a></p>
+<p><a href="ch99.html#vllm-continuous-batch">10.5 的两词算例</a>可以直接算一次。设目标对 A、B 的概率是 0.6、0.4，草稿是 0.9、0.1。直接交付的质量是 0.6、0.1，剩下 0.3 必须全部补给 B。如果此时重新从原来的 \(p\) 抽，A 又会多出 0.18。这里的等价说的是输出分布。逐步解码与投机解码消耗随机数的顺序可以不同，同一个随机种子未必得到同一串文本。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/inference/speculative_decoding.py" data-snippet="1"><figcaption>片段 1 · 按两种来源结清每个 token 的概率</figcaption><p>用精确分数算出接受质量、拒绝质量和最终分布。</p><pre><code class="language-python">def corrected_distribution(target, draft):
+    # 两个分布用同一张词表。接受候选 i 的概率质量为 min(p_i, q_i)。
+    accepted = [min(p, q) for p, q in zip(target, draft)]
+    rejected = 1 - sum(accepted)
+
+    # 拒绝后，把概率只补到草稿抽得不够多的 token 上。
+    residual = [max(p - q, 0) for p, q in zip(target, draft)]
+    if not rejected:
+        return accepted, rejected, accepted
+    replacement = [weight / sum(residual) for weight in residual]
+    output = [mass + rejected * draw for mass, draw in zip(accepted, replacement)]
+    return accepted, rejected, output
+</code></pre><p class="snippet-source">摘自 examples/inference/speculative_decoding.py · corrected_distribution；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="mtp-drafting">10.7.3　把训练时的 MTP 模块用来打草稿</h2>
+<p>先问草稿从哪里来。经典方案可以另跑一个更小的语言模型，逐 token 写出候选，再交给目标模型检查。MTP（Multi-Token Prediction，多 token 预测）给了另一条路径。训练时，在下一 token 损失之外就给更远的位置加监督。Gloeckle 等人在共享主干上为不同未来位置设置预测头，展示了同一个训练目标家族可以有并行的预测结构。其附录 S2 在 7B、四预测头、最大 batch 为 42 的贪婪实验中，代码集每次目标前向平均交付 3.50 个 token，相对同模型单头解码加速 3.05 倍。前一项数交付量，后一项量运行时间。<a class="cite" href="#ref-2">[S10.7-2]</a></p>
+<p>DeepSeek-V3 采用逐深度的设计。给定真实序列 A B C，主模型读到 A 时学预测 B。第一层 MTP 把 A 处的主干状态与已知的 B 的嵌入拼起来、投影并送入一个 Transformer 块，学习预测 C。更深的模块可以继续向后移，训练时用已知 token 建立这种条件关系。报告里的 V3 实际使用一个 MTP 深度。推理时可以只用主模型，也可以在主模型选出 B 以后，让 MTP 从已有状态和 B 提出 C，交回目标模型校验。从“训练时学过预测多步”到“线上一次提交多个 token”，中间还要有一个实现草稿、采样与校验的解码器。<a class="cite" href="#ref-3">[S10.7-3]</a> · <a href="ch76.html#section-4-14-5">回看 DeepSeek-V3 架构</a></p>
+<p>EAGLE-3 也是与目标模型配套的草稿路线。它融合目标模型多个层次的特征，把预测直接放到 token，并在训练中模拟草稿使用自己过去预测的过程。它和模型自带的 MTP 都可复用目标特征，具体训练配方与权重接口仍由各自的 checkpoint 决定。<a class="cite" href="#ref-4">[S10.7-4]</a></p>
+<h2 id="dflash-two">10.7.4　DFlash 2 把哪一段留给并行？</h2>
+<p>DFlash 把逐个猜位置换成一次填一块。已确认的 token 是块的起点，后面摆上待填的掩码位置。小型草稿网络读目标模型提供的历史隐藏特征和这块输入，在块内并行算各位置的特征。论文把它称为块扩散草稿。一次草稿前向得到多个位置的候选，随后仍调用目标模型进行因果校验。<a class="cite" href="#ref-5">[S10.7-5]</a> <a class="cite" href="#ref-6">[S10.7-6]</a></p>
+<p>试着同时填「请把 ___ ___ 发给我」。如果第一处选了「合同」，后面接「扫描件」就很自然。若换成「会议」，下一处更可能是「纪要」。实际分词会把这些词切成模型自己的 token。DFlash 2 的候选选择器参考实现保留块级并行计算，在草稿层的注意力和 MLP 增加分组动态因果卷积，再由候选选择器处理相邻 token 的依赖。选择器先一起取出每个位置的 top-k 候选。作者的 Transformers 示例从块起点向右选择。它在候选的原始分数上加一个低秩相容性分数，由上一个选中的 token、当前位置特征和当前候选共同决定。这段短循环可以让上一位置的选择影响下一位置，大块隐藏特征仍在一轮中并行算出。参考实现的随机校验使用选择器实际抽样的概率和支持集作为 \(q\)。作者架构图还给出结合律扫描（associative scan）的并行路径选择。实测引擎也可以把路径短循环融合进一个 GPU 内核，前面的候选与分数依然可以批量准备。<a class="cite" href="#ref-6">[S10.7-6]</a> <a class="cite" href="#ref-8">[S10.7-8]</a></p>
+<table><caption>同一个校验问题，可以换几种草稿来源</caption>
+<thead><tr><th scope="col">草稿来源</th><th scope="col">一轮里怎样提出候选</th><th scope="col">选型先看什么</th></tr></thead>
+<tbody>
+<tr><th scope="row">独立小模型</th><td>沿预测前缀逐位置运行</td><td>词表对齐、额外权重和逐步计算</td></tr>
+<tr><th scope="row">DeepSeek-V3 MTP</th><td>用目标状态和上一步 token 驱动辅助模块</td><td>目标 checkpoint 有无可用的 MTP 模块</td></tr>
+<tr><th scope="row">DFlash / DFlash 2</th><td>按块并行算特征，二代再按相邻 token 选候选</td><td>草稿权重与目标的配套关系、块长和引擎实现</td></tr>
+</tbody></table>
+<h2 id="when-faster">10.7.5　一个请求更快，整台服务器就更快吗？</h2>
+<p>假设普通解码平均每个 token 花 10 毫秒，投机每轮合计花 21 毫秒，包含起草、目标前向、校验和更新缓存。暂时忽略 EOS 与长短不齐的最后一轮，每轮最多提三个草稿。令 \(\alpha_i\) 是前 \(i-1\) 个草稿已通过时，第 \(i\) 个也通过的概率。平均交付数为 \(1+\alpha_1+\alpha_1\alpha_2+\alpha_1\alpha_2\alpha_3\)。其中的 1 来自首次拒绝时的替代 token，或全接受时的额外 token。<a class="cite" href="#ref-1">[S10.7-1]</a></p>
+<p>若三个条件接受率都是 80%，每轮平均交付 2.952 个，折合约 7.11 毫秒/token。换成 40%，变成 1.624 个和 12.93 毫秒/token，反而慢于逐步解码。这是一道教学算例。同一台机器低并发时可能有空闲算力一次校验一块。高并发时，这些候选位置可能挤占其他请求的批次空间。验证多个位置的代价也会随上下文长度、块长和内核变动。</p>
+<p>经典论文表 2 也给出这个现象。相同的 T5-XXL 目标、单 TPU v4、batch 1、英译德贪婪解码和七个候选位置下，换成 T5-Large 草稿，平均接受度从 T5-Base 的 0.80 上升到 0.82，加速反而从 2.8 倍降到 1.7 倍。这组比较要回答的是「多接受的 token 能否付清草稿成本」。<a class="cite" href="#ref-1">[S10.7-1]</a></p>
+<p>在线对比可以固定目标 checkpoint、精度、请求集、到达流量、输出上限和采样策略，先跑关闭投机的基线，再按低并发与高并发量开启后的结果。同时记每轮接受长度、首字延迟、输出 token/s、请求吞吐和流式更新间隔。一次吐出一串 token 时，人看到的更新间隔和每 token 平均时延是两个数字。框架中 <code>num_speculative_tokens</code> 控制候选预算。vLLM 当前文档把原生 MTP 和 DFlash 分别放在 <code>mtp</code> 与 <code>dflash</code> 路径，并按权重配置确定 DFlash/DFlash 2 的起点与掩码布局。SGLang 用 <code>DFLASH</code> 加配套草稿权重，文档列出 <code>Qwen/Qwen3.8-27B</code> 与 <code>incoai/Qwen3.8-27B-DFlash2</code> 的组合。框架还可能采用不同的校验算法，例如 SGLang 的逐 token 拒绝校验和整块校验各有自己的校正规则。打开哪个选项、使用哪版引擎和权重，都要随性能结果一起记录。<a class="cite" href="#ref-8">[S10.7-8]</a><a class="cite" href="#ref-6">[S10.7-6]</a> <a class="cite" href="#ref-7">[S10.7-7]</a> · <a href="ch93.html">回看推理服务的时延口径</a></p>
+<p>这一篇算的是系统怎样更快地提交目标模型的 token。下一篇把选出的 token 接到工具和外部环境，开始看一段生成怎样变成一次实际动作。<a href="ch87.html">进入第 11 篇</a></p>
+<p>实现版本、实验条件和阅读范围见<a href="../examples/RESEARCH_SPECULATIVE.md">研究笔记</a>。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/inference/speculative_decoding.py" data-snippet="2"><figcaption>片段 2 · 根据条件接受率算每轮的平均交付数</figcaption><p>逐项累乘到达各位置且通过校验的概率，再加上纠正或额外生成的一个 token。</p><pre><code class="language-python">def expected_commits(conditional_acceptance):
+    # 接受第 i 个草稿位置，要求前 i 个位置全部通过。
+    prefix_survival = accumulate(conditional_acceptance, lambda a, b: a * b)
+    # 首次拒绝时有一个纠正 token。全接受时有一个额外的目标 token。
+    # 这个算例不考虑 EOS 和达到输出上限的最后一轮。
+    return 1 + sum(prefix_survival)
+</code></pre><p class="snippet-source">摘自 examples/inference/speculative_decoding.py · expected_commits；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/inference/speculative_decoding.py">下载 examples/inference/speculative_decoding.py</a></p><pre><code class="language-bash">python examples/inference/speculative_decoding.py</code></pre><details class="code-example" open><summary>examples/inference/speculative_decoding.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;手算投机采样的概率账，以及批量校验的成本。&quot;&quot;&quot;
+
+from fractions import Fraction
+from itertools import accumulate
+from math import prod
+
+
+def corrected_distribution(target, draft):
+    # 两个分布用同一张词表。接受候选 i 的概率质量为 min(p_i, q_i)。
+    accepted = [min(p, q) for p, q in zip(target, draft)]
+    rejected = 1 - sum(accepted)
+
+    # 拒绝后，把概率只补到草稿抽得不够多的 token 上。
+    residual = [max(p - q, 0) for p, q in zip(target, draft)]
+    if not rejected:
+        return accepted, rejected, accepted
+    replacement = [weight / sum(residual) for weight in residual]
+    output = [mass + rejected * draw for mass, draw in zip(accepted, replacement)]
+    return accepted, rejected, output
+
+
+def expected_commits(conditional_acceptance):
+    # 接受第 i 个草稿位置，要求前 i 个位置全部通过。
+    prefix_survival = accumulate(conditional_acceptance, lambda a, b: a * b)
+    # 首次拒绝时有一个纠正 token。全接受时有一个额外的目标 token。
+    # 这个算例不考虑 EOS 和达到输出上限的最后一轮。
+    return 1 + sum(prefix_survival)
+
+
+def main():
+    target = [Fraction(6, 10), Fraction(4, 10)]
+    draft = [Fraction(9, 10), Fraction(1, 10)]
+    accepted, rejected, output = corrected_distribution(target, draft)
+    print(&quot;接受质量：&quot;, *accepted, &quot;拒绝概率：&quot;, rejected, &quot;最终分布：&quot;, *output)
+    assert output == target
+    assert corrected_distribution(target, target)[2] == target
+
+    plain_ms = 10
+    round_ms = 21
+    for rate in (0.8, 0.4):
+        chances = [rate] * 3
+        commits = expected_commits(chances)
+        print(f&quot;条件接受率 {rate:.0%}：全过 {prod(chances):.1%}，&quot;
+              f&quot;每轮平均交付 {commits:.3f}，估算 {round_ms / commits:.2f} 毫秒/token&quot;)
+        assert (round_ms / commits &lt; plain_ms) == (rate == 0.8)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references"><h2>参考文献</h2><ol>
+<li id="ref-1"><span class="ref-year">2023</span> Yaniv Leviathan、Matan Kalman、Yossi Matias. <cite>Fast Inference from Transformers via Speculative Decoding</cite>. ICML，见第 2 节、算法 1 和附录 A.1。<a href="https://proceedings.mlr.press/v202/leviathan23a.html">原始论文</a>。 <span class="ref-ids">S10.7-1</span></li>
+<li id="ref-2"><span class="ref-year">2024</span> Fabian Gloeckle 等. <cite>Better &amp; Faster Large Language Models via Multi-token Prediction</cite>. ICML，共享主干与多预测头。<a href="https://proceedings.mlr.press/v235/gloeckle24a.html">原始论文</a>。 <span class="ref-ids">S10.7-2</span></li>
+<li id="ref-3"><span class="ref-year">2024</span> DeepSeek-AI. <cite>DeepSeek-V3 Technical Report</cite>. 第 2.2 节，多 token 预测的训练结构与推理用法。<a href="https://arxiv.org/abs/2412.19437">技术报告</a> · <a href="https://github.com/deepseek-ai/DeepSeek-V3">权重与实现</a>。 <span class="ref-ids">S10.7-3</span></li>
+<li id="ref-4"><span class="ref-year">2025</span> Yuhui Li 等. <cite>EAGLE-3: Scaling up Inference Acceleration of Large Language Models via Training-Time Test</cite>. 多层特征与训练时模拟。<a href="https://arxiv.org/abs/2503.01840">论文</a> · <a href="https://github.com/SafeAILab/EAGLE">作者实现</a>。 <span class="ref-ids">S10.7-4</span></li>
+<li id="ref-5"><span class="ref-year">2026</span> Jian Chen、Yesheng Liang、Zhijian Liu. <cite>DFlash: Block Diffusion for Flash Speculative Decoding</cite>. 目标特征和单步块草稿。<a href="https://arxiv.org/abs/2602.06036">论文</a> · <a href="https://github.com/z-lab/dflash">作者仓库</a>。 <span class="ref-ids">S10.7-5</span></li>
+<li id="ref-6"><span class="ref-year">2026</span> Inco AI. <cite>DFlash 2: Keep Drafting Parallel</cite>. 草稿网络、候选选择器和投机校验实现。<a href="https://inco.ai/blog/dflash2/">作者发布</a> · <a href="https://github.com/z-lab/dflash/blob/1a3834c3bcadca24a3b996ef102ec8dd957514a0/dflash/model.py#L474-L543">固定版本源码</a> · <a href="https://raw.githubusercontent.com/jianc99/jianc99.github.io/master/images/dflash2_system.png">作者架构图</a>。 <span class="ref-ids">S10.7-6</span></li>
+<li id="ref-7"><span class="ref-year">—</span> vLLM contributors. <cite>Speculative Decoding</cite>. 方法、查询布局与配置项。<a href="https://github.com/vllm-project/vllm/blob/a43016526df7be761f82ed02cb6a0cfaf0d52264/docs/features/speculative_decoding/README.md">官方文档源码</a>。 <span class="ref-ids">S10.7-7</span></li>
+<li id="ref-8"><span class="ref-year">—</span> SGLang contributors. <cite>Speculative Decoding</cite>. DFlash 2 配套权重、逐 token 与整块校验。<a href="https://github.com/sgl-project/sglang/blob/22a889b3015e5f8399580ed61485b3995e2d90ad/docs/docs/advanced_features/speculative_decoding.mdx">官方文档源码</a> · <a href="https://github.com/sgl-project/sglang/blob/22a889b3015e5f8399580ed61485b3995e2d90ad/python/sglang/kernels/ops/speculative/dflash.py#L428-L471">路径选择内核</a>。 <span class="ref-ids">S10.7-8</span></li>
+</ol></section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch100.html">上一页：10.6 SGLang：RadixAttention 与结构化生成</a><a class="nav-toc" href="../index.html#part-inference">第 10 篇目录</a><a class="nav-next" href="ch87.html">下一页：11.1 从模型输出到行动闭环</a></nav>
+</main></body></html>

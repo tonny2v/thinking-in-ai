@@ -15,7 +15,7 @@
 
 - **Part H　模型训练**。按硬件分组。9.1 讲 PyTorch 的优化器更新和有效 token 分母（共同基础）；CPU 一组：9.2 单机 CPU 训练（线程池、DataLoader worker、CPU BF16），9.3 参数服务器（稀疏 pull/push、BSP/ASP/SSP、Hogwild!）；GPU 单卡：9.4 显存账本、激活重计算与 torch.compile；GPU 多卡：9.5 DDP 与 Accelerate，9.6 FSDP2 与 DeepSpeed ZeRO，9.7 Megatron 的张量和流水线并行，9.8 序列、上下文与专家并行。
 
-- **Part I　模型推理**。10.1–10.4 覆盖解码、KV 缓存、调度与测试时计算，10.5–10.6 把这些机制放进 vLLM 和 SGLang 的源码与论文案例。
+- **Part I　模型推理**。10.1–10.4 覆盖解码、KV 缓存、调度与测试时计算，10.5–10.6 把这些机制放进 vLLM 和 SGLang 的源码与论文案例。10.7 从经典投机解码的校验讲到 MTP、DFlash 和 DFlash 2。
 
 - **Part J　Agent 与任务执行**。11.1 讲怎样生成工具请求。11.2 讲 Toolformer、状态与任务分派。11.3 讲工具调用的强化学习和跨任务改进。11.4 用同一批月报比较能查哪些表，以及根据观察提前结束能省下多少调用。
 

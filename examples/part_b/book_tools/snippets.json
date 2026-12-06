@@ -3430,5 +3430,32 @@
         "source": "@/examples/data/posttrain_samples.py"
       }
     ]
+  },
+  "126": {
+    "sources": [
+      "@/examples/inference/speculative_decoding.py"
+    ],
+    "flow": [
+      "草稿提出多个候选 token",
+      "目标模型并行算出各位置的分布",
+      "从左向右保留通过校验的前缀",
+      "补上一个目标 token 并回退无效缓存"
+    ],
+    "snippets": [
+      {
+        "section": 2,
+        "node": "corrected_distribution",
+        "caption": "按两种来源结清每个 token 的概率",
+        "explanation": "用精确分数算出接受质量、拒绝质量和最终分布。",
+        "source": "@/examples/inference/speculative_decoding.py"
+      },
+      {
+        "section": 5,
+        "node": "expected_commits",
+        "caption": "根据条件接受率算每轮的平均交付数",
+        "explanation": "逐项累乘到达各位置且通过校验的概率，再加上纠正或额外生成的一个 token。",
+        "source": "@/examples/inference/speculative_decoding.py"
+      }
+    ]
   }
 }

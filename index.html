@@ -1741,7 +1741,7 @@
 </section>
 <section class="toc-part" aria-labelledby="part-inference">
 <h2 id="part-inference" class="part-heading">第 10 篇　模型推理</h2>
-<p>沿一次请求看解码、KV 缓存和测试时计算，再用 vLLM 与 SGLang 对照并发调度、前缀复用和结构化输出。<a href="examples/inference/README.md">运行本篇示例</a>。</p>
+<p>沿一次请求看解码、KV 缓存和测试时计算，再用 vLLM 与 SGLang 对照并发调度、前缀复用和结构化输出，最后拆开 MTP 与 DFlash 2 的投机解码。<a href="examples/inference/README.md">运行本篇示例</a>。</p>
 <ol class="toc">
 <li class="toc-chapter" data-chapter="ch91.html">
   <h3><a href="chapters/ch91.html"><span class="toc-number">10.1</span> <span>从一次前向到逐 token 生成</span></a></h3>
@@ -1810,6 +1810,19 @@
       <li><a href="chapters/ch100.html#sglang-structured"><span class="toc-number">10.6.2</span> <span>文法约束改变了采样的可选集合</span></a></li>
       <li><a href="chapters/ch100.html#engine-comparison"><span class="toc-number">10.6.3</span> <span>同一批请求上怎样比较两套引擎</span></a></li>
       <li><a href="chapters/ch100.html#missing-evidence"><span class="toc-number">10.6.4</span> <span>从合法输出到读取缺失证据</span></a></li>
+    </ol>
+  </details>
+</li>
+<li class="toc-chapter" data-chapter="ch126.html">
+  <h3><a href="chapters/ch126.html"><span class="toc-number">10.7</span> <span>投机解码：从 MTP 到 DFlash 2</span></a></h3>
+  <details>
+    <summary aria-label="10.7 章小节">小节</summary>
+    <ol class="toc toc-sections">
+      <li><a href="chapters/ch126.html#verify-prefix"><span class="toc-number">10.7.1</span> <span>候选写出来以后，目标模型能并行检查什么？</span></a></li>
+      <li><a href="chapters/ch126.html#exact-sampling"><span class="toc-number">10.7.2</span> <span>目标模型在采样时，怎样补回少抽的概率？</span></a></li>
+      <li><a href="chapters/ch126.html#mtp-drafting"><span class="toc-number">10.7.3</span> <span>把训练时的 MTP 模块用来打草稿</span></a></li>
+      <li><a href="chapters/ch126.html#dflash-two"><span class="toc-number">10.7.4</span> <span>DFlash 2 把哪一段留给并行？</span></a></li>
+      <li><a href="chapters/ch126.html#when-faster"><span class="toc-number">10.7.5</span> <span>一个请求更快，整台服务器就更快吗？</span></a></li>
     </ol>
   </details>
 </li>
