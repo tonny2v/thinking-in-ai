@@ -24,7 +24,7 @@ python examples/part_f/classification.py
 | 7.6 | contrastive.py | InfoNCE、双向 CLIP 式损失、温度与熵 |
 | 7.7 | sequence.py | 目标移位、有效 token、PPL/bpb 单位 |
 | 7.8 | latent_adversarial.py | 高斯 KL、重参数化、ELBO 项、GAN 梯度 |
-| 7.9 | diffusion_flow.py | 噪声/x₀/速度误差换算与时间权重 |
+| 7.9 | diffusion_flow.py | 噪声/x₀/速度误差换算与时间权重，MeanFlow 的 JVP、零长度区间和停止梯度 |
 | 7.10 | policy_preference.py | 优势符号、PPO 代理裁剪、DPO 分差 |
 | 7.11 | multiobjective.py | 梯度冲突、权重与驻点 |
 

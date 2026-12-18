@@ -1,4 +1,4 @@
-"""固定时间方向的条件流匹配与 Euler 反向积分。"""
+"""用高斯边缘场比较 Euler 反向积分与 MeanFlow 的区间更新。"""
 
 import torch
 from torch import nn
@@ -44,8 +44,28 @@ def main():
     assert scale[1] == 0.0  # 一步 Euler 把所有噪声都送到数据均值
     assert abs(scale[4] - 0.72) < 1e-6 and abs(scale[16] - 0.9227) < 1e-4
     assert abs(scale[64] - 0.9801) < 1e-4
+
+    # 数据标准差改为 sigma，噪声仍为标准高斯。沿边缘轨迹，z_s / a(s) 不变。
+    def a(s, sigma):
+        return ((1 - s) ** 2 * sigma**2 + s**2) ** 0.5
+
+    def average_velocity(z, r, t, sigma):
+        assert 0 <= r < t <= 1  # 这里只算正长度区间
+        z_r = z * (a(r, sigma) / a(t, sigma))
+        return (z - z_r) / (t - r)
+
+    # 把精确平均速度代入采样式，比较直接到 0 和经 0.5 中转。
+    for sigma in (1.0, 2.0):
+        one_step = noise - average_velocity(noise, 0, 1, sigma)
+        half = noise - 0.5 * average_velocity(noise, 0.5, 1, sigma)
+        two_steps = half - 0.5 * average_velocity(half, 0, 0.5, sigma)
+        torch.testing.assert_close(one_step, sigma * noise)
+        torch.testing.assert_close(half, noise * (1 + sigma**2) ** 0.5 / 2)
+        torch.testing.assert_close(two_steps, one_step)
+
     print(
-        "flow_matching PASS: path endpoints, conditional velocity gradient, reverse-time oracle integration, marginal-field Euler error"
+        "flow_matching PASS: path endpoints, conditional velocity gradient, "
+        "reverse-time oracle integration, marginal-field Euler error, MeanFlow intervals"
     )
 
 

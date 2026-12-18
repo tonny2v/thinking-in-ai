@@ -66,7 +66,7 @@ B、D、F 的 58 个 CPU 实验已执行通过。G 篇的 10 个示例和共用�
 | 2.12–2.13 GAN | 交替更新、模式覆盖、梯度惩罚 | foundations/gan.py、gan_diagnostics.py |
 | 2.14–2.15 Attention | 显式权重、多头、交叉注意力 | foundations/attention.py、multihead.py |
 | 2.16–2.17 Transformer | decoder、MLM、条件生成 | foundations/transformer.py、transformer_tasks.py |
-| 2.18–2.22 生成与循环 | U-Net、DDPM、Flow Matching、Diffusion Transformer（DiT）及采样链、Loop Transformer | architectures/unet.py、diffusion.py、flow_matching.py、dit.py、diffusion_transformer.py、loop_transformer.py |
+| 2.18–2.22 生成与循环 | U-Net、DDPM、Flow Matching、MeanFlow 区间采样、Diffusion Transformer（DiT）及采样链、Loop Transformer | architectures/unet.py、diffusion.py、flow_matching.py、dit.py、diffusion_transformer.py、loop_transformer.py |
 | 2.23–2.24 高效序列 | SSM/Mamba、核线性注意力、Delta 更新 | architectures/ssm.py、linear_attention.py |
 | 4.1–4.6 领域演进 | 表格、时序、视觉、语言、推荐、多模态 | classic_*.py 与同领域的非 classic 脚本 |
 | 4.7–4.8 AI4S | 周期晶胞、结构预测、谱算子与集合预报 | domains/ai4s_molecules.py、scientific_fields.py |

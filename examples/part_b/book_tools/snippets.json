@@ -827,6 +827,15 @@
         "explanation": "闭式边缘场下，最优 MSE 为 π/2；1/4/16/64 步 Euler 的输出尺度为 0/0.72/0.92/0.98。",
         "source": "architectures/flow_matching.py",
         "start": "def marginal_velocity",
+        "stop": "def a("
+      },
+      {
+        "section": 5,
+        "node": "main",
+        "caption": "MeanFlow 一步与两步到达同一终点",
+        "explanation": "用闭式解核对区间更新。把平均速度换成网络估计后，两条路径的终点可能有偏差。",
+        "source": "architectures/flow_matching.py",
+        "start": "def a(",
         "stop": "print("
       }
     ],
@@ -1832,7 +1841,7 @@
         "explanation": "只在给定非零 alpha 处核对，不处理全部调度。",
         "source": "@/examples/part_f/diffusion_flow.py",
         "start": "alpha, sigma =",
-        "stop": "print("
+        "stop": "r = time.clone()"
       },
       {
         "section": 3,
@@ -1842,6 +1851,15 @@
         "source": "@/examples/part_f/diffusion_flow.py",
         "start": "clean, noise =",
         "stop": "alpha, sigma ="
+      },
+      {
+        "section": 6,
+        "node": "main",
+        "caption": "MeanFlow 的全导数和停止梯度",
+        "explanation": "沿用片段 2 的状态和条件速度，按原论文算法 1 核对不带引导的平方损失。这里省去自适应加权。",
+        "source": "@/examples/part_f/diffusion_flow.py",
+        "start": "r = time.clone()",
+        "stop": "print("
       }
     ],
     "flow": [

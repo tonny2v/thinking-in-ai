@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 672 364" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="18" fill="#222">
+  <title id="title">从噪声 1 出发，切线相同，终点不同</title>
+  <desc id="desc">从左到右，时间从 1 减到 0。两条边缘轨迹在起点的速度都是 1，一步 Euler 都到 0。数据标准差为 1 或 2 时，整段平均速度分别为 0 或负 1，沿弦反向走一步分别到 1 或 2。</desc>
+  <rect width="672" height="364" fill="#fff"/>
+  <g stroke-width="3.5" fill="none">
+    <path d="M64 17h38" stroke="#0072B2"/>
+    <path d="M220 17h38" stroke="#A23E78" stroke-dasharray="9 5"/>
+    <path d="M417 17h38" stroke="#C45200" stroke-dasharray="3 7" stroke-linecap="round"/>
+  </g>
+  <text x="112" y="24">边缘轨迹</text>
+  <text x="268" y="24">两端连线（弦）</text>
+  <text x="466" y="24">起点切线</text>
+  <path d="M64 54H514V306M176.5 54V306M289 54V306M401.5 54V306" fill="none" stroke="#dce1e5" stroke-dasharray="4 4"/>
+  <path d="M64 44V306H524M58 54H64M58 180H64M58 306H64M64 306v6M176.5 306v6M289 306v6M401.5 306v6M514 306v6" stroke="#505760" fill="none" stroke-width="1.5"/>
+  <g fill="#454b52">
+    <text x="15" y="60" font-style="italic">z</text>
+    <g text-anchor="end">
+      <text x="49" y="60">2</text>
+      <text x="49" y="186">1</text>
+      <text x="49" y="312">0</text>
+    </g>
+    <g text-anchor="middle">
+      <text x="64" y="334">1</text>
+      <text x="176.5" y="334">0.75</text>
+      <text x="289" y="334">0.5</text>
+      <text x="401.5" y="334">0.25</text>
+      <text x="514" y="334">0</text>
+      <text x="289" y="358">采样方向（时间 t 递减）→</text>
+    </g>
+  </g>
+  <g fill="none">
+    <path d="M64 180L514 306" stroke="#C45200" stroke-width="3" stroke-linecap="round" stroke-dasharray="3 7"/>
+    <path d="M514 54L64 180H514" stroke="#A23E78" stroke-width="2.8" stroke-dasharray="9 5"/>
+    <!-- 横坐标 64 + 450(1−t)，纵坐标 306 − 126 a(t)。每段按端点值和导数作三次插值。 -->
+    <g stroke="#0072B2" stroke-width="3.5">
+      <path d="M64 180 C89 187 114 193.43 139 198.92 C164 204.41 189 208.95 214 212.09 C239 215.22 264 216.90 289 216.90 C314 216.90 339 215.22 364 212.09 C389 208.95 414 204.41 439 198.92 C464 193.43 489 187 514 180"/>
+      <path d="M64 180 C89 187 114 191.61 139 192.91 C164 194.21 189 192.16 214 187.21 C239 182.26 264 174.52 289 165.13 C314 155.74 339 144.71 364 132.83 C389 120.95 414 108.19 439 94.95 C464 81.72 489 68 514 54"/>
+    </g>
+  </g>
+  <circle cx="64" cy="180" r="5.5"/>
+  <text x="82" y="155">ε = 1</text>
+  <g fill="#0072B2">
+    <circle cx="514" cy="54" r="5.5"/>
+    <circle cx="514" cy="180" r="5.5"/>
+    <text x="536" y="60">σ = 2，终点 2</text>
+    <text x="536" y="186">σ = 1，终点 1</text>
+  </g>
+  <g fill="#A23E78">
+    <text x="536" y="86">平均速度 −1</text>
+    <text x="536" y="212">平均速度 0</text>
+  </g>
+  <g fill="#AC4800">
+    <circle cx="514" cy="306" r="5.5"/>
+    <text x="536" y="286">一步 Euler</text>
+    <text x="536" y="312">都落到 0</text>
+  </g>
+</svg>

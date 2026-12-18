@@ -237,7 +237,9 @@
 
 [正文](../chapters/ch72.html)
 
-- 阅读 Improved DDPM 全文 §3.3 和公式 (17)，核对分时刻变分界、二阶矩和历史值估计；核查 MeanFlow 与 Pixel Mean Flows 作者说明、实现入口与文献元数据，区分瞬时速度和区间位移。 [Improved Denoising Diffusion Probabilistic Models](https://proceedings.mlr.press/v139/nichol21a.html) [Mean Flows for One-step Generative Modeling](https://github.com/Gsunshine/meanflow) [One-step Latent-free Image Generation with Pixel Mean Flows](https://github.com/Lyy-iiis/pMF)
+- 阅读 [Improved DDPM](https://proceedings.mlr.press/v139/nichol21a.html) §3.3 和公式 (17)，核对分时刻变分界、二阶矩和历史值估计。
+- [MeanFlow](https://proceedings.neurips.cc/paper_files/paper/2025/hash/6d13e085b79d454da5910e4ca82a3d9d-Abstract-Conference.html) 会议版 §4.1 式 (3)–(12)、算法 1–2 与[作者代码](https://github.com/Gsunshine/meanflow/blob/d70cb55d298ee03c53bf6da67bec281082e4e2d9/meanflow.py)互校。[2.20.5](../chapters/ch47.html#section-2-20-5) 用独立高斯配对推导采样例子，[7.9.6](../chapters/ch72.html#section-7-9-6) 用可手算的函数检查 JVP 和停止梯度。对照 §4.2、表 1a、1b、2、4，区分 B/4 的时间与方向消融、XL/2 的带引导结果和 VAE 解码成本。
+- 对照 [iMF](https://arxiv.org/abs/2512.02012v2) 式 (9)–(12)、算法 1 和表 3，区分把修正项移到预测侧与用模型估计 JVP 方向。对照 [pMF](https://arxiv.org/abs/2601.22158v3) §4.3–4.4、表 2、6，核对图像输出、速度损失和低噪声时的感知损失。
 
 ### 7.10　奖励与偏好：策略、价值、PPO 和 DPO
 

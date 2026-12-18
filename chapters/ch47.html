@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.20　Flow Matching：路径、速度场与积分 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · 现代生成与循环计算</p><h1>2.20　Flow Matching：路径、速度场与积分</h1><p class="lead">本章将概念、数学关系、图示和可运行代码放在一起，通过可核对的中间结果理解结构。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch47.svg" alt="2.20　Flow Matching：路径、速度场与积分的计算示意"><figcaption>约定：数据 t=0，噪声 t=1；采样配对与随机 t；vθ(xt,t) 拟合 ε−x0；从 1 到 0 积分：步长方向要一致</figcaption></figure><!-- lesson-generated:end --><h2 id="section-2-20-1">2.20.1　先固定时间方向</h2><p>本章统一用 t=0 表示数据、t=1 表示噪声，直线路径 xt=(1−t)x0+tε，条件目标速度为 ε−x0。生成从 t=1 走到 0，因此积分步长为负。文献里的方向并不统一：本页参考资料中的 Flow Matching 原论文和 Meta 的 flow_matching 库都取 t=0 为噪声、t=1 为数据，记号里的 x0 指的是噪声；SD3 与 diffusers 的 FlowMatchEulerDiscreteScheduler 则与本章同向（σ 从 1 降到 0，dt&lt;0）。两套记号之间要同时把时间换成 1−t、把速度取负（σ<sub>min</sub>→0 时），只换其中一项，要么在错误的一端调用网络，要么沿反方向积分（图 2.20-1）。迁移代码或权重前，先核对哪一端是数据、网络输出哪个方向的速度、积分步长取什么符号；换算细节见 <a href="ch72.html#section-6-9-3">7.9.3</a>。</p><figure class="lesson-diagram"><img src="../figures/ch47-time-conventions.svg" alt="两条水平时间轴对照：上轴为本章、SD3 与 diffusers 的约定，t=0 是数据 x0、t=1 是噪声 ε，xt=(1−t)x0+tε，目标 ε−x0，采样从 t=1 到 0、dt&lt;0；下轴为 Lipman 等的 Flow Matching、Rectified Flow 与 flow_matching 库的约定，t′=0 是噪声（记号 x0）、t′=1 是数据 x1，目标 x1−x0，采样从 0 到 1、dt&gt;0；两轴数据端与噪声端分别用交叉虚线相连，中间框写 t′=1−t、v′(x,t′)=−v(x,1−t′)，时间和速度要一起换；两行的 x0 用同色标出，含义相反"><figcaption>图 2.20-1　两种常见时间约定。数据在哪一端、x0 指什么、积分步长取什么符号要同时对齐；两套记号之间要同时反射时间、翻转速度（σ<sub>min</sub>→0，Lipman 等附录 D 引理 1）。</figcaption></figure><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/flow_matching.py" data-snippet="1"><figcaption>片段 1 · 明确数据到噪声的方向</figcaption><p>本章 t=0 是数据，t=1 是噪声。</p><pre><code class="language-python">clean, noise = torch.randn(32, 2), torch.randn(32, 2)
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.20　Flow Matching：路径、速度场与积分 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · 现代生成与循环计算</p><h1>2.20　Flow Matching：路径、速度场与积分</h1><p class="lead">把数据和噪声用直线连起来，训练时就知道了这条线的速度。为什么生成时还要走许多小步？先看网络从交叉的直线中学到了什么，再用同一个高斯例子比较 Euler 积分和 MeanFlow 一步采样。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch47.svg" alt="2.20　Flow Matching：路径、速度场与积分的计算示意"><figcaption>约定：数据 t=0，噪声 t=1；采样配对与随机 t；vθ(xt,t) 拟合 ε−x0；从 1 到 0 积分：步长方向要一致</figcaption></figure><!-- lesson-generated:end --><h2 id="section-2-20-1">2.20.1　先固定时间方向</h2><p>本章统一用 t=0 表示数据、t=1 表示噪声，直线路径 xt=(1−t)x0+tε，条件目标速度为 ε−x0。生成从 t=1 走到 0，因此积分步长为负。文献里的方向并不统一：本页参考资料中的 Flow Matching 原论文和 Meta 的 flow_matching 库都取 t=0 为噪声、t=1 为数据，记号里的 x0 指的是噪声；SD3 与 diffusers 的 FlowMatchEulerDiscreteScheduler 则与本章同向（σ 从 1 降到 0，dt&lt;0）。两套记号之间要同时把时间换成 1−t、把速度取负（σ<sub>min</sub>→0 时），只换其中一项，要么在错误的一端调用网络，要么沿反方向积分（图 2.20-1）。迁移代码或权重前，先核对哪一端是数据、网络输出哪个方向的速度、积分步长取什么符号；换算细节见 <a href="ch72.html#section-6-9-3">7.9.3</a>。</p><figure class="lesson-diagram"><img src="../figures/ch47-time-conventions.svg" alt="两条水平时间轴对照：上轴为本章、SD3 与 diffusers 的约定，t=0 是数据 x0、t=1 是噪声 ε，xt=(1−t)x0+tε，目标 ε−x0，采样从 t=1 到 0、dt&lt;0；下轴为 Lipman 等的 Flow Matching、Rectified Flow 与 flow_matching 库的约定，t′=0 是噪声（记号 x0）、t′=1 是数据 x1，目标 x1−x0，采样从 0 到 1、dt&gt;0；两轴数据端与噪声端分别用交叉虚线相连，中间框写 t′=1−t、v′(x,t′)=−v(x,1−t′)，时间和速度要一起换；两行的 x0 用同色标出，含义相反"><figcaption>图 2.20-1　两种常见时间约定。数据在哪一端、x0 指什么、积分步长取什么符号要同时对齐；两套记号之间要同时反射时间、翻转速度（σ<sub>min</sub>→0，Lipman 等附录 D 引理 1）。</figcaption></figure><!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/flow_matching.py" data-snippet="1"><figcaption>片段 1 · 明确数据到噪声的方向</figcaption><p>本章 t=0 是数据，t=1 是噪声。</p><pre><code class="language-python">clean, noise = torch.randn(32, 2), torch.randn(32, 2)
 t = torch.rand(32, 1)
 # 约定 t=0 是数据，t=1 是噪声；速度朝数据到噪声的方向。
 xt = (1 - t) * clean + t * noise
@@ -36,7 +36,44 @@ for steps in (1, 4, 16, 64):
 assert scale[1] == 0.0  # 一步 Euler 把所有噪声都送到数据均值
 assert abs(scale[4] - 0.72) &lt; 1e-6 and abs(scale[16] - 0.9227) &lt; 1e-4
 assert abs(scale[64] - 0.9801) &lt; 1e-4
-</code></pre><p class="snippet-source">摘自 architectures/flow_matching.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-20-4">2.20.4　与 diffusion、rectified flow、DiT 的关系</h2><p>扩散与连续流视角存在深刻联系，但不同构造的路径、噪声、目标和采样器并不完全相同。本章代码的训练目标就是第一轮 Rectified Flow 的目标：独立配对、直线插值、回归 ε−x0（只是时间方向相反）。Rectified Flow 独有的一步是 reflow：先用学好的 ODE 把每个噪声积分到终点，再把这些（噪声，生成样本）对当作新的配对重训一轮，轨迹随之变直。CIFAR-10 上，单步 Euler 的 FID 从第一轮的 378 降到第二轮的 12.21；代价是充分积分时 FID 从 2.58 升到 3.36（同一论文表 1(a)）。DiT 则是骨干，原文按 DDPM 预测噪声（见 <a href="ch48.html">2.21</a>）。比较两个系统时，应分别核对路径、耦合、预测对象与时间加权、求解器和骨干五项，不要把模型名当成互斥类别；固定 DiT 骨干、只换目标与路径的 SiT 对照见 <a href="ch72.html">7.9</a>。</p><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/flow_matching.py">下载 architectures/flow_matching.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/flow_matching.py</code></pre><details class="code-example" open><summary>architectures/flow_matching.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;固定时间方向的条件流匹配与 Euler 反向积分。&quot;&quot;&quot;
+</code></pre><p class="snippet-source">摘自 architectures/flow_matching.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-20-4">2.20.4　与 diffusion、rectified flow、DiT 的关系</h2><p>扩散与连续流视角存在深刻联系，但不同构造的路径、噪声、目标和采样器并不完全相同。本章代码的训练目标就是第一轮 Rectified Flow 的目标：独立配对、直线插值、回归 ε−x0（只是时间方向相反）。Rectified Flow 独有的一步是 reflow：先用学好的 ODE 把每个噪声积分到终点，再把这些（噪声，生成样本）对当作新的配对重训一轮，轨迹随之变直。CIFAR-10 上，单步 Euler 的 FID 从第一轮的 378 降到第二轮的 12.21；代价是充分积分时 FID 从 2.58 升到 3.36（同一论文表 1(a)）。DiT 则是骨干，原文按 DDPM 预测噪声（见 <a href="ch48.html">2.21</a>）。比较两个系统时，应分别核对路径、耦合、预测对象与时间加权、求解器和骨干五项，不要把模型名当成互斥类别；固定 DiT 骨干、只换目标与路径的 SiT 对照见 <a href="ch72.html">7.9</a>。</p>
+<h2 id="section-2-20-5">2.20.5　MeanFlow 用区间平均速度一步采样</h2>
+<p>上节的 reflow 设法把轨迹拉直。如果保留原来的弯曲轨迹，能不能一次算出从噪声到数据的位移？<a href="#ref-meanflow">MeanFlow</a> 让网络多读一个时间 \(r\)，告诉它这一步要走到哪里。</p>
+<p>先分清两次平均。<a href="#section-2-20-2">2.20.2</a> 固定位置和时刻，对经过这里的<strong>不同配对</strong>取条件平均，得到边缘场的瞬时速度。沿用 MeanFlow 论文的记号，把前面的 \(u^*\) 记作 \(v\)，把满足 \(\mathrm dz_t/\mathrm dt=v(z_t,t)\) 的一条轨迹记作 \(z_t\)。现在沿<strong>同一条轨迹</strong>对时间取平均。对 \(0\le r&lt;t\le1\)，有</p>
+\[u(z_t,r,t)=\frac{1}{t-r}\int_r^t v(z_s,s)\,\mathrm ds
+=\frac{z_t-z_r}{t-r}.\]
+<p>把区间缩到一个点，\(u(z_t,t,t)\) 按极限定义，等于 \(v(z_t,t)\)。区间较长时，起点的切线和连接两个端点的弦可能相差很远。一步 Euler 用切线估计位移。MeanFlow 用网络 \(u_\theta\) 估计整段的平均速度，再乘以区间长度。采样时从 \(t\) 往较小的 \(r\) 走，所以要减去这段位移。</p>
+\[\hat z_r=z_t-(t-r)u_\theta(z_t,r,t).\]
+<p>取 \(t=1,\ r=0\)，一次网络调用就给出 \(\hat z_0=\epsilon-u_\theta(\epsilon,0,1)\)。即使轨迹弯曲，精确的 \(u\) 也能给出准确终点。换成网络后，这一步的终点误差大小等于平均速度的误差大小乘以区间长度。</p>
+<h3>同一个起点，同一条切线，两个不同的终点</h3>
+<p>沿用片段 4 的独立高斯配对，只把数据的标准差改为 \(\sigma\)，噪声仍是标准高斯。两者均值都是 0。插值 \(x_s\) 的标准差是 \(a(s)=\sqrt{(1-s)^2\sigma^2+s^2}\)。按 2.20.2 的条件期望计算，边缘速度为</p>
+\[v(z,s)=\frac{s-(1-s)\sigma^2}{a(s)^2}z
+=\frac{a'(s)}{a(s)}z.\]
+<p>因此从给定噪声出发的精确轨迹是 \(z_s=a(s)\epsilon\)。把它代回 \(\mathrm dz_s/\mathrm ds=v(z_s,s)\)，两边都等于 \(a'(s)\epsilon\)，并且起点满足 \(z_1=\epsilon\)。每个时刻，\(z_s\) 和插值 \(x_s\) 都服从同一个高斯分布。具体到一份噪声，轨迹终点是 \(\sigma\epsilon\)，通常和训练时随机配给它的 \(x_0\) 不同。</p>
+<p>取一个坐标 \(\epsilon=1\)。无论 \(\sigma\) 是 1 还是 2，出发时的瞬时速度都是 1，一步 Euler 都落到 0。整段的平均速度却分别为 0 和 −1，反向走一步就分别到达 1 和 2（图 2.20-3）。\(\sigma=1\) 时，轨迹在中途降到 \(1/\sqrt{2}\) 又回到 1。整段平均速度为零，途中仍有运动。</p>
+<figure class="lesson-diagram">
+  <img src="../figures/ch47-meanflow.svg" alt="横轴从左到右为采样时间 1 到 0。从噪声 1 出发，两条高斯边缘轨迹有相同的初始切线，沿切线走一步落在 0。数据标准差为 1 时轨迹先降后升回到 1，标准差为 2 时到达 2。两条弦分别给出这两个终点。">
+  <figcaption>图 2.20-3　实线是高斯边缘轨迹，连接两端的弦给出整段位移。横轴按采样顺序从 1 递减到 0，速度按时间递增方向定义。两条轨迹都由闭式解算出，终点由噪声和数据分布决定。</figcaption>
+</figure>
+<p>片段 5 再把时间区间拆成两段。第二段要从第一段到达的状态重新计算平均速度，两段位移相加才等于总位移。这里能直接写出 \(z_r\)，真实图像上通常做不到。<a href="ch72.html#section-7-9-6">7.9.6</a> 从位移公式推导训练目标，说明怎样省去逐条积分求终点的开销。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/flow_matching.py" data-snippet="5"><figcaption>片段 5 · MeanFlow 一步与两步到达同一终点</figcaption><p>用闭式解核对区间更新。把平均速度换成网络估计后，两条路径的终点可能有偏差。</p><pre><code class="language-python"># 数据标准差改为 sigma，噪声仍为标准高斯。沿边缘轨迹，z_s / a(s) 不变。
+def a(s, sigma):
+    return ((1 - s) ** 2 * sigma**2 + s**2) ** 0.5
+
+def average_velocity(z, r, t, sigma):
+    assert 0 &lt;= r &lt; t &lt;= 1  # 这里只算正长度区间
+    z_r = z * (a(r, sigma) / a(t, sigma))
+    return (z - z_r) / (t - r)
+
+# 把精确平均速度代入采样式，比较直接到 0 和经 0.5 中转。
+for sigma in (1.0, 2.0):
+    one_step = noise - average_velocity(noise, 0, 1, sigma)
+    half = noise - 0.5 * average_velocity(noise, 0.5, 1, sigma)
+    two_steps = half - 0.5 * average_velocity(half, 0, 0.5, sigma)
+    torch.testing.assert_close(one_step, sigma * noise)
+    torch.testing.assert_close(half, noise * (1 + sigma**2) ** 0.5 / 2)
+    torch.testing.assert_close(two_steps, one_step)
+</code></pre><p class="snippet-source">摘自 architectures/flow_matching.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/architectures/flow_matching.py">下载 architectures/flow_matching.py</a></p><pre><code class="language-bash">python examples/part_b/architectures/flow_matching.py</code></pre><details class="code-example" open><summary>architectures/flow_matching.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;用高斯边缘场比较 Euler 反向积分与 MeanFlow 的区间更新。&quot;&quot;&quot;
 
 import torch
 from torch import nn
@@ -82,8 +119,28 @@ def main():
     assert scale[1] == 0.0  # 一步 Euler 把所有噪声都送到数据均值
     assert abs(scale[4] - 0.72) &lt; 1e-6 and abs(scale[16] - 0.9227) &lt; 1e-4
     assert abs(scale[64] - 0.9801) &lt; 1e-4
+
+    # 数据标准差改为 sigma，噪声仍为标准高斯。沿边缘轨迹，z_s / a(s) 不变。
+    def a(s, sigma):
+        return ((1 - s) ** 2 * sigma**2 + s**2) ** 0.5
+
+    def average_velocity(z, r, t, sigma):
+        assert 0 &lt;= r &lt; t &lt;= 1  # 这里只算正长度区间
+        z_r = z * (a(r, sigma) / a(t, sigma))
+        return (z - z_r) / (t - r)
+
+    # 把精确平均速度代入采样式，比较直接到 0 和经 0.5 中转。
+    for sigma in (1.0, 2.0):
+        one_step = noise - average_velocity(noise, 0, 1, sigma)
+        half = noise - 0.5 * average_velocity(noise, 0.5, 1, sigma)
+        two_steps = half - 0.5 * average_velocity(half, 0, 0.5, sigma)
+        torch.testing.assert_close(one_step, sigma * noise)
+        torch.testing.assert_close(half, noise * (1 + sigma**2) ** 0.5 / 2)
+        torch.testing.assert_close(two_steps, one_step)
+
     print(
-        &quot;flow_matching PASS: path endpoints, conditional velocity gradient, reverse-time oracle integration, marginal-field Euler error&quot;
+        &quot;flow_matching PASS: path endpoints, conditional velocity gradient, &quot;
+        &quot;reverse-time oracle integration, marginal-field Euler error, MeanFlow intervals&quot;
     )
 
 
@@ -93,5 +150,6 @@ if __name__ == &quot;__main__&quot;:
 <li><a href="https://arxiv.org/abs/2210.02747">Lipman、Chen、Ben-Hamu、Nickel 与 Le，2023，Flow Matching for Generative Modeling</a>。ICLR 2023；§3 定理 1–2，式 (20)–(23) OT 路径，附录 D 引理 1 时间反转；t=0 为噪声，x0 记噪声</li>
 <li><a href="https://arxiv.org/abs/2403.03206">Esser 等，2024，Scaling Rectified Flow Transformers for High-Resolution Image Synthesis</a>。ICML 2024；§3 z<sub>t</sub>=(1−t)x0+tε，与本章同向</li>
 <li><a href="https://arxiv.org/abs/2412.06264">Lipman 等，2024，Flow Matching Guide and Code</a>。配套库 <a href="https://github.com/facebookresearch/flow_matching/tree/11568d37f8d5a080e12aa7b5305d9c35ae07d136">facebookresearch/flow_matching @11568d3</a>；t=0 为噪声，与本章相反</li>
+<li id="ref-meanflow"><a href="https://proceedings.neurips.cc/paper_files/paper/2025/hash/6d13e085b79d454da5910e4ca82a3d9d-Abstract-Conference.html">Geng、Deng、Bai、Kolter 与 He，2025，Mean Flows for One-step Generative Modeling</a>。NeurIPS 2025，§4.1 式 (3) 定义区间平均速度，式 (12) 和算法 2 给出采样更新。另见 <a href="https://arxiv.org/abs/2505.13447">arXiv 版本</a>和<a href="https://github.com/Gsunshine/meanflow/blob/d70cb55d298ee03c53bf6da67bec281082e4e2d9/meanflow.py">作者实现</a>中的 <code>solver_step</code></li>
 <li><a href="https://github.com/huggingface/diffusers/blob/423ab90580b2847998591669b8326f47b6d14d8b/src/diffusers/schedulers/scheduling_flow_match_euler_discrete.py#L507-L520">diffusers，FlowMatchEulerDiscreteScheduler</a>。软件，版本 v0.43.0（提交 423ab90），第 513、520 行；σ 从 1 降到 0，dt=σ<sub>next</sub>−σ&lt;0，prev_sample=sample+dt·model_output，与本章同向</li>
 </ol></section><nav class="chapter-nav"><a class="nav-prev" href="ch46.html">上一页：2.19 Diffusion</a><a class="nav-toc" href="../index.html#part-b">第 2 篇目录</a><a class="nav-next" href="ch48.html">下一页：2.21 Diffusion Transformer（DiT）</a></nav></main></body></html>

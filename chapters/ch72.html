@@ -20,7 +20,7 @@ torch.testing.assert_close(
     atol=1e-7,
     rtol=1e-4,
 )
-</code></pre><p class="snippet-source">摘自 examples/part_f/diffusion_flow.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-6-9-3">7.9.3　直线路径：速度与噪声的精确关系</h2><p>本章固定路径从数据走向噪声：</p>\[x_t=(1-t)x_0+t\epsilon,\quad v=\epsilon-x_0,\quad \hat\epsilon=x_t+(1-t)\hat v.\]<p>因此 ε̂−ε=(1−t)(v̂−v)，对应 MSE 相差 (1−t)²。代码逐样本核对该恒等式。这里 v 是这条直线路径的导数，不应直接等同于所有扩散文献中的 v 参数化。由 x̂₀=x<sub>t</sub>−t·v̂ 同样可得 x̂₀−x₀=−t(v̂−v)，x₀ 误差平方相差 t²：同一个速度误差在噪声端主要表现为样本误差，在数据端主要表现为噪声误差（图 7.9-2 左）。把它放到对数信噪比 λ=log(α²/σ²)=2log((1−t)/t) 上看，均匀抽 t 时的速度 MSE，相当于以 w(λ)=t/(1−t)=e<sup>−λ/2</sup> 加权的 ε 损失 <a class="cite" href="#ref-8">[S7.9-8]</a>。按 7.9.4 将介绍的统一写法，VP 下 v 预测配 cosine 调度、Flow Matching 的 OT 路径，隐含权重也都是 e<sup>−λ/2</sup> <a class="cite" href="#ref-7">[S7.9-7]</a>。不同的路径和输出头可以落到同一个权重上，比较两套配置前应先换算到同一个 λ 轴。</p><p>生成时从噪声端 t=1 向数据端 t=0 积分，方向须与路径定义一致。不同文献可能反向定义 t。Flow Matching 原文取 t=0 为噪声、t=1 为数据，OT 路径为 ψ<sub>t</sub>(x₀)=(1−(1−σ<sub>min</sub>)t)x₀+t·x₁，回归标签为 x₁−(1−σ<sub>min</sub>)x₀，其中 x₀ 指噪声 <a class="cite" href="#ref-5">[S7.9-2]</a>。本章、MeanFlow、SD3 以及 diffusers 的 FlowMatchEulerDiscreteScheduler 则取 t=1（或 σ=1）为噪声，网络输出 ε−x₀。σ<sub>min</sub>→0 时，两套记号满足 t′=1−t、v′=−v，本章的 (1−t)² 因子在对方记号里写作 t′²。先检查端点和符号，再读公式。</p>
+</code></pre><p class="snippet-source">摘自 examples/part_f/diffusion_flow.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-6-9-3">7.9.3　直线路径：速度与噪声的精确关系</h2><p>本章固定路径从数据走向噪声：</p>\[x_t=(1-t)x_0+t\epsilon,\quad v=\epsilon-x_0,\quad \hat\epsilon=x_t+(1-t)\hat v.\]<p>因此 ε̂−ε=(1−t)(v̂−v)，对应 MSE 相差 (1−t)²。代码逐样本核对该恒等式。这里 v 是这条直线路径的导数，不应直接等同于所有扩散文献中的 v 参数化。由 x̂₀=x<sub>t</sub>−t·v̂ 同样可得 x̂₀−x₀=−t(v̂−v)，x₀ 误差平方相差 t²：同一个速度误差在噪声端主要表现为样本误差，在数据端主要表现为噪声误差（图 7.9-2 左）。把它放到对数信噪比 λ=log(α²/σ²)=2log((1−t)/t) 上看，均匀抽 t 时的速度 MSE，相当于以 w(λ)=t/(1−t)=e<sup>−λ/2</sup> 加权的 ε 损失 <a class="cite" href="#ref-8">[S7.9-8]</a>。按 7.9.4 将介绍的统一写法，VP 下 v 预测配 cosine 调度、Flow Matching 的 OT 路径，隐含权重也都是 e<sup>−λ/2</sup> <a class="cite" href="#ref-7">[S7.9-7]</a>。不同的路径和输出头可以落到同一个权重上，比较两套配置前应先换算到同一个 λ 轴。</p><p>生成时从噪声端 t=1 向数据端 t=0 积分，方向须与路径定义一致。不同文献可能反向定义 t。Flow Matching 原文取 t=0 为噪声、t=1 为数据，OT 路径为 ψ<sub>t</sub>(x₀)=(1−(1−σ<sub>min</sub>)t)x₀+t·x₁，回归标签为 x₁−(1−σ<sub>min</sub>)x₀，其中 x₀ 指噪声 <a class="cite" href="#ref-5">[S7.9-2]</a>。本章、SD3 以及 diffusers 的 FlowMatchEulerDiscreteScheduler 则取 t=1（或 σ=1）为噪声，直线插值的条件速度为 ε−x₀。<a href="#section-7-9-6">MeanFlow</a> 也用这个时间方向，网络预测的是区间平均速度。σ<sub>min</sub>→0 时，两套记号满足 t′=1−t、v′=−v，本章的 (1−t)² 因子在对方记号里写作 t′²。先检查端点和符号，再读公式。</p>
 <figure class="lesson-diagram">
   <img src="../figures/ch72-conversion-factors.png" alt="三联曲线图。左：直线路径上同一速度误差 δ 换成 ε 误差平方为 (1−t)²，换成 x₀ 误差平方为 t²，v 误差平方恒为 1；t=0.1、0.3、0.6、0.9 处蓝点 0.81、0.49、0.16、0.01，橙点 0.01、0.09、0.36、0.81，t=0.5 处交于 0.25。中：VP 路径上 x₀ 误差平方 sin²φ 与 ε 误差平方 cos²φ 之和恒为 1，φ=36.87° 处标出 7.9.1 的算例。右：对数纵轴上 ε 到 x₀ 的换算倍数 tan²φ，在 α=0.8 处为 0.5625，α→0 时发散">
   <figcaption>图 7.9-2　同一个预测误差，换到不同空间后尺度不同。左：直线路径上，速度误差 δ 在噪声端主要表现为 x₀ 误差，在数据端主要表现为 ε 误差。中：VP 路径上 v 误差的平方恰好分成 x₀ 与 ε 两部分。右：ε 到 x₀ 的换算倍数 σ²/α² 在 α→0 时发散。圆点取自章末代码的四个时刻与 7.9.1 的算例（教学设定）。</figcaption>
@@ -57,12 +57,67 @@ torch.testing.assert_close(
   <figcaption>图 7.9-5　左：按 √E[L<sub>t</sub>²] 分配抽样概率，能最小化无偏估计量的二阶矩（合成数，仅示意）。右：同一扩散模型从 L<sub>hybrid</sub> 换成 L<sub>vlb</sub>，重要性采样让后者可以优化，似然随之变好，样本质量却明显变差，因为两者本来就是不同的时间加权目标。“目标更低”要先说清是哪个目标。数据取自 Improved DDPM 表 1（ImageNet 64×64，T=4000，cosine 日程）与表 2（CIFAR-10，500K 步）<a class="cite" href="#ref-2">[S7.9-4]</a>。</figcaption>
 </figure>
 <p>最后回到回归标签本身。无论时间怎样分配，Flow Matching 用条件路径速度作标签时，平方风险下学到的是给定当前状态与时间的条件平均速度；这不表示从混合状态能唯一还原某个数据噪声配对 <a class="cite" href="#ref-5">[S7.9-2]</a>。</p>
-<h2 id="section-6-9-5">7.9.5　训练误差与生成器的整体行为</h2><p>条件引导强度、数值积分器与步数、离散误差都影响采样结果。训练目标较低不直接保证少步生成更好。SD3 用同一骨干比较了 61 种“路径 × 时间分布 × 权重”组合。logit-normal(0.5, 0.6) 在 50 步采样时排名第一，降到 5 步时平均名次掉到 8.5。25 步下，它的 CLIP 分数最高（0.256），FID 却是 80.41，而均匀时间的直线流为 49.70 <a class="cite" href="#ref-8">[S7.9-8]</a>。结合 <a href="ch46.html">扩散</a>、<a href="ch47.html">Flow Matching</a>和 <a href="ch48.html">DiT</a>理解结构、目标与求解器如何组合。本章未运行图像采样。</p><p>少步生成也可以直接改变监督对象。设轨迹速度为 \(v_t\)，在同一条轨迹上，区间平均速度 \(u_{r,t}=\frac{1}{t-r}\int_r^t v_\tau\,d\tau\) 满足 \(x_t-x_r=(t-r)u_{r,t}\)。比如后半秒速度从 0 连续上升到 2，末端速度和这半秒里的平均速度就不同。用平均速度预测跨区间位移，只有给出可学的估计方式才有意义。这里的 v 是边缘速度场沿 ODE 轨迹的取值。若拿单条条件直线来算，平均速度恒等于 ε−x₀，和瞬时速度没有区别；即使每条条件路径都是直线，边缘轨迹一般仍是弯的，平均速度才带来新信息（图 7.9-6）。MeanFlow 对 (t−r)u=∫<sub>r</sub><sup>t</sup>v dτ 两边对 t 求导，得到恒等式 u=v−(t−r)(∂<sub>t</sub>u+v·∂<sub>z</sub>u)。右端的全导数用一次 Jacobian-向量积计算，切向量为 (v,0,1)；取 stop-gradient 后作为回归目标，其中边缘 v 按 Flow Matching 的做法换成条件速度 ε−x₀。不训练 r≠t 的样本时，模型退化为普通 Flow Matching，一步生成随即失败 <a class="cite" href="#ref-11">[S7.9-5]</a>。后续 iMF 指出原目标依赖网络自身，把它改写为“输出 u、在 v 上算损失”的更标准的回归 <a class="cite" href="#ref-12">[S7.9-13]</a>。Pixel Mean Flows 把一步生成放到像素空间，省去潜空间解码器；它同样把输出和损失分开：网络输出类似去噪图像的 x=z<sub>t</sub>−t·u，损失仍在 MeanFlow 的速度空间里计算；总目标还加了 LPIPS 等感知损失，只在低噪声时启用 <a class="cite" href="#ref-13">[S7.9-6]</a>。一步采样结果需要同时核对模型评估次数、输出分辨率与生成质量，不能用某个时刻的速度回归误差代替 <a class="cite" href="#ref-11">[S7.9-5]</a> <a class="cite" href="#ref-13">[S7.9-6]</a>。</p>
+<h2 id="section-6-9-5">7.9.5　训练误差与生成器的整体行为</h2><p>条件引导强度、数值积分器与步数、离散误差都影响采样结果。训练目标较低不直接保证少步生成更好。SD3 用同一骨干比较了 61 种“路径 × 时间分布 × 权重”组合。logit-normal(0.5, 0.6) 在 50 步采样时排名第一，降到 5 步时平均名次掉到 8.5。25 步下，它的 CLIP 分数最高（0.256），FID 却是 80.41，而均匀时间的直线流为 49.70 <a class="cite" href="#ref-8">[S7.9-8]</a>。结合 <a href="ch46.html">扩散</a>、<a href="ch47.html">Flow Matching</a>和 <a href="ch48.html">DiT</a>理解结构、目标与求解器如何组合。本章未运行图像采样。</p>
+<h2 id="section-7-9-6">7.9.6　MeanFlow 如何用瞬时速度监督平均速度</h2>
+<p><a href="ch47.html#section-2-20-5">2.20.5</a> 用高斯分布的闭式解算出了整段位移。换成图像，训练时拿到的是一张图像 \(x_0\) 和一份独立噪声 \(\epsilon\)。直接拿这对端点算平均速度，会得到 \(\epsilon-x_0\)，和条件直线上任何时刻的速度都一样。MeanFlow 要学的是图 7.9-6 左边那条弯曲的<strong>边缘轨迹上的平均速度</strong>。怎样在不知道它的另一个端点时训练？</p>
+<h3>固定下限，沿轨迹移动上限</h3>
+<p>记边缘轨迹为 \(z_t\)，瞬时速度为 \(v(z_t,t)=\mathrm dz_t/\mathrm dt\)。同一条轨迹上，两时刻间的位移满足</p>
+\[(t-r)u(z_t,r,t)=z_t-z_r.\]
+<p>固定 \(r\)，让 \(t\) 沿轨迹变化。右边的 \(z_r\) 是常量，求导就把未知端点消掉了。左边用乘积法则，整理得 MeanFlow 恒等式（原论文式 (5)–(8)）<a class="cite" href="#ref-11">[S7.9-5]</a>。</p>
+\[\begin{aligned}
+u+(t-r)D_tu &= v,\\
+D_tu &= \partial_t u+(\partial_z u)v.
+\end{aligned}\]
+<p>这里要取全导数。沿轨迹把时间往前推一点，位置也在变。按 \((z,r,t)\) 排列输入，沿轨迹的变化方向就是 \((v,0,1)\)。用一次雅可比矩阵与向量的乘积（JVP）就能算出全导数，无须存下整个雅可比矩阵。</p>
+<h3>从恒等式到一批训练样本</h3>
+<p>先抽两个时刻，较小的给 \(r\)，较大的给 \(t\)，再让一部分样本取 \(r=t\)。在 \(z=(1-t)x_0+t\epsilon\) 处，能直接算出的条件速度是 \(v_c=\epsilon-x_0\)。原论文算法 1 用它代替边缘速度 \(v\)。用 \(u_\theta(z,r,t)\) 表示网络预测，先看不加引导、使用普通平方损失的情形。</p>
+\[\begin{aligned}
+g_\theta &= J_{(z,r,t)}u_\theta\,(v_c,0,1)^\top,\\
+u_{\rm tgt} &= v_c-(t-r)g_\theta,\\
+\mathcal L &= \mathbb E\big\|u_\theta-\operatorname{sg}(u_{\rm tgt})\big\|^2.
+\end{aligned}\]
+<p>为什么两处都能用 \(v_c\)？固定 \(z,r,t\) 和当前网络，JVP 对切向量是线性的，而 \(v_c\) 的条件均值正是 \(v(z,t)\)。所以对不同配对取平均，得到的目标与两处都代入 \(v\) 一致。单个配对的目标仍有噪声。</p>
+<p>\(\operatorname{sg}\) 表示停止梯度（stop-gradient）。它保留目标的数值，反向传播只经过预测分支，避免再对 JVP 求参数梯度。训练不必沿每条轨迹积分，也不需要教师模型给出终点。</p>
+<p>当 \(r=t\) 时，修正项消失，回到普通 Flow Matching 的监督。当 \(r&lt;t\) 时，模型才练习跨越一段时间。采样只用 \(u_\theta\)，无须计算 JVP。</p>
+<p>图 7.9-6 中间给出一个数值例子。后半秒内速度从 0 线性升到 2，平均速度为 1，位移为 0.5。直接用末端速度倒推半秒，算出的位移大小为 1，恰好多走了一倍。</p>
 <figure class="lesson-diagram">
-  <img src="../figures/ch72-meanflow.png" alt="三联图。A：二维示意，条件路径是从噪声点到数据点的直线，边缘 ODE 轨迹是弯的；轨迹从噪声端 z₁（t=1）出发，t&gt;0.7 段用浅色虚线；在轨迹上 r=0.2 与 t=0.7 两点间画出位移弦 (t−r)u，t 处画切向瞬时速度 v。B：一维算例，后半秒速度从 0 线性升到 2，阴影位移 0.5，平均速度 1，末端瞬时速度 2。C：MeanFlow 表 1a 中 r≠t 比例 0%、25%、50%、100% 时一步生成 FID 分别为 328.91、61.06、63.14、67.32">
-  <figcaption>图 7.9-6　平均速度 u 沿边缘轨迹的弦，瞬时速度 v 沿切线。条件路径虽是直线，边缘轨迹一般是弯的，所以两者不同，一步采样也不能只靠 v。不训练 r≠t 的样本时，模型退化为 Flow Matching，1-NFE FID 高达 328.91（ImageNet 256×256 潜空间，B/4，80 epoch，MeanFlow 表 1a）<a class="cite" href="#ref-11">[S7.9-5]</a>。右侧列出的最终结果来自不同骨干与训练设置 <a class="cite" href="#ref-12">[S7.9-13]</a> <a class="cite" href="#ref-13">[S7.9-6]</a>，不可直接横比。A、B 为示意与教学设定。</figcaption>
+  <a href="../figures/ch72-meanflow.png" aria-label="查看图 7.9-6 原图"><img src="../figures/ch72-meanflow.png" alt="三联图。A：二维示意，条件路径是从噪声点到数据点的直线，边缘 ODE 轨迹是弯的；轨迹从噪声端 z₁（t=1）出发，t&gt;0.7 段用浅色虚线；在轨迹上 r=0.2 与 t=0.7 两点间画出位移弦 (t−r)u，t 处画切向瞬时速度 v。B：一维算例，后半秒速度从 0 线性升到 2，阴影位移 0.5，平均速度 1，末端瞬时速度 2。C：MeanFlow 表 1a 中 r≠t 比例 0%、25%、50%、100% 时一步生成 FID 分别为 328.91、61.06、63.14、67.32"></a>
+  <figcaption>图 7.9-6　左图的瞬时速度沿切线，区间平均速度沿弦。中图的阴影面积是位移。右图对比不同 \(r\ne t\) 样本占比下的一步生成质量（MeanFlow 表 1a）。框内是各模型在不同配置下的结果（MeanFlow 表 2、iMF 表 3、pMF 表 6），不能把差异单独归因于损失函数 <a class="cite" href="#ref-11">[S7.9-5]</a> <a class="cite" href="#ref-12">[S7.9-13]</a> <a class="cite" href="#ref-13">[S7.9-6]</a>。左、中两图为教学示意。</figcaption>
 </figure>
-<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_f/diffusion_flow.py">下载 examples/part_f/diffusion_flow.py</a></p><pre><code class="language-bash">python examples/part_f/diffusion_flow.py</code></pre><details class="code-example" open><summary>examples/part_f/diffusion_flow.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;参数化转换同时改变误差尺度；不把不同时间加权当同一目标。&quot;&quot;&quot;
+<h3>一步采样要调用几次网络？</h3>
+<p>原论文表 1a、1b 在 ImageNet 256×256 上固定 B/4 骨干，训练 80 轮，不加引导。每个样本只调用一次生成网络（1-NFE），用 5 万张生成图计算 FID，数值越低越好。训练样本全取 \(r=t\) 时，FID-50K 为 328.91。改成 25% 的样本取 \(r&lt;t\) 后，FID 降到 61.06。保留这个比例，只把 JVP 方向错写成 \((v_c,0,0)\)，漏掉显式时间项，FID 又升到 268.06。这里的 25% 是这组消融中的最佳取值 <a class="cite" href="#ref-11">[S7.9-5]</a>。</p>
+<p>一次更新也可能调用网络两次，例如在采样时分别计算有条件和无条件预测，再做无分类器引导（CFG）。MeanFlow 在训练时把引导纳入目标，采样时只需一次预测。原论文表 2 的类别条件实验换用 XL/2 骨干，训练 240 轮，1-NFE 的 FID-50K 为 3.43。流模型从头训练，使用预训练 VAE 的潜空间，解码图像的开销另计 <a class="cite" href="#ref-11">[S7.9-5]</a>。</p>
+<h3>iMF 和 pMF 各改了什么？</h3>
+<p>把修正项移到预测侧，原式等价于用 \(u_\theta+(t-r)\operatorname{sg}(g_\theta)\) 回归 \(v_c\)。但 \(g_\theta\) 的方向里也含有标签 \(v_c\)。iMF 把这个方向中的 \(v_c\) 换成模型估计的瞬时速度，例如 \(u_\theta(z,t,t)\)，仍用 \(v_c\) 做监督（式 (9)–(12)）<a class="cite" href="#ref-12">[S7.9-13]</a>。</p>
+<p>Pixel Mean Flows（pMF）进一步让网络直接输出像素空间的去噪图像 \(x_\theta\)，再由 \(u_\theta=(z-x_\theta)/t\) 换算出平均速度（\(t&gt;0\)），沿用 iMF 的速度损失，并在低噪声时加入 LPIPS 等感知损失。<a href="#section-6-9-2">图 7.9-1</a> 对比了直接输出图像和输出速度的效果 <a class="cite" href="#ref-13">[S7.9-6]</a>。</p>
+<h3>用手算结果检查训练代码</h3>
+<p>先看送给 JVP 的函数签名。论文算法 1 和片段 3 的参数顺序是 \((z,r,t)\)，方向为 \((v_c,0,1)\)。<a href="https://github.com/Gsunshine/meanflow/blob/d70cb55d298ee03c53bf6da67bec281082e4e2d9/meanflow.py">作者的 JAX 实现</a>在 <code>forward</code> 里把参数排成 \((z,t,r)\)，对应的方向也要换成 \((v_c,1,0)\)（不加引导时）。两者都固定 \(r\)。</p>
+<p>片段 3 用 \(u_\theta(z,r,t)=w\,t\,z+r\) 检查原始 MeanFlow。沿 \((v_c,0,1)\) 的导数应为 \(w(z+t v_c)\)。如果把 <code>detach()</code> 去掉，损失的数值不变，但目标里的 \(w\) 也会收到梯度，最后一条断言就会失败。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_f/diffusion_flow.py" data-snippet="3"><figcaption>片段 3 · MeanFlow 的全导数和停止梯度</figcaption><p>沿用片段 2 的状态和条件速度，按原论文算法 1 核对不带引导的平方损失。这里省去自适应加权。</p><pre><code class="language-python"># 同批保留 r=t 和 r&lt;t 两种样本。用一个可手算导数的小函数代替图像网络。
+r = time.clone()
+r[::2] = time[::2] / 2
+w = torch.tensor(0.5, requires_grad=True)
+
+def u_theta(z, r, t):
+    return w * t * z + r
+
+# 输入按 (z, r, t) 排列。固定 r，让 z 沿条件速度变化，同时推进 t。
+u, du_dt = torch.func.jvp(
+    u_theta, (state, r, time),
+    (velocity, torch.zeros_like(r), torch.ones_like(time)),
+)
+target = (velocity - (time - r) * du_dt).detach()
+loss = (u - target).square().mean()
+loss.backward()
+
+# 手算全导数，核对 r=t 时的目标和只经过预测分支的参数梯度。
+torch.testing.assert_close(du_dt, w * (state + time * velocity))
+torch.testing.assert_close(target[1::2], velocity[1::2])
+# 把修正项移到预测侧，残差应保持不变。
+v_pred = u + (time - r) * du_dt.detach()
+torch.testing.assert_close(u - target, v_pred - velocity)
+torch.testing.assert_close(w.grad, (2 * (u - target) * time * state).mean())
+</code></pre><p class="snippet-source">摘自 examples/part_f/diffusion_flow.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_f/diffusion_flow.py">下载 examples/part_f/diffusion_flow.py</a></p><pre><code class="language-bash">python examples/part_f/diffusion_flow.py</code></pre><details class="code-example" open><summary>examples/part_f/diffusion_flow.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;核对扩散与流的误差换算、时间权重和 MeanFlow 训练目标。&quot;&quot;&quot;
 
 import torch
 
@@ -92,8 +147,35 @@ def main():
         atol=1e-7,
         rtol=1e-4,
     )
+
+    # 同批保留 r=t 和 r&lt;t 两种样本。用一个可手算导数的小函数代替图像网络。
+    r = time.clone()
+    r[::2] = time[::2] / 2
+    w = torch.tensor(0.5, requires_grad=True)
+
+    def u_theta(z, r, t):
+        return w * t * z + r
+
+    # 输入按 (z, r, t) 排列。固定 r，让 z 沿条件速度变化，同时推进 t。
+    u, du_dt = torch.func.jvp(
+        u_theta, (state, r, time),
+        (velocity, torch.zeros_like(r), torch.ones_like(time)),
+    )
+    target = (velocity - (time - r) * du_dt).detach()
+    loss = (u - target).square().mean()
+    loss.backward()
+
+    # 手算全导数，核对 r=t 时的目标和只经过预测分支的参数梯度。
+    torch.testing.assert_close(du_dt, w * (state + time * velocity))
+    torch.testing.assert_close(target[1::2], velocity[1::2])
+    # 把修正项移到预测侧，残差应保持不变。
+    v_pred = u + (time - r) * du_dt.detach()
+    torch.testing.assert_close(u - target, v_pred - velocity)
+    torch.testing.assert_close(w.grad, (2 * (u - target) * time * state).mean())
+
     print(
-        &quot;diffusion_flow PASS: epsilon/velocity and x0/epsilon error conversions; time weights matter&quot;
+        &quot;diffusion_flow PASS: epsilon/velocity and x0/epsilon error conversions, &quot;
+        &quot;MeanFlow JVP, zero interval and stop-gradient&quot;
     )
 
 
@@ -114,8 +196,8 @@ if __name__ == &quot;__main__&quot;:
   <li id="ref-8"><span class="ref-year">2024</span> Patrick Esser, Sumith Kulal, Andreas Blattmann 等. <cite>Scaling Rectified Flow Transformers for High-Resolution Image Synthesis</cite>. ICML 2024. <a href="https://arxiv.org/abs/2403.03206">arXiv:2403.03206</a>. <span class="ref-ids">S7.9-8</span></li>
   <li id="ref-9"><span class="ref-year">2024</span> Nanye Ma, Mark Goldstein, Michael S. Albergo, Nicholas M. Boffi, Eric Vanden-Eijnden, Saining Xie. <cite>SiT: Exploring Flow and Diffusion-based Generative Models with Scalable Interpolant Transformers</cite>. ECCV 2024. <a href="https://arxiv.org/abs/2401.08740">arXiv:2401.08740</a>. <span class="ref-ids">S7.9-12</span></li>
   <li id="ref-10"><span class="ref-year">2025</span> Tianhong Li, Kaiming He. <cite>Back to Basics: Let Denoising Generative Models Denoise</cite>. 技术报告. <a href="https://arxiv.org/abs/2511.13720v2">arXiv:2511.13720v2</a>. <span class="ref-ids">S7.9-9</span></li>
-  <li id="ref-11"><span class="ref-year">2025</span> Zhengyang Geng, Mingyang Deng, Xingjian Bai, J. Zico Kolter, Kaiming He. <cite>Mean Flows for One-step Generative Modeling</cite>. NeurIPS 2025. <a href="https://arxiv.org/abs/2505.13447">arXiv:2505.13447</a>，<a href="https://github.com/Gsunshine/meanflow">作者实现</a>. <span class="ref-ids">S7.9-5</span></li>
-  <li id="ref-12"><span class="ref-year">2025</span> Zhengyang Geng, Yiyang Lu, Zongze Wu, Eli Shechtman, J. Zico Kolter, Kaiming He. <cite>Improved Mean Flows: On the Challenges of Fastforward Generative Models</cite>. 技术报告. <a href="https://arxiv.org/abs/2512.02012v2">arXiv:2512.02012v2</a>. <span class="ref-ids">S7.9-13</span></li>
+  <li id="ref-11"><span class="ref-year">2025</span> Zhengyang Geng, Mingyang Deng, Xingjian Bai, J. Zico Kolter, Kaiming He. <cite>Mean Flows for One-step Generative Modeling</cite>. NeurIPS 2025. <a href="https://proceedings.neurips.cc/paper_files/paper/2025/hash/6d13e085b79d454da5910e4ca82a3d9d-Abstract-Conference.html">论文</a>，<a href="https://arxiv.org/abs/2505.13447">arXiv:2505.13447</a>，<a href="https://github.com/Gsunshine/meanflow">作者实现</a>. <span class="ref-ids">S7.9-5</span></li>
+  <li id="ref-12"><span class="ref-year">2025</span> Zhengyang Geng, Yiyang Lu, Zongze Wu, Eli Shechtman, J. Zico Kolter, Kaiming He. <cite>Improved Mean Flows: On the Challenges of Fastforward Generative Models</cite>. CVPR 2026. <a href="https://openaccess.thecvf.com/content/CVPR2026/html/Geng_Improved_Mean_Flows_On_the_Challenges_of_Fastforward_Generative_Models_CVPR_2026_paper.html">论文</a>，<a href="https://arxiv.org/abs/2512.02012v2">arXiv:2512.02012v2</a>. <span class="ref-ids">S7.9-13</span></li>
   <li id="ref-13"><span class="ref-year">2026</span> Yiyang Lu, Susie Lu, Qiao Sun 等. <cite>One-step Latent-free Image Generation with Pixel Mean Flows</cite>. ICML 2026, PMLR 306:81265–81277. <a href="https://proceedings.mlr.press/v306/lu26t.html">论文</a>，<a href="https://github.com/Lyy-iiis/pMF">作者实现</a>. <span class="ref-ids">S7.9-6</span></li>
 </ol>
 </section><nav class="chapter-nav"><a class="nav-prev" href="ch71.html">上一页：7.8 潜变量与对抗</a><a class="nav-toc" href="../index.html#part-f">第 7 篇目录</a><a class="nav-next" href="ch73.html">下一页：7.10 奖励与偏好</a></nav></main></body></html>

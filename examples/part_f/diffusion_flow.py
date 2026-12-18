@@ -1,4 +1,4 @@
-"""参数化转换同时改变误差尺度；不把不同时间加权当同一目标。"""
+"""核对扩散与流的误差换算、时间权重和 MeanFlow 训练目标。"""
 
 import torch
 
@@ -28,8 +28,35 @@ def main():
         atol=1e-7,
         rtol=1e-4,
     )
+
+    # 同批保留 r=t 和 r<t 两种样本。用一个可手算导数的小函数代替图像网络。
+    r = time.clone()
+    r[::2] = time[::2] / 2
+    w = torch.tensor(0.5, requires_grad=True)
+
+    def u_theta(z, r, t):
+        return w * t * z + r
+
+    # 输入按 (z, r, t) 排列。固定 r，让 z 沿条件速度变化，同时推进 t。
+    u, du_dt = torch.func.jvp(
+        u_theta, (state, r, time),
+        (velocity, torch.zeros_like(r), torch.ones_like(time)),
+    )
+    target = (velocity - (time - r) * du_dt).detach()
+    loss = (u - target).square().mean()
+    loss.backward()
+
+    # 手算全导数，核对 r=t 时的目标和只经过预测分支的参数梯度。
+    torch.testing.assert_close(du_dt, w * (state + time * velocity))
+    torch.testing.assert_close(target[1::2], velocity[1::2])
+    # 把修正项移到预测侧，残差应保持不变。
+    v_pred = u + (time - r) * du_dt.detach()
+    torch.testing.assert_close(u - target, v_pred - velocity)
+    torch.testing.assert_close(w.grad, (2 * (u - target) * time * state).mean())
+
     print(
-        "diffusion_flow PASS: epsilon/velocity and x0/epsilon error conversions; time weights matter"
+        "diffusion_flow PASS: epsilon/velocity and x0/epsilon error conversions, "
+        "MeanFlow JVP, zero interval and stop-gradient"
     )
 
 
