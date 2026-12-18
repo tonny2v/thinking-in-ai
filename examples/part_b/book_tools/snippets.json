@@ -3457,5 +3457,117 @@
         "source": "@/examples/inference/speculative_decoding.py"
       }
     ]
+  },
+  "127": {
+    "sources": [
+      "@/examples/training/signal_rank.py",
+      "@/examples/training/update_curvature.py"
+    ],
+    "flow": [
+      "训练前核对初始损失与反传依赖",
+      "用 hook 逐层量 RMS、Jacobian 谱与有效秩",
+      "训练中量每步更新、宽度斜率与噪声尺度",
+      "跟踪曲率与尖峰 z 分数，定位 NaN"
+    ],
+    "snippets": [
+      {
+        "section": 1,
+        "node": "initial_loss",
+        "caption": "初始化时的期望损失",
+        "explanation": "第一步之前做一次 no_grad 前向，把交叉熵与 ln C 比较并记下 logit 标准差；embedding_scale=True 模拟读出层沿用 N(0,1) 的错误。",
+        "source": "@/examples/training/signal_rank.py"
+      },
+      {
+        "section": 1,
+        "node": "dependency",
+        "caption": "用反传画出依赖关系",
+        "explanation": "只对样本 b、位置 t 的输出求和并反传；梯度非零的位置和样本就是它的依赖，正确的因果模型只依赖 ≤t 和本样本。",
+        "source": "@/examples/training/signal_rank.py"
+      },
+      {
+        "section": 1,
+        "node": "capture",
+        "caption": "forward hook 插桩",
+        "explanation": "给指定类型的子模块挂 hook，按调用顺序收集输出并返回拆钩函数；本章其余逐层测量都用它。",
+        "source": "@/examples/training/signal_rank.py"
+      },
+      {
+        "section": 2,
+        "node": "activation_rms",
+        "caption": "逐层 RMS 与 He 递推对照",
+        "explanation": "hook 取每层预激活的 RMS，理论值按每层乘 gain2/2 递推（He 等式 7、9）。",
+        "source": "@/examples/training/signal_rank.py"
+      },
+      {
+        "section": 2,
+        "node": "jacobian_singular_values",
+        "caption": "输入-输出 Jacobian 的奇异值",
+        "explanation": "在 RMS 0.1 的输入处用 autograd 求完整 Jacobian（float64），再取奇异值。",
+        "source": "@/examples/training/signal_rank.py"
+      },
+      {
+        "section": 3,
+        "node": "effective_rank",
+        "caption": "有效秩：按 σ 归一化",
+        "explanation": "p_k=σ_k/Σσ，不平方，与 RankMe 同口径；参与率与稳定秩改用 σ²。",
+        "source": "@/examples/training/signal_rank.py"
+      },
+      {
+        "section": 3,
+        "node": "attention_stack",
+        "caption": "纯注意力、未缩放残差、1/√L 残差与 Pre-LN",
+        "explanation": "每层记录未中心化与中心化有效秩、Dong 等的相对残差、‖X‖ 和最大注意力 logit；branch_scale=None 表示没有残差，pre_ln=True 在注意力前加 LayerNorm。",
+        "source": "@/examples/training/signal_rank.py"
+      },
+      {
+        "section": 3,
+        "node": "dead_and_dormant",
+        "caption": "dead 比例与 τ-dormant 得分",
+        "explanation": "同时统计 E|h|=0 的单元和 Sokar 等式 (1) 的相对得分；整层死亡时不产生 NaN。",
+        "source": "@/examples/training/signal_rank.py"
+      },
+      {
+        "section": 4,
+        "node": "adam_update_rms",
+        "caption": "AdamW 的稳态更新 RMS",
+        "explanation": "只喂人工梯度：噪声主导时 RMS/lr≈0.23，方向一致时≈1。",
+        "source": "@/examples/training/update_curvature.py"
+      },
+      {
+        "section": 4,
+        "node": "coord_check",
+        "caption": "μP 坐标检查",
+        "explanation": "一步 Adam 后量隐藏预激活与 logits 变化量的坐标 RMS；μP 分支按 TP V 表 3 设初始化和逐层学习率。",
+        "source": "@/examples/training/update_curvature.py"
+      },
+      {
+        "section": 4,
+        "node": "noise_scale",
+        "caption": "B_simple：闭式、逐样本与两档批量估计",
+        "explanation": "两档估计先对各档的梯度范数平方取平均，再按式 A.2 组合、相除。",
+        "source": "@/examples/training/update_curvature.py"
+      },
+      {
+        "section": 5,
+        "node": "top_eigenvalue",
+        "caption": "HVP 幂迭代求 λ_max",
+        "explanation": "jvp(grad(L)) 给出 Hessian-向量积，不构造 Hessian。",
+        "source": "@/examples/training/update_curvature.py"
+      },
+      {
+        "section": 5,
+        "node": "llmc_skip_steps",
+        "caption": "llm.c 式 z 分数跳步",
+        "explanation": "新值先入窗、用总体方差（outlier_detector.h）；train_gpt2.cu 先更新检测器再判断跳步，所以被跳过的值也留在窗口里。",
+        "source": "@/examples/training/update_curvature.py"
+      },
+      {
+        "section": 5,
+        "node": "first_nonfinite_module",
+        "caption": "定位第一个产生非有限输出的模块",
+        "explanation": "记录第一个输入全部有限、输出却含 inf 或 NaN 的子模块名。",
+        "source": "@/examples/training/update_curvature.py"
+      }
+    ]
   }
 }

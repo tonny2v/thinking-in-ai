@@ -13,7 +13,7 @@
 
 - **Part G　泛化与评测**。8.1–8.4 依次讲评测问题、测试设计、指标与分组以及比较的不确定性。8.5–8.6 把方法用到推荐日志，8.7 讲生成评测，8.8 讲上线随机实验。
 
-- **Part H　模型训练**。按硬件分组。9.1 讲 PyTorch 的优化器更新和有效 token 分母（共同基础）；CPU 一组：9.2 单机 CPU 训练（线程池、DataLoader worker、CPU BF16），9.3 参数服务器（稀疏 pull/push、BSP/ASP/SSP、Hogwild!）；GPU 单卡：9.4 显存账本、激活重计算与 torch.compile；GPU 多卡：9.5 DDP 与 Accelerate，9.6 FSDP2 与 DeepSpeed ZeRO，9.7 Megatron 的张量和流水线并行，9.8 序列、上下文与专家并行。
+- **Part H　模型训练**。按硬件分组。9.1 讲 PyTorch 的优化器更新和有效 token 分母（共同基础），9.2 讲训练诊断（初始损失与反传依赖、信号传播与 Jacobian 谱、表示秩、更新量与 μP 坐标检查、曲率/尖峰/NaN 定位）；CPU 一组：9.3 单机 CPU 训练（线程池、DataLoader worker、CPU BF16），9.4 参数服务器（稀疏 pull/push、BSP/ASP/SSP、Hogwild!）；GPU 单卡：9.5 显存账本、激活重计算与 torch.compile；GPU 多卡：9.6 DDP 与 Accelerate，9.7 FSDP2 与 DeepSpeed ZeRO，9.8 Megatron 的张量和流水线并行，9.9 序列、上下文与专家并行。
 
 - **Part I　模型推理**。10.1–10.4 覆盖解码、KV 缓存、调度与测试时计算，10.5–10.6 把这些机制放进 vLLM 和 SGLang 的源码与论文案例。10.7 从经典投机解码的校验讲到 MTP、DFlash 和 DFlash 2。
 

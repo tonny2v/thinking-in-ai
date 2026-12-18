@@ -1,3 +1,17 @@
+# 新增 9.2「训练诊断」、原 9.2–9.8 顺延为 9.3–9.9（2026-12-18）
+
+- 结构：在 9.1（ch95）与原 9.2 单机 CPU 训练（ch112）之间插入 9.2 训练诊断（ch127，锚点沿用第 9 篇 `part-training`，实验在 `examples/training/`）。导航链 ch95 → ch127 → ch112；首页目录、第 9 篇导语与 `check_book.py` groups 同步。原 9.2–9.8（ch112、ch113、ch114、ch96、ch98、ch97、ch115）顺延为 9.3–9.9：脚本按上下文改了 h1/h2、title、图表号、引用标签 S9.x、导航文字与站内链接文字，文件名与锚点 id 不变；ch25 的图号引用、ch91/ch104 的链接文字同步。脚本把 ch97 中两处链接文字二次顺延，已对照 HEAD 改回 9.9.2/9.9.3；ch96、ch98 中四处正文里的「9.x 的 ZeRO/数据并行/账本」人工改写。`megatron_tp.py` 文档字符串原写「9.3 的张量分片」（顺延前就错），改为 9.8。
+- 新章内容：五节依次讲训练前核对（初始损失对 ln C、反传依赖测试、hook）、信号传播（He 递推与有限宽度涨落、tanh Jacobian 谱、残差缩放、SPP）、表示秩（erank/PR/稳定秩的 Rényi 链、matrix_rank 的阈值口径、注意力秩坍缩、dead/τ-dormant、massive activation、CKA）、更新量（逐层 ‖ΔW‖/‖W‖、Adam 稳态更新 RMS、μP 坐标检查、B_simple），以及曲率、尖峰与 NaN（HVP 幂迭代、2/η 与 EoS、Adam 38/η、logit 增长、llm.c 式 7σ 跳步、fp16 首个非有限模块、where 梯度陷阱）。3 张数据图、14 个片段、43 条文献。
+- 撰写：先由 4 组调研代理整理 75 个方法并逐条对照原文核验（无被推翻项，33 项修正口径），再由子代理写两个 CPU 程序、正文与图，经事实、代码与数学、体例三路审查后修订。修订要点：μP 与 SP 在宽度 64 不重合（两者初始化分布不同），改为只比较斜率；无归一化 α=1 残差的「坍缩」是尺度与 logit 爆炸（中心化 erank 仍为 34.0），补 Pre-LN 对照（57.5）；He 理论值是对数正态带的均值，补 100 种子复核；matrix_rank=152 来自第 49 层 103 个死单元造成的结构秩，不是阈值偶然。新推导（逐层方差 5/n、BF16 半间距、PR 有限样本偏差、Kosson 时间常数）标为「本章推导」。
+- 运行（macOS，torch 2.9.1，numpy 2.4.0）：`signal_rank.py` 约 7.4 秒，`update_curvature.py` 约 3.7 秒，均退出 0、两次输出逐字相同。关键输出：初始损失 4.1813（ln 64=4.1589），N(0,1) 读出层 16.12；He 网络第 50 层 RMS 0.968（理论 1.41），中心化 erank 191.1→34.8，matrix_rank 152/256；100 种子 RMS/理论中位数 0.83；临界 tanh Jacobian 高斯 64% 方向 s<1e-3，正交 s∈[0.46,0.86]；纯注意力第 2 层 erank 1.3；AdamW 稳态更新 RMS/lr 0.230（理论 0.229）；SP 坐标斜率 +0.94/+1.50，μP −0.02/−0.02；B_simple 闭式 33.0、逐样本 32.8、两档 33.7；HVP 幂迭代 λ_max 2.286904 与完整 Hessian 一致；η=0.4 时 λ_max 停在 2/η=5.0；7σ 跳步命中 1200/1400/1401；where 陷阱梯度 [nan, nan, 0.25]，双重 where 后 [0, 0, 0.25]。
+- 检查：`render.py` 后 `check_book.py` 通过，重复执行 render.py 无 diff，`git diff --check` 通过；「链接文字编号 = 目标章实际编号」校验 1262 个链接 0 处不一致（顺手修正一处预存错误：ch125 → ch27#section-5-4-5 的链接文字由 5.4.5 改为实际编号 5.4.7）；3 张新图 xmllint 通过，rsvg-convert 转 1400 px 目检无溢出或重叠，图上数字与程序输出一致；新章 51 个外链全部返回 200。
+- 未验证：页面未在浏览器中目检（KaTeX 渲染、手机宽度）；新章正文约 2.6 万字符（不含代码与文献），是全书最长的一章（次长 ch27 约 2.1 万）；标「本章推导」的几处推导只经子代理与程序数值核对，未经独立人工审阅；Andreyev & Beneventano 的 NeurIPS 2026 版本只核对到会议页面。
+- 顺手修正预存问题：ch87-token-loop、ch91-generation-loop、ch92-decode-layer、ch94-budget-ledger 四张图中 6 处「见 9.x」是第 6 篇插入前的推理篇编号，改为 10.5、10.6、10.6.2、10.2、10.2.3、10.5.3、10.3（逐条对照目标节内容），xmllint 通过并转 PNG 目检无溢出。
+
+```text
+PASS: 146 HTML pages; 6834 local links/anchors; 947 unique local resources; 305 source-derived snippets; 107 complete programs; 141 numbered chapters; 904 linked bibliography entries in Part D–L.
+```
+
 # 补验第 6 篇：锁定环境复跑、浏览器目检与文献正式版（2026-12-03）
 
 - 锁定环境复跑：新建 Python 3.12.11 + PyPI torch 2.9.1 CPU（BLAS=Accelerate）+ numpy 2.3.5/2.4.0 + scikit-learn 1.7.2 的临时环境，`examples/data/` 10 个脚本全部退出 0（`-W error::FutureWarning` 无告警），9 个脚本末行输出与 sklearn 1.8 环境逐字相同。
