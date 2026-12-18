@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>9.3　数值与信号诊断：尺度能否穿过整张网络 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script defer src="../math.js"></script>
+<script defer src="../vendor/prism/prism-core.min.js"></script>
+<script defer src="../vendor/prism/prism-python.min.js"></script>
+<script defer src="../vendor/prism/prism-bash.min.js"></script>
+</head>
+<body><main>
+<p class="part-label">第 9 篇 · 模型训练</p>
+<h1>9.3　数值与信号诊断：尺度能否穿过整张网络</h1>
+<p class="lead">同一个无归一化的简化 Transformer 块堆 256 层，残差分支乘 1 时，残差流在第 158 块变成 fp32 的非有限值；分支乘 \(1/\sqrt L\)，256 层后每维二阶矩 \(\mathbb E\|x_L\|^2/d\) 只有 2.09。在 <a href="ch127.html#symptom-map">9.2.2</a> 的症状表里，发散或出现 NaN、加深后训不动、放大宽度后最优学习率漂移这三类症状首先指向本章；初始损失不对、损失完全不降、下降很慢这三类症状排查到 L2 或 L3 时也会来到这里。本章对应总纲的 L2（数值）与 L3（前向信号与参数化）；这两层的检查大多能在第一步之前或头几步做完，并且有理论参考值。非有限值最早出现在哪里，尺度与相关性能否穿过深度，放大宽度和深度之后更新量是否不变，各用什么测量来判断？</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch128.svg" alt="9.3　数值与信号诊断：尺度能否穿过整张网络的计算示意"><figcaption>用前向 hook 与 detect_anomaly 定位第一个非有限值；逐层 RMS 与相关映射对照 He 递推、χ₁ 与相关深度尺度；求输入-输出 Jacobian 奇异值，看谱是否集中；比较残差缩放、LN 放置与坐标检查的深度和宽度斜率</figcaption></figure><!-- lesson-generated:end -->
+<h2 id="nonfinite">9.3.1　NaN 和 Inf 从哪一层开始</h2>
+<p>非有限值是 L2 层的确定性检查：张量要么全部有限，要么不是，按 <a href="ch127.html#diagnosis-logic">9.2.1</a> 的原则排在所有统计量之前。定位分前向和反向。前向用 forward hook（片段 1），记录第一个输入全部有限、输出却含 inf 或 NaN 的子模块。程序把不减最大值的 softmax 放进 fp16 小网络，输入乘 20：fp16 最大有限值 65504，\(z&gt;\ln65504\approx11.09\) 时 \(\exp(z)\) 溢出，得到 inf/inf=NaN，hook 报出模块 1（NaiveSoftmax）。同一组线性层换成先减最大值的 <code>nn.Softmax</code>，输出全部有限；这个负对照说明报出的模块确实是根源，而不是输入早已损坏。hook 只在 <code>nn.Module</code> 边界触发，模块之间的函数式代码（例如裸写的 <code>torch.log</code>）是盲区：上一个模块输出有限、下一个模块输入已非有限，问题就在两者之间（本书建议）。</p>
+<p>反向用 <code>torch.autograd.detect_anomaly</code>：前向记录每个操作的调用栈，某个 backward 节点输出 NaN 时抛出 RuntimeError，并打印对应前向操作的 traceback。PyTorch 2.9.1 的引擎对每个节点输出做 <code>isnan(output)</code> 检查（engine.cpp 第 1152–1156 行），只查 NaN，不查 Inf；每个节点一次 <code>.item()</code> 带来同步开销，构造时就会警告只应在调试时开启 <a class="cite" href="#ref-30">[S9.3-1]</a>。片段 3 从异常消息中取出节点名。</p>
+<p>最难查的是前向正常、梯度却是 NaN。\(f(v)=\sum\mathrm{where}(v>0,\sqrt v,0)\) 在 \(v=[-1,0,4]\) 上前向值 2.0，梯度却是 [nan, nan, 0.25]：<code>where</code> 给未选中分支传 0，<code>SqrtBackward0</code> 仍要算 \(0\cdot\frac{1}{2\sqrt v}\)，\(v=0\) 时是 \(0\cdot\infty\)，\(v=-1\) 时 \(\sqrt v\) 本身就是 NaN。detect_anomaly 报出的正是 SqrtBackward0。修复是双重 where（片段 2）：先用 <code>where(v &gt; 0, v, 1.0)</code> 换掉不安全的输入再开方，梯度变成 [0.0, 0.0, 0.25]。PyTorch 的 autograd 说明在 “Division by Zero in Autograd” 一节用除法讲了同一原理：要在运算之前掩码，而不是事后掩掉结果 <a class="cite" href="#ref-30">[S9.3-1]</a>。该节没有提到 <code>torch.where</code>，把它归入同一机制是本章的推断，上面的实测支持这一推断。</p>
+<p>第一个非有限的模块不一定是坏算子。<a href="#residual-normalization">9.3.4</a> 的无归一化残差堆叠里，第 158 块与前面 157 块的算子完全相同，只是残差流的二阶矩每块乘一个大于 1 的因子，累积到这里溢出了 fp32。所以定位到模块之后还要看它输入的 RMS：逐层累积上去的，回到 9.3.2–9.3.4 查尺度；在这一层突然跳变的，才是算子本身的问题。分布式训练中最先出现 NaN 的 rank 不一定是根源，各 rank 先 all-reduce 一个“出现非有限值”的标志，再在出错的那一步复现定位（本书建议）。</p>
+<p>混合精度的诊断对象是三个时间序列。第一是 GradScaler 的缩放因子与跳步次数。缩放因子的默认值与增减规则见 <a href="ch95.html#mixed-precision-training">9.1.3</a>；训练开头因缩放因子还在校准而跳过几步是正常的，持续跳步、缩放因子跌破 1，按 <code>GradScaler.update</code> 文档字符串的说法是 “something is likely wrong”，例子是 BF16 预训练的模型放进 FP16 的范围 <a class="cite" href="#ref-30">[S9.3-1]</a>。OPT-175B 以 FP16 权重加动态损失缩放训练，loss 发散与缩放因子跌向 0、最后一层激活的 \(\ell_2\) 范数飙升同时出现，他们只从缩放因子仍不小于 1.0 的检查点重启（§2.5） <a class="cite" href="#ref-19">[S9.3-2]</a>。第二是低精度梯度中恰好为 0 的比例，与 FP32 参考对比，多出来的 0 就是下溢。第三是关键张量的 \(\max|x|\)，与 65504 比较。BF16 的指数范围与 FP32 相同，下溢不再是主要问题；问题在只有 8 位有效位：256 之上相邻的可表示整数间隔为 2，BF16 累加器反复加 1 会停在 256（本章推导，<code>torch.tensor(256., dtype=torch.bfloat16) + 1</code> 的结果仍是 256）。所以归约、累加和归一化统计量要放在 FP32 里算；CPU autocast 下 LayerNorm 与 softmax 以 BF16 运行的实测误差见 <a href="ch112.html#cpu-bf16-autocast">9.6.3</a>，BF16 权重吞掉小更新见 <a href="ch25.html#section-5-2-6">5.2.6</a>。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/signal_numerics.py" data-snippet="1"><figcaption>片段 1 · 定位第一个产生非有限输出的模块</figcaption><p>给每个子模块挂 forward hook，记录第一个输入全部有限、输出却含 inf 或 NaN 的模块名。</p><pre><code class="language-python">def first_nonfinite_module(model, x):
+    &quot;&quot;&quot;forward hook：记录第一个“输入有限、输出非有限”的模块名。&quot;&quot;&quot;
+    found = []
+
+    def make_hook(name):
+        def hook(module, inputs, output):
+            if not found and all(torch.isfinite(i).all() for i in inputs) and not torch.isfinite(output).all():
+                found.append(name)
+        return hook
+
+    handles = [m.register_forward_hook(make_hook(n)) for n, m in model.named_modules() if n]
+    model(x)
+    for h in handles:
+        h.remove()
+    return found[0] if found else None
+</code></pre><p class="snippet-source">摘自 examples/training/signal_numerics.py · first_nonfinite_module；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/signal_numerics.py" data-snippet="2"><figcaption>片段 2 · 双重 where</figcaption><p>内层 where 先把 v≤0 的输入换成 1 再开方，反向不再出现 0·∞；外层 where 照常选择输出。</p><pre><code class="language-python">def safe_where_sqrt(v):
+    &quot;&quot;&quot;修复：先用内层 where 把不安全的输入换成 1，再开方。&quot;&quot;&quot;
+    return torch.where(v &gt; 0, torch.where(v &gt; 0, v, 1.0).sqrt(), 0.0).sum()
+</code></pre><p class="snippet-source">摘自 examples/training/signal_numerics.py · safe_where_sqrt；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/signal_numerics.py" data-snippet="3"><figcaption>片段 3 · 用 detect_anomaly 找出返回 NaN 的反向节点</figcaption><p>反向节点输出 NaN 时引擎抛 RuntimeError，消息里带节点名；构造时的调试警告在这里被屏蔽。</p><pre><code class="language-python">def anomaly_op_name(fn, x):
+    &quot;&quot;&quot;detect_anomaly 在反向产生 NaN 时抛 RuntimeError，从消息中取出 backward 节点名。&quot;&quot;&quot;
+    with warnings.catch_warnings():
+        warnings.simplefilter(&quot;ignore&quot;)
+        with torch.autograd.detect_anomaly():
+            try:
+                fn(x).backward()
+            except RuntimeError as err:
+                return re.search(r&quot;Function &#x27;(\w+)&#x27; returned nan&quot;, str(err)).group(1)
+    return None
+</code></pre><p class="snippet-source">摘自 examples/training/signal_numerics.py · anomaly_op_name；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="variance-propagation">9.3.2　逐层方差能否保持</h2>
+<p>无偏置的全连接 ReLU 网络中，第 \(l\) 层预激活 \(y_l=W_lx_l\)，\(x_l=\mathrm{ReLU}(y_{l-1})\)。权重独立、零均值时 \(\mathrm{Var}[y_l]=n_l\mathrm{Var}[w_l]\,\mathbb E[x_l^2]\)（式 7）。\(y_{l-1}\) 关于 0 对称，ReLU 只保留一半，所以 \(\mathbb E[x_l^2]=\tfrac12\mathrm{Var}[y_{l-1}]\)，连乘得式 (9)：</p>
+<p>\[ \mathrm{Var}[y_L]=\mathrm{Var}[y_1]\prod_{l=2}^{L}\tfrac12\,n_l\mathrm{Var}[w_l] \]</p>
+<p>每个因子等于 1，就要 \(\mathrm{Var}[w]=2/n_{\text{in}}\)（式 10）；反向梯度满足形状相同的递推，\(n_{\text{in}}\) 换成 \(n_{\text{out}}\)（§2.2） <a class="cite" href="#ref-3">[S9.3-3]</a>。Glorot 与 Bengio 对工作在线性区的激活写出前向条件 \(n_i\mathrm{Var}[W^i]=1\) 与反向条件 \(n_{i+1}\mathrm{Var}[W^i]=1\)，再取折中 \(2/(n_i+n_{i+1})\)（§4.2.1 式 10–12） <a class="cite" href="#ref-1">[S9.3-4]</a>。<code>nn.Linear</code> 的默认初始化是 \(U(\pm1/\sqrt{n_{\text{in}}})\) <a class="cite" href="#ref-30">[S9.3-1]</a>，\(n\mathrm{Var}[w]=1/3\)，接 ReLU 时每层乘 1/6（本章推导），所以没有归一化的深层 MLP 不能沿用默认值。</p>
+<p>测量用 hook 取逐层 RMS；反向用固定探针 \(\mathcal L=(h_L\cdot r)\) 求和（\(r\) 为固定随机张量），比较 \(\|\partial\mathcal L/\partial h_1\|\) 与 \(\|\partial\mathcal L/\partial h_L\|\)，这样反传信号只反映 Jacobian 连乘，不受损失尺度影响（本书建议）。程序搭 50 层、宽 256、无偏置的 ReLU 网络，batch 512，输入 \(\mathcal N(0,1)\)，记 \(g=n\mathrm{Var}[w]\)，第 \(l\) 层的理论 RMS 是 \(\sqrt{g\,(g/2)^{l-1}}\)。表 9.3-1 是片段 4 的实测。</p>
+<table class="framework"><caption>表 9.3-1　50 层、宽 256 的 ReLU 网络逐层预激活 RMS（本章程序实测）</caption>
+<thead><tr><th scope="col">\(\mathrm{Var}[w]\)</th><th scope="col">第 1 层</th><th scope="col">第 10 层</th><th scope="col">第 25 层</th><th scope="col">第 50 层</th><th scope="col">第 50 层理论值</th><th scope="col">实测/理论（第 10/25/50 层）</th></tr></thead>
+<tbody>
+<tr><td>\(1/n_{\text{in}}\)</td><td>1</td><td>0.044</td><td>0.000201</td><td>2.88e-08</td><td>4.21e-08</td><td>1.00 / 0.82 / 0.68</td></tr>
+<tr><td>\(2/n_{\text{in}}\)（He）</td><td>1.42</td><td>1.41</td><td>1.16</td><td>0.968</td><td>1.41</td><td>1.00 / 0.82 / 0.68</td></tr>
+<tr><td>\(3/n_{\text{in}}\)</td><td>1.74</td><td>10.7</td><td>185</td><td>2.44e+04</td><td>3.57e+04</td><td>1.00 / 0.82 / 0.68</td></tr>
+</tbody></table>
+<p>每层乘 \(g/2\) 的指数律三种初始化都对上了（图 9.3-1a）。偏差的结构更值得看：三种初始化的实测/理论在三层上完全相同。程序对三者用同一组随机数，只按 \(\sqrt g\) 缩放；ReLU 无偏置时正齐次，三个网络互为常数倍，相对偏差也就相同。第 50 层低出的 32% 是这个宽 256 实例的逐层涨落累积，不是递推写错。</p>
+<p>递推给的是 \(\mathrm{RMS}^2\) 对权重分布的期望。有限宽度下，He 初始化的 ReLU 层把 \(\|x_l\|^2\) 乘上一个均值为 1、方差约 \(5/n\) 的随机因子，\(L\) 层累积后 log RMS 近似正态，均值约 \(-5L/(4n)\)，标准差约 \(\sqrt{5L/n}/2\)（本章推导）。\(L=49\)、\(n=256\) 时，典型实例约为理论值的 0.79，log 标准差 0.49。程序换 100 组随机数复核（每组 batch 128）：第 50 层 RMS/理论的中位数 0.83，log 标准差 0.42，范围 0.17–1.94，15% 落在 2 倍带外。\((\mathrm{RMS}/\text{理论})^2\) 的均值 0.90，它的期望是 1，因为递推给的正是 \(\mathrm{RMS}^2\) 的期望；按上面的对数正态近似，100 个样本均值的标准误约 0.1，0.90 在抽样误差之内（本章估算）。Roberts、Yaida 与 Hanin 把有限宽度修正的展开参数写成深宽比 \(r=L/n\)（式 0.19） <a class="cite" href="#ref-20">[S9.3-5]</a>；Hanin 与 Nica 对 ReLU 网络 NTK 对角元得到同一个指数，二阶矩与均值平方之比 \(\simeq e^{5d/n}\)（\(d\) 为深度，定理 1） <a class="cite" href="#ref-10">[S9.3-6]</a>。这里 \(r\approx0.2\)。判据因此是一条对数带：实测落在以约 \(e^{-5L/(4n)}\)（这里约 0.8）倍理论值为中心、log 标准差约 \(\sqrt{5L/n}/2\) 的带里就算正常，单个实例差 30% 不说明初始化写错。BN 或 LN 会把前向尺度抹平，有归一化时这项检查不再能判断可训练性。</p>
+<figure class="lesson-diagram"><img src="../figures/ch128-variance-meanfield.svg" alt="左：50 层宽 256 的 ReLU 网络逐层预激活 RMS，对数纵轴，三种初始化 Var[w]=1/n、2/n、3/n（n 为输入宽度）的理论递推线与第 1、10、25、50 层实测点，第 50 层实测 2.88e-08、0.968、2.44e+04，理论 4.21e-08、1.41、3.57e+04，三组实测/理论在第 10、25、50 层都是 1.00、0.82、0.68。右：tanh 网络、σb²=0.05 时两输入相关系数 c 随层数的变化，从 0.6 出发；σw²=1.0 与 1.5 的有序相趋于 1，ξc 为 3.63 与 15.79；临界 σw²=1.7610 时第 60 层仍只有 0.9116；混沌相 σw²=2.5 降到 c*=0.4468；实线为相关映射，空心点为宽 1000 随机网络的模拟"><figcaption>图 9.3-1　尺度与相关性的逐层传播。（a）三种初始化下的逐层预激活 RMS，实线为 He 等式 (7)(9) 的递推，圆点为实测；三组相对理论的偏差完全相同，因为三个网络用同一组随机数、互为常数倍。（b）tanh 网络中两输入相关系数随深度的演化，实线为相关映射迭代，空心点为宽 1000、32 对输入的模拟；有序相按 \(\xi_c\) 指数地趋于 1，临界点只按幂律缓慢靠近，混沌相停在 \(c^*&lt;1\) 附近并有有限宽度涨落。数据来源：examples/training/signal_numerics.py 实测（CPU，torch 2.9.1）。</figcaption></figure>
+<p>方差递推只追一个输入的长度。平均场理论再追两个输入的相关系数：深层若把所有输入映到同一方向，网络就区分不了它们。宽度趋于无穷、\(W_{ij}\sim\mathcal N(0,\sigma_w^2/N)\)、\(b_i\sim\mathcal N(0,\sigma_b^2)\) 时，预激活长度 \(q^l\) 和两输入的相关系数 \(c^l\) 满足</p>
+<p>\[ q^l=\sigma_w^2\!\int\!\mathcal Dz\,\phi\big(\sqrt{q^{l-1}}\,z\big)^2+\sigma_b^2,\qquad c^l=\frac{1}{q^*}\Big(\sigma_w^2\!\int\!\mathcal Dz_1\mathcal Dz_2\,\phi(u_1)\phi(u_2)+\sigma_b^2\Big) \]</p>
+<p>其中 \(\mathcal Dz\) 为标准高斯测度，\(u_1=\sqrt{q^*}z_1\)，\(u_2=\sqrt{q^*}\big(c^{l-1}z_1+\sqrt{1-(c^{l-1})^2}\,z_2\big)\)（Schoenholz 等式 3、式 4，后者除以不动点 \(q^*\)） <a class="cite" href="#ref-5">[S9.3-7]</a>；Poole 等把后者称为 C-map（式 6） <a class="cite" href="#ref-4">[S9.3-8]</a>。\(c=1\) 总是不动点，它的稳定性由该处斜率决定：</p>
+<p>\[ \chi_1=\frac{\partial c^l}{\partial c^{l-1}}\Big|_{c=1}=\sigma_w^2\!\int\!\mathcal Dz\,\phi'\big(\sqrt{q^*}\,z\big)^2 \]</p>
+<p>（Schoenholz 式 5，Poole 式 7）。\(\chi_1&lt;1\) 为有序相，所有输入在深层趋于完全相关；\(\chi_1>1\) 为混沌相，\(c\) 收敛到某个 \(c^*&lt;1\)，相近的输入被拉开。Poole 等指出 \(\chi_1\) 就是单层随机扰动的平均平方伸缩 \(\|Ju\|^2/\|u\|^2\)，所以它同时控制梯度：反传的深度尺度 \(\xi_\nabla^{-1}=-\log\chi_1\)（Schoenholz 式 16）。相关系数逼近不动点的深度尺度是 \(\xi_c^{-1}=-\log\big(\sigma_w^2\!\int\!\mathcal Dz_1\mathcal Dz_2\,\phi'(u_1^*)\phi'(u_2^*)\big)\)（式 9），有序相化为 \(-\log\chi_1\)，在 \(\chi_1=1\) 处发散。长度映射也有自己的深度尺度 \(\xi_q^{-1}=-\log\big(\chi_1+\sigma_w^2\!\int\!\mathcal Dz\,\phi''(\sqrt{q^*}z)\,\phi(\sqrt{q^*}z)\big)\)（式 7）；对 tanh 第二项恒为负，所以 \(\xi_q\) 在临界点仍有限，并且明显短于 \(\xi_c\)（§3） <a class="cite" href="#ref-5">[S9.3-7]</a>；Poole 等观察到长度往往只需约 4 层就收敛到 \(q^*\)（§2，图 1B、1D） <a class="cite" href="#ref-4">[S9.3-8]</a>。所以相关映射可以直接在 \(q^*\) 上迭代，下面的模拟也让输入从 \(q^*\) 出发。</p>
+<p>片段 5 是相关映射本身，片段 6 由它算出 \(\chi_1\)、\(c^*\) 与 \(\xi_c\)，积分都用 101 点 Gauss-Hermite 求积；片段 7 在宽 1000、深 60 的随机 tanh 网络中送入 32 对初始相关为 0.6 的输入，逐层量平均余弦，四个 \(\sigma_w^2\) 共用同一组随机数。\(\sigma_b^2=0.05\) 时二分得到临界 \(\sigma_w^2=1.7610\)（本章数值计算）。结果见表 9.3-2 与图 9.3-1b。</p>
+<table class="framework"><caption>表 9.3-2　tanh 网络（\(\sigma_b^2=0.05\)）的平均场读数与宽 1000 模拟（本章程序实测）</caption>
+<thead><tr><th scope="col">\(\sigma_w^2\)</th><th scope="col">\(\chi_1\)</th><th scope="col">\(q^*\)</th><th scope="col">\(c^*\)</th><th scope="col">\(\xi_c\)（\(6\xi_c\)）</th><th scope="col">第 10/30/60 层 \(c\)：映射</th><th scope="col">模拟</th><th scope="col">逐层最大偏差</th></tr></thead>
+<tbody>
+<tr><td>1.0000（有序）</td><td>0.7590</td><td>0.1936</td><td>1.0000</td><td>3.63（21.8）</td><td>0.9758 / 0.9999 / 1.0000</td><td>0.9761 / 0.9999 / 1.0000</td><td>0.007</td></tr>
+<tr><td>1.5000（有序）</td><td>0.9386</td><td>0.4180</td><td>1.0000</td><td>15.79（94.7）</td><td>0.8350 / 0.9612 / 0.9945</td><td>0.8348 / 0.9487 / 0.9939</td><td>0.016</td></tr>
+<tr><td>1.7610（临界）</td><td>1.0000</td><td>0.5700</td><td>1.0000</td><td>发散</td><td>0.7406 / 0.8520 / 0.9116</td><td>0.7373 / 0.8184 / 0.9145</td><td>0.040</td></tr>
+<tr><td>2.5000（混沌）</td><td>1.1335</td><td>1.0640</td><td>0.4468</td><td>11.80（70.8）</td><td>0.5205 / 0.4614 / 0.4480</td><td>0.5067 / 0.4339 / 0.4606</td><td>0.055</td></tr>
+</tbody></table>
+<p>有序相的读数可以直接拿模拟检验。\(1-c^l\approx(1-c^{l-1})\chi_1\)，对第 10–60 层的 \(\log(1-c)\) 做线性拟合：\(\sigma_w^2=1.0\) 时得到衰减长度 3.63，与 \(\xi_c\) 相同；\(\sigma_w^2=1.5\) 时为 15.23 对 15.79，低 3.5%（程序断言相差在 5% 以内）。临界点的 \(1-c\) 只按幂律缓慢减小，第 60 层映射值 0.0884、模拟值 0.0855，而 \(\sigma_w^2=1.0\) 到第 30 层已是 0.9999。混沌相的模拟在 \(c^*\) 附近涨落，第 60 层模拟值减 \(c^*\) 为 +0.0138，整条轨迹与映射的最大偏差 0.055：宽 1000 时有限宽度涨落约为 \(O(1/\sqrt N)\)，混沌相又会放大扰动，所以从模拟中拟合不出混沌相的 \(\xi_c\)，程序只核对 \(c^*\)。</p>
+<p>设计时这样读：Schoenholz 等在 MNIST 与 CIFAR-10 上扫描 \(10\le L\le300\)、\(1\le\sigma_w^2\le4\)、\(\sigma_b^2=0.05\)，可训练区域与 \(L\lesssim6\xi_c\) 吻合；系数 6 是经验值，原文说其原因尚待理解（§5，图 5） <a class="cite" href="#ref-5">[S9.3-7]</a>。按表 9.3-2，\(\sigma_w^2=1.0\) 只容许约 22 层，1.5 约 95 层，2.5 约 71 层，临界点不受此限。dropout 会消除临界点：原文的 \(\rho\) 是保留概率，\(\rho=0.99、0.98、0.94\)（丢弃 1%、2%、6%）时最大可训练深度都只有约 100 层（理论见 §3.1，实验见 §5 图 6）。ReLU 网络的唯一临界点是 \((\sigma_w^2,\sigma_b^2)=(2,0)\)，即 He 初始化（§2.5） <a class="cite" href="#ref-6">[S9.3-9]</a>。在真实模型上测，片段 7 就是模板：取两批相关的输入，用 hook 逐层量余弦；\(\chi_1\) 的经验值用 <code>torch.func.jvp</code> 对随机方向 \(u\) 算每层的 \(\|Ju\|^2/\|u\|^2\)（本书建议）。平均场只描述无限宽、i.i.d. 高斯、未训练且没有残差和归一化的网络；有残差和 LN 的网络改用 9.3.4 的测量。\(\chi_1=1\) 也只保证平均增益，谱的形状要看下一节。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/signal_numerics.py" data-snippet="4"><figcaption>片段 4 · 逐层 RMS 与 He 递推对照</figcaption><p>hook 取每层预激活的 RMS，理论值按每层乘 gain2/2 递推（He 等式 7、9）。</p><pre><code class="language-python">def activation_rms(gain2, depth=50, width=256):
+    &quot;&quot;&quot;hook 取每层预激活的 RMS，理论值按 He 等式 (7)(9) 每层乘 gain2/2 递推。&quot;&quot;&quot;
+    torch.manual_seed(2)
+    model = plain_mlp(depth, width, gain2)
+    outputs, remove = capture(model, nn.Linear)
+    with torch.no_grad():
+        model(torch.randn(512, width))
+    remove()
+    rms = [o.square().mean().sqrt().item() for o in outputs]
+    # 输入 N(0,1) 时 Var[y_1]=gain2，此后每层乘 ½·n·Var[w] = gain2/2。
+    theory = [math.sqrt(gain2 * (gain2 / 2) ** l) for l in range(depth)]
+    return rms, theory
+</code></pre><p class="snippet-source">摘自 examples/training/signal_numerics.py · activation_rms；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/signal_numerics.py" data-snippet="5"><figcaption>片段 5 · 相关映射</figcaption><p>Schoenholz 等式 4 除以 q*：用二维 Gauss-Hermite 求积算相关系数为 c 的高斯对上的 E[tanh(u1)tanh(u2)]。</p><pre><code class="language-python">def correlation_map(c, q, sw2, sb2):
+    &quot;&quot;&quot;相关映射（Schoenholz 式 4 除以 q*，Poole 式 6）：c_l = (σw²·E[φ(u1)φ(u2)] + σb²) / q*。&quot;&quot;&quot;
+    return (sw2 * gaussian_pair_mean(np.tanh, c, q) + sb2) / q
+</code></pre><p class="snippet-source">摘自 examples/training/signal_numerics.py · correlation_map；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/signal_numerics.py" data-snippet="6"><figcaption>片段 6 · χ₁、c* 与相关深度尺度</figcaption><p>有序相 c*=1，相关深度尺度等于 −1/log χ₁；混沌相先把相关映射迭代到 c*，再按式 9 取该处斜率。</p><pre><code class="language-python">def correlation_depth_scale(sw2, sb2):
+    &quot;&quot;&quot;返回 (χ1, q*, c*, ξ_c)：c* 由相关映射迭代得到，ξ_c⁻¹ = −log(σw²·E[φ&#x27;(u1*)φ&#x27;(u2*)])（Schoenholz 式 9）。&quot;&quot;&quot;
+    ch, q = chi1(sw2, sb2)
+    if ch &lt; 1:
+        # 有序相 c* = 1，式 9 化为 ξ_c⁻¹ = −log χ1。
+        return ch, q, 1.0, -1.0 / math.log(ch)
+    c = 0.6
+    for _ in range(5000):
+        c = correlation_map(c, q, sw2, sb2)
+    slope = sw2 * gaussian_pair_mean(tanh_prime, c, q)
+    return ch, q, c, -1.0 / math.log(slope)
+</code></pre><p class="snippet-source">摘自 examples/training/signal_numerics.py · correlation_depth_scale；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/signal_numerics.py" data-snippet="7"><figcaption>片段 7 · 在宽 1000 的随机网络上量逐层相关系数</figcaption><p>32 对初始相关 0.6 的输入从 q* 出发，逐层记录平均余弦；各 σw² 共用同一组随机数，只按 √σw² 缩放。</p><pre><code class="language-python">def simulate_correlations(configs, sb2, c0=0.6, depth=60, width=1000, pairs=32):
+    &quot;&quot;&quot;宽 1000 的随机 tanh 网络：32 对相关系数为 c0 的输入从 q* 出发，逐层记录每对（未中心化）余弦的平均。
+    各配置共用同一组标准正态随机数，只按 √σw² 缩放，差别只来自 σw²。&quot;&quot;&quot;
+    g = torch.Generator().manual_seed(7)
+    a = torch.randn(pairs, width, generator=g, dtype=torch.float64)
+    b = c0 * a + math.sqrt(1 - c0 ** 2) * torch.randn(pairs, width, generator=g, dtype=torch.float64)
+    hs = {sw2: torch.cat([a, b]) * math.sqrt(q) for sw2, q in configs}
+    curves = {sw2: [c0] for sw2, _ in configs}
+    for _ in range(depth):
+        w = torch.randn(width, width, generator=g, dtype=torch.float64) / math.sqrt(width)
+        bias = torch.randn(width, generator=g, dtype=torch.float64) * math.sqrt(sb2)
+        for sw2, _ in configs:
+            h = torch.tanh(hs[sw2]) @ (math.sqrt(sw2) * w).T + bias
+            hs[sw2] = h
+            ha, hb = h[:pairs], h[pairs:]
+            curves[sw2].append(((ha * hb).sum(1) / (ha.norm(dim=1) * hb.norm(dim=1))).mean().item())
+    return curves
+</code></pre><p class="snippet-source">摘自 examples/training/signal_numerics.py · simulate_correlations；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="jacobian-isometry">9.3.3　梯度能否原样传回</h2>
+<p>RMS 和 \(\chi_1\) 都是平均增益。反向传播用到的是输入-输出 Jacobian \(J=\prod_l D_lW_l\)，\(D_l=\mathrm{diag}(\phi'(h^l))\)（Pennington 等式 2） <a class="cite" href="#ref-6">[S9.3-9]</a>，它的奇异值 \(s_i\) 给出每个方向被放大多少倍。Pennington 等证明，高斯权重即使在临界点，\(JJ^\top\) 特征值的方差仍随深度增长，线性高斯网络的方差为 \(L\)、最大特征值约 \(eL\)（§2.4）；正交权重配合工作在近线性区的激活，才能让全部奇异值集中在 1 附近（§2.5）。这种性质称为动力学等距（dynamical isometry），由 Saxe 等提出（§3） <a class="cite" href="#ref-2">[S9.3-10]</a>。ReLU 约一半单元导数为 0，正交权重也做不到等距（§2.5）。片段 8 在 RMS 0.1 的输入处求 32 层、宽 256 的 tanh 网络的完整 Jacobian（float64），比较四种配置。</p>
+<table><caption>表 9.3-3　32 层 tanh 网络输入-输出 Jacobian 的奇异值（本章程序实测）</caption>
+<thead><tr><th scope="col">权重</th><th scope="col">mean(\(s^2\))</th><th scope="col">\(s_{\min}\)</th><th scope="col">\(s_{\max}\)</th><th scope="col">\(s&lt;10^{-3}\) 的比例</th></tr></thead>
+<tbody>
+<tr><td>高斯，\(\sigma_w^2=0.5\)（有序）</td><td>2.42e-10</td><td>&lt;1e-3</td><td>0.00013</td><td>1.00</td></tr>
+<tr><td>高斯，\(\sigma_w^2=1\)（临界）</td><td>0.764</td><td>&lt;1e-3</td><td>7.33</td><td>0.64</td></tr>
+<tr><td>正交，\(\sigma_w^2=1\)（临界）</td><td>0.611</td><td>0.46</td><td>0.86</td><td>0.00</td></tr>
+<tr><td>高斯，\(\sigma_w^2=4\)（混沌）</td><td>5.43e+05</td><td>&lt;1e-3</td><td>6.4e+03</td><td>0.66</td></tr>
+</tbody></table>
+<p>有序相所有方向都在 \(10^{-3}\) 以下。混沌相 mean(\(s^2\)) 达到 \(5.43\times10^5\)，仍有 66% 的方向低于 \(10^{-3}\)：少数方向爆炸，多数方向消失。临界高斯网络 mean(\(s^2\))=0.764，只看平均增益会判为健康，可 64% 的方向低于 \(10^{-3}\)，最大放大 7.33 倍。正交网络的奇异值全部落在 [0.46, 0.86]；mean(\(s^2\)) 只有 0.611，是因为 32 层 tanh 的 \(\phi'&lt;1\) 仍在压缩，接近等距指的是谱集中。Pennington 等在深 200 的 CIFAR-10 网络上看到，最接近等距的正交 tanh 比 ReLU 训练快得多（§3，图 4）。</p>
+<p>判据因此是谱的形状：\(s_{\max}^2\) 与 mean(\(s^2\)) 之比和小奇异值的比例，而不是 mean(\(s^2\)) 本身。完整 Jacobian 要做 \(n\) 次反传，只适合小网络；大网络用随机向量的 \(\|Jv\|^2/\|v\|^2\) 估计 mean(\(s^2\))，再用 jvp 与 vjp 对 \(J^\top J\) 做幂迭代或 Lanczos 估计两端，最小的奇异值需要 float64（本书建议）。这项测量对去掉归一化、改初始化或改残差缩放的网络最有用；带残差和归一化的网络是否接近等距也要测，不能默认。输入-输出 Jacobian 不是参数 Jacobian，后者的 Gram 矩阵是 9.3.5 末尾的 NTK。RNN 沿时间展开的连乘是同一个问题，见 <a href="ch35.html#section-2-8-2">2.8.2</a>。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/signal_numerics.py" data-snippet="8"><figcaption>片段 8 · 输入-输出 Jacobian 的奇异值</figcaption><p>在 RMS 0.1 的输入处用 autograd 求完整 Jacobian（float64），再取奇异值。</p><pre><code class="language-python">def jacobian_singular_values(gain2, orthogonal, depth=32, width=256):
+    &quot;&quot;&quot;在 RMS 0.1 的输入处用 autograd 求 tanh 网络完整的输入-输出 Jacobian（float64），再取奇异值。&quot;&quot;&quot;
+    torch.manual_seed(3)
+    model = plain_mlp(depth, width, gain2, act=nn.Tanh, orthogonal=orthogonal).double()
+    # 输入 RMS 取 0.1（q⁰=0.01）：tanh 工作在近线性区，σw²=1 才是临界点（χ1=1）。
+    x = 0.1 * torch.randn(width, dtype=torch.float64)
+    # J = ∏ D_l W_l（Pennington 等 2017 式 2）。
+    jac = torch.autograd.functional.jacobian(model, x)
+    return torch.linalg.svdvals(jac)
+</code></pre><p class="snippet-source">摘自 examples/training/signal_numerics.py · jacobian_singular_values；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="residual-normalization">9.3.4　残差和归一化怎样改变尺度</h2>
+<p>残差把方差的连乘改成累加。无归一化时 \(x_{l+1}=x_l+\alpha F_l(x_l)\)，若分支对输入二阶矩的增益为 \(v\)，\(\mathbb E\|x_L\|^2=(1+\alpha^2v)^L\,\mathbb E\|x_0\|^2\)：\(\alpha=1\) 时指数增长，\(\alpha=1/\sqrt L\) 时有界于 \(e^{v}\)。程序在 Xiong 等 §3.3 的简化 Transformer 上验证（片段 9）：单头，\(W_Q=W_K=0\) 使注意力成为对 token 的均匀平均，\(W_V,W_1,W_2\sim\mathcal N(0,1/d)\)，无偏置，输入 \(\mathcal N(0,I)\)，\(d=64\)，每条序列 16 个 token <a class="cite" href="#ref-11">[S9.3-11]</a>。去掉 LN、两个分支都乘 \(\alpha\) 时，注意力分支给 \(\mathbb E\|x\|^2\) 加 \(\alpha^2a\) 倍，\(a=\|\bar x\|^2/\overline{\|x_i\|^2}\in[0,1]\) 是 token 均值所占的比例，交叉项期望为 0；FFN 分支的 ReLU 保留一半，加 \(\alpha^2/2\) 倍。于是每块乘 \((1+\alpha^2a)(1+\alpha^2/2)\)，\(L\) 块后夹在 \((1+\alpha^2/2)^L\) 与 \(\big((1+\alpha^2)(1+\alpha^2/2)\big)^L\) 之间（本章推导）。</p>
+<table><caption>表 9.3-4　无归一化简化 Transformer 的 \(\mathbb E\|x_L\|^2/d\)（4 个种子平均，本章程序实测；界为本章推导）</caption>
+<thead><tr><th scope="col">块数 \(L\)</th><th scope="col">\(\alpha=1\)</th><th scope="col">界</th><th scope="col">\(\alpha=1/\sqrt L\)</th><th scope="col">界</th></tr></thead>
+<tbody>
+<tr><td>16</td><td>6.51e+06</td><td>657–4.3e+07</td><td>2.01</td><td>1.64–4.32</td></tr>
+<tr><td>64</td><td>6.13e+29</td><td>1.86e+11–3.43e+30</td><td>2.15</td><td>1.65–4.44</td></tr>
+<tr><td>256</td><td>非有限，首次出现在第 158 块</td><td>—</td><td>2.09</td><td>1.65–4.47</td></tr>
+</tbody></table>
+<p>\(\alpha=1\) 的读数贴近上界，因为均匀注意力给每个 token 加同一个向量，token 很快变得相关，\(a\) 趋于 1（本章解释）。同一架构只改分支乘子，结果就从溢出变成与深度基本无关，\(L\to\infty\) 时界的极限是 \(e^{1/2}\) 到 \(e^{3/2}\)。BatchNorm 在初始化时自动做了类似的缩放：De 与 Smith 在每个分支只有一个线性层的简化设定下证明它把第 \(\ell\) 个分支压到只贡献该块输出方差的约 \(1/(\ell+1)\)，深层网络在初始化时接近恒等（§2）；无归一化时在分支末端乘标量 \(\alpha\)（SkipInit），取 \(\alpha\le1/\sqrt d\)（\(d\) 为残差块数）即可训练，\(\alpha=1\) 在深度 16 时可训练（测试准确率 93.0%），深度 100 与 1000 时失败，作者推荐 \(\alpha=0\)（表 1） <a class="cite" href="#ref-12">[S9.3-12]</a>。表 9.3-5 收拢了其他无归一化方案。</p>
+<table><caption>表 9.3-5　无归一化与深层残差的初始化方案（据原文整理）</caption>
+<thead><tr><th scope="col">方案</th><th scope="col">做法</th><th scope="col">推导对象与适用范围</th></tr></thead>
+<tbody>
+<tr><td>Fixup <a class="cite" href="#ref-8">[S9.3-13]</a></td><td>分类层与每个分支最后一层置 0；分支内其余权重层乘 \(L^{-1/(2m-2)}\)（\(m\) 为分支层数）；每个分支加一个标量乘子，每个卷积、线性与逐元素激活层之前加一个标量偏置（规则 3）</td><td>要求 \(\prod_{i\ne j}a_i=\Theta(1/\sqrt L)\)，\(j\in\arg\min_k a_k\)（式 5），由 SGD 一步更新为 \(\Theta(\eta/L)\) 推出；只用规则 2 即充分且必要（§3）</td></tr>
+<tr><td>T-Fixup <a class="cite" href="#ref-13">[S9.3-14]</a></td><td>除 embedding 外用 Xavier；decoder 的 v、w、MLP 与输入 embedding 乘 \((9N)^{-1/4}\)，encoder 的 v、w、MLP 乘 \(0.67N^{-1/4}\)</td><td>\(N\) 层 encoder-decoder，去掉 LN 与 warmup，可训练 200 层（§3.2，摘要）</td></tr>
+<tr><td>DeepNorm <a class="cite" href="#ref-22">[S9.3-15]</a></td><td>保留 Post-LN，残差写成 \(\mathrm{LN}(\alpha x_l+G_l(x_l))\)，FFN、v_proj、out_proj 的 Xavier 增益取 \(\beta\)；encoder-decoder 中 \(\alpha_e=0.81(N^4M)^{1/16}\)、\(\beta_e=0.87(N^4M)^{-1/16}\)，其余配置见图 2</td><td>界按 SGD 更新推出（定理 4.2），原文说明 Adam 下只经实验验证；训练 1,000 层（2,500 个子层）</td></tr>
+<tr><td>\(1/\sqrt L\) 分支乘子</td><td>分支输出乘 \(1/\sqrt L\)</td><td>只保证初始化时前向有界（表 9.3-4）；配上学习率缩放即 9.3.5 的 Depth-μP</td></tr>
+</tbody></table>
+<p>这些常数都依赖具体结构（分支层数、encoder 与 decoder 的层数、Xavier 基准），换结构要重推。零初始化分支的网络在第 0 步就是恒等映射，前向 RMS 检查必然“健康”，要配合 <a href="ch130.html#update-size">9.5.1</a> 的更新量测量。带归一化的残差网络用信号传播图（SPP）诊断：Brock、De 与 Smith 在初始化后输入一批单位高斯噪声，在每个残差块输出处画三项统计，即按通道均值的平方再平均、按通道方差再平均（作者认为最有信息量）、分支末端与 skip 相加前的通道方差（§3） <a class="cite" href="#ref-15">[S9.3-16]</a>。BN-ReLU 的 ResNetV2-600 中，通道方差在每个 stage 内随深度线性增长，到 transition block 重置到接近 1（图 1）。前两项之和就是每维二阶矩 \(\mathbb E\|x\|^2/d\)，片段 9 逐块记录的正是它；给片段 1 那样的 hook 加两行统计就是一张 SPP。</p>
+<p>LN 的位置决定尺度怎样随深度传。Xiong 等在上述简化设定下证明（引理 2）：Post-LN 第二个 LN 之前 \(\mathbb E\|x^{\text{post},5}\|^2=3d/2\)，与层号无关；Pre-LN 经过 \(l\) 块后 \((1+l/2)d\le\mathbb E\|x_l\|^2\le(1+3l/2)d\)，随深度线性增长。LN 的 Jacobian 满足 \(\|J_{\mathrm{LN}}(x)\|_2=O(\sqrt d/\|x\|_2)\)（引理 3），所以 Pre-LN 末层 FFN 权重的梯度被最终 LN 压低：定理 1 给出 Post-LN 末层 \(\|\partial\mathcal L/\partial W^{2,L}\|_F\le O(d\sqrt{\ln d})\)，与 \(L\) 无关；Pre-LN 为 \(O(d\sqrt{\ln d/L})\) <a class="cite" href="#ref-11">[S9.3-11]</a>。程序对 \(L=6,12,24,48\) 各取 16 个种子平均，损失是对随机标签的交叉熵（表 9.3-6，图 9.3-2）。</p>
+<table><caption>表 9.3-6　Post-LN 与 Pre-LN 在初始化时的 FFN 第二层权重梯度范数与残差流二阶矩（16 个种子平均，本章程序实测）</caption>
+<thead><tr><th scope="col">\(L\)</th><th scope="col">Post-LN 首/中/末层（末/首）</th><th scope="col">Pre-LN 首/中/末层（末/首）</th><th scope="col">Post-LN \(\mathbb E\|x^{\text{post},5}\|^2/d\)</th><th scope="col">Pre-LN \(\mathbb E\|x_L\|^2/d\)（引理 2 界）</th></tr></thead>
+<tbody>
+<tr><td>6</td><td>0.506 / 0.483 / 0.534（1.06）</td><td>0.497 / 0.282 / 0.231（0.46）</td><td>1.498</td><td>6.03（4–10）</td></tr>
+<tr><td>12</td><td>0.431 / 0.455 / 0.543（1.26）</td><td>0.551 / 0.240 / 0.170（0.31）</td><td>1.506</td><td>13.05（7–19）</td></tr>
+<tr><td>24</td><td>0.513 / 0.577 / 0.569（1.11）</td><td>0.571 / 0.180 / 0.126（0.22）</td><td>1.496</td><td>28.32（13–37）</td></tr>
+<tr><td>48</td><td>0.459 / 0.459 / 0.647（1.41）</td><td>0.552 / 0.124 / 0.082（0.15）</td><td>1.497</td><td>60.54（25–73）</td></tr>
+</tbody></table>
+<p>引理 2 的两条都对上了：Post-LN 的 1.496–1.506 对 3/2；Pre-LN 每一块之后的读数都落在界内（程序逐块断言），\(L=48\) 时平均每块增加 \((60.54-1)/48\approx1.24\)，接近上界的斜率 3/2，原因同表 9.3-4。定理 1 的标度也对上了：末层梯度对 \(L\) 的双对数斜率 Post-LN 为 +0.09，Pre-LN 为 −0.49（定理 1 上界的标度为 −1/2）；Pre-LN 的 \(L=48\) 与 \(L=6\) 之比实测 0.355，按引理 3 用 \(\sqrt{\mathbb E\|x_6\|^2/\mathbb E\|x_{48}\|^2}\) 预测为 0.316。</p>
+<figure class="lesson-diagram"><img src="../figures/ch128-ln-placement.svg" alt="左：L=24 的简化 Transformer 初始化时逐层 FFN 第二层权重梯度范数，Post-LN 在 0.450 到 0.628 之间不单调，末首比 1.11；Pre-LN 从首层 0.571 总体下降到末层 0.126，末首比 0.22。右：Pre-LN 每块输出后的残差流每维二阶矩 E‖x‖²/d 从第 1 块后 1.57 线性增长到第 24 块后 28.32，落在 Xiong 引理 2 的下界 1+l/2 与上界 1+3l/2 之间；Post-LN 第二个 LN 之前为 1.496，对应引理 2 的 3/2"><figcaption>图 9.3-2　LN 放置与初始化时的尺度。（a）\(L=24\) 时逐层梯度范数：Pre-LN 靠近输入的层梯度更大；Post-LN 大致持平、逐层不单调，末层略高于首层（末/首 1.11）。（b）Pre-LN 残差流二阶矩随块数线性增长，落在引理 2 的界内（阴影）；Post-LN 每块被 LN 拉回，第二个 LN 之前恒为约 3/2。设定为 Xiong 等 §3.3 的单头、\(W_Q=W_K=0\)、\(\mathcal N(0,1/d)\) 初始化，\(d=64\)，16 个种子平均。数据来源：examples/training/signal_numerics.py 实测（CPU，torch 2.9.1）。</figcaption></figure>
+<p>逐层分布与 Xiong 等的图 3 只部分一致。他们在 6-6 层 encoder-decoder 上看到 Post-LN 的逐层期望梯度随层号增长，读图末层比首层大一个数量级以上；Pre-LN 各层 “almost keeps the same”（§3.4，图 3a、3b）。这里 Pre-LN 的梯度从首层到末层总体下降，末/首之比随深度从 0.46 降到 0.15；\(L=24\) 的完整曲线并非严格单调，第 16→17、20→21、23→24 层各有不到 0.004 的回升。Post-LN 的末层梯度在四个深度上都略高于首层（末/首 1.06–1.41，程序只断言这一方向），方向与 Xiong 等一致，幅度却远小于他们的图 3，而且逐层不单调：\(L=24\) 时从前 4 层的 0.450–0.513 升到第 9 层的 0.628，之后在 0.508–0.603 之间波动。Shleifer 等在 12 层 125M 的因果语言模型上、训练开始时测得的现象与这里同向：Pre-LN 早层梯度远大于晚层，Post-LN 相反（§4.1，图 3） <a class="cite" href="#ref-16">[S9.3-17]</a>。设定上的差别有真实数据、期望梯度的度量和 encoder-decoder 结构，哪一种成立只能在自己的架构上测。一个可能的原因是梯度回传到第 \(l\) 块时，除恒等路径外还叠加其后各分支的 Jacobian，靠近输入的块叠加得更多（本章推断，程序没有分解这一项）。</p>
+<p>Post-LN 为什么难训还有两种解释。Liu 等认为问题不在梯度消失（只有 Post-LN decoder 的 Encoder-Attention 子层有梯度消失，§3），而在放大效应：参数扰动引起的输出变化，Post-LN 为 \(O(N)\)，Pre-LN 为 \(O(\log N)\)（推论 1–2）；Admin 把残差写成 \(x_i=f_{\mathrm{LN}}(x_{i-1}\cdot\omega_i+f_i(x_{i-1}))\)，先剖析一次前向再初始化 \(\omega_i\)，把输出变化控制在 \(O(\log N)\)（§4.3） <a class="cite" href="#ref-14">[S9.3-18]</a>。Huang 等则观察到不加 warmup 时梯度并不像 Xiong 等假设的那样爆炸，而是在低层参数、尤其输入 embedding 上消失，归因于 Adam 早期更新的大方差与 LN 的反传（§2 末） <a class="cite" href="#ref-13">[S9.3-14]</a>。三种解释对应同一现象，诊断做法是一致的：初始化时记录逐层梯度范数和残差流二阶矩，训练头几百步记录 \(\|F(x,\theta_t)-F(x,\theta_0)\|\)，DeepNet 的图 4a 用它看到 Post-LN 在训练一开始更新量爆炸 <a class="cite" href="#ref-22">[S9.3-15]</a>。Pre-LN 与 Post-LN 的结构和预热见 <a href="ch43.html#section-2-16-1">2.16.1</a>，残差流方差随深度累积见 <a href="ch10.html#section-3-11-3">3.11.3</a>；注意力在初始化时的秩坍缩属于表示问题，见 <a href="ch129.html#collapse">9.4.2</a>。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/signal_numerics.py" data-snippet="9"><figcaption>片段 9 · Xiong 等的简化 Transformer：Post-LN、Pre-LN 与无归一化残差</figcaption><p>W_Q=W_K=0 的均匀注意力加 ReLU FFN，权重取 N(0,1/d)；返回逐层 FFN 第二层权重的梯度范数和每块后的 E‖x‖²/d。</p><pre><code class="language-python">def residual_stack(depth, mode, seed, alpha=1.0, d=64, n=16, batch=8, vocab=128):
+    &quot;&quot;&quot;Xiong 等 2020 §3.3 的简化 Transformer：单头，W_Q=W_K=0（注意力为均匀平均），W_V、W_1、W_2 取 N(0, 1/d)，
+    无偏置，输入 N(0, I)。mode 为 &quot;post&quot;、&quot;pre&quot; 或 &quot;none&quot;（无归一化，分支乘 alpha）。
+    返回逐层 ‖∂L/∂W_2‖_F、每块输出的 E‖x‖²/d（float64 统计）、Post-LN 第二个 LN 之前的 E‖x^{post,5}‖²/d。&quot;&quot;&quot;
+    g = torch.Generator().manual_seed(seed)
+    x = torch.randn(batch, n, d, generator=g)
+    y = torch.randint(vocab, (batch, n), generator=g)
+    emb = torch.randn(vocab, d, generator=g) / math.sqrt(d)
+    w2s, stream, before_ln = [], [], []
+
+    def sq(t):
+        return t.double().square().sum(-1).mean().item() / d
+
+    for _ in range(depth):
+        wv, w1 = (torch.randn(d, d, generator=g) / math.sqrt(d) for _ in range(2))
+        w2 = (torch.randn(d, d, generator=g) / math.sqrt(d)).requires_grad_(mode != &quot;none&quot;)
+        w2s.append(w2)
+
+        def attn(h):
+            return h.mean(1, keepdim=True).expand_as(h) @ wv
+
+        def ffn(h):
+            return torch.relu(h @ w1) @ w2
+
+        if mode == &quot;post&quot;:
+            x3 = F.layer_norm(x + attn(x), (d,))
+            x5 = x3 + ffn(x3)
+            before_ln.append(sq(x5))
+            x = F.layer_norm(x5, (d,))
+        elif mode == &quot;pre&quot;:
+            x3 = x + attn(F.layer_norm(x, (d,)))
+            x = x3 + ffn(F.layer_norm(x3, (d,)))
+        else:
+            x3 = x + alpha * attn(x)
+            x = x3 + alpha * ffn(x3)
+        stream.append(sq(x))
+    if mode == &quot;none&quot;:
+        return None, stream, before_ln
+    # Pre-LN 在输出前另有一个最终 LN（Xiong 等表 1）；损失为对随机标签的交叉熵。
+    out = F.layer_norm(x, (d,)) if mode == &quot;pre&quot; else x
+    F.cross_entropy((out @ emb.T).reshape(-1, vocab), y.reshape(-1)).backward()
+    return [w.grad.norm().item() for w in w2s], stream, before_ln
+</code></pre><p class="snippet-source">摘自 examples/training/signal_numerics.py · residual_stack；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="width-depth-scaling">9.3.5　放大宽度和深度后尺度是否不变</h2>
+<p>放大宽度时要问：同一组超参数下，每个坐标的激活和它在一步之内的变化量是否仍为 \(\Theta(1)\)。Yang 与 Hu 的 abc 参数化把这件事写成三组指数：\(W^l=n^{-a_l}w^l\)，\(w^l_{\alpha\beta}\sim\mathcal N(0,n^{-2b_l})\)，SGD 学习率 \(\eta n^{-c}\)。他们证明了 Dynamical Dichotomy：任何稳定且非平凡的 abc 参数化，无限宽极限要么学习特征，要么退化为核梯度下降，二者不可兼得（§1，推论 3.9） <a class="cite" href="#ref-17">[S9.3-19]</a>。μP（最大更新参数化，maximal update parametrization）是学习特征的那一支。Tensor Programs V 给 Adam 的处方是：输入层初始化方差 \(1/n_{\text{in}}\)、学习率不随宽度变；隐藏层方差 \(1/n_{\text{in}}\)、学习率 \(\propto1/n_{\text{in}}\)；输出层方差 \(1/n_{\text{in}}^2\)、学习率 \(\propto1/n_{\text{in}}\)（表 3）；注意力 logit 除以 \(d\) 而不是 \(\sqrt d\)（定义 4.1）；输出层与 query 零初始化（附录 D.2）。按这套处方，13M 参数模型上调出的超参数迁移到 BERT-large，40M 的迁移到 6.7B 的 GPT-3，调参成本是预训练的 7%（摘要） <a class="cite" href="#ref-18">[S9.3-20]</a>。mup 库把注意力缩放写成 \(8/d\)，使 \(d=64\) 时与 \(1/\sqrt d\) 一致 <a class="cite" href="#ref-31">[S9.3-21]</a>；\(1/\sqrt d\) 的来历见 <a href="ch41.html#section-2-14-1">2.14.1</a>。</p>
+<p>μP 写没写对，用坐标检查（coordinate check）验证，它对 μP 的作用相当于 gradcheck 对反传（附录 D.1） <a class="cite" href="#ref-18">[S9.3-20]</a>。做法是在几个宽度上训练几步，记录每个（预）激活向量的坐标尺度和变化量 \(x_t-x_0\)：mup 库用 \(\ell_1=\mathrm{mean}_i|x_i|\)，正确实现下它随宽度水平，错误实现会随宽度爆炸或缩到 0 <a class="cite" href="#ref-31">[S9.3-21]</a>；TP V 图 5 用 4 步 Adam 内 \(x_t-x_0\) 的坐标标准差，SP 的 logits 与注意力 logits 训练 1 步后就随宽度爆炸（§5）。参考斜率可以先算：SP 加 Adam 的第一步，每个元素的更新是 \(\pm\eta\)，与输入相关的 \(n\) 项求和不相消，\(\Delta h\) 的坐标随 \(n\) 线性增长；读出层权重是 \(n^{-1/2}\) 量级，与 \(\Delta h\) 对齐后再对 \(n\) 个坐标求和，logit 变化随 \(n^{1.5}\) 增长（本章推导）。</p>
+<p>片段 10 在 32→\(n\)→\(n\)→10 的 ReLU MLP 上取宽度 64 到 1024，走一步 lr=1e-2 的 Adam（图 9.3-3）。μP 按表 3 设置，以宽度 64 为基准；SP 沿用 PyTorch 默认的 \(U(\pm1/\sqrt{n_{\text{in}}})\)，标准差比 μP 的高斯小 \(\sqrt3\) 倍，所以两组在宽度 64 处不重合（\(\Delta h\) 0.104 对 0.183），比较的是斜率。SP 的 RMS(\(\Delta h\)) 从 0.104 涨到 1.386，双对数斜率 +0.94；RMS(\(\Delta\)logits) 从 0.111 涨到 7.073，斜率 +1.50，与推出的 1 和 1.5 吻合。μP 两组的斜率都是 −0.02。口径有三点：学习率太小时更新会被初始化尺度掩盖，mup 的说明建议用比实际训练更大的学习率 <a class="cite" href="#ref-31">[S9.3-21]</a>；只看 \(x_t\) 不看 \(x_t-x_0\)，初始化的量级会掩盖更新的量级；坐标检查只检验宽度方向的指数，不检验常数，也不检验深度。</p>
+<figure class="lesson-diagram"><img src="../figures/ch128-coord-check.svg" alt="坐标检查，横轴宽度 64 到 1024 对数刻度。左：一步 Adam 后隐藏预激活变化的 RMS，SP 从 0.104 增到 1.386，斜率 +0.94；μP 从 0.183 到 0.173，斜率 -0.02。右：logits 变化的 RMS，SP 从 0.111 增到 7.073，斜率 +1.50；μP 从 0.319 到 0.321，斜率 -0.02"><figcaption>图 9.3-3　μP 坐标检查。SP 的变化量随宽度增长（斜率 +0.94、+1.50，与本章推导的 1 和 1.5 一致），μP 两条线水平（−0.02）。两组初始化分布不同，宽度 64 处不重合，读的是斜率。数据来源：examples/training/signal_numerics.py 实测（CPU，torch 2.9.1）。</figcaption></figure>
+<p>坐标检查指出哪个张量随宽度跑了，谱条件给出该把哪层改成什么。Yang、Simon 与 Bernstein 把特征学习写成 \(\|h_\ell\|_2=\Theta(\sqrt{n_\ell})\)、\(\|\Delta h_\ell\|_2=\Theta(\sqrt{n_\ell})\)（Desideratum 1），并给出每层的充分条件</p>
+<p>\[ \|W_\ell\|_*=\Theta\big(\sqrt{n_\ell/n_{\ell-1}}\big),\qquad \|\Delta W_\ell\|_*=\Theta\big(\sqrt{n_\ell/n_{\ell-1}}\big) \]</p>
+<p>其中 \(\|\cdot\|_*\) 是谱范数，one-hot 输入的 embedding 把 \(n_0\) 换成 1（Condition 1）。SGD 下对应 \(\sigma_\ell=\Theta\big(n_{\ell-1}^{-1/2}\min(1,\sqrt{n_\ell/n_{\ell-1}})\big)\)、\(\eta_\ell=\Theta(n_\ell/n_{\ell-1})\)（Parametrization 1），取 \(n_0=n_L=1\) 即恢复 μP；SP 与 NTP（式 21、22）都不满足 <a class="cite" href="#ref-21">[S9.3-22]</a>。用它读 Adam 很直接：秩 1 的梯度 \(G=uv^\top\) 下第一步更新 \(\eta\,\mathrm{sign}(G)\) 的谱范数是 \(\eta\sqrt{n_\ell n_{\ell-1}}\)，要等于 \(\sqrt{n_\ell/n_{\ell-1}}\)，学习率就要 \(\propto1/n_{\ell-1}\)，正是表 3 的隐藏层学习率（本章推导）。监控时每步记 \(\|\Delta W\|_*/\sqrt{n_{\text{out}}/n_{\text{in}}}\)（幂迭代即可），在几个宽度间比较：随宽度上升是更新过大，下降是趋于 lazy。常见误读是看 Frobenius 相对变化 \(\|\Delta W\|_F/\|W\|_F\)：方阵层 \(\|W\|_F\approx\sqrt n\)，低秩更新的 \(\|\Delta W\|_F\approx\|\Delta W\|_*=\Theta(1)\)，μP 下这个比值 \(\propto1/\sqrt n\)，看上去像“没在学”（本章推导）。</p>
+<p>谱条件也可以从优化器一侧读。Bernstein 与 Newhouse 指出，关掉 EMA 的 Adam 是 sign descent，即 max-of-max 范数下的最速下降（命题 3）；关掉累积的 Shampoo 是谱范数下的最速下降，更新为 \(-\eta UV^\top\)（\(G=U\Sigma V^\top\)，命题 5）；线性层应配 RMS→RMS 算子范数 \(\|W\|_{\mathrm{RMS}\to\mathrm{RMS}}=\sqrt{n_{\text{in}}/n_{\text{out}}}\,\|W\|_*\)，embedding 配 \(\ell_1\to\mathrm{RMS}\) <a class="cite" href="#ref-23">[S9.3-23]</a>。代入可见，Condition 1 就是每层权重与更新的 RMS→RMS 范数为 \(\Theta(1)\)（本章推导）。Large 等把它推广成沿模块树递归定义的 modular norm：原子模块 well-normed 时，梯度在该范数下 Lipschitz，常数可递归算出；在该范数下归一化的 Adam 让 GPT（上下文 128、3 个 block、训练 10k 步）的最优学习率跨宽度不动（§3，图 1） <a class="cite" href="#ref-24">[S9.3-24]</a>。Muon 对隐藏层动量做 Newton-Schulz 正交化，近似于谱范数下降，它与 Adam 的更新 RMS 匹配见 <a href="ch25.html#section-5-2-6">5.2.6</a>。诊断上的用法是：换优化器或改宽度之前，先确定每层更新按哪个范数归一化，再推学习率的宽度指数。</p>
+<p>μP 只管宽度。深度方向的问题是加深之后最优学习率是否漂移。三组工作都把残差写成 \(h_{\ell+1}=h_\ell+L^{-\alpha}F_\ell(h_\ell)\)（CompleteP 式 1） <a class="cite" href="#ref-28">[S9.3-25]</a>，表 9.3-7 对照它们与 u-μP。</p>
+<table><caption>表 9.3-7　深度方向的参数化（据原文整理）</caption>
+<thead><tr><th scope="col">方案</th><th scope="col">分支乘子与学习率</th><th scope="col">结论与边界</th></tr></thead>
+<tbody>
+<tr><td>Depth-μP <a class="cite" href="#ref-25">[S9.3-26]</a></td><td>\(a/\sqrt L\)；SGD 学习率不变，Adam 为 \(\eta/\sqrt L\)（表 1）</td><td>block depth 为 1 时 \(\alpha=\gamma=1/2\) 是唯一同时最大化特征学习与特征多样性的选择，\(\alpha\in(1/2,1]\) 收敛到缺乏多样性、类 neural ODE 的极限；block depth ≥2 时无法兼顾（§1.1–1.3，Claim 7.5）；可训练含数千个残差块的网络</td></tr>
+<tr><td>\(1/\sqrt L\)-ResNet <a class="cite" href="#ref-26">[S9.3-27]</a></td><td>\(\beta_\ell=1/\sqrt L\)，配 μP（式 1、3）</td><td>学习率跨宽度和深度迁移；纯 μP 只跨宽度（图 1，CIFAR-10 训练 20 epoch）</td></tr>
+<tr><td>CompleteP <a class="cite" href="#ref-28">[S9.3-25]</a></td><td>\(\alpha=1\)；另配 LN 与 bias 学习率、AdamW 的 \(\lambda\) 与 \(\varepsilon\) 的缩放（表 1）</td><td>只有 \(\alpha=1\) 同时实现深度迁移和全层非 lazy；1.5B 非 embedding 参数的模型相对 μP，在最优宽深比下省 11.8% FLOP，179 层时省 34.4%（§1）</td></tr>
+<tr><td>u-μP <a class="cite" href="#ref-29">[S9.3-28]</a></td><td>μP 加 Unit Scaling：缩放因子放进算子内部，权重 \(\mathcal N(0,1)\)；残差沿用 Depth-μP（表 2）</td><td>去掉 base shape 与初始化尺度两个超参（§4.1）；非关键 matmul（Q、K、V 与 FFN 输入）的输入与权重用 E4M3、梯度用 E5M2，约占 block 内 matmul 计算的 70%；关键张量（注意力输出投影与最后一个 FFN matmul 的输入、head 权重）以及 embedding、残差加法与非线性保留高精度（§4.2）</td></tr>
+</tbody></table>
+<p>\(\alpha=1/2\) 与 \(\alpha=1\) 的分歧是真实的：TP VI 认为 \(\alpha=1\) 缺乏特征多样性，CompleteP 用 Pre-LN Transformer 的实验支持 \(\alpha=1\)，它引述的“TP VI 认为任何 \(\alpha\) 都不能迁移”指的是 block depth ≥2，而 Transformer 的 MLP 块就是 2 层。裁决要在自己的架构上测：固定宽度，深度取几档，记录头几步的 RMS(\(\Delta h_L\)) 与 logits 变化，看它们是否与 \(L\) 无关，即把坐标检查搬到深度轴上（本书建议）。表 9.3-4 只验证了前向这一半，\(1/\sqrt L\) 让 \(L=16、64、256\) 的二阶矩停在 2.01、2.15、2.09；学习率那一半要看更新量。u-μP 的诊断价值在于把参考值定成 1：初始化时每个张量 RMS≈1，偏离几个数量级直接可见，也就能判断哪些张量能安全转成 FP8（E4M3 最大有限值 448，由 <code>torch.finfo</code> 核对）。</p>
+<p>μP 也不是唯一答案。Everett 等发现，配合合适的逐层学习率，所有参数化都能迁移超参数，他们的 SP 逐层学习率方案优于 μP；Adam 的 \(\varepsilon\) 必须正确缩放以免梯度下溢，为此提出去掉 \(\varepsilon\) 的 Adam-atan2；用全局学习率时，SGD 下 SP 的隐藏层与读出层被迫共用一个指数（摘要，§1） <a class="cite" href="#ref-27">[S9.3-29]</a>。\(\varepsilon\) 地板的测量见 <a href="ch130.html#update-size">9.5.1</a>，学习率敏感度与小模型代理见 <a href="ch130.html#stability-edge">9.5.4</a>。</p>
+<p>最后一个问题是网络到底在不在学特征。经验 NTK \(\Theta(x,x')=\sum_p\partial_{\theta_p}f(x)\,\partial_{\theta_p}f(x')^\top\) 在 NTK 参数化（每层乘 \(1/\sqrt{n_\ell}\)）下，初始化时依概率收敛到确定的极限核（定理 1），训练中保持不变（定理 2） <a class="cite" href="#ref-7">[S9.3-30]</a>。Chizat、Oyallon 与 Bach 给出 lazy 的充分条件 \(\kappa_h(w_0)=\|h(w_0)-y^*\|\cdot\|D^2h(w_0)\|/\|Dh(w_0)\|^2\ll1\)（式 1，脚注 3 说明它只是充分条件）；模型乘 \(\alpha\) 后 \(\kappa_{\alpha h}\propto1/\alpha\)；两层网络 \(h_m=\alpha(m)\sum_i\phi(\theta_i)\) 有 \(\mathbb E[\kappa]\lesssim m^{-1/2}+(m\alpha(m))^{-1}\)，\(\alpha(m)=1/m\) 是 mean-field 的临界缩放（§1.2） <a class="cite" href="#ref-9">[S9.3-31]</a>。实际测量用宽度扫描：在 \(P\) 个探针点上用 <code>torch.func.jacrev</code> 加 <code>vmap</code> 求 \(J\in\mathbb R^{P\times|\theta|}\)，记 \(\|K_t-K_0\|_F/\|K_0\|_F\)，或只记隐藏特征的相对变化 \(\|h_t-h_0\|/\|h_0\|\)。它随宽度衰减说明处于 lazy 区，加宽对表示学习无益；保持常数说明在学特征（本书建议）。图 9.3-3 中 μP 的 \(\Delta h\) 不随宽度变，就是后一种读数。比较要在同等 loss 下降处做；lazy 也不一定差，小数据或微调时核回归可能已经够用（本书建议）。</p>
+<p>到这里，尺度在初始化和头几步能否穿过深度与宽度都有了测量。尺度保住了，表示的维度未必保住：He 初始化的 50 层网络第 50 层 RMS 仍是 0.968，下一章 <a href="ch129.html#rank-spectrum">9.4.1</a> 从同一个网络量起表示还剩多少维。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/signal_numerics.py" data-snippet="10"><figcaption>片段 10 · μP 坐标检查</figcaption><p>一步 Adam 后量隐藏预激活与 logits 变化量的坐标 RMS；μP 分支按 TP V 表 3 设初始化和逐层学习率。</p><pre><code class="language-python">def coord_check(width, mup, lr=1e-2, base=64):
+    &quot;&quot;&quot;32→n→n→10 的 MLP，无偏置；同一批数据、同一 lr，只走 1 步 Adam，记录隐藏预激活与 logits 变化量的坐标 RMS。&quot;&quot;&quot;
+    torch.manual_seed(0)
+    x, y = torch.randn(64, 32), torch.randint(0, 10, (64,))
+    torch.manual_seed(1)
+    w1, w2, w3 = (nn.Linear(a, b, bias=False) for a, b in [(32, width), (width, width), (width, 10)])
+    # SP 沿用 nn.Linear 默认初始化 U(±1/√fan_in)（方差 1/(3·fan_in)），三层同一学习率。
+    groups = [{&quot;params&quot;: [w1.weight, w2.weight, w3.weight], &quot;lr&quot;: lr}]
+    if mup:
+        # TP V 表 3（Adam）：输入、隐藏层方差 1/fan_in；输出方差 ∝ 1/fan_in²，以 base 宽度标定。
+        # 这里用高斯初始化，标准差比 SP 的均匀分布大 √3，所以宽度 64 处两组并不重合，比较的是斜率。
+        nn.init.normal_(w1.weight, std=32 ** -0.5)
+        nn.init.normal_(w2.weight, std=width ** -0.5)
+        nn.init.normal_(w3.weight, std=base ** 0.5 / width)
+        # 输入层 LR 不变；隐藏层和输出层 LR ∝ 1/fan_in，按 base/width 相对缩放。
+        groups = [{&quot;params&quot;: [w1.weight], &quot;lr&quot;: lr}, {&quot;params&quot;: [w2.weight, w3.weight], &quot;lr&quot;: lr * base / width}]
+    opt = torch.optim.Adam(groups)
+
+    def forward():
+        h2 = w2(torch.relu(w1(x)))
+        return h2, w3(torch.relu(h2))
+
+    with torch.no_grad():
+        h_0, z_0 = forward()
+    opt.zero_grad()
+    F.cross_entropy(forward()[1], y).backward()
+    opt.step()
+    with torch.no_grad():
+        h_1, z_1 = forward()
+    # Adam 第一步的更新是 lr·sign(g)。
+    return (h_1 - h_0).pow(2).mean().sqrt().item(), (z_1 - z_0).pow(2).mean().sqrt().item()
+</code></pre><p class="snippet-source">摘自 examples/training/signal_numerics.py · coord_check；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/training/signal_numerics.py">下载 examples/training/signal_numerics.py</a></p><pre><code class="language-bash">python examples/training/signal_numerics.py</code></pre><details class="code-example" open><summary>examples/training/signal_numerics.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;9.3 数值与信号诊断：非有限值定位、逐层方差、平均场相关映射、Jacobian 谱、残差与 LN 放置、μP 坐标检查，全部在 CPU 上核对。&quot;&quot;&quot;
+
+import math
+import re
+import warnings
+
+import numpy as np
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+# 单线程使逐位结果在多次运行间一致。
+torch.set_num_threads(1)
+
+
+# ---------- 9.3.1 NaN 和 Inf 从哪一层开始 ----------
+
+def first_nonfinite_module(model, x):
+    &quot;&quot;&quot;forward hook：记录第一个“输入有限、输出非有限”的模块名。&quot;&quot;&quot;
+    found = []
+
+    def make_hook(name):
+        def hook(module, inputs, output):
+            if not found and all(torch.isfinite(i).all() for i in inputs) and not torch.isfinite(output).all():
+                found.append(name)
+        return hook
+
+    handles = [m.register_forward_hook(make_hook(n)) for n, m in model.named_modules() if n]
+    model(x)
+    for h in handles:
+        h.remove()
+    return found[0] if found else None
+
+
+class NaiveSoftmax(nn.Module):
+    &quot;&quot;&quot;不减最大值的 softmax：fp16 下 exp(11.1) 已超过 65504。&quot;&quot;&quot;
+
+    def forward(self, z):
+        return z.exp() / z.exp().sum(-1, keepdim=True)
+
+
+def where_sqrt(v):
+    &quot;&quot;&quot;陷阱：未选中的分支仍参与反向，sqrt 在 v≤0 处的梯度是 inf/nan，乘以 0 仍是 nan。&quot;&quot;&quot;
+    return torch.where(v &gt; 0, v.sqrt(), 0.0).sum()
+
+
+def safe_where_sqrt(v):
+    &quot;&quot;&quot;修复：先用内层 where 把不安全的输入换成 1，再开方。&quot;&quot;&quot;
+    return torch.where(v &gt; 0, torch.where(v &gt; 0, v, 1.0).sqrt(), 0.0).sum()
+
+
+def anomaly_op_name(fn, x):
+    &quot;&quot;&quot;detect_anomaly 在反向产生 NaN 时抛 RuntimeError，从消息中取出 backward 节点名。&quot;&quot;&quot;
+    with warnings.catch_warnings():
+        warnings.simplefilter(&quot;ignore&quot;)
+        with torch.autograd.detect_anomaly():
+            try:
+                fn(x).backward()
+            except RuntimeError as err:
+                return re.search(r&quot;Function &#x27;(\w+)&#x27; returned nan&quot;, str(err)).group(1)
+    return None
+
+
+# ---------- 9.3.2 逐层方差能否保持 ----------
+
+def capture(model, kind):
+    &quot;&quot;&quot;给每个 kind 类型的子模块挂前向 hook，输出按调用顺序存进列表；返回列表与拆钩函数。&quot;&quot;&quot;
+    outputs = []
+    handles = [m.register_forward_hook(lambda m, i, o: outputs.append(o.detach()))
+               for m in model.modules() if isinstance(m, kind)]
+    return outputs, lambda: [h.remove() for h in handles]
+
+
+def plain_mlp(depth, width, gain2, act=nn.ReLU, orthogonal=False):
+    &quot;&quot;&quot;无偏置的等宽 MLP：Var[w] = gain2 / fan_in（1 为 LeCun，2 为 He）；正交初始化把奇异值全部设为 √gain2。&quot;&quot;&quot;
+    layers = []
+    for _ in range(depth):
+        linear = nn.Linear(width, width, bias=False)
+        if orthogonal:
+            nn.init.orthogonal_(linear.weight, gain=math.sqrt(gain2))
+        else:
+            nn.init.normal_(linear.weight, std=math.sqrt(gain2 / width))
+        layers += [linear, act()]
+    return nn.Sequential(*layers)
+
+
+def activation_rms(gain2, depth=50, width=256):
+    &quot;&quot;&quot;hook 取每层预激活的 RMS，理论值按 He 等式 (7)(9) 每层乘 gain2/2 递推。&quot;&quot;&quot;
+    torch.manual_seed(2)
+    model = plain_mlp(depth, width, gain2)
+    outputs, remove = capture(model, nn.Linear)
+    with torch.no_grad():
+        model(torch.randn(512, width))
+    remove()
+    rms = [o.square().mean().sqrt().item() for o in outputs]
+    # 输入 N(0,1) 时 Var[y_1]=gain2，此后每层乘 ½·n·Var[w] = gain2/2。
+    theory = [math.sqrt(gain2 * (gain2 / 2) ** l) for l in range(depth)]
+    return rms, theory
+
+
+def he_seed_spread(seeds=100, depth=50, width=256, batch=128):
+    &quot;&quot;&quot;同一个 He 递推换 100 组随机数：第 50 层 RMS 与理论值之比的分布，而不只是一个实例。&quot;&quot;&quot;
+    ratios = []
+    for seed in range(seeds):
+        torch.manual_seed(seed)
+        w = torch.randn(depth, width, width) * math.sqrt(2.0 / width)
+        x = torch.randn(batch, width)
+        for l in range(depth):
+            y = x @ w[l].T
+            x = torch.relu(y)
+        ratios.append(y.square().mean().sqrt().item() / math.sqrt(2.0))
+    return torch.tensor(ratios)
+
+
+# Gauss-Hermite 求积（概率学家权重 e^{-z²/2}）：101 个节点，权重归一化后 Σ w_k f(z_k) ≈ E_{z~N(0,1)} f(z)。
+GH_Z, GH_W = np.polynomial.hermite_e.hermegauss(101)
+GH_W = GH_W / GH_W.sum()
+GH_Z1, GH_Z2 = np.meshgrid(GH_Z, GH_Z, indexing=&quot;ij&quot;)
+GH_W2 = np.outer(GH_W, GH_W)
+
+
+def tanh_prime(u):
+    &quot;&quot;&quot;tanh 的导数 1 − tanh²(u)。&quot;&quot;&quot;
+    return 1.0 - np.tanh(u) ** 2
+
+
+def length_fixed_point(sw2, sb2, iters=1000):
+    &quot;&quot;&quot;长度映射 q ← σw²·E[tanh²(√q z)] + σb²（Schoenholz 等式 3）迭代到不动点 q*。&quot;&quot;&quot;
+    q = 1.0
+    for _ in range(iters):
+        q = sw2 * (GH_W * np.tanh(math.sqrt(q) * GH_Z) ** 2).sum() + sb2
+    return q
+
+
+def chi1(sw2, sb2):
+    &quot;&quot;&quot;χ1 = σw²·E[φ&#x27;(√q* z)²]（Schoenholz 式 5，Poole 式 7），返回 (χ1, q*)。&quot;&quot;&quot;
+    q = length_fixed_point(sw2, sb2)
+    return sw2 * (GH_W * tanh_prime(math.sqrt(q) * GH_Z) ** 2).sum(), q
+
+
+def gaussian_pair_mean(f, c, q):
+    &quot;&quot;&quot;二维求积：u1=√q z1，u2=√q(c z1+√(1−c²) z2)，返回 E[f(u1) f(u2)]。&quot;&quot;&quot;
+    u1 = math.sqrt(q) * GH_Z1
+    u2 = math.sqrt(q) * (c * GH_Z1 + math.sqrt(max(1.0 - c * c, 0.0)) * GH_Z2)
+    return (GH_W2 * f(u1) * f(u2)).sum()
+
+
+def correlation_map(c, q, sw2, sb2):
+    &quot;&quot;&quot;相关映射（Schoenholz 式 4 除以 q*，Poole 式 6）：c_l = (σw²·E[φ(u1)φ(u2)] + σb²) / q*。&quot;&quot;&quot;
+    return (sw2 * gaussian_pair_mean(np.tanh, c, q) + sb2) / q
+
+
+def critical_sigma_w2(sb2, lo=1.0, hi=3.0):
+    &quot;&quot;&quot;二分求 χ1(σw², σb²) = 1 的 σw²：tanh 网络的有序–混沌边界。&quot;&quot;&quot;
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if chi1(mid, sb2)[0] &lt; 1 else (lo, mid)
+    return (lo + hi) / 2
+
+
+def correlation_depth_scale(sw2, sb2):
+    &quot;&quot;&quot;返回 (χ1, q*, c*, ξ_c)：c* 由相关映射迭代得到，ξ_c⁻¹ = −log(σw²·E[φ&#x27;(u1*)φ&#x27;(u2*)])（Schoenholz 式 9）。&quot;&quot;&quot;
+    ch, q = chi1(sw2, sb2)
+    if ch &lt; 1:
+        # 有序相 c* = 1，式 9 化为 ξ_c⁻¹ = −log χ1。
+        return ch, q, 1.0, -1.0 / math.log(ch)
+    c = 0.6
+    for _ in range(5000):
+        c = correlation_map(c, q, sw2, sb2)
+    slope = sw2 * gaussian_pair_mean(tanh_prime, c, q)
+    return ch, q, c, -1.0 / math.log(slope)
+
+
+def simulate_correlations(configs, sb2, c0=0.6, depth=60, width=1000, pairs=32):
+    &quot;&quot;&quot;宽 1000 的随机 tanh 网络：32 对相关系数为 c0 的输入从 q* 出发，逐层记录每对（未中心化）余弦的平均。
+    各配置共用同一组标准正态随机数，只按 √σw² 缩放，差别只来自 σw²。&quot;&quot;&quot;
+    g = torch.Generator().manual_seed(7)
+    a = torch.randn(pairs, width, generator=g, dtype=torch.float64)
+    b = c0 * a + math.sqrt(1 - c0 ** 2) * torch.randn(pairs, width, generator=g, dtype=torch.float64)
+    hs = {sw2: torch.cat([a, b]) * math.sqrt(q) for sw2, q in configs}
+    curves = {sw2: [c0] for sw2, _ in configs}
+    for _ in range(depth):
+        w = torch.randn(width, width, generator=g, dtype=torch.float64) / math.sqrt(width)
+        bias = torch.randn(width, generator=g, dtype=torch.float64) * math.sqrt(sb2)
+        for sw2, _ in configs:
+            h = torch.tanh(hs[sw2]) @ (math.sqrt(sw2) * w).T + bias
+            hs[sw2] = h
+            ha, hb = h[:pairs], h[pairs:]
+            curves[sw2].append(((ha * hb).sum(1) / (ha.norm(dim=1) * hb.norm(dim=1))).mean().item())
+    return curves
+
+
+# ---------- 9.3.3 梯度能否原样传回 ----------
+
+def jacobian_singular_values(gain2, orthogonal, depth=32, width=256):
+    &quot;&quot;&quot;在 RMS 0.1 的输入处用 autograd 求 tanh 网络完整的输入-输出 Jacobian（float64），再取奇异值。&quot;&quot;&quot;
+    torch.manual_seed(3)
+    model = plain_mlp(depth, width, gain2, act=nn.Tanh, orthogonal=orthogonal).double()
+    # 输入 RMS 取 0.1（q⁰=0.01）：tanh 工作在近线性区，σw²=1 才是临界点（χ1=1）。
+    x = 0.1 * torch.randn(width, dtype=torch.float64)
+    # J = ∏ D_l W_l（Pennington 等 2017 式 2）。
+    jac = torch.autograd.functional.jacobian(model, x)
+    return torch.linalg.svdvals(jac)
+
+
+# ---------- 9.3.4 残差和归一化怎样改变尺度 ----------
+
+def residual_stack(depth, mode, seed, alpha=1.0, d=64, n=16, batch=8, vocab=128):
+    &quot;&quot;&quot;Xiong 等 2020 §3.3 的简化 Transformer：单头，W_Q=W_K=0（注意力为均匀平均），W_V、W_1、W_2 取 N(0, 1/d)，
+    无偏置，输入 N(0, I)。mode 为 &quot;post&quot;、&quot;pre&quot; 或 &quot;none&quot;（无归一化，分支乘 alpha）。
+    返回逐层 ‖∂L/∂W_2‖_F、每块输出的 E‖x‖²/d（float64 统计）、Post-LN 第二个 LN 之前的 E‖x^{post,5}‖²/d。&quot;&quot;&quot;
+    g = torch.Generator().manual_seed(seed)
+    x = torch.randn(batch, n, d, generator=g)
+    y = torch.randint(vocab, (batch, n), generator=g)
+    emb = torch.randn(vocab, d, generator=g) / math.sqrt(d)
+    w2s, stream, before_ln = [], [], []
+
+    def sq(t):
+        return t.double().square().sum(-1).mean().item() / d
+
+    for _ in range(depth):
+        wv, w1 = (torch.randn(d, d, generator=g) / math.sqrt(d) for _ in range(2))
+        w2 = (torch.randn(d, d, generator=g) / math.sqrt(d)).requires_grad_(mode != &quot;none&quot;)
+        w2s.append(w2)
+
+        def attn(h):
+            return h.mean(1, keepdim=True).expand_as(h) @ wv
+
+        def ffn(h):
+            return torch.relu(h @ w1) @ w2
+
+        if mode == &quot;post&quot;:
+            x3 = F.layer_norm(x + attn(x), (d,))
+            x5 = x3 + ffn(x3)
+            before_ln.append(sq(x5))
+            x = F.layer_norm(x5, (d,))
+        elif mode == &quot;pre&quot;:
+            x3 = x + attn(F.layer_norm(x, (d,)))
+            x = x3 + ffn(F.layer_norm(x3, (d,)))
+        else:
+            x3 = x + alpha * attn(x)
+            x = x3 + alpha * ffn(x3)
+        stream.append(sq(x))
+    if mode == &quot;none&quot;:
+        return None, stream, before_ln
+    # Pre-LN 在输出前另有一个最终 LN（Xiong 等表 1）；损失为对随机标签的交叉熵。
+    out = F.layer_norm(x, (d,)) if mode == &quot;pre&quot; else x
+    F.cross_entropy((out @ emb.T).reshape(-1, vocab), y.reshape(-1)).backward()
+    return [w.grad.norm().item() for w in w2s], stream, before_ln
+
+
+def seed_mean(depth, mode, seeds=16, **kw):
+    &quot;&quot;&quot;对 16 个种子取平均：返回逐层梯度范数、逐层 E‖x‖²/d、E‖x^{post,5}‖²/d 的均值。&quot;&quot;&quot;
+    runs = [residual_stack(depth, mode, s, **kw) for s in range(seeds)]
+    mean = lambda k: torch.tensor([r[k] for r in runs], dtype=torch.float64).mean(0)
+    return (mean(0) if mode != &quot;none&quot; else None), mean(1), (mean(2) if mode == &quot;post&quot; else None)
+
+
+# ---------- 9.3.5 放大宽度和深度后尺度是否不变 ----------
+
+def coord_check(width, mup, lr=1e-2, base=64):
+    &quot;&quot;&quot;32→n→n→10 的 MLP，无偏置；同一批数据、同一 lr，只走 1 步 Adam，记录隐藏预激活与 logits 变化量的坐标 RMS。&quot;&quot;&quot;
+    torch.manual_seed(0)
+    x, y = torch.randn(64, 32), torch.randint(0, 10, (64,))
+    torch.manual_seed(1)
+    w1, w2, w3 = (nn.Linear(a, b, bias=False) for a, b in [(32, width), (width, width), (width, 10)])
+    # SP 沿用 nn.Linear 默认初始化 U(±1/√fan_in)（方差 1/(3·fan_in)），三层同一学习率。
+    groups = [{&quot;params&quot;: [w1.weight, w2.weight, w3.weight], &quot;lr&quot;: lr}]
+    if mup:
+        # TP V 表 3（Adam）：输入、隐藏层方差 1/fan_in；输出方差 ∝ 1/fan_in²，以 base 宽度标定。
+        # 这里用高斯初始化，标准差比 SP 的均匀分布大 √3，所以宽度 64 处两组并不重合，比较的是斜率。
+        nn.init.normal_(w1.weight, std=32 ** -0.5)
+        nn.init.normal_(w2.weight, std=width ** -0.5)
+        nn.init.normal_(w3.weight, std=base ** 0.5 / width)
+        # 输入层 LR 不变；隐藏层和输出层 LR ∝ 1/fan_in，按 base/width 相对缩放。
+        groups = [{&quot;params&quot;: [w1.weight], &quot;lr&quot;: lr}, {&quot;params&quot;: [w2.weight, w3.weight], &quot;lr&quot;: lr * base / width}]
+    opt = torch.optim.Adam(groups)
+
+    def forward():
+        h2 = w2(torch.relu(w1(x)))
+        return h2, w3(torch.relu(h2))
+
+    with torch.no_grad():
+        h_0, z_0 = forward()
+    opt.zero_grad()
+    F.cross_entropy(forward()[1], y).backward()
+    opt.step()
+    with torch.no_grad():
+        h_1, z_1 = forward()
+    # Adam 第一步的更新是 lr·sign(g)。
+    return (h_1 - h_0).pow(2).mean().sqrt().item(), (z_1 - z_0).pow(2).mean().sqrt().item()
+
+
+def loglog_slope(widths, values):
+    &quot;&quot;&quot;log(values) 对 log(widths) 的最小二乘斜率。&quot;&quot;&quot;
+    return float(np.polyfit(np.log(widths), np.log(values), 1)[0])
+
+
+# ---------- 报告 ----------
+
+def report_nonfinite():
+    &quot;&quot;&quot;9.3.1：前向用 hook 找首个非有限模块，反向用 detect_anomaly 找 NaN 节点，并演示双重 where。&quot;&quot;&quot;
+    # 前向非有限：fp16 下朴素 softmax 溢出为 inf/inf；同一组线性层换成 nn.Softmax 作对照。
+    torch.manual_seed(0)
+    naive = nn.Sequential(nn.Linear(8, 16), NaiveSoftmax(), nn.Linear(16, 4)).half()
+    stable = nn.Sequential(naive[0], nn.Softmax(-1), naive[2])
+    x = 20 * torch.randn(4, 8, dtype=torch.float16)
+    culprit = first_nonfinite_module(naive, x)
+    assert culprit == &quot;1&quot; and first_nonfinite_module(stable, x) is None and torch.isfinite(stable(x)).all()
+    print(f&quot;[前向非有限] fp16：首个输出非有限的模块是 {culprit}（{type(naive[1]).__name__}），换成 nn.Softmax 后全部有限&quot;)
+    # 反向 NaN：前向值正常，梯度在 v≤0 的两个坐标上变成 nan。
+    point = torch.tensor([-1.0, 0.0, 4.0], requires_grad=True)
+    where_sqrt(point).backward()
+    trap_grad = point.grad.clone()
+    point.grad = None
+    safe_where_sqrt(point).backward()
+    op = anomaly_op_name(where_sqrt, point.detach().requires_grad_())
+    assert torch.isnan(trap_grad[:2]).all() and point.grad.tolist() == [0.0, 0.0, 0.25] and op == &quot;SqrtBackward0&quot;
+    print(f&quot;[where 陷阱] 前向 {where_sqrt(point).item():.1f}，梯度 {trap_grad.tolist()}；&quot;
+          f&quot;detect_anomaly 指向 {op}；双重 where 后梯度 {point.grad.tolist()}&quot;)
+
+
+def report_variance():
+    &quot;&quot;&quot;9.3.2：三种初始化的逐层 RMS 对照 He 递推，再用 100 个种子看有限宽度涨落。&quot;&quot;&quot;
+    for gain2, name in [(1.0, &quot;1/fan_in&quot;), (2.0, &quot;2/fan_in (He)&quot;), (3.0, &quot;3/fan_in&quot;)]:
+        rms, theory = activation_rms(gain2)
+        # 有限宽度下逐层涨落会累积；2 倍带只对这个种子（seed 2）成立，换种子见 he_seed_spread。
+        assert all(0.5 &lt; r / t &lt; 2.0 for r, t in zip(rms, theory))
+        print(f&quot;[方差传播] Var[w]={name:14s} 第1/10/25/50层 RMS &quot;
+              + &quot; &quot;.join(f&quot;{rms[i]:.3g}&quot; for i in (0, 9, 24, 49))
+              + f&quot;；理论第50层 {theory[49]:.3g}；实测/理论 第10/25/50层 &quot;
+              + &quot; &quot;.join(f&quot;{rms[i] / theory[i]:.2f}&quot; for i in (9, 24, 49)))
+    spread = he_seed_spread()
+    log_std = spread.log().std().item()
+    outside = ((spread &lt; 0.5) | (spread &gt; 2)).float().mean().item()
+    # 单层因子 ‖x_{l+1}‖²/‖x_l‖² 均值 1、方差约 5/n：log RMS 的均值约 −5L/(4n)、标准差约 √(5L/n)/2（L=49）。
+    predicted, median = math.sqrt(5 * 49 / 256) / 2, math.exp(-5 * 49 / (4 * 256))
+    assert 0.6 &lt; log_std / predicted &lt; 1.4 and spread.median() &lt; 1
+    print(f&quot;[He 种子分布] 100 个种子第50层 RMS/理论：中位数 {spread.median().item():.2f}（估算 {median:.2f}），&quot;
+          f&quot;(RMS/理论)² 均值 {spread.square().mean().item():.2f}，log 标准差 {log_std:.2f}（估算 {predicted:.2f}），&quot;
+          f&quot;范围 {spread.min().item():.2f}–{spread.max().item():.2f}，落在 2 倍带外 {outside:.0%}&quot;)
+
+
+def report_mean_field():
+    &quot;&quot;&quot;9.3.2：tanh 网络的 χ1、q*、c*、ξ_c，与宽 1000 随机网络逐层相关系数对照。&quot;&quot;&quot;
+    sb2 = 0.05
+    crit = critical_sigma_w2(sb2)
+    assert abs(chi1(crit, sb2)[0] - 1) &lt; 1e-9
+    print(f&quot;[平均场] tanh，σb²={sb2}：χ1=1 的临界 σw² = {crit:.4f}&quot;)
+    grid = [1.0, 1.5, crit, 2.5]
+    theory = {sw2: correlation_depth_scale(sw2, sb2) for sw2 in grid}
+    curves = simulate_correlations([(sw2, theory[sw2][1]) for sw2 in grid], sb2)
+    layers = np.arange(10, 61)
+    for sw2 in grid:
+        ch, q, c_star, xi = theory[sw2]
+        # 同一个 q*、同一个 c0，把相关映射迭代 60 次，与模拟逐层对照。
+        mapped = [0.6]
+        for _ in range(60):
+            mapped.append(correlation_map(mapped[-1], q, sw2, sb2))
+        sim = curves[sw2]
+        gap = max(abs(a - b) for a, b in zip(mapped, sim))
+        assert gap &lt; 0.06
+        label = &quot;临界&quot; if sw2 == crit else (&quot;有序&quot; if ch &lt; 1 else &quot;混沌&quot;)
+        line = (f&quot;[平均场] σw²={sw2:.4f}（{label}）χ1 {ch:.4f}  q* {q:.4f}  c* {c_star:.4f}  &quot;
+                f&quot;c 第10/30/60层 映射 {mapped[10]:.4f} {mapped[30]:.4f} {mapped[60]:.4f}  &quot;
+                f&quot;模拟 {sim[10]:.4f} {sim[30]:.4f} {sim[60]:.4f}  逐层最大偏差 {gap:.3f}&quot;)
+        if sw2 == crit:
+            # 临界点 ξ_c 发散：1−c 只按幂律缓慢减小，60 层后仍远离 1。
+            assert 1 - sim[60] &gt; 0.05 and abs(sim[60] - mapped[60]) &lt; 0.01
+            line += f&quot;；1−c 第60层 映射 {1 - mapped[60]:.4f} 模拟 {1 - sim[60]:.4f}&quot;
+        elif ch &lt; 1:
+            # 有序相：1−c_l ≈ (1−c_{l−1})·χ1，对第 10–60 层的 log(1−c) 拟合斜率，得到实测衰减长度。
+            fitted = -1.0 / np.polyfit(layers, np.log(1 - np.array(sim[10:])), 1)[0]
+            assert abs(fitted / xi - 1) &lt; 0.05
+            line += f&quot;；ξ_c={xi:.2f}（6ξ_c={6 * xi:.1f}），模拟拟合衰减长度 {fitted:.2f}&quot;
+        else:
+            # 混沌相：c 收敛到 c*&lt;1，有限宽度的涨落在 c* 附近不再衰减。
+            assert c_star &lt; 0.5 and abs(sim[60] - c_star) &lt; 0.05
+            line += f&quot;；ξ_c={xi:.2f}（6ξ_c={6 * xi:.1f}），第60层 模拟−c* {sim[60] - c_star:+.4f}&quot;
+        print(line)
+        # 作图用：每 5 层一个点。
+        print(f&quot;[平均场曲线] σw²={sw2:.4f} 第0,5,…,60层 c：映射 &quot; + &quot; &quot;.join(f&quot;{mapped[i]:.4f}&quot; for i in range(0, 61, 5))
+              + &quot;；模拟 &quot; + &quot; &quot;.join(f&quot;{sim[i]:.4f}&quot; for i in range(0, 61, 5)))
+
+
+def report_jacobian():
+    &quot;&quot;&quot;9.3.3：四种配置下 32 层 tanh 网络输入-输出 Jacobian 的奇异值。&quot;&quot;&quot;
+    stats = {}
+    for gain2, orthogonal, name in [(0.5, False, &quot;高斯 σw²=0.5&quot;), (1.0, False, &quot;高斯 σw²=1&quot;),
+                                    (1.0, True, &quot;正交 σw²=1&quot;), (4.0, False, &quot;高斯 σw²=4&quot;)]:
+        s = jacobian_singular_values(gain2, orthogonal)
+        # s&lt;1e-3 的方向在 32 层后基本丢失：平均增益 mean(s²) 看不出这一点。
+        stats[name] = (s.square().mean().item(), s.min().item(), s.max().item(), (s &lt; 1e-3).double().mean().item())
+        # 32 层后大量奇异值远小于 1e-3（多数已低于 float64 底噪 ~1e-15·s_max），统一只记为 &lt;1e-3。
+        low = f&quot;{stats[name][1]:.2f}&quot; if stats[name][1] &gt;= 1e-3 else &quot;&lt;1e-3&quot;
+        print(f&quot;[Jacobian] tanh 32 层 {name:11s} mean(s²) {stats[name][0]:.3g}  s_min {low}  &quot;
+              f&quot;s_max {stats[name][2]:.3g}  s&lt;1e-3 的比例 {stats[name][3]:.2f}&quot;)
+    assert stats[&quot;高斯 σw²=0.5&quot;][2] &lt; 1e-3 and stats[&quot;高斯 σw²=4&quot;][2] &gt; 1e3
+    assert stats[&quot;正交 σw²=1&quot;][1] &gt; 0.4 and stats[&quot;正交 σw²=1&quot;][2] &lt; 1
+    assert stats[&quot;高斯 σw²=1&quot;][2] &gt; 5 and stats[&quot;高斯 σw²=1&quot;][3] &gt; 0.5
+
+
+def report_residual():
+    &quot;&quot;&quot;9.3.4：无归一化残差的分支缩放，以及 Post-LN 与 Pre-LN 在初始化时的残差流尺度和逐层梯度。&quot;&quot;&quot;
+    # 无归一化残差：每块 E‖x‖² 乘 (1+α²a)(1+α²/2)，a∈[0,1] 是注意力分支的相对贡献，故有上下界。
+    for depth in (16, 64, 256):
+        cells = []
+        for alpha, name in [(1.0, &quot;α=1&quot;), (depth ** -0.5, &quot;α=1/√L&quot;)]:
+            _, stream, _ = seed_mean(depth, &quot;none&quot;, seeds=4, alpha=alpha)
+            low, high = (1 + alpha ** 2 / 2) ** depth, ((1 + alpha ** 2) * (1 + alpha ** 2 / 2)) ** depth
+            last = stream[-1].item()
+            if math.isfinite(last):
+                assert low &lt;= last &lt;= high
+                cells.append(f&quot;{name} {last:.3g}（界 {low:.3g}–{high:.3g}）&quot;)
+            else:
+                # 只允许未缩放的分支溢出：fp32 最大有限值约 3.4e38，残差流本身变成 inf。
+                assert alpha == 1.0 and depth == 256
+                first_bad = int(torch.nonzero(~torch.isfinite(stream))[0]) + 1
+                cells.append(f&quot;{name} 非有限，首次出现在第 {first_bad} 块&quot;)
+        print(f&quot;[残差缩放] 无归一化 L={depth:3d} E‖x_L‖²/d：&quot; + &quot;；&quot;.join(cells))
+
+    last_grad = {}
+    for depth in (6, 12, 24, 48):
+        post_g, post_x, post5 = seed_mean(depth, &quot;post&quot;)
+        pre_g, pre_x, _ = seed_mean(depth, &quot;pre&quot;)
+        last_grad[depth] = post_g[-1].item(), pre_g[-1].item(), pre_x[-1].item()
+        # 引理 2：Post-LN 第二个 LN 之前 E‖x^{post,5}‖² = 3d/2；Pre-LN 经过 l 块后在 (1+l/2)d 与 (1+3l/2)d 之间。
+        assert abs(post5.mean().item() - 1.5) &lt; 0.05
+        assert all(1 + l / 2 &lt;= v &lt;= 1 + 3 * l / 2 for l, v in enumerate(pre_x.tolist(), start=1))
+        # 逐层分布：Pre-LN 靠近输入的层梯度更大，且随 L 加剧；Post-LN 末层只略高于首层（逐层不单调），只断言方向。
+        assert pre_g[-1] &lt; 0.5 * pre_g[0] and post_g[-1] &gt; post_g[0]
+        if depth == 24:
+            # 作图用：L=24 的逐层梯度范数。
+            print(&quot;[LN 放置曲线] L=24 逐层 ‖∂L/∂W2‖ Post-LN &quot; + &quot; &quot;.join(f&quot;{v:.3f}&quot; for v in post_g.tolist())
+                  + &quot;；Pre-LN &quot; + &quot; &quot;.join(f&quot;{v:.3f}&quot; for v in pre_g.tolist()))
+            print(&quot;[LN 放置曲线] L=24 Pre-LN 第1,…,24块后 E‖x‖²/d &quot; + &quot; &quot;.join(f&quot;{v:.2f}&quot; for v in pre_x.tolist()))
+        print(f&quot;[LN 放置] L={depth:2d} ‖∂L/∂W2‖ 首/中/末层 Post-LN {post_g[0]:.3f} {post_g[depth // 2]:.3f} &quot;
+              f&quot;{post_g[-1]:.3f}（末/首 {post_g[-1] / post_g[0]:.2f}）  Pre-LN {pre_g[0]:.3f} {pre_g[depth // 2]:.3f} &quot;
+              f&quot;{pre_g[-1]:.3f}（末/首 {pre_g[-1] / pre_g[0]:.2f}）；E‖x^post,5‖²/d {post5.mean().item():.3f}；&quot;
+              f&quot;Pre-LN E‖x_L‖²/d {pre_x[-1].item():.2f}（引理 2 界 {1 + depth / 2:.0f}–{1 + 3 * depth / 2:.0f}）&quot;)
+    depths = list(last_grad)
+    post_last = [last_grad[L][0] for L in depths]
+    pre_last = [last_grad[L][1] for L in depths]
+    slope_post, slope_pre = loglog_slope(depths, post_last), loglog_slope(depths, pre_last)
+    # 定理 1：Post-LN 末层梯度与 L 无关；Pre-LN 被最终 LN 的 Jacobian（∝ √d/‖x‖，引理 3）压低。
+    predicted = math.sqrt(last_grad[6][2] / last_grad[48][2])
+    measured = pre_last[-1] / pre_last[0]
+    assert abs(slope_post) &lt; 0.15 and -0.6 &lt; slope_pre &lt; -0.4 and abs(measured / predicted - 1) &lt; 0.25
+    print(f&quot;[LN 放置] 末层 ‖∂L/∂W2‖ 对 L=6/12/24/48 的双对数斜率：Post-LN {slope_post:+.2f}，Pre-LN {slope_pre:+.2f}；&quot;
+          f&quot;Pre-LN L=48 与 L=6 之比 {measured:.3f}，按 √(E‖x_6‖²/E‖x_48‖²) 预测 {predicted:.3f}&quot;)
+
+
+def report_coord_check():
+    &quot;&quot;&quot;9.3.5：SP 与 μP 在 5 个宽度上走一步 Adam 后的坐标变化量及其宽度斜率。&quot;&quot;&quot;
+    # SP 的隐藏层更新斜率约 1、logits 约 1.5；μP 两者都平。
+    widths = [64, 128, 256, 512, 1024]
+    for mup in (False, True):
+        dh, dz = zip(*(coord_check(w, mup) for w in widths))
+        s_h, s_z = loglog_slope(widths, dh), loglog_slope(widths, dz)
+        if mup:
+            assert abs(s_h) &lt; 0.1 and abs(s_z) &lt; 0.1
+        else:
+            assert 0.85 &lt; s_h &lt; 1.1 and 1.3 &lt; s_z &lt; 1.7
+        name = &quot;μP&quot; if mup else &quot;SP&quot;
+        print(f&quot;[坐标检查] {name} 1 步 Adam 后 RMS(Δh)：&quot;, &quot; &quot;.join(f&quot;{v:.3f}&quot; for v in dh), f&quot;斜率 {s_h:+.2f}；&quot;,
+              &quot;RMS(Δlogits)：&quot;, &quot; &quot;.join(f&quot;{v:.3f}&quot; for v in dz), f&quot;斜率 {s_z:+.2f}&quot;)
+
+
+def main() -&gt; None:
+    &quot;&quot;&quot;按章节顺序运行全部报告。&quot;&quot;&quot;
+    report_nonfinite()
+    report_variance()
+    report_mean_field()
+    report_jacobian()
+    report_residual()
+    report_coord_check()
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references"><h2>参考文献</h2><ol>
+<li id="ref-1"><span class="ref-year">2010</span> Xavier Glorot, Yoshua Bengio. <cite>Understanding the Difficulty of Training Deep Feedforward Neural Networks</cite>. AISTATS 2010。<a href="https://proceedings.mlr.press/v9/glorot10a/glorot10a.pdf">论文</a>（§4.2.1 式 10–12）。 <span class="ref-ids">S9.3-4</span></li>
+<li id="ref-2"><span class="ref-year">2014</span> Andrew M. Saxe, James L. McClelland, Surya Ganguli. <cite>Exact Solutions to the Nonlinear Dynamics of Learning in Deep Linear Neural Networks</cite>. ICLR 2014。<a href="https://arxiv.org/abs/1312.6120">论文</a>（§3 动力学等距）。 <span class="ref-ids">S9.3-10</span></li>
+<li id="ref-3"><span class="ref-year">2015</span> Kaiming He, Xiangyu Zhang, Shaoqing Ren 等. <cite>Delving Deep into Rectifiers: Surpassing Human-Level Performance on ImageNet Classification</cite>. ICCV 2015。<a href="https://arxiv.org/abs/1502.01852">论文</a>（§2.2 式 7–15）。 <span class="ref-ids">S9.3-3</span></li>
+<li id="ref-4"><span class="ref-year">2016</span> Ben Poole, Subhaneil Lahiri, Maithra Raghu 等. <cite>Exponential Expressivity in Deep Neural Networks through Transient Chaos</cite>. NeurIPS 2016。<a href="https://arxiv.org/abs/1606.05340">论文</a>（§2 图 1 的长度映射收敛，§3 式 6 的 C-map 与式 7 的 χ₁）。 <span class="ref-ids">S9.3-8</span></li>
+<li id="ref-5"><span class="ref-year">2017</span> Samuel S. Schoenholz, Justin Gilmer, Surya Ganguli 等. <cite>Deep Information Propagation</cite>. ICLR 2017。<a href="https://arxiv.org/abs/1611.01232">论文</a>（§2 式 3–5，§3 式 6–9 与 §3.1，§4 式 16，§5 图 5–6）。 <span class="ref-ids">S9.3-7</span></li>
+<li id="ref-6"><span class="ref-year">2017</span> Jeffrey Pennington, Samuel S. Schoenholz, Surya Ganguli. <cite>Resurrecting the Sigmoid in Deep Learning through Dynamical Isometry: Theory and Practice</cite>. NeurIPS 2017。<a href="https://arxiv.org/abs/1711.04735">论文</a>（§2.1 式 2，§2.4，§2.5，§3 图 4）。 <span class="ref-ids">S9.3-9</span></li>
+<li id="ref-7"><span class="ref-year">2018</span> Arthur Jacot, Franck Gabriel, Clément Hongler. <cite>Neural Tangent Kernel: Convergence and Generalization in Neural Networks</cite>. NeurIPS 2018。<a href="https://arxiv.org/abs/1806.07572">论文</a>（§2 NTK 参数化，定理 1–2）。 <span class="ref-ids">S9.3-30</span></li>
+<li id="ref-8"><span class="ref-year">2019</span> Hongyi Zhang, Yann N. Dauphin, Tengyu Ma. <cite>Fixup Initialization: Residual Learning Without Normalization</cite>. ICLR 2019。<a href="https://arxiv.org/abs/1901.09321">论文</a>（§3 式 5 与 Fixup 规则 1–3）。 <span class="ref-ids">S9.3-13</span></li>
+<li id="ref-9"><span class="ref-year">2019</span> Lénaïc Chizat, Edouard Oyallon, Francis Bach. <cite>On Lazy Training in Differentiable Programming</cite>. NeurIPS 2019。<a href="https://arxiv.org/abs/1812.07956">论文</a>（§1.2 式 1、Rescaled models 与 Two-layer neural networks 两段，脚注 3）。 <span class="ref-ids">S9.3-31</span></li>
+<li id="ref-10"><span class="ref-year">2020</span> Boris Hanin, Mihai Nica. <cite>Finite Depth and Width Corrections to the Neural Tangent Kernel</cite>. ICLR 2020。<a href="https://arxiv.org/abs/1909.05989">论文</a>（§1 结果，定理 1）。 <span class="ref-ids">S9.3-6</span></li>
+<li id="ref-11"><span class="ref-year">2020</span> Ruibin Xiong, Yunchang Yang, Di He 等. <cite>On Layer Normalization in the Transformer Architecture</cite>. ICML 2020。<a href="https://arxiv.org/abs/2002.04745">论文</a>（§3.3 简化设定、引理 1–3 与定理 1，附录 C，§3.4 图 3）。 <span class="ref-ids">S9.3-11</span></li>
+<li id="ref-12"><span class="ref-year">2020</span> Soham De, Samuel L. Smith. <cite>Batch Normalization Biases Residual Blocks Towards the Identity Function in Deep Networks</cite>. NeurIPS 2020。<a href="https://arxiv.org/abs/2002.10444">论文</a>（§2，表 1 及其说明）。 <span class="ref-ids">S9.3-12</span></li>
+<li id="ref-13"><span class="ref-year">2020</span> Xiao Shi Huang, Felipe Pérez, Jimmy Ba 等. <cite>Improving Transformer Optimization Through Better Initialization</cite>. ICML 2020。<a href="https://proceedings.mlr.press/v119/huang20f/huang20f.pdf">论文</a>（摘要，§2 末，§3.2 Fix Through Initialization）。 <span class="ref-ids">S9.3-14</span></li>
+<li id="ref-14"><span class="ref-year">2020</span> Liyuan Liu, Xiaodong Liu, Jianfeng Gao 等. <cite>Understanding the Difficulty of Training Transformers</cite>. EMNLP 2020。<a href="https://arxiv.org/abs/2004.08249">论文</a>（§3，§4.2 推论 1–2，§4.3 Admin）。 <span class="ref-ids">S9.3-18</span></li>
+<li id="ref-15"><span class="ref-year">2021</span> Andrew Brock, Soham De, Samuel L. Smith. <cite>Characterizing Signal Propagation to Close the Performance Gap in Unnormalized ResNets</cite>. ICLR 2021。<a href="https://arxiv.org/abs/2101.08692">论文</a>（§3 信号传播图的三项统计，图 1）。 <span class="ref-ids">S9.3-16</span></li>
+<li id="ref-16"><span class="ref-year">2021</span> Sam Shleifer, Jason Weston, Myle Ott. <cite>NormFormer: Improved Transformer Pretraining with Extra Normalization</cite>. arXiv 2021。<a href="https://arxiv.org/abs/2110.09456">论文</a>（§4.1 Analysis of gradient norms by layer，图 3）。 <span class="ref-ids">S9.3-17</span></li>
+<li id="ref-17"><span class="ref-year">2021</span> Greg Yang, Edward J. Hu. <cite>Tensor Programs IV: Feature Learning in Infinite-Width Neural Networks</cite>. ICML 2021。<a href="https://arxiv.org/abs/2011.14522">论文</a>（§1 abc 参数化与 Dynamical Dichotomy，推论 3.9）。 <span class="ref-ids">S9.3-19</span></li>
+<li id="ref-18"><span class="ref-year">2021</span> Greg Yang, Edward J. Hu, Igor Babuschkin 等. <cite>Tensor Programs V: Tuning Large Neural Networks via Zero-Shot Hyperparameter Transfer</cite>. NeurIPS 2021。<a href="https://arxiv.org/abs/2203.03466">论文</a>（摘要，表 3，定义 4.1，§5 图 5，附录 D.1–D.2）。 <span class="ref-ids">S9.3-20</span></li>
+<li id="ref-19"><span class="ref-year">2022</span> Susan Zhang, Stephen Roller, Naman Goyal 等. <cite>OPT: Open Pre-trained Transformer Language Models</cite>. arXiv 2022。<a href="https://arxiv.org/abs/2205.01068">论文</a>（§2.5 Loss Divergences）。 <span class="ref-ids">S9.3-2</span></li>
+<li id="ref-20"><span class="ref-year">2022</span> Daniel A. Roberts, Sho Yaida, Boris Hanin. <cite>The Principles of Deep Learning Theory</cite>. Cambridge University Press 2022。<a href="https://arxiv.org/abs/2106.10165">arXiv:2106.10165</a>（§0.2 式 0.19）。 <span class="ref-ids">S9.3-5</span></li>
+<li id="ref-21"><span class="ref-year">2023</span> Greg Yang, James B. Simon, Jeremy Bernstein. <cite>A Spectral Condition for Feature Learning</cite>. arXiv 2023。<a href="https://arxiv.org/abs/2310.17813">论文</a>（§1 Desideratum 1 与 Condition 1，§4 Parametrization 1，§5 式 21–22）。 <span class="ref-ids">S9.3-22</span></li>
+<li id="ref-22"><span class="ref-year">2024</span> Hongyu Wang, Shuming Ma, Li Dong 等. <cite>DeepNet: Scaling Transformers to 1,000 Layers</cite>. IEEE TPAMI 46(10):6761–6774, 2024。<a href="https://arxiv.org/abs/2203.00555">arXiv:2203.00555</a>（图 2 的 α、β 表，图 4a，定理 4.2，摘要）。 <span class="ref-ids">S9.3-15</span></li>
+<li id="ref-23"><span class="ref-year">2024</span> Jeremy Bernstein, Laker Newhouse. <cite>Old Optimizer, New Norm: An Anthology</cite>. OPT 2024 Workshop。<a href="https://arxiv.org/abs/2409.20325">论文</a>（Story I 命题 2–3，Story II 命题 4–5，末节的范数分配）。 <span class="ref-ids">S9.3-23</span></li>
+<li id="ref-24"><span class="ref-year">2024</span> Tim Large, Yang Liu, Minyoung Huh 等. <cite>Scalable Optimization in the Modular Norm</cite>. NeurIPS 2024。<a href="https://arxiv.org/abs/2405.14813">论文</a>（摘要，图 1，§3 的正式定义）。 <span class="ref-ids">S9.3-24</span></li>
+<li id="ref-25"><span class="ref-year">2024</span> Greg Yang, Dingli Yu, Chen Zhu, Soufiane Hayou. <cite>Tensor Programs VI: Feature Learning in Infinite-Depth Neural Networks</cite>. ICLR 2024。<a href="https://arxiv.org/abs/2310.02244">论文</a>（表 1，§1.1–1.3，Claim 7.5）。 <span class="ref-ids">S9.3-26</span></li>
+<li id="ref-26"><span class="ref-year">2024</span> Blake Bordelon, Lorenzo Noci, Mufan Bill Li 等. <cite>Depthwise Hyperparameter Transfer in Residual Networks: Dynamics and Scaling Limit</cite>. ICLR 2024。<a href="https://arxiv.org/abs/2309.16620">论文</a>（摘要，图 1，§2 式 1、3）。 <span class="ref-ids">S9.3-27</span></li>
+<li id="ref-27"><span class="ref-year">2024</span> Katie Everett, Lechao Xiao, Mitchell Wortsman 等. <cite>Scaling Exponents Across Parameterizations and Optimizers</cite>. ICML 2024。<a href="https://arxiv.org/abs/2407.05872">论文</a>（摘要，§1）。 <span class="ref-ids">S9.3-29</span></li>
+<li id="ref-28"><span class="ref-year">2025</span> Nolan Dey, Bin Claire Zhang, Lorenzo Noci 等. <cite>Don't be lazy: CompleteP enables compute-efficient deep transformers</cite>. NeurIPS 2025。<a href="https://arxiv.org/abs/2505.01618">论文</a>（摘要，§1 式 1 与贡献列表，表 1）。 <span class="ref-ids">S9.3-25</span></li>
+<li id="ref-29"><span class="ref-year">2025</span> Charlie Blake, Constantin Eichenberg, Josef Dean 等. <cite>u-μP: The Unit-Scaled Maximal Update Parametrization</cite>. ICLR 2025。<a href="https://arxiv.org/abs/2407.17465">论文</a>（§1.1，§2.1 式 2，§4.1 表 2，§4.2 FP8 方案）。 <span class="ref-ids">S9.3-28</span></li>
+<li id="ref-30"><span class="ref-year">—</span> PyTorch. <cite>Anomaly detection, autograd mechanics, GradScaler and nn.Linear initialization</cite>. PyTorch 2.9.1 源码与文档。<a href="https://github.com/pytorch/pytorch/blob/v2.9.1/torch/autograd/anomaly_mode.py">anomaly_mode.py（detect_anomaly 文档字符串与 __init__ 中的警告）</a> · <a href="https://github.com/pytorch/pytorch/blob/v2.9.1/torch/csrc/autograd/engine.cpp">engine.cpp（第 1152–1156 行的 isnan 检查）</a> · <a href="https://github.com/pytorch/pytorch/blob/v2.9.1/docs/source/notes/autograd.rst">autograd.rst（Division by Zero in Autograd，第 108–159 行）</a> · <a href="https://github.com/pytorch/pytorch/blob/v2.9.1/torch/amp/grad_scaler.py">grad_scaler.py（__init__ 默认参数；update 文档字符串第 487–491 行的警告）</a> · <a href="https://github.com/pytorch/pytorch/blob/v2.9.1/torch/nn/modules/linear.py">linear.py（reset_parameters 的 kaiming_uniform_(a=√5)）</a>。 <span class="ref-ids">S9.3-1</span></li>
+<li id="ref-31"><span class="ref-year">—</span> Microsoft. <cite>mup: maximal update parametrization</cite>. GitHub 仓库，提交 19814971。<a href="https://github.com/microsoft/mup/blob/19814971934ef91dd546f88e913fc963e096d11c/README.md">README（Basic Usage、Coord Check、Tips for Coord Check）</a> · <a href="https://github.com/microsoft/mup/blob/19814971934ef91dd546f88e913fc963e096d11c/mup/coord_check.py">coord_check.py（第 44 行 FDICT['l1']）</a>。 <span class="ref-ids">S9.3-21</span></li>
+</ol></section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch127.html">上一页：9.2 训练诊断总纲</a><a class="nav-toc" href="../index.html#part-training">第 9 篇目录</a><a class="nav-next" href="ch129.html">下一页：9.4 表示诊断</a></nav>
+</main></body></html>

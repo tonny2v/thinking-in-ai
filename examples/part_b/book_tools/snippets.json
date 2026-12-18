@@ -3460,98 +3460,326 @@
   },
   "127": {
     "sources": [
-      "@/examples/training/signal_rank.py",
-      "@/examples/training/update_curvature.py"
+      "@/examples/training/diag_basics.py"
     ],
     "flow": [
-      "训练前核对初始损失与反传依赖",
-      "用 hook 逐层量 RMS、Jacobian 谱与有效秩",
-      "训练中量每步更新、宽度斜率与噪声尺度",
-      "跟踪曲率与尖峰 z 分数，定位 NaN"
+      "按症状把假设定位到数据流的某一层",
+      "训练前用精确判据核对实现与初始化",
+      "用负对照与续训对比排除假信号",
+      "用同种子配对判断差别是否超过噪声"
+    ],
+    "snippets": [
+      {
+        "section": 3,
+        "node": "initial_loss",
+        "caption": "初始化时的期望损失",
+        "explanation": "第一步之前做一次 no_grad 前向，把交叉熵与 ln C 比较并记下 logit 标准差；embedding_scale=True 模拟读出层沿用 N(0,1) 的错误。",
+        "source": "@/examples/training/diag_basics.py"
+      },
+      {
+        "section": 3,
+        "node": "dependency",
+        "caption": "用反传画出依赖关系",
+        "explanation": "只对样本 b、位置 t 的输出求和并反传；梯度非零的位置和样本就是它的依赖，正确的因果模型只依赖 ≤t 和本样本。",
+        "source": "@/examples/training/diag_basics.py"
+      },
+      {
+        "section": 3,
+        "node": "capture",
+        "caption": "forward hook 插桩",
+        "explanation": "给指定类型的子模块挂前向 hook，按调用顺序收集输出并返回拆钩函数；9.3–9.5 的逐层测量都用它。",
+        "source": "@/examples/training/diag_basics.py"
+      },
+      {
+        "section": 3,
+        "node": "RMSNormFn.backward",
+        "caption": "RMSNorm 的自定义反向与两种埋入的错误",
+        "explanation": "正确的梯度有两项，第二项来自 r 对 x 的依赖；drop_term 漏掉这一项，save_r 复用前向存下的 r。",
+        "source": "@/examples/training/diag_basics.py"
+      },
+      {
+        "section": 3,
+        "node": "rmsnorm_checks",
+        "caption": "float64 下的 gradcheck 与 gradgradcheck",
+        "explanation": "使用默认的 eps、atol、rtol；raise_exception=False 让三个版本的结果都能打印出来。",
+        "source": "@/examples/training/diag_basics.py"
+      },
+      {
+        "section": 3,
+        "node": "graph_leaves",
+        "caption": "从计算图收集实际用到的叶子",
+        "explanation": "沿 grad_fn.next_functions 遍历，AccumulateGrad 节点的 variable 就是参与计算的叶子张量；不在 model.parameters() 里的就是漏注册的。",
+        "source": "@/examples/training/diag_basics.py"
+      },
+      {
+        "section": 3,
+        "node": "unit_tests",
+        "caption": "四项 ML 单元测试",
+        "explanation": "注册测试、梯度非零测试、单步变化测试与 50 步过拟合；late_head 模拟先建优化器、再换读出头。",
+        "source": "@/examples/training/diag_basics.py"
+      },
+      {
+        "section": 4,
+        "node": "prior_baseline",
+        "caption": "只学先验时的闭式基线",
+        "explanation": "零输入的模型最多学到训练集先验 π：验证损失为 −Σ q ln π，准确率为训练集多数类在验证集中的比例。",
+        "source": "@/examples/training/diag_basics.py"
+      },
+      {
+        "section": 4,
+        "node": "save_checkpoint",
+        "caption": "完整的 checkpoint 要存什么",
+        "explanation": "模型、优化器、调度器、全局 RNG，以及数据 Generator 的状态、本 epoch 的排列与读取位置。",
+        "source": "@/examples/training/diag_basics.py"
+      },
+      {
+        "section": 4,
+        "node": "resume",
+        "caption": "模拟新进程恢复训练",
+        "explanation": "重新播种、重建对象，再按清单恢复；skip 里的项保持新建时的状态，用来测漏存一项的后果。",
+        "source": "@/examples/training/diag_basics.py"
+      },
+      {
+        "section": 4,
+        "node": "paired_t",
+        "caption": "同种子配对的 t 统计量",
+        "explanation": "成对差的均值、标准差与 t，自由度 k−1。",
+        "source": "@/examples/training/diag_basics.py"
+      }
+    ]
+  },
+  "128": {
+    "sources": [
+      "@/examples/training/signal_numerics.py"
+    ],
+    "flow": [
+      "用前向 hook 与 detect_anomaly 定位第一个非有限值",
+      "逐层 RMS 与相关映射对照 He 递推、χ₁ 与相关深度尺度",
+      "求输入-输出 Jacobian 奇异值，看谱是否集中",
+      "比较残差缩放、LN 放置与坐标检查的深度和宽度斜率"
     ],
     "snippets": [
       {
         "section": 1,
-        "node": "initial_loss",
-        "caption": "初始化时的期望损失",
-        "explanation": "第一步之前做一次 no_grad 前向，把交叉熵与 ln C 比较并记下 logit 标准差；embedding_scale=True 模拟读出层沿用 N(0,1) 的错误。",
-        "source": "@/examples/training/signal_rank.py"
+        "node": "first_nonfinite_module",
+        "caption": "定位第一个产生非有限输出的模块",
+        "explanation": "给每个子模块挂 forward hook，记录第一个输入全部有限、输出却含 inf 或 NaN 的模块名。",
+        "source": "@/examples/training/signal_numerics.py"
       },
       {
         "section": 1,
-        "node": "dependency",
-        "caption": "用反传画出依赖关系",
-        "explanation": "只对样本 b、位置 t 的输出求和并反传；梯度非零的位置和样本就是它的依赖，正确的因果模型只依赖 ≤t 和本样本。",
-        "source": "@/examples/training/signal_rank.py"
+        "node": "safe_where_sqrt",
+        "caption": "双重 where",
+        "explanation": "内层 where 先把 v≤0 的输入换成 1 再开方，反向不再出现 0·∞；外层 where 照常选择输出。",
+        "source": "@/examples/training/signal_numerics.py"
       },
       {
         "section": 1,
-        "node": "capture",
-        "caption": "forward hook 插桩",
-        "explanation": "给指定类型的子模块挂 hook，按调用顺序收集输出并返回拆钩函数；本章其余逐层测量都用它。",
-        "source": "@/examples/training/signal_rank.py"
+        "node": "anomaly_op_name",
+        "caption": "用 detect_anomaly 找出返回 NaN 的反向节点",
+        "explanation": "反向节点输出 NaN 时引擎抛 RuntimeError，消息里带节点名；构造时的调试警告在这里被屏蔽。",
+        "source": "@/examples/training/signal_numerics.py"
       },
       {
         "section": 2,
         "node": "activation_rms",
         "caption": "逐层 RMS 与 He 递推对照",
         "explanation": "hook 取每层预激活的 RMS，理论值按每层乘 gain2/2 递推（He 等式 7、9）。",
-        "source": "@/examples/training/signal_rank.py"
+        "source": "@/examples/training/signal_numerics.py"
       },
       {
         "section": 2,
+        "node": "correlation_map",
+        "caption": "相关映射",
+        "explanation": "Schoenholz 等式 4 除以 q*：用二维 Gauss-Hermite 求积算相关系数为 c 的高斯对上的 E[tanh(u1)tanh(u2)]。",
+        "source": "@/examples/training/signal_numerics.py"
+      },
+      {
+        "section": 2,
+        "node": "correlation_depth_scale",
+        "caption": "χ₁、c* 与相关深度尺度",
+        "explanation": "有序相 c*=1，相关深度尺度等于 −1/log χ₁；混沌相先把相关映射迭代到 c*，再按式 9 取该处斜率。",
+        "source": "@/examples/training/signal_numerics.py"
+      },
+      {
+        "section": 2,
+        "node": "simulate_correlations",
+        "caption": "在宽 1000 的随机网络上量逐层相关系数",
+        "explanation": "32 对初始相关 0.6 的输入从 q* 出发，逐层记录平均余弦；各 σw² 共用同一组随机数，只按 √σw² 缩放。",
+        "source": "@/examples/training/signal_numerics.py"
+      },
+      {
+        "section": 3,
         "node": "jacobian_singular_values",
         "caption": "输入-输出 Jacobian 的奇异值",
         "explanation": "在 RMS 0.1 的输入处用 autograd 求完整 Jacobian（float64），再取奇异值。",
-        "source": "@/examples/training/signal_rank.py"
+        "source": "@/examples/training/signal_numerics.py"
       },
       {
-        "section": 3,
+        "section": 4,
+        "node": "residual_stack",
+        "caption": "Xiong 等的简化 Transformer：Post-LN、Pre-LN 与无归一化残差",
+        "explanation": "W_Q=W_K=0 的均匀注意力加 ReLU FFN，权重取 N(0,1/d)；返回逐层 FFN 第二层权重的梯度范数和每块后的 E‖x‖²/d。",
+        "source": "@/examples/training/signal_numerics.py"
+      },
+      {
+        "section": 5,
+        "node": "coord_check",
+        "caption": "μP 坐标检查",
+        "explanation": "一步 Adam 后量隐藏预激活与 logits 变化量的坐标 RMS；μP 分支按 TP V 表 3 设初始化和逐层学习率。",
+        "source": "@/examples/training/signal_numerics.py"
+      }
+    ]
+  },
+  "129": {
+    "sources": [
+      "@/examples/training/representation_diag.py"
+    ],
+    "flow": [
+      "用秩家族与 TwoNN 量表示还剩多少维",
+      "分清平均化坍缩、尺度爆炸与类别坍缩",
+      "逐单元查死亡、休眠、巨量激活与注意力熵",
+      "用带对照的 CKA 与互近邻比较两组表示"
+    ],
+    "snippets": [
+      {
+        "section": 1,
         "node": "effective_rank",
         "caption": "有效秩：按 σ 归一化",
-        "explanation": "p_k=σ_k/Σσ，不平方，与 RankMe 同口径；参与率与稳定秩改用 σ²。",
-        "source": "@/examples/training/signal_rank.py"
+        "explanation": "pₖ=σₖ/Σσ，不平方，与 RankMe 同口径；参与率与稳定秩改用 σ²，三者在 float64 下用同一组奇异值。",
+        "source": "@/examples/training/representation_diag.py"
       },
       {
-        "section": 3,
+        "section": 1,
+        "node": "twonn",
+        "caption": "TwoNN：两个最近邻距离之比",
+        "explanation": "μ=r₂/r₁ 排序后取经验分布，对 (ln μ, −ln(1−F)) 拟合过原点的直线（Facco 等算法步骤 1–5），丢弃 μ 最大的 10%（同文其后的基准测试与图 1）。",
+        "source": "@/examples/training/representation_diag.py"
+      },
+      {
+        "section": 2,
         "node": "attention_stack",
         "caption": "纯注意力、未缩放残差、1/√L 残差与 Pre-LN",
-        "explanation": "每层记录未中心化与中心化有效秩、Dong 等的相对残差、‖X‖ 和最大注意力 logit；branch_scale=None 表示没有残差，pre_ln=True 在注意力前加 LayerNorm。",
-        "source": "@/examples/training/signal_rank.py"
+        "explanation": "每层记录未中心化与中心化有效秩、仿 Dong 等 res(X) 的相对残差、‖X‖ 和最大注意力 logit；branch_scale=None 表示没有残差，pre_ln=True 在注意力前加 LayerNorm。",
+        "source": "@/examples/training/representation_diag.py"
+      },
+      {
+        "section": 2,
+        "node": "nc_metrics",
+        "caption": "NC1、单纯形偏差与自对偶距离",
+        "explanation": "类内协方差对全部样本平均、类间协方差对类平均；类间协方差的伪逆只取前 C−1 个特征方向，不依赖默认容差。",
+        "source": "@/examples/training/representation_diag.py"
       },
       {
         "section": 3,
         "node": "dead_and_dormant",
         "caption": "dead 比例与 τ-dormant 得分",
         "explanation": "同时统计 E|h|=0 的单元和 Sokar 等式 (1) 的相对得分；整层死亡时不产生 NaN。",
-        "source": "@/examples/training/signal_rank.py"
+        "source": "@/examples/training/representation_diag.py"
+      },
+      {
+        "section": 3,
+        "node": "attention_entropy_sink",
+        "caption": "注意力熵、行最大注意力与 α₁",
+        "explanation": "单位范数 token、QK 双线性矩阵的谱范数设为 scale，所以 |logit|≤scale；key_bias 只加在首 token 的 logit 上，α₁ 是首 token 那一列的平均。",
+        "source": "@/examples/training/representation_diag.py"
       },
       {
         "section": 4,
+        "node": "linear_cka",
+        "caption": "线性 CKA",
+        "explanation": "列中心化后 ‖YᵀX‖² / (‖XᵀX‖·‖YᵀY‖)，范数都取 Frobenius，即 Kornblith 等式 (3)–(4) 取线性核。",
+        "source": "@/examples/training/representation_diag.py"
+      },
+      {
+        "section": 4,
+        "node": "hsic_unbiased",
+        "caption": "无偏 HSIC：去偏 CKA 的核心",
+        "explanation": "Gram 矩阵对角线置零后按 Nguyen 等式 (3) 逐项组合；debiased_cka 用它替换有偏 HSIC。",
+        "source": "@/examples/training/representation_diag.py"
+      },
+      {
+        "section": 4,
+        "node": "outlier_pair",
+        "caption": "一个离群坐标的对照构造",
+        "explanation": "Y1 只与 X 共享尺度为 a 的离群坐标，Y2 经正交变换共享 64 维主体；总体口径下两者的 CKA 有闭式解。",
+        "source": "@/examples/training/representation_diag.py"
+      }
+    ]
+  },
+  "130": {
+    "sources": [
+      "@/examples/training/update_curvature.py",
+      "@/examples/training/curvature_landscape.py"
+    ],
+    "flow": [
+      "每步记逐层更新比、Adam 更新 RMS 与梯度 RMS",
+      "用两档批量或逐样本梯度估噪声尺度与梯度多样性",
+      "用 HVP 求最大特征值、迹与谱密度，对照 2/η",
+      "用 z 分数、logit 与插值壁垒追查尖峰和地形"
+    ],
+    "snippets": [
+      {
+        "section": 1,
         "node": "adam_update_rms",
         "caption": "AdamW 的稳态更新 RMS",
         "explanation": "只喂人工梯度：噪声主导时 RMS/lr≈0.23，方向一致时≈1。",
         "source": "@/examples/training/update_curvature.py"
       },
       {
-        "section": 4,
-        "node": "coord_check",
-        "caption": "μP 坐标检查",
-        "explanation": "一步 Adam 后量隐藏预激活与 logits 变化量的坐标 RMS；μP 分支按 TP V 表 3 设初始化和逐层学习率。",
-        "source": "@/examples/training/update_curvature.py"
+        "section": 1,
+        "node": "adam_eps_floor",
+        "caption": "梯度整体缩小后的 Adam 更新",
+        "explanation": "同样的人工梯度乘以 scale、eps 可设；与 eps_floor_theory 的 c·s/(s+ε) 对照，ε=1e-15 作对照组。",
+        "source": "@/examples/training/curvature_landscape.py"
       },
       {
-        "section": 4,
+        "section": 1,
+        "node": "scaled_loss_training",
+        "caption": "把损失乘以 c 后用 Adam 训练",
+        "explanation": "没有 ε 时 Adam 对 c 不变；记录首、末步逐层权重梯度 RMS，与 ε 比较，返回未缩放的最终损失。",
+        "source": "@/examples/training/curvature_landscape.py"
+      },
+      {
+        "section": 2,
         "node": "noise_scale",
-        "caption": "B_simple：闭式、逐样本与两档批量估计",
-        "explanation": "两档估计先对各档的梯度范数平方取平均，再按式 A.2 组合、相除。",
+        "caption": "简单噪声尺度：闭式、逐样本与两档批量估计",
+        "explanation": "两档估计先对各档的梯度范数平方取平均，再按式 A.2 组合、相除；同一批逐样本梯度顺带给出梯度多样性。",
         "source": "@/examples/training/update_curvature.py"
       },
       {
-        "section": 5,
+        "section": 2,
+        "node": "gradient_diversity",
+        "caption": "梯度多样性",
+        "explanation": "逐样本梯度平方范数的均值除以平均梯度的平方范数；Σ 取总体方差时恰为 1 加简单噪声尺度。",
+        "source": "@/examples/training/update_curvature.py"
+      },
+      {
+        "section": 3,
         "node": "top_eigenvalue",
-        "caption": "HVP 幂迭代求 λ_max",
+        "caption": "HVP 幂迭代求最大特征值",
         "explanation": "jvp(grad(L)) 给出 Hessian-向量积，不构造 Hessian。",
+        "source": "@/examples/training/update_curvature.py"
+      },
+      {
+        "section": 3,
+        "node": "hutchinson",
+        "caption": "Hutchinson 迹估计",
+        "explanation": "hvps 是 batched_hvp 返回的 vmap(jvp(grad(L)))，一次处理一批探针；逐探针返回 zᵀHz。",
+        "source": "@/examples/training/curvature_landscape.py"
+      },
+      {
+        "section": 3,
+        "node": "lanczos",
+        "caption": "批量 Lanczos 与完全重正交化",
+        "explanation": "返回三对角矩阵的特征值（求积节点）与特征向量首分量的平方（权重）；reorth=False 是产生幽灵特征值的对照。",
+        "source": "@/examples/training/curvature_landscape.py"
+      },
+      {
+        "section": 4,
+        "node": "edge_of_stability",
+        "caption": "全批量 GD 上跟踪最大特征值",
+        "explanation": "每 500 步用 autograd 双反传做 30 次幂迭代，与 2/η 比较，并统计最后 500 步损失上升的次数。",
         "source": "@/examples/training/update_curvature.py"
       },
       {
@@ -3563,10 +3791,17 @@
       },
       {
         "section": 5,
-        "node": "first_nonfinite_module",
-        "caption": "定位第一个产生非有限输出的模块",
-        "explanation": "记录第一个输入全部有限、输出却含 inf 或 NaN 的子模块名。",
-        "source": "@/examples/training/update_curvature.py"
+        "node": "interpolate",
+        "caption": "沿线性路径评估误差与损失",
+        "explanation": "复制一份模型，逐参数写入两端权重的线性组合 (1−α)·a+α·b 后前向，11 个 α 等距。",
+        "source": "@/examples/training/curvature_landscape.py"
+      },
+      {
+        "section": 5,
+        "node": "barrier",
+        "caption": "壁垒：路径最大值减两端平均",
+        "explanation": "Frankle 等用误差定义；损失壁垒用同一个公式。",
+        "source": "@/examples/training/curvature_landscape.py"
       }
     ]
   }

@@ -1,3 +1,17 @@
+# 训练诊断拆为 9.2–9.5 四章并补齐工具，原 9.3–9.9 顺延为 9.6–9.12（2026-12-18）
+
+- 起因：原 9.2 单章缺少诊断总纲，工具按训练阶段线性堆叠，调研整理的 75 个方法只写进约一半；另有 24 处 `\lambda_\max`、`s_\min` 类下标未加花括号，KaTeX 渲染为红字（本次一并改为 `_{\max}`）。
+- 结构：第 9 篇新增分组「训练诊断：先测量，再归因」。9.2 训练诊断总纲（ch127）：诊断闭环、按一次训练步的数据流划分的 L0–L7 八层、四条原则、三个时间点，图 9.2-1 诊断地图，表 9.2-1 症状入口，表 9.2-2 覆盖全部 75 个方法的工具总表（每行链接到主小节），训练前检查与对照、复现。9.3 数值与信号诊断（ch128）、9.4 表示诊断（ch129）、9.5 优化动态诊断（ch130）按诊断对象展开，每个工具按“测什么→怎么算→参考值→对照与口径→常见误读”写。原 9.3–9.9（ch112、ch113、ch114、ch96、ch98、ch97、ch115）顺延为 9.6–9.12：单遍替换加哨兵，无二次顺延；ch96、ch98 中 4 处无链接的章节号人工改写；文档与 `megatron_tp.py` 文档字符串同步。导航链 ch95 → ch127 → ch128 → ch129 → ch130 → ch112；首页目录、第 9 篇导语与 `check_book.py` groups 同步。
+- 程序：`signal_rank.py` 拆入新程序后删除；新增 `diag_basics.py`、`signal_numerics.py`、`representation_diag.py`、`curvature_landscape.py`，`update_curvature.py` 迁出坐标检查与非有限值定位。新增 CPU 实验：gradcheck 抓自定义反向漏项、单元测试抓漏注册/被截断/建优化器后换头、负对照、续训逐位一致与漏存一项、种子配对、平均场相关映射与 ξ_c、Pre-LN/Post-LN 逐层梯度、TwoNN、Neural Collapse、注意力熵与 Sink_ε、CKA 离群坐标翻转、Hutchinson 迹、SLQ 谱密度、Adam ε 地板、线性模式连通性壁垒。旧图 ch127-signal/rank/update-curvature 删除，数据迁入各章新图。
+- 撰写与审查：4 个代理写程序并逐条对照一手来源，4 个代理写正文与图；再由 4 个独立审查者按事实、数字、推导、总纲一致性、图五个视角审查（必须改 6、应改 38、细节 31），4 个修订者处理（采纳 72、拒绝 6，均附证据）。主代理补齐跨章一致性：表 9.2-2 的 SVCCA/PWCCA 退化条件、ε 地板的坐标比例判据与 9.4、9.5 对齐。
+- 运行（macOS，torch 2.9.1，numpy 2.4.0）：五个程序各跑两次，输出逐字相同；用时 diag_basics 8.2 秒、signal_numerics 11.5 秒、representation_diag 5.2 秒、update_curvature 3.6 秒、curvature_landscape 9.2 秒。正文带两位以上小数的 448 个数字中，382 个逐字出现在程序输出里，其余 66 个逐条核对为原文数字（带节/表定位）、章节号或标注的本章推导。
+- 检查：`render.py` 后 `check_book.py` 通过，重复执行 render.py 无 diff，`git diff --check` 通过；全书 4866 个公式用仓库自带 KaTeX 逐个解析 0 错误；链接文字编号与目标章一致性 1405 个 0 处不一致；16 张新图 xmllint 通过并转 1400 px PNG 目检。浏览器（agent-browser，file://）：四章 `.katex-error` 为 0，无未渲染定界符，图片全部加载；1280 px 无横向溢出；390 px 下三张宽表原先撑破页面（615/512 px），加 `framework` 类并把两处不可断行的公式改写后四章均为 390 px。
+- 未验证：参考文献中部分会议信息沿用知识库核验，未在 PDF 页眉上逐条确认（LiDAR、SimSiam、Zhai、Qiu、Lyle 2024、Papyan 等，各章已在笔记中列出）；标「本章推导」「本书建议」的内容只经代理与程序数值核对；续训逐位一致只在本机 CPU 与 BLAS 上验证；render.py 把一节的片段插在下一 h2 之前，节末过渡段会出现在片段之前（全书既有行为，未改）。
+
+```text
+PASS: 149 HTML pages; 7262 local links/anchors; 966 unique local resources; 333 source-derived snippets; 110 complete programs; 144 numbered chapters; 1026 linked bibliography entries in Part D–L.
+```
+
 # 新增 9.2「训练诊断」、原 9.2–9.8 顺延为 9.3–9.9（2026-12-18）
 
 - 结构：在 9.1（ch95）与原 9.2 单机 CPU 训练（ch112）之间插入 9.2 训练诊断（ch127，锚点沿用第 9 篇 `part-training`，实验在 `examples/training/`）。导航链 ch95 → ch127 → ch112；首页目录、第 9 篇导语与 `check_book.py` groups 同步。原 9.2–9.8（ch112、ch113、ch114、ch96、ch98、ch97、ch115）顺延为 9.3–9.9：脚本按上下文改了 h1/h2、title、图表号、引用标签 S9.x、导航文字与站内链接文字，文件名与锚点 id 不变；ch25 的图号引用、ch91/ch104 的链接文字同步。脚本把 ch97 中两处链接文字二次顺延，已对照 HEAD 改回 9.9.2/9.9.3；ch96、ch98 中四处正文里的「9.x 的 ZeRO/数据并行/账本」人工改写。`megatron_tp.py` 文档字符串原写「9.3 的张量分片」（顺延前就错），改为 9.8。

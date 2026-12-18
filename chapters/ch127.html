@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>9.2　训练诊断：从初始损失到秩、谱与曲率 · Thinking in Artificial Intelligence</title>
+<title>9.2　训练诊断总纲：从症状到测量 · Thinking in Artificial Intelligence</title>
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
 <link rel="stylesheet" href="../styles.css">
 <script defer src="../vendor/katex/katex.min.js"></script>
@@ -15,17 +15,153 @@
 </head>
 <body><main>
 <p class="part-label">第 9 篇 · 模型训练</p>
-<h1>9.2　训练诊断：从初始损失到秩、谱与曲率</h1>
-<p class="lead">一个 64 类分类器还没训练，交叉熵应在 \(\ln 64\approx4.16\) 附近；读出层误用 N(0,1) 初始化，第一步之前的损失就是 16.12。一个 50 层 ReLU 网络用 He 初始化，第 50 层预激活的 RMS 仍有 0.968，512 个样本在这一层的表示，中心化后的有效秩却从第 1 层的 191.1 掉到 34.8。程序不会报错，损失曲线也未必看得出来。训练之前和训练之中，该测哪些数，又拿什么判断它们对不对？</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch127.svg" alt="9.2　训练诊断：从初始损失到秩、谱与曲率的计算示意"><figcaption>训练前核对初始损失与反传依赖；用 hook 逐层量 RMS、Jacobian 谱与有效秩；训练中量每步更新、宽度斜率与噪声尺度；跟踪曲率与尖峰 z 分数，定位 NaN</figcaption></figure><!-- lesson-generated:end -->
-<h2 id="before-training">9.2.1　训练开始前就能核对的数</h2>
-<p>第一个数是初始化时的损失。各类 logit 几乎相等时，C 类交叉熵就是 \(\ln C\)。Karpathy 把它列为搭好训练骨架后的第一批检查（§2 “verify loss @ init”） <a class="cite" href="#ref-10">[S9.2-1]</a>，CS231n 笔记给出 CIFAR-10 的值 2.302 <a class="cite" href="#ref-38">[S9.2-2]</a>，词表 50257 的语言模型对应 \(\ln V\approx10.82\)。本章程序（CPU，torch 2.9.1，下同）用 32-256-64 的 MLP 在 4096 个随机样本上测：默认初始化下损失 4.1813，\(\ln 64=4.1589\)，logit 标准差 0.229（片段 1）。默认的 <code>nn.Linear</code> 权重取 \(U(\pm1/\sqrt{n_\text{in}})\)，方差 \(1/(3n_\text{in})\)，读出层输出因此很小 <a class="cite" href="#ref-39">[S9.2-3]</a>。</p>
-<p>把读出层换成 N(0,1)（模拟未缩放地沿用 <code>nn.Embedding</code> 默认初始化做权重共享，教学设定），损失变成 16.12，logit 标准差 6.75。按 64 个独立、标准差 6.75 的高斯 logit 估算，交叉熵约 16.1，主项是 6.75 乘以 64 个标准正态最大值的期望（约 2.34），与实测相符（本章估算）。Karpathy 建议按先验设好最后一层的偏置，例如正负样本 1:10 时让初始概率为 0.1；没设好时损失曲线呈曲棍球杆形，前几步网络基本只在学这个偏置（§2 “init well”） <a class="cite" href="#ref-10">[S9.2-1]</a>。读出层尺度过大时，前几步主要在把 logit 尺度压回来，是同类现象（本章推断）。</p>
-<p>这项检查是必要条件，不是充分条件。读出层权重和偏置都置零时损失恰好等于 \(\ln C\)，说明不了前面各层。label smoothing、z-loss 和辅助损失计入总损失时，期望值要相应改写。损失分母按序列而不是按有效 token 平均（<a href="ch95.html#microbatch-denominator">9.1.2</a>），初值照样接近 \(\ln V\)，这项检查看不出。</p>
-<p>第二个检查看信息在网络里怎样流动。取样本 \(b\)、位置 \(t\) 的输出求和作为平凡损失，反传到输入，看梯度落在哪些输入上。因果语言模型的输出 \(t\) 只能依赖位置 \(\le t\)，并且只能依赖本样本，集合以外的梯度必须精确为零。判据是零与非零的结构，没有阈值（片段 2）。Karpathy 称之为用反传画出依赖关系（§2 “use backprop to chart dependencies”） <a class="cite" href="#ref-10">[S9.2-1]</a>。token 是整数，梯度要取在 embedding 的输出上。</p>
-<p>程序用 \((T,B,d)=(8,4,16)\) 的时间优先输入做因果 SDPA，q、k、v 直接取输入、不做投影（教学设定）。正确实现下，\(t=0\) 到 7 都只依赖 \(\le t\) 和样本 1。掩码错一位（<code>tril(diagonal=1)</code>）时，\(t=3\) 依赖位置 [0, 1, 2, 3, 4]，泄漏了下一个 token。用 <code>view</code> 代替 <code>transpose</code> 把 \((T,B,d)\) 变成 \((B,T,d)\) 时，样本 1 依赖全部样本 [0, 1, 2, 3]。两种 bug 的前向、反向和损失都正常。Karpathy 指出，view 代替 transpose 的网络通常仍能训练得不错，因为它学会忽略混进来的样本 <a class="cite" href="#ref-10">[S9.2-1]</a>；掩码泄漏则让训练损失低得反常，推理时却没有这份信息。</p>
-<p>训练模式的 BatchNorm、批内负例的对比损失（<a href="ch95.html#microbatch-denominator">9.1.2</a> 的 InfoNCE）、按批计算的 MoE 负载均衡损失本来就跨样本耦合，测试前要关掉，或列为预期内的依赖。ReLU 死区会让本应非零的梯度恰好为零，造成假阴性，所以要换几组随机输入，首、中、尾的位置都测。第三个检查是用一个固定小批次把损失压到接近零，<a href="ch32.html#section-2-5-1">2.5.1</a> 讲过它的读法。自定义 autograd 函数还要先用有限差分抽查梯度，<code>torch.autograd.gradcheck</code> 的用法见 <a href="ch25.html#section-5-2-6">5.2.6</a>。</p>
-<p>本章其余的逐层测量都靠 hook。<code>register_forward_hook</code> 在 <code>forward()</code> 之后以 <code>hook(module, args, output)</code> 调用；<code>register_full_backward_hook</code> 通常在模块输入的梯度算完时以 <code>hook(module, grad_input, grad_output)</code> 调用，<code>grad_input</code> 只对应位置参数，被钩住模块的输入输出会被包成视图，不能就地修改 <a class="cite" href="#ref-39">[S9.2-3]</a>。<a href="ch114.html#memory-ledger">9.5.1</a> 用 <code>saved_tensors_hooks</code> 量 autograd 保存的字节，这里的 hook 量数值统计：每层的 RMS、均值、最大绝对值、零的比例和梯度 RMS。片段 3 的 <code>capture</code> 按调用顺序收集指定类型模块的输出，并返回拆钩函数。统计量应留在设备上，隔若干步再取回主机，不要每层同步一次（本书建议）。</p>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/signal_rank.py" data-snippet="1"><figcaption>片段 1 · 初始化时的期望损失</figcaption><p>第一步之前做一次 no_grad 前向，把交叉熵与 ln C 比较并记下 logit 标准差；embedding_scale=True 模拟读出层沿用 N(0,1) 的错误。</p><pre><code class="language-python">def initial_loss(classes=64, embedding_scale=False):
+<h1>9.2　训练诊断总纲：从症状到测量</h1>
+<p class="lead">同一个小网络，把 RMSNorm 自定义反向里的一项漏掉，训练 300 步后损失照样从 1.362 降到 0.063，正确实现是 0.049；把训练标签整体打乱，训练集照样全对，验证损失却是 5.447，是只学先验时的 4.3 倍。两处错误都不报错，损失曲线也看不出来。症状出现时，先查哪一层，用哪件工具，拿什么数作对照？</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch127.svg" alt="9.2　训练诊断总纲：从症状到测量的计算示意"><figcaption>按症状把假设定位到数据流的某一层；训练前用精确判据核对实现与初始化；用负对照与续训对比排除假信号；用同种子配对判断差别是否超过噪声</figcaption></figure><!-- lesson-generated:end -->
+<h2 id="diagnosis-logic">9.2.1　诊断按什么顺序走</h2>
+<p>训练诊断分四章（9.2–9.5），坐标轴是一次训练步的数据流。数据与标签进入网络（L0），经过代码写成的计算图（L1），以某种精度算出数值（L2）；前向信号逐层传播，尺度由初始化与参数化决定（L3），在各层形成表示（L4）；反传给出梯度，优化器把它换成更新（L5），更新在损失曲面上走出轨迹（L6）；最后，多次训练之间的比较给出结论（L7）。上游的错误会表现成下游的症状：标签错位表现为“训练全对、验证变差”，RMSNorm 少一项表现为损失降得稍慢。症状出现在损失曲线和评测上，根因却在 L0、L1，所以读数异常时先从上游排查。本章负责 L0、L1、L7 和全局对应关系，<a href="ch128.html">9.3</a> 展开 L2–L3，<a href="ch129.html">9.4</a> 展开 L4，<a href="ch130.html">9.5</a> 展开 L5–L6（图 9.2-1）。</p>
+<p>每次诊断是一个闭环：症状，按层提出假设，选一个能检验该假设的测量，与参考值或对照比较，干预，再用同一个测量复验。以 <a href="#controls-reproducibility">9.2.4</a> 的打乱标签实验为例。症状是训练准确率 1.000、验证损失 5.447。假设是 L0 的输入与标签错位。测量是同一预算下的零输入对照，它给出只学先验时的验证损失 1.256，与不训练就能算出的闭式值相同。5.447 高于 1.256，说明模型在自信地给出错误预测，而不是什么都没学到。修正对齐后，同一指标应降到先验以下，真实标签下是 0.275。读数没有回到参考范围，就转向下一层的假设。</p>
+<p>四条原则决定先做什么。第一，先确定后统计：L1、L2 的检查有明确的通过与不通过，反传依赖看梯度是否恰好为零，gradcheck 返回 True 或 False，非有限值扫描看有没有 inf 或 NaN；L3–L6 的健康度量只有参考范围，比如有效秩没有通用阈值。确定性检查不过，统计读数就无从解释，所以先做。第二，先便宜后昂贵：每步都能记的标量（表 9.2-3）放进日常监控，需要额外前向、Hessian-向量积（HVP）或奇异值分解的量按需做，Hessian 谱密度、CKA、地形切片留到事后深挖。第三，每个读数都配参考值和对照。参考值来自理论或已知健康的配置，如初始损失 \(\ln C\)、全批量梯度下降的稳定上限 \(2/\eta\) <a class="cite" href="#ref-11">[S9.2-1]</a>、噪声主导时 Adam 的更新 RMS \(\eta\sqrt{(1-\beta_1)/(1+\beta_1)}\)（推导见 <a href="ch130.html#update-size">9.5.1</a>）。对照有三种：负对照（零输入、打乱标签、随机初始化网络），正对照（已知会坏的配置，如本章故意埋的错误），以及只改一个变量的受控比较。中心化方式、阈值、样本数和种子都属于口径，要与读数一起记录。第四，干预后用同一测量复验，“损失好像好了”不算数：RMSNorm 漏项的版本损失同样在降，只有 gradcheck 的结果会翻转。</p>
+<p>测量按时间分三类。训练前的检查针对静态结构与初始化，一次性做完，通常几秒；训练中的在线监控每步或每 k 步记录，代价必须远小于一步训练；事后的离线深挖按需进行，可以很贵。图 9.2-1 把三个时间点与 L0–L7 交叉，每格放该处的首选工具。</p>
+<figure class="lesson-diagram"><img src="../figures/ch127-diagnosis-map.svg" alt="上方是诊断闭环：症状、按层定位假设、选测量、与参考值和对照比较、干预、用同一测量复验，读数未回到参考范围时回到“按层定位假设”，转向下一层。下方是八行三列的诊断地图。L0 数据与标签（9.2.4）：训练前为网络入口可视化、泄露检测以及零输入与打乱标签的短训练对照，事后为标签错误审计。L1 实现（9.2.3）：训练前为初始损失、反传依赖、hook、gradcheck、单元测试、过拟合小批次，训练中为 hook 逐层统计。L2 数值（9.3.1）：训练中为 loss scale 与跳步、非有限值标志，事后为首个非有限模块与 detect_anomaly。L3 前向信号与参数化（9.3.2–9.3.5）：训练前为逐层 RMS、χ1 与 ξc、Jacobian 谱、Pre/Post-LN 梯度、坐标检查，训练中为权重与更新的谱范数，事后为经验 NTK 变化量。L4 表示（9.4）：训练前为注意力秩坍缩，训练中为有效秩、休眠比例、注意力熵与 sink，事后为 CKA、探针、lens、NC、内在维数与离群特征。L5 梯度与更新（9.5.1–9.5.2）：训练中为更新比、更新 RMS、Adam 的 RMSt 统计量、ε 地板与梯度噪声尺度，事后为逐样本梯度与梯度多样性。L6 曲率与动力学（9.5.3–9.5.5）：训练前为小模型代理、学习率敏感度与块级 Hessian 异质性，训练中为最大特征值 λmax 对 2/η、尖峰 z 分数、梯度范数分位数与最大 logit，事后为 Hutchinson 迹、SLQ 谱密度、地形切片、LMC 壁垒与权重谱。L7 结论可信度（9.2.4）：训练前为超参三分、scaling law 外推与续训逐位一致的短训练，事后为多种子配对消融与 isolation plot。左侧箭头注明上游先查。"><figcaption>图 9.2-1　诊断地图。上：诊断闭环。下：纵轴是一次训练步的数据流 L0–L7，横轴是测量的时间点，格中是首选工具，颜色标出主小节所在的章。L1–L2 有精确判据，先查；L3–L6 只有参考范围，后查。（教学示意）</figcaption></figure>
+<h2 id="symptom-map">9.2.2　症状、部位与工具怎样对应</h2>
+<p>表 9.2-1 从症状出发，每行给出先查的层、首选工具和判据。同一症状常对应多个层，按表中的顺序从上游排查。</p>
+<table><caption>表 9.2-1　症状入口：先查哪一层，用什么测，和什么比</caption>
+<thead><tr><th scope="col">症状</th><th scope="col">先查的层</th><th scope="col">首选工具</th><th scope="col">参考值或判据</th></tr></thead>
+<tbody>
+<tr><td>初始损失不对</td><td>L1 → L3</td><td>初始损失与 logit 标准差（<a href="#before-training">9.2.3</a>）；逐层 RMS（<a href="ch128.html#variance-propagation">9.3.2</a>）</td><td>\(\ln C\)；本章 64 类为 4.1589，读出层误用 N(0,1) 时 16.12</td></tr>
+<tr><td>损失完全不降</td><td>L1 → L0 → L2</td><td>单元测试、过拟合小批次（<a href="#before-training">9.2.3</a>）；负对照（<a href="#controls-reproducibility">9.2.4</a>）；非有限值扫描（<a href="ch128.html#nonfinite">9.3.1</a>）</td><td>权重衰减设为 0 时，一步后每个参数都变，梯度非 None 且非零；20 个样本能压到接近 0</td></tr>
+<tr><td>下降很慢或早早平台</td><td>L5 → L3 → L1</td><td>逐层 \(\|\Delta W\|/\|W\|\)、裁剪前的逐层梯度范数、梯度 RMS 对 Adam 的 \(\varepsilon\)（<a href="ch130.html#update-size">9.5.1</a>）；逐层 RMS 与 Jacobian 谱（<a href="ch128.html#variance-propagation">9.3.2</a>、<a href="ch128.html#jacobian-isometry">9.3.3</a>）；gradcheck（<a href="#before-training">9.2.3</a>）</td><td>SGD 下各层更新比相近，约 \(10^{-3}\)；AdamW 下更新比落在 \((0.23\sim1)\,\eta/\mathrm{RMS}(W)\) 内，但它会抹平梯度失衡，要另看逐层梯度范数；梯度 RMS \(s\) 远大于 \(\varepsilon\)，且 \(\sqrt{\hat v_i}&lt;\varepsilon\) 的坐标比例很小（稀疏梯度层逐层 RMS 会掩盖它），\(s\approx\varepsilon\) 时更新减半；自定义反向通过 gradcheck</td></tr>
+<tr><td>发散或出现 NaN</td><td>L2 → L6</td><td>首个非有限模块、detect_anomaly（<a href="ch128.html#nonfinite">9.3.1</a>）；HVP 幂迭代求 \(\lambda_{\max}\)（<a href="ch130.html#curvature">9.5.3</a>），与 \(2/\eta\) 对照（<a href="ch130.html#stability-edge">9.5.4</a>）</td><td>各层输出有限；\(\lambda_{\max}\) 不持续越过 \(2/\eta\)（Adam 看 \(\lambda_1(P^{-1}H)\) 对 \(38/\eta\)）</td></tr>
+<tr><td>损失尖峰或振荡</td><td>L6 → L5 → L4 → L0</td><td>尖峰 z 分数、最大注意力 logit（<a href="ch130.html#spikes-landscape">9.5.5</a>）；Adam 的 RMS<sub>t</sub>（<a href="ch130.html#update-size">9.5.1</a>）；注意力熵（<a href="ch129.html#unit-health">9.4.3</a>）；回退到尖峰前的 checkpoint、跳过批次重跑（<a href="ch130.html#spikes-landscape">9.5.5</a>）</td><td>见表 9.2-3；熵骤降常与损失振荡同时出现；回放需要批次只由步号决定（<a href="#controls-reproducibility">9.2.4</a>）</td></tr>
+<tr><td>加深后训不动，或 Q/K 梯度远小于 V</td><td>L3 → L4</td><td>逐层 RMS 与 \(\chi_1\)（<a href="ch128.html#variance-propagation">9.3.2</a>）；Jacobian 谱（<a href="ch128.html#jacobian-isometry">9.3.3</a>）；残差流二阶矩与 LN 位置（<a href="ch128.html#residual-normalization">9.3.4</a>）；注意力秩坍缩（<a href="ch129.html#collapse">9.4.2</a>）</td><td>无残差、无 LN 时 \(\chi_1\approx1\)，Jacobian 谱集中（\(s_{\max}^2/\mathrm{mean}(s^2)\) 小，\(s\lt10^{-3}\) 的比例低）；有残差时 \(\mathbb E\|x\|^2/d\) 随深度有界；注意力堆叠的中心化有效秩随深度保持，\(\|X\|\) 与最大 logit 有界</td></tr>
+<tr><td>放大宽度后最优学习率漂移</td><td>L3</td><td>坐标检查与 μP（<a href="ch128.html#width-depth-scaling">9.3.5</a>）</td><td>一步后各层变化量的坐标尺度随宽度平坦</td></tr>
+<tr><td>改了批量或学习率后行为变化</td><td>L5 → L6</td><td>梯度噪声尺度 \(B_{\text{simple}}\) 与临界批量（<a href="ch130.html#gradient-noise">9.5.2</a>）；\(\lambda_{\max}\) 与 Hessian 迹（<a href="ch130.html#curvature">9.5.3</a>）对 \(2/\eta\)、学习率敏感度（<a href="ch130.html#stability-edge">9.5.4</a>）</td><td>批量远小于临界批量时，加大批量几乎按比例减少步数，远大于时多出的样本主要在耗算力；\(B_{\text{simple}}\) 只给量级，且依赖学习率；全批量梯度下降中 \(\lambda_{\max}\) 停在 \(2/\eta\) 附近是正常的稳定性边缘</td></tr>
+<tr><td>表示坍缩，下游或探针变差</td><td>L4</td><td>有效秩（<a href="ch129.html#rank-spectrum">9.4.1</a>）；注意力秩坍缩、维度坍缩（<a href="ch129.html#collapse">9.4.2</a>）；休眠比例（<a href="ch129.html#unit-health">9.4.3</a>）</td><td>与初始化时、同口径的健康基线比较</td></tr>
+<tr><td>量化或剪枝后性能骤降，注意力集中在首 token</td><td>L4</td><td>massive activations、outlier features、attention sink（<a href="ch129.html#unit-health">9.4.3</a>）</td><td>阈值见表 9.2-2 的 L4 行；健康的语言模型也有 sink，看它随训练的变化</td></tr>
+<tr><td>训练损失低得反常</td><td>L0 → L1</td><td>反传依赖（<a href="#before-training">9.2.3</a>）；泄露检测（<a href="#controls-reproducibility">9.2.4</a>）</td><td>输出 \(t\) 只依赖 \(\le t\) 的位置和本样本</td></tr>
+<tr><td>不可复现，或差别落在噪声内</td><td>L7</td><td>续训逐位比较、多种子配对消融（<a href="#controls-reproducibility">9.2.4</a>）</td><td>完整恢复时最大权重差为 0；配对 \(t\) 超过临界值</td></tr>
+<tr><td>训练好、泛化差</td><td>L0 → L7</td><td>零输入先验基线与泄露检测（<a href="#controls-reproducibility">9.2.4</a>）；评测设计（<a href="ch80.html">8.2</a>、<a href="ch82.html">8.4</a>）</td><td>本次运行的验证损失高于零输入先验基线：标签错位或泄露；低于基线但训练–验证差距大：转第 8 篇的评测设计</td></tr>
+</tbody></table>
+<p>表 9.2-2 列出四章的全部工具，按层排列，重复出现的方法合并为一行。“参考值或判据”只写最稳妥的一句，推导、口径与原文出处在所链小节。时间点写作前、中、后，分别指训练前、训练中、事后。</p>
+<table class="framework"><caption>表 9.2-2　四章诊断工具总表</caption>
+<thead><tr><th scope="col">工具</th><th scope="col">测什么</th><th scope="col">参考值或判据</th><th scope="col">时间点与代价</th><th scope="col">小节</th></tr></thead>
+<tbody>
+<tr><th scope="colgroup" colspan="5">跨层</th></tr>
+<tr><td>训练监控最小标量集</td><td>损失、梯度范数、更新 RMS、RMS<sub>t</sub>、最大注意力 logit、\(\log Z\)、激活尺度、loss scale</td><td>见表 9.2-3</td><td>中；每步几次归约</td><td><a href="#symptom-map">9.2.2</a></td></tr>
+<tr><th scope="colgroup" colspan="5">L0 数据与标签</th></tr>
+<tr><td>数据管线检查</td><td>网络入口处的张量与标签、增强是否与标签同步、训练与评估是否泄露</td><td>无数值阈值；常用测试集平均至少 3.3% 的标签有错 <a class="cite" href="#ref-12">[S9.2-2]</a></td><td>前；人工核对加断言</td><td><a href="#controls-reproducibility">9.2.4</a></td></tr>
+<tr><td>标签错误审计（confident learning）</td><td>按模型预测概率标出可能错标的样本</td><td>候选必须人工复核：众包核对中平均只有 51% 的候选确为错误 <a class="cite" href="#ref-12">[S9.2-2]</a></td><td>后；一组样本外预测加人工复核</td><td><a href="#controls-reproducibility">9.2.4</a></td></tr>
+<tr><td>负对照：零输入、打乱标签</td><td>模型是否用上输入，标签是否与输入对齐</td><td>零输入落在先验基线 \(-\sum_k q_k\ln\pi_k\)；真实运行的验证损失高于该基线，说明输入与标签错位</td><td>前；正式训练前一到两次短训练</td><td><a href="#controls-reproducibility">9.2.4</a></td></tr>
+<tr><th scope="colgroup" colspan="5">L1 实现（计算图）</th></tr>
+<tr><td>初始损失与 logit 尺度</td><td>第一步之前的交叉熵与 logit 标准差</td><td>\(\ln C\)；类别不平衡时为先验熵</td><td>前；一次前向</td><td><a href="#before-training">9.2.3</a></td></tr>
+<tr><td>反传依赖</td><td>输出 \((b,t)\) 依赖哪些输入</td><td>只依赖 \(\le t\) 的位置和本样本，其余梯度精确为零</td><td>前；一次反传</td><td><a href="#before-training">9.2.3</a></td></tr>
+<tr><td>forward/backward hook</td><td>逐层激活与梯度的统计量</td><td>无通用阈值，与初始化时的读数比较</td><td>前、中；每层一次归约</td><td><a href="#before-training">9.2.3</a></td></tr>
+<tr><td>gradcheck 与 gradgradcheck</td><td>自定义反向是否等于数值 Jacobian；二阶反向是否自洽</td><td>float64 下 \(|J_a-J_n|\le10^{-5}+10^{-3}|J_n|\)</td><td>前；每个输入坐标两次前向</td><td><a href="#before-training">9.2.3</a></td></tr>
+<tr><td>ML 单元测试</td><td>参数是否注册、梯度是否非零、走一步后是否都变</td><td>三项全过；“损失下降”不能代替</td><td>前；一步训练</td><td><a href="#before-training">9.2.3</a></td></tr>
+<tr><td>过拟合一个小批次</td><td>能否把固定小批次压到最低可达损失</td><td>接近 0；准确率为 1 而损失卡在常数，说明损失结构有错</td><td>前；数百步</td><td><a href="#before-training">9.2.3</a></td></tr>
+<tr><th scope="colgroup" colspan="5">L2 数值</th></tr>
+<tr><td>NaN/Inf 定位</td><td>第一个输出非有限的模块与反向节点</td><td>有限或非有限；detect_anomaly 只查 NaN</td><td>中、后；每步一次 isfinite 归约，定位时逐模块 hook 或开 detect_anomaly，较慢</td><td><a href="ch128.html#nonfinite">9.3.1</a></td></tr>
+<tr><td>混合精度诊断</td><td>fp16 溢出与下溢、GradScaler 跳步、bf16 累加误差</td><td>fp16 最大有限值 65504，最小正次正规数 \(2^{-24}\)</td><td>中；每步</td><td><a href="ch128.html#nonfinite">9.3.1</a></td></tr>
+<tr><th scope="colgroup" colspan="5">L3 前向信号与参数化</th></tr>
+<tr><td>He/Glorot 方差递推</td><td>逐层预激活 RMS</td><td>ReLU 网络取 \(n_{\text{in}}\mathrm{Var}[w]=2\) 时逐层方差不变</td><td>前；一次前向</td><td><a href="ch128.html#variance-propagation">9.3.2</a></td></tr>
+<tr><td>平均场长度与相关映射、\(\chi_1\)、\(\xi_c\)</td><td>两个输入的相关随深度怎样演化</td><td>\(\chi_1=1\) 是有序与混沌的临界；偏离时相关以深度尺度 \(\xi_c\) 指数趋于不动点</td><td>前；数值积分</td><td><a href="ch128.html#variance-propagation">9.3.2</a></td></tr>
+<tr><td>输入–输出 Jacobian 谱与动力学等距</td><td>Jacobian 奇异值的分布</td><td>平均增益为 1 不够，要看谱是否集中：\(s_{\max}^2/\mathrm{mean}(s^2)\) 小，\(s\lt10^{-3}\) 的比例低</td><td>前；完整 Jacobian 或随机投影</td><td><a href="ch128.html#jacobian-isometry">9.3.3</a></td></tr>
+<tr><td>残差分支缩放与无归一化初始化</td><td>残差流方差随深度的增长</td><td>初始化时分支接近恒等，方差随深度有界</td><td>前；一次前向</td><td><a href="ch128.html#residual-normalization">9.3.4</a></td></tr>
+<tr><td>Pre-LN 与 Post-LN 的残差流二阶矩与逐层梯度</td><td>初始化时 \(\mathbb E\|x\|^2/d\) 与各层的梯度范数</td><td>Post-LN 第二个 LN 之前 \(\mathbb E\|x\|^2/d\approx3/2\)；Pre-LN 第 \(l\) 块后落在 \(1+l/2\) 与 \(1+3l/2\) 之间；末层梯度对 \(L\) 的双对数斜率 Post-LN 约 0、Pre-LN 约 \(-1/2\)；逐层梯度的分布随设定而异，在自己的架构上测</td><td>前；一次反传</td><td><a href="ch128.html#residual-normalization">9.3.4</a></td></tr>
+<tr><td>abc 参数化与 μP</td><td>各层初始化、乘子与学习率随宽度的指数</td><td>μP 下最优学习率不随宽度漂移</td><td>前；设计阶段</td><td><a href="ch128.html#width-depth-scaling">9.3.5</a></td></tr>
+<tr><td>坐标检查</td><td>走几步后激活与 logit 变化量的坐标尺度随宽度的斜率</td><td>斜率为 0，即随宽度平坦</td><td>前；每个宽度几步</td><td><a href="ch128.html#width-depth-scaling">9.3.5</a></td></tr>
+<tr><td>Depth-μP、\(1/\sqrt L\) 残差与 CompleteP</td><td>超参能否随深度迁移</td><td>最优学习率随深度平坦</td><td>前；多个深度的扫描</td><td><a href="ch128.html#width-depth-scaling">9.3.5</a></td></tr>
+<tr><td>特征学习的谱条件</td><td>权重及其更新的谱范数</td><td>\(\|W\|_*\) 与 \(\|\Delta W\|_*\) 均为 \(\Theta(\sqrt{n_{\text{out}}/n_{\text{in}}})\)</td><td>中；每层幂迭代</td><td><a href="ch128.html#width-depth-scaling">9.3.5</a></td></tr>
+<tr><td>按层范数的最速下降</td><td>更新在所选算子范数下的大小（modular norm、sign descent、Muon）</td><td>设计视角，无阈值</td><td>前；设计阶段</td><td><a href="ch128.html#width-depth-scaling">9.3.5</a></td></tr>
+<tr><td>u-μP</td><td>激活、权重、梯度是否保持单位尺度</td><td>初始化时各张量 RMS 约为 1</td><td>前；设计阶段</td><td><a href="ch128.html#width-depth-scaling">9.3.5</a></td></tr>
+<tr><td>lazy/NTK 与特征学习的区分</td><td>经验 NTK 在训练中的相对变化</td><td>变化随宽度趋于 0 为 lazy 区</td><td>后；多次 Jacobian</td><td><a href="ch128.html#width-depth-scaling">9.3.5</a></td></tr>
+<tr><th scope="colgroup" colspan="5">L4 表示</th></tr>
+<tr><td>有效秩 erank 与 RankMe</td><td>奇异值质量分布在多少个方向上</td><td>介于 1 与秩之间；只在固定样本数、同一中心化口径下比较</td><td>中；每 k 步一次 SVD</td><td><a href="ch129.html#rank-spectrum">9.4.1</a></td></tr>
+<tr><td>稳定秩、数值秩、srank<sub>δ</sub>、参与率</td><td>能量集中在几个方向</td><td>同一奇异值谱的不同摘要，读数不能互换</td><td>中；同一次 SVD</td><td><a href="ch129.html#rank-spectrum">9.4.1</a></td></tr>
+<tr><td>α-ReQ</td><td>协方差特征值幂律衰减的指数</td><td>\(\alpha\approx1\) 为参考，是必要不充分条件；拟合区间与样本数固定后才能比较</td><td>后；一次特征分解</td><td><a href="ch129.html#rank-spectrum">9.4.1</a></td></tr>
+<tr><td>LiDAR</td><td>LDA 判别谱的有效秩</td><td>需要同一样本的多个增强；只做相对比较</td><td>后；多视图前向加一次广义特征分解</td><td><a href="ch129.html#rank-spectrum">9.4.1</a></td></tr>
+<tr><td>TwoNN 内在维数</td><td>表示所在流形的维数</td><td>真值约 20 以上时估计偏低，只当下界 <a class="cite" href="#ref-4">[S9.2-3]</a></td><td>后；近邻搜索</td><td><a href="ch129.html#rank-spectrum">9.4.1</a></td></tr>
+<tr><td>目标函数的内在维数</td><td>随机子空间里达到 90% 性能所需的维数</td><td>只在同族模型之间比较</td><td>后；多次训练</td><td><a href="ch129.html#rank-spectrum">9.4.1</a></td></tr>
+<tr><td>注意力秩坍缩</td><td>token 表示相对秩 1 的残差</td><td>纯注意力随深度以双指数速度趋于秩 1；跳连保住中心化秩，但无归一化时尺度会爆炸，要同时记中心化有效秩、\(\|X\|\) 与最大 logit</td><td>前；一次前向</td><td><a href="ch129.html#collapse">9.4.2</a></td></tr>
+<tr><td>shaped attention、E-SPA 等修复</td><td>修复后 token 相关随深度的演化</td><td>与未修复的同深度堆叠对照</td><td>前；设计阶段</td><td><a href="ch129.html#collapse">9.4.2</a></td></tr>
+<tr><td>SSL 完全坍缩与维度坍缩</td><td>归一化输出的逐维标准差、嵌入协方差谱</td><td>完全坍缩时逐维标准差为 0，健康时约为 \(1/\sqrt d\) <a class="cite" href="#ref-13">[S9.2-4]</a></td><td>中；每 k 步</td><td><a href="ch129.html#collapse">9.4.2</a></td></tr>
+<tr><td>Neural Collapse（NC1–NC4）与 CDNV</td><td>类内与类间协方差之比、类均值的几何</td><td>训练误差到 0 后 NC1 继续下降；类均值两两余弦趋于 \(-1/(C-1)\) <a class="cite" href="#ref-7">[S9.2-5]</a></td><td>后；全训练集一次前向，按类统计均值与协方差</td><td><a href="ch129.html#collapse">9.4.2</a></td></tr>
+<tr><td>嵌入各向异性与 rogue 维度</td><td>随机样本表示的平均余弦、各维对余弦的贡献</td><td>少数维度可以主导余弦，先逐维标准化再比较</td><td>后；一次前向加逐维统计</td><td><a href="ch129.html#collapse">9.4.2</a></td></tr>
+<tr><td>dead 与 τ-dormant 单元</td><td>单元在探测集上的相对平均激活</td><td>层内得分均值为 1，不超过 τ 记为休眠</td><td>中；每 k 步一次前向</td><td><a href="ch129.html#unit-health">9.4.3</a></td></tr>
+<tr><td>可塑性丧失的综合监控</td><td>有效秩、休眠比例、权重范数、曲率随任务的变化</td><td>没有哪个单一指标能因果地解释可塑性丧失</td><td>中；每 k 步合并上面几项的读数</td><td><a href="ch129.html#unit-health">9.4.3</a></td></tr>
+<tr><td>massive activations 与 super weights</td><td>隐藏状态的最大幅值与中位数之比</td><td>幅值超过 100，且约为中位数的 1000 倍 <a class="cite" href="#ref-25">[S9.2-6]</a></td><td>中、后；hook 里每层一次最大值与中位数归约</td><td><a href="ch129.html#unit-health">9.4.3</a></td></tr>
+<tr><td>outlier features</td><td>少数特征维度上的大幅值</td><td>LLM.int8() 以幅值 6.0 作为离群阈值 <a class="cite" href="#ref-17">[S9.2-7]</a></td><td>后；一次前向加逐维统计</td><td><a href="ch129.html#unit-health">9.4.3</a></td></tr>
+<tr><td>attention sink 与 Sink<sub>ε</sub></td><td>首 token 得到的平均注意力</td><td>健康的语言模型也有 sink，看它随训练的变化</td><td>中；抽样几行</td><td><a href="ch129.html#unit-health">9.4.3</a></td></tr>
+<tr><td>注意力熵与熵坍缩</td><td>每个头注意力分布的熵</td><td>熵骤降常与损失振荡同时出现</td><td>中；抽样几行</td><td><a href="ch129.html#unit-health">9.4.3</a></td></tr>
+<tr><td>CKA（含去偏与 minibatch 版本）</td><td>两组表示的相似度</td><td>对正交变换和各向同性缩放不变，对一般可逆线性变换不具不变性 <a class="cite" href="#ref-5">[S9.2-8]</a>；样本少、维度高时用去偏版</td><td>后；每对层一次 \(n\times n\) Gram 矩阵</td><td><a href="ch129.html#compare-readout">9.4.4</a></td></tr>
+<tr><td>SVCCA 与 PWCCA</td><td>两组表示的典型相关</td><td>列中心化后维度 ≥ 样本数−1 时退化 <a class="cite" href="#ref-5">[S9.2-8]</a></td><td>后；每对层两次 SVD 加一次 CCA</td><td><a href="ch129.html#compare-readout">9.4.4</a></td></tr>
+<tr><td>互近邻对齐</td><td>两组表示的 k 近邻重合比例</td><td>无公认阈值，只做相对比较</td><td>后；每对表示一次 k 近邻搜索</td><td><a href="ch129.html#compare-readout">9.4.4</a></td></tr>
+<tr><td>probing 与 control task</td><td>探针精度与 selectivity</td><td>报告 selectivity（任务精度减 control task 精度），不只报精度</td><td>后；训练探针</td><td><a href="ch129.html#compare-readout">9.4.4</a></td></tr>
+<tr><td>logit lens 与 tuned lens</td><td>中间层直接解码到词表的预测</td><td>logit lens 在部分模型上有系统偏差，tuned lens 偏差更小</td><td>后；logit lens 每层一次解码，tuned lens 另训逐层仿射变换</td><td><a href="ch129.html#compare-readout">9.4.4</a></td></tr>
+<tr><th scope="colgroup" colspan="5">L5 梯度与更新</th></tr>
+<tr><td>逐层 \(\|\Delta W\|/\|W\|\)、梯度范数与 Adam 稳态更新 RMS</td><td>每步相对更新的大小</td><td>SGD 下的经验值约 \(10^{-3}\) <a class="cite" href="#ref-30">[S9.2-9]</a>；AdamW 下按 \((0.23\sim1)\,\eta/\mathrm{RMS}(W)\) 估区间，噪声主导时 Adam 更新 RMS 约为 \(0.23\,\eta\)（\(\beta_1=0.9\)）</td><td>中；每步或每 k 步</td><td><a href="ch130.html#update-size">9.5.1</a></td></tr>
+<tr><td>有效学习率与转动平衡</td><td>归一化层之前的权重每步转过的角度</td><td>权重衰减让角更新趋于由 \(\eta\)、\(\lambda\) 决定的平衡值</td><td>中；每 k 步逐行算转角</td><td><a href="ch130.html#update-size">9.5.1</a></td></tr>
+<tr><td>Adam 二阶矩滞后与 StableAdamW</td><td>RMS<sub>t</sub>，即 \(\sqrt{\mathrm{mean}(g^2/\hat v)}\)</td><td>正常时约为 1，尖峰先于损失尖峰 <a class="cite" href="#ref-21">[S9.2-10]</a></td><td>中；每步</td><td><a href="ch130.html#update-size">9.5.1</a></td></tr>
+<tr><td>梯度 RMS 与 Adam 的 ε 地板</td><td>梯度 RMS 与 ε 之比；\(\sqrt{\hat v_i}&lt;\varepsilon\) 的坐标比例</td><td>梯度 RMS 接近 ε 时更新幅度下降 <a class="cite" href="#ref-26">[S9.2-11]</a>；坐标 \(i\) 的有效步长按 \(s_i/(s_i+\varepsilon)\) 打折，\(s=\varepsilon\) 时减半；稀疏梯度层要看坐标比例，不能只看逐层 RMS</td><td>中；每步逐层一次归约</td><td><a href="ch130.html#update-size">9.5.1</a></td></tr>
+<tr><td>梯度噪声尺度与临界批量</td><td>\(B_{\text{simple}}=\mathrm{tr}\,\Sigma/\|G\|^2\)</td><td>只给临界批量的量级</td><td>中；两档批量</td><td><a href="ch130.html#gradient-noise">9.5.2</a></td></tr>
+<tr><td>逐样本梯度（torch.func）</td><td>每个样本单独的梯度</td><td>是工具，无阈值</td><td>后；按需</td><td><a href="ch130.html#gradient-noise">9.5.2</a></td></tr>
+<tr><td>梯度多样性</td><td>\(\sum_i\|g_i\|^2\) 与 \(\|\sum_i g_i\|^2\) 之比</td><td>无通用阈值，重复样本使它变小</td><td>后；需要逐样本梯度</td><td><a href="ch130.html#gradient-noise">9.5.2</a></td></tr>
+<tr><th scope="colgroup" colspan="5">L6 曲率与动力学</th></tr>
+<tr><td>HVP 与幂迭代</td><td>Hessian 最大特征值 \(\lambda_{\max}\)</td><td>与 \(2/\eta\) 对照</td><td>中、后；每次迭代一次 HVP</td><td><a href="ch130.html#curvature">9.5.3</a></td></tr>
+<tr><td>Hutchinson 迹估计</td><td>\(\mathrm{tr}\,H\)</td><td>无偏，方差随探针数 k 按 \(1/k\) 下降</td><td>后；k 次 HVP</td><td><a href="ch130.html#curvature">9.5.3</a></td></tr>
+<tr><td>随机 Lanczos 求积（SLQ）</td><td>Hessian 谱密度：bulk 与离群值</td><td>在小网络上与完整特征值直方图对照</td><td>后；k 个探针各 m 步 Lanczos</td><td><a href="ch130.html#curvature">9.5.3</a></td></tr>
+<tr><td>块级 Hessian 谱异质性</td><td>初始化时各参数块谱密度之间的平均 JS 距离（JS0）</td><td>原文表 1 中 CNN 约 0.1，Transformer 为数十到数百；用于选 SGD 还是 Adam，不是训练中的监控量</td><td>前；每块一次 SLQ，原始做法的代价与一次训练相当</td><td><a href="ch130.html#curvature">9.5.3</a></td></tr>
+<tr><td>尖锐度与泛化</td><td>ε-sharpness、adaptive sharpness</td><td>只在同一参数化、同一学习率下比较</td><td>后；每个点一次内层优化</td><td><a href="ch130.html#curvature">9.5.3</a></td></tr>
+<tr><td>渐进变尖与稳定性边缘</td><td>\(\lambda_{\max}\) 随训练相对 \(2/\eta\) 的位置</td><td>全批量梯度下降中 \(\lambda_{\max}\) 升到 \(2/\eta\) 附近后停住 <a class="cite" href="#ref-11">[S9.2-1]</a></td><td>中；每 k 步</td><td><a href="ch130.html#stability-edge">9.5.4</a></td></tr>
+<tr><td>Adam 的预条件锐度</td><td>\(\lambda_1(P^{-1}H)\)</td><td>\(\beta_1=0.9\) 时在 \(38/\eta\) 附近平衡 <a class="cite" href="#ref-18">[S9.2-12]</a></td><td>中；每 k 步数十次 HVP，预条件取自优化器状态</td><td><a href="ch130.html#stability-edge">9.5.4</a></td></tr>
+<tr><td>学习率敏感度与小模型代理</td><td>学习率扫描上损失偏离最优的期望</td><td>小模型最大注意力 logit 的规模趋势预测了 4.8B 模型的发散 <a class="cite" href="#ref-26">[S9.2-11]</a></td><td>前；一组小模型</td><td><a href="ch130.html#stability-edge">9.5.4</a></td></tr>
+<tr><td>损失尖峰的检测与处置</td><td>损失与梯度范数的 z 分数、spike score；回退并跳过数据</td><td>spike score 统计偏离前 1000 个值滚动均值至少 7σ 的比例 <a class="cite" href="#ref-29">[S9.2-13]</a>；PaLM 从约 100 步前重启，跳过 200–500 个批次 <a class="cite" href="#ref-22">[S9.2-14]</a></td><td>中；每步一次归约</td><td><a href="ch130.html#spikes-landscape">9.5.5</a></td></tr>
+<tr><td>梯度范数日志与分位数裁剪</td><td>裁剪前梯度范数的分布与被裁剪的比例</td><td>阈值以 90 分位为起点，超过 50% 的步被裁剪即属过度 <a class="cite" href="#ref-23">[S9.2-15]</a></td><td>中；每步</td><td><a href="ch130.html#spikes-landscape">9.5.5</a></td></tr>
+<tr><td>logit 增长、z-loss 与 QK-norm</td><td>最大注意力 logit、输出 \(\log Z\)</td><td>小模型实验中最大注意力 logit 超过 \(10^4\) 的点全部发散 <a class="cite" href="#ref-26">[S9.2-11]</a></td><td>中；每步抽样几行或用上界</td><td><a href="ch130.html#spikes-landscape">9.5.5</a></td></tr>
+<tr><td>1D 插值与 filter-normalized 2D 切片</td><td>沿给定方向的损失剖面</td><td>方向要按 filter 归一化，否则受参数尺度左右</td><td>后；51×51 的网格需 2601 次全量前向</td><td><a href="ch130.html#spikes-landscape">9.5.5</a></td></tr>
+<tr><td>线性模式连通性</td><td>两个解之间插值路径上的误差壁垒</td><td>壁垒小于 2% 视为对 SGD 噪声稳定 <a class="cite" href="#ref-8">[S9.2-16]</a></td><td>后；至少两次训练</td><td><a href="ch130.html#spikes-landscape">9.5.5</a></td></tr>
+<tr><td>权重谱重尾指数 α（WeightWatcher）</td><td>权重经验谱密度的幂律指数</td><td>适用前提有争议，只在同族模型之间比较</td><td>后；每层一次权重 SVD</td><td><a href="ch130.html#spikes-landscape">9.5.5</a></td></tr>
+<tr><th scope="colgroup" colspan="5">L7 结论可信度</th></tr>
+<tr><td>确定性与续训一致性</td><td>中断续训与不中断训练的权重差</td><td>逐位相同；本章完整恢复时最大权重差为 0</td><td>前；正式训练前两次短训练</td><td><a href="#controls-reproducibility">9.2.4</a></td></tr>
+<tr><td>多种子受控消融</td><td>改动带来的差与种子标准差之比</td><td>同种子配对的 \(t\) 超过临界值</td><td>后；每个配置 k 个种子</td><td><a href="#controls-reproducibility">9.2.4</a></td></tr>
+<tr><td>Tuning Playbook 的超参三分</td><td>科学、干扰、固定超参的划分</td><td>比较之前先把干扰超参调优掉</td><td>前；设计阶段</td><td><a href="#controls-reproducibility">9.2.4</a></td></tr>
+<tr><td>isolation plot</td><td>在干扰超参上取最优后，科学超参的效果</td><td>每个点都是干扰超参调优后的最优试验</td><td>后；每个科学超参取值一组调参试验</td><td><a href="#controls-reproducibility">9.2.4</a></td></tr>
+<tr><td>scaling law 外推</td><td>大规模运行的损失是否落在小规模趋势上</td><td>偏离超过种子标准差时，先查配置、数据与实现</td><td>前；一组小模型</td><td><a href="#controls-reproducibility">9.2.4</a></td></tr>
+</tbody></table>
+<p>训练中每步记录的最小标量集见表 9.2-3。它们都只需一次归约，合计代价远小于一步训练。统计量留在设备上，每隔若干步一起取回主机，不要每层同步一次（本书建议）。融合注意力核不把分数矩阵写回内存，最大注意力 logit 可以在抽样的几行上单独算，或用 Cauchy–Schwarz 上界 \(\max_i\|q_i\|\max_j\|k_j\|/\sqrt{d_h}\)。Wortsman 等报告的是第 0 层的最大值，因为这一层通常最大（§3.3 脚注 3） <a class="cite" href="#ref-26">[S9.2-11]</a>。</p>
+<table><caption>表 9.2-3　训练中每步记录的最小标量集</caption>
+<thead><tr><th scope="col">标量</th><th scope="col">先暴露什么</th><th scope="col">参考值或判据</th><th scope="col">展开</th></tr></thead>
+<tbody>
+<tr><td>训练损失及其滑动 z 分数</td><td>尖峰、平台、发散</td><td>OLMo 2 把偏离前 1000 个值滚动均值至少 7 个标准差的点所占百分比记为 spike score（§3.2） <a class="cite" href="#ref-29">[S9.2-13]</a></td><td><a href="ch130.html#spikes-landscape">9.5.5</a></td></tr>
+<tr><td>裁剪前的全局梯度范数</td><td>尖峰的先兆、裁剪过度</td><td>阈值以 90 分位为起点；超过 50% 的步被裁剪属于过度，此时应直接降学习率 <a class="cite" href="#ref-23">[S9.2-15]</a></td><td><a href="ch130.html#spikes-landscape">9.5.5</a></td></tr>
+<tr><td>逐层更新 RMS 或 \(\|\Delta W\|/\|W\|\)</td><td>某些层不学、学习率失配</td><td>SGD 下 CS231n 的经验值约 \(10^{-3}\) <a class="cite" href="#ref-30">[S9.2-9]</a>；AdamW 下按 \((0.23\sim1)\,\eta/\mathrm{RMS}(W)\) 估区间；归一化层之前、带权重衰减的层由 \(\eta\lambda\) 决定，经验值没有判别力</td><td><a href="ch130.html#update-size">9.5.1</a></td></tr>
+<tr><td>Adam 的 RMS<sub>t</sub></td><td>二阶矩估计滞后</td><td>正常时接近 1；在 patch embedding 层，30 次损失尖峰中有 28 次出现在 RMS<sub>t</sub> 尖峰之后 1–8 步，偶然出现的概率为 1%（§3.4） <a class="cite" href="#ref-21">[S9.2-10]</a></td><td><a href="ch130.html#update-size">9.5.1</a></td></tr>
+<tr><td>每层最大注意力 logit</td><td>注意力 logit 增长</td><td>小模型实验中超过 \(10^4\) 的点全部发散（§3.3） <a class="cite" href="#ref-26">[S9.2-11]</a></td><td><a href="ch130.html#spikes-landscape">9.5.5</a></td></tr>
+<tr><td>输出 logit 的 \(\log Z\)</td><td>输出 logit 漂移</td><td>PaLM 的 z-loss 为 \(10^{-4}\log^2 Z\)，作用是让 \(\log Z\) 接近 0（§5） <a class="cite" href="#ref-22">[S9.2-14]</a></td><td><a href="ch130.html#spikes-landscape">9.5.5</a></td></tr>
+<tr><td>各层激活 RMS 与最大绝对值</td><td>尺度爆炸、massive activation</td><td>与初始化时的读数比较；massive activation 指幅值超过 100、约为该隐藏状态中位数 1000 倍的激活（§2） <a class="cite" href="#ref-25">[S9.2-6]</a></td><td><a href="ch129.html#unit-health">9.4.3</a></td></tr>
+<tr><td>loss scale 与跳过的步数（fp16）</td><td>溢出</td><td>偶发的跳步与缩小属于 GradScaler 的正常行为；持续缩小说明某层在溢出；默认设置见 <a href="ch95.html#mixed-precision-training">9.1.3</a></td><td><a href="ch128.html#nonfinite">9.3.1</a></td></tr>
+</tbody></table>
+<h2 id="before-training">9.2.3　训练开始前就能核对的数</h2>
+<p>初始损失测读出层在第一步之前的尺度。各类 logit 几乎相等时，C 类交叉熵等于 \(\ln C\)。Karpathy 把它列为搭好训练骨架后的第一批检查（§2 “verify loss @ init”） <a class="cite" href="#ref-6">[S9.2-17]</a>，CS231n 给出 CIFAR-10 的值 2.302 <a class="cite" href="#ref-30">[S9.2-9]</a>。本章程序（CPU，torch 2.9.1，下同）用 32-256-64 的 MLP 在 4096 个随机样本上做一次前向（片段 1）：默认初始化下损失 4.1813，\(\ln 64=4.1589\)，logit 标准差 0.229。默认的 <code>nn.Linear</code> 权重取 \(U(\pm1/\sqrt{n_{\text{in}}})\)，读出层输出因此很小 <a class="cite" href="#ref-31">[S9.2-18]</a>。读出层换成 N(0,1)（模拟未缩放地沿用 <code>nn.Embedding</code> 的默认初始化做权重共享，教学设定），损失变成 16.12，logit 标准差 6.75；按 64 个独立高斯 logit 估算，主项是 6.75 乘以 64 个标准正态最大值的期望（约 2.34），与实测相符（本章估算）。类别不平衡时参考值换成先验熵，Karpathy 建议把最后一层偏置设成先验（§2 “init well”） <a class="cite" href="#ref-6">[S9.2-17]</a>。这项检查只是必要条件：读出层权重与偏置全为零时损失恰好是 \(\ln C\)，说明不了前面各层；label smoothing、z-loss 计入总损失时参考值要改写；分母按序列而非有效 token 平均（<a href="ch95.html#microbatch-denominator">9.1.2</a>）时初值照样接近 \(\ln V\)。</p>
+<p>反传依赖测信息流的结构。取样本 \(b\)、位置 \(t\) 的输出求和作为平凡损失，反传到输入，梯度非零的位置与样本就是它的依赖（片段 2）。因果模型的输出 \(t\) 只能依赖位置 \(\le t\) 和本样本，集合以外的梯度必须精确为零，判据没有阈值（§2 “use backprop to chart dependencies”） <a class="cite" href="#ref-6">[S9.2-17]</a>。程序对 \((T,B,d)=(8,4,16)\) 的时间优先输入做因果 SDPA：正确实现下 \(t=0\) 到 7 都只依赖 \(\le t\) 和样本 1；掩码错一位（<code>tril(diagonal=1)</code>）时，\(t=3\) 依赖位置 [0, 1, 2, 3, 4]；用 <code>view</code> 代替 <code>transpose</code> 时，样本 1 依赖样本 [0, 1, 2, 3]。两种错误的前向和损失都正常，Karpathy 指出 view 版本通常仍能训练得不错 <a class="cite" href="#ref-6">[S9.2-17]</a>；掩码泄漏则让训练损失低得反常。训练模式的 BatchNorm、批内负例的对比损失、按批计算的 MoE 负载均衡本来就跨样本耦合，测试前要关掉，或列为预期内的依赖。ReLU 死区会让本应非零的梯度恰好为零，所以要换几组随机输入，首、中、尾的位置都测。token 是整数，梯度取在 embedding 的输出上。</p>
+<p>hook 是逐层测量的入口，后三章都依赖它。<code>register_forward_hook</code> 在 <code>forward()</code> 之后以 <code>hook(module, args, output)</code> 调用；<code>register_full_backward_hook</code> 通常在模块输入的梯度算完时以 <code>hook(module, grad_input, grad_output)</code> 调用，<code>grad_input</code> 只对应位置参数 <a class="cite" href="#ref-31">[S9.2-18]</a>。片段 3 的 <code>capture</code> 按调用顺序收集指定类型模块的输出，并返回拆钩函数。程序在三层 Linear 的 MLP 上核对：backward hook 收到的输出梯度等于解析值 \(2\,\mathrm{out}/\mathrm{numel}\)，拆钩后残留 0 个 hook。陷阱在触发次数：普通前向 3 次；套上非重入激活检查点（<a href="ch114.html#activation-checkpointing">9.8.2</a>）后，反向时重算前向会再触发 hook，共 5 次；把 <code>early_stop</code> 设为 False 后是 6 次。PyTorch 2.9.1 的非重入检查点默认 <code>early_stop=True</code>，重算出最后一个需要的保存张量就停 <a class="cite" href="#ref-31">[S9.2-18]</a>；最后一个 Linear 反向需要的是它的输入，即第二个 ReLU 的输出，所以最后一层不重算。在检查点区域里，按调用累加的逐层统计会把重算的层算两次，重算哪些层又取决于 <code>early_stop</code>，统计要按“每步每个模块的首次调用”去重（本书建议）。<a href="ch114.html#memory-ledger">9.8.1</a> 用 <code>saved_tensors_hooks</code> 量 autograd 保存的字节，这里的 hook 量数值。</p>
+<p>gradcheck 测自定义反向是否等于数值 Jacobian。<code>torch.autograd.gradcheck</code> 对每个输入坐标做中心差分得到 \(J_n\)，与反向给出的 \(J_a\) 逐元素比较，判据是 \(|J_a-J_n|\le\mathrm{atol}+\mathrm{rtol}\,|J_n|\)，默认 eps=1e-6、atol=1e-5、rtol=1e-3，文档注明这些默认值按双精度设计；<code>gradgradcheck</code> 把 <code>autograd.grad(..., create_graph=True)</code> 包成新函数再交给 gradcheck <a class="cite" href="#ref-32">[S9.2-19]</a>，所以它只检查二阶导与一阶反向是否自洽，不检查一阶反向是否等于前向的导数；基本用法见 <a href="ch25.html#section-5-2-6">5.2.6</a>。程序写了一个 RMSNorm 的 <code>autograd.Function</code>，\(y=x\odot w/r\)，\(r=\sqrt{\overline{x^2}+10^{-6}}\)，对 \(x\) 的导数是 \(\partial y_i/\partial x_j=w_i\big(\delta_{ij}/r-x_ix_j/(d\,r^3)\big)\)，在反向里埋两种错误（片段 4）：drop_term 漏掉第二项，即 \(r\) 对 \(x\) 的依赖；save_r 把前向的中间量 \(r\) 存下来在反向里复用。float64、默认容差下（片段 5），正确实现两项都是 True；漏项时 gradcheck False、gradgradcheck True；保存 \(r\) 时 gradcheck True、gradgradcheck False。两项检查互不替代。漏项版本与数值 Jacobian 的最大绝对差为 1.658，Jacobian 元素的最大绝对值是 2.063，正确实现为 6.0e-10；非对角元素完全由漏掉的 \(-w_ix_ix_j/(d\,r^3)\) 构成，相对误差 100%，远超 rtol（本章推导）。save_r 的失败与 <code>save_for_backward</code> 的文档一致：保存既非输入也非输出的张量可能让二阶反向出错，应在反向里重算，或作为输出返回 <a class="cite" href="#ref-32">[S9.2-19]</a>。</p>
+<p>数值 Jacobian 本身有多准，取决于步长 \(h\)。中心差分的截断误差是 \(O(h^2)\)，舍入误差约为 \(\varepsilon/h\)（\(\varepsilon\) 为机器精度），总误差 \(c_1h^2+c_2\varepsilon/h\) 在 \(h\sim\varepsilon^{1/3}\) 处最小（本章推导）。程序在 16 个随机方向上测方向导数的相对误差并取中位数（图 9.2-2）。float64 在 \(h\) 从 1e-1 缩到 1e-5 的过程中每缩小 10 倍误差降 100 倍（5.1e-03、4.9e-05、4.9e-07、4.9e-09、4.8e-11），在 \(h\)=1e-6 处最小，为 4.4e-11，\(\varepsilon^{1/3}\)=6.1e-06；float32 的最小值 2.4e-05 出现在 \(h\)=1e-3，\(\varepsilon^{1/3}\)=4.9e-03，到默认的 1e-6 时误差已是 3.2e-02。所以同一个正确实现改用 float32 后，gradcheck 返回 False，并警告输入不是双精度。CS231n 的经验是相对误差大于 1e-2 多半有错、不超过 1e-7 可以放心，改用双精度能把误差从 1e-2 量级降到 1e-8；不可导点附近的差分会失败，dropout 要关掉或固定种子 <a class="cite" href="#ref-30">[S9.2-9]</a>。</p>
+<figure class="lesson-diagram"><img src="../figures/ch127-finite-difference.svg" alt="双对数图，横轴为步长 h（1e-10 到 1e-1），纵轴为中心差分方向导数的相对误差。float64 曲线呈 U 形：h=1e-1 时 5.1e-03，h=1e-2 时 4.9e-05，h=1e-3 时 4.9e-07，h=1e-4 时 4.9e-09，h=1e-5 时 4.8e-11，h=1e-6 时最小 4.4e-11，此后随 h 减小回升，h=1e-10 时 3.4e-07。float32 曲线：h=1e-1 时 5.1e-03，h=1e-3 时最小 2.4e-05，h=1e-6 时 3.2e-02，h 不大于 1e-8 时误差为 1.0。竖虚线标出 gradcheck 默认 eps=1e-6，以及两种精度的 ε^(1/3)：6.1e-06 与 4.9e-03。"><figcaption>图 9.2-2　中心差分误差的 U 形曲线。右侧是截断误差（\(\propto h^2\)），左侧是舍入误差（\(\propto\varepsilon/h\)），最优步长在 \(\varepsilon^{1/3}\) 附近。gradcheck 的默认 eps=1e-6 对 float64 接近最优，对 float32 已落在舍入区。数据来源：examples/training/diag_basics.py 实测（CPU，torch 2.9.1）。</figcaption></figure>
+<p>损失下降不代表反向正确。同一个网络分别用两种反向训练 300 步，正确版损失 1.362 → 0.049，漏项版 1.362 → 0.063，第一步 lin1 两种梯度的余弦是 0.996。漏掉的只是每行梯度沿 \(x\) 方向的分量，随机方向下约占 \(1/d\) 的能量（\(d=32\)，本章估算），两种梯度几乎同向。这种错误在损失曲线上看不出来，只有 gradcheck 能抓到。</p>
+<p>ML 单元测试测代码是否把每个参数都接进了训练。Breck 等的 ML Test Score 列出 28 项测试，Infra 2 指出：生成随机输入、训练一步梯度下降的简单单元测试，能发现大量常见的库误用；文中还建议训练几轮确认损失下降、故意过拟合，并避免“golden test” <a class="cite" href="#ref-1">[S9.2-20]</a>。程序对三层 MLP 加读出头跑四项测试（片段 6、7）：注册测试沿 <code>grad_fn.next_functions</code> 收集图中实际用到的叶子张量，看它们是否都在 <code>model.parameters()</code> 里；梯度测试看第一次反传后每个参数的梯度是否非 None 且非零；单步测试看 AdamW 走一步后每个参数是否都变了；最后看 50 步过拟合同一小批次时损失是否下降。四种埋入的错误分别被不同的测试抓到（表 9.2-4）。</p>
+<table><caption>表 9.2-4　四项单元测试对四种埋入错误的读数（本章程序实测）</caption>
+<thead><tr><th scope="col">配置</th><th scope="col">图中未注册的叶子</th><th scope="col">梯度为零或 None 的参数</th><th scope="col">走一步后未变的参数</th><th scope="col">50 步损失</th></tr></thead>
+<tbody>
+<tr><td>正确</td><td>0</td><td>0</td><td>0</td><td>1.395 → 0.039</td></tr>
+<tr><td>用 Python list 存子层</td><td>6</td><td>0</td><td>0</td><td>1.395 → 1.303</td></tr>
+<tr><td>第二层后 detach</td><td>0</td><td>4</td><td>4（前两层的权重与偏置）</td><td>1.395 → 1.049</td></tr>
+<tr><td>建好优化器后再换读出头</td><td>0</td><td>0</td><td>2（head.weight、head.bias）</td><td>1.371 → 0.087</td></tr>
+<tr><td>掩码误建成全零</td><td>0</td><td>5</td><td>0</td><td>1.392 → 1.355</td></tr>
+</tbody></table>
+<p>Python list 里的子层不会被 Module 注册，<code>model.parameters()</code> 里只剩读出头，梯度测试和单步测试都看不到这些层，只有注册测试报出 6 个未注册叶子（3 层的权重与偏置）。全零掩码让 5 个参数的梯度恰好为零，单步测试却没有报错：AdamW 的解耦权重衰减对梯度为零但不是 None 的参数照样执行 \(\theta\leftarrow\theta-\eta\lambda\theta\)，这些参数也变了；detach 之后的参数梯度是 None，Adam 与 AdamW 直接跳过它们（<code>adam.py</code> 中的 <code>if p.grad is not None</code>） <a class="cite" href="#ref-33">[S9.2-21]</a>，所以被抓到。“损失下降”这一条在五种配置下全部通过。四项测试要一起跑，单步测试时把权重衰减设为 0（本书建议）。</p>
+<p>过拟合一个小批次测“模型、损失、优化器”这条链能否把固定的小批次压到最低可达损失。Karpathy 建议少到两个样本（§2 “overfit one batch”） <a class="cite" href="#ref-6">[S9.2-17]</a>，CS231n 建议约 20 个样本、关掉正则后应能达到零代价 <a class="cite" href="#ref-30">[S9.2-9]</a>，读法见 <a href="ch32.html#section-2-5-1">2.5.1</a>。这里补一条判据：准确率到 1 而损失停在一个可解释的常数，说明损失的结构错了。程序用 20 个样本、10 类过拟合：正常时损失 8.5e-06、准确率 1.00；把 softmax 的输出再交给 <code>F.cross_entropy</code>（它内部还会做一次 log_softmax），准确率同样是 1.00，损失却停在 1.4612。此时输入落在概率单纯形上，\(-p_y+\ln\sum_k e^{p_k}\) 在 \(p=e_y\) 处最小，为 \(\ln(e+C-1)-1\)，\(C=10\) 时正是 1.4612（本章推导）。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/diag_basics.py" data-snippet="1"><figcaption>片段 1 · 初始化时的期望损失</figcaption><p>第一步之前做一次 no_grad 前向，把交叉熵与 ln C 比较并记下 logit 标准差；embedding_scale=True 模拟读出层沿用 N(0,1) 的错误。</p><pre><code class="language-python">def initial_loss(classes=64, embedding_scale=False):
     torch.manual_seed(0)
     model = nn.Sequential(nn.Linear(32, 256), nn.ReLU(), nn.Linear(256, classes))
     # 常见错误：读出层沿用 nn.Embedding 的默认 N(0,1)（如未缩放的权重共享），没有 1/√fan_in。
@@ -35,8 +171,8 @@
     with torch.no_grad():
         logits = model(x)
     return F.cross_entropy(logits, y).item(), logits.std().item()
-</code></pre><p class="snippet-source">摘自 examples/training/signal_rank.py · initial_loss；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/signal_rank.py" data-snippet="2"><figcaption>片段 2 · 用反传画出依赖关系</figcaption><p>只对样本 b、位置 t 的输出求和并反传；梯度非零的位置和样本就是它的依赖，正确的因果模型只依赖 ≤t 和本样本。</p><pre><code class="language-python">def dependency(forward, b, t, T=8, B=4, d=16):
+</code></pre><p class="snippet-source">摘自 examples/training/diag_basics.py · initial_loss；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/diag_basics.py" data-snippet="2"><figcaption>片段 2 · 用反传画出依赖关系</figcaption><p>只对样本 b、位置 t 的输出求和并反传；梯度非零的位置和样本就是它的依赖，正确的因果模型只依赖 ≤t 和本样本。</p><pre><code class="language-python">def dependency(forward, b, t, T=8, B=4, d=16):
     torch.manual_seed(1)
     x = torch.randn(T, B, d, requires_grad=True)
     # 平凡损失：只取样本 b、位置 t 的输出求和，反传后看梯度落在哪些输入上。
@@ -45,298 +181,146 @@
     positions = touched[:, b].nonzero().flatten().tolist()
     samples = touched.any(0).nonzero().flatten().tolist()
     return positions, samples
-</code></pre><p class="snippet-source">摘自 examples/training/signal_rank.py · dependency；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/signal_rank.py" data-snippet="3"><figcaption>片段 3 · forward hook 插桩</figcaption><p>给指定类型的子模块挂 hook，按调用顺序收集输出并返回拆钩函数；本章其余逐层测量都用它。</p><pre><code class="language-python">def capture(model, kind):
+</code></pre><p class="snippet-source">摘自 examples/training/diag_basics.py · dependency；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/diag_basics.py" data-snippet="3"><figcaption>片段 3 · forward hook 插桩</figcaption><p>给指定类型的子模块挂前向 hook，按调用顺序收集输出并返回拆钩函数；9.3–9.5 的逐层测量都用它。</p><pre><code class="language-python">def capture(model, kind):
     # 给每个 kind 类型的子模块挂前向 hook，输出按调用顺序存进列表；返回列表与拆钩函数。
     outputs = []
     handles = [m.register_forward_hook(lambda m, i, o: outputs.append(o.detach()))
                for m in model.modules() if isinstance(m, kind)]
     return outputs, lambda: [h.remove() for h in handles]
-</code></pre><p class="snippet-source">摘自 examples/training/signal_rank.py · capture；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="signal-propagation">9.2.2　信号能否穿过整张网络</h2>
-<p>初始化先要回答：信号的尺度能否逐层保持。无偏置的全连接 ReLU 网络中，第 \(l\) 层预激活 \(y_l=W_lx_l\)，\(x_l=\mathrm{ReLU}(y_{l-1})\)。权重独立、零均值时 \(\mathrm{Var}[y_l]=n_l\mathrm{Var}[w_l]\,\mathbb E[x_l^2]\)。\(y_{l-1}\) 关于 0 对称，ReLU 只保留一半，所以 \(\mathbb E[x_l^2]=\tfrac12\mathrm{Var}[y_{l-1}]\)。连乘得 He 等的式 (9)：</p>
-<p>\[ \mathrm{Var}[y_L]=\mathrm{Var}[y_1]\prod_{l=2}^{L}\tfrac12\,n_l\mathrm{Var}[w_l] \]</p>
-<p>每个因子等于 1，就要 \(\mathrm{Var}[w]=2/n_\text{in}\)，即式 (10) 的标准差 \(\sqrt{2/n_\text{in}}\)。反向梯度满足形状相同的递推，\(n_\text{in}\) 换成 \(n_\text{out}\)（§2.2） <a class="cite" href="#ref-5">[S9.2-4]</a>。Glorot 与 Bengio 对工作在线性区的激活写出前向条件 \(n_i\mathrm{Var}[W^i]=1\) 和反向条件 \(n_{i+1}\mathrm{Var}[W^i]=1\)，再取折中 \(2/(n_i+n_{i+1})\)（§4.2.1 式 10–12） <a class="cite" href="#ref-3">[S9.2-5]</a>。</p>
-<p>程序搭 50 层、宽 256、无偏置的 ReLU 网络，batch 512，输入 N(0,1)，记 \(g=n\mathrm{Var}[w]\)。按上式，第 \(l\) 层预激活的理论 RMS 是 \(\sqrt{g\,(g/2)^{l-1}}\)。下表是片段 4 用 hook 取到的实测值。</p>
-<table><caption>50 层、宽 256 的 ReLU 网络逐层预激活 RMS（本章程序实测）</caption>
-<thead><tr><th scope="col">\(\mathrm{Var}[w]\)</th><th scope="col">第 1 层</th><th scope="col">第 10 层</th><th scope="col">第 25 层</th><th scope="col">第 50 层</th><th scope="col">第 50 层理论值</th></tr></thead>
-<tbody>
-<tr><td>\(1/n_\text{in}\)</td><td>1</td><td>0.044</td><td>0.000201</td><td>2.88e-08</td><td>4.21e-08</td></tr>
-<tr><td>\(2/n_\text{in}\)（He）</td><td>1.42</td><td>1.41</td><td>1.16</td><td>0.968</td><td>1.41</td></tr>
-<tr><td>\(3/n_\text{in}\)</td><td>1.74</td><td>10.7</td><td>185</td><td>2.44e+04</td><td>3.57e+04</td></tr>
-</tbody></table>
-<p>每层乘 \(g/2\)，三种初始化的每层实测都在理论值的 2 倍以内（程序断言，只对这一组随机数成立，见下文）。偏差的结构更值得看：实测除以理论，三种初始化在第 10、25、50 层都约为 1.00、0.82、0.68。程序对三种初始化用同一组随机数，只按 \(\sqrt g\) 缩放；ReLU 正齐次又没有偏置，三个网络互为常数倍，相对偏差完全相同。第 50 层低出的 32% 来自这个宽 256 的实例逐层涨落的累积，不是递推写错（图 9.2-1 左）。</p>
-<p>递推给的是 \(\mathrm{RMS}^2\) 对权重分布的期望。有限宽度下，He 初始化的 ReLU 层把 \(\|x_l\|^2\) 乘上一个均值为 1、方差约 \(5/n\) 的随机因子，\(L\) 层累积后 log RMS 近似正态，均值约 \(-5L/(4n)\)，标准差约 \(\sqrt{5L/n}/2\)（本章推导）。\(L=49\)、\(n=256\) 时，典型实例比理论值低约 21%（中位数 0.79），log 标准差 0.49。程序换 100 组随机数复核：第 50 层 RMS 与理论值之比的中位数 0.83，log 标准差 0.42，范围 0.17–1.94，15% 的种子落在 2 倍带外。所以理论值是这条带的均值，不是中位数；第 50 层的 0.68 落在带内，上面的 2 倍断言只是这组随机数的性质。Roberts、Yaida 与 Hanin 把有限宽度修正的展开参数写成深宽比 \(r=L/n\)（式 0.19）；\(L\) 与宽度可比时，同为临界初始化的不同实例，有的信号爆炸，有的衰减（§3.3） <a class="cite" href="#ref-21">[S9.2-6]</a>。这里 \(r\approx0.2\)。Hanin 与 Nica 对 ReLU 网络的 NTK 对角元得到同一个指数：二阶矩与均值平方之比 \(\simeq e^{5d/n}\)（\(d\) 深度、\(n\) 宽度，定理 1） <a class="cite" href="#ref-13">[S9.2-7]</a>。</p>
-<p>RMS 只说明尺度。同一个 He 网络，第 50 层 RMS 0.968，表示的有效秩（9.2.3 定义）却从第 1 层的 191.2 降到 8.6，中心化后是 191.1 降到 34.8，9.2.3 再细读这组数。</p>
-<figure class="lesson-diagram"><img src="../figures/ch127-signal.svg" alt="左：50 层宽 256 的 ReLU 网络逐层预激活 RMS，对数纵轴；三种初始化 1/n_in、2/n_in、3/n_in 的理论递推线与第 1、10、25、50 层实测点，第 50 层实测 2.88e-08、0.968、2.44e+04，理论 4.21e-08、1.41、3.57e+04。右：32 层 tanh 网络四种配置的 Jacobian 奇异值范围：高斯 0.5 最大 0.00013，高斯 1 最大 7.33，正交 1 在 0.46 到 0.86，高斯 4 最大 6400"><figcaption>图 9.2-1　尺度与谱。左：三种初始化下逐层预激活 RMS，实线为 He 等式 (7)(9) 的递推，圆点为实测；三组实测相对理论的偏差完全相同，因为三个网络用同一组随机数、互为常数倍。右：tanh 网络输入-输出 Jacobian 奇异值的范围，低于 \(10^{-3}\) 的部分画到底边并标出比例；临界高斯网络的平均增益接近 1，谱却很宽。数据来源：examples/training/signal_rank.py 实测（CPU，torch 2.9.1）。</figcaption></figure>
-<p>RMS 检查的是平均增益。反向传播用到的是输入-输出 Jacobian \(J=\prod_l D_lW_l\)，\(D_l=\mathrm{diag}(\phi'(h^l))\)（Pennington 等式 2） <a class="cite" href="#ref-7">[S9.2-8]</a>，奇异值 \(s_i\) 说明每个方向被放大多少倍。Poole 等的 \(\chi_1=\sigma_w^2\,\mathbb E[\phi'(h)^2]\) 是单层 \(\|Ju\|^2/\|u\|^2\) 的期望（式 7） <a class="cite" href="#ref-6">[S9.2-9]</a>：\(\chi_1&lt;1\) 为有序相，\(\chi_1>1\) 为混沌相，\(\chi_1=1\) 为临界。tanh 在 \(\sigma_b=0\)、输入很小时临界点是 \(\sigma_w^2=1\)。</p>
-<p>临界只保证 \(\mathbb E[s^2]\approx1\)。Pennington 等证明，高斯权重即使在临界点，\(JJ^\top\) 特征值的方差仍随深度增长，线性高斯网络的方差为 \(L\)、最大特征值约 \(eL\)（§2.4）；正交权重配合工作在近线性区的激活，才能让全部奇异值集中在 1 附近（§2.5.2 对 hard-tanh 的分析） <a class="cite" href="#ref-7">[S9.2-8]</a>。这种性质称为动力学等距（dynamical isometry），由 Saxe 等提出（§3） <a class="cite" href="#ref-4">[S9.2-10]</a>。片段 5 在 RMS 0.1 的输入处求 32 层、宽 256 的 tanh 网络的完整 Jacobian（float64），比较四种配置（图 9.2-1 右）。</p>
-<table><caption>32 层 tanh 网络输入-输出 Jacobian 的奇异值（本章程序实测）</caption>
-<thead><tr><th scope="col">权重</th><th scope="col">mean(\(s^2\))</th><th scope="col">\(s_\min\)</th><th scope="col">\(s_\max\)</th><th scope="col">\(s&lt;10^{-3}\) 的比例</th></tr></thead>
-<tbody>
-<tr><td>高斯，\(\sigma_w^2=0.5\)（有序）</td><td>2.42e-10</td><td>&lt;1e-3</td><td>0.00013</td><td>1.00</td></tr>
-<tr><td>高斯，\(\sigma_w^2=1\)（临界）</td><td>0.764</td><td>&lt;1e-3</td><td>7.33</td><td>0.64</td></tr>
-<tr><td>正交，\(\sigma_w^2=1\)（临界）</td><td>0.611</td><td>0.46</td><td>0.86</td><td>0.00</td></tr>
-<tr><td>高斯，\(\sigma_w^2=4\)（混沌）</td><td>5.43e+05</td><td>&lt;1e-3</td><td>6.4e+03</td><td>0.66</td></tr>
-</tbody></table>
-<p>有序相所有方向都在 \(10^{-3}\) 以下。混沌相 mean(\(s^2\)) 达到 \(5.43\times10^5\)，仍有 66% 的方向低于 \(10^{-3}\)：少数方向爆炸，多数方向消失。临界高斯网络 mean(\(s^2\))=0.764，只看平均增益会判为健康，可 64% 的方向低于 \(10^{-3}\)，最大放大 7.33 倍。正交网络的奇异值全部落在 [0.46, 0.86]；mean(\(s^2\)) 只有 0.611，是因为 32 层 tanh 的 \(\phi'&lt;1\) 仍在压缩，接近等距指的是谱集中。Pennington 等在深 200 的 CIFAR-10 网络上看到，最接近等距的正交 tanh 比 ReLU 训练快得多（§3，图 4） <a class="cite" href="#ref-7">[S9.2-8]</a>。</p>
-<p>完整 Jacobian 要做 \(n\) 次反传，只适合小网络。大网络可以用随机向量的 \(\|Jv\|^2/\|v\|^2\) 估计 mean(\(s^2\))，再对 \(J^\top J\) 做 Lanczos 迭代估计两端。这项测量对去掉归一化、改初始化或改残差缩放的网络最有用；带残差和归一化的网络是否接近等距也要测，不能默认（本书建议）。输入-输出 Jacobian 也不是对参数的 Jacobian。</p>
-<p>残差把方差的连乘改成累加：初始化时 \(\mathrm{Var}(x_{\ell+1})=\mathrm{Var}(x_\ell)+\mathrm{Var}(f_\ell(x_\ell))\) <a class="cite" href="#ref-16">[S9.2-11]</a>。De 与 Smith 指出，BatchNorm 把第 \(\ell\) 个分支压到只贡献该块输出方差的约 \(1/(\ell+1)\)，深层网络在初始化时接近恒等；去掉归一化后，线性残差网络第 \(\ell\) 块 skip 路径的方差是 \(2^{\ell-1}\)（§2.1，图 2）。SkipInit 在分支末端乘可学习标量 \(\alpha\)，无归一化时取 \(\alpha\le1/\sqrt d\)（\(d\) 为残差块数）即可训练，\(\alpha=1\) 在深 100 以上失败，作者推荐 \(\alpha=0\)（表 1 及说明） <a class="cite" href="#ref-14">[S9.2-12]</a>。Fixup 同样把分支最后一层置零，并把分支内其余权重层乘以 \(L^{-1/(2m-2)}\)（\(m\) 为分支层数，§3 Fixup 规则） <a class="cite" href="#ref-11">[S9.2-13]</a>；它的推导以 SGD 的一步更新为对象。零初始化的分支在第 0 步是恒等映射，前向 RMS 检查必然“健康”，要配合 9.2.4 的更新量测量。</p>
-<p>Brock、De 与 Smith 把这种分析画成信号传播图（SPP）：初始化后输入一批 N(0,1) 噪声，在每个残差块输出处画三条线，即按通道求均值后平方再平均、按通道求方差再平均（作者认为这一条最能反映爆炸与衰减）、分支末端与 skip 相加之前的通道方差（§3） <a class="cite" href="#ref-16">[S9.2-11]</a>。在 BN-ReLU 的 ResNetV2-600 上，通道方差在每个 stage 内随深度线性增长，到 transition block 重置到接近 1（§3，图 1） <a class="cite" href="#ref-16">[S9.2-11]</a>。片段 3 的 hook 加三行统计就是一张 SPP。Pre-LN 与 Post-LN 的梯度尺度见 <a href="ch43.html#section-2-16-1">2.16.1</a>，残差流方差随深度累积见 <a href="ch10.html#section-3-11-3">3.11.3</a>。</p>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/signal_rank.py" data-snippet="4"><figcaption>片段 4 · 逐层 RMS 与 He 递推对照</figcaption><p>hook 取每层预激活的 RMS，理论值按每层乘 gain2/2 递推（He 等式 7、9）。</p><pre><code class="language-python">def activation_rms(gain2, depth=50, width=256):
-    torch.manual_seed(2)
-    model = plain_mlp(depth, width, gain2)
-    outputs, remove = capture(model, nn.Linear)
-    with torch.no_grad():
-        model(torch.randn(512, width))
-    remove()
-    rms = [o.square().mean().sqrt().item() for o in outputs]
-    # He 等 2015 式(7)(9)：输入 N(0,1) 时 Var[y_1]=gain2，此后每层乘 ½·n·Var[w] = gain2/2。
-    theory = [math.sqrt(gain2 * (gain2 / 2) ** l) for l in range(depth)]
-    return rms, theory, outputs
-</code></pre><p class="snippet-source">摘自 examples/training/signal_rank.py · activation_rms；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/signal_rank.py" data-snippet="5"><figcaption>片段 5 · 输入-输出 Jacobian 的奇异值</figcaption><p>在 RMS 0.1 的输入处用 autograd 求完整 Jacobian（float64），再取奇异值。</p><pre><code class="language-python">def jacobian_singular_values(gain2, orthogonal, depth=32, width=256):
-    torch.manual_seed(3)
-    model = plain_mlp(depth, width, gain2, act=nn.Tanh, orthogonal=orthogonal).double()
-    # 输入 RMS 取 0.1（q⁰=0.01）：tanh 工作在近线性区，σw²=1 才是临界点（χ1=1）。
-    x = 0.1 * torch.randn(width, dtype=torch.float64)
-    # 输入-输出 Jacobian J = ∏ D_l W_l（Pennington 等 2017 式(2)），用 autograd 一次求出。
-    jac = torch.autograd.functional.jacobian(model, x)
-    return torch.linalg.svdvals(jac)
-</code></pre><p class="snippet-source">摘自 examples/training/signal_rank.py · jacobian_singular_values；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="representation-rank">9.2.3　表示还剩多少维</h2>
-<p>RMS 和 Jacobian 回答的是增益。另一个问题是：一批样本经过某层之后，表示还张成多少个独立方向。把 \(N\) 个样本（或 token）在某层的输出排成 \(Z\in\mathbb R^{N\times d}\)，奇异值 \(\sigma_1\ge\sigma_2\ge\cdots\)。精确的矩阵秩对噪声不稳定，常用三个连续指标。Roy 与 Vetterli 的有效秩先把奇异值归一化成分布 \(p_k=\sigma_k/\sum_j\sigma_j\)，再取熵的指数（§2.1 式 1，定义 1）：</p>
-<p>\[ \mathrm{erank}(Z)=\exp\Big(-\sum_k p_k\ln p_k\Big),\qquad 1\le\mathrm{erank}(Z)\le\mathrm{rank}(Z) \]</p>
-<p>它对非零的整体缩放和酉变换不变（§2.2 性质 2–3） <a class="cite" href="#ref-1">[S9.2-14]</a>。RankMe 用的正是这个定义，作者强调它只用于比较同一方法的不同运行，实践中取 25600 个样本（§3.1 式 1–2，附录 G） <a class="cite" href="#ref-25">[S9.2-15]</a>。稳定秩 \(\|Z\|_F^2/\|Z\|_2^2=\sum_k\sigma_k^2/\sigma_1^2\) 不超过秩，对小扰动稳定（定理 1.1 与注 1.3） <a class="cite" href="#ref-2">[S9.2-16]</a>。参与率 \(\mathrm{PR}=(\sum_k\lambda_k)^2/\sum_k\lambda_k^2\)，\(\lambda_k=\sigma_k^2\)；对列中心化的 \(Z\)，\(\lambda_k\) 就是协方差的特征值（§2.2） <a class="cite" href="#ref-36">[S9.2-17]</a>。</p>
-<p>三者可以放进同一族。令 \(q_k=\sigma_k^2/\sum_j\sigma_j^2\)，Rényi 熵 \(H_\alpha(q)=\frac{1}{1-\alpha}\ln\sum_kq_k^\alpha\)，则 \(\mathrm{rank}=e^{H_0(q)}\)，\(\mathrm{PR}=e^{H_2(q)}\)，稳定秩 \(=e^{H_\infty(q)}\)。有效秩用的是 \(p\propto\sigma\)，不是 \(q\propto\sigma^2\)；\(p\propto\sigma^t\) 的熵随 \(t\) 不增，于是有一条链（本章推导）：</p>
-<p>\[ \text{stable}\le\mathrm{PR}\le e^{H_1(q)}\le\mathrm{erank}\le\mathrm{rank} \]</p>
-<p>Skean 等的矩阵熵按 \(\sigma^2\) 归一化（§3.2 式 1），与 RankMe 的数值不能混比 <a class="cite" href="#ref-34">[S9.2-18]</a>。</p>
-<p>程序先在谱已知的矩阵上核对。16 个相等奇异值时三者都等于 16。\(\sigma=[10,1\times15]\) 时，闭式值为有效秩 \(\exp H(\sigma/25)=9.953\)，PR \(=115^2/(100^2+15)=1.321\)，稳定秩 \(=115/100=1.150\)，实测与闭式逐项相差不到 \(10^{-9}\)（片段 6）。同一个矩阵，有效秩说约 10 维，PR 和稳定秩说约 1 维。前者对尾部敏感，后两者只看能量集中在哪里。选哪个指标，取决于问的是“还剩多少方向”，还是“能量被几个方向占据”。</p>
-<p>回到 9.2.2 的 He 网络（图 9.2-2 右）。第 50 层线性层的输出（预激活，512×256）未中心化有效秩 8.6，中心化后 34.8；中心化矩阵的 PR 1.62，稳定秩 1.28，<code>torch.linalg.matrix_rank</code> 却给出 152。未中心化的读数主要被一个公共方向压低：随深度增加，ReLU 网络把不同输入映射得越来越平行，第 1、10、25、50 层样本间的平均余弦是 0.00、0.89、0.95、0.99，所有样本共享的方向独占了 \(\sigma_1\)。中心化之后，能量仍集中在一两个方向。152 也不是阈值造出来的：第 49 层有 103 个 ReLU 单元在全部 512 个样本上都为负，初始化时就已死亡，第 50 层的输入（第 49 层的 ReLU 输出）只剩 153 个活单元，在 float64 下精确秩为 152，第 50 层的表示不可能超过它。谱在这里断崖式下落，\(\sigma_{152}/\sigma_1=8.7\times10^{-5}\)，\(\sigma_{153}/\sigma_1=1.6\times10^{-7}\)。<code>matrix_rank</code> 的默认阈值是 \(\sigma_1\cdot\max(m,n)\cdot\varepsilon\) <a class="cite" href="#ref-40">[S9.2-19]</a>，float32 下 512×256 的矩阵约为 \(6\times10^{-5}\sigma_1\)，正好落在断崖之间，所以它在这里报告的是死单元。它回答的是数值可逆性，不回答表示是否坍缩。报告秩时要写明是否中心化、哪个指标、多少样本。</p>
-<p>样本数本身就设了上限。下面注意力实验的输入是 64 个 128 维标准高斯向量，有效秩 59.3，不是 64，更不是 128；后面每层都应与这个有限样本值比。PR 的朴素估计也随样本数有偏：高斯数据、观测全部坐标时近似有 \(1/\mathrm{PR}_\text{朴素}\approx1/N+1/\mathrm{PR}_\text{真}\)，\(N\) 小时明显偏低（本章推导）；Chun 等给出了校正（§3.1–3.2、§4） <a class="cite" href="#ref-36">[S9.2-17]</a>。对照至少两组：同一结构的随机初始化网络，和在打乱标签的数据上训练到同样步数的同一网络；样本数固定，并对探测集做 bootstrap 给出区间（本书建议）。只打乱样本的顺序不能当对照，行置换不改变奇异值。</p>
-<p>深度方向的坍缩可以直接测。<a href="ch11.html#section-3-12-1">3.12.1</a> 讲过 Dong 等的结论：去掉跳连和 MLP 的纯自注意力网络，输出以双指数速度收敛到秩 1（定理 2.2） <a class="cite" href="#ref-17">[S9.2-20]</a>。片段 7 让 64 个 128 维 token 经过 48 层随机单头 softmax 注意力，\(W_Q,W_K,W_V\) 的元素方差为 \(1/d\)，没有 MLP，比较四种配置：纯注意力、不缩放的残差、分支乘 \(1/\sqrt{48}\) 的残差，这三种都没有任何归一化；第四种在注意力前加不带仿射参数的 LayerNorm（Pre-LN），分支不缩放。相对残差取 Dong 等的 \(\|X-\mathbf 1x^\top\|/\|X\|\)（§2.2），这里 \(x\) 取行均值、范数取 Frobenius。</p>
-<table><caption>48 层随机注意力的秩坍缩（本章程序实测，T=64，d=128，无 MLP）</caption>
-<thead><tr><th scope="col">配置</th><th scope="col">未中心化有效秩：第 0 / 1 / 2 / 8 / 48 层</th><th scope="col">第 48 层中心化有效秩</th><th scope="col">第 48 层相对残差</th><th scope="col">第 48 层 \(\|X\|_F\)</th><th scope="col">第 48 层最大 \(|\text{logit}|\)</th></tr></thead>
-<tbody>
-<tr><td>纯注意力</td><td>59.3 / 34.8 / 1.3 / 1.0 / 1.0</td><td>1.0</td><td>1.18e-07</td><td>4.73</td><td>6.41e-03</td></tr>
-<tr><td>残差，\(\alpha=1\)</td><td>59.3 / 59.1 / 58.7 / 41.9 / 1.0</td><td>34.0</td><td>9.73e-07</td><td>4.95e+08</td><td>9.46e+11</td></tr>
-<tr><td>残差，\(\alpha=1/\sqrt{48}\)</td><td>59.3 / 59.3 / 59.3 / 59.3 / 59.1</td><td>58.4</td><td>9.79e-01</td><td>91.8</td><td>3.82</td></tr>
-<tr><td>Pre-LN 残差，\(\alpha=1\)</td><td>59.3 / 59.1 / 58.7 / 47.8 / 18.6</td><td>57.5</td><td>1.67e-01</td><td>577</td><td>1.71</td></tr>
-</tbody></table>
-<p>纯注意力两层之内有效秩从 59.3 降到 1.3，中心化后同样是 1.0，第 48 层相对残差 \(1.18\times10^{-7}\) 已到 FP32 的舍入底，\(\|X\|_F\) 只有 4.73：这是 Dong 等描述的、由平均造成的坍缩。不缩放的残差保住了前几层（第 8 层 41.9），未中心化有效秩在第 19 层降到 2 以下，第 48 层是 1.0。但这里没有归一化：\(\|X\|_F\) 从 89 涨到 \(4.95\times10^8\)，最大注意力 logit 从第 1 层的 3.8 涨到第 48 层的 \(9.5\times10^{11}\)，注意力退化成 one-hot，被逐层放大的公共方向独占了能量；中心化有效秩仍有 34.0。同一组权重在注意力前加 LayerNorm，最大 logit 停在 1.71，中心化有效秩 57.5。分支乘以 \(1/\sqrt{48}\) 后，第 48 层未中心化有效秩仍是 59.1（图 9.2-2 左）。纯注意力的坍缩来自平均，无归一化残差的“坍缩”来自尺度爆炸，同时记 \(\|X\|\)、最大 logit 和中心化秩才能把两者分开。Noci 等证明，秩坍缩使初始化时 query 与 key 的梯度消失（§3.1 定理 3.2），残差分支按 \(\alpha^2\propto1/L\) 缩放可以保住 token 之间的角度（§3.2 定理 3.3） <a class="cite" href="#ref-22">[S9.2-21]</a>；两者都在均匀注意力、无 LayerNorm 的模型上证明，对真实 Transformer 是启发式。</p>
-<figure class="lesson-diagram"><img src="../figures/ch127-rank.svg" alt="左：48 层随机注意力逐层的有效秩，纯注意力在第 2 层降到 1.3；未缩放无归一化残差在第 8 层 41.9、第 19 层低于 2、第 48 层 1.0，其中心化有效秩第 48 层 34.0；Pre-LN 残差中心化有效秩 57.5；分支乘 1/√48 的残差保持在 59 左右；水平虚线为输入上限 59.3。右：He 网络第 50 层同一表示的五个秩读数，稳定秩 1.28、PR 1.62、未中心化有效秩 8.6、中心化有效秩 34.8、matrix_rank 152"><figcaption>图 9.2-2　同一组奇异值，不同的读法。左：逐层画出 48 层注意力堆叠的有效秩，实线未中心化、虚线中心化。纯注意力两层内塌到秩 1；未缩放、无归一化的残差第 8 层仍有 41.9，第 19 层降到 2 以下，此后停在 1，中心化有效秩却仍有 34.0，这是尺度爆炸而不是平均；同一组权重加 Pre-LN 后中心化有效秩保持在 57.5；分支乘 \(1/\sqrt{48}\) 后保持在输入上限 59.3 附近。右：He 网络第 50 层的表示，RMS 正常（0.968），五个秩读数从 1.28 到 152 相差两个数量级；均值方向与死单元决定了读数。数据来源：examples/training/signal_rank.py 实测（CPU，torch 2.9.1）。</figcaption></figure>
-<p>表示学习里还有维度坍缩：嵌入没有塌成一个点，却落进比 \(d\) 低的子空间。Jing 等的诊断是计算嵌入的协方差（式 1），把奇异值按降序画在对数轴上，掉到零的那一段就是坍缩的维度（§3，图 2） <a class="cite" href="#ref-23">[S9.2-22]</a>。它与有效秩用的是同一组奇异值；画出全谱，比只报一个数能多看到尾部的形状。</p>
-<p>单元一级的维度损失是死单元：ReLU 单元在整个探测集上输出都为零，就不再收到梯度。Sokar 等把它推广成相对指标：第 \(\ell\) 层单元 \(i\) 的得分 \(s_i^\ell=\mathbb E_x|h_i^\ell(x)|\big/\frac{1}{H^\ell}\sum_k\mathbb E_x|h_k^\ell(x)|\)，\(s_i^\ell\le\tau\) 称为 \(\tau\)-休眠（\(\tau\)-dormant，§3 定义 3.1）。按式 (1) 得分的层内均值为 1。实验默认 \(\tau=0.1\)，附录表 2 的 DQN 设置用 0.025 <a class="cite" href="#ref-26">[S9.2-23]</a>。整层都死时分母为 0，片段 8 把整层记为 dormant。</p>
-<p>程序在三隐层 ReLU 分类网络上做一步 SGD，用 2048 个探测样本统计。lr=0.1 的对照下，三层的 dead 比例都是 0.000，\(\tau=0.1\) 的 dormant 比例是 0.000、0.035、0.141。lr=100 的一步之后，dead 是 0.000、0.141、0.367，dormant 是 0.000、0.434、0.559，越靠后的层损失越重。对照组的 dormant 也不为零：它是相对指标，健康网络里也有一批输出偏小的单元，要看相对对照的变化和趋势。这是一次破坏性的大步，不是持续学习，数值不能与 Sokar 等的曲线比较。</p>
-<p>另一类异常是少数坐标特别大。Sun 等把巨量激活（massive activation）定义为绝对值超过 100、约为所在隐藏状态中位数绝对值 1000 倍以上的激活（§2）；LLaMA2-7B 某层最大值 2622.0，中位数 0.2（表 1），把它们置零后困惑度从 5.47 变成无穷（表 3） <a class="cite" href="#ref-30">[S9.2-24]</a>。它们只出现在起始 token、分隔符等少数位置的固定维度上（§2.2） <a class="cite" href="#ref-30">[S9.2-24]</a>，与注意力汇的关系见 <a href="ch09.html#section-3-10-3">3.10.3</a>。hook 记下每层 \(\max|h|\) 与 \(|h|\) 中位数之比即可监控。有效秩对逐坐标缩放不是不变的，一个离群维度就能显著拉低它（本章推导），所以秩下降时先查离群坐标（本书建议）。</p>
-<p>比较两层或两个模型的表示常用 CKA（中心化核对齐，centered kernel alignment）。线性核、列已中心化时 \(\mathrm{CKA}(X,Y)=\|Y^\top X\|_F^2/(\|X^\top X\|_F\|Y^\top Y\|_F)\)（§3 式 3–4，§5 式 14），它对正交变换和各向同性缩放不变，对一般可逆线性变换不具不变性（§4 表 1） <a class="cite" href="#ref-12">[S9.2-25]</a>。Davari 等证明，少数离群点就能主导线性 CKA：把一部分点沿一个方向平移到无穷远，CKA 趋于一个只由这部分点的占比与几何决定的极限（§3 定理 1），只平移一个点时两组几乎相同的表示 CKA 也会急剧下降（推论 3） <a class="cite" href="#ref-27">[S9.2-26]</a>。在带 massive activation 的层上，CKA 可能主要在比较那几个坐标。报告 CKA 也要带对照：两个随机初始化网络之间的值，和打乱样本对应关系后的值。</p>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/signal_rank.py" data-snippet="6"><figcaption>片段 6 · 有效秩：按 σ 归一化</figcaption><p>p_k=σ_k/Σσ，不平方，与 RankMe 同口径；参与率与稳定秩改用 σ²。</p><pre><code class="language-python">def effective_rank(z):
-    # Roy &amp; Vetterli 2007 定义 1：p_k = σ_k / Σσ，erank = exp(H(p))；RankMe 同此口径，σ 不平方。
-    p = spectrum(z)
-    p = p / p.sum()
-    return torch.exp(-(p * p.clamp_min(1e-300).log()).sum()).item()
-</code></pre><p class="snippet-source">摘自 examples/training/signal_rank.py · effective_rank；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/signal_rank.py" data-snippet="7"><figcaption>片段 7 · 纯注意力、未缩放残差、1/√L 残差与 Pre-LN</figcaption><p>每层记录未中心化与中心化有效秩、Dong 等的相对残差、‖X‖ 和最大注意力 logit；branch_scale=None 表示没有残差，pre_ln=True 在注意力前加 LayerNorm。</p><pre><code class="language-python">def attention_stack(branch_scale, pre_ln=False, depth=48, T=64, d=128):
-    # branch_scale=None 为纯注意力（无残差）；否则 x ← x + branch_scale·Attn(h)，h 为 x 或 LayerNorm(x)。
-    # 没有 MLP；pre_ln=False 时也没有任何归一化，‖X‖ 与注意力 logit 可以无界增长。
-    torch.manual_seed(5)
-    x = torch.randn(T, d)
-    log = {&quot;erank&quot;: [effective_rank(x)], &quot;centered&quot;: [effective_rank(x - x.mean(0))],
-           &quot;residual&quot;: [1.0], &quot;norm&quot;: [x.norm().item()], &quot;max_logit&quot;: [0.0]}
-    for _ in range(depth):
-        wq, wk, wv = (torch.randn(d, d) / math.sqrt(d) for _ in range(3))
-        h = F.layer_norm(x, (d,)) if pre_ln else x
-        logits = (h @ wq) @ (h @ wk).T / math.sqrt(d)
-        branch = torch.softmax(logits, dim=-1) @ h @ wv
-        x = branch if branch_scale is None else x + branch_scale * branch
-        log[&quot;erank&quot;].append(effective_rank(x))
-        log[&quot;centered&quot;].append(effective_rank(x - x.mean(0)))
-        # Dong 等 2021 的相对残差 ‖X − 1xᵀ‖/‖X‖（此处用 Frobenius 范数、x 取行均值）；FP32 下约 1e-7 即到底。
-        log[&quot;residual&quot;].append(((x - x.mean(0)).norm() / x.norm()).item())
-        log[&quot;norm&quot;].append(x.norm().item())
-        log[&quot;max_logit&quot;].append(logits.abs().max().item())
-    return log
-</code></pre><p class="snippet-source">摘自 examples/training/signal_rank.py · attention_stack；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/signal_rank.py" data-snippet="8"><figcaption>片段 8 · dead 比例与 τ-dormant 得分</figcaption><p>同时统计 E|h|=0 的单元和 Sokar 等式 (1) 的相对得分；整层死亡时不产生 NaN。</p><pre><code class="language-python">def dead_and_dormant(model, x, tau=0.1):
-    outputs, remove = capture(model, nn.ReLU)
-    with torch.no_grad():
-        model(x)
-    remove()
-    dead, dormant = [], []
-    for h in outputs:
-        mean_abs = h.abs().mean(0)
-        # 整批上从未激活的单元记为 dead（τ=0 的极端情形）。
-        dead.append((mean_abs == 0).float().mean().item())
-        # Sokar 等 2023 式(1)：s_i = E|h_i| / 层内平均；整层死亡时分母为 0，全层记为 dormant，避免 NaN。
-        layer_mean = mean_abs.mean()
-        score = mean_abs / layer_mean if layer_mean &gt; 0 else torch.zeros_like(mean_abs)
-        dormant.append((score &lt;= tau).float().mean().item())
-    return dead, dormant
-</code></pre><p class="snippet-source">摘自 examples/training/signal_rank.py · dead_and_dormant；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="update-size">9.2.4　每一步更新有多大</h2>
-<p>训练开始后，最直接的量是每一步把参数改了多少：对每个参数张量记 \(r=\|\Delta W\|_F/\|W\|_F\)，\(\Delta W\) 是优化器实际施加的更新。CS231n 笔记的说法是，粗略的经验法则是这个比值在 1e-3 附近，更低说明学习率可能太小，更高说明可能太大 <a class="cite" href="#ref-38">[S9.2-2]</a>。这条经验值没有推导，示例代码是普通 SGD。Karpathy 在 makemore 第 3 讲记录的则是 \(\log_{10}\big(\mathrm{std}(\eta\nabla W)/\mathrm{std}(W)\big)\)，在 \(-3\) 处画参考线 <a class="cite" href="#ref-41">[S9.2-27]</a>，口径是标准差比。</p>
-<p>程序在 6 层 sigmoid MLP（16-64×5-4）上训练 20 步，取最后一步的逐层比值（图 9.2-3 左）。SGD lr=0.5 时是 1.5e-06、2.3e-05、1.5e-04、1.1e-03、7.6e-03、2.0e-01，跨 5 个数量级，第 4 层恰好落在 1e-3 附近。AdamW lr=1e-3 时是 6.0e-03、7.3e-03、7.0e-03、6.5e-03、5.1e-03、3.5e-03，最大与最小只差约 2 倍。SGD 下比值直接暴露了 sigmoid 深网的梯度消失。AdamW 的逐坐标归一化把它抹平了，比值看起来整齐，梯度尺度的失衡却还在。用 Adam 类优化器时，逐层梯度范数要单独记录。</p>
-<p>AdamW 的比值为什么几乎与层无关，可以算出来。设某坐标的梯度是独立、零均值、方差 \(\sigma^2\) 的噪声。一阶矩 \(m_t=\beta_1m_{t-1}+(1-\beta_1)g_t\) 的稳态方差是 \(\sigma^2(1-\beta_1)^2\sum_k\beta_1^{2k}=\sigma^2(1-\beta_1)/(1+\beta_1)\)，二阶矩 \(\sqrt{v_t}\approx\sigma\)，于是更新的 RMS 是</p>
-<p>\[ \eta\sqrt{\frac{1-\beta_1}{1+\beta_1}}\approx0.229\,\eta\qquad(\beta_1=0.9) \]</p>
-<p>它与 \(\beta_2\) 和梯度大小都无关；Kosson 等表 1 给出同一结论的向量形式，前提是噪声主导、忽略 \(\varepsilon\) 和偏差校正（§3.2） <a class="cite" href="#ref-31">[S9.2-28]</a>。另一端是梯度方向始终一致，\(\hat m/\sqrt{\hat v}\to\mathrm{sign}(g)\)，更新 RMS 就是 \(\eta\)。片段 9 给 AdamW 喂 400 步人工梯度：噪声主导时更新 RMS/lr 为 0.230（理论 0.229），方向一致时为 1.000。</p>
-<p>所以 AdamW 下 \(r\approx(0.23\sim1)\,\eta/\mathrm{RMS}(W)\)。默认初始化、\(n_\text{in}=64\) 的权重 RMS 是 \(1/\sqrt{192}\approx0.072\)，\(\eta=10^{-3}\) 时 \(r\) 应在 \(3.2\times10^{-3}\) 到 \(1.4\times10^{-2}\)；第 1 层 \(n_\text{in}=16\)，区间是 \(1.6\times10^{-3}\) 到 \(6.9\times10^{-3}\)。六个实测值都落在各自区间里（本章估算）。跑出区间，说明梯度既不像噪声也不一致，或者权重范数异常。权重若以 BF16 保存，逐元素相对更新低于约 \(2^{-9}\) 到 \(2^{-8}\)（取决于数值在二进制区间里的位置）就会被舍入吃掉，例子见 <a href="ch25.html#section-5-2-6">5.2.6</a>；这时 \(r\) 反映的是优化器想做的更新而不是实际改动，要在 FP32 主权重上量（本书建议）。</p>
-<p>跟在归一化层前面的权重是尺度不变的，权重衰减与更新会达到平衡。Kosson 等推出 AdamW 下每步的期望转角 \(\hat\eta_r=\sqrt{2\eta\lambda(1-\beta_1)/(1+\beta_1)}\)（§3.2 式 18–21，表 1） <a class="cite" href="#ref-31">[S9.2-28]</a>，小角度时约等于 \(r\)。\(\eta=10^{-3}\)、\(\lambda=0.1\) 时约 \(3.2\times10^{-3}\)（本章估算），只由 \(\eta\lambda\) 决定，在这类层上 1e-3 的经验值没有判别力。平衡也不是一开始就有：\(\|W\|^2\) 按 \((1-\eta\lambda)^{2t}\) 弛豫，时间常数约 \(1/(2\eta\lambda)\)，此例约 5000 步（本章推导，依据 §3.2 的递推），比很多短诊断运行还长。Muon 等按矩阵整体更新的优化器另有尺度规则，见 <a href="ch25.html#section-5-2-6">5.2.6</a>。</p>
-<p>宽度变化时还要问更新量是否随宽度漂移。标准参数化（SP）加 Adam，第一步每个元素的更新是 \(\pm\eta\)，与输入相关的 \(n\) 项求和不相消，\(\Delta h\) 的坐标随宽度 \(n\) 线性增长；读出层权重是 \(n^{-1/2}\) 量级，与 \(\Delta h\) 对齐后再对 \(n\) 个坐标求和，logit 变化随 \(n^{1.5}\) 增长（本章推导）。Tensor Programs V 中 μP（最大更新参数化，maximal update parametrization）对 Adam 的处方是：输入层和隐藏层初始化方差 \(1/n_\text{in}\)、输出层 \(1/n_\text{in}^2\)，学习率隐藏层和输出层 \(\propto1/n_\text{in}\)（表 3）。检查实现用坐标检查：在几个宽度上训练几步，画激活变化量 \(x_t-x_0\) 的坐标尺度对宽度的曲线，μP 应当是平的（附录 D.1）；论文图 5 中 SP 的 logits 训练 1 步后就随宽度爆炸（§5） <a class="cite" href="#ref-18">[S9.2-29]</a>。</p>
-<p>片段 10 在 32→\(n\)→\(n\)→10 的 ReLU MLP 上取宽度 64 到 1024，走一步 lr=1e-2 的 Adam，μP 的输出层标准差取 \(\sqrt{64}/n\)（方差 \(\propto1/n^2\)，以宽度 64 为基准），输入层和隐藏层用标准差 \(1/\sqrt{n_\text{in}}\) 的高斯；SP 沿用 PyTorch 默认的 \(U(\pm1/\sqrt{n_\text{in}})\)，标准差小 \(\sqrt3\) 倍，所以两组在宽度 64 处并不重合（\(\Delta h\) 0.104 对 0.183），比较的是随宽度的斜率。SP 的 RMS(\(\Delta h\)) 从 0.104 涨到 1.386，双对数斜率 +0.94；RMS(\(\Delta\)logits) 从 0.111 涨到 7.073，斜率 +1.50，与上面推出的 1 和 1.5 吻合。μP 两组分别在 0.164–0.183 和 0.281–0.330 之间，斜率都是 −0.02（图 9.2-3 中）。学习率太小时更新量会被初始化尺度掩盖，检查要用足够大的学习率。坐标检查只检验宽度方向的指数，不检验常数和深度方向；注意力的 \(1/d\) 缩放见 <a href="ch41.html#section-2-14-1">2.14.1</a>。</p>
-<figure class="lesson-diagram"><img src="../figures/ch127-update-curvature.svg" alt="左：6 层 sigmoid MLP 逐层更新比，SGD 从 1.5e-06 到 2.0e-01，AdamW 在 3.5e-03 到 7.3e-03。中：坐标检查，SP 的 Δlogits 和 Δh 随宽度增长（斜率 +1.50、+0.94），μP 两条线水平。右：全批量 GD 的 λ_max，η=0.05 从 2.6 升到 17.2，η=0.4 停在 2/η=5"><figcaption>图 9.2-3　更新与曲率。左：SGD 下逐层更新比跨 5 个数量级，暴露梯度消失；AdamW 把它压到约 2 倍以内。中：坐标检查，SP 的变化量随宽度增长（斜率 +0.94、+1.50），μP 是平的（−0.02）；两组初始化分布不同，宽度 64 处不重合。右：全批量 GD 的渐进变尖与稳定性边缘，\(\eta=0.4\) 时 \(\lambda_\max\) 停在 \(2/\eta=5\)。数据来源：examples/training/update_curvature.py 实测（CPU，torch 2.9.1）。</figcaption></figure>
-<p>与步长有关的最后一个量是批量。设真实梯度 \(G\)、逐样本梯度协方差 \(\Sigma\)，大小 \(B\) 的小批量梯度满足 \(\mathbb E\|G_B\|^2=\|G\|^2+\mathrm{tr}\,\Sigma/B\)（附录 A.1 式 A.1）。McCandlish 等的简单噪声尺度 \(B_\text{simple}=\mathrm{tr}\,\Sigma/\|G\|^2\)（§2.2 式 2.9）是 \(B_\text{noise}\)（式 2.8）在 Hessian 正比于单位阵时的特例；批量等于 \(B_\text{simple}\) 时，梯度估计里噪声与信号的能量相等（式 2.10）。临界批量 \(B_\text{crit}\approx B_\text{simple}\) 只在数量级上成立（§5 式 5.2）。测出来之后这样用：步数 \(S\) 与样本数 \(E\) 的折中是 \((S/S_\min-1)(E/E_\min-1)=1\)（§2.3 式 2.11），\(B_\text{crit}=E_\min/S_\min\)（式 2.12）。训练批量远小于 \(B_\text{crit}\) 时，加大批量几乎按比例减少步数，样本数几乎不增；远大于它时，步数已接近下限，多出的样本主要在消耗算力；\(B=B_\text{crit}\) 时步数和样本数都是各自下限的 2 倍（§2.3） <a class="cite" href="#ref-9">[S9.2-30]</a>。</p>
-<p>估计不需要逐样本梯度。用两档批量 \(B_\text{small}&lt;B_\text{big}\) 的梯度范数平方，</p>
-<p>\[ |\mathcal G|^2=\frac{B_\text{big}\|G_{B_\text{big}}\|^2-B_\text{small}\|G_{B_\text{small}}\|^2}{B_\text{big}-B_\text{small}},\qquad \mathcal S=\frac{\|G_{B_\text{small}}\|^2-\|G_{B_\text{big}}\|^2}{1/B_\text{small}-1/B_\text{big}} \]</p>
-<p>分别是 \(\|G\|^2\) 与 \(\mathrm{tr}\,\Sigma\) 的无偏估计（式 A.2）；比值有偏，作者先对分子、分母分别做指数滑动平均再相除。数据并行时，\(B_\text{small}\) 取单卡 all-reduce 之前的本地梯度，\(B_\text{big}\) 取平均后的全局梯度，几乎不增加开销（附录 A.1） <a class="cite" href="#ref-9">[S9.2-30]</a>，正好接上 <a href="ch96.html#ddp-accumulation">9.6.2</a> 的有效批量。</p>
-<p>片段 11 在 \(d=16\) 的线性回归上固定一个参数点，\(\delta=\theta-w^*\) 满足 \(\|\delta\|^2=1\)，标签噪声 \(\sigma^2=1\)。由 Isserlis 定理，\(G=\delta\)，\(\Sigma=(\|\delta\|^2+\sigma^2)I+\delta\delta^\top\)，闭式 \(B_\text{simple}=\big(d(\|\delta\|^2+\sigma^2)+\|\delta\|^2\big)/\|\delta\|^2=33.0\)（本章推导）。用 <code>vmap(grad(...))</code> 求 20 万个逐样本梯度直接算出 32.8；两档估计（16 与 256，各 2000 次独立抽样）给出 33.7。</p>
-<p>有两条限定。第一，噪声尺度依赖学习率：附录 C 把这种依赖归到温度 \(T=\epsilon/\epsilon_\max(B)\)，平衡时 \(B_\text{simple}\propto1/T\)（式 C.1–C.2） <a class="cite" href="#ref-9">[S9.2-30]</a>，所以要在学习率调好的运行上测。第二，从有限的 \(N\) 个样本不放回抽样时，\(B_\text{simple}\) 相对偏高约 \(B_\text{simple}/(N-1)\)（本章推导）；程序每次重新抽样，没有这项偏差。Gray 等指出，Transformer 的噪声尺度可以只用归一化层的逐样本梯度预测，在 LayerNorm 反向里顺带算出（摘要） <a class="cite" href="#ref-32">[S9.2-31]</a>。</p>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/update_curvature.py" data-snippet="9"><figcaption>片段 9 · AdamW 的稳态更新 RMS</figcaption><p>只喂人工梯度：噪声主导时 RMS/lr≈0.23，方向一致时≈1。</p><pre><code class="language-python">def adam_update_rms(consistent, steps=400, lr=1e-3):
-    # 只喂人工梯度：噪声主导时 g~N(0,1)，一致方向时 g=1+0.01·N(0,1)。
+</code></pre><p class="snippet-source">摘自 examples/training/diag_basics.py · capture；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/diag_basics.py" data-snippet="4"><figcaption>片段 4 · RMSNorm 的自定义反向与两种埋入的错误</figcaption><p>正确的梯度有两项，第二项来自 r 对 x 的依赖；drop_term 漏掉这一项，save_r 复用前向存下的 r。</p><pre><code class="language-python">def backward(ctx, g):
+    if ctx.bug == &quot;save_r&quot;:
+        x, w, r = ctx.saved_tensors
+    else:
+        x, w = ctx.saved_tensors
+        r = (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()
+    gw = g * w
+    gx = gw / r
+    if ctx.bug != &quot;drop_term&quot;:
+        # 正确的第二项：-x · Σ(g·w·x) / (d · r³)，来自 r 对 x 的依赖。
+        gx = gx - x * (gw * x).sum(-1, keepdim=True) / (x.shape[-1] * r.pow(3))
+    return gx, (g * x / r).sum(0), None
+</code></pre><p class="snippet-source">摘自 examples/training/diag_basics.py · RMSNormFn.backward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/diag_basics.py" data-snippet="5"><figcaption>片段 5 · float64 下的 gradcheck 与 gradgradcheck</figcaption><p>使用默认的 eps、atol、rtol；raise_exception=False 让三个版本的结果都能打印出来。</p><pre><code class="language-python">def rmsnorm_checks(bug):
+    &quot;&quot;&quot;float64 下对三个版本跑 gradcheck 与 gradgradcheck；返回两个布尔值。&quot;&quot;&quot;
     torch.manual_seed(0)
-    p = torch.zeros(4096, requires_grad=True)
-    opt = torch.optim.AdamW([p], lr=lr, weight_decay=0.0)
-    for _ in range(steps):
-        before = p.detach().clone()
-        noise = torch.randn(4096)
-        p.grad = 1.0 + 0.01 * noise if consistent else noise
-        opt.step()
-    # 返回最后一步逐坐标更新的 RMS，以 lr 为单位。
-    return ((p.detach() - before).pow(2).mean().sqrt() / lr).item()
-</code></pre><p class="snippet-source">摘自 examples/training/update_curvature.py · adam_update_rms；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/update_curvature.py" data-snippet="10"><figcaption>片段 10 · μP 坐标检查</figcaption><p>一步 Adam 后量隐藏预激活与 logits 变化量的坐标 RMS；μP 分支按 TP V 表 3 设初始化和逐层学习率。</p><pre><code class="language-python">def coord_check(width, mup, lr=1e-2, base=64):
-    # 32→n→n→10 的 MLP，无偏置；同一批数据、同一 lr，只走 1 步 Adam。
-    torch.manual_seed(0)
-    x, y = torch.randn(64, 32), torch.randint(0, 10, (64,))
-    torch.manual_seed(1)
-    w1, w2, w3 = (torch.nn.Linear(a, b, bias=False) for a, b in [(32, width), (width, width), (width, 10)])
-    # SP 沿用 nn.Linear 默认初始化 U(±1/√fan_in)（方差 1/(3·fan_in)），三层同一学习率。
-    groups = [{&quot;params&quot;: [w1.weight, w2.weight, w3.weight], &quot;lr&quot;: lr}]
-    if mup:
-        # TP V Table 3（Adam）：输入、隐藏层方差 1/fan_in；输出方差 ∝ 1/fan_in²，以 base 宽度标定。
-        # 这里用高斯初始化，标准差比 SP 的均匀分布大 √3，所以宽度 64 处两组并不重合，比较的是斜率。
-        torch.nn.init.normal_(w1.weight, std=32**-0.5)
-        torch.nn.init.normal_(w2.weight, std=width**-0.5)
-        torch.nn.init.normal_(w3.weight, std=base**0.5 / width)
-        # 输入层 LR 不变；隐藏层和输出层 LR ∝ 1/fan_in，按 base/width 相对缩放。
-        groups = [{&quot;params&quot;: [w1.weight], &quot;lr&quot;: lr}, {&quot;params&quot;: [w2.weight, w3.weight], &quot;lr&quot;: lr * base / width}]
-    opt = torch.optim.Adam(groups)
-
-    def forward():
-        h2 = w2(torch.relu(w1(x)))
-        return h2, w3(torch.relu(h2))
-
-    with torch.no_grad():
-        h_0, z_0 = forward()
-    opt.zero_grad()
-    F.cross_entropy(forward()[1], y).backward()
-    opt.step()
-    with torch.no_grad():
-        h_1, z_1 = forward()
-    # Adam 第一步的更新是 lr·sign(g)；记录隐藏预激活与 logits 变化量的坐标 RMS。
-    return (h_1 - h_0).pow(2).mean().sqrt().item(), (z_1 - z_0).pow(2).mean().sqrt().item()
-</code></pre><p class="snippet-source">摘自 examples/training/update_curvature.py · coord_check；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/update_curvature.py" data-snippet="11"><figcaption>片段 11 · B_simple：闭式、逐样本与两档批量估计</figcaption><p>两档估计先对各档的梯度范数平方取平均，再按式 A.2 组合、相除。</p><pre><code class="language-python">def noise_scale(d=16, sigma=1.0, b_small=16, b_big=256, reps=2000):
-    # 线性回归 y=x·w*+ε，x~N(0,I)；在固定 θ 处 δ=θ−w*，逐样本梯度 g=(x·θ−y)x。
-    torch.manual_seed(0)
-    w_star = torch.randn(d, dtype=torch.float64)
-    theta = w_star + 0.25
-    delta2 = 0.25**2 * d
-    # Isserlis 定理给出 G=δ，Σ=(|δ|²+σ²)I+δδᵀ，故 B_simple=(d(|δ|²+σ²)+|δ|²)/|δ|²。
-    closed = (d * (delta2 + sigma**2) + delta2) / delta2
-
-    def sample(*shape):
-        x = torch.randn(*shape, d, dtype=torch.float64)
-        return x, x @ w_star + sigma * torch.randn(*shape, dtype=torch.float64)
-
-    def loss(th, xi, yi):
-        return 0.5 * (xi @ th - yi) ** 2
-
-    # 精确法：vmap(grad) 求 20 万个逐样本梯度，直接算 tr(Σ)/|G|²。
-    x, y = sample(200_000)
-    per_example = vmap(grad(loss), in_dims=(None, 0, 0))(theta, x, y)
-    g_mean = per_example.mean(0)
-    exact = (per_example.var(0).sum() / g_mean.pow(2).sum()).item()
-    # 两档 batch 估计（McCandlish et al. 2018 App. A.1 Eq. A.2）：分子、分母各自平均后再相除。
-    norms = {}
-    for b in (b_small, b_big):
-        xb, yb = sample(reps, b)
-        g_b = ((xb @ theta - yb).unsqueeze(-1) * xb).mean(1)
-        norms[b] = g_b.pow(2).sum(-1).mean().item()
-    g2 = (b_big * norms[b_big] - b_small * norms[b_small]) / (b_big - b_small)
-    tr_sigma = (norms[b_small] - norms[b_big]) / (1 / b_small - 1 / b_big)
-    return closed, exact, tr_sigma / g2
-</code></pre><p class="snippet-source">摘自 examples/training/update_curvature.py · noise_scale；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="curvature-spikes-nan">9.2.5　曲率、尖峰与 NaN</h2>
-<p>曲率决定步长能有多大。Hessian \(H\) 不能显式构造，但 Hessian-向量积 \(Hv=\partial(g^\top v)/\partial\theta\) 的代价与一次反传同一量级（§III.A 式 2） <a class="cite" href="#ref-15">[S9.2-32]</a>。PyTorch 2.9.1 的 <code>torch.func</code> 没有导出 <code>hvp</code>，可以组合成 <code>jvp(grad(f), (θ,), (v,))</code>；<code>torch.autograd.functional.hvp</code> 的文档说明它明显慢于 <code>vhp</code> <a class="cite" href="#ref-40">[S9.2-19]</a>。幂迭代反复做 \(v\leftarrow Hv/\|Hv\|\)，收敛到绝对值最大的特征值，负曲率很大时可能得到负数。片段 12 在 49 个参数的 4-8-1 tanh MLP 上迭代 200 次，得到 \(\lambda_\max=2.286904\)，与完整 Hessian 的 <code>eigvalsh</code> 到第 6 位相同。求 \(H\) 时要固定同一批数据、关掉 dropout、BatchNorm 用 eval 模式。</p>
-<p>为什么拿 \(\lambda_\max\) 与 \(2/\eta\) 比？在二次型 \(L=\frac12\theta^\top H\theta\) 上，梯度下降让第 \(i\) 个特征方向每步乘以 \(1-\eta\lambda_i\)，全部收敛当且仅当 \(\eta&lt;2/\lambda_\max\)。程序在谱为 [10, 3, 1, 0.5] 的二次型上走 100 步：\(\eta=1.9/\lambda_\max\) 时 \(L_T/L_0=5.8\times10^{-10}\)，\(\eta=2.1/\lambda_\max\) 时为 \(1.5\times10^{8}\)，与顶方向的 \(1.1^{200}\approx1.9\times10^8\) 乘以该方向的初始占比一致（本章估算）。带动量时阈值改变：重球动量 \(m\leftarrow\beta m+g\) 为 \((2+2\beta)/\eta\)（§2 式 1） <a class="cite" href="#ref-19">[S9.2-33]</a>；EMA 形式 \(m\leftarrow\beta_1m+(1-\beta_1)g\) 为 \((2+2\beta_1)/(\eta(1-\beta_1))\)，\(\beta_1=0.9\) 时是 \(38/\eta\)（§2，图 2） <a class="cite" href="#ref-24">[S9.2-34]</a>。损失用 mean 还是 sum 归约会缩放 \(H\)，\(\lambda_\max\eta\) 跟着变。</p>
-<p>神经网络上 \(\lambda_\max\) 不是常数。Cohen 等发现全批量梯度下降中，锐度低于 \(2/\eta\) 时持续上升（渐进变尖，progressive sharpening，§3.1），升到 \(2/\eta\) 后停在这个值附近，损失短期非单调、长期仍下降（稳定性边缘，edge of stability，§3.2，图 1 说明） <a class="cite" href="#ref-19">[S9.2-33]</a>。程序用 10-64-64-1 的 tanh MLP 在 200 个点上做全批量 MSE 回归 2000 步，每 500 步估一次 \(\lambda_\max\)（图 9.2-3 右）。\(\eta=0.05\) 时 \(\lambda_\max\) 从 2.6 升到 17.2，始终低于 \(2/\eta=40\)，最后 500 步损失上升 0 次，末损失 0.0087。\(\eta=0.4\) 时 \(\lambda_\max\) 从第 500 步起停在 5.0，正好是 \(2/\eta\)；最后 500 步损失上升 235 次，末损失却是 0.0006，比前者低。</p>
-<p>所以 \(\lambda_\max\approx2/\eta\) 本身不是发散信号，持续越过 \(2/\eta\) 且损失不回落才是。锐度很大程度上是学习率的函数，比较不同学习率训练出的模型的 \(\lambda_\max\)，比的其实是学习率。它也不是重参数化不变量：对 ReLU 网络相邻两层做 \((\alpha\theta_1,\alpha^{-1}\theta_2)\) 变换，函数不变，Hessian 的谱范数却能任意大（§4 定义 5、定理 4） <a class="cite" href="#ref-8">[S9.2-35]</a>。只在同一次训练里纵向看，并配上当时的 \(\eta\)。</p>
-<p>Adam 要看预条件后的锐度 \(\lambda_1(P^{-1}H)\)，\(P\) 是 Adam 的对角预条件矩阵。Cohen 等发现全批量 Adam 的预条件锐度升到 \(38/\eta\) 后在那里平衡（摘要，§4，图 3–5）；该文 v2 修正了式 (2) 的偏差校正项，多数实验用不带偏差校正的 Adam <a class="cite" href="#ref-24">[S9.2-34]</a>。本章程序没有复现这个阈值。小批量 SGD 下 \(\lambda_\max\) 不一定停在固定值（§6） <a class="cite" href="#ref-19">[S9.2-33]</a>。Andreyev 与 Beneventano 指出，在他们研究的 MSE 视觉分类设置中，此时稳定在 \(2/\eta\) 的是批量锐度 \(\mathbb E_B\big[\nabla L_B^\top H(L_B)\nabla L_B/\|\nabla L_B\|^2\big]\)，即小批量 Hessian 沿该批自身梯度的 Rayleigh 商（§4.1 定义 3），全批量的 \(\lambda_\max\) 一般更小 <a class="cite" href="#ref-37">[S9.2-36]</a>；每个批次多做一次 HVP 就能测它。</p>
-<p>Transformer 里训练不稳定常有一个看得见的来源：注意力 logit \(z_{ij}=\langle q_i,k_j\rangle/\sqrt{d_h}\) 越来越大。Dehghani 等把 ViT 扩到约 80 亿参数时，几千步后损失发散，注意力权重几乎是 one-hot（§2）；附录 B 中没有 QK 归一化时 logit 很快超过 50000，在点积前对 query 和 key 做 LayerNorm 后同一学习率保持稳定（图 11） <a class="cite" href="#ref-28">[S9.2-37]</a>。Wortsman 等在小模型上用大学习率复现了这种不稳定，增长来自 q、k 的范数变大（§3.1.1）；另一种是没有权重衰减时输出 logit 发散，用 PaLM 提出的系数 \(10^{-4}\) 的 z-loss 解决，较大模型上权重衰减也能缓解（§3.1.2） <a class="cite" href="#ref-33">[S9.2-38]</a><a class="cite" href="#ref-29">[S9.2-39]</a>。QK-Norm 与 z-loss 在多模态模型 Chameleon 上的用法见 <a href="ch23.html#section-3-24-2">3.24.2</a>（那里 z-loss 系数取 \(10^{-5}\)）。要监控的是每层最大注意力 logit、注意力熵和输出的 \(\log Z\)；融合注意力核不落地分数矩阵，可以在抽样的几行上单独算，或用 \(\max_i\|q_i\|\max_j\|k_j\|/\sqrt{d_h}\) 作上界。</p>
-<p>损失尖峰出现后有两种处置。PaLM 训练 540B 模型时遇到约 20 次梯度裁剪也挡不住的尖峰，做法是从尖峰前约 100 步的检查点重启，跳过约 200–500 个批次；同样的批次放在更早的检查点上并不触发尖峰，作者据此归因于数据与参数状态的组合（§5.1） <a class="cite" href="#ref-29">[S9.2-39]</a>。另一种是在线跳过单步。llm.c 的 <code>-sl</code>/<code>-sg</code> 在损失或裁剪前梯度范数的 z 分数超过阈值时跳过这一步的 <code>gpt2_update</code>，默认 0 表示关闭；z 分数取自长度 128 的滚动窗口，新值先入窗，再用含新值的均值和总体方差计算，只查上侧，窗口未满时不跳过 <a class="cite" href="#ref-42">[S9.2-40]</a>。OLMo 2 把偏离前 1000 个值的滚动均值至少 7 个标准差的点所占百分比定义为尖峰分数（spike score），只作度量，新初始化把梯度范数的 spike score 从 0.40 降到 0.03；其脚注 8 指向 Karpathy 建议的 <code>-sl 7 -sg 7</code>（§3.2） <a class="cite" href="#ref-35">[S9.2-41]</a>。</p>
-<p>片段 13 把 llm.c 的规则移植到 Python，在指数下降加噪声的合成损失上注入尖峰，被跳过的是 [1200, 1400, 1401]。\(t=300\)（陡峭早期趋势上加 0.3）的 z 只有 0.2，\(t=1000\)（加 0.08）为 1.1，\(t=1200\) 的孤立尖峰 8.1，\(t=1400\) 到 1403 连续四步各加 0.3，z 依次为 8.7、7.2、5.8、5.4。三处盲区都来自 z 分数本身：\(t=300\) 处早期的下降趋势让窗口均值比当前值高 0.262，又把窗口 σ 撑到 0.154（不加尖峰时 z 为 −1.70），+0.3 的尖峰几乎被抵消；train_gpt2.cu 先更新检测器再判断跳步，被跳过的值留在窗口里，让连续尖峰的后两步逃过阈值；新值先入窗还给单点设了上界，由 Samuelson 不等式，任何一点的 z 不超过 \(\sqrt{W-1}\)，\(W=128\) 时是 11.27（本章推导），阈值设得更高就永远不会触发。改进方向是对去趋势的残差算 z、把被跳过的值排除出窗口（本书建议）。按总范数裁剪见 <a href="ch32.html#section-2-5-3">2.5.3</a>。</p>
-<p>非有限值要分前向和反向定位。前向用 hook，找第一个输入全部有限、输出却含 inf 或 NaN 的模块。片段 14 把不减最大值的 softmax 放进 fp16 小网络，输入乘 20：fp16 最大有限值 65504，\(z&gt;\ln65504\approx11.09\) 时 \(\exp(z)\) 溢出，得到 inf/inf=NaN。hook 报出模块 1（NaiveSoftmax）；换成先减最大值的 <code>nn.Softmax</code>，全部输出有限。反向用 <code>torch.autograd.detect_anomaly</code>：前向记录每个操作的调用栈，反向节点输出 NaN 时抛错并打印对应前向操作的 traceback。引擎对每个节点输出做一次 <code>isnan(...).item()</code>，只查 NaN 不查 Inf，并带来同步开销，构造时就会发出警告，只应在调试时开启 <a class="cite" href="#ref-43">[S9.2-42]</a>。</p>
-<p>最难查的是前向正常、梯度却是 NaN。\(f(v)=\sum\mathrm{where}(v>0,\sqrt v,0)\) 在 \(v=[-1,0,4]\) 上前向值 2.0，梯度却是 [nan, nan, 0.25]：<code>where</code> 给未选中分支传 0，<code>SqrtBackward0</code> 仍要算 \(0\cdot\frac{1}{2\sqrt v}\)，\(v=0\) 时是 \(0\cdot\infty\)，\(v=-1\) 时 \(\sqrt v\) 本身就是 NaN。detect_anomaly 报出的正是 SqrtBackward0。修复是双重 where：先用 <code>where(v &gt; 0, v, 1.0)</code> 换掉不安全的输入再开方，梯度变成 [0.0, 0.0, 0.25]。PyTorch 的 autograd 说明在 “Division by Zero in Autograd” 一节用除法讲了同一原理：要在运算之前掩码，而不是事后掩掉结果 <a class="cite" href="#ref-43">[S9.2-42]</a>。该节没有提到 <code>torch.where</code>，归入同一机制是本章的推断，上面的实测支持它。</p>
-<p>混合精度下，GradScaler 本来就会产生 inf 梯度并跳过这一步，属于正常现象，见 <a href="ch95.html#mixed-precision-training">9.1.3</a>。分布式训练中，最先出现 NaN 的 rank 不一定是根源；各 rank 先 all-reduce 一个“是否出现非有限值”的标志，再在出错的那一步复现并定位（本书建议）。下表把本章的测量按症状归拢。</p>
-<table><caption>按症状选第一项测量（读数为本章程序实测）</caption>
-<thead><tr><th scope="col">症状</th><th scope="col">先测什么</th><th scope="col">本章的对照读数</th><th scope="col">节</th></tr></thead>
-<tbody>
-<tr><td>初始损失远离 \(\ln C\)</td><td>logit 标准差、读出层初始化</td><td>4.1813 对 16.12</td><td>9.2.1</td></tr>
-<tr><td>训练损失低得反常</td><td>反传依赖测试</td><td>错一位时 \(t=3\) 依赖位置 4</td><td>9.2.1</td></tr>
-<tr><td>深层梯度消失或爆炸</td><td>逐层 RMS、Jacobian 谱</td><td>临界高斯 64% 方向 \(s&lt;10^{-3}\)，正交 [0.46, 0.86]</td><td>9.2.2</td></tr>
-<tr><td>表示坍缩</td><td>中心化的有效秩、PR、稳定秩，带对照；同时记 \(\|X\|\) 与最大 logit</td><td>纯注意力中心化 1.0；无归一化残差未中心化 1.0、中心化 34.0</td><td>9.2.3</td></tr>
-<tr><td>某几层不学</td><td>逐层 \(\|\Delta W\|/\|W\|\) 与梯度范数</td><td>SGD 跨 5 个数量级</td><td>9.2.4</td></tr>
-<tr><td>换宽度后不稳</td><td>坐标检查的宽度斜率</td><td>SP logits +1.50；μP −0.02</td><td>9.2.4</td></tr>
-<tr><td>损失震荡或尖峰</td><td>\(\lambda_\max\) 对 \(2/\eta\)、最大注意力 logit、z 分数</td><td>\(\lambda_\max=5.0=2/\eta\) 仍收敛</td><td>9.2.5</td></tr>
-<tr><td>出现 NaN</td><td>前向 hook、detect_anomaly</td><td>NaiveSoftmax；SqrtBackward0</td><td>9.2.5</td></tr>
-</tbody></table>
-<p>这些仪表可以手写，也有现成工具：Cockpit 基于扩展反传库 BackPACK，把梯度分布与曲率做成一组训练仪表 <a class="cite" href="#ref-20">[S9.2-43]</a>。本章两个程序在 CPU 上各跑几秒。下一章留在 CPU 上，看线程、数据管线和 BF16 怎样决定一步训练要花多久。</p>
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/update_curvature.py" data-snippet="12"><figcaption>片段 12 · HVP 幂迭代求 λ_max</figcaption><p>jvp(grad(L)) 给出 Hessian-向量积，不构造 Hessian。</p><pre><code class="language-python">def top_eigenvalue(loss_fn, theta, iters=200):
-    # HVP = forward-over-reverse：jvp(grad(L))，不显式构造 Hessian。
-    torch.manual_seed(0)
-    v = torch.randn_like(theta)
-    v /= v.norm()
-    for _ in range(iters):
-        hv = jvp(grad(loss_fn), (theta,), (v,))[1]
-        lam = torch.dot(v, hv).item()
-        v = hv / hv.norm()
-    return lam
-</code></pre><p class="snippet-source">摘自 examples/training/update_curvature.py · top_eigenvalue；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/update_curvature.py" data-snippet="13"><figcaption>片段 13 · llm.c 式 z 分数跳步</figcaption><p>新值先入窗、用总体方差（outlier_detector.h）；train_gpt2.cu 先更新检测器再判断跳步，所以被跳过的值也留在窗口里。</p><pre><code class="language-python">def llmc_skip_steps(stream, threshold=7.0, window=128):
-    # 仿 llm.c outlier_detector.h：新值先入窗（窗口 128、总体方差）再算 z；
-    # train_gpt2.cu 先更新检测器再判断是否跳步，所以被跳过的值也留在窗口里。
-    buf, skipped, zs = [], [], {}
-    for t, value in enumerate(stream):
-        buf.append(value)
-        if len(buf) &lt;= window:
+    x = torch.randn(4, 8, dtype=torch.float64, requires_grad=True)
+    w = torch.randn(8, dtype=torch.float64, requires_grad=True)
+    fn = lambda x, w: RMSNormFn.apply(x, w, bug)
+    first = gradcheck(fn, (x, w), raise_exception=False)
+    second = gradgradcheck(fn, (x, w), raise_exception=False)
+    return first, second
+</code></pre><p class="snippet-source">摘自 examples/training/diag_basics.py · rmsnorm_checks；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/diag_basics.py" data-snippet="6"><figcaption>片段 6 · 从计算图收集实际用到的叶子</figcaption><p>沿 grad_fn.next_functions 遍历，AccumulateGrad 节点的 variable 就是参与计算的叶子张量；不在 model.parameters() 里的就是漏注册的。</p><pre><code class="language-python">def graph_leaves(loss):
+    &quot;&quot;&quot;从 loss.grad_fn 沿 next_functions 遍历计算图，收集 AccumulateGrad 节点挂着的叶子张量。&quot;&quot;&quot;
+    seen, stack, leaves = set(), [loss.grad_fn], {}
+    while stack:
+        node = stack.pop()
+        if node is None or node in seen:
             continue
-        buf.pop(0)
-        mean = sum(buf) / window
-        std = math.sqrt(sum(b * b for b in buf) / window - mean * mean)
-        z = (value - mean) / std
-        zs[t] = z
-        if z &gt; threshold:
-            skipped.append(t)
-    return skipped, zs
-</code></pre><p class="snippet-source">摘自 examples/training/update_curvature.py · llmc_skip_steps；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
-<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/update_curvature.py" data-snippet="14"><figcaption>片段 14 · 定位第一个产生非有限输出的模块</figcaption><p>记录第一个输入全部有限、输出却含 inf 或 NaN 的子模块名。</p><pre><code class="language-python">def first_nonfinite_module(model, x):
-    # forward hook：记录第一个“输入有限、输出非有限”的模块名。
-    found = []
+        seen.add(node)
+        if hasattr(node, &quot;variable&quot;):
+            leaves[id(node.variable)] = node.variable
+        stack += [f for f, _ in node.next_functions]
+    return leaves
+</code></pre><p class="snippet-source">摘自 examples/training/diag_basics.py · graph_leaves；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/diag_basics.py" data-snippet="7"><figcaption>片段 7 · 四项 ML 单元测试</figcaption><p>注册测试、梯度非零测试、单步变化测试与 50 步过拟合；late_head 模拟先建优化器、再换读出头。</p><pre><code class="language-python">def unit_tests(bug):
+    &quot;&quot;&quot;单元测试：图中叶子都已注册；第一次反传后每个参数都有非零梯度；一步训练后每个参数都变了；50 步过拟合同一小批次。&quot;&quot;&quot;
+    torch.manual_seed(0)
+    model = Blocks(None if bug == &quot;late_head&quot; else bug)
+    opt = torch.optim.AdamW(model.parameters(), lr=1e-2, weight_decay=0.01)
+    if bug == &quot;late_head&quot;:
+        # 微调中常见的顺序错误：先建优化器，再换分类头；新头已注册、有梯度，却不在优化器里。
+        model.head = nn.Linear(16, 4)
+    x, y = torch.randn(32, 16), torch.randint(4, (32,))
+    registered = {id(p) for p in model.parameters()}
+    unregistered = len(set(graph_leaves(F.cross_entropy(model(x), y))) - registered)
+    before = {n: p.detach().clone() for n, p in model.named_parameters()}
+    loss = F.cross_entropy(model(x), y)
+    opt.zero_grad()
+    loss.backward()
+    # 梯度测试：None（不在图里）和全零（在图里但被掩掉）都算失败。
+    no_grad = [n for n, p in model.named_parameters() if p.grad is None or not p.grad.any()]
+    opt.step()
+    # 单步训练测试：逐个比较走一步前后的参数。
+    unchanged = [n for n, p in model.named_parameters() if torch.equal(p, before[n])]
+    first = loss.item()
+    for _ in range(49):
+        loss = F.cross_entropy(model(x), y)
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+    return unregistered, no_grad, unchanged, first, loss.item()
+</code></pre><p class="snippet-source">摘自 examples/training/diag_basics.py · unit_tests；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="controls-reproducibility">9.2.4　对照、复现与归因</h2>
+<p>负对照回答模型是否用上了输入。Karpathy 建议训练一个与输入无关的基线，最简单是把输入全部置零，它应当比真实输入差（§2 “input-indepent baseline”，原文拼写） <a class="cite" href="#ref-6">[S9.2-17]</a>。Zhang 等发现网络能把随机标签拟合到训练误差为零，训练时间只比真实标签多一个小的常数倍（§1，§2.1，图 1） <a class="cite" href="#ref-2">[S9.2-22]</a>，所以训练准确率证明不了标签与输入对齐。程序用线性教师加类别偏置生成不平衡的 4 类数据（1000 个训练样本、4000 个验证样本），同一网络、同一预算，只改输入或标签（表 9.2-5）。零输入的参考值不必训练：模型只能学到训练集先验 \(\pi\)，验证损失是 \(-\sum_k q_k\ln\pi_k\)（\(q\) 为验证集的类别频率），准确率是训练集多数类在验证集中的比例（片段 8）。</p>
+<table><caption>表 9.2-5　真实输入、零输入与打乱标签（本章程序实测，同一网络与训练预算）</caption>
+<thead><tr><th scope="col">配置</th><th scope="col">训练准确率</th><th scope="col">验证准确率</th><th scope="col">验证损失</th><th scope="col">训练集首次全对的步</th></tr></thead>
+<tbody>
+<tr><td>真实输入</td><td>1.000</td><td>0.913</td><td>0.275</td><td>89</td></tr>
+<tr><td>输入置零</td><td>0.447</td><td>0.448</td><td>1.256</td><td>未全对</td></tr>
+<tr><td>打乱训练标签</td><td>1.000</td><td>0.338</td><td>5.447</td><td>185</td></tr>
+<tr><td>只学先验的闭式值</td><td>—</td><td>0.448</td><td>1.256</td><td>—</td></tr>
+</tbody></table>
+<p>零输入的读数与闭式值在打印精度上相同，说明管线和损失的尺度都对；真实输入的验证损失 0.275 远低于 1.256，说明学到了信号。打乱标签时训练集照样全对，验证损失却是先验基线的 4.3 倍，验证准确率 0.338 也低于多数类基线 0.448。“训练全对、验证损失比常数预测还差”是输入与标签错位的指纹；“真实输入约等于零输入”则说明输入没被用上，常见原因是输入被归一化成常数、读错了字段或特征被 detach。打乱标签后到全对多用了约 2.1 倍的步数（185 对 89），与 Zhang 等的“小的常数倍”一致。训练标签熵 \(H(Y)=1.270\) 不等于 1.256，因为验证集的类别频率与训练集不同。零输入对序列模型未必无信息，位置编码、padding 与长度都可能携带标签；类别极不平衡时要比损失而不是准确率；预训练模型的零输入基线也不等于先验。</p>
+<p>数据管线检查回答喂进网络的到底是什么。Karpathy 的判据是在 <code>y_hat = model(x)</code> 之前一刻把张量和标签解码出来看（§2 “visualize just before the net”）；他举的静默错误是图像左右翻转而标签没跟着翻，网络仍然工作得还不错（引言 “fails silently”） <a class="cite" href="#ref-6">[S9.2-17]</a>。OPT-175B 的训练日志记录过这类问题：新数据集的困惑度低得不合理，原因之一是去重流程的 JSON 编码多加了反斜杠 <a class="cite" href="#ref-14">[S9.2-23]</a>。标签本身也会错：Northcutt 等先用 confident learning 估计给定标签与真实标签的联合分布，按预测概率的 margin 标出候选，再交给众包逐条核对，平均 51% 的候选确为错误；10 个常用测试集平均至少 3.3% 的标签有错，ImageNet 验证集有 2916 张，约 6%（摘要，§3–4，表 1） <a class="cite" href="#ref-12">[S9.2-2]</a>。泄露让离线指标虚高，Kapoor 与 Narayanan 在 17 个领域找到受泄露影响的 329 篇论文，并给出 8 类泄露的分类（arXiv v1 摘要与表 1） <a class="cite" href="#ref-19">[S9.2-24]</a>；特征泄露与训练–服务一致性见 <a href="ch123.html">6.9</a>。这类检查没有数值阈值，判据是人工核对加可重复的断言，例如把增强后的样本与标签一起解码，按样本 id 断言训练集与验证集不相交（本书建议）。</p>
+<p>续训一致性回答这次训练能否从任意 checkpoint 原样接着跑出来。<a href="ch95.html#resume-training">9.1.4</a> 讲过为什么要保存优化器与数据进度，这里把它写成测试：不中断地训练 200 步作参照；另起一次在第 120 步保存，模拟新进程恢复后续训到 200 步，逐位比较最终权重（片段 9、10）。程序先确认同种子重跑逐位相同，再逐项漏存。完整恢复模型、AdamW、warmup 调度器、全局 RNG、数据 Generator 的状态以及本 epoch 的排列与读取位置时，最大权重差是 0.00e+00。漏存优化器为 5.66e-02，漏存调度器（warmup 从头开始）为 4.92e-02，漏存全局 RNG（dropout 掩码变了）为 7.07e-02，漏存数据进度为 6.66e-02。四种漏存的差在同一量级，差的大小认不出漏了哪一项，只有与不中断的训练逐位比较才能证明 checkpoint 是完整的。Breck 等把“训练可复现”列为 Infra 1，理由是确定性训练让差分测试成为可能 <a class="cite" href="#ref-1">[S9.2-20]</a>。PaLM 的训练框架保证从任意 checkpoint 位级可复现：例如，若已训练到第 17,000 步，再从第 15,000 步的 checkpoint 重启，框架保证 15,000 到 17,000 步之间的结果相同；依靠的是 JAX+XLA+T5X 的位级确定性和“批次内容只由步号决定”的数据管线（§5 “Bitwise determinism”） <a class="cite" href="#ref-22">[S9.2-14]</a>。批次只由步号决定，触发损失尖峰的批次才能按步号原样回放，回退与跳过批次的处置见 <a href="ch130.html#spikes-landscape">9.5.5</a>。反方向的错误是恢复了不该恢复的状态：OPT 团队想让 Adam 表现得像 SGD（beta1=0、epsilon=1），却发现从 checkpoint 重新初始化 Adam 时，保存的 betas 也被加载了回来 <a class="cite" href="#ref-14">[S9.2-23]</a>。PyTorch 文档写明跨版本、跨平台、CPU 与 GPU 之间不保证可复现；GPU 上要开启 <code>torch.use_deterministic_algorithms</code>，CUDA 10.2 及以上还要设置 <code>CUBLAS_WORKSPACE_CONFIG=:4096:8</code> 或 <code>:16:8</code> <a class="cite" href="#ref-34">[S9.2-25]</a>。做不到逐位一致时，以两次不中断训练之间的差为噪声地板，续训的差应落在其内（本书建议）。本机两次完整运行的输出逐字相同，换 CPU 或 BLAS 后是否仍逐位相同没有核对。</p>
+<p>多种子受控消融回答改动带来的差是否超过种子方差。程序在 tanh 教师生成的 5 类数据上训练小 MLP，种子同时决定初始化与数据顺序，验证集固定为 5000 个样本（图 9.2-3）。基线 lr=1e-2 跑 10 个种子，错误率均值 35.54%、标准差 0.69，最小 34.66、最大 36.82，极差 3.12σ，与 10 个独立正态样本的期望极差 3.078σ 相符。Henderson 等把相同超参的 10 次强化学习试验分成两组各 5 次（原文没有说按好坏排序），对整条训练曲线做双样本 t 检验，得到 t = −9.0916、p = 0.0016 的“显著差异”（“Random Seeds and Trials” 节，图 5） <a class="cite" href="#ref-3">[S9.2-26]</a>。把这里的 10 个种子按所有方式分成两组各 5 个，126 种分法中有 6 种的 |t| 超过 df=8 的临界值 2.306，占 0.048，与名义的 5% 相当；差距最大的一种正是按好坏分，35.03 对 36.04，|t| = 3.39，这个差距是排序制造的。A/A 对照把同一配置换成种子 100–109，均值差 −0.40，Welch t = −1.25。A/B 把 lr 改成 9e-3，均值差 −0.38，与 A/A 同量级，不配对的 Welch t 也是 −1.25，不显著。同一种子的两次训练共享初始化与数据顺序，配对后差的标准差从 0.96 降到 0.25，10 对全部下降，配对 t = −4.71，超过 df=9 时 p&lt;0.05 的临界值 2.262（片段 11）。任取一对不同种子各跑一次，9e-3 胜出的比例只有 0.62，正态近似 \(\Phi\big(\Delta/\sqrt{\sigma_A^2+\sigma_B^2}\big)\) 给出 0.65。</p>
+<figure class="lesson-diagram"><img src="../figures/ch127-seed-pairs.svg" alt="左：10 个种子在 lr=1e-2 与 lr=9e-3 下的验证错误率，同一种子用线相连，10 条线全部向下；lr=1e-2 的值为 34.92、34.66、35.66、36.82、36.56、35.62、35.40、35.20、35.54、34.98，均值 35.54，标准差 0.69；lr=9e-3 的值为 34.28、34.58、35.12、36.66、35.76、35.40、34.98、34.86、34.98、34.94，均值 35.16。右：9e-3 减 1e-2 的错误率差，横轴 −2.0 到 +1.0 个百分点。上行是 10 个同种子配对差，全部小于 0，均值 −0.38，标准差 0.25，配对 t = −4.71；下行是不配对时两次单独运行之差的 ±1 标准差带，标准差 0.96，Welch t = −1.25，跨过 0。"><figcaption>图 9.2-3　配对把种子方差从比较中消掉。左：同一种子的两次训练用线相连，种子之间的差（纵向散布）远大于学习率带来的差（线的斜率）。右：同种子配对差的标准差 0.25，不配对时两次单独运行之差的标准差 0.96，均值差都是 −0.38。数据来源：examples/training/diag_basics.py 实测（CPU，torch 2.9.1）。</figcaption></figure>
+<p>Bouthillier 等建议尽可能随机化所有变异来源（初始化、数据抽样、增强、超参搜索），并用单次运行中胜出的概率 \(P(A&gt;B)\) 而不是均值差做决策，阈值取 0.75（§1 建议 1–3，§4.1 式 9，§4.2） <a class="cite" href="#ref-15">[S9.2-27]</a>；他们的 \(P(A&gt;B)\) 在配对的数据划分上计算，上面的 0.62 是不配对的跨种子比例，两者不是同一个量。更大规模的参照：Picard 在 CIFAR-10 的 ResNet9 上扫描种子，长训练设置下 0.5% 的准确率差可以完全由种子解释（§4.1），短训练设置扫描 \(10^4\) 个种子，最小与最大相差 1.82%（89.01 对 90.83，§4.2） <a class="cite" href="#ref-16">[S9.2-28]</a>；Madaan 等训练 10 个只差种子的 7B 模型，把种子标准差在 21 个 checkpoint 上平均，Hellaswag 为 0.21，MMLU-Cloze 为 0.22（表 1） <a class="cite" href="#ref-27">[S9.2-29]</a>；Dodge 等只换种子，就让 BERT 在 RTE、CoLA 上比先前报告的结果高出 7 个百分点（§1） <a class="cite" href="#ref-9">[S9.2-30]</a>。配对只在改动不改变初始化的形状和数据的消耗顺序时成立；种子标准差也要在与比较相同的评测口径下测。评测一侧的配对比较见 <a href="ch82.html">8.4</a>。</p>
+<p>Tuning Playbook 把同一套逻辑写成调参流程。每轮实验的超参分为三类：科学超参是要测量其效果的；干扰超参是为了公平比较必须先调优掉的，类似统计里的冗余参数；其余为固定超参。isolation plot 的每个点是在干扰超参上取最优后的结果，图 2 用它比较 ResNet-50 的权重衰减。作者还指出，仅 trial variance 就可能让相同超参的两次训练出现统计显著的差异，采纳一项改动之前应把最优试验重复 N 次 <a class="cite" href="#ref-23">[S9.2-15]</a>。上面的 A/B 若要推广“9e-3 更好”，学习率是科学超参，warmup、权重衰减等应当按干扰超参处理。</p>
+<p>scaling law 外推回答大规模运行的损失是否落在小规模的趋势上。Kaplan 等给出 \(L(N)=(N_c/N)^{\alpha_N}\)，\(\alpha_N\approx0.076\)，\(N_c\approx8.8\times10^{13}\)（§1.2 式 1.1） <a class="cite" href="#ref-10">[S9.2-31]</a>；Hoffmann 等拟合 \(L(N,D)=E+A/N^{0.34}+B/D^{0.28}\)，\(E=1.69\)、\(A=406.4\)、\(B=410.7\)（附录 D.2） <a class="cite" href="#ref-20">[S9.2-32]</a>。GPT-4 技术报告用算力最多少 10,000 倍的模型拟合 \(L(C)=aC^b+c\)，在训练开始后不久做出预测，准确预测了最终损失（§3.1，图 1） <a class="cite" href="#ref-24">[S9.2-33]</a>。作为调试工具，判据是：新运行偏离外推线的幅度明显超过种子标准差时，先怀疑配置、数据或实现（本书建议）。拟合本身也要核对：Besiroglu 等从原文图中提取数据重新拟合，得到 \(E=1.8172\)、\(A=482.01\)、\(B=2085.43\)，并指出原文的置信区间窄到需要 60 万次以上的实验（摘要，§3.1） <a class="cite" href="#ref-28">[S9.2-34]</a>。拟合常数只在同一数据、同一分词器和同一训练配方下可比。同样的外推可以用于不稳定性：Wortsman 等跟踪各规模的最大注意力 logit 并做二次拟合，预测 4.8B 模型在学习率 1e-2 下会发散，实验证实了这一点（§3.3） <a class="cite" href="#ref-26">[S9.2-11]</a>；学习率敏感度与小模型代理见 <a href="ch130.html#stability-edge">9.5.4</a>。</p>
+<p>本章的检查和对照在 CPU 上约 8 秒跑完。下一章从 L2、L3 开始：NaN 在哪一层出现，尺度能否穿过整张网络。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/diag_basics.py" data-snippet="8"><figcaption>片段 8 · 只学先验时的闭式基线</figcaption><p>零输入的模型最多学到训练集先验 π：验证损失为 −Σ q ln π，准确率为训练集多数类在验证集中的比例。</p><pre><code class="language-python">def prior_baseline():
+    &quot;&quot;&quot;不训练也能算出的零输入基线：只学到训练集先验 π 时，验证损失 = −Σ q_k ln π_k，准确率 = 验证集里多数类的比例。&quot;&quot;&quot;
+    _, ytr, _, yva = teacher_data()
+    prior = torch.bincount(ytr, minlength=4).double() / len(ytr)
+    q = torch.bincount(yva, minlength=4).double() / len(yva)
+    entropy = -(prior * prior.log()).sum().item()
+    return -(q * prior.log()).sum().item(), q[prior.argmax()].item(), entropy
+</code></pre><p class="snippet-source">摘自 examples/training/diag_basics.py · prior_baseline；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/diag_basics.py" data-snippet="9"><figcaption>片段 9 · 完整的 checkpoint 要存什么</figcaption><p>模型、优化器、调度器、全局 RNG，以及数据 Generator 的状态、本 epoch 的排列与读取位置。</p><pre><code class="language-python">def save_checkpoint(run):
+    &quot;&quot;&quot;把恢复训练所需的全部状态写进一个字节串（模拟磁盘上的 checkpoint 文件）。&quot;&quot;&quot;
+    state = {&quot;model&quot;: run[&quot;model&quot;].state_dict(), &quot;opt&quot;: run[&quot;opt&quot;].state_dict(),
+             &quot;sched&quot;: run[&quot;sched&quot;].state_dict(), &quot;torch_rng&quot;: torch.get_rng_state(),
+             &quot;data&quot;: (run[&quot;gen&quot;].get_state(), run[&quot;perm&quot;], run[&quot;pos&quot;])}
+    buffer = io.BytesIO()
+    torch.save(state, buffer)
+    return buffer.getvalue()
+</code></pre><p class="snippet-source">摘自 examples/training/diag_basics.py · save_checkpoint；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/diag_basics.py" data-snippet="10"><figcaption>片段 10 · 模拟新进程恢复训练</figcaption><p>重新播种、重建对象，再按清单恢复；skip 里的项保持新建时的状态，用来测漏存一项的后果。</p><pre><code class="language-python">def resume(blob, skip=(), seed=0):
+    &quot;&quot;&quot;模拟新进程：重新播种、重建对象，再按清单恢复；skip 里的项保持新建时的状态。&quot;&quot;&quot;
+    run = build_run(seed)
+    state = torch.load(io.BytesIO(blob), weights_only=False)
+    run[&quot;model&quot;].load_state_dict(state[&quot;model&quot;])
+    if &quot;opt&quot; not in skip:
+        run[&quot;opt&quot;].load_state_dict(state[&quot;opt&quot;])
+    if &quot;sched&quot; not in skip:
+        run[&quot;sched&quot;].load_state_dict(state[&quot;sched&quot;])
+    if &quot;torch_rng&quot; not in skip:
+        torch.set_rng_state(state[&quot;torch_rng&quot;])
+    if &quot;data&quot; not in skip:
+        gen_state, run[&quot;perm&quot;], run[&quot;pos&quot;] = state[&quot;data&quot;]
+        run[&quot;gen&quot;].set_state(gen_state)
+    return run
+</code></pre><p class="snippet-source">摘自 examples/training/diag_basics.py · resume；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/diag_basics.py" data-snippet="11"><figcaption>片段 11 · 同种子配对的 t 统计量</figcaption><p>成对差的均值、标准差与 t，自由度 k−1。</p><pre><code class="language-python">def paired_t(a, b):
+    &quot;&quot;&quot;成对差 d_s = b_s − a_s 的均值、标准差与 t 统计量，自由度 k−1。&quot;&quot;&quot;
+    d = [bi - ai for ai, bi in zip(a, b)]
+    return statistics.mean(d), statistics.stdev(d), statistics.mean(d) / (statistics.stdev(d) / math.sqrt(len(d)))
+</code></pre><p class="snippet-source">摘自 examples/training/diag_basics.py · paired_t；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/training/diag_basics.py">下载 examples/training/diag_basics.py</a></p><pre><code class="language-bash">python examples/training/diag_basics.py</code></pre><details class="code-example" open><summary>examples/training/diag_basics.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;训练前检查与对照实验：初始损失、反传依赖、hook、gradcheck、参数单元测试、负对照、续训一致性与多种子消融，全部在 CPU 上核对。&quot;&quot;&quot;
 
-    def make_hook(name):
-        def hook(module, inputs, output):
-            if not found and all(torch.isfinite(i).all() for i in inputs) and not torch.isfinite(output).all():
-                found.append(name)
-        return hook
-
-    handles = [m.register_forward_hook(make_hook(n)) for n, m in model.named_modules() if n]
-    model(x)
-    for h in handles:
-        h.remove()
-    return found[0] if found else None
-</code></pre><p class="snippet-source">摘自 examples/training/update_curvature.py · first_nonfinite_module；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/training/signal_rank.py">下载 examples/training/signal_rank.py</a></p><pre><code class="language-bash">python examples/training/signal_rank.py</code></pre><details class="code-example" open><summary>examples/training/signal_rank.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;训练前与初始化时的诊断：初始损失、反传依赖、信号传播、表示秩与死单元，全部在 CPU 上核对。&quot;&quot;&quot;
-
+import io
+import itertools
 import math
+import statistics
+import warnings
 
 import torch
 from torch import nn
+from torch.autograd import gradcheck, gradgradcheck
 from torch.nn import functional as F
+from torch.utils.checkpoint import checkpoint
 
 torch.set_num_threads(1)
 
@@ -381,140 +365,367 @@ def dependency(forward, b, t, T=8, B=4, d=16):
     return positions, samples
 
 
-def plain_mlp(depth, width, gain2, act=nn.ReLU, orthogonal=False):
-    layers = []
-    for _ in range(depth):
-        linear = nn.Linear(width, width, bias=False)
-        # Var[w] = gain2 / fan_in：gain2=1 为 LeCun，2 为 He；正交初始化把奇异值全部设为 √gain2。
-        if orthogonal:
-            nn.init.orthogonal_(linear.weight, gain=math.sqrt(gain2))
-        else:
-            nn.init.normal_(linear.weight, std=math.sqrt(gain2 / width))
-        layers += [linear, act()]
-    return nn.Sequential(*layers)
-
-
-def activation_rms(gain2, depth=50, width=256):
-    torch.manual_seed(2)
-    model = plain_mlp(depth, width, gain2)
+def hook_audit(use_checkpoint, early_stop=True):
+    &quot;&quot;&quot;用 capture 收集各 Linear 的输出、用 full backward hook 收集输出梯度；返回前向 hook 触发次数、梯度是否等于解析值、拆钩后残留数。&quot;&quot;&quot;
+    torch.manual_seed(0)
+    model = nn.Sequential(nn.Linear(16, 32), nn.ReLU(), nn.Linear(32, 32), nn.ReLU(), nn.Linear(32, 4))
     outputs, remove = capture(model, nn.Linear)
-    with torch.no_grad():
-        model(torch.randn(512, width))
+    grads = []
+    handles = [m.register_full_backward_hook(lambda m, gi, go: grads.append(go[0]))
+               for m in model if isinstance(m, nn.Linear)]
+    x = torch.randn(64, 16, requires_grad=True)
+    # 激活检查点在反向时重算前向，被重算的模块会再触发一次前向 hook；
+    # 非重入检查点默认在算出最后一个需要保存的张量后提前停止重算。
+    out = checkpoint(model, x, use_reentrant=False, early_stop=early_stop) if use_checkpoint else model(x)
+    loss = out.square().mean()
+    loss.backward()
+    calls = len(outputs)
+    # 真值：不挂钩时最后一层输出的梯度 = 2·out/numel。
+    exact = 2 * out.detach() / out.numel()
+    grad_ok = torch.allclose(grads[0], exact)
     remove()
-    rms = [o.square().mean().sqrt().item() for o in outputs]
-    # He 等 2015 式(7)(9)：输入 N(0,1) 时 Var[y_1]=gain2，此后每层乘 ½·n·Var[w] = gain2/2。
-    theory = [math.sqrt(gain2 * (gain2 / 2) ** l) for l in range(depth)]
-    return rms, theory, outputs
+    for h in handles:
+        h.remove()
+    left = sum(len(m._forward_hooks) + len(m._backward_hooks) for m in model.modules())
+    return calls, grad_ok, left
 
 
-def he_seed_spread(seeds=100, depth=50, width=256, batch=128):
-    # 同一个 He 递推换 100 组随机数：第 50 层 RMS 与理论值之比的分布，而不只是一个实例。
-    ratios = []
-    for seed in range(seeds):
-        torch.manual_seed(seed)
-        w = torch.randn(depth, width, width) * math.sqrt(2.0 / width)
-        x = torch.randn(batch, width)
-        for l in range(depth):
-            y = x @ w[l].T
-            x = torch.relu(y)
-        ratios.append(y.square().mean().sqrt().item() / math.sqrt(2.0))
-    return torch.tensor(ratios)
+class RMSNormFn(torch.autograd.Function):
+    &quot;&quot;&quot;y = x · w / r，r = sqrt(mean(x²) + 1e-6)。bug=&quot;drop_term&quot; 漏掉 r 对 x 的依赖；bug=&quot;save_r&quot; 把前向的中间量 r 存下来在反向里复用。&quot;&quot;&quot;
+
+    @staticmethod
+    def forward(ctx, x, w, bug):
+        r = (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()
+        # 只保存输入；save_r 版本另存中间量 r，它在前向里不带计算图，二阶导看不到 r 对 x 的依赖。
+        if bug == &quot;save_r&quot;:
+            ctx.save_for_backward(x, w, r)
+        else:
+            ctx.save_for_backward(x, w)
+        ctx.bug = bug
+        return x * w / r
+
+    @staticmethod
+    def backward(ctx, g):
+        if ctx.bug == &quot;save_r&quot;:
+            x, w, r = ctx.saved_tensors
+        else:
+            x, w = ctx.saved_tensors
+            r = (x.pow(2).mean(-1, keepdim=True) + 1e-6).sqrt()
+        gw = g * w
+        gx = gw / r
+        if ctx.bug != &quot;drop_term&quot;:
+            # 正确的第二项：-x · Σ(g·w·x) / (d · r³)，来自 r 对 x 的依赖。
+            gx = gx - x * (gw * x).sum(-1, keepdim=True) / (x.shape[-1] * r.pow(3))
+        return gx, (g * x / r).sum(0), None
 
 
-def jacobian_singular_values(gain2, orthogonal, depth=32, width=256):
-    torch.manual_seed(3)
-    model = plain_mlp(depth, width, gain2, act=nn.Tanh, orthogonal=orthogonal).double()
-    # 输入 RMS 取 0.1（q⁰=0.01）：tanh 工作在近线性区，σw²=1 才是临界点（χ1=1）。
-    x = 0.1 * torch.randn(width, dtype=torch.float64)
-    # 输入-输出 Jacobian J = ∏ D_l W_l（Pennington 等 2017 式(2)），用 autograd 一次求出。
-    jac = torch.autograd.functional.jacobian(model, x)
-    return torch.linalg.svdvals(jac)
+def rmsnorm_checks(bug):
+    &quot;&quot;&quot;float64 下对三个版本跑 gradcheck 与 gradgradcheck；返回两个布尔值。&quot;&quot;&quot;
+    torch.manual_seed(0)
+    x = torch.randn(4, 8, dtype=torch.float64, requires_grad=True)
+    w = torch.randn(8, dtype=torch.float64, requires_grad=True)
+    fn = lambda x, w: RMSNormFn.apply(x, w, bug)
+    first = gradcheck(fn, (x, w), raise_exception=False)
+    second = gradgradcheck(fn, (x, w), raise_exception=False)
+    return first, second
 
 
-def spectrum(z):
-    return torch.linalg.svdvals(z.double())
+def jacobian_gap(bug):
+    &quot;&quot;&quot;手工中心差分（h=1e-6，float64）构造对 x 的 Jacobian，与自定义 backward 给出的 Jacobian 比较最大绝对差。&quot;&quot;&quot;
+    torch.manual_seed(0)
+    x = torch.randn(4, 8, dtype=torch.float64)
+    w = torch.randn(8, dtype=torch.float64)
+    f = lambda t: RMSNormFn.apply(t, w, bug).flatten()
+    h, n = 1e-6, x.numel()
+    numeric = torch.stack([(f(x + h * e) - f(x - h * e)) / (2 * h)
+                           for e in torch.eye(n, dtype=torch.float64).view(n, *x.shape)], 1)
+    xg = x.clone().requires_grad_()
+    out = f(xg)
+    analytic = torch.stack([torch.autograd.grad(out, xg, v, retain_graph=True)[0].flatten()
+                            for v in torch.eye(out.numel(), dtype=torch.float64)])
+    return (numeric - analytic).abs().max().item(), numeric.abs().max().item()
 
 
-def effective_rank(z):
-    # Roy &amp; Vetterli 2007 定义 1：p_k = σ_k / Σσ，erank = exp(H(p))；RankMe 同此口径，σ 不平方。
-    p = spectrum(z)
-    p = p / p.sum()
-    return torch.exp(-(p * p.clamp_min(1e-300).log()).sum()).item()
+def fd_error_curve(dtype, hs, directions=16):
+    &quot;&quot;&quot;方向导数的中心差分相对误差随步长 h 的变化，对 16 个随机方向取中位数；参考值用 float64 的解析梯度。&quot;&quot;&quot;
+    torch.manual_seed(0)
+    x64, w64 = torch.randn(4, 8, dtype=torch.float64), torch.randn(8, dtype=torch.float64)
+    c64, vs = torch.randn(4, 8, dtype=torch.float64), torch.randn(directions, 4, 8, dtype=torch.float64)
+    xg = x64.clone().requires_grad_()
+    (RMSNormFn.apply(xg, w64, None) * c64).sum().backward()
+    exact = (xg.grad * vs).sum((1, 2))
+    x, w, c = (t.to(dtype) for t in (x64, w64, c64))
+    f = lambda t: (RMSNormFn.apply(t, w, None) * c).sum().item()
+    curve = []
+    for h in hs:
+        numeric = torch.tensor([(f(x + h * v.to(dtype)) - f(x - h * v.to(dtype))) / (2 * h) for v in vs],
+                               dtype=torch.float64)
+        curve.append(((numeric - exact).abs() / exact.abs()).median().item())
+    return curve
 
 
-def stable_rank(z):
-    # ‖Z‖_F² / ‖Z‖_2²（Rudelson &amp; Vershynin），即 σ² 分布的 exp(H_∞)。
-    s = spectrum(z)
-    return (s.square().sum() / s[0] ** 2).item()
+def train_with_rmsnorm(bug, steps=300):
+    &quot;&quot;&quot;同一个小网络分别用正确与漏项的 RMSNorm 反向训练，返回初始与最终训练损失，以及第一步 lin1 的梯度。&quot;&quot;&quot;
+    torch.manual_seed(0)
+    x = torch.randn(256, 16)
+    y = (x @ torch.randn(16, 4)).argmax(-1)
+    lin1, lin2 = nn.Linear(16, 32), nn.Linear(32, 4)
+    w = nn.Parameter(torch.ones(32))
+    opt = torch.optim.SGD([*lin1.parameters(), *lin2.parameters(), w], lr=0.1)
+    losses, first_grad = [], None
+    for _ in range(steps):
+        loss = F.cross_entropy(lin2(torch.relu(RMSNormFn.apply(lin1(x), w, bug))), y)
+        opt.zero_grad()
+        loss.backward()
+        if first_grad is None:
+            # 只有 RMSNorm 之前的 lin1 受漏项影响；lin2 与 w 的梯度两版完全相同。
+            first_grad = torch.cat([lin1.weight.grad.flatten(), lin1.bias.grad])
+        opt.step()
+        losses.append(loss.item())
+    return losses[0], losses[-1], first_grad
 
 
-def participation_ratio(z):
-    # (Σλ)² / Σλ²，λ = σ²；对列中心化后的 Z 就是协方差特征值，即 σ² 分布的 exp(H_2)。
-    lam = spectrum(z).square()
-    return (lam.sum() ** 2 / lam.square().sum()).item()
+class Blocks(nn.Module):
+    &quot;&quot;&quot;三层 MLP 加读出头。bug=&quot;plain_list&quot; 用 Python list 存子层（参数未注册）；bug=&quot;detach&quot; 在第二层后截断计算图；
+    bug=&quot;zero_mask&quot; 在第二层后乘一个误用 torch.zeros 建的掩码（梯度存在但全为零）。&quot;&quot;&quot;
+
+    def __init__(self, bug=None):
+        super().__init__()
+        layers = [nn.Linear(16, 16) for _ in range(3)]
+        self.layers = layers if bug == &quot;plain_list&quot; else nn.ModuleList(layers)
+        self.head = nn.Linear(16, 4)
+        self.register_buffer(&quot;mask&quot;, torch.zeros(16) if bug == &quot;zero_mask&quot; else torch.ones(16))
+        self.bug = bug
+
+    def forward(self, x):
+        for i, layer in enumerate(self.layers):
+            x = torch.relu(layer(x))
+            if i == 1:
+                x = x.detach() if self.bug == &quot;detach&quot; else x * self.mask
+        return self.head(x)
 
 
-def with_spectrum(singular_values, n=64):
-    # 用两个随机正交矩阵夹住给定奇异值，造出谱已知的 n×n 矩阵。
-    torch.manual_seed(4)
-    u = torch.linalg.qr(torch.randn(n, n, dtype=torch.float64))[0]
-    v = torch.linalg.qr(torch.randn(n, n, dtype=torch.float64))[0]
-    s = torch.zeros(n, dtype=torch.float64)
-    s[:len(singular_values)] = torch.tensor(singular_values, dtype=torch.float64)
-    return u @ torch.diag(s) @ v.T
+def graph_leaves(loss):
+    &quot;&quot;&quot;从 loss.grad_fn 沿 next_functions 遍历计算图，收集 AccumulateGrad 节点挂着的叶子张量。&quot;&quot;&quot;
+    seen, stack, leaves = set(), [loss.grad_fn], {}
+    while stack:
+        node = stack.pop()
+        if node is None or node in seen:
+            continue
+        seen.add(node)
+        if hasattr(node, &quot;variable&quot;):
+            leaves[id(node.variable)] = node.variable
+        stack += [f for f, _ in node.next_functions]
+    return leaves
 
 
-def attention_stack(branch_scale, pre_ln=False, depth=48, T=64, d=128):
-    # branch_scale=None 为纯注意力（无残差）；否则 x ← x + branch_scale·Attn(h)，h 为 x 或 LayerNorm(x)。
-    # 没有 MLP；pre_ln=False 时也没有任何归一化，‖X‖ 与注意力 logit 可以无界增长。
-    torch.manual_seed(5)
-    x = torch.randn(T, d)
-    log = {&quot;erank&quot;: [effective_rank(x)], &quot;centered&quot;: [effective_rank(x - x.mean(0))],
-           &quot;residual&quot;: [1.0], &quot;norm&quot;: [x.norm().item()], &quot;max_logit&quot;: [0.0]}
-    for _ in range(depth):
-        wq, wk, wv = (torch.randn(d, d) / math.sqrt(d) for _ in range(3))
-        h = F.layer_norm(x, (d,)) if pre_ln else x
-        logits = (h @ wq) @ (h @ wk).T / math.sqrt(d)
-        branch = torch.softmax(logits, dim=-1) @ h @ wv
-        x = branch if branch_scale is None else x + branch_scale * branch
-        log[&quot;erank&quot;].append(effective_rank(x))
-        log[&quot;centered&quot;].append(effective_rank(x - x.mean(0)))
-        # Dong 等 2021 的相对残差 ‖X − 1xᵀ‖/‖X‖（此处用 Frobenius 范数、x 取行均值）；FP32 下约 1e-7 即到底。
-        log[&quot;residual&quot;].append(((x - x.mean(0)).norm() / x.norm()).item())
-        log[&quot;norm&quot;].append(x.norm().item())
-        log[&quot;max_logit&quot;].append(logits.abs().max().item())
-    return log
+def unit_tests(bug):
+    &quot;&quot;&quot;单元测试：图中叶子都已注册；第一次反传后每个参数都有非零梯度；一步训练后每个参数都变了；50 步过拟合同一小批次。&quot;&quot;&quot;
+    torch.manual_seed(0)
+    model = Blocks(None if bug == &quot;late_head&quot; else bug)
+    opt = torch.optim.AdamW(model.parameters(), lr=1e-2, weight_decay=0.01)
+    if bug == &quot;late_head&quot;:
+        # 微调中常见的顺序错误：先建优化器，再换分类头；新头已注册、有梯度，却不在优化器里。
+        model.head = nn.Linear(16, 4)
+    x, y = torch.randn(32, 16), torch.randint(4, (32,))
+    registered = {id(p) for p in model.parameters()}
+    unregistered = len(set(graph_leaves(F.cross_entropy(model(x), y))) - registered)
+    before = {n: p.detach().clone() for n, p in model.named_parameters()}
+    loss = F.cross_entropy(model(x), y)
+    opt.zero_grad()
+    loss.backward()
+    # 梯度测试：None（不在图里）和全零（在图里但被掩掉）都算失败。
+    no_grad = [n for n, p in model.named_parameters() if p.grad is None or not p.grad.any()]
+    opt.step()
+    # 单步训练测试：逐个比较走一步前后的参数。
+    unchanged = [n for n, p in model.named_parameters() if torch.equal(p, before[n])]
+    first = loss.item()
+    for _ in range(49):
+        loss = F.cross_entropy(model(x), y)
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+    return unregistered, no_grad, unchanged, first, loss.item()
 
 
-def dead_and_dormant(model, x, tau=0.1):
-    outputs, remove = capture(model, nn.ReLU)
+def overfit_tiny_batch(double_softmax, classes=10, steps=500):
+    &quot;&quot;&quot;用 20 个样本过拟合；double_softmax=True 时先 softmax 再交给 cross_entropy（内部再做 log_softmax）。&quot;&quot;&quot;
+    torch.manual_seed(0)
+    x, y = torch.randn(20, 32), torch.randint(classes, (20,))
+    model = nn.Sequential(nn.Linear(32, 128), nn.ReLU(), nn.Linear(128, classes))
+    opt = torch.optim.Adam(model.parameters(), lr=1e-2)
+    for _ in range(steps):
+        out = model(x)
+        loss = F.cross_entropy(out.softmax(-1) if double_softmax else out, y)
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+    acc = (model(x).argmax(-1) == y).float().mean().item()
+    return loss.item(), acc
+
+
+def teacher_data(n_train=1000, n_val=4000, d=20, classes=4, seed=0):
+    &quot;&quot;&quot;线性教师加偏置产生不平衡的 4 类标签；验证集取大一些以压低评估噪声。&quot;&quot;&quot;
+    g = torch.Generator().manual_seed(seed)
+    w, b = torch.randn(d, classes, generator=g), torch.tensor([1.5, 0.5, 0.0, -1.0])
+    x = torch.randn(n_train + n_val, d, generator=g)
+    y = (x @ w + 2 * b).argmax(-1)
+    return x[:n_train], y[:n_train], x[n_train:], y[n_train:]
+
+
+def negative_control(mode, steps=1500):
+    &quot;&quot;&quot;mode ∈ real / zero_input / shuffled_labels：同一网络、同一训练预算，只改输入或标签。&quot;&quot;&quot;
+    xtr, ytr, xva, yva = teacher_data()
+    if mode == &quot;zero_input&quot;:
+        xtr, xva = torch.zeros_like(xtr), torch.zeros_like(xva)
+    if mode == &quot;shuffled_labels&quot;:
+        ytr = ytr[torch.randperm(len(ytr), generator=torch.Generator().manual_seed(1))]
+    torch.manual_seed(1)
+    model = nn.Sequential(nn.Linear(20, 256), nn.ReLU(), nn.Linear(256, 4))
+    opt = torch.optim.Adam(model.parameters(), lr=3e-3)
+    fit_step = None
+    for step in range(steps):
+        out = model(xtr)
+        loss = F.cross_entropy(out, ytr)
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+        if fit_step is None and bool((out.argmax(-1) == ytr).all()):
+            fit_step = step
     with torch.no_grad():
-        model(x)
-    remove()
-    dead, dormant = [], []
-    for h in outputs:
-        mean_abs = h.abs().mean(0)
-        # 整批上从未激活的单元记为 dead（τ=0 的极端情形）。
-        dead.append((mean_abs == 0).float().mean().item())
-        # Sokar 等 2023 式(1)：s_i = E|h_i| / 层内平均；整层死亡时分母为 0，全层记为 dormant，避免 NaN。
-        layer_mean = mean_abs.mean()
-        score = mean_abs / layer_mean if layer_mean &gt; 0 else torch.zeros_like(mean_abs)
-        dormant.append((score &lt;= tau).float().mean().item())
-    return dead, dormant
+        train_acc = (model(xtr).argmax(-1) == ytr).float().mean().item()
+        val_out = model(xva)
+        val_loss = F.cross_entropy(val_out, yva).item()
+        val_acc = (val_out.argmax(-1) == yva).float().mean().item()
+    return train_acc, val_acc, val_loss, fit_step
 
 
-def destructive_step(lr):
-    torch.manual_seed(6)
-    model = nn.Sequential(nn.Linear(64, 256), nn.ReLU(), nn.Linear(256, 256), nn.ReLU(),
-                          nn.Linear(256, 256), nn.ReLU(), nn.Linear(256, 10))
-    probe = torch.randn(2048, 64)
-    x, y = torch.randn(256, 64), torch.randint(10, (256,))
-    # 一步学习率过大的 SGD：单步就把许多单元的预激活推到全负。
-    F.cross_entropy(model(x), y).backward()
+def prior_baseline():
+    &quot;&quot;&quot;不训练也能算出的零输入基线：只学到训练集先验 π 时，验证损失 = −Σ q_k ln π_k，准确率 = 验证集里多数类的比例。&quot;&quot;&quot;
+    _, ytr, _, yva = teacher_data()
+    prior = torch.bincount(ytr, minlength=4).double() / len(ytr)
+    q = torch.bincount(yva, minlength=4).double() / len(yva)
+    entropy = -(prior * prior.log()).sum().item()
+    return -(q * prior.log()).sum().item(), q[prior.argmax()].item(), entropy
+
+
+def build_run(seed=0):
+    &quot;&quot;&quot;一次训练的全部可变状态：模型（含 dropout）、AdamW、warmup 调度器、数据采样器与读取进度。&quot;&quot;&quot;
+    torch.manual_seed(seed)
+    model = nn.Sequential(nn.Linear(16, 64), nn.ReLU(), nn.Dropout(0.2), nn.Linear(64, 4))
+    opt = torch.optim.AdamW(model.parameters(), lr=3e-3, weight_decay=0.01)
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1.0, (s + 1) / 50))
+    data_gen = torch.Generator().manual_seed(seed + 100)
+    return {&quot;model&quot;: model, &quot;opt&quot;: opt, &quot;sched&quot;: sched, &quot;gen&quot;: data_gen, &quot;perm&quot;: None, &quot;pos&quot;: 0}
+
+
+def train_steps(run, steps, data):
+    &quot;&quot;&quot;按 run 里的状态继续训练 steps 步：取批、前向、反传、优化器与调度器各走一步。&quot;&quot;&quot;
+    x, y = data
+    for _ in range(steps):
+        # 每个 epoch 用独立 Generator 打乱一次；pos 记录本 epoch 已读到哪里。
+        if run[&quot;perm&quot;] is None or run[&quot;pos&quot;] &gt;= len(x):
+            run[&quot;perm&quot;], run[&quot;pos&quot;] = torch.randperm(len(x), generator=run[&quot;gen&quot;]), 0
+        idx = run[&quot;perm&quot;][run[&quot;pos&quot;]:run[&quot;pos&quot;] + 32]
+        run[&quot;pos&quot;] += 32
+        loss = F.cross_entropy(run[&quot;model&quot;](x[idx]), y[idx])
+        run[&quot;opt&quot;].zero_grad()
+        loss.backward()
+        run[&quot;opt&quot;].step()
+        run[&quot;sched&quot;].step()
+
+
+def save_checkpoint(run):
+    &quot;&quot;&quot;把恢复训练所需的全部状态写进一个字节串（模拟磁盘上的 checkpoint 文件）。&quot;&quot;&quot;
+    state = {&quot;model&quot;: run[&quot;model&quot;].state_dict(), &quot;opt&quot;: run[&quot;opt&quot;].state_dict(),
+             &quot;sched&quot;: run[&quot;sched&quot;].state_dict(), &quot;torch_rng&quot;: torch.get_rng_state(),
+             &quot;data&quot;: (run[&quot;gen&quot;].get_state(), run[&quot;perm&quot;], run[&quot;pos&quot;])}
+    buffer = io.BytesIO()
+    torch.save(state, buffer)
+    return buffer.getvalue()
+
+
+def resume(blob, skip=(), seed=0):
+    &quot;&quot;&quot;模拟新进程：重新播种、重建对象，再按清单恢复；skip 里的项保持新建时的状态。&quot;&quot;&quot;
+    run = build_run(seed)
+    state = torch.load(io.BytesIO(blob), weights_only=False)
+    run[&quot;model&quot;].load_state_dict(state[&quot;model&quot;])
+    if &quot;opt&quot; not in skip:
+        run[&quot;opt&quot;].load_state_dict(state[&quot;opt&quot;])
+    if &quot;sched&quot; not in skip:
+        run[&quot;sched&quot;].load_state_dict(state[&quot;sched&quot;])
+    if &quot;torch_rng&quot; not in skip:
+        torch.set_rng_state(state[&quot;torch_rng&quot;])
+    if &quot;data&quot; not in skip:
+        gen_state, run[&quot;perm&quot;], run[&quot;pos&quot;] = state[&quot;data&quot;]
+        run[&quot;gen&quot;].set_state(gen_state)
+    return run
+
+
+def resume_gaps(total=200, stop=120):
+    &quot;&quot;&quot;不中断地训练 total 步作参照；在 stop 步保存、恢复后续训；逐项漏存，比较最终权重。&quot;&quot;&quot;
+    g = torch.Generator().manual_seed(7)
+    data = torch.randn(512, 16, generator=g), torch.randint(4, (512,), generator=g)
+    straight = build_run()
+    train_steps(straight, total, data)
+    rerun = build_run()
+    train_steps(rerun, total, data)
+    reference = [p.detach().clone() for p in straight[&quot;model&quot;].parameters()]
+    rerun_equal = all(torch.equal(a, b) for a, b in zip(reference, rerun[&quot;model&quot;].parameters()))
+    first = build_run()
+    train_steps(first, stop, data)
+    blob = save_checkpoint(first)
+    gaps = {}
+    for skip in [(), (&quot;opt&quot;,), (&quot;sched&quot;,), (&quot;torch_rng&quot;,), (&quot;data&quot;,)]:
+        run = resume(blob, skip)
+        train_steps(run, total - stop, data)
+        gaps[skip[0] if skip else &quot;full&quot;] = max((a - b).abs().max().item()
+                                               for a, b in zip(reference, run[&quot;model&quot;].parameters()))
+    return rerun_equal, gaps
+
+
+def seed_run(seed, lr=1e-2, steps=200):
+    &quot;&quot;&quot;一次只差 seed 的训练：seed 同时决定初始化与数据顺序；返回固定验证集上的错误率（%）。&quot;&quot;&quot;
+    xtr, ytr, xva, yva = seed_data()
+    torch.manual_seed(seed)
+    model = nn.Sequential(nn.Linear(20, 64), nn.ReLU(), nn.Linear(64, 5))
+    opt = torch.optim.Adam(model.parameters(), lr=lr)
+    for _ in range(steps):
+        idx = torch.randint(len(xtr), (64,))
+        loss = F.cross_entropy(model(xtr[idx]), ytr[idx])
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
     with torch.no_grad():
-        for p in model.parameters():
-            p -= lr * p.grad
-    return dead_and_dormant(model, probe)
+        return 100 * (model(xva).argmax(-1) != yva).float().mean().item()
+
+
+def seed_data():
+    &quot;&quot;&quot;tanh 教师网络生成 5 类标签：2000 训练、5000 验证；所有种子共用同一份数据。&quot;&quot;&quot;
+    g = torch.Generator().manual_seed(0)
+    w1, w2 = torch.randn(20, 64, generator=g), torch.randn(64, 5, generator=g)
+    x = torch.randn(7000, 20, generator=g)
+    y = (torch.tanh(x @ w1) @ w2).argmax(-1)
+    return x[:2000], y[:2000], x[2000:], y[2000:]
+
+
+def paired_t(a, b):
+    &quot;&quot;&quot;成对差 d_s = b_s − a_s 的均值、标准差与 t 统计量，自由度 k−1。&quot;&quot;&quot;
+    d = [bi - ai for ai, bi in zip(a, b)]
+    return statistics.mean(d), statistics.stdev(d), statistics.mean(d) / (statistics.stdev(d) / math.sqrt(len(d)))
+
+
+def welch_t(a, b):
+    &quot;&quot;&quot;不配对的 Welch t：(mean_b − mean_a) / sqrt(s_a²/k_a + s_b²/k_b)。&quot;&quot;&quot;
+    return (statistics.mean(b) - statistics.mean(a)) / math.sqrt(
+        statistics.variance(a) / len(a) + statistics.variance(b) / len(b))
+
+
+def expected_range(n):
+    &quot;&quot;&quot;n 个独立标准正态样本的期望极差 E[max − min] = ∫ 1 − Φ(x)ⁿ − (1 − Φ(x))ⁿ dx，梯形积分。&quot;&quot;&quot;
+    x = torch.linspace(-8, 8, 16001, dtype=torch.float64)
+    phi = torch.special.ndtr(x)
+    return torch.trapezoid(1 - phi ** n - (1 - phi) ** n, x).item()
 
 
 def report_initial_loss():
@@ -537,510 +748,210 @@ def report_dependency():
           f&quot;错一位掩码 t=3 依赖位置 {shifted}；view 代替 transpose 时样本 1 依赖样本 {mixed}&quot;)
 
 
-def report_signal():
-    for gain2, name in [(1.0, &quot;1/fan_in&quot;), (2.0, &quot;2/fan_in (He)&quot;), (3.0, &quot;3/fan_in&quot;)]:
-        rms, theory, outputs = activation_rms(gain2)
-        # 有限宽度下逐层涨落会累积；2 倍带只对这个种子（seed 2）成立，换种子见 he_seed_spread。
-        assert all(0.5 &lt; r / t &lt; 2.0 for r, t in zip(rms, theory))
-        print(f&quot;[方差传播] Var[w]={name:14s} 第1/10/25/50层 RMS &quot;
-              + &quot; &quot;.join(f&quot;{rms[i]:.3g}&quot; for i in (0, 9, 24, 49))
-              + f&quot;；理论第50层 {theory[49]:.3g}&quot;)
-        if gain2 == 2.0:
-            first, last = outputs[0], outputs[49]
-    # 同一个 He 网络：RMS 保住了，样本之间的差异却在深处塌掉；默认容差的数值秩看不出来。
-    centered = last - last.mean(0)
-    ranks = [effective_rank(z) for z in (first, last, first - first.mean(0), centered)]
-    tail = (participation_ratio(centered), stable_rank(centered), int(torch.linalg.matrix_rank(centered)))
-    assert ranks[1] &lt; 0.1 * ranks[0] and ranks[3] &lt; 0.25 * ranks[2] and tail[1] &lt; 2 &lt; 100 &lt; tail[2]
-    print(f&quot;[He 网络的秩] 第1→50层 erank {ranks[0]:.1f} → {ranks[1]:.1f}，中心化后 {ranks[2]:.1f} → &quot;
-          f&quot;{ranks[3]:.1f}；第50层中心化 PR {tail[0]:.2f}  stable {tail[1]:.2f}  matrix_rank {tail[2]}/256&quot;)
-    # matrix_rank 读到的是结构秩：第 49 层在全部样本上都 ≤0 的 ReLU 单元已死，
-    # 第 50 层的输入（第 49 层 ReLU 输出）在 float64、极小容差下的精确秩就是上限。
-    dead49 = int((outputs[48] &lt;= 0).all(0).sum())
-    exact = int(torch.linalg.matrix_rank(torch.relu(outputs[48]).double(), rtol=1e-9))
-    s = spectrum(centered)
-    gap = (s[tail[2] - 1] / s[0]).item(), (s[tail[2]] / s[0]).item()
-    assert tail[2] == exact and gap[0] &gt; 100 * gap[1]
-    # 随深度增加，ReLU 网络把不同输入映射得越来越平行：样本间平均余弦趋向 1。
-    cosines = []
-    for i in (0, 9, 24, 49):
-        unit = F.normalize(outputs[i], dim=1)
-        n = unit.shape[0]
-        cosines.append(((unit @ unit.T).sum() - n).item() / (n * n - n))
-    assert cosines[-1] &gt; 0.95
-    print(f&quot;[He 网络的秩] 第49层 {dead49}/256 个 ReLU 单元在 512 个样本上全为负，其 ReLU 输出的精确秩 {exact}；第50层中心化谱 &quot;
-          f&quot;σ{tail[2]}/σ1 {gap[0]:.1e}，σ{tail[2] + 1}/σ1 {gap[1]:.1e}；第1/10/25/50层样本间平均余弦 &quot;
-          + &quot; &quot;.join(f&quot;{c:.2f}&quot; for c in cosines))
-    spread = he_seed_spread()
-    log_std = spread.log().std().item()
-    outside = ((spread &lt; 0.5) | (spread &gt; 2)).float().mean().item()
-    # 单层因子 ‖x_{l+1}‖²/‖x_l‖² 均值 1、方差约 5/n：log RMS 的均值约 −5L/(4n)、标准差约 √(5L/n)/2（L=49）。
-    predicted, median = math.sqrt(5 * 49 / 256) / 2, math.exp(-5 * 49 / (4 * 256))
-    assert 0.6 &lt; log_std / predicted &lt; 1.4 and spread.median() &lt; 1
-    print(f&quot;[He 种子分布] 100 个种子第50层 RMS/理论：中位数 {spread.median().item():.2f}（估算 {median:.2f}），&quot;
-          f&quot;(RMS/理论)² 均值 {spread.square().mean().item():.2f}，log 标准差 {log_std:.2f}（估算 {predicted:.2f}），&quot;
-          f&quot;范围 {spread.min().item():.2f}–{spread.max().item():.2f}，落在 2 倍带外 {outside:.0%}&quot;)
-
-    stats = {}
-    for gain2, orthogonal, name in [(0.5, False, &quot;高斯 σw²=0.5&quot;), (1.0, False, &quot;高斯 σw²=1&quot;),
-                                    (1.0, True, &quot;正交 σw²=1&quot;), (4.0, False, &quot;高斯 σw²=4&quot;)]:
-        s = jacobian_singular_values(gain2, orthogonal)
-        # s&lt;1e-3 的方向在 32 层后基本丢失：平均增益 mean(s²) 看不出这一点。
-        stats[name] = (s.square().mean().item(), s.min().item(), s.max().item(), (s &lt; 1e-3).double().mean().item())
-        # 32 层后大量奇异值远小于 1e-3（多数已低于 float64 底噪 ~1e-15·s_max），统一只记为 &lt;1e-3。
-        low = f&quot;{stats[name][1]:.2f}&quot; if stats[name][1] &gt;= 1e-3 else &quot;&lt;1e-3&quot;
-        print(f&quot;[Jacobian] tanh 32 层 {name:11s} mean(s²) {stats[name][0]:.3g}  s_min {low}  &quot;
-              f&quot;s_max {stats[name][2]:.3g}  s&lt;1e-3 的比例 {stats[name][3]:.2f}&quot;)
-    assert stats[&quot;高斯 σw²=0.5&quot;][2] &lt; 1e-3 and stats[&quot;高斯 σw²=4&quot;][2] &gt; 1e3
-    assert stats[&quot;正交 σw²=1&quot;][1] &gt; 0.4 and stats[&quot;正交 σw²=1&quot;][2] &lt; 1
-    assert stats[&quot;高斯 σw²=1&quot;][2] &gt; 5 and stats[&quot;高斯 σw²=1&quot;][3] &gt; 0.5
+def report_hooks():
+    runs = [hook_audit(False), hook_audit(True), hook_audit(True, early_stop=False)]
+    calls = [r[0] for r in runs]
+    # 3 个 Linear：普通前向触发 3 次；检查点重算前两个 Linear 后提前停止，共 5 次；关掉提前停止重算全部，共 6 次。
+    assert calls == [3, 5, 6] and all(r[1] for r in runs) and all(r[2] == 0 for r in runs)
+    print(f&quot;[hook] 3 个 Linear 的前向 hook 触发次数：普通前向 {calls[0]}，非重入激活检查点 {calls[1]}，&quot;
+          f&quot;关掉提前停止后 {calls[2]}；backward hook 的输出梯度与解析值一致 True；拆钩后残留 0 个&quot;)
 
 
-def report_rank():
-    equal = with_spectrum([1.0] * 16)
-    for f in (effective_rank, stable_rank, participation_ratio):
-        assert abs(f(equal) - 16) &lt; 1e-9
-    # 一个大奇异值加 15 个 1：闭式解与测量值逐位比对。
-    spiked = with_spectrum([10.0] + [1.0] * 15)
-    p = torch.tensor([10.0] + [1.0] * 15, dtype=torch.float64) / 25
-    exact = (math.exp(-(p * p.log()).sum().item()), 115 / 100, 115 ** 2 / (100 ** 2 + 15))
-    measured = (effective_rank(spiked), stable_rank(spiked), participation_ratio(spiked))
-    assert all(abs(m - e) &lt; 1e-9 for m, e in zip(measured, exact))
-    print(f&quot;[秩指标] 16 个相等奇异值：三者都 = 16；σ=[10, 1×15]：erank {measured[0]:.3f}  &quot;
-          f&quot;PR {measured[2]:.3f}  stable {measured[1]:.3f}&quot;)
-
-    result = {}
-    for scale, pre_ln, name in [(None, False, &quot;纯注意力&quot;), (1.0, False, &quot;残差 α=1&quot;),
-                                (1 / math.sqrt(48), False, &quot;残差 α=1/√48&quot;), (1.0, True, &quot;Pre-LN α=1&quot;)]:
-        log = attention_stack(scale, pre_ln)
-        result[name] = log
-        print(f&quot;[秩坍缩] {name:10s} erank 第0/1/2/8/48层 &quot;
-              + &quot; &quot;.join(f&quot;{log[&#x27;erank&#x27;][i]:.1f}&quot; for i in (0, 1, 2, 8, 48))
-              + f&quot;；第48层中心化 erank {log[&#x27;centered&#x27;][48]:.1f}  相对残差 {log[&#x27;residual&#x27;][48]:.2e}  &quot;
-              + f&quot;‖X‖ {log[&#x27;norm&#x27;][48]:.2e}  最大|logit| {log[&#x27;max_logit&#x27;][48]:.2e}&quot;)
-    # 第 0 层是随机输入本身：T=64 个样本下 erank 的有限样本上限，作对照。
-    ceiling = result[&quot;纯注意力&quot;][&quot;erank&quot;][0]
-    blowup = result[&quot;残差 α=1&quot;]
-    below2 = next(i for i, r in enumerate(blowup[&quot;erank&quot;]) if r &lt; 2)
-    print(f&quot;[秩坍缩] 残差 α=1 的未中心化 erank 第 {below2} 层首次低于 2；‖X‖ 第0/8/16/48层 &quot;
-          + &quot; &quot;.join(f&quot;{blowup[&#x27;norm&#x27;][i]:.2g}&quot; for i in (0, 8, 16, 48))
-          + &quot;；最大|logit| 第1/8/16/48层 &quot; + &quot; &quot;.join(f&quot;{blowup[&#x27;max_logit&#x27;][i]:.2g}&quot; for i in (1, 8, 16, 48)))
-    assert result[&quot;纯注意力&quot;][&quot;erank&quot;][2] &lt; 2 and result[&quot;纯注意力&quot;][&quot;centered&quot;][8] &lt; 2
-    # 无归一化的 α=1：未中心化秩塌到 1 是尺度爆炸造成的，中心化秩仍远高于 1；加 Pre-LN 后 logit 有界。
-    assert blowup[&quot;erank&quot;][48] &lt; 2 and blowup[&quot;centered&quot;][48] &gt; 10 and blowup[&quot;max_logit&quot;][48] &gt; 1e6
-    assert result[&quot;Pre-LN α=1&quot;][&quot;centered&quot;][48] &gt; 0.8 * ceiling and result[&quot;Pre-LN α=1&quot;][&quot;max_logit&quot;][48] &lt; 10
-    assert result[&quot;残差 α=1/√48&quot;][&quot;erank&quot;][48] &gt; 0.95 * ceiling
+def report_gradcheck():
+    results = {bug: rmsnorm_checks(bug) for bug in (None, &quot;drop_term&quot;, &quot;save_r&quot;)}
+    # gradgradcheck 只核对“反向函数自身的导数”，漏项的反向自洽，所以它照样通过；两项检查互不替代。
+    assert results == {None: (True, True), &quot;drop_term&quot;: (False, True), &quot;save_r&quot;: (True, False)}
+    names = {None: &quot;正确&quot;, &quot;drop_term&quot;: &quot;漏掉 r 对 x 的项&quot;, &quot;save_r&quot;: &quot;保存中间量 r&quot;}
+    print(&quot;[gradcheck] float64 RMSNorm &quot; + &quot;；&quot;.join(
+        f&quot;{names[b]}：gradcheck {r[0]} gradgradcheck {r[1]}&quot; for b, r in results.items()))
+    good_gap, scale = jacobian_gap(None)
+    bad_gap, _ = jacobian_gap(&quot;drop_term&quot;)
+    assert good_gap &lt; 1e-8 and bad_gap &gt; 1e-2
+    print(f&quot;[gradcheck] 对 x 的 Jacobian 最大绝对差：正确 {good_gap:.1e}，漏项 {bad_gap:.3f}&quot;
+          f&quot;（Jacobian 元素最大绝对值 {scale:.3f}；默认判据 atol 1e-5 + rtol 1e-3·|J|）&quot;)
+    torch.manual_seed(0)
+    x32 = torch.randn(4, 8, requires_grad=True)
+    w32 = torch.randn(8, requires_grad=True)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter(&quot;always&quot;)
+        ok32 = gradcheck(lambda x, w: RMSNormFn.apply(x, w, None), (x32, w32), raise_exception=False)
+    double_warn = any(&quot;double precision&quot; in str(m.message) for m in caught)
+    assert not ok32 and double_warn
+    print(f&quot;[gradcheck] 正确实现换成 float32、默认 eps=1e-6：gradcheck {ok32}，并警告输入不是双精度 {double_warn}&quot;)
 
 
-def report_dead_units():
-    results = {}
-    for lr in (0.1, 100.0):
-        dead, dormant = destructive_step(lr)
-        results[lr] = dead, dormant
-        print(f&quot;[死单元] 一步 SGD lr={lr:&lt;5g} 三个 ReLU 层 dead &quot;
-              + &quot; &quot;.join(f&quot;{v:.3f}&quot; for v in dead) + &quot;；τ=0.1 dormant &quot;
-              + &quot; &quot;.join(f&quot;{v:.3f}&quot; for v in dormant))
-    # 对照组没有死单元；大步之后最后一层的 dead 与 dormant 都明显高于对照。
-    (ctrl_dead, ctrl_dormant), (dead, dormant) = results[0.1], results[100.0]
-    assert max(ctrl_dead) == 0 and dead[-1] &gt; 0.3 and dormant[-1] &gt; 2 * ctrl_dormant[-1]
+def report_fd_curve():
+    hs = [10.0 ** -k for k in range(1, 11)]
+    curves = {dt: fd_error_curve(dt, hs) for dt in (torch.float64, torch.float32)}
+    for dt, errs in curves.items():
+        print(f&quot;[有限差分] {str(dt)[6:]} 相对误差 &quot; + &quot; &quot;.join(f&quot;h=1e-{k}:{e:.1e}&quot; for k, e in enumerate(errs, 1)))
+    # 截断误差 ∝ h²、舍入误差 ∝ ε/h，最优 h 在 ε^(1/3) 量级：float64 约 6e-6，float32 约 5e-3。
+    best = {dt: hs[min(range(len(hs)), key=errs.__getitem__)] for dt, errs in curves.items()}
+    eps_third = {dt: torch.finfo(dt).eps ** (1 / 3) for dt in curves}
+    assert all(0.01 &lt; best[dt] / eps_third[dt] &lt; 100 for dt in curves)
+    print(f&quot;[有限差分] 误差最小的 h：float64 {best[torch.float64]:.0e}（ε^(1/3)={eps_third[torch.float64]:.1e}），&quot;
+          f&quot;float32 {best[torch.float32]:.0e}（ε^(1/3)={eps_third[torch.float32]:.1e}）&quot;)
+
+
+def report_silent_rmsnorm_bug():
+    good_first, good_last, good_grad = train_with_rmsnorm(None)
+    bad_first, bad_last, bad_grad = train_with_rmsnorm(&quot;drop_term&quot;)
+    cosine = F.cosine_similarity(good_grad, bad_grad, dim=0).item()
+    # 漏掉的只是每行沿 x 方向的分量（d=32 时约占 1/32 的能量），漏项梯度与正确梯度几乎同向，损失照样下降。
+    assert good_first == bad_first and good_last &lt; 0.5 * good_first and bad_last &lt; 0.5 * bad_first
+    assert 0.9 &lt; cosine &lt; 0.999
+    print(f&quot;[gradcheck] 同一网络训练 300 步：正确反向 {good_first:.3f} → {good_last:.3f}，&quot;
+          f&quot;漏项反向 {bad_first:.3f} → {bad_last:.3f}；第一步 lin1 两种梯度的余弦 {cosine:.3f}（损失照样下降，只有 gradcheck 报错）&quot;)
+
+
+def report_unit_tests():
+    bugs = (None, &quot;plain_list&quot;, &quot;detach&quot;, &quot;late_head&quot;, &quot;zero_mask&quot;)
+    rows = {bug: unit_tests(bug) for bug in bugs}
+    names = {None: &quot;正确&quot;, &quot;plain_list&quot;: &quot;Python list 存子层&quot;, &quot;detach&quot;: &quot;第二层后 detach&quot;,
+             &quot;late_head&quot;: &quot;建优化器后换头&quot;, &quot;zero_mask&quot;: &quot;掩码误建成全零&quot;}
+    for bug, (unregistered, no_grad, unchanged, first, last) in rows.items():
+        print(f&quot;[单元测试] {names[bug]}：图中未注册叶子 {unregistered}；零梯度参数 {len(no_grad)}；&quot;
+              f&quot;一步后未变参数 {len(unchanged)}{&#x27; &#x27; + &#x27;,&#x27;.join(unchanged) if unchanged else &#x27;&#x27;}；&quot;
+              f&quot;50 步损失 {first:.3f} → {last:.3f}&quot;)
+    layer01 = [&quot;layers.0.weight&quot;, &quot;layers.0.bias&quot;, &quot;layers.1.weight&quot;, &quot;layers.1.bias&quot;]
+    assert rows[None][:3] == (0, [], [])
+    # 注册测试只抓 list；梯度测试抓 detach 与全零掩码；单步变化测试抓 detach 与换头，
+    # 却漏掉全零掩码：AdamW 的解耦权重衰减让零梯度参数也动了。
+    assert rows[&quot;plain_list&quot;][:3] == (6, [], [])
+    assert rows[&quot;detach&quot;][:3] == (0, layer01, layer01)
+    assert rows[&quot;late_head&quot;][:3] == (0, [], [&quot;head.weight&quot;, &quot;head.bias&quot;])
+    assert rows[&quot;zero_mask&quot;][0] == 0 and rows[&quot;zero_mask&quot;][1] == layer01 + [&quot;layers.2.weight&quot;]
+    assert rows[&quot;zero_mask&quot;][2] == []
+    # 损失全都在降，“损失下降”这条断言一个 bug 也抓不到。
+    assert all(last &lt; first for *_, first, last in rows.values())
+
+
+def report_overfit():
+    healthy, healthy_acc = overfit_tiny_batch(False)
+    stuck, stuck_acc = overfit_tiny_batch(True)
+    floor = math.log(math.e + 9) - 1
+    assert healthy &lt; 1e-3 and healthy_acc == 1.0 and stuck_acc == 1.0 and abs(stuck - floor) &lt; 0.01
+    print(f&quot;[过拟合小批次] 20 个样本 10 类：正常 loss {healthy:.1e} acc {healthy_acc:.2f}；&quot;
+          f&quot;softmax 后再 cross_entropy loss {stuck:.4f} acc {stuck_acc:.2f}（下界 ln(e+9)−1 = {floor:.4f}）&quot;)
+
+
+def report_negative_controls():
+    baseline_loss, baseline_acc, entropy = prior_baseline()
+    rows = {mode: negative_control(mode) for mode in (&quot;real&quot;, &quot;zero_input&quot;, &quot;shuffled_labels&quot;)}
+    names = {&quot;real&quot;: &quot;真实输入&quot;, &quot;zero_input&quot;: &quot;输入置零&quot;, &quot;shuffled_labels&quot;: &quot;打乱训练标签&quot;}
+    for mode, (tr, va, vl, fit) in rows.items():
+        fit_text = f&quot;第 {fit} 步训练集全对&quot; if fit is not None else &quot;未全对&quot;
+        print(f&quot;[负对照] {names[mode]:&lt;6} 训练 acc {tr:.3f}  验证 acc {va:.3f}  验证 loss {vl:.3f}  {fit_text}&quot;)
+    print(f&quot;[负对照] 只学先验的理论值：验证 loss {baseline_loss:.3f}，验证 acc {baseline_acc:.3f}；训练标签熵 H(Y) {entropy:.3f}&quot;)
+    real, zero, shuffled = rows[&quot;real&quot;], rows[&quot;zero_input&quot;], rows[&quot;shuffled_labels&quot;]
+    # 零输入只能学到先验，读数应落在不训练就能算出的理论值上。
+    assert abs(zero[2] - baseline_loss) &lt; 0.01 and abs(zero[1] - baseline_acc) &lt; 1e-6
+    # 打乱标签照样把训练集记住，但验证 loss 比只学先验还差：自信地错。
+    assert shuffled[0] == 1.0 and shuffled[2] &gt; zero[2] and real[2] &lt; 0.5 * zero[2]
+    assert shuffled[3] &gt; real[3]
+
+
+def report_resume():
+    rerun_equal, gaps = resume_gaps()
+    names = {&quot;full&quot;: &quot;完整恢复&quot;, &quot;opt&quot;: &quot;漏存优化器&quot;, &quot;sched&quot;: &quot;漏存调度器&quot;,
+             &quot;torch_rng&quot;: &quot;漏存全局 RNG（dropout）&quot;, &quot;data&quot;: &quot;漏存数据进度&quot;}
+    assert rerun_equal and gaps[&quot;full&quot;] == 0.0 and all(v &gt; 1e-4 for k, v in gaps.items() if k != &quot;full&quot;)
+    print(f&quot;[续训一致性] 同种子重跑逐位相同 {rerun_equal}；第 120 步保存、续训到 200 步，与不中断训练的最大权重差：&quot;
+          + &quot;；&quot;.join(f&quot;{names[k]} {v:.2e}&quot; for k, v in gaps.items()))
+
+
+def report_seeds(k=10):
+    base = [seed_run(s) for s in range(k)]
+    twin = [seed_run(s + 100) for s in range(k)]
+    tuned = [seed_run(s, lr=9e-3) for s in range(k)]
+    mean, std = statistics.mean(base), statistics.stdev(base)
+    print(f&quot;[多种子] 基线 lr=1e-2 共 {k} 个种子，错误率 % 均值 {mean:.2f} 标准差 {std:.2f} 最小 {min(base):.2f} 最大 {max(base):.2f}；&quot;
+          f&quot;极差 {(max(base) - min(base)) / std:.2f}σ（正态 n={k} 的期望极差 {expected_range(k):.3f}σ）&quot;)
+    # Henderson 等把相同超参的 10 次试验分成两组各 5 次；这里枚举全部 C(10,5)/2 = 126 种分法（种子 0 固定在第一组）。
+    splits = []
+    for rest in itertools.combinations(range(1, k), k // 2 - 1):
+        first = [base[0]] + [base[i] for i in rest]
+        second = [base[i] for i in range(1, k) if i not in rest]
+        splits.append(abs(welch_t(first, second)))
+    halves = sorted(base)
+    worst = abs(welch_t(halves[:k // 2], halves[k // 2:]))
+    hits = sum(t &gt; 2.306 for t in splits)
+    print(f&quot;[多种子] 同一配置的 10 次任意分成两组各 5 次：{len(splits)} 种分法中 {hits} 种 |t|&gt;2.306（df=8，p&lt;0.05），&quot;
+          f&quot;占 {hits / len(splits):.3f}；最极端的分法即按好坏分，{statistics.mean(halves[:5]):.2f} 对 &quot;
+          f&quot;{statistics.mean(halves[5:]):.2f}，|t| = {worst:.2f}&quot;)
+    aa = welch_t(base, twin)
+    print(f&quot;[多种子] A/A：同一配置换种子 100–109，均值 {statistics.mean(twin):.2f}，差 {statistics.mean(twin) - mean:+.2f}，&quot;
+          f&quot;Welch t = {aa:+.2f}&quot;)
+    d_mean, d_std, t = paired_t(base, tuned)
+    ab = welch_t(base, tuned)
+    sigma_diff = math.sqrt(statistics.variance(base) + statistics.variance(tuned))
+    # 不同种子的 90 对（去掉同种子的 10 对），模拟“各跑一次就比较”。
+    cross = sum(tuned[j] &lt; base[i] for i in range(k) for j in range(k) if i != j) / (k * (k - 1))
+    theory = torch.special.ndtr(torch.tensor(-d_mean / sigma_diff, dtype=torch.float64)).item()
+    print(f&quot;[多种子] A/B：lr 1e-2→9e-3，均值 {statistics.mean(tuned):.2f}；不配对 Welch t = {ab:+.2f}；&quot;
+          f&quot;同种子配对差 {d_mean:+.2f} ± {d_std:.2f}（不配对时差的标准差 {sigma_diff:.2f}），配对 t = {t:+.2f}&quot;
+          f&quot;（df={k - 1}，|t|&gt;2.262 为 p&lt;0.05）&quot;)
+    print(f&quot;[多种子] 任取一对不同种子单次比较，9e-3 胜出的比例 {cross:.2f}（正态近似 Φ(Δ/√(σA²+σB²)) = {theory:.2f}）&quot;)
+    print(&quot;[多种子] 逐种子错误率 %（种子 0–9）：lr=1e-2 &quot; + &quot; &quot;.join(f&quot;{v:.2f}&quot; for v in base)
+          + &quot;；lr=9e-3 &quot; + &quot; &quot;.join(f&quot;{v:.2f}&quot; for v in tuned))
+    # A/A 与 A/B 的均值差同量级，不配对都不显著；同种子配对消掉了初始化与数据顺序的方差，才分得出来。
+    assert abs(aa) &lt; 2.101 and abs(ab) &lt; 2.101 and abs(t) &gt; 2.262 and d_mean &lt; 0
+    assert d_std &lt; 0.5 * sigma_diff and abs(cross - theory) &lt; 0.05
+    # 任意分组的“显著”比例接近名义的 5%；按好坏分组是全部分法里差距最大的一种，差距由排序制造。
+    assert hits / len(splits) &lt; 0.1 and abs(worst - max(splits)) &lt; 1e-9
 
 
 def main() -&gt; None:
     report_initial_loss()
     report_dependency()
-    report_signal()
-    report_rank()
-    report_dead_units()
-
-
-if __name__ == &quot;__main__&quot;:
-    main()
-</code></pre></details><p><a href="../examples/training/update_curvature.py">下载 examples/training/update_curvature.py</a></p><pre><code class="language-bash">python examples/training/update_curvature.py</code></pre><details class="code-example" open><summary>examples/training/update_curvature.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;9.2.4–9.2.5 的诊断实验：更新幅度、μP 坐标检查、梯度噪声尺度、Hessian 曲率、loss spike 跳步与 NaN 定位。&quot;&quot;&quot;
-
-import math
-import re
-import warnings
-
-import numpy as np
-import torch
-from torch.func import grad, hessian, jvp, vmap
-from torch.nn import functional as F
-
-# 单线程使逐位结果在多次运行间一致。
-torch.set_num_threads(1)
-
-
-def adam_update_rms(consistent, steps=400, lr=1e-3):
-    # 只喂人工梯度：噪声主导时 g~N(0,1)，一致方向时 g=1+0.01·N(0,1)。
-    torch.manual_seed(0)
-    p = torch.zeros(4096, requires_grad=True)
-    opt = torch.optim.AdamW([p], lr=lr, weight_decay=0.0)
-    for _ in range(steps):
-        before = p.detach().clone()
-        noise = torch.randn(4096)
-        p.grad = 1.0 + 0.01 * noise if consistent else noise
-        opt.step()
-    # 返回最后一步逐坐标更新的 RMS，以 lr 为单位。
-    return ((p.detach() - before).pow(2).mean().sqrt() / lr).item()
-
-
-def layer_update_ratios(opt_name, depth=6, steps=20):
-    # 6 层 sigmoid MLP：SGD 下梯度逐层衰减，Adam 的逐坐标归一化会抹平它。
-    torch.manual_seed(0)
-    x, y = torch.randn(256, 16), torch.randint(0, 4, (256,))
-    dims = [16] + [64] * (depth - 1) + [4]
-    layers = [torch.nn.Linear(a, b) for a, b in zip(dims[:-1], dims[1:])]
-    model = torch.nn.Sequential(*sum([[l, torch.nn.Sigmoid()] for l in layers], [])[:-1])
-    if opt_name == &quot;SGD&quot;:
-        opt = torch.optim.SGD(model.parameters(), lr=0.5)
-    else:
-        opt = torch.optim.AdamW(model.parameters(), lr=1e-3)
-    for _ in range(steps):
-        before = [l.weight.detach().clone() for l in layers]
-        opt.zero_grad()
-        F.cross_entropy(model(x), y).backward()
-        opt.step()
-    # ‖ΔW‖/‖W‖ 用优化器实际施加的更新，不是原始梯度。
-    return [((l.weight.detach() - b).norm() / b.norm()).item() for l, b in zip(layers, before)]
-
-
-def coord_check(width, mup, lr=1e-2, base=64):
-    # 32→n→n→10 的 MLP，无偏置；同一批数据、同一 lr，只走 1 步 Adam。
-    torch.manual_seed(0)
-    x, y = torch.randn(64, 32), torch.randint(0, 10, (64,))
-    torch.manual_seed(1)
-    w1, w2, w3 = (torch.nn.Linear(a, b, bias=False) for a, b in [(32, width), (width, width), (width, 10)])
-    # SP 沿用 nn.Linear 默认初始化 U(±1/√fan_in)（方差 1/(3·fan_in)），三层同一学习率。
-    groups = [{&quot;params&quot;: [w1.weight, w2.weight, w3.weight], &quot;lr&quot;: lr}]
-    if mup:
-        # TP V Table 3（Adam）：输入、隐藏层方差 1/fan_in；输出方差 ∝ 1/fan_in²，以 base 宽度标定。
-        # 这里用高斯初始化，标准差比 SP 的均匀分布大 √3，所以宽度 64 处两组并不重合，比较的是斜率。
-        torch.nn.init.normal_(w1.weight, std=32**-0.5)
-        torch.nn.init.normal_(w2.weight, std=width**-0.5)
-        torch.nn.init.normal_(w3.weight, std=base**0.5 / width)
-        # 输入层 LR 不变；隐藏层和输出层 LR ∝ 1/fan_in，按 base/width 相对缩放。
-        groups = [{&quot;params&quot;: [w1.weight], &quot;lr&quot;: lr}, {&quot;params&quot;: [w2.weight, w3.weight], &quot;lr&quot;: lr * base / width}]
-    opt = torch.optim.Adam(groups)
-
-    def forward():
-        h2 = w2(torch.relu(w1(x)))
-        return h2, w3(torch.relu(h2))
-
-    with torch.no_grad():
-        h_0, z_0 = forward()
-    opt.zero_grad()
-    F.cross_entropy(forward()[1], y).backward()
-    opt.step()
-    with torch.no_grad():
-        h_1, z_1 = forward()
-    # Adam 第一步的更新是 lr·sign(g)；记录隐藏预激活与 logits 变化量的坐标 RMS。
-    return (h_1 - h_0).pow(2).mean().sqrt().item(), (z_1 - z_0).pow(2).mean().sqrt().item()
-
-
-def loglog_slope(widths, values):
-    return float(np.polyfit(np.log(widths), np.log(values), 1)[0])
-
-
-def noise_scale(d=16, sigma=1.0, b_small=16, b_big=256, reps=2000):
-    # 线性回归 y=x·w*+ε，x~N(0,I)；在固定 θ 处 δ=θ−w*，逐样本梯度 g=(x·θ−y)x。
-    torch.manual_seed(0)
-    w_star = torch.randn(d, dtype=torch.float64)
-    theta = w_star + 0.25
-    delta2 = 0.25**2 * d
-    # Isserlis 定理给出 G=δ，Σ=(|δ|²+σ²)I+δδᵀ，故 B_simple=(d(|δ|²+σ²)+|δ|²)/|δ|²。
-    closed = (d * (delta2 + sigma**2) + delta2) / delta2
-
-    def sample(*shape):
-        x = torch.randn(*shape, d, dtype=torch.float64)
-        return x, x @ w_star + sigma * torch.randn(*shape, dtype=torch.float64)
-
-    def loss(th, xi, yi):
-        return 0.5 * (xi @ th - yi) ** 2
-
-    # 精确法：vmap(grad) 求 20 万个逐样本梯度，直接算 tr(Σ)/|G|²。
-    x, y = sample(200_000)
-    per_example = vmap(grad(loss), in_dims=(None, 0, 0))(theta, x, y)
-    g_mean = per_example.mean(0)
-    exact = (per_example.var(0).sum() / g_mean.pow(2).sum()).item()
-    # 两档 batch 估计（McCandlish et al. 2018 App. A.1 Eq. A.2）：分子、分母各自平均后再相除。
-    norms = {}
-    for b in (b_small, b_big):
-        xb, yb = sample(reps, b)
-        g_b = ((xb @ theta - yb).unsqueeze(-1) * xb).mean(1)
-        norms[b] = g_b.pow(2).sum(-1).mean().item()
-    g2 = (b_big * norms[b_big] - b_small * norms[b_small]) / (b_big - b_small)
-    tr_sigma = (norms[b_small] - norms[b_big]) / (1 / b_small - 1 / b_big)
-    return closed, exact, tr_sigma / g2
-
-
-def top_eigenvalue(loss_fn, theta, iters=200):
-    # HVP = forward-over-reverse：jvp(grad(L))，不显式构造 Hessian。
-    torch.manual_seed(0)
-    v = torch.randn_like(theta)
-    v /= v.norm()
-    for _ in range(iters):
-        hv = jvp(grad(loss_fn), (theta,), (v,))[1]
-        lam = torch.dot(v, hv).item()
-        v = hv / hv.norm()
-    return lam
-
-
-def tiny_mlp_loss():
-    # 4-8-1 tanh MLP 的扁平参数向量（49 个），float64，MSE。
-    torch.manual_seed(0)
-    x = torch.randn(32, 4, dtype=torch.float64)
-    y = torch.sin(x.sum(1, keepdim=True))
-
-    def loss_fn(theta):
-        w1, b1, w2, b2 = theta[:32].view(8, 4), theta[32:40], theta[40:48].view(1, 8), theta[48:]
-        return 0.5 * ((torch.tanh(x @ w1.T + b1) @ w2.T + b2 - y) ** 2).mean()
-
-    return loss_fn, torch.randn(49, dtype=torch.float64) * 0.5
-
-
-def gd_on_quadratic(eta_times_lam, lam_max=10.0, steps=100):
-    # L=½θᵀAθ，A 的谱为 [10, 3, 1, 0.5]；GD 沿第 i 个特征方向每步乘 (1−ηλ_i)。
-    torch.manual_seed(0)
-    q, _ = torch.linalg.qr(torch.randn(4, 4, dtype=torch.float64))
-    a = q @ torch.diag(torch.tensor([lam_max, 3.0, 1.0, 0.5], dtype=torch.float64)) @ q.T
-    theta, eta = torch.ones(4, dtype=torch.float64), eta_times_lam / lam_max
-    loss_0 = 0.5 * (theta @ a @ theta).item()
-    for _ in range(steps):
-        theta = theta - eta * (a @ theta)
-    # 返回 L_T/L_0。
-    return 0.5 * (theta @ a @ theta).item() / loss_0
-
-
-def edge_of_stability(lr, steps=2000, every=500):
-    # 全批量 GD，10-64-64-1 tanh MLP 回归 sin(Xw)，每 every 步用 30 次 HVP 估计 λ_max。
-    torch.manual_seed(0)
-    x = torch.randn(200, 10)
-    y = torch.sin(x @ torch.randn(10, 1))
-    torch.manual_seed(1)
-    model = torch.nn.Sequential(torch.nn.Linear(10, 64), torch.nn.Tanh(), torch.nn.Linear(64, 64),
-                                torch.nn.Tanh(), torch.nn.Linear(64, 1))
-    params = list(model.parameters())
-    opt = torch.optim.SGD(params, lr=lr)
-    trace, losses = [], []
-    for t in range(steps + 1):
-        loss = 0.5 * (model(x) - y).pow(2).mean()
-        if t % every == 0:
-            g = torch.autograd.grad(loss, params, create_graph=True)
-            v = [torch.randn_like(p) for p in params]
-            for _ in range(30):
-                norm = torch.sqrt(sum((u * u).sum() for u in v))
-                v = [u / norm for u in v]
-                hv = torch.autograd.grad(g, params, grad_outputs=v, retain_graph=True)
-                lam = sum((a * b).sum() for a, b in zip(hv, v)).item()
-                v = list(hv)
-            trace.append(lam)
-        losses.append(loss.item())
-        opt.zero_grad()
-        loss.backward()
-        opt.step()
-    # 统计最后 500 步里 loss 上升的次数（EoS 下短期非单调）。
-    ups = sum(b &gt; a for a, b in zip(losses[-501:-1], losses[-500:]))
-    return trace, losses[-1], ups
-
-
-def llmc_skip_steps(stream, threshold=7.0, window=128):
-    # 仿 llm.c outlier_detector.h：新值先入窗（窗口 128、总体方差）再算 z；
-    # train_gpt2.cu 先更新检测器再判断是否跳步，所以被跳过的值也留在窗口里。
-    buf, skipped, zs = [], [], {}
-    for t, value in enumerate(stream):
-        buf.append(value)
-        if len(buf) &lt;= window:
-            continue
-        buf.pop(0)
-        mean = sum(buf) / window
-        std = math.sqrt(sum(b * b for b in buf) / window - mean * mean)
-        z = (value - mean) / std
-        zs[t] = z
-        if z &gt; threshold:
-            skipped.append(t)
-    return skipped, zs
-
-
-def first_nonfinite_module(model, x):
-    # forward hook：记录第一个“输入有限、输出非有限”的模块名。
-    found = []
-
-    def make_hook(name):
-        def hook(module, inputs, output):
-            if not found and all(torch.isfinite(i).all() for i in inputs) and not torch.isfinite(output).all():
-                found.append(name)
-        return hook
-
-    handles = [m.register_forward_hook(make_hook(n)) for n, m in model.named_modules() if n]
-    model(x)
-    for h in handles:
-        h.remove()
-    return found[0] if found else None
-
-
-class NaiveSoftmax(torch.nn.Module):
-    # 不减最大值的 softmax：fp16 下 exp(11.1) 已超过 65504。
-    def forward(self, z):
-        return z.exp() / z.exp().sum(-1, keepdim=True)
-
-
-def where_sqrt(v):
-    # 陷阱：未选中的分支仍参与反向，sqrt 在 v≤0 处的梯度是 inf/nan，乘以 0 仍是 nan。
-    return torch.where(v &gt; 0, v.sqrt(), 0.0).sum()
-
-
-def safe_where_sqrt(v):
-    # 修复：先用内层 where 把不安全的输入换成 1，再开方。
-    return torch.where(v &gt; 0, torch.where(v &gt; 0, v, 1.0).sqrt(), 0.0).sum()
-
-
-def anomaly_op_name(fn, x):
-    # detect_anomaly 在反向产生 NaN 时抛 RuntimeError，从消息中取出 backward 节点名。
-    with warnings.catch_warnings():
-        warnings.simplefilter(&quot;ignore&quot;)
-        with torch.autograd.detect_anomaly():
-            try:
-                fn(x).backward()
-            except RuntimeError as err:
-                return re.search(r&quot;Function &#x27;(\w+)&#x27; returned nan&quot;, str(err)).group(1)
-    return None
-
-
-def main() -&gt; None:
-    # 9.2.4：Adam 稳态更新幅度，噪声主导与方向一致两种梯度流。
-    noisy, steady = adam_update_rms(False), adam_update_rms(True)
-    theory = math.sqrt((1 - 0.9) / (1 + 0.9))
-    assert abs(noisy - theory) &lt; 0.02 and steady &gt; 0.95
-    print(f&quot;AdamW 稳态更新 RMS/lr：噪声主导 {noisy:.3f}（理论 √((1−β1)/(1+β1))={theory:.3f}），方向一致 {steady:.3f}&quot;)
-    # 同一 sigmoid 深网，SGD 的逐层比值跨数个量级，AdamW 的比值近乎齐平。
-    sgd, adam = layer_update_ratios(&quot;SGD&quot;), layer_update_ratios(&quot;AdamW&quot;)
-    assert max(sgd) / min(sgd) &gt; 100 and max(adam) / min(adam) &lt; 10
-    print(&quot;逐层 ‖ΔW‖/‖W‖，SGD lr=0.5：&quot;, &quot; &quot;.join(f&quot;{r:.1e}&quot; for r in sgd))
-    print(&quot;逐层 ‖ΔW‖/‖W‖，AdamW lr=1e-3：&quot;, &quot; &quot;.join(f&quot;{r:.1e}&quot; for r in adam))
-
-    # μP coordinate check：SP 的隐藏层更新斜率约 1、logits 约 1.5；μP 两者都平。
-    widths = [64, 128, 256, 512, 1024]
-    for mup in (False, True):
-        dh, dz = zip(*(coord_check(w, mup) for w in widths))
-        s_h, s_z = loglog_slope(widths, dh), loglog_slope(widths, dz)
-        if mup:
-            assert abs(s_h) &lt; 0.1 and abs(s_z) &lt; 0.1
-        else:
-            assert 0.85 &lt; s_h &lt; 1.1 and 1.3 &lt; s_z &lt; 1.7
-        name = &quot;μP&quot; if mup else &quot;SP&quot;
-        print(f&quot;{name} 1 步 Adam 后 RMS(Δh)：&quot;, &quot; &quot;.join(f&quot;{v:.3f}&quot; for v in dh), f&quot;斜率 {s_h:+.2f}；&quot;,
-              &quot;RMS(Δlogits)：&quot;, &quot; &quot;.join(f&quot;{v:.3f}&quot; for v in dz), f&quot;斜率 {s_z:+.2f}&quot;)
-
-    # 梯度噪声尺度：闭式、逐样本精确值与两档 batch 估计三者对照。
-    closed, exact, estimate = noise_scale()
-    assert abs(exact / closed - 1) &lt; 0.03 and abs(estimate / closed - 1) &lt; 0.1
-    print(f&quot;B_simple：闭式 {closed:.1f}，逐样本梯度 {exact:.1f}，两档 batch 估计 {estimate:.1f}&quot;)
-
-    # 9.2.5：HVP 幂迭代对照完整 Hessian，再看 η 跨过 2/λ_max 前后的 GD。
-    loss_fn, theta = tiny_mlp_loss()
-    exact_top = torch.linalg.eigvalsh(hessian(loss_fn)(theta))[-1].item()
-    power_top = top_eigenvalue(loss_fn, theta)
-    assert abs(power_top / exact_top - 1) &lt; 1e-6
-    print(f&quot;49 参数 MLP 的 λ_max：完整 Hessian {exact_top:.6f}，HVP 幂迭代 {power_top:.6f}&quot;)
-    below, above = gd_on_quadratic(1.9), gd_on_quadratic(2.1)
-    assert below &lt; 1e-6 and above &gt; 1e6
-    print(f&quot;二次型 GD 100 步的 L_T/L_0：η=1.9/λ_max 时 {below:.1e}，η=2.1/λ_max 时 {above:.1e}&quot;)
-    # η=0.05 时 λ_max 渐进变尖但始终低于 2/η；η=0.4 时 λ_max 停在 2/η 附近。
-    for lr in (0.05, 0.4):
-        trace, final, ups = edge_of_stability(lr)
-        print(f&quot;全批量 GD η={lr}（2/η={2 / lr:.0f}）：λ_max 每 500 步&quot;, &quot; &quot;.join(f&quot;{v:.1f}&quot; for v in trace),
-              f&quot;；末 loss {final:.4f}，最后 500 步上升 {ups} 次&quot;)
-        if lr == 0.05:
-            assert trace[-1] &gt; 3 * trace[0] and trace[-1] &lt; 0.6 * 2 / lr and ups == 0
-        else:
-            assert trace[0] &lt; 0.6 * 2 / lr and abs(trace[-1] / (2 / lr) - 1) &lt; 0.05 and ups &gt; 100
-
-    # 下降趋势 + 噪声的合成 loss：早期 t=300 有趋势，t=1200 孤立 spike，t=1400–1403 连续 spike。
-    torch.manual_seed(0)
-    noise = [torch.randn(()).item() for _ in range(1500)]
-    stream = [2 + 3 * math.exp(-t / 400) + 0.02 * n for t, n in enumerate(noise)]
-    events = [(300, 0.3), (1000, 0.08), (1200, 0.3), (1400, 0.3), (1401, 0.3), (1402, 0.3), (1403, 0.3)]
-    for t, bump in events:
-        stream[t] += bump
-    skipped, zs = llmc_skip_steps(stream)
-    # t=300 的盲区：不加尖峰时，下降趋势让窗口均值落后于当前值，σ 也被趋势撑大。
-    clean = [2 + 3 * math.exp(-t / 400) + 0.02 * n for t, n in enumerate(noise)]
-    window = clean[173:301]
-    lag = sum(window) / 128 - clean[300]
-    sigma = math.sqrt(sum(v * v for v in window) / 128 - (sum(window) / 128) ** 2)
-    # 趋势抬高 σ 的早期 spike 与连续 spike 的后段都逃过阈值。
-    assert {1200, 1400} &lt;= set(skipped) and not {300, 1000, 1402, 1403} &amp; set(skipped)
-    print(&quot;7σ 跳步（窗口 128）：跳过&quot;, skipped, &quot;；注入点 z 值&quot;,
-          &quot; &quot;.join(f&quot;t={t}:{zs[t]:.1f}&quot; for t, _ in events), f&quot;；单点 z 上界 √127={math.sqrt(127):.2f}&quot;)
-    assert lag &gt; 0.3 / 2 and sigma &gt; 5 * 0.02
-    print(f&quot;t=300 无尖峰时：窗口均值比当前值高 {lag:.3f}，窗口 σ {sigma:.3f}，z {-lag / sigma:.2f}&quot;)
-
-    # 前向非有限：fp16 下朴素 softmax 溢出为 inf/inf；同一组线性层换成 nn.Softmax 作对照。
-    torch.manual_seed(0)
-    naive = torch.nn.Sequential(torch.nn.Linear(8, 16), NaiveSoftmax(), torch.nn.Linear(16, 4)).half()
-    stable = torch.nn.Sequential(naive[0], torch.nn.Softmax(-1), naive[2])
-    x = 20 * torch.randn(4, 8, dtype=torch.float16)
-    culprit = first_nonfinite_module(naive, x)
-    assert culprit == &quot;1&quot; and first_nonfinite_module(stable, x) is None and torch.isfinite(stable(x)).all()
-    print(f&quot;fp16 前向：首个输出非有限的模块是 {culprit}（{type(naive[1]).__name__}），换成 nn.Softmax 后全部有限&quot;)
-    # 反向 NaN：前向值正常，梯度在 v≤0 的两个坐标上变成 nan。
-    point = torch.tensor([-1.0, 0.0, 4.0], requires_grad=True)
-    where_sqrt(point).backward()
-    trap_grad = point.grad.clone()
-    point.grad = None
-    safe_where_sqrt(point).backward()
-    op = anomaly_op_name(where_sqrt, point.detach().requires_grad_())
-    assert torch.isnan(trap_grad[:2]).all() and point.grad.tolist() == [0.0, 0.0, 0.25] and op == &quot;SqrtBackward0&quot;
-    print(f&quot;torch.where 陷阱：前向 {where_sqrt(point).item():.1f}，梯度 {trap_grad.tolist()}；&quot;
-          f&quot;detect_anomaly 指向 {op}；双重 where 后梯度 {point.grad.tolist()}&quot;)
+    report_hooks()
+    report_gradcheck()
+    report_fd_curve()
+    report_silent_rmsnorm_bug()
+    report_unit_tests()
+    report_overfit()
+    report_negative_controls()
+    report_resume()
+    report_seeds()
 
 
 if __name__ == &quot;__main__&quot;:
     main()
 </code></pre></details></section><section class="references"><h2>参考文献</h2><ol>
-<li id="ref-1"><span class="ref-year">2007</span> Olivier Roy, Martin Vetterli. <cite>The Effective Rank: A Measure of Effective Dimensionality</cite>. EUSIPCO 2007，pp. 606–610。<a href="https://www.eurasip.org/Proceedings/Eusipco/Eusipco2007/Papers/a5p-h05.pdf">论文</a>（§2.1 式 1、定义 1，§2.2 性质 1–4）。 <span class="ref-ids">S9.2-14</span></li>
-<li id="ref-2"><span class="ref-year">2007</span> Mark Rudelson, Roman Vershynin. <cite>Sampling from Large Matrices: An Approach through Geometric Functional Analysis</cite>. Journal of the ACM 54(4), 2007。<a href="https://arxiv.org/abs/math/0503442">论文</a>（定理 1.1，注 1.3）。 <span class="ref-ids">S9.2-16</span></li>
-<li id="ref-3"><span class="ref-year">2010</span> Xavier Glorot, Yoshua Bengio. <cite>Understanding the Difficulty of Training Deep Feedforward Neural Networks</cite>. AISTATS 2010。<a href="https://proceedings.mlr.press/v9/glorot10a/glorot10a.pdf">论文</a>（§4.2.1 式 8–16）。 <span class="ref-ids">S9.2-5</span></li>
-<li id="ref-4"><span class="ref-year">2014</span> Andrew M. Saxe, James L. McClelland, Surya Ganguli. <cite>Exact Solutions to the Nonlinear Dynamics of Learning in Deep Linear Neural Networks</cite>. ICLR 2014。<a href="https://arxiv.org/abs/1312.6120">论文</a>（§3 动力学等距）。 <span class="ref-ids">S9.2-10</span></li>
-<li id="ref-5"><span class="ref-year">2015</span> Kaiming He, Xiangyu Zhang, Shaoqing Ren 等. <cite>Delving Deep into Rectifiers: Surpassing Human-Level Performance on ImageNet Classification</cite>. ICCV 2015。<a href="https://arxiv.org/abs/1502.01852">论文</a>（§2.2 式 7–15）。 <span class="ref-ids">S9.2-4</span></li>
-<li id="ref-6"><span class="ref-year">2016</span> Ben Poole, Subhaneil Lahiri, Maithra Raghu 等. <cite>Exponential Expressivity in Deep Neural Networks through Transient Chaos</cite>. NeurIPS 2016。<a href="https://arxiv.org/abs/1606.05340">论文</a>（§3 式 7 的 χ₁）。 <span class="ref-ids">S9.2-9</span></li>
-<li id="ref-7"><span class="ref-year">2017</span> Jeffrey Pennington, Samuel S. Schoenholz, Surya Ganguli. <cite>Resurrecting the Sigmoid in Deep Learning through Dynamical Isometry: Theory and Practice</cite>. NeurIPS 2017。<a href="https://arxiv.org/abs/1711.04735">论文</a>（§2.1 式 2，§2.4，§2.5.2，§3 图 4）。 <span class="ref-ids">S9.2-8</span></li>
-<li id="ref-8"><span class="ref-year">2017</span> Laurent Dinh, Razvan Pascanu, Samy Bengio 等. <cite>Sharp Minima Can Generalize For Deep Nets</cite>. ICML 2017。<a href="https://arxiv.org/abs/1703.04933">论文</a>（§4 定义 5、定理 4）。 <span class="ref-ids">S9.2-35</span></li>
-<li id="ref-9"><span class="ref-year">2018</span> Sam McCandlish, Jared Kaplan, Dario Amodei 等. <cite>An Empirical Model of Large-Batch Training</cite>. arXiv:1812.06162。<a href="https://arxiv.org/abs/1812.06162">论文</a>（§2.2 式 2.8–2.10，§5 式 5.2，附录 A.1 式 A.1–A.2，附录 C 式 C.1–C.2）。 <span class="ref-ids">S9.2-30</span></li>
-<li id="ref-10"><span class="ref-year">2019</span> Andrej Karpathy. <cite>A Recipe for Training Neural Networks</cite>. 博客，2019-04-25。<a href="http://karpathy.github.io/2019/04/25/recipe/">原文</a>（第 2 节 “verify loss @ init”“init well”“use backprop to chart dependencies”）。 <span class="ref-ids">S9.2-1</span></li>
-<li id="ref-11"><span class="ref-year">2019</span> Hongyi Zhang, Yann N. Dauphin, Tengyu Ma. <cite>Fixup Initialization: Residual Learning Without Normalization</cite>. ICLR 2019。<a href="https://arxiv.org/abs/1901.09321">论文</a>（§3 式 5 与 Fixup 规则 1–3）。 <span class="ref-ids">S9.2-13</span></li>
-<li id="ref-12"><span class="ref-year">2019</span> Simon Kornblith, Mohammad Norouzi, Honglak Lee 等. <cite>Similarity of Neural Network Representations Revisited</cite>. ICML 2019。<a href="https://arxiv.org/abs/1905.00414">论文</a>（§3 式 3–4，§4 表 1，§5 式 14）。 <span class="ref-ids">S9.2-25</span></li>
-<li id="ref-13"><span class="ref-year">2020</span> Boris Hanin, Mihai Nica. <cite>Finite Depth and Width Corrections to the Neural Tangent Kernel</cite>. ICLR 2020。<a href="https://arxiv.org/abs/1909.05989">论文</a>（§1 结果 (1)(2)，定理 1）。 <span class="ref-ids">S9.2-7</span></li>
-<li id="ref-14"><span class="ref-year">2020</span> Soham De, Samuel L. Smith. <cite>Batch Normalization Biases Residual Blocks Towards the Identity Function in Deep Networks</cite>. NeurIPS 2020。<a href="https://arxiv.org/abs/2002.10444">论文</a>（§2.1 与图 2，§2.2 SkipInit，表 1 说明）。 <span class="ref-ids">S9.2-12</span></li>
-<li id="ref-15"><span class="ref-year">2020</span> Zhewei Yao, Amir Gholami, Kurt Keutzer 等. <cite>PyHessian: Neural Networks Through the Lens of the Hessian</cite>. IEEE BigData 2020。<a href="https://arxiv.org/abs/1912.07145">论文</a>（§III.A 式 2 与 HVP 代价）。 <span class="ref-ids">S9.2-32</span></li>
-<li id="ref-16"><span class="ref-year">2021</span> Andrew Brock, Soham De, Samuel L. Smith. <cite>Characterizing Signal Propagation to Close the Performance Gap in Unnormalized ResNets</cite>. ICLR 2021。<a href="https://arxiv.org/abs/2101.08692">论文</a>（§3 信号传播图的三项统计与图 1，附录 G）。 <span class="ref-ids">S9.2-11</span></li>
-<li id="ref-17"><span class="ref-year">2021</span> Yihe Dong, Jean-Baptiste Cordonnier, Andreas Loukas. <cite>Attention Is Not All You Need: Pure Attention Loses Rank Doubly Exponentially with Depth</cite>. ICML 2021。<a href="https://arxiv.org/abs/2103.03404">论文</a>（§2.2 res(X) 定义与定理 2.2，§3 跳连与 MLP）。 <span class="ref-ids">S9.2-20</span></li>
-<li id="ref-18"><span class="ref-year">2021</span> Greg Yang, Edward J. Hu, Igor Babuschkin 等. <cite>Tensor Programs V: Tuning Large Neural Networks via Zero-Shot Hyperparameter Transfer</cite>. NeurIPS 2021。<a href="https://arxiv.org/abs/2203.03466">论文</a>（§4 表 3，§5 图 5，附录 D.1）。 <span class="ref-ids">S9.2-29</span></li>
-<li id="ref-19"><span class="ref-year">2021</span> Jeremy M. Cohen, Simran Kaur, Yuanzhi Li 等. <cite>Gradient Descent on Neural Networks Typically Occurs at the Edge of Stability</cite>. ICLR 2021。<a href="https://arxiv.org/abs/2103.00065">论文</a>（图 1 说明，§2 式 1，§3.1–3.2，§6）。 <span class="ref-ids">S9.2-33</span></li>
-<li id="ref-20"><span class="ref-year">2021</span> Frank Schneider, Felix Dangel, Philipp Hennig. <cite>Cockpit: A Practical Debugging Tool for the Training of Deep Neural Networks</cite>. NeurIPS 2021。<a href="https://arxiv.org/abs/2102.06604">论文</a>（摘要，§2）。 <span class="ref-ids">S9.2-43</span></li>
-<li id="ref-21"><span class="ref-year">2022</span> Daniel A. Roberts, Sho Yaida, Boris Hanin. <cite>The Principles of Deep Learning Theory</cite>. Cambridge University Press 2022。<a href="https://arxiv.org/abs/2106.10165">arXiv:2106.10165</a>（§0.2 式 0.19 及脚注 1，§3.3 Fluctuations）。 <span class="ref-ids">S9.2-6</span></li>
-<li id="ref-22"><span class="ref-year">2022</span> Lorenzo Noci, Sotiris Anagnostidis, Luca Biggio 等. <cite>Signal Propagation in Transformers: Theoretical Perspectives and the Role of Rank Collapse</cite>. NeurIPS 2022。<a href="https://arxiv.org/abs/2206.03126">论文</a>（§2 式 5，§3.1 定理 3.2，§3.2 定理 3.3；均匀注意力假设）。 <span class="ref-ids">S9.2-21</span></li>
-<li id="ref-23"><span class="ref-year">2022</span> Li Jing, Pascal Vincent, Yann LeCun 等. <cite>Understanding Dimensional Collapse in Contrastive Self-supervised Learning</cite>. ICLR 2022。<a href="https://arxiv.org/abs/2110.09348">论文</a>（§3 式 1 与图 2）。 <span class="ref-ids">S9.2-22</span></li>
-<li id="ref-24"><span class="ref-year">2022</span> Jeremy M. Cohen, Behrooz Ghorbani, Shankar Krishnan 等. <cite>Adaptive Gradient Methods at the Edge of Stability</cite>. arXiv:2207.14484（v2，2024；NeurIPS 2023 OPT 研讨会）。<a href="https://arxiv.org/abs/2207.14484">论文</a>（摘要，§2 阈值与式 1–2、图 2，§4 图 3–5）。 <span class="ref-ids">S9.2-34</span></li>
-<li id="ref-25"><span class="ref-year">2023</span> Quentin Garrido, Randall Balestriero, Laurent Najman 等. <cite>RankMe: Assessing the Downstream Performance of Pretrained Self-Supervised Representations by Their Rank</cite>. ICML 2023。<a href="https://arxiv.org/abs/2210.02885">论文</a>（§3.1 式 1–2，附录 G 图 S11）。 <span class="ref-ids">S9.2-15</span></li>
-<li id="ref-26"><span class="ref-year">2023</span> Ghada Sokar, Rishabh Agarwal, Pablo Samuel Castro 等. <cite>The Dormant Neuron Phenomenon in Deep Reinforcement Learning</cite>. ICML 2023。<a href="https://arxiv.org/abs/2302.12902">论文</a>（§3 定义 3.1 式 1；附录表 2 的 τ 取值）。 <span class="ref-ids">S9.2-23</span></li>
-<li id="ref-27"><span class="ref-year">2023</span> MohammadReza Davari, Stefan Horoi, Amine Natik 等. <cite>Reliability of CKA as a Similarity Measure in Deep Learning</cite>. ICLR 2023。<a href="https://arxiv.org/abs/2210.16156">论文</a>（§3 定理 1 式 2，推论 2–3）。 <span class="ref-ids">S9.2-26</span></li>
-<li id="ref-28"><span class="ref-year">2023</span> Mostafa Dehghani, Josip Djolonga, Basil Mustafa 等. <cite>Scaling Vision Transformers to 22 Billion Parameters</cite>. ICML 2023，PMLR 202:7480–7512。<a href="https://proceedings.mlr.press/v202/dehghani23a.html">论文</a>（§2 QK Normalization，图 1，附录 B 图 11）。 <span class="ref-ids">S9.2-37</span></li>
-<li id="ref-29"><span class="ref-year">2023</span> Aakanksha Chowdhery, Sharan Narang, Jacob Devlin 等. <cite>PaLM: Scaling Language Modeling with Pathways</cite>. JMLR 24(240), 2023。<a href="https://arxiv.org/abs/2204.02311">论文</a>（§5.1 Training Instability）。 <span class="ref-ids">S9.2-39</span></li>
-<li id="ref-30"><span class="ref-year">2024</span> Mingjie Sun, Xinlei Chen, J. Zico Kolter 等. <cite>Massive Activations in Large Language Models</cite>. COLM 2024。<a href="https://arxiv.org/abs/2402.17762">论文</a>（§2 定义，§2.2，表 1，表 3）。 <span class="ref-ids">S9.2-24</span></li>
-<li id="ref-31"><span class="ref-year">2024</span> Atli Kosson, Bettina Messmer, Martin Jaggi. <cite>Rotational Equilibrium: How Weight Decay Balances Learning Across Neural Networks</cite>. ICML 2024。<a href="https://arxiv.org/abs/2305.17212">论文</a>（§3.2 式 9–21，表 1 AdamW 列）。 <span class="ref-ids">S9.2-28</span></li>
-<li id="ref-32"><span class="ref-year">2024</span> Gavia Gray, Aman Tiwari, Shane Bergsma 等. <cite>Normalization Layer Per-Example Gradients are Sufficient to Predict Gradient Noise Scale in Transformers</cite>. NeurIPS 2024。<a href="https://arxiv.org/abs/2411.00999">论文</a>（摘要）。 <span class="ref-ids">S9.2-31</span></li>
-<li id="ref-33"><span class="ref-year">2024</span> Mitchell Wortsman, Peter J. Liu, Lechao Xiao 等. <cite>Small-scale Proxies for Large-scale Transformer Training Instabilities</cite>. ICLR 2024。<a href="https://arxiv.org/abs/2309.14322">论文</a>（§3.1.1 与附录图 E.1，§3.1.2）。 <span class="ref-ids">S9.2-38</span></li>
-<li id="ref-34"><span class="ref-year">2025</span> Oscar Skean, Md Rifat Arefin, Dan Zhao 等. <cite>Layer by Layer: Uncovering Hidden Representations in Language Models</cite>. ICML 2025。<a href="https://arxiv.org/abs/2502.02013">论文</a>（§3.2 式 1 矩阵熵 S<sub>α</sub>）。 <span class="ref-ids">S9.2-18</span></li>
-<li id="ref-35"><span class="ref-year">2025</span> Team OLMo（Pete Walsh 等）. <cite>2 OLMo 2 Furious</cite>. COLM 2025（缩短版）。<a href="https://arxiv.org/abs/2501.00656">arXiv:2501.00656</a>（§3.2 Spike score 段与脚注 8）。 <span class="ref-ids">S9.2-41</span></li>
-<li id="ref-36"><span class="ref-year">2026</span> Chanwoo Chun, Abdulkadir Canatar, SueYeon Chung 等. <cite>Estimating Dimensionality of Neural Representations from Finite Samples</cite>. ICLR 2026。<a href="https://arxiv.org/abs/2509.26560">论文</a>（§2.2 参与率定义，§3.1–3.2 朴素估计的标度律与偏差，§4 校正估计）。 <span class="ref-ids">S9.2-17</span></li>
-<li id="ref-37"><span class="ref-year">2026</span> Arseniy Andreyev, Pierfrancesco Beneventano. <cite>Edge of Stochastic Stability: Revisiting the Edge of Stability for SGD</cite>. NeurIPS 2026。<a href="https://arxiv.org/abs/2412.20553">arXiv:2412.20553 v5</a>（§4.1 定义 3 式 3，§6）。 <span class="ref-ids">S9.2-36</span></li>
-<li id="ref-38"><span class="ref-year">—</span> Andrej Karpathy 等. <cite>CS231n Course Notes: Neural Networks Part 3 (Learning and Evaluation)</cite>. Stanford 课程笔记。<a href="https://cs231n.github.io/neural-networks-3/">原文</a>（“Before learning: sanity checks” 与 “Babysitting the learning process › Ratio of weights:updates”）。 <span class="ref-ids">S9.2-2</span></li>
-<li id="ref-39"><span class="ref-year">—</span> PyTorch. <cite>nn.Module hooks and nn.Linear initialization</cite>. PyTorch 2.9.1 源码。<a href="https://github.com/pytorch/pytorch/blob/v2.9.1/torch/nn/modules/module.py">module.py（register_forward_hook 与 register_full_backward_hook 的文档字符串）</a> · <a href="https://github.com/pytorch/pytorch/blob/v2.9.1/torch/nn/modules/linear.py">linear.py（reset_parameters 的 kaiming_uniform_(a=√5)）</a>。 <span class="ref-ids">S9.2-3</span></li>
-<li id="ref-40"><span class="ref-year">—</span> PyTorch. <cite>torch.func transforms, autograd.functional.hvp and linalg.matrix_rank</cite>. PyTorch 2.9.1 源码。<a href="https://github.com/pytorch/pytorch/blob/v2.9.1/torch/func/__init__.py">torch/func/__init__.py（__all__ 中无 hvp）</a> · <a href="https://github.com/pytorch/pytorch/blob/v2.9.1/torch/_functorch/eager_transforms.py">eager_transforms.py（hessian = jacfwd(jacrev)）</a> · <a href="https://github.com/pytorch/pytorch/blob/v2.9.1/torch/autograd/functional.py">autograd/functional.py（hvp 的 Note）</a> · <a href="https://github.com/pytorch/pytorch/blob/v2.9.1/torch/linalg/__init__.py">linalg/__init__.py（matrix_rank 的默认容差）</a>。 <span class="ref-ids">S9.2-19</span></li>
-<li id="ref-41"><span class="ref-year">—</span> Andrej Karpathy. <cite>nn-zero-to-hero: makemore part 3 (BatchNorm)</cite>. GitHub notebook。<a href="https://github.com/karpathy/nn-zero-to-hero/blob/d5b5bfdacbab3199c3eed63722fd0eff3edaaf23/lectures/makemore/makemore_part3_bn.ipynb">固定提交 d5b5bfd</a>（训练循环中的 ud.append 与 y=−3 参考线）。 <span class="ref-ids">S9.2-27</span></li>
-<li id="ref-42"><span class="ref-year">—</span> Andrej Karpathy. <cite>llm.c: train_gpt2.cu and llmc/outlier_detector.h</cite>. GitHub 源码。<a href="https://github.com/karpathy/llm.c/blob/18298f3a408b666557133628b30dca2135cc3775/train_gpt2.cu">train_gpt2.cu（提交 18298f3，约第 1390–1391、1438–1439、1837–1852 行）</a> · <a href="https://github.com/karpathy/llm.c/blob/7a0d864f3793b2867fa32cfed58aedf9588fa21f/llmc/outlier_detector.h">outlier_detector.h（提交 7a0d864）</a> · <a href="https://x.com/karpathy/status/1812917107379872145">-sl 7 -sg 7 的建议</a>。 <span class="ref-ids">S9.2-40</span></li>
-<li id="ref-43"><span class="ref-year">—</span> PyTorch. <cite>Anomaly detection and autograd mechanics</cite>. PyTorch 2.9.1 源码与文档。<a href="https://github.com/pytorch/pytorch/blob/v2.9.1/torch/autograd/anomaly_mode.py">anomaly_mode.py（detect_anomaly 文档字符串与 __init__ 中的警告）</a> · <a href="https://github.com/pytorch/pytorch/blob/v2.9.1/torch/csrc/autograd/engine.cpp">engine.cpp（约第 1147–1157 行的 NaN 检查）</a> · <a href="https://github.com/pytorch/pytorch/blob/v2.9.1/docs/source/notes/autograd.rst">autograd.rst（Division by Zero in Autograd）</a>。 <span class="ref-ids">S9.2-42</span></li>
+<li id="ref-1"><span class="ref-year">2017</span> Eric Breck, Shanqing Cai, Eric Nielsen 等. <cite>The ML Test Score: A Rubric for ML Production Readiness and Technical Debt Reduction</cite>. IEEE BigData 2017。<a href="https://storage.googleapis.com/gweb-research2023-media/pubtools/4156.pdf">论文</a>（摘要；§IV Infra 1、Infra 2）。 <span class="ref-ids">S9.2-20</span></li>
+<li id="ref-2"><span class="ref-year">2017</span> Chiyuan Zhang, Samy Bengio, Moritz Hardt 等. <cite>Understanding Deep Learning Requires Rethinking Generalization</cite>. ICLR 2017。<a href="https://arxiv.org/abs/1611.03530">论文</a>（§1 贡献列表，§2.1，图 1）。 <span class="ref-ids">S9.2-22</span></li>
+<li id="ref-3"><span class="ref-year">2018</span> Peter Henderson, Riashat Islam, Philip Bachman 等. <cite>Deep Reinforcement Learning that Matters</cite>. AAAI 2018。<a href="https://arxiv.org/abs/1709.06560">论文</a>（“Random Seeds and Trials” 节：10 次试验分成两组各 5 次；图 5 说明）。 <span class="ref-ids">S9.2-26</span></li>
+<li id="ref-4"><span class="ref-year">2019</span> Alessio Ansuini, Alessandro Laio, Jakob H. Macke 等. <cite>Intrinsic Dimension of Data Representations in Deep Neural Networks</cite>. NeurIPS 2019。<a href="https://arxiv.org/abs/1905.12784">论文</a>（§2 TwoNN 估计在 ID 约 20 以上时偏低）。 <span class="ref-ids">S9.2-3</span></li>
+<li id="ref-5"><span class="ref-year">2019</span> Simon Kornblith, Mohammad Norouzi, Honglak Lee 等. <cite>Similarity of Neural Network Representations Revisited</cite>. ICML 2019。<a href="https://arxiv.org/abs/1905.00414">论文</a>（§2 不变性讨论，§2.1 定理 1）。 <span class="ref-ids">S9.2-8</span></li>
+<li id="ref-6"><span class="ref-year">2019</span> Andrej Karpathy. <cite>A Recipe for Training Neural Networks</cite>. 博客，2019-04-25。<a href="http://karpathy.github.io/2019/04/25/recipe/">原文</a>（引言 “2) Neural net training fails silently”；第 2 节 “verify loss @ init”“init well”“input-indepent baseline”“overfit one batch”“visualize just before the net”“use backprop to chart dependencies”）。 <span class="ref-ids">S9.2-17</span></li>
+<li id="ref-7"><span class="ref-year">2020</span> Vardan Papyan, X. Y. Han, David L. Donoho. <cite>Prevalence of Neural Collapse during the Terminal Phase of Deep Learning Training</cite>. PNAS 117(40), 2020。<a href="https://arxiv.org/abs/2008.08186">论文</a>（§3，图 4 说明与图 6）。 <span class="ref-ids">S9.2-5</span></li>
+<li id="ref-8"><span class="ref-year">2020</span> Jonathan Frankle, Gintare Karolina Dziugaite, Daniel M. Roy 等. <cite>Linear Mode Connectivity and the Lottery Ticket Hypothesis</cite>. ICML 2020。<a href="https://arxiv.org/abs/1912.05671">论文</a>（§2 instability 定义与 2% 阈值）。 <span class="ref-ids">S9.2-16</span></li>
+<li id="ref-9"><span class="ref-year">2020</span> Jesse Dodge, Gabriel Ilharco, Roy Schwartz 等. <cite>Fine-Tuning Pretrained Language Models: Weight Initializations, Data Orders, and Early Stopping</cite>. arXiv:2002.06305。<a href="https://arxiv.org/abs/2002.06305">论文</a>（§1 贡献）。 <span class="ref-ids">S9.2-30</span></li>
+<li id="ref-10"><span class="ref-year">2020</span> Jared Kaplan, Sam McCandlish, Tom Henighan 等. <cite>Scaling Laws for Neural Language Models</cite>. arXiv:2001.08361。<a href="https://arxiv.org/abs/2001.08361">论文</a>（§1.2 式 1.1）。 <span class="ref-ids">S9.2-31</span></li>
+<li id="ref-11"><span class="ref-year">2021</span> Jeremy M. Cohen, Simran Kaur, Yuanzhi Li 等. <cite>Gradient Descent on Neural Networks Typically Occurs at the Edge of Stability</cite>. ICLR 2021。<a href="https://arxiv.org/abs/2103.00065">论文</a>（§2 式 1，§3.1–3.2）。 <span class="ref-ids">S9.2-1</span></li>
+<li id="ref-12"><span class="ref-year">2021</span> Curtis G. Northcutt, Anish Athalye, Jonas Mueller. <cite>Pervasive Label Errors in Test Sets Destabilize Machine Learning Benchmarks</cite>. NeurIPS 2021 Datasets and Benchmarks。<a href="https://arxiv.org/abs/2103.14749">论文</a>（摘要，§1，§3 confident learning 与 §4 众包核对，表 1 ImageNet 行）。 <span class="ref-ids">S9.2-2</span></li>
+<li id="ref-13"><span class="ref-year">2021</span> Xinlei Chen, Kaiming He. <cite>Exploring Simple Siamese Representation Learning</cite>. CVPR 2021。<a href="https://arxiv.org/abs/2011.10566">论文</a>（§4.1，脚注 3）。 <span class="ref-ids">S9.2-4</span></li>
+<li id="ref-14"><span class="ref-year">2021</span> Susan Zhang, Stephen Roller, Naman Goyal 等. <cite>OPT-175B Chronicles: Update on 175B Training Run, 10% and 27% through</cite>. metaseq GitHub，2021-11-17、2021-12-03。<a href="https://github.com/facebookresearch/metaseq/blob/f7ffa5fd61cf90f498a36d365c13dd7f1a912ff7/projects/OPT/chronicles/10_percent_update.md">10_percent_update.md</a>（第一组要点） · <a href="https://github.com/facebookresearch/metaseq/blob/f7ffa5fd61cf90f498a36d365c13dd7f1a912ff7/projects/OPT/chronicles/27_percent_update.md">27_percent_update.md</a>（“Since the sleepless night of Thanksgiving break” 段）。 <span class="ref-ids">S9.2-23</span></li>
+<li id="ref-15"><span class="ref-year">2021</span> Xavier Bouthillier, Pierre Delaunay, Mirko Bronzi 等. <cite>Accounting for Variance in Machine Learning Benchmarks</cite>. Proceedings of MLSys 3, 2021。<a href="https://arxiv.org/abs/2103.03098">论文</a>（§1 建议 1–3，§4.1 式 9，§4.2 的 γ=0.75）。 <span class="ref-ids">S9.2-27</span></li>
+<li id="ref-16"><span class="ref-year">2021</span> David Picard. <cite>torch.manual_seed(3407) is all you need: On the Influence of Random Seeds in Deep Learning Architectures for Computer Vision</cite>. arXiv:2109.08203。<a href="https://arxiv.org/abs/2109.08203">论文</a>（§4.1 图 2，§4.2，表 1）。 <span class="ref-ids">S9.2-28</span></li>
+<li id="ref-17"><span class="ref-year">2022</span> Tim Dettmers, Mike Lewis, Younes Belkada 等. <cite>LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale</cite>. NeurIPS 2022。<a href="https://arxiv.org/abs/2208.07339">论文</a>（§3.2 的 α=6.0）。 <span class="ref-ids">S9.2-7</span></li>
+<li id="ref-18"><span class="ref-year">2022</span> Jeremy M. Cohen, Behrooz Ghorbani, Shankar Krishnan 等. <cite>Adaptive Gradient Methods at the Edge of Stability</cite>. arXiv:2207.14484。<a href="https://arxiv.org/abs/2207.14484">论文</a>（摘要，§2）。 <span class="ref-ids">S9.2-12</span></li>
+<li id="ref-19"><span class="ref-year">2022</span> Sayash Kapoor, Arvind Narayanan. <cite>Leakage and the Reproducibility Crisis in ML-based Science</cite>. arXiv:2207.07048 v1（后刊于 Patterns 2023，正式版未核对）。<a href="https://arxiv.org/abs/2207.07048v1">论文</a>（摘要，表 1）。 <span class="ref-ids">S9.2-24</span></li>
+<li id="ref-20"><span class="ref-year">2022</span> Jordan Hoffmann, Sebastian Borgeaud, Arthur Mensch 等. <cite>Training Compute-Optimal Large Language Models</cite>. NeurIPS 2022（会议版题名 An Empirical Analysis of Compute-Optimal Large Language Model Training）。<a href="https://arxiv.org/abs/2203.15556">论文</a>（§3.3，附录 D.2 式 10–11）。 <span class="ref-ids">S9.2-32</span></li>
+<li id="ref-21"><span class="ref-year">2023</span> Mitchell Wortsman, Tim Dettmers, Luke Zettlemoyer 等. <cite>Stable and Low-Precision Training for Large-Scale Vision-Language Models</cite>. NeurIPS 2023。<a href="https://arxiv.org/abs/2304.13013">论文</a>（§3.4）。 <span class="ref-ids">S9.2-10</span></li>
+<li id="ref-22"><span class="ref-year">2023</span> Aakanksha Chowdhery, Sharan Narang, Jacob Devlin 等. <cite>PaLM: Scaling Language Modeling with Pathways</cite>. JMLR 24(240), 2023。<a href="https://arxiv.org/abs/2204.02311">论文</a>（§5 “Loss function”“Bitwise determinism”，§5.1）。 <span class="ref-ids">S9.2-14</span></li>
+<li id="ref-23"><span class="ref-year">2023</span> Varun Godbole, George E. Dahl, Justin Gilmer 等. <cite>Deep Learning Tuning Playbook</cite>. GitHub，Version 1.0。<a href="https://github.com/google-research/tuning_playbook/blob/7554a51f5d3002ba90308d39701b586f5a9b962e/README.md">README（提交 7554a51）</a>（“Identifying scientific, nuisance, and fixed hyperparameters”；“Detecting whether a change is useful with isolation plots” 图 2；“Determining whether to adopt a training pipeline change or hyperparameter configuration”；FAQ “Gradient clipping”）。 <span class="ref-ids">S9.2-15</span></li>
+<li id="ref-24"><span class="ref-year">2023</span> OpenAI. <cite>GPT-4 Technical Report</cite>. arXiv:2303.08774。<a href="https://arxiv.org/abs/2303.08774">论文</a>（§3.1，图 1）。 <span class="ref-ids">S9.2-33</span></li>
+<li id="ref-25"><span class="ref-year">2024</span> Mingjie Sun, Xinlei Chen, J. Zico Kolter 等. <cite>Massive Activations in Large Language Models</cite>. COLM 2024。<a href="https://arxiv.org/abs/2402.17762">论文</a>（§2 定义）。 <span class="ref-ids">S9.2-6</span></li>
+<li id="ref-26"><span class="ref-year">2024</span> Mitchell Wortsman, Peter J. Liu, Lechao Xiao 等. <cite>Small-scale Proxies for Large-scale Transformer Training Instabilities</cite>. ICLR 2024。<a href="https://arxiv.org/abs/2309.14322">论文</a>（§3.3 与脚注 3，§3.4 图 11–12）。 <span class="ref-ids">S9.2-11</span></li>
+<li id="ref-27"><span class="ref-year">2024</span> Lovish Madaan, Aaditya K. Singh, Rylan Schaeffer 等. <cite>Quantifying Variance in Evaluation Benchmarks</cite>. arXiv:2406.10229。<a href="https://arxiv.org/abs/2406.10229">论文</a>（§3.1 定义，表 1）。 <span class="ref-ids">S9.2-29</span></li>
+<li id="ref-28"><span class="ref-year">2024</span> Tamay Besiroglu, Ege Erdil, Matthew Barnett, Josh You. <cite>Chinchilla Scaling: A Replication Attempt</cite>. arXiv:2404.10102。<a href="https://arxiv.org/abs/2404.10102">论文</a>（摘要，式 3，§3.1 参数表）。 <span class="ref-ids">S9.2-34</span></li>
+<li id="ref-29"><span class="ref-year">2025</span> Team OLMo（Pete Walsh 等）. <cite>2 OLMo 2 Furious</cite>. COLM 2025。<a href="https://arxiv.org/abs/2501.00656">arXiv:2501.00656</a>（§3.2 Spike score 段）。 <span class="ref-ids">S9.2-13</span></li>
+<li id="ref-30"><span class="ref-year">—</span> Andrej Karpathy 等. <cite>CS231n Course Notes: Neural Networks Part 3 (Learning and Evaluation)</cite>. Stanford 课程笔记。<a href="https://cs231n.github.io/neural-networks-3/">原文</a>（“Gradient Checks”；“Before learning: sanity checks Tips/Tricks”；“Babysitting the learning process › Ratio of weights:updates”）。 <span class="ref-ids">S9.2-9</span></li>
+<li id="ref-31"><span class="ref-year">—</span> PyTorch. <cite>nn.Module hooks, activation checkpointing and nn.Linear initialization</cite>. PyTorch 2.9.1 源码。<a href="https://github.com/pytorch/pytorch/blob/v2.9.1/torch/nn/modules/module.py">module.py</a>（register_full_backward_hook 第 1448 行、register_forward_hook 第 1678 行的文档字符串） · <a href="https://github.com/pytorch/pytorch/blob/v2.9.1/torch/utils/checkpoint.py">checkpoint.py</a>（checkpoint 签名第 343–350 行，early_stop 说明第 462–466 行，set_checkpoint_early_stop 第 746 行） · <a href="https://github.com/pytorch/pytorch/blob/v2.9.1/torch/nn/modules/linear.py">linear.py</a>（reset_parameters）。 <span class="ref-ids">S9.2-18</span></li>
+<li id="ref-32"><span class="ref-year">—</span> PyTorch. <cite>torch.autograd.gradcheck, gradgradcheck and Function.save_for_backward</cite>. PyTorch 2.9.1 源码。<a href="https://github.com/pytorch/pytorch/blob/v2.9.1/torch/autograd/gradcheck.py">gradcheck.py</a>（gradcheck 第 1954 行与第 1989 行的双精度说明，逐元素比较第 1635 行，gradgradcheck 第 2119 行，create_graph=True 的新函数第 2238–2253 行） · <a href="https://github.com/pytorch/pytorch/blob/v2.9.1/torch/autograd/function.py">function.py</a>（save_for_backward 文档字符串第 39–60 行）。 <span class="ref-ids">S9.2-19</span></li>
+<li id="ref-33"><span class="ref-year">—</span> PyTorch. <cite>torch.optim.Adam and torch.optim.AdamW</cite>. PyTorch 2.9.1 源码。<a href="https://github.com/pytorch/pytorch/blob/v2.9.1/torch/optim/adam.py">adam.py</a>（_init_group 第 150 行 if p.grad is not None） · <a href="https://github.com/pytorch/pytorch/blob/v2.9.1/torch/optim/adamw.py">adamw.py</a>。 <span class="ref-ids">S9.2-21</span></li>
+<li id="ref-34"><span class="ref-year">—</span> PyTorch. <cite>Reproducibility notes and torch.use_deterministic_algorithms</cite>. PyTorch 2.9.1 源码与文档。<a href="https://github.com/pytorch/pytorch/blob/v2.9.1/docs/source/notes/randomness.rst">randomness.rst</a>（引言，“Avoiding nondeterministic algorithms”） · <a href="https://github.com/pytorch/pytorch/blob/v2.9.1/torch/__init__.py">torch/__init__.py</a>（use_deterministic_algorithms 文档字符串中的 CUBLAS_WORKSPACE_CONFIG）。 <span class="ref-ids">S9.2-25</span></li>
 </ol></section>
-<nav class="chapter-nav"><a class="nav-prev" href="ch95.html">上一页：9.1 PyTorch 训练更新</a><a class="nav-toc" href="../index.html#part-training">第 9 篇目录</a><a class="nav-next" href="ch112.html">下一页：9.3 单机 CPU 训练</a></nav>
+<nav class="chapter-nav"><a class="nav-prev" href="ch95.html">上一页：9.1 PyTorch 训练更新</a><a class="nav-toc" href="../index.html#part-training">第 9 篇目录</a><a class="nav-next" href="ch128.html">下一页：9.3 数值与信号诊断</a></nav>
 </main></body></html>

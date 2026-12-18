@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>9.4　表示诊断：还剩多少维，哪些单元在工作 · Thinking in Artificial Intelligence</title>
+<link rel="stylesheet" href="../vendor/katex/katex.min.css">
+<link rel="stylesheet" href="../styles.css">
+<script defer src="../vendor/katex/katex.min.js"></script>
+<script defer src="../vendor/katex/contrib/auto-render.min.js"></script>
+<script defer src="../math.js"></script>
+<script defer src="../vendor/prism/prism-core.min.js"></script>
+<script defer src="../vendor/prism/prism-python.min.js"></script>
+<script defer src="../vendor/prism/prism-bash.min.js"></script>
+</head>
+<body><main>
+<p class="part-label">第 9 篇 · 模型训练</p>
+<h1>9.4　表示诊断：还剩多少维，哪些单元在工作</h1>
+<p class="lead">He 初始化的 50 层 ReLU 网络，第 50 层预激活的 RMS 是 0.968，尺度毫无异常；同一个 512×256 的表示，稳定秩读 1.28，<code>matrix_rank</code> 读 152。一个 4 类 MLP 第 50 步训练精度就到 1.000，从第 100 步到第 2000 步 NC1 又降了 2.6 倍，新样本上的 NC1 也在降，却慢得多，到第 2000 步是训练值的 3.3 倍。两组表示只共享一个放大 10 倍的坐标，线性 CKA 给 0.993；共享 64 维主体的另一组只得 0.085。这些读数都没算错，错在拿它回答了别的问题。表示还剩几维、塌在哪里、哪些单元失职、两个表示是否相同，各该用哪个量、拿什么作对照？</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch129.svg" alt="9.4　表示诊断：还剩多少维，哪些单元在工作的计算示意"><figcaption>用秩家族与 TwoNN 量表示还剩多少维；分清平均化坍缩、尺度爆炸与类别坍缩；逐单元查死亡、休眠、巨量激活与注意力熵；用带对照的 CKA 与互近邻比较两组表示</figcaption></figure><!-- lesson-generated:end -->
+<p>在 <a href="ch127.html#symptom-map">9.2.2</a> 的症状表里，本章对应 L4 表示层：初始化尺度已经通过 <a href="ch128.html">9.3</a> 的检查，问题仍在。损失早早平台、下游或探针变差，先看<a href="#rank-spectrum">还剩多少维</a>和<a href="#collapse">哪种坍缩</a>；加深后训不动、Q/K 梯度远小于 V，看注意力的秩；量化后困惑度暴涨、注意力集中在首 token、训练中 loss 振荡，看<a href="#unit-health">单元级异常</a>；判断两次运行或两层是否学到同一种表示，用<a href="#compare-readout">相似度与读出</a>。下文数字除注明出处外，都来自 examples/training/representation_diag.py 的输出（CPU，torch 2.9.1，两次运行逐字一致，约 6 秒）。</p>
+<h2 id="rank-spectrum">9.4.1　表示还剩多少维</h2>
+<p>把 \(N\) 个样本（或 token）在某层的输出排成 \(Z\in\mathbb R^{N\times d}\)，奇异值 \(\sigma_1\ge\sigma_2\ge\cdots\)。要测的是这批表示张成多少个独立方向。精确的矩阵秩对噪声不稳定，常用的连续指标都是同一组奇异值的不同读法。Roy 与 Vetterli 的有效秩先把奇异值归一化成分布 \(p_k=\sigma_k/\sum_j\sigma_j\)，再取熵的指数（§2.1 式 1，定义 1）：</p>
+<p>\[ \mathrm{erank}(Z)=\exp\Big(-\sum_k p_k\ln p_k\Big),\qquad 1\le\mathrm{erank}(Z)\le\mathrm{rank}(Z) \]</p>
+<p>它对非零的整体缩放和酉变换不变（§2.2 性质 2–3） <a class="cite" href="#ref-1">[S9.4-1]</a>。RankMe 用的正是这个定义（片段 1），作者强调它只用于比较同一方法的不同运行，实践中取 25600 个样本（§3.1 式 1–2，附录 G） <a class="cite" href="#ref-27">[S9.4-2]</a>。稳定秩 \(\|Z\|_F^2/\|Z\|_2^2=\sum_k\sigma_k^2/\sigma_1^2\) 不超过秩，对小扰动稳定（定理 1.1 与注 1.3） <a class="cite" href="#ref-2">[S9.4-3]</a>。参与率 \(\mathrm{PR}=(\sum_k\lambda_k)^2/\sum_k\lambda_k^2\)，\(\lambda_k=\sigma_k^2\)；对列中心化的 \(Z\)，\(\lambda_k\) 就是协方差的特征值（§2.2） <a class="cite" href="#ref-48">[S9.4-4]</a>。\(\mathrm{srank}_\delta\) 是累计 \(\sigma\) 占比达到 \(1-\delta\) 所需的最少方向数，Kumar 等取 \(\delta=0.01\)（§3） <a class="cite" href="#ref-17">[S9.4-5]</a>；Dohare 等图 2d 的“stable rank”就是这一种（阈值 0.99），与稳定秩同名而不同义 <a class="cite" href="#ref-37">[S9.4-6]</a>。数值秩数的是超过阈值的奇异值个数，<code>torch.linalg.matrix_rank</code> 的默认阈值是 \(\sigma_1\cdot\max(m,n)\cdot\varepsilon\) <a class="cite" href="#ref-49">[S9.4-7]</a>。</p>
+<p>前三者可以放进同一族。令 \(q_k=\sigma_k^2/\sum_j\sigma_j^2\)，Rényi 熵 \(H_\alpha(q)=\frac{1}{1-\alpha}\ln\sum_kq_k^\alpha\)，则 \(\mathrm{rank}=e^{H_0(q)}\)，\(\mathrm{PR}=e^{H_2(q)}\)，稳定秩 \(=e^{H_\infty(q)}\)。有效秩用的是 \(p\propto\sigma\)，不是 \(q\propto\sigma^2\)；\(p\propto\sigma^t\) 的熵随 \(t\) 不增，于是有一条链（本章推导）：</p>
+<p>\[ \text{stable}\le\mathrm{PR}\le e^{H_1(q)}\le\mathrm{erank}\le\mathrm{rank} \]</p>
+<p>Skean 等的矩阵熵按 \(\sigma^2\) 归一化（§3.2 式 1），与 RankMe 的数值不能混比 <a class="cite" href="#ref-45">[S9.4-8]</a>。程序先在谱已知的矩阵上核对：16 个相等奇异值时三者都等于 16；\(\sigma=[10,1\times15]\) 时闭式值为有效秩 \(\exp H(\sigma/25)=9.953\)，PR \(=115^2/(100^2+15)=1.321\)，稳定秩 \(=115/100=1.150\)，实测与闭式相差不到 \(10^{-9}\)。同一个矩阵，有效秩说约 10 维，PR 和稳定秩说约 1 维：前者对尾部敏感，后两者只看能量集中在哪里。问“还剩多少方向”用有效秩，问“能量被几个方向占据”用 PR 或稳定秩。</p>
+<p>He 初始化的 50 层、宽 256 的 ReLU 网络（逐层 RMS 的递推见 <a href="ch128.html#variance-propagation">9.3.2</a>）在 512 个高斯输入上给出一个尺度正常、秩却很低的表示（图 9.4-1 左）。第 50 层预激活 RMS 0.968；未中心化有效秩从第 1 层的 191.2 降到 8.6，中心化后从 191.1 降到 34.8；中心化矩阵的 PR 1.62，稳定秩 1.28，<code>matrix_rank</code> 却给出 152。未中心化的读数主要被公共方向压低：第 1、10、25、50 层样本间的平均余弦是 −0.00、0.89、0.95、0.99，所有样本共享的方向独占了 \(\sigma_1\)。152 也不是阈值随手造出来的：第 49 层有 103 个 ReLU 单元在全部 512 个样本上都为负，初始化时就已死亡，第 50 层的输入只剩 153 个活单元；其中 3 个只在单个样本上为正，有 2 个落在同一个样本上、两列共线，所以这层 ReLU 输出在 float64 下的精确秩是 152。谱在这里断崖式下落，\(\sigma_{152}/\sigma_1=8.7\times10^{-5}\)，\(\sigma_{153}/\sigma_1=1.6\times10^{-7}\)；float32 下 512×256 矩阵的默认阈值约为 \(6\times10^{-5}\sigma_1\)，正好落在断崖之间。所以 <code>matrix_rank</code> 在这里报告的是死单元，回答的是数值可逆性，不是表示是否坍缩。</p>
+<p>口径要写全：是否中心化、哪个指标、多少样本。样本数本身就设了上限，9.4.2 注意力实验的输入是 64 个 128 维标准高斯向量，有效秩只有 59.3，后面各层都应与这个有限样本值比。PR 的朴素估计也随样本数有偏：高斯数据、观测全部坐标时近似有 \(1/\mathrm{PR}_{\text{朴素}}\approx1/N+1/\mathrm{PR}_{\text{真}}\)，\(N\) 小时明显偏低（本章推导）；Chun 等给出了校正（§3.1–3.2、§4） <a class="cite" href="#ref-48">[S9.4-4]</a>。对照至少两组：同一结构的随机初始化网络，和在打乱标签的数据上训练到同样步数的同一网络；对探测集做 bootstrap 给出区间（本书建议）。只打乱样本顺序不能当对照，行置换不改变奇异值。</p>
+<p>有效秩只给一个数，谱的形状要另看。α-ReQ 假设中心化协方差的特征值在区间 \([j_{\min},j_{\max}]\) 上近似 \(\lambda_j\propto j^{-\alpha}\)，用 log-log 线性回归估 \(\alpha\)（§2.1–2.2、§3.1）。参考值来自作者引述的 Bartlett 等的结论：在其设定下最小范数解良好泛化当且仅当 \(\alpha=1\)；实测 CNN 中间层 \(\alpha\lt1\)，ViT 多数层 \(\alpha\gt1\)，最深层都接近 1。作者在讨论中承认它是必要不充分条件：把表示在样本之间置换，谱不变，表示到标签的映射却被破坏（§5） <a class="cite" href="#ref-22">[S9.4-9]</a>。在 RankMe 的超参选择对比里，用 α-ReQ 选 VICReg 学习率得到 36.2，oracle 与 RankMe 都是 59.7（表 1） <a class="cite" href="#ref-27">[S9.4-2]</a>。拟合区间和受样本数截断的尾部都会改变 \(\alpha\)，必须固定并报告；谱呈台阶状时，幂律拟合没有意义。</p>
+<p>LiDAR 把每个干净样本当作一个代理类、它的增强视图当作类内样本，求类间协方差 \(\Sigma_b\) 与类内协方差 \(\Sigma_w+\delta I\)，在 \(\Sigma_w^{-1/2}\Sigma_b\Sigma_w^{-1/2}\) 的特征值上套 Roy–Vetterli 有效秩（§3 式 1–4）。它用于 RankMe 与线性探测不同步的情形：I-JEPA 超参网格上，与线性探测的整体 Kendall τ，RankMe 是 0.5830，RankMe（增强、student）0.7513，LiDAR（student）0.8159（表 1） <a class="cite" href="#ref-38">[S9.4-10]</a>。它要多视图前向，\(\delta\)、样本数和视图数都要报告；它归一化的是特征值（方差量纲），RankMe 归一化 \(\sigma\)，两者的数值不能互比。</p>
+<p>线性指标数的是方差落在几个方向上。数据在弯曲流形上时，方向数会远大于流形本身的维数。TwoNN 直接从近邻几何读内在维数（ID）：对每个点取到第一、第二近邻的距离 \(r_1,r_2\)，令 \(\mu=r_2/r_1\)。若点在 \(d\) 维流形上局部均匀，\(\mu\) 服从 \(f(\mu)=d\mu^{-d-1}\)，\(F(\mu)=1-\mu^{-d}\)，于是</p>
+<p>\[ -\ln\big(1-F(\mu)\big)=d\ln\mu \]</p>
+<p>是一条过原点、斜率为 \(d\) 的直线（式 5–7）。估计时取经验分布 \(F_{\text{emp}}(\mu_{(i)})=i/N\)，拟合过原点的直线（算法步骤 1–5），并丢弃 \(\mu\) 最大的 10%（在其后的基准测试与图 1 中引入）；抽稀样本看估计是否稳定，是作者给出的尺度检验（图 3） <a class="cite" href="#ref-5">[S9.4-11]</a>。片段 2 照此实现。Ansuini 等用它测深网各层：ImageNet 网络末层隐层的 ID 约 12（ResNet152）到 25（AlexNet），与 top-5 测试误差的 Pearson 相关为 0.94（ID 越低，误差越低），ResNet 族内 0.99（§3.2 图 4）；VGG-16 末层按 90% 方差数主成分约 200 个，TwoNN 约 18（§3.3 图 5C）；用随机标签训练的网络，逐层 ID 没有先升后降的“驼峰”（§3.5） <a class="cite" href="#ref-9">[S9.4-12]</a>。</p>
+<p>程序造三组内在维数为 5 的点，都嵌在 200 维里：5 维均匀坐标的线性投影（平坦）；经过正弦弯曲再随机线性混合（弯曲）；弯曲后加每维标准差 0.3 的各向同性噪声。每组从 \(N=2000\) 抽稀到 500、125（图 9.4-1 右）。平坦组 TwoNN 读 5.0、4.9、4.0，按 90% 方差数主成分也是 5；弯曲组读 5.3、5.7、5.0，主成分却要 56 个，线性口径高估约 11 倍，与 Ansuini 等的 200 对 18 同向。加噪声后 TwoNN 在 \(N=2000\) 读 13.1，抽稀到 500、125 时降到 10.5、7.7，主成分要 92 个。原因是尺度：噪声向量的范数约 \(0.3\sqrt{200}\approx4.24\)，与无噪声流形上 \(N=2000\) 时最近邻距离的中位数 4.75 同量级，近邻几何被噪声填满；抽稀使近邻距离变大，估计随之下降。读数随 \(N\) 漂移本身就是警报，说明这个数不可信；不能读成“抽稀后恢复了真值”，到 \(N=125\) 仍是 7.7，没有出现平台。另一种偏差在高维：线性嵌入的 \(d\) 维高斯，\(N=2000\) 时 \(d=10\)、20、40 分别读 9.5、17.0、26.4；Ansuini 等在 §2 指出 ID 大于约 20 时会系统性低估，读数只能当下界 <a class="cite" href="#ref-9">[S9.4-12]</a>。样本要先去重（重复点使 \(r_1=0\)），比较层间 ID 要固定 \(N\)。</p>
+<figure class="lesson-diagram"><img src="../figures/ch129-dimension.svg" alt="左：He 网络第 50 层同一个 512×256 表示的五个秩读数，对数横轴：中心化稳定秩 1.28、中心化 PR 1.62、未中心化有效秩 8.6、中心化有效秩 34.8、默认容差的 matrix_rank 152，满秩 256。右：三组真值为 5 的点集在 N=2000、500、125 时的 TwoNN 估计：平坦 5.0、4.9、4.0（PCA-90% 需 5 个主成分），弯曲 5.3、5.7、5.0（需 56 个），弯曲加噪声 0.3 为 13.1、10.5、7.7（需 92 个）"><figcaption>图 9.4-1　“还剩多少维”的两种量法。左：He 网络第 50 层 RMS 正常（0.968），五个秩读数从 1.28 到 152 相差两个数量级，均值方向与死单元决定了读数。右：弯曲流形上 TwoNN 贴近真值 5，按 90% 方差数主成分却要 56 个；加入与近邻距离同尺度的噪声后，TwoNN 随样本数漂移，读数不可信。数据来源：examples/training/representation_diag.py 实测（CPU，torch 2.9.1）。</figcaption></figure>
+<p>“内在维数”还有一个完全不同的含义：解决任务需要多少个自由参数。Li 等固定一个随机投影 \(P\in\mathbb R^{D\times d}\)，令 \(\theta=\theta_0+P\theta^{(d)}\)，只训练初始化为 0 的 \(\theta^{(d)}\)（§2.1 式 2），把性能达到直接训练基线 90% 的最小 \(d\) 记为 \(d_{\text{int}90}\)（§2.2）。MNIST 上 784–200–200–10 的全连接网络（\(D=199{,}210\)）\(d_{\text{int}90}\approx750\)，LeNet 约 290；同族 20 个全连接网络的 \(D\) 相差 24.1 倍，\(d_{\text{int}90}\) 只差 1.33 倍（§3.1 图 3）。打乱标签时作者换了 \(D=959{,}610\) 的全连接网络，并改以训练精度为基准（验证精度恒为随机水平），得到 \(d_{\text{int}90}=190{,}000\)，即每个被记住的标签约 3.8 个浮点数（§3.1、表 1） <a class="cite" href="#ref-7">[S9.4-13]</a>。190,000 与 750 的网络和基准都不同，不能直接相除；能说的是，记住随机标签需要的自由度与学真实标签不在一个量级。它要对每个 \(d\) 重训一次，属于事后深挖；报告时写明优化器、学习率和步数（本书建议）。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/representation_diag.py" data-snippet="1"><figcaption>片段 1 · 有效秩：按 σ 归一化</figcaption><p>pₖ=σₖ/Σσ，不平方，与 RankMe 同口径；参与率与稳定秩改用 σ²，三者在 float64 下用同一组奇异值。</p><pre><code class="language-python">def effective_rank(z):
+    &quot;&quot;&quot;Roy &amp; Vetterli 2007 定义 1：p_k = σ_k / Σσ，erank = exp(H(p))；RankMe 同此口径，σ 不平方。&quot;&quot;&quot;
+    p = spectrum(z)
+    p = p / p.sum()
+    return torch.exp(-(p * p.clamp_min(1e-300).log()).sum()).item()
+</code></pre><p class="snippet-source">摘自 examples/training/representation_diag.py · effective_rank；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/representation_diag.py" data-snippet="2"><figcaption>片段 2 · TwoNN：两个最近邻距离之比</figcaption><p>μ=r₂/r₁ 排序后取经验分布，对 (ln μ, −ln(1−F)) 拟合过原点的直线（Facco 等算法步骤 1–5），丢弃 μ 最大的 10%（同文其后的基准测试与图 1）。</p><pre><code class="language-python">def twonn(x, discard=0.1):
+    &quot;&quot;&quot;Facco 等 2017 的 TwoNN：μ = r₂/r₁ 服从 Pareto(d)，对 (log μ, −log(1−F_emp)) 拟合过原点直线，丢弃 μ 最大的 10%。&quot;&quot;&quot;
+    dist = torch.cdist(x, x)
+    dist.fill_diagonal_(float(&quot;inf&quot;))
+    r = dist.topk(2, largest=False).values
+    mu = (r[:, 1] / r[:, 0]).sort().values
+    n = len(mu)
+    keep = int(n * (1 - discard))
+    cdf = torch.arange(1, n + 1, dtype=torch.float64) / n
+    u, v = mu.log()[:keep], -torch.log(1 - cdf[:keep])
+    return ((u * v).sum() / (u * u).sum()).item()
+</code></pre><p class="snippet-source">摘自 examples/training/representation_diag.py · twonn；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="collapse">9.4.2　秩、维度与类别的坍缩</h2>
+<p>深度方向的坍缩可以直接测。<a href="ch11.html#section-3-12-1">3.12.1</a> 讲过 Dong 等的结论：去掉跳连和 MLP 的纯自注意力网络，输出以双指数速度收敛到秩 1（定理 2.2） <a class="cite" href="#ref-18">[S9.4-14]</a>。片段 3 让 64 个 128 维 token 经过 48 层随机单头 softmax 注意力，\(W_Q,W_K,W_V\) 的元素方差为 \(1/d\)，没有 MLP，比较四种配置：纯注意力；不缩放的残差；分支乘 \(1/\sqrt{48}\) 的残差，这三种都没有任何归一化；第四种在注意力前加不带仿射参数的 LayerNorm（Pre-LN），分支不缩放。相对残差仿 Dong 等的 \(\mathrm{res}(X)=X-\mathbf 1x^\top\)（§2.2）：原文的 \(x\) 是 \(\ell_{1,\infty}\) 范数下的最优解、不归一化，这里 \(x\) 取行均值、范数取 Frobenius，再除以 \(\|X\|_F\)。结果见表 9.4-1 与图 9.4-2 左。</p>
+<table><caption>表 9.4-1　48 层随机注意力的秩坍缩（本章程序实测，T=64，d=128，无 MLP）</caption>
+<thead><tr><th scope="col">配置</th><th scope="col">未中心化有效秩：第 0 / 1 / 2 / 8 / 48 层</th><th scope="col">第 48 层中心化有效秩</th><th scope="col">第 48 层相对残差</th><th scope="col">第 48 层 \(\|X\|_F\)</th><th scope="col">第 48 层最大 \(|\text{logit}|\)</th></tr></thead>
+<tbody>
+<tr><td>纯注意力</td><td>59.3 / 34.8 / 1.3 / 1.0 / 1.0</td><td>1.0</td><td>1.18e-07</td><td>4.73</td><td>6.41e-03</td></tr>
+<tr><td>残差，\(\alpha=1\)</td><td>59.3 / 59.1 / 58.7 / 41.9 / 1.0</td><td>34.0</td><td>9.73e-07</td><td>4.95e+08</td><td>9.46e+11</td></tr>
+<tr><td>残差，\(\alpha=1/\sqrt{48}\)</td><td>59.3 / 59.3 / 59.3 / 59.3 / 59.1</td><td>58.4</td><td>9.79e-01</td><td>91.8</td><td>3.82</td></tr>
+<tr><td>Pre-LN 残差，\(\alpha=1\)</td><td>59.3 / 59.1 / 58.7 / 47.8 / 18.6</td><td>57.5</td><td>1.67e-01</td><td>577</td><td>1.71</td></tr>
+</tbody></table>
+<p>纯注意力两层之内有效秩从 59.3 降到 1.3，中心化后同样是 1.0，第 48 层相对残差 \(1.18\times10^{-7}\) 已到 FP32 的舍入底，\(\|X\|_F\) 只有 4.73：这是 Dong 等描述的、由平均造成的坍缩。不缩放的残差保住了前几层（第 8 层 41.9），未中心化有效秩在第 19 层降到 2 以下，第 48 层是 1.0。但这里没有归一化：\(\|X\|_F\) 从 89 涨到 \(4.95\times10^8\)，最大注意力 logit 从第 1 层的 3.8 涨到第 48 层的 \(9.5\times10^{11}\)，注意力退化成 one-hot，被逐层放大的公共方向独占了能量，中心化有效秩仍有 34.0。同一组权重加 Pre-LN，第 48 层最大 logit 只有 1.71，中心化有效秩 57.5；但未中心化有效秩仍降到 18.6，\(\|X\|_F\) 涨到 577：公共方向照样在残差流里增长，只是 LayerNorm 让进入注意力的输入有界、logit 不爆，中心化秩因此保住。分支乘 \(1/\sqrt{48}\) 后第 48 层仍是 59.1。纯注意力的坍缩来自平均，无归一化残差的“坍缩”来自尺度爆炸，同时记 \(\|X\|\)、最大 logit 和中心化秩才能分开两者。Noci 等证明，秩坍缩使初始化时 query 与 key 的梯度消失（§3.1 定理 3.2），残差分支按 \(\alpha^2\propto1/L\) 缩放可以保住 token 之间的角度（§3.2 定理 3.3） <a class="cite" href="#ref-23">[S9.4-15]</a>；两者都在均匀注意力、无 LayerNorm 的模型上证明，对真实 Transformer 是启发式。</p>
+<p>修复有两条路。Noci 等 2023 的 shaped attention 把注意力矩阵改成 \(A=I+\mathrm{Softmax}(\tau^{-1}Y)-\frac1m\mathbf 1\mathbf 1^\top\)，\(\tau=\tau_0\sqrt{n\,n_k}\)（§4.2 式 9），残差两支的系数满足 \(\lambda^2+\gamma^2=1\)（§4.3 式 11、定理 4.2） <a class="cite" href="#ref-28">[S9.4-16]</a>：温度随宽度增大时 softmax 接近均匀，减去均匀矩阵后 \(A\) 接近单位阵，平均化在初始化时被抵消（本章推导）。He 等的 E-SPA 让注意力核满足 \(\Sigma_{ij}=\exp(-\gamma|i-j|)\)（U-SPA 为 \((1-\rho)I+\rho\mathbf 1\mathbf 1^\top\)），配合 Value-SkipInit，没有跳连也没有归一化的深 Transformer 也能训练，达到标准模型的损失约需 5 倍迭代；保留跳连、只去掉归一化时，与标准训练一样快（摘要，§3.1–3.2） <a class="cite" href="#ref-29">[S9.4-17]</a>。两者的诊断判据相同：初始化时逐层的中心化有效秩或 token 相关是否随深度保持。逐层梯度尺度与 Pre-LN、Post-LN 的对照在 <a href="ch128.html#residual-normalization">9.3.4</a>。</p>
+<p>自监督表示有两种坍缩。完全坍缩是编码器对所有输入输出同一个向量。SimSiam 的监控量是 \(z/\|z\|_2\) 的逐通道标准差再对通道平均：\(z\) 为零均值各向同性高斯时约为 \(1/\sqrt d\)，坍缩时为 0；只去掉 stop-grad，ImageNet 线性评估精度就变成 0.1%（§4.1，脚注 3，图 2） <a class="cite" href="#ref-19">[S9.4-18]</a>。BYOL 的消融给出参考：target 取 online 网络的 stop-grad 拷贝（\(\tau=0\)）时 0.3%，常数随机 target（\(\tau=1\)）18.8%，\(\tau_{\text{base}}=0.99\) 为 72.5%，0.9 到 0.999 之间都不低于 68.4%（表 5a） <a class="cite" href="#ref-14">[S9.4-19]</a>。维度坍缩是嵌入没有塌成一点，却落进比 \(d\) 低的子空间：Jing 等计算嵌入的协方差（式 1），把奇异值降序画在对数轴上，掉到零的那一段就是坍缩的维度；在 ImageNet 上训练 100 个 epoch 的 SimCLR，128 维嵌入里就有这样一段（§3，图 2） <a class="cite" href="#ref-24">[S9.4-20]</a>。逐通道标准差看不到维度坍缩，只要还有几个方向在变，它就不为零。所以两个量都记，再配上 RankMe，projector 输出和 backbone 表示分别测（本书建议）。</p>
+<p>有监督分类训练到末期，“坍缩”反而是预期的几何。Papyan 等定义末层特征的类内协方差 \(\Sigma_W\)（对全部样本平均）和类间协方差 \(\Sigma_B\)（对类平均）（§2 式 3–4），归纳出四个现象：NC1，类内变异相对类间消失，度量 \(\mathrm{tr}(\Sigma_W\Sigma_B^{\dagger})/C\)（图 6）；NC2，中心化类均值等范数、两两余弦趋于 \(-1/(C-1)\)，即单纯形 ETF，图 4 画的是 \(|\cos+1/(C-1)|\) 的均值；NC3，分类器权重与类均值成比例，度量 \(\|\tilde W^\top-\tilde M\|_F^2\)（式 5，图 5，波浪号表示 Frobenius 归一化）；NC4，分类器退化为最近类中心。训练精度达到 99.6%（ImageNet）或 99.9%（其余数据集）之后称为终末阶段（TPT，§3） <a class="cite" href="#ref-15">[S9.4-21]</a>。片段 4 实现前三项。\(\Sigma_B\) 的秩至多 \(C-1\)，伪逆只在前 \(C-1\) 个特征方向上求：<code>pinv</code> 默认把小于 \(\sigma_1\cdot\max(m,n)\cdot\varepsilon\) 的奇异值当作零 <a class="cite" href="#ref-49">[S9.4-7]</a>，float32 下零特征值的舍入噪声可能越过这个阈值，求逆后放大成荒谬的 NC1。</p>
+<p>程序用 4 类高斯混合（每类 50 个训练样本，类内标准差 1.5）训练 MLP 16–128–128–32 加无偏置线性头，全批量 SGD（学习率 0.05，动量 0.9），2000 步；“新样本”是同一混合分布的新抽样，不是真实数据集的验证集（图 9.4-2 右）。权重衰减 \(5\times10^{-3}\) 时，训练精度第 50 步首次到 1.000。训练集 NC1 从初始化的 1.208 降到第 10 步 0.560、第 100 步 0.282、第 300 步 0.199、第 2000 步 0.107：训练误差为零以后，从第 100 步起又降了 2.6 倍，\(|\cos+1/3|\) 从 0.267 降到 0.116，自对偶距离从 0.233 降到 0.088。新样本上的 NC1 也在降（第 100、300、2000 步为 0.534、0.460、0.352），但降得慢，与训练集之比从 1.9 拉大到 2.3、3.3，精度 0.855。不加权重衰减时，训练精度第 48 步到 1.000，第 2000 步 loss 为 \(4.13\times10^{-5}\)，NC1 从第 100 步的 0.312 只降到 0.283：交叉熵饱和以后，几乎不再推动坍缩。读法有三条。NC1 是训练集几何，新样本上的读数与训练集分开，才是与泛化有关的信号；坍缩依赖权重衰减和训练时长，0.116 只是第 2000 步的读数，仍在下降，不能读成已经收敛到 ETF；比较不同运行的 NC1，要固定 TPT 之后的步数。</p>
+<p>中间层也可以量。Galanti 等的类距归一化方差 \(V_f(Q_1,Q_2)=\frac{\mathrm{Var}_f(Q_1)+\mathrm{Var}_f(Q_2)}{2\|\mu_f(Q_1)-\mu_f(Q_2)\|^2}\) 按一对类计算，作者说明它与 Papyan 等的度量本质相同（§3） <a class="cite" href="#ref-25">[S9.4-22]</a>。Rangamani 等在中间层观察到同一趋势：越深，类内协方差相对类间越小，顶层的类均值子空间与权重对齐（摘要） <a class="cite" href="#ref-30">[S9.4-23]</a>。逐层画 NC1 或 CDNV，可以看出类别信息从哪一层开始被压缩。</p>
+<figure class="lesson-diagram"><img src="../figures/ch129-collapse.svg" alt="左：48 层随机注意力逐层的有效秩，纯注意力在第 2 层降到 1.3；未缩放无归一化残差第 8 层 41.9、第 19 层首次低于 2、第 48 层 1.0，其中心化有效秩第 48 层 34.0；Pre-LN 残差中心化有效秩 57.5；分支乘 1/√48 的残差第 48 层 59.1；水平点线为输入（第 0 层）的有限样本参考值 59.3。右：4 类 MLP 的 NC1 随训练步变化，权重衰减 5e-3 时训练集从 1.208 降到 0.107、新样本从 0.919 降到 0.352；不加权重衰减时第 2000 步训练集 0.283、新样本 0.555；竖线标出第 50 步训练精度到 1.000"><figcaption>图 9.4-2　三种坍缩。左：纯注意力两层内塌到秩 1；未缩放、无归一化残差的未中心化有效秩在第 19 层降到 2 以下，中心化有效秩却仍有 34.0，这是尺度爆炸而不是平均；加 Pre-LN 后中心化有效秩 57.5，分支乘 \(1/\sqrt{48}\) 后保持在输入的参考值 59.3 附近。右：训练误差为零后 NC1 继续下降，没有权重衰减时几乎停住；新样本上的 NC1 降得慢，与训练集的差距逐步拉大。数据来源：examples/training/representation_diag.py 实测（CPU，torch 2.9.1）。</figcaption></figure>
+<p>语言模型的表示还有一种“看起来像坍缩”。Ethayarajh 用随机词对表示的平均余弦作各向异性基线 \(\mathrm{Baseline}(f_\ell)=\mathbb E_{x,y}[\cos(f_\ell(x),f_\ell(y))]\)（§3.4 式 4），逐层计算：GPT-2 第 2–8 层约 0.6，第 8 到 12 层急剧上升，最后一层接近 1；BERT 倒数第二层比最后一层更各向异性（§4.1，图 1） <a class="cite" href="#ref-10">[S9.4-24]</a>。Timkey 与 van Schijndel 指出，往往只有 1–3 个 rogue 维度主导余弦和欧氏距离，它们的均值远离原点、方差格外大，逐维标准化可以纠正（摘要，§1、§5） <a class="cite" href="#ref-20">[S9.4-25]</a>。Gao 等给出一个训练目标层面的成因：权重共享加似然训练，会让词嵌入退化进一个窄锥（摘要） <a class="cite" href="#ref-11">[S9.4-26]</a>。程序在 64 维随机表示后拼一个均值 60、标准差 30 的坐标：全部样本对的平均余弦是 0.893，中心化或逐维标准化后都是 −0.001；中心化之后均值偏移已经消掉，这个方差 900 的坐标仍让有效秩从 63.5 降到 31.7。高余弦只说明有公共偏移，中心化后有效秩仍然低才是维度坍缩；单个高方差坐标就能让有效秩减半，所以秩下降时先查离群坐标，再下坍缩的结论（本书建议）。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/representation_diag.py" data-snippet="3"><figcaption>片段 3 · 纯注意力、未缩放残差、1/√L 残差与 Pre-LN</figcaption><p>每层记录未中心化与中心化有效秩、仿 Dong 等 res(X) 的相对残差、‖X‖ 和最大注意力 logit；branch_scale=None 表示没有残差，pre_ln=True 在注意力前加 LayerNorm。</p><pre><code class="language-python">def attention_stack(branch_scale, pre_ln=False, depth=48, T=64, d=128):
+    &quot;&quot;&quot;branch_scale=None 为纯注意力（无残差）；否则 x ← x + branch_scale·Attn(h)，h 为 x 或 LayerNorm(x)。
+
+    没有 MLP；pre_ln=False 时也没有任何归一化，‖X‖ 与注意力 logit 可以无界增长。
+    &quot;&quot;&quot;
+    torch.manual_seed(5)
+    x = torch.randn(T, d)
+    log = {&quot;erank&quot;: [effective_rank(x)], &quot;centered&quot;: [effective_rank(x - x.mean(0))],
+           &quot;residual&quot;: [1.0], &quot;norm&quot;: [x.norm().item()], &quot;max_logit&quot;: [0.0]}
+    for _ in range(depth):
+        wq, wk, wv = (torch.randn(d, d) / math.sqrt(d) for _ in range(3))
+        h = F.layer_norm(x, (d,)) if pre_ln else x
+        logits = (h @ wq) @ (h @ wk).T / math.sqrt(d)
+        branch = torch.softmax(logits, dim=-1) @ h @ wv
+        x = branch if branch_scale is None else x + branch_scale * branch
+        log[&quot;erank&quot;].append(effective_rank(x))
+        log[&quot;centered&quot;].append(effective_rank(x - x.mean(0)))
+        # 仿 Dong 等 2021 §2.2 的 res(X) = X − 1xᵀ：这里除以 ‖X‖ 归一化，范数取 Frobenius、x 取行均值；FP32 下约 1e-7 即到底。
+        log[&quot;residual&quot;].append(((x - x.mean(0)).norm() / x.norm()).item())
+        log[&quot;norm&quot;].append(x.norm().item())
+        log[&quot;max_logit&quot;].append(logits.abs().max().item())
+    return log
+</code></pre><p class="snippet-source">摘自 examples/training/representation_diag.py · attention_stack；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/representation_diag.py" data-snippet="4"><figcaption>片段 4 · NC1、单纯形偏差与自对偶距离</figcaption><p>类内协方差对全部样本平均、类间协方差对类平均；类间协方差的伪逆只取前 C−1 个特征方向，不依赖默认容差。</p><pre><code class="language-python">def nc_metrics(h, y, w, classes):
+    &quot;&quot;&quot;Papyan 等 2020 的末层几何：NC1 = tr(Σ_W Σ_B⁺)/C，类均值两两余弦与 −1/(C−1) 的偏差，自对偶距离。&quot;&quot;&quot;
+    h, w = h.double(), w.double()
+    means = torch.stack([h[y == c].mean(0) for c in range(classes)])
+    m = means - h.mean(0)
+    sigma_b = m.T @ m / classes
+    dev = h - means[y]
+    sigma_w = dev.T @ dev / len(h)
+    # Σ_B 的秩至多 C−1：只在前 C−1 个特征方向上求伪逆，不依赖默认容差（float32 + 默认 rtol 会把零特征值当成非零）。
+    lam, vec = torch.linalg.eigh(sigma_b)
+    lam, vec = lam[-(classes - 1):], vec[:, -(classes - 1):]
+    nc1 = torch.trace(sigma_w @ vec @ torch.diag(1 / lam) @ vec.T).item() / classes
+    unit = F.normalize(m, dim=1)
+    cos = (unit @ unit.T)[~torch.eye(classes, dtype=torch.bool)]
+    etf = (cos + 1 / (classes - 1)).abs().mean().item()
+    duality = (w / w.norm() - m / m.norm()).norm().square().item()
+    return nc1, etf, duality
+</code></pre><p class="snippet-source">摘自 examples/training/representation_diag.py · nc_metrics；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="unit-health">9.4.3　哪些单元不工作，哪些单元过大</h2>
+<p>单元一级的维度损失是死单元：ReLU 单元在整个探测集上输出都为零，就不再收到梯度。Sokar 等把它推广成相对指标：第 \(\ell\) 层单元 \(i\) 的得分 \(s_i^\ell=\mathbb E_x|h_i^\ell(x)|\big/\frac{1}{H^\ell}\sum_k\mathbb E_x|h_k^\ell(x)|\)，\(s_i^\ell\le\tau\) 称为 \(\tau\)-休眠（\(\tau\)-dormant，§3 定义 3.1）；按式 (1) 得分的层内均值为 1，实验默认 \(\tau=0.1\)，附录表 2 的 DQN 设置用 0.025 <a class="cite" href="#ref-31">[S9.4-27]</a>。整层都死时分母为 0，片段 5 把整层记为 dormant。程序在三隐层 ReLU 分类网络上做一步 SGD，用 2048 个探测样本统计。学习率 0.1 的对照下，三层的 dead 比例都是 0.000，\(\tau=0.1\) 的 dormant 比例是 0.000、0.035、0.141；学习率 100 的一步之后，dead 是 0.000、0.141、0.367，dormant 是 0.000、0.434、0.559，越靠后的层损失越重。对照组的 dormant 也不为零：它是相对指标，健康网络里也有一批输出偏小的单元，要看相对对照的变化和趋势。这是一次破坏性的大步，不是持续学习，数值不能与 Sokar 等的曲线比较。</p>
+<p>持续学习里，单元失效会累积成可塑性丧失：网络对新目标重新拟合的能力逐任务下降。Dohare 等在 Continual ImageNet 上，早期任务的测试精度最高约 88%，到第 2000 个任务时各个步长都已明显丧失可塑性（图 1）；伴随量是活跃时间不到 1% 的单元比例（图 2c）和倒数第二层的 \(\mathrm{srank}\) 型稳定秩（图 2d）；continual backprop 按效用（衰减率 \(\eta=0.99\)）以很小的替换率重置成熟单元（方法） <a class="cite" href="#ref-37">[S9.4-6]</a>。但没有单一指标是因果的：Lyle 等 2023 构造了一组学习问题，权重范数、权重秩、死单元和特征秩中的任何一个，都可以与可塑性正相关，也可以负相关（§5 图 3）；作者把主因指向损失曲面的曲率，LayerNorm 是最有效的干预 <a class="cite" href="#ref-32">[S9.4-28]</a>。Lyle 等 2024 把可塑性丧失拆成预激活分布漂移、参数范数增长、回归目标尺度等相互独立的机制，LayerNorm 加权重衰减效果最好（摘要，§1、§2.1） <a class="cite" href="#ref-39">[S9.4-29]</a>。监控时以新任务上的拟合速度为主读数，dead/dormant、srank 与权重范数只用来定位（本书建议）。</p>
+<p>另一类异常是少数标量特别大。Sun 等把巨量激活（massive activation）定义为绝对值超过 100、约为所在隐藏状态中位数绝对值 1000 倍以上的激活（§2）：LLaMA2-7B 某层最大值 2622.0、中位数 0.2，LLaMA2-13B 为 1264.0 与 0.4，Mixtral 为 7100.0 与 0.3（表 1）。把它们置零，LLaMA2-7B 的困惑度从 5.47 变成无穷，零样本平均精度从 68.95% 降到 36.75%；置为均值后困惑度仍是 5.47（表 3），它们起的是偏置的作用。它们只出现在起始 token、分隔符等少数位置的固定维度上（§2.2），与下文的 outlier feature 不是同一批维度：作者按 Dettmers 等的标准在 LLaMA2-7B、13B 中找到 10 个和 25 个 outlier feature，都不在巨量激活所在的维度（§2.3）；训练时加显式注意力偏置可以消除它们（§4.3） <a class="cite" href="#ref-40">[S9.4-30]</a>。Yu 等的 super weight 更极端：剪掉单个参数，困惑度上升三个数量级，零样本精度降到随机猜测；它总在早期层的 <code>mlp.down_proj</code>，诱发 super activation，一次前向、不需要数据就能定位（摘要，§1） <a class="cite" href="#ref-41">[S9.4-31]</a>。用 hook 记下每层 \(\max|h|\) 与 \(|h|\) 中位数之比和所在位置即可监控；量化、剪枝和 KV 压缩之前，先找出并保护这些标量（本书建议）。</p>
+<p>outlier feature 按维度定义。Dettmers 等的标准是：某个隐藏维至少有一个值的幅度 ≥6.0，且这种情况出现在 ≥25% 的层、≥6% 的序列位置（§4.1）。约 6.7B 参数处出现相变；6.7B 模型每条序列约 150,000 个 outlier，集中在 6 个维度；把这些维度置零，top-1 注意力概率质量下降 20% 以上、困惑度上升 600–1000%，随机去掉同样多的维度只上升约 0.1%（§1）；LLM.int8() 以 \(\alpha=6.0\) 为阈值把这些维度分出去用 16 位计算，13B 以内 \(|O|\le7\)（§3.2） <a class="cite" href="#ref-26">[S9.4-32]</a>。Bondarenko 等发现 97% 以上的 outlier 落在分隔符等 token 上，解释为注意力头想“什么都不做”时，把概率压到这些 token、并让它们的 value 接近 0（§3）。可量化性的度量是注意力层输出 \(x\) 的 \(\max\|x\|_\infty\)（验证集平均）和峰度（层间平均）：BERT-base 原版为 735 和 3076，W8A8 困惑度 1294；clipped softmax（\(\gamma=-0.03\)）为 20、80 和 4.55，FP16 困惑度从 4.49 变为 4.41（表 1） <a class="cite" href="#ref-33">[S9.4-33]</a>。各文的统计位置（LayerNorm 前后、FFN 输入或输出、残差流）不同，数值不能跨论文比较。</p>
+<p>注意力汇（attention sink）的机制见 <a href="ch09.html#section-3-10-3">3.10.3</a>，这里只讲怎么量。Xiao 等观察到起始 token 吸走大量注意力而与语义无关，原因是 softmax 要求每行和为 1（§3.1 式 1）。Llama-2-13B 只保留最近 1024 个 token 时困惑度 5158.07，保留 4 个起始 token 加 1020 个最近 token 为 5.40，把这 4 个 token 换成换行符仍是 5.60，起作用的是位置而不是语义（表 1–2） <a class="cite" href="#ref-42">[S9.4-34]</a>。Gu 等给出可比较的指标 \(\alpha_k^{l,h}=\frac{1}{T-k+1}\sum_{i\ge k}A_{i,k}^{l,h}\)，首 token 的 \(\alpha_1\) 满足 \(1/T\le\alpha_1\le1\)；\(\alpha_1\gt\varepsilon\) 的头记为有 sink，全模型的 \(\mathrm{Sink}_\varepsilon\) 是各层各头中有 sink 的比例，取 \(\varepsilon=0.3\)，因为它严格且对 \(T\) 不敏感（§3.2）；sink 的行为像 key bias（§3.1、§7.3），去掉归一化的 sigmoid 注意力在 1B 以内的模型中不出现 sink（§7.4，摘要） <a class="cite" href="#ref-46">[S9.4-35]</a>。Qiu 等在 SDPA 输出处加逐元素 sigmoid 门：基线的最大激活 1053、首 token 注意力 0.467、困惑度 6.026，加门后为 94、0.048、5.761，第 21 层首 token 注意力从 83% 降到 4%；他们还发现巨量激活不是 attention sink 的必要条件（表 4，图 2，§4.3） <a class="cite" href="#ref-47">[S9.4-36]</a>。sink 本身不是故障，StreamingLLM 正是靠保留它稳住长序列；要查的是它与熵、logit 尺度一起怎样变化。</p>
+<p>注意力熵量每一行分布有多尖：\(\mathrm{Ent}(A_i)=-\sum_jA_{ij}\ln A_{ij}\)，\(\mathrm{Ent}(A)\) 为行平均（§3.1）。Zhai 等在 ViT 训练里看到 loss 振荡与某些层的熵骤降同时出现，学习率加倍后所有层的熵都塌到接近 0（§1，图 1–2）；熵坍缩时注意力矩阵仍可高秩、梯度范数很大，与初始化时的秩坍缩是两种失效（§2，图 4）。定理 3.1 把熵的下界写成 logit 尺度的函数：令 \(\sigma=\|W_KW_Q^\top\|_2\|XX^\top\|_2\)，\(\beta=\exp(-\sigma\sqrt{T/(T-1)})\)，则</p>
+<p>\[ \mathrm{Ent}(A_i)\ge\ln\big(1+(T-1)\beta\big)+\frac{\sigma\sqrt{T(T-1)}\,\beta}{1+(T-1)\beta} \]</p>
+<p>该界对某些输入是紧的（式 1） <a class="cite" href="#ref-34">[S9.4-37]</a>。片段 6 在 \(T=128\)、\(d=64\) 的 16 个随机头上做受控实验：token 归一化为单位范数，\(W_{QK}\) 的谱范数设为 \(s\)，于是 \(|\text{logit}|\le s\)。参考值（本章推导）：全注意力的最大熵 \(\ln T=4.852\)；因果掩码下第 \(i\) 行有 \(i\) 个位置，均匀时平均熵 \(\frac1T\sum_{i=1}^T\ln i=3.878\)；logit 可交换时第 \(i\) 行落在首 token 的期望概率是 \(1/i\)，所以 \(\mathbb E[\alpha_1]=H_T/T=0.0424\)，\(H_T\) 为调和数。</p>
+<p>\(s\) 取 0.5、2、8、32、128 时，因果平均熵是 3.878、3.870、3.755、2.458、0.557，最后一档只剩均匀值的 0.14，每行最大注意力从 0.044 升到 0.799；\(\alpha_1\) 一直在 0.043–0.051，与 0.0424 的偏差是 1.6–1.8 个标准误（\(s=128\) 时 16 个头逐头的标准差 0.020，均值的标准误 0.0049）：略高是 16 个头的抽样涨落，各档用的是同一组 token 和矩阵，所以偏差同向；\(\mathrm{Sink}_{0.3}\) 全为 0：熵坍缩不需要 sink。再给首 token 的 logit 加上 \(0.25s\)，模拟 Gu 等所说 key bias 的作用（人工构造，不是训练出来的 sink）：\(\alpha_1\) 从 0.046 升到 \(s=32\) 时的 0.774 和 \(s=128\) 时的 0.926，\(\mathrm{Sink}_{0.3}\) 在 \(s=8\) 与 32 之间从 0 跳到 1，熵也塌得更早（\(s=32\) 时 0.922，无偏置为 2.458）（图 9.4-3）。熵量的是注意力有多尖，\(\mathrm{Sink}_\varepsilon\) 量的是它落在哪里，两者都由 logit 尺度驱动；训练中要把最大 logit 与熵一起记，z-loss、QK-Norm 等处置见 <a href="ch130.html#spikes-landscape">9.5.5</a> 与 <a href="ch23.html#section-3-24-2">3.24.2</a>。定理 3.1 的下界在 \(s=0.5\) 时是 4.627，\(s=2\) 时只剩 0.017，而同一档实测的全注意力熵是 4.844：它是最坏情况下界，对典型输入很松，不能当参考值。熵随 \(T\) 变化，跨长度比较要除以 \(\ln T\) 或因果均匀熵；单个头熵低不等于病态，要看它随训练怎样变（本书建议）。</p>
+<figure class="lesson-diagram"><img src="../figures/ch129-entropy-sink.svg" alt="左：因果注意力平均行熵随 QK 矩阵的谱范数 s 变化，s 取 0.5、2、8、32、128；无偏置为 3.878、3.870、3.755、2.458、0.557，首 token 偏置为 3.877、3.865、3.609、0.922、0.078，虚线为均匀参考 3.878。右：首 token 平均注意力 α₁，无偏置在 0.043 到 0.051 之间，有偏置为 0.046、0.061、0.168、0.774、0.926，虚线为 ε=0.3，点线为可交换参考 0.0424"><figcaption>图 9.4-3　熵与 sink 是两个读数。左：放大 logit 尺度，因果平均熵从均匀值一路塌到 0.14 倍，有没有首 token 偏置都会塌。右：没有偏置时 \(\alpha_1\) 在 16 个头的抽样误差内贴着可交换参考，\(\mathrm{Sink}_{0.3}\) 恒为 0；有偏置时从 \(s=32\) 起越过 \(\varepsilon=0.3\)。T=128，16 个随机头，token 为单位范数，横轴为对数刻度。数据来源：examples/training/representation_diag.py 实测（CPU，torch 2.9.1）。</figcaption></figure>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/representation_diag.py" data-snippet="5"><figcaption>片段 5 · dead 比例与 τ-dormant 得分</figcaption><p>同时统计 E|h|=0 的单元和 Sokar 等式 (1) 的相对得分；整层死亡时不产生 NaN。</p><pre><code class="language-python">def dead_and_dormant(model, x, tau=0.1):
+    &quot;&quot;&quot;同时统计整批上 E|h|=0 的单元与 Sokar 等式 (1) 的 τ-dormant 比例。&quot;&quot;&quot;
+    outputs, remove = capture(model, nn.ReLU)
+    with torch.no_grad():
+        model(x)
+    remove()
+    dead, dormant = [], []
+    for h in outputs:
+        mean_abs = h.abs().mean(0)
+        # 整批上从未激活的单元记为 dead（τ=0 的极端情形）。
+        dead.append((mean_abs == 0).float().mean().item())
+        # Sokar 等 2023 式(1)：s_i = E|h_i| / 层内平均；整层死亡时分母为 0，全层记为 dormant，避免 NaN。
+        layer_mean = mean_abs.mean()
+        score = mean_abs / layer_mean if layer_mean &gt; 0 else torch.zeros_like(mean_abs)
+        dormant.append((score &lt;= tau).float().mean().item())
+    return dead, dormant
+</code></pre><p class="snippet-source">摘自 examples/training/representation_diag.py · dead_and_dormant；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/representation_diag.py" data-snippet="6"><figcaption>片段 6 · 注意力熵、行最大注意力与 α₁</figcaption><p>单位范数 token、QK 双线性矩阵的谱范数设为 scale，所以 |logit|≤scale；key_bias 只加在首 token 的 logit 上，α₁ 是首 token 那一列的平均。</p><pre><code class="language-python">def attention_entropy_sink(scale, key_bias=0.0, causal=True, T=128, d=64, heads=16):
+    &quot;&quot;&quot;16 个随机单头注意力：单位范数 token，‖W_K W_Qᵀ‖₂ = scale；key_bias 给首 token 的 logit 加 scale·key_bias。
+
+    返回平均行熵、每行最大注意力的均值、Gu 等的 α₁（首 token 的平均注意力）和最大 |logit|。
+    &quot;&quot;&quot;
+    g = torch.Generator().manual_seed(7)
+    x = F.normalize(torch.randn(heads, T, d, generator=g, dtype=torch.float64), dim=-1)
+    m = torch.randn(heads, d, d, generator=g, dtype=torch.float64)
+    m = m / torch.linalg.matrix_norm(m, 2)[:, None, None]
+    logits = scale * x @ m @ x.transpose(1, 2)
+    logits[:, :, 0] += scale * key_bias
+    max_logit = logits.abs().max().item()
+    if causal:
+        logits = logits.masked_fill(~torch.ones(T, T, dtype=torch.bool).tril(), float(&quot;-inf&quot;))
+    a = torch.softmax(logits, dim=-1)
+    entropy = -(a * a.clamp_min(1e-300).log()).sum(-1).mean().item()
+    # Gu 等 2025 §3.2：α_k = (1/(T−k+1)) Σ_{i≥k} A_{i,k}；k=1 时就是首 token 那一列的平均。
+    alpha1 = a[:, :, 0].mean(-1)
+    return entropy, a.max(-1).values.mean().item(), alpha1, max_logit
+</code></pre><p class="snippet-source">摘自 examples/training/representation_diag.py · attention_entropy_sink；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="compare-readout">9.4.4　两个表示像不像，表示里有什么</h2>
+<p>比较两层、两个种子或两个模型的表示，最常用的是 CKA（中心化核对齐，centered kernel alignment）。\(\mathrm{HSIC}(K,L)=\mathrm{tr}(KHLH)/(n-1)^2\)，\(H=I-\frac1n\mathbf 1\mathbf 1^\top\)，\(\mathrm{CKA}=\mathrm{HSIC}(K,L)/\sqrt{\mathrm{HSIC}(K,K)\,\mathrm{HSIC}(L,L)}\)（§3 式 3–4）；线性核、列已中心化时 \(\mathrm{CKA}(X,Y)=\|Y^\top X\|_F^2/(\|X^\top X\|_F\|Y^\top Y\|_F)\)（片段 7）。它对正交变换和各向同性缩放不变，对一般可逆线性变换不具不变性（§2） <a class="cite" href="#ref-12">[S9.4-38]</a>。参考值来自 Kornblith 等的合理性检查：10 个不同初始化的 10 层 CNN，按最大相似度找回对应层，线性 CKA 的准确率 99.3%，RBF 核 CKA 99.1%（\(\sigma\) 取中位距离的 0.4 倍；0.2 倍时 80.6%），CCA 1.4%（取 \(\bar\rho\)；取 \(R^2_{\text{CCA}}\) 为 10.6%），SVCCA 9.9%（取 \(\bar\rho\)；取 \(R^2_{\text{CCA}}\) 为 15.1%），PWCCA 11.1%，线性回归 45.4%（§6.1 表 2）。程序先核对不变性：\(Q\) 为正交阵时 \(\mathrm{CKA}(X,3XQ)=1.0000\)；\(A\) 为随机高斯阵时 \(\mathrm{CKA}(X,XA)=0.7092\)，平均 CCA 却是 1.0000。</p>
+<p>有偏估计在 \(n\) 小、\(p\) 大时失效。两组独立的各向同性高斯，期望上 \(\|Y^\top X\|_F^2\approx np^2\)，\(\|X^\top X\|_F^2\approx pn^2+p^2n\)，有偏线性 CKA 约为 \(p/(n+p)\)（本章估算）：\(n=64\)、\(p=2048\) 时为 0.970，实测也是 0.970，几乎等于“相同”；\(n=2048\)、\(p=64\) 时实测 0.031 <a class="cite" href="#ref-43">[S9.4-39]</a>。把 HSIC 换成无偏估计后，两者分别是 −0.013 与 0.001（片段 8）。无偏估计是 Nguyen 等 §3.1 式 3 的 \(\mathrm{HSIC}_1\)（取自 Song 等），两个 Gram 矩阵先把对角线置零：</p>
+<p>\[ \mathrm{HSIC}_1(\tilde K,\tilde L)=\frac{1}{n(n-3)}\Big[\mathrm{tr}(\tilde K\tilde L)+\frac{\mathbf 1^\top\tilde K\mathbf 1\;\mathbf 1^\top\tilde L\mathbf 1}{(n-1)(n-2)}-\frac{2}{n-2}\mathbf 1^\top\tilde K\tilde L\mathbf 1\Big] \]</p>
+<p>minibatch CKA 对 \(k\) 个批次分别算 \(\mathrm{HSIC}_1\) 再平均（式 2），大数据集上可以分批算；Nguyen 等用它发现，模型容量相对数据很大时，逐层 CKA 热图出现块结构，对应一个占主导的第一主成分，这些层可以剪掉（摘要，§4.1） <a class="cite" href="#ref-21">[S9.4-40]</a>。</p>
+<p>去偏修的是有限样本偏差，修不了另一类问题：CKA 被高方差方向主导。Davari 等证明：把表示 \(X\) 复制一份，其中占比 \(1-\rho\ge1/2\) 的点沿某个方向平移距离 \(c\)，\(c\to\infty\) 时两份之间的线性 CKA 趋于 \(\frac{\rho}{1-\rho}\cdot\frac{\|\mathbb E_{x\in S}x\|^2}{\mathbb E\|x\|^2}\sqrt{\dim_{\mathrm{PR}}(X)}\)，\(S\) 为未平移的部分（§3 定理 1 式 2），可以接近 0，单个离群点是推论 3；CKA 看不到落在小主成分上的变化，热图还能在几乎不改变输出的条件下被优化成任意图案（§4.3 图 5） <a class="cite" href="#ref-35">[S9.4-41]</a>。片段 9 构造一个贴近 LLM 的情形（\(n=1000\)）：\(X=[S,\,a\,o]\)，64 维主体 \(S\) 加一个尺度为 \(a\) 的离群坐标 \(o\)；\(Y_1=[R,\,a\,o]\) 的主体是无关的随机矩阵，只与 \(X\) 共享离群坐标；\(Y_2=SQ+0.3\,\epsilon\) 经正交变换共享主体，没有离群坐标。总体口径下 \(X\) 的协方差是 \(\mathrm{diag}(I_{64},a^2)\)，它与 \(Y_1\) 的互协方差只有 \(a^2\) 一项，与 \(Y_2\) 的互协方差是 \(Q\)，于是（本章推导）</p>
+<p>\[ \mathrm{CKA}(X,Y_1)=\frac{a^4}{64+a^4},\qquad \mathrm{CKA}(X,Y_2)=\frac{8}{(1+0.3^2)\sqrt{64+a^4}} \]</p>
+<p>两式在 \(a\approx3.09\) 处相等。实测见表 9.4-2 与图 9.4-4。</p>
+<table><caption>表 9.4-2　一个离群坐标对相似度的影响（本章程序实测，n=1000，主体 64 维；“总体”为上式闭式值）</caption>
+<thead><tr><th scope="col">\(a\)</th><th scope="col">CKA(X, Y1)：有偏 / 去偏 / 总体</th><th scope="col">CKA(X, Y2)：有偏 / 去偏 / 总体</th><th scope="col">\(m_{\text{NN}}\)(X, Y1)</th><th scope="col">\(m_{\text{NN}}\)(X, Y2)</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>0.076 / 0.016 / 0.015</td><td>0.917 / 0.912 / 0.910</td><td>0.010</td><td>0.533</td></tr>
+<tr><td>3</td><td>0.562 / 0.545 / 0.559</td><td>0.637 / 0.620 / 0.610</td><td>0.020</td><td>0.401</td></tr>
+<tr><td>10</td><td>0.993 / 0.993 / 0.994</td><td>0.085 / 0.074 / 0.073</td><td>0.071</td><td>0.198</td></tr>
+<tr><td>30</td><td>1.000 / 1.000 / 1.000</td><td>0.015 / 0.007 / 0.008</td><td>0.186</td><td>0.091</td></tr>
+<tr><td>30，逐维标准化后</td><td>0.077（有偏）</td><td>0.915（有偏）</td><td>0.010</td><td>0.531</td></tr>
+</tbody></table>
+<p>\(a=1\) 时 CKA 说 \(X\) 像 \(Y_2\)（0.917 对 0.076），\(a=10\) 时结论翻转（0.085 对 0.993），翻转点在 3 与 10 之间。去偏 CKA 贴着闭式（\(a=30\) 时 0.007 对 0.008）；有偏值在 \(a=1\) 比总体高 0.061，与 \(p/(n+p)=65/1065\approx0.061\) 相当（本章估算）。可见去偏只去掉了有限样本偏差，离群维度照样主导。互近邻对齐更稳，但不免疫：\(a=10\) 时仍偏向 \(Y_2\)（0.198 对 0.071），\(a=30\) 时也翻转（0.186 对 0.091）。逐维标准化之后，\(a=30\) 的 CKA 回到 0.077 与 0.915，\(m_{\text{NN}}\) 为 0.010 与 0.531。报告 CKA 时，一并给出去偏值、逐维标准化后的值、两个随机初始化网络之间的值和打乱样本对应后的值；层里有巨量激活或 outlier feature 时，先看前几个坐标占 \(\|Y^\top X\|_F^2\) 的比例（本书建议）。</p>
+<figure class="lesson-diagram"><img src="../figures/ch129-cka-outlier.svg" alt="左：线性 CKA 随离群坐标尺度 a=1、3、10、30 变化，X 与 Y1 为 0.076、0.562、0.993、1.000，X 与 Y2 为 0.917、0.637、0.085、0.015，空心点为去偏 CKA，虚线为总体闭式，两条闭式曲线在 a≈3.09 相等。右：互近邻对齐 m_NN，Y1 为 0.010、0.020、0.071、0.186，Y2 为 0.533、0.401、0.198、0.091，点线为随机参考 0.010；a=30 逐维标准化后 CKA 为 0.077 与 0.915，m_NN 为 0.010 与 0.531"><figcaption>图 9.4-4　一个离群坐标就能翻转相似度结论。左：有偏（实心）与去偏（空心）CKA 都贴着总体闭式，\(a\) 在 3 与 10 之间时结论从“像 \(Y_2\)”翻成“像 \(Y_1\)”。右：\(m_{\text{NN}}\) 翻转得更晚，\(a=30\) 时也翻转；逐维标准化后两种指标都回到正确答案。数据来源：examples/training/representation_diag.py 实测（CPU，torch 2.9.1）。</figcaption></figure>
+<p>CCA 家族先把两组表示各自白化，再求典型相关。SVCCA 先各自保留解释 99% 方差的奇异方向（步骤 1），再做 CCA，取平均相关 \(\bar\rho\)（步骤 2，式 1） <a class="cite" href="#ref-6">[S9.4-42]</a>；PWCCA 按典型变量对原神经元的投影加权平均，低信噪比时比不加权的平均更稳，论文写成距离 \(d=1-\sum_i\alpha_i\rho_i\)（投影加权一节，图 2） <a class="cite" href="#ref-8">[S9.4-43]</a>。代价是对任意可逆线性变换不变。Kornblith 等的定理 1 指出，任何具有这种不变性的指标，在 \(\mathrm{rank}(X)=\mathrm{rank}(Y)=n\) 时都给出同一个值（§2.1） <a class="cite" href="#ref-12">[S9.4-38]</a>；列中心化后秩至多 \(n-1\)，所以 \(p\ge n-1\) 就够了（本章推导），程序里 \(n=100\)、\(p=99\) 的两组独立随机矩阵，平均 CCA（不截断的 SVCCA 第二步）是 1.0000。CCA 家族现在主要用来复现旧文献的结论；新的诊断优先用去偏 CKA 或 \(m_{\text{NN}}\)，并带随机对照（本书建议）。</p>
+<p>Huh 等的互近邻对齐 \(m_{\text{NN}}\)：对配对样本，分别在两组表示里取 \(k\) 近邻集合，交集大小除以 \(k\)，再对样本平均（附录 A 式 9–11）；他们改用它，是因为 CKA 跨模型只显示出很弱的对齐趋势（附录 A） <a class="cite" href="#ref-44">[S9.4-44]</a>。随机参考是 \(k/(n-1)\)，这里为 0.010。它只看邻居集合，但邻居仍由距离决定、距离又由大坐标主导，所以 \(a=30\) 时同样被离群坐标翻转。Huh 等的跨模态实验（\(k=10\)，1024 个样本）在算距离前先做 \(\ell_2\) 归一化，并截断 95 分位以上的元素，理由正是 Dettmers 等的离群特征（附录 C.2）。高维 kNN 还有 hubness：少数点出现在大量点的近邻表里（摘要） <a class="cite" href="#ref-3">[S9.4-45]</a>，\(m_{\text{NN}}\) 也要配随机对照。</p>
+<p>表示里有什么，要靠读出来测。线性探针冻结网络，在各层表示上训练线性分类器，用精度衡量线性可分性；Alain 与 Bengio 观察到线性可分性随深度单调增加（摘要，§3） <a class="cite" href="#ref-4">[S9.4-46]</a>。探针容量太大时，它学到的可能是探针自己：Hewitt 与 Liang 的 control task 给每个词型随机分配一个标签，selectivity 定义为任务精度减去 control 精度（图 2）；ELMo 的词性任务上，常用超参的 MLP 探针精度 97.3%、control 92.8%，selectivity 只有 4.5，线性探针的 selectivity 更高（§1） <a class="cite" href="#ref-13">[S9.4-47]</a>。读哪一层也不能默认最后一层：Skean 等在 32 个 MTEB 任务上看到中间层最多比最后一层高 16%（§1，图 1） <a class="cite" href="#ref-45">[S9.4-8]</a>。探针精度只说明信息可读，不说明模型在用它；<a href="ch14.html#section-3-15-6">3.15.6</a> 的棋盘探针同时用随机初始化网络作对照，并改写激活做干预。</p>
+<p>logit lens 把第 \(\ell\) 层的残差直接经过最终 LayerNorm 和 unembedding 解码，\(\mathrm{LayerNorm}[h_\ell]W_U\)，相当于把后面各层的残差增量置零（最早见 nostalgebraist 的博客） <a class="cite" href="#ref-16">[S9.4-48]</a>；tuned lens 为每层学一个仿射 translator，最小化它与最终输出分布的 KL（式 8–9）。logit lens 是式 3，对 GPT-Neo 和 BLOOM 有偏、不可靠（图 3–4），这时改用 tuned lens <a class="cite" href="#ref-36">[S9.4-49]</a>。<a href="ch10.html#section-3-11-4">3.11.4</a> 用 logit lens 看预测分布从哪一层开始向最终分布收拢。用 Hugging Face 的 <code>hidden_states</code> 时，先确认最后一项是否已经过 final norm，再决定要不要再套一次（本书建议）。</p>
+<p>表示层的读数说明网络学成了什么形状，却不说明是哪一步更新把它推成这样。下一章 <a href="ch130.html">9.5</a> 转到 L5–L6：每一步更新有多大，噪声和曲率怎样限制步长。</p>
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/representation_diag.py" data-snippet="7"><figcaption>片段 7 · 线性 CKA</figcaption><p>列中心化后 ‖YᵀX‖² / (‖XᵀX‖·‖YᵀY‖)，范数都取 Frobenius，即 Kornblith 等式 (3)–(4) 取线性核。</p><pre><code class="language-python">def linear_cka(x, y):
+    &quot;&quot;&quot;Kornblith 等 2019 的线性 CKA：列中心化后 ‖YᵀX‖_F² / (‖XᵀX‖_F‖YᵀY‖_F)。&quot;&quot;&quot;
+    x, y = x - x.mean(0), y - y.mean(0)
+    return ((y.T @ x).norm() ** 2 / ((x.T @ x).norm() * (y.T @ y).norm())).item()
+</code></pre><p class="snippet-source">摘自 examples/training/representation_diag.py · linear_cka；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/representation_diag.py" data-snippet="8"><figcaption>片段 8 · 无偏 HSIC：去偏 CKA 的核心</figcaption><p>Gram 矩阵对角线置零后按 Nguyen 等式 (3) 逐项组合；debiased_cka 用它替换有偏 HSIC。</p><pre><code class="language-python">def hsic_unbiased(kx, ky):
+    &quot;&quot;&quot;Song 等 2012 的无偏 HSIC 估计（Nguyen 等 2021 式 (3) 的 HSIC_1），两个 Gram 矩阵的对角线先置零。&quot;&quot;&quot;
+    n = kx.shape[0]
+    kx, ky = kx.clone(), ky.clone()
+    kx.fill_diagonal_(0)
+    ky.fill_diagonal_(0)
+    t = (kx * ky).sum() + kx.sum() * ky.sum() / ((n - 1) * (n - 2)) - 2 * (kx.sum(0) @ ky.sum(0)) / (n - 2)
+    return (t / (n * (n - 3))).item()
+</code></pre><p class="snippet-source">摘自 examples/training/representation_diag.py · hsic_unbiased；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end -->
+<!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/training/representation_diag.py" data-snippet="9"><figcaption>片段 9 · 一个离群坐标的对照构造</figcaption><p>Y1 只与 X 共享尺度为 a 的离群坐标，Y2 经正交变换共享 64 维主体；总体口径下两者的 CKA 有闭式解。</p><pre><code class="language-python">def outlier_pair(scale, n=1000, p=64, noise=0.3):
+    &quot;&quot;&quot;X = [S, a·o]；Y1 = [R, a·o] 只与 X 共享离群坐标 o；Y2 = S·Q + 噪声 与 X 共享 64 维主体、没有离群坐标。&quot;&quot;&quot;
+    g = torch.Generator().manual_seed(8)
+    s = torch.randn(n, p, generator=g, dtype=torch.float64)
+    o = torch.randn(n, 1, generator=g, dtype=torch.float64)
+    r = torch.randn(n, p, generator=g, dtype=torch.float64)
+    q = torch.linalg.qr(torch.randn(p, p, generator=g, dtype=torch.float64))[0]
+    y2 = s @ q + noise * torch.randn(n, p, generator=g, dtype=torch.float64)
+    return torch.cat([s, scale * o], 1), torch.cat([r, scale * o], 1), y2
+</code></pre><p class="snippet-source">摘自 examples/training/representation_diag.py · outlier_pair；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/training/representation_diag.py">下载 examples/training/representation_diag.py</a></p><pre><code class="language-bash">python examples/training/representation_diag.py</code></pre><details class="code-example" open><summary>examples/training/representation_diag.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;表示诊断：秩家族、内在维数、注意力与类别坍缩、死单元、注意力熵与 sink、CKA 的离群维度陷阱，全部在 CPU 上核对。&quot;&quot;&quot;
+
+import math
+
+import torch
+from torch import nn
+from torch.nn import functional as F
+
+torch.set_num_threads(1)
+
+
+def capture(model, kind):
+    &quot;&quot;&quot;给每个 kind 类型的子模块挂前向 hook，输出按调用顺序存进列表；返回列表与拆钩函数。&quot;&quot;&quot;
+    outputs = []
+    handles = [m.register_forward_hook(lambda m, i, o: outputs.append(o.detach()))
+               for m in model.modules() if isinstance(m, kind)]
+    return outputs, lambda: [h.remove() for h in handles]
+
+
+def plain_mlp(depth, width, gain2):
+    &quot;&quot;&quot;无偏置、无归一化的 ReLU 全连接堆叠，Var[w] = gain2 / fan_in（gain2=2 为 He 初始化）。&quot;&quot;&quot;
+    layers = []
+    for _ in range(depth):
+        linear = nn.Linear(width, width, bias=False)
+        nn.init.normal_(linear.weight, std=math.sqrt(gain2 / width))
+        layers += [linear, nn.ReLU()]
+    return nn.Sequential(*layers)
+
+
+def he_layer_outputs(depth=50, width=256):
+    &quot;&quot;&quot;He 初始化的 50 层 ReLU 网络，512 个标准高斯输入，返回每个线性层的输出（预激活）。&quot;&quot;&quot;
+    torch.manual_seed(2)
+    model = plain_mlp(depth, width, 2.0)
+    outputs, remove = capture(model, nn.Linear)
+    with torch.no_grad():
+        model(torch.randn(512, width))
+    remove()
+    return outputs
+
+
+def spectrum(z):
+    &quot;&quot;&quot;float64 下的奇异值，降序。&quot;&quot;&quot;
+    return torch.linalg.svdvals(z.double())
+
+
+def effective_rank(z):
+    &quot;&quot;&quot;Roy &amp; Vetterli 2007 定义 1：p_k = σ_k / Σσ，erank = exp(H(p))；RankMe 同此口径，σ 不平方。&quot;&quot;&quot;
+    p = spectrum(z)
+    p = p / p.sum()
+    return torch.exp(-(p * p.clamp_min(1e-300).log()).sum()).item()
+
+
+def stable_rank(z):
+    &quot;&quot;&quot;‖Z‖_F² / ‖Z‖_2²（Rudelson &amp; Vershynin），即 σ² 分布的 exp(H_∞)。&quot;&quot;&quot;
+    s = spectrum(z)
+    return (s.square().sum() / s[0] ** 2).item()
+
+
+def participation_ratio(z):
+    &quot;&quot;&quot;(Σλ)² / Σλ²，λ = σ²；对列中心化后的 Z 就是协方差特征值，即 σ² 分布的 exp(H_2)。&quot;&quot;&quot;
+    lam = spectrum(z).square()
+    return (lam.sum() ** 2 / lam.square().sum()).item()
+
+
+def with_spectrum(singular_values, n=64):
+    &quot;&quot;&quot;用两个随机正交矩阵夹住给定奇异值，造出谱已知的 n×n 矩阵。&quot;&quot;&quot;
+    torch.manual_seed(4)
+    u = torch.linalg.qr(torch.randn(n, n, dtype=torch.float64))[0]
+    v = torch.linalg.qr(torch.randn(n, n, dtype=torch.float64))[0]
+    s = torch.zeros(n, dtype=torch.float64)
+    s[:len(singular_values)] = torch.tensor(singular_values, dtype=torch.float64)
+    return u @ torch.diag(s) @ v.T
+
+
+def twonn(x, discard=0.1):
+    &quot;&quot;&quot;Facco 等 2017 的 TwoNN：μ = r₂/r₁ 服从 Pareto(d)，对 (log μ, −log(1−F_emp)) 拟合过原点直线，丢弃 μ 最大的 10%。&quot;&quot;&quot;
+    dist = torch.cdist(x, x)
+    dist.fill_diagonal_(float(&quot;inf&quot;))
+    r = dist.topk(2, largest=False).values
+    mu = (r[:, 1] / r[:, 0]).sort().values
+    n = len(mu)
+    keep = int(n * (1 - discard))
+    cdf = torch.arange(1, n + 1, dtype=torch.float64) / n
+    u, v = mu.log()[:keep], -torch.log(1 - cdf[:keep])
+    return ((u * v).sum() / (u * u).sum()).item()
+
+
+def pca_dim(x, frac=0.9):
+    &quot;&quot;&quot;线性维数的对照：解释 frac 方差所需的主成分个数。&quot;&quot;&quot;
+    lam = torch.linalg.svdvals(x - x.mean(0)) ** 2
+    return int((torch.cumsum(lam, 0) / lam.sum() &lt; frac).sum()) + 1
+
+
+def manifold_samples(n=2000, d=5, ambient=200, noise=0.3):
+    &quot;&quot;&quot;内在维数已知（d=5）的三组点：平坦子空间、弯曲流形、弯曲流形加各向同性噪声，都嵌在 200 维里。&quot;&quot;&quot;
+    g = torch.Generator().manual_seed(9)
+    u = torch.rand(n, d, generator=g, dtype=torch.float64) * 2 * math.pi
+    flat = u @ torch.randn(d, ambient, generator=g, dtype=torch.float64)
+    r1 = torch.randn(d, ambient, generator=g, dtype=torch.float64)
+    r2 = torch.randn(ambient, ambient, generator=g, dtype=torch.float64) / math.sqrt(ambient)
+    curved = torch.sin(0.5 * u @ r1) @ r2
+    noisy = curved + noise * torch.randn(n, ambient, generator=g, dtype=torch.float64)
+    return {&quot;平坦 5 维&quot;: flat, &quot;弯曲 5 维&quot;: curved, f&quot;弯曲+噪声 {noise}&quot;: noisy}
+
+
+def attention_stack(branch_scale, pre_ln=False, depth=48, T=64, d=128):
+    &quot;&quot;&quot;branch_scale=None 为纯注意力（无残差）；否则 x ← x + branch_scale·Attn(h)，h 为 x 或 LayerNorm(x)。
+
+    没有 MLP；pre_ln=False 时也没有任何归一化，‖X‖ 与注意力 logit 可以无界增长。
+    &quot;&quot;&quot;
+    torch.manual_seed(5)
+    x = torch.randn(T, d)
+    log = {&quot;erank&quot;: [effective_rank(x)], &quot;centered&quot;: [effective_rank(x - x.mean(0))],
+           &quot;residual&quot;: [1.0], &quot;norm&quot;: [x.norm().item()], &quot;max_logit&quot;: [0.0]}
+    for _ in range(depth):
+        wq, wk, wv = (torch.randn(d, d) / math.sqrt(d) for _ in range(3))
+        h = F.layer_norm(x, (d,)) if pre_ln else x
+        logits = (h @ wq) @ (h @ wk).T / math.sqrt(d)
+        branch = torch.softmax(logits, dim=-1) @ h @ wv
+        x = branch if branch_scale is None else x + branch_scale * branch
+        log[&quot;erank&quot;].append(effective_rank(x))
+        log[&quot;centered&quot;].append(effective_rank(x - x.mean(0)))
+        # 仿 Dong 等 2021 §2.2 的 res(X) = X − 1xᵀ：这里除以 ‖X‖ 归一化，范数取 Frobenius、x 取行均值；FP32 下约 1e-7 即到底。
+        log[&quot;residual&quot;].append(((x - x.mean(0)).norm() / x.norm()).item())
+        log[&quot;norm&quot;].append(x.norm().item())
+        log[&quot;max_logit&quot;].append(logits.abs().max().item())
+    return log
+
+
+def nc_metrics(h, y, w, classes):
+    &quot;&quot;&quot;Papyan 等 2020 的末层几何：NC1 = tr(Σ_W Σ_B⁺)/C，类均值两两余弦与 −1/(C−1) 的偏差，自对偶距离。&quot;&quot;&quot;
+    h, w = h.double(), w.double()
+    means = torch.stack([h[y == c].mean(0) for c in range(classes)])
+    m = means - h.mean(0)
+    sigma_b = m.T @ m / classes
+    dev = h - means[y]
+    sigma_w = dev.T @ dev / len(h)
+    # Σ_B 的秩至多 C−1：只在前 C−1 个特征方向上求伪逆，不依赖默认容差（float32 + 默认 rtol 会把零特征值当成非零）。
+    lam, vec = torch.linalg.eigh(sigma_b)
+    lam, vec = lam[-(classes - 1):], vec[:, -(classes - 1):]
+    nc1 = torch.trace(sigma_w @ vec @ torch.diag(1 / lam) @ vec.T).item() / classes
+    unit = F.normalize(m, dim=1)
+    cos = (unit @ unit.T)[~torch.eye(classes, dtype=torch.bool)]
+    etf = (cos + 1 / (classes - 1)).abs().mean().item()
+    duality = (w / w.norm() - m / m.norm()).norm().square().item()
+    return nc1, etf, duality
+
+
+def train_to_collapse(weight_decay, steps=2000, classes=4, per_class=50, checkpoints=(0, 10, 100, 300, 2000)):
+    &quot;&quot;&quot;4 类高斯混合，MLP 16-128-128-32 加无偏置线性头，全批量 SGD；记录训练集与同分布新样本上的 NC 度量。&quot;&quot;&quot;
+    torch.manual_seed(0)
+    centers = torch.randn(classes, 16)
+    y = torch.arange(classes).repeat_interleave(per_class)
+    x, x_test = centers[y] + 1.5 * torch.randn(len(y), 16), centers[y] + 1.5 * torch.randn(len(y), 16)
+    body = nn.Sequential(nn.Linear(16, 128), nn.ReLU(), nn.Linear(128, 128), nn.ReLU(), nn.Linear(128, 32), nn.ReLU())
+    head = nn.Linear(32, classes, bias=False)
+    params = list(body.parameters()) + list(head.parameters())
+    opt = torch.optim.SGD(params, lr=0.05, momentum=0.9, weight_decay=weight_decay)
+    log, first_perfect = {}, None
+    for step in range(steps + 1):
+        if step in checkpoints:
+            with torch.no_grad():
+                h, h_test = body(x), body(x_test)
+                acc = (head(h).argmax(1) == y).float().mean().item()
+                acc_test = (head(h_test).argmax(1) == y).float().mean().item()
+                log[step] = (acc, acc_test, *nc_metrics(h, y, head.weight, classes),
+                             nc_metrics(h_test, y, head.weight, classes)[0])
+        if step == steps:
+            break
+        out = head(body(x))
+        # 训练误差首次为零的一步：Papyan 等把训练精度到顶之后称为终末阶段（TPT）。
+        if first_perfect is None and bool((out.argmax(1) == y).all()):
+            first_perfect = step
+        loss = F.cross_entropy(out, y)
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+    return log, first_perfect, loss.item()
+
+
+def dead_and_dormant(model, x, tau=0.1):
+    &quot;&quot;&quot;同时统计整批上 E|h|=0 的单元与 Sokar 等式 (1) 的 τ-dormant 比例。&quot;&quot;&quot;
+    outputs, remove = capture(model, nn.ReLU)
+    with torch.no_grad():
+        model(x)
+    remove()
+    dead, dormant = [], []
+    for h in outputs:
+        mean_abs = h.abs().mean(0)
+        # 整批上从未激活的单元记为 dead（τ=0 的极端情形）。
+        dead.append((mean_abs == 0).float().mean().item())
+        # Sokar 等 2023 式(1)：s_i = E|h_i| / 层内平均；整层死亡时分母为 0，全层记为 dormant，避免 NaN。
+        layer_mean = mean_abs.mean()
+        score = mean_abs / layer_mean if layer_mean &gt; 0 else torch.zeros_like(mean_abs)
+        dormant.append((score &lt;= tau).float().mean().item())
+    return dead, dormant
+
+
+def destructive_step(lr):
+    &quot;&quot;&quot;三隐层 ReLU 分类网络做一步 SGD，然后在 2048 个探测样本上统计 dead 与 dormant。&quot;&quot;&quot;
+    torch.manual_seed(6)
+    model = nn.Sequential(nn.Linear(64, 256), nn.ReLU(), nn.Linear(256, 256), nn.ReLU(),
+                          nn.Linear(256, 256), nn.ReLU(), nn.Linear(256, 10))
+    probe = torch.randn(2048, 64)
+    x, y = torch.randn(256, 64), torch.randint(10, (256,))
+    # 一步学习率过大的 SGD：单步就把许多单元的预激活推到全负。
+    F.cross_entropy(model(x), y).backward()
+    with torch.no_grad():
+        for p in model.parameters():
+            p -= lr * p.grad
+    return dead_and_dormant(model, probe)
+
+
+def attention_entropy_sink(scale, key_bias=0.0, causal=True, T=128, d=64, heads=16):
+    &quot;&quot;&quot;16 个随机单头注意力：单位范数 token，‖W_K W_Qᵀ‖₂ = scale；key_bias 给首 token 的 logit 加 scale·key_bias。
+
+    返回平均行熵、每行最大注意力的均值、Gu 等的 α₁（首 token 的平均注意力）和最大 |logit|。
+    &quot;&quot;&quot;
+    g = torch.Generator().manual_seed(7)
+    x = F.normalize(torch.randn(heads, T, d, generator=g, dtype=torch.float64), dim=-1)
+    m = torch.randn(heads, d, d, generator=g, dtype=torch.float64)
+    m = m / torch.linalg.matrix_norm(m, 2)[:, None, None]
+    logits = scale * x @ m @ x.transpose(1, 2)
+    logits[:, :, 0] += scale * key_bias
+    max_logit = logits.abs().max().item()
+    if causal:
+        logits = logits.masked_fill(~torch.ones(T, T, dtype=torch.bool).tril(), float(&quot;-inf&quot;))
+    a = torch.softmax(logits, dim=-1)
+    entropy = -(a * a.clamp_min(1e-300).log()).sum(-1).mean().item()
+    # Gu 等 2025 §3.2：α_k = (1/(T−k+1)) Σ_{i≥k} A_{i,k}；k=1 时就是首 token 那一列的平均。
+    alpha1 = a[:, :, 0].mean(-1)
+    return entropy, a.max(-1).values.mean().item(), alpha1, max_logit
+
+
+def entropy_lower_bound(scale, T=128, d=64, heads=16):
+    &quot;&quot;&quot;Zhai 等 2023 定理 3.1：σ = ‖W_K W_Qᵀ‖₂‖XXᵀ‖₂，β = exp(−σ√(T/(T−1)))，取 16 个头里最小的界。&quot;&quot;&quot;
+    g = torch.Generator().manual_seed(7)
+    x = F.normalize(torch.randn(heads, T, d, generator=g, dtype=torch.float64), dim=-1)
+    sigma = scale * torch.linalg.matrix_norm(x @ x.transpose(1, 2), 2)
+    beta = torch.exp(-sigma * math.sqrt(T / (T - 1)))
+    bound = torch.log(1 + (T - 1) * beta) + sigma * math.sqrt(T * (T - 1)) * beta / (1 + (T - 1) * beta)
+    return bound.min().item()
+
+
+def linear_cka(x, y):
+    &quot;&quot;&quot;Kornblith 等 2019 的线性 CKA：列中心化后 ‖YᵀX‖_F² / (‖XᵀX‖_F‖YᵀY‖_F)。&quot;&quot;&quot;
+    x, y = x - x.mean(0), y - y.mean(0)
+    return ((y.T @ x).norm() ** 2 / ((x.T @ x).norm() * (y.T @ y).norm())).item()
+
+
+def hsic_unbiased(kx, ky):
+    &quot;&quot;&quot;Song 等 2012 的无偏 HSIC 估计（Nguyen 等 2021 式 (3) 的 HSIC_1），两个 Gram 矩阵的对角线先置零。&quot;&quot;&quot;
+    n = kx.shape[0]
+    kx, ky = kx.clone(), ky.clone()
+    kx.fill_diagonal_(0)
+    ky.fill_diagonal_(0)
+    t = (kx * ky).sum() + kx.sum() * ky.sum() / ((n - 1) * (n - 2)) - 2 * (kx.sum(0) @ ky.sum(0)) / (n - 2)
+    return (t / (n * (n - 3))).item()
+
+
+def debiased_cka(x, y):
+    &quot;&quot;&quot;把线性 CKA 里的 HSIC 换成无偏估计。&quot;&quot;&quot;
+    kx, ky = x @ x.T, y @ y.T
+    return hsic_unbiased(kx, ky) / math.sqrt(hsic_unbiased(kx, kx) * hsic_unbiased(ky, ky))
+
+
+def mean_cca(x, y):
+    &quot;&quot;&quot;CCA 相关系数的平均（SVCCA 第二步、不截断）：两组列中心化后 QR，典型相关 = svdvals(Q_xᵀ Q_y)。&quot;&quot;&quot;
+    x, y = x - x.mean(0), y - y.mean(0)
+    return torch.linalg.svdvals(torch.linalg.qr(x)[0].T @ torch.linalg.qr(y)[0]).mean().item()
+
+
+def mutual_knn(x, y, k=10):
+    &quot;&quot;&quot;Huh 等 2024 的 m_NN：每个样本在两组表示里的 k 近邻集合交集大小 / k，再对样本取平均（欧氏距离）。&quot;&quot;&quot;
+    def knn(z):
+        dist = torch.cdist(z, z)
+        dist.fill_diagonal_(float(&quot;inf&quot;))
+        return dist.topk(k, largest=False).indices
+    a, b = knn(x), knn(y)
+    return (a[:, :, None] == b[:, None, :]).any(-1).double().mean().item()
+
+
+def mean_cosine(z):
+    &quot;&quot;&quot;全部不同样本对的平均余弦（Ethayarajh 的各向异性基线的全对版本），用 ‖Σu_i‖² 一次算完。&quot;&quot;&quot;
+    unit = F.normalize(z, dim=1)
+    n = len(unit)
+    return ((unit.sum(0).square().sum() - n) / (n * (n - 1))).item()
+
+
+def standardize(t):
+    &quot;&quot;&quot;逐维 z-score：每列减均值、除以标准差（Timkey &amp; van Schijndel 对 rogue 维度的处置）。&quot;&quot;&quot;
+    return (t - t.mean(0)) / t.std(0)
+
+
+def outlier_pair(scale, n=1000, p=64, noise=0.3):
+    &quot;&quot;&quot;X = [S, a·o]；Y1 = [R, a·o] 只与 X 共享离群坐标 o；Y2 = S·Q + 噪声 与 X 共享 64 维主体、没有离群坐标。&quot;&quot;&quot;
+    g = torch.Generator().manual_seed(8)
+    s = torch.randn(n, p, generator=g, dtype=torch.float64)
+    o = torch.randn(n, 1, generator=g, dtype=torch.float64)
+    r = torch.randn(n, p, generator=g, dtype=torch.float64)
+    q = torch.linalg.qr(torch.randn(p, p, generator=g, dtype=torch.float64))[0]
+    y2 = s @ q + noise * torch.randn(n, p, generator=g, dtype=torch.float64)
+    return torch.cat([s, scale * o], 1), torch.cat([r, scale * o], 1), y2
+
+
+def report_rank_metrics():
+    equal = with_spectrum([1.0] * 16)
+    for f in (effective_rank, stable_rank, participation_ratio):
+        assert abs(f(equal) - 16) &lt; 1e-9
+    # 一个大奇异值加 15 个 1：闭式解与测量值逐位比对。
+    spiked = with_spectrum([10.0] + [1.0] * 15)
+    p = torch.tensor([10.0] + [1.0] * 15, dtype=torch.float64) / 25
+    exact = (math.exp(-(p * p.log()).sum().item()), 115 / 100, 115 ** 2 / (100 ** 2 + 15))
+    measured = (effective_rank(spiked), stable_rank(spiked), participation_ratio(spiked))
+    assert all(abs(m - e) &lt; 1e-9 for m, e in zip(measured, exact))
+    print(f&quot;[秩指标] 16 个相等奇异值：三者都 = 16；σ=[10, 1×15]：erank {measured[0]:.3f}  &quot;
+          f&quot;PR {measured[2]:.3f}  stable {measured[1]:.3f}&quot;)
+
+
+def report_he_rank():
+    outputs = he_layer_outputs()
+    first, last = outputs[0], outputs[49]
+    rms = last.square().mean().sqrt().item()
+    # 同一个 He 网络：RMS 保住了，样本之间的差异却在深处塌掉；默认容差的数值秩看不出来。
+    centered = last - last.mean(0)
+    ranks = [effective_rank(z) for z in (first, last, first - first.mean(0), centered)]
+    tail = (participation_ratio(centered), stable_rank(centered), int(torch.linalg.matrix_rank(centered)))
+    assert ranks[1] &lt; 0.1 * ranks[0] and ranks[3] &lt; 0.25 * ranks[2] and tail[1] &lt; 2 &lt; 100 &lt; tail[2]
+    print(f&quot;[He 网络的秩] 第50层 RMS {rms:.3f}；第1→50层 erank {ranks[0]:.1f} → {ranks[1]:.1f}，中心化后 &quot;
+          f&quot;{ranks[2]:.1f} → {ranks[3]:.1f}；第50层中心化 PR {tail[0]:.2f}  stable {tail[1]:.2f}  &quot;
+          f&quot;matrix_rank {tail[2]}/256&quot;)
+    # matrix_rank 读到的是结构秩：第 49 层在全部样本上都 ≤0 的 ReLU 单元已死，
+    # 第 50 层的输入（第 49 层 ReLU 输出）在 float64、极小容差下的精确秩就是上限。
+    dead49 = int((outputs[48] &lt;= 0).all(0).sum())
+    relu49 = torch.relu(outputs[48])
+    exact = int(torch.linalg.matrix_rank(relu49.double(), rtol=1e-9))
+    # 精确秩比活单元数少多少：只在单个样本上为正的活单元，若落在同一个样本上，它们的列共线。
+    active = (relu49 &gt; 0).sum(0)
+    live = int((active &gt; 0).sum())
+    single = (relu49[:, active == 1] &gt; 0).double().argmax(0).tolist()
+    shared = sum(single.count(i) for i in set(single) if single.count(i) &gt; 1)
+    collinear = len(single) - len(set(single))
+    s = spectrum(centered)
+    gap = (s[tail[2] - 1] / s[0]).item(), (s[tail[2]] / s[0]).item()
+    assert live == 256 - dead49 and exact == live - collinear and tail[2] == exact and gap[0] &gt; 100 * gap[1]
+    # 随深度增加，ReLU 网络把不同输入映射得越来越平行：样本间平均余弦趋向 1。
+    cosines = [mean_cosine(outputs[i]) for i in (0, 9, 24, 49)]
+    assert cosines[-1] &gt; 0.95
+    print(f&quot;[He 网络的秩] 第49层 {dead49}/256 个 ReLU 单元在 512 个样本上全为负，剩 {live} 个活单元，其中 {len(single)} 个只在&quot;
+          f&quot;单个样本上为正、有 {shared} 个落在同一样本（列共线）；其 ReLU 输出的精确秩 {exact}&quot;)
+    print(f&quot;[He 网络的秩] 第50层中心化谱 &quot;
+          f&quot;σ{tail[2]}/σ1 {gap[0]:.1e}，σ{tail[2] + 1}/σ1 {gap[1]:.1e}；第1/10/25/50层样本间平均余弦 &quot;
+          + &quot; &quot;.join(f&quot;{c:.2f}&quot; for c in cosines))
+
+
+def report_intrinsic_dim():
+    results, linear = {}, {}
+    samples = manifold_samples()
+    # 噪声尺度对照：无噪声弯曲流形上 N=2000 的最近邻距离中位数，与噪声向量的期望范数 0.3·√200 比。
+    dist = torch.cdist(samples[&quot;弯曲 5 维&quot;], samples[&quot;弯曲 5 维&quot;])
+    nn_median = dist.fill_diagonal_(float(&quot;inf&quot;)).min(1).values.median().item()
+    print(f&quot;[内在维数] 弯曲流形 N=2000 最近邻距离中位数 {nn_median:.2f}，噪声 0.3 的向量范数约 {0.3 * math.sqrt(200):.2f}&quot;)
+    for name, x in samples.items():
+        g = torch.Generator().manual_seed(10)
+        # 抽稀检验（Facco 等）：N 从 2000 降到 125，估计值应大致不变；随 N 漂移说明噪声尺度在起作用。
+        ids = [twonn(x[torch.randperm(len(x), generator=g)[:m]]) for m in (2000, 500, 125)]
+        results[name], linear[name] = ids, pca_dim(x)
+        print(f&quot;[内在维数] {name:10s} 真值 5  TwoNN N=2000/500/125: &quot; + &quot; / &quot;.join(f&quot;{v:.1f}&quot; for v in ids)
+              + f&quot;  PCA-90% 维数 {linear[name]}&quot;)
+    (flat, curved, noisy), (_, curved_pca, _) = results.values(), linear.values()
+    # 无噪声时 N=2000 的估计贴近真值、抽稀后在小样本涨落内；弯曲使 PCA 维数高估一个数量级。
+    assert all(4.5 &lt; v[0] &lt; 5.5 and all(3.5 &lt; u &lt; 6.5 for u in v) for v in (flat, curved)) and curved_pca &gt; 40
+    assert noisy[0] &gt; 2 * 5 and noisy[2] &lt; 0.75 * noisy[0]
+    # 高维时系统性低估：线性嵌入的 d 维高斯，N=2000。
+    g = torch.Generator().manual_seed(11)
+    high = {}
+    for d in (10, 20, 40):
+        z = torch.randn(2000, d, generator=g, dtype=torch.float64) @ torch.randn(d, 200, generator=g, dtype=torch.float64)
+        high[d] = twonn(z)
+    assert high[40] &lt; 0.8 * 40 and high[10] &gt; 0.85 * 10
+    print(&quot;[内在维数] 线性嵌入的 d 维高斯 N=2000：&quot; + &quot;  &quot;.join(f&quot;d={d} → {v:.1f}&quot; for d, v in high.items()))
+
+
+def report_attention_collapse():
+    result = {}
+    for scale, pre_ln, name in [(None, False, &quot;纯注意力&quot;), (1.0, False, &quot;残差 α=1&quot;),
+                                (1 / math.sqrt(48), False, &quot;残差 α=1/√48&quot;), (1.0, True, &quot;Pre-LN α=1&quot;)]:
+        log = attention_stack(scale, pre_ln)
+        result[name] = log
+        print(f&quot;[秩坍缩] {name:10s} erank 第0/1/2/8/48层 &quot;
+              + &quot; &quot;.join(f&quot;{log[&#x27;erank&#x27;][i]:.1f}&quot; for i in (0, 1, 2, 8, 48))
+              + f&quot;；第48层中心化 erank {log[&#x27;centered&#x27;][48]:.1f}  相对残差 {log[&#x27;residual&#x27;][48]:.2e}  &quot;
+              + f&quot;‖X‖ {log[&#x27;norm&#x27;][48]:.2e}  最大|logit| {log[&#x27;max_logit&#x27;][48]:.2e}&quot;)
+    # 第 0 层是随机输入本身：T=64 个样本下 erank 的有限样本参考值（不是上限，64×128 矩阵的 erank 最多 64），作对照。
+    ceiling = result[&quot;纯注意力&quot;][&quot;erank&quot;][0]
+    blowup = result[&quot;残差 α=1&quot;]
+    below2 = next(i for i, r in enumerate(blowup[&quot;erank&quot;]) if r &lt; 2)
+    print(f&quot;[秩坍缩] 残差 α=1 的未中心化 erank 第 {below2} 层首次低于 2；‖X‖ 第0/8/16/48层 &quot;
+          + &quot; &quot;.join(f&quot;{blowup[&#x27;norm&#x27;][i]:.2g}&quot; for i in (0, 8, 16, 48))
+          + &quot;；最大|logit| 第1/8/16/48层 &quot; + &quot; &quot;.join(f&quot;{blowup[&#x27;max_logit&#x27;][i]:.2g}&quot; for i in (1, 8, 16, 48)))
+    assert result[&quot;纯注意力&quot;][&quot;erank&quot;][2] &lt; 2 and result[&quot;纯注意力&quot;][&quot;centered&quot;][8] &lt; 2
+    # 无归一化的 α=1：未中心化秩塌到 1 是尺度爆炸造成的，中心化秩仍远高于 1；加 Pre-LN 后 logit 有界。
+    assert blowup[&quot;erank&quot;][48] &lt; 2 and blowup[&quot;centered&quot;][48] &gt; 10 and blowup[&quot;max_logit&quot;][48] &gt; 1e6
+    assert result[&quot;Pre-LN α=1&quot;][&quot;centered&quot;][48] &gt; 0.8 * ceiling and result[&quot;Pre-LN α=1&quot;][&quot;max_logit&quot;][48] &lt; 10
+    assert result[&quot;残差 α=1/√48&quot;][&quot;erank&quot;][48] &gt; 0.95 * ceiling
+
+
+def report_neural_collapse():
+    runs = {}
+    for wd in (5e-3, 0.0):
+        log, first_perfect, loss = train_to_collapse(wd)
+        runs[wd] = log
+        print(f&quot;[神经坍缩] wd={wd:g} 训练精度首次到 1.000 在第 {first_perfect} 步，第2000步 loss {loss:.2e}&quot;)
+        for step, (acc, acc_test, nc1, etf, duality, nc1_test) in log.items():
+            print(f&quot;[神经坍缩]   第{step:4d}步 精度 训练/新样本 {acc:.3f}/{acc_test:.3f}  NC1 训练/新样本 &quot;
+                  f&quot;{nc1:.3f}/{nc1_test:.3f}  |cos+1/3| {etf:.3f}  自对偶 {duality:.3f}&quot;)
+    on, off = runs[5e-3], runs[0.0]
+    # 训练误差到零之后（第 100 步起）NC1 继续下降；新样本上的 NC1 也在降但慢得多，与训练集的比值逐档拉大；
+    # 没有权重衰减时几乎停住。
+    assert on[100][0] == 1.0 and on[2000][2] &lt; 0.5 * on[100][2] and on[2000][3] &lt; 0.5 * on[100][3]
+    ratios = [on[s][5] / on[s][2] for s in (100, 300, 2000)]
+    assert on[2000][5] &lt; on[300][5] &lt; on[100][5] and ratios[0] &lt; ratios[1] &lt; ratios[2] and ratios[2] &gt; 3
+    assert off[2000][2] &gt; 2 * on[2000][2]
+    assert off[2000][2] &gt; 0.85 * off[100][2]
+
+
+def report_dead_units():
+    results = {}
+    for lr in (0.1, 100.0):
+        dead, dormant = destructive_step(lr)
+        results[lr] = dead, dormant
+        print(f&quot;[死单元] 一步 SGD lr={lr:&lt;5g} 三个 ReLU 层 dead &quot;
+              + &quot; &quot;.join(f&quot;{v:.3f}&quot; for v in dead) + &quot;；τ=0.1 dormant &quot;
+              + &quot; &quot;.join(f&quot;{v:.3f}&quot; for v in dormant))
+    # 对照组没有死单元；大步之后最后一层的 dead 与 dormant 都明显高于对照。
+    (ctrl_dead, ctrl_dormant), (dead, dormant) = results[0.1], results[100.0]
+    assert max(ctrl_dead) == 0 and dead[-1] &gt; 0.3 and dormant[-1] &gt; 2 * ctrl_dormant[-1]
+
+
+def report_attention_entropy():
+    T = 128
+    # 参考值：因果掩码下均匀注意力的平均行熵 (1/T)Σ ln i；logit 可交换时 E[α₁] = H_T/T（第 i 行落在首 token 的概率为 1/i）。
+    uniform = sum(math.log(i) for i in range(1, T + 1)) / T
+    exchangeable = sum(1 / i for i in range(1, T + 1)) / T
+    print(f&quot;[注意力熵] T={T}：全注意力最大熵 ln T = {math.log(T):.3f}，因果均匀熵 {uniform:.3f}，&quot;
+          f&quot;可交换 logit 下 E[α₁] = H_T/T = {exchangeable:.4f}&quot;)
+    rows = {}
+    for bias in (0.0, 0.25):
+        for scale in (0.5, 2, 8, 32, 128):
+            ent, top, alpha1, max_logit = attention_entropy_sink(scale, bias)
+            sink = (alpha1 &gt; 0.3).double().mean().item()
+            # 16 个头的均值有抽样涨落：标准误 = 逐头标准差 / √16。
+            se = alpha1.std().item() / math.sqrt(len(alpha1))
+            rows[bias, scale] = ent, alpha1.mean().item(), sink, se
+            line = (f&quot;[注意力熵] 首token偏置 {bias:&lt;4g} ‖W_QK‖₂ {scale:&lt;5g} 最大|logit| {max_logit:6.2f}  &quot;
+                    f&quot;因果平均熵 {ent:.3f}（/均匀 {ent / uniform:.2f}）  行最大注意力 {top:.3f}  &quot;
+                    f&quot;α₁ {alpha1.mean().item():.3f}（逐头标准差 {alpha1.std().item():.3f}，标准误 {se:.4f}）  Sink_0.3 {sink:.2f}&quot;)
+            if bias == 0.0:
+                full = attention_entropy_sink(scale, 0.0, causal=False)[0]
+                bound = entropy_lower_bound(scale)
+                assert full &gt;= bound - 1e-9
+                line += f&quot;  全注意力熵 {full:.3f} 定理3.1下界 {bound:.3f}&quot;
+            print(line)
+    # 无偏置：logit 放大时熵坍缩，但 α₁ 与可交换参考值的偏差在 3 个标准误以内、Sink 恒为 0；有偏置：同样的放大让 Sink 升到 1。
+    assert rows[0.0, 128][0] &lt; 0.2 * uniform and rows[0.0, 128][2] == 0
+    z = [abs(rows[0.0, s][1] - exchangeable) / rows[0.0, s][3] for s in (0.5, 2, 8, 32, 128)]
+    print(f&quot;[注意力熵] 无偏置时 |α₁ − H_T/T| / 标准误，s=0.5…128：&quot; + &quot; &quot;.join(f&quot;{v:.1f}&quot; for v in z))
+    assert max(z) &lt; 3
+    assert rows[0.25, 8][2] == 0 and rows[0.25, 32][2] == 1 and rows[0.25, 32][0] &lt; rows[0.0, 32][0]
+
+
+def report_similarity():
+    # [1] 不变性：正交变换加各向同性缩放下 CKA = 1；一般可逆线性变换下 CKA &lt; 1，而平均 CCA 仍是 1。
+    g = torch.Generator().manual_seed(12)
+    x = torch.randn(1000, 64, generator=g, dtype=torch.float64)
+    q = torch.linalg.qr(torch.randn(64, 64, generator=g, dtype=torch.float64))[0]
+    a = torch.randn(64, 64, generator=g, dtype=torch.float64)
+    inv = linear_cka(x, 3 * x @ q), linear_cka(x, x @ a), mean_cca(x, x @ a)
+    assert abs(inv[0] - 1) &lt; 1e-9 and inv[1] &lt; 0.9 and abs(inv[2] - 1) &lt; 1e-9
+    print(f&quot;[CKA 不变性] CKA(X, 3XQ) {inv[0]:.4f}  CKA(X, XA) {inv[1]:.4f}  平均 CCA(X, XA) {inv[2]:.4f}&quot;)
+    # [2] 随机对照：独立随机矩阵，n 小 p 大时有偏 CKA 很高；CCA 在 p ≥ n−1 时恒为 1。
+    controls = []
+    for n, p in [(64, 2048), (2048, 64)]:
+        xr = torch.randn(n, p, generator=g, dtype=torch.float64)
+        yr = torch.randn(n, p, generator=g, dtype=torch.float64)
+        controls.append((n, p, linear_cka(xr, yr), debiased_cka(xr, yr)))
+    xr, yr = (torch.randn(100, 99, generator=g, dtype=torch.float64) for _ in range(2))
+    cca_full = mean_cca(xr, yr)
+    assert controls[0][2] &gt; 0.9 and abs(controls[0][3]) &lt; 0.05 and abs(cca_full - 1) &lt; 1e-9
+    print(&quot;[CKA 随机对照] &quot; + &quot;；&quot;.join(f&quot;n={n} p={p} 有偏 {c:.3f} 去偏 {d:+.3f}&quot; for n, p, c, d in controls)
+          + f&quot;；n=100 p=99 两组独立随机矩阵的平均 CCA {cca_full:.4f}&quot;)
+    # [3] 离群维度：总体口径下 CKA(X,Y1) = a⁴/(64+a⁴)，CKA(X,Y2) = 8/((1+0.3²)√(64+a⁴))（本章推导）。
+    flip = {}
+    for scale in (1, 3, 10, 30):
+        x, y1, y2 = outlier_pair(scale)
+        pop1, pop2 = scale ** 4 / (64 + scale ** 4), 8 / (1.09 * math.sqrt(64 + scale ** 4))
+        flip[scale] = (linear_cka(x, y1), linear_cka(x, y2), debiased_cka(x, y1), debiased_cka(x, y2),
+                       mutual_knn(x, y1), mutual_knn(x, y2))
+        c1, c2, d1, d2, m1, m2 = flip[scale]
+        assert abs(d1 - pop1) &lt; 0.03 and abs(d2 - pop2) &lt; 0.03
+        print(f&quot;[CKA 离群维度] a={scale:&lt;3d} CKA(X,Y1) {c1:.3f}（去偏 {d1:.3f}，总体 {pop1:.3f}）  &quot;
+              f&quot;CKA(X,Y2) {c2:.3f}（去偏 {d2:.3f}，总体 {pop2:.3f}）  m_NN(X,Y1) {m1:.3f}  m_NN(X,Y2) {m2:.3f}&quot;)
+    # 逐维标准化（Timkey &amp; van Schijndel 的处置）后结论翻回来；去偏只修正有限样本偏差，修不了离群维度。
+    x, y1, y2 = outlier_pair(30)
+    sx, sy1, sy2 = standardize(x), standardize(y1), standardize(y2)
+    fixed = linear_cka(sx, sy1), linear_cka(sx, sy2), mutual_knn(sx, sy1), mutual_knn(sx, sy2)
+    print(f&quot;[CKA 离群维度] a=30 逐维标准化后 CKA(X,Y1) {fixed[0]:.3f}  CKA(X,Y2) {fixed[1]:.3f}  &quot;
+          f&quot;m_NN {fixed[2]:.3f} / {fixed[3]:.3f}（随机参考 k/(n−1) = {10 / 999:.3f}）&quot;)
+    assert flip[1][1] &gt; 0.9 &gt; 0.1 &gt; flip[1][0] and flip[10][0] &gt; 0.9 &gt; 0.1 &gt; flip[10][1]
+    assert flip[10][5] &gt; flip[10][4] and flip[30][4] &gt; flip[30][5] and fixed[1] &gt; 0.9 &gt; 0.1 &gt; fixed[0]
+    # [4] 同一个离群坐标若均值远离 0（rogue 维度），随机对平均余弦被推高；中心化后余弦回到 0，
+    #     但方差 900 的坐标仍让中心化 erank 减半。
+    rogue = torch.cat([x[:, :64], x[:, 64:] + 60], 1)
+    cos = mean_cosine(rogue), mean_cosine(rogue - rogue.mean(0)), mean_cosine(standardize(rogue))
+    ranks = effective_rank(x[:, :64] - x[:, :64].mean(0)), effective_rank(rogue - rogue.mean(0))
+    assert cos[0] &gt; 0.5 and abs(cos[1]) &lt; 0.01 and abs(cos[2]) &lt; 0.01 and ranks[1] &lt; 0.6 * ranks[0]
+    print(f&quot;[各向异性] 离群坐标 30·o+60：随机对平均余弦 原始 {cos[0]:.3f}  中心化 {cos[1]:+.3f}  逐维标准化 &quot;
+          f&quot;{cos[2]:+.3f}；中心化 erank 无离群坐标 {ranks[0]:.1f} → 有离群坐标 {ranks[1]:.1f}&quot;)
+
+
+def main() -&gt; None:
+    report_rank_metrics()
+    report_he_rank()
+    report_intrinsic_dim()
+    report_attention_collapse()
+    report_neural_collapse()
+    report_dead_units()
+    report_attention_entropy()
+    report_similarity()
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre></details></section><section class="references"><h2>参考文献</h2><ol>
+<li id="ref-1"><span class="ref-year">2007</span> Olivier Roy, Martin Vetterli. <cite>The Effective Rank: A Measure of Effective Dimensionality</cite>. EUSIPCO 2007，pp. 606–610。<a href="https://www.eurasip.org/Proceedings/Eusipco/Eusipco2007/Papers/a5p-h05.pdf">论文</a>（§2.1 式 1、定义 1，§2.2 性质 1–4）。 <span class="ref-ids">S9.4-1</span></li>
+<li id="ref-2"><span class="ref-year">2007</span> Mark Rudelson, Roman Vershynin. <cite>Sampling from Large Matrices: An Approach through Geometric Functional Analysis</cite>. Journal of the ACM 54(4), 2007。<a href="https://arxiv.org/abs/math/0503442">论文</a>（定理 1.1，注 1.3）。 <span class="ref-ids">S9.4-3</span></li>
+<li id="ref-3"><span class="ref-year">2010</span> Miloš Radovanović, Alexandros Nanopoulos, Mirjana Ivanović. <cite>Hubs in Space: Popular Nearest Neighbors in High-Dimensional Data</cite>. Journal of Machine Learning Research 11:2487–2531, 2010。<a href="https://jmlr.org/papers/v11/radovanovic10a.html">论文</a>（摘要）。 <span class="ref-ids">S9.4-45</span></li>
+<li id="ref-4"><span class="ref-year">2016</span> Guillaume Alain, Yoshua Bengio. <cite>Understanding Intermediate Layers Using Linear Classifier Probes</cite>. arXiv:1610.01644（v4）。<a href="https://arxiv.org/abs/1610.01644">论文</a>（摘要，§3.1–3.2）。 <span class="ref-ids">S9.4-46</span></li>
+<li id="ref-5"><span class="ref-year">2017</span> Elena Facco, Maria d'Errico, Alex Rodriguez 等. <cite>Estimating the Intrinsic Dimension of Datasets by a Minimal Neighborhood Information</cite>. Scientific Reports 7:12140, 2017。<a href="https://www.nature.com/articles/s41598-017-11873-y">论文</a>（式 5–7，算法步骤 1–5，图 1 基准，图 3 尺度与噪声）。 <span class="ref-ids">S9.4-11</span></li>
+<li id="ref-6"><span class="ref-year">2017</span> Maithra Raghu, Justin Gilmer, Jason Yosinski 等. <cite>SVCCA: Singular Vector Canonical Correlation Analysis for Deep Learning Dynamics and Interpretability</cite>. NIPS 2017。<a href="https://arxiv.org/abs/1706.05806">论文</a>（§2 步骤 1–2，式 1）。 <span class="ref-ids">S9.4-42</span></li>
+<li id="ref-7"><span class="ref-year">2018</span> Chunyuan Li, Heerad Farkhoor, Rosanne Liu 等. <cite>Measuring the Intrinsic Dimension of Objective Landscapes</cite>. ICLR 2018。<a href="https://arxiv.org/abs/1804.08838">论文</a>（§2.1 式 2，§2.2，§3.1 图 3 与表 1）。 <span class="ref-ids">S9.4-13</span></li>
+<li id="ref-8"><span class="ref-year">2018</span> Ari S. Morcos, Maithra Raghu, Samy Bengio. <cite>Insights on Representational Similarity in Neural Networks with Canonical Correlation</cite>. NeurIPS 2018。<a href="https://arxiv.org/abs/1806.05759">论文</a>（投影加权一节，图 2）。 <span class="ref-ids">S9.4-43</span></li>
+<li id="ref-9"><span class="ref-year">2019</span> Alessio Ansuini, Alessandro Laio, Jakob H. Macke 等. <cite>Intrinsic Dimension of Data Representations in Deep Neural Networks</cite>. NeurIPS 2019。<a href="https://arxiv.org/abs/1905.12784">论文</a>（§2 式 1 及其后一段，§3.2 图 4，§3.3 图 5C，§3.5）。 <span class="ref-ids">S9.4-12</span></li>
+<li id="ref-10"><span class="ref-year">2019</span> Kawin Ethayarajh. <cite>How Contextual are Contextualized Word Representations? Comparing the Geometry of BERT, ELMo, and GPT-2 Embeddings</cite>. EMNLP-IJCNLP 2019。<a href="https://arxiv.org/abs/1909.00512">论文</a>（§3.4 式 4，§4.1 图 1）。 <span class="ref-ids">S9.4-24</span></li>
+<li id="ref-11"><span class="ref-year">2019</span> Jun Gao, Di He, Xu Tan 等. <cite>Representation Degeneration Problem in Training Natural Language Generation Models</cite>. ICLR 2019。<a href="https://arxiv.org/abs/1907.12009">论文</a>（摘要）。 <span class="ref-ids">S9.4-26</span></li>
+<li id="ref-12"><span class="ref-year">2019</span> Simon Kornblith, Mohammad Norouzi, Honglak Lee 等. <cite>Similarity of Neural Network Representations Revisited</cite>. ICML 2019。<a href="https://arxiv.org/abs/1905.00414">论文</a>（§2 不变性，§2.1 定理 1，§3 式 3–4，§6.1 表 2）。 <span class="ref-ids">S9.4-38</span></li>
+<li id="ref-13"><span class="ref-year">2019</span> John Hewitt, Percy Liang. <cite>Designing and Interpreting Probes with Control Tasks</cite>. EMNLP-IJCNLP 2019。<a href="https://arxiv.org/abs/1909.03368">论文</a>（§1，图 2）。 <span class="ref-ids">S9.4-47</span></li>
+<li id="ref-14"><span class="ref-year">2020</span> Jean-Bastien Grill, Florian Strub, Florent Altché 等. <cite>Bootstrap Your Own Latent: A New Approach to Self-Supervised Learning</cite>. NeurIPS 2020。<a href="https://arxiv.org/abs/2006.07733">论文</a>（§5，表 5a）。 <span class="ref-ids">S9.4-19</span></li>
+<li id="ref-15"><span class="ref-year">2020</span> Vardan Papyan, X. Y. Han, David L. Donoho. <cite>Prevalence of Neural Collapse during the Terminal Phase of Deep Learning Training</cite>. PNAS 117(40), 2020。<a href="https://arxiv.org/abs/2008.08186">论文</a>（§2 I–J 式 3–5，§3 TPT 阈值，图 4–6）。 <span class="ref-ids">S9.4-21</span></li>
+<li id="ref-16"><span class="ref-year">2020</span> nostalgebraist. <cite>interpreting GPT: the logit lens</cite>. LessWrong，2020。<a href="https://www.lesswrong.com/posts/AcKRB8wDpdaN6v6ru/interpreting-gpt-the-logit-lens">博客</a>（全文）。 <span class="ref-ids">S9.4-48</span></li>
+<li id="ref-17"><span class="ref-year">2021</span> Aviral Kumar, Rishabh Agarwal, Dibya Ghosh 等. <cite>Implicit Under-Parameterization Inhibits Data-Efficient Deep Reinforcement Learning</cite>. ICLR 2021。<a href="https://arxiv.org/abs/2010.14498">论文</a>（§3 srank_δ 定义，δ=0.01）。 <span class="ref-ids">S9.4-5</span></li>
+<li id="ref-18"><span class="ref-year">2021</span> Yihe Dong, Jean-Baptiste Cordonnier, Andreas Loukas. <cite>Attention Is Not All You Need: Pure Attention Loses Rank Doubly Exponentially with Depth</cite>. ICML 2021。<a href="https://arxiv.org/abs/2103.03404">论文</a>（§2.2 res(X) 定义与定理 2.2，§3 跳连与 MLP）。 <span class="ref-ids">S9.4-14</span></li>
+<li id="ref-19"><span class="ref-year">2021</span> Xinlei Chen, Kaiming He. <cite>Exploring Simple Siamese Representation Learning</cite>. CVPR 2021。<a href="https://arxiv.org/abs/2011.10566">论文</a>（§4.1，脚注 3，图 2）。 <span class="ref-ids">S9.4-18</span></li>
+<li id="ref-20"><span class="ref-year">2021</span> William Timkey, Marten van Schijndel. <cite>All Bark and No Bite: Rogue Dimensions in Transformer Language Models Obscure Representational Quality</cite>. EMNLP 2021。<a href="https://arxiv.org/abs/2109.04404">论文</a>（摘要，§1，§5 标准化）。 <span class="ref-ids">S9.4-25</span></li>
+<li id="ref-21"><span class="ref-year">2021</span> Thao Nguyen, Maithra Raghu, Simon Kornblith. <cite>Do Wide and Deep Networks Learn the Same Things? Uncovering How Neural Network Representations Vary with Width and Depth</cite>. ICLR 2021。<a href="https://arxiv.org/abs/2010.15327">论文</a>（摘要，§3.1 式 1–3，§4.1）。 <span class="ref-ids">S9.4-40</span></li>
+<li id="ref-22"><span class="ref-year">2022</span> Kumar Krishna Agrawal, Arnab Kumar Mondal, Arna Ghosh 等. <cite>α-ReQ: Assessing Representation Quality in Self-Supervised Learning by Measuring Eigenspectrum Decay</cite>. NeurIPS 2022。<a href="https://papers.nips.cc/paper_files/paper/2022/hash/70596d70542c51c8d9b4e423f4bf2736-Abstract-Conference.html">论文</a>（§2.1–2.2，§3.1，§5 讨论）。 <span class="ref-ids">S9.4-9</span></li>
+<li id="ref-23"><span class="ref-year">2022</span> Lorenzo Noci, Sotiris Anagnostidis, Luca Biggio 等. <cite>Signal Propagation in Transformers: Theoretical Perspectives and the Role of Rank Collapse</cite>. NeurIPS 2022。<a href="https://arxiv.org/abs/2206.03126">论文</a>（§3.1 定理 3.2，§3.2 定理 3.3；均匀注意力假设）。 <span class="ref-ids">S9.4-15</span></li>
+<li id="ref-24"><span class="ref-year">2022</span> Li Jing, Pascal Vincent, Yann LeCun 等. <cite>Understanding Dimensional Collapse in Contrastive Self-supervised Learning</cite>. ICLR 2022。<a href="https://arxiv.org/abs/2110.09348">论文</a>（§3 式 1 与图 2）。 <span class="ref-ids">S9.4-20</span></li>
+<li id="ref-25"><span class="ref-year">2022</span> Tomer Galanti, András György, Marcus Hutter. <cite>On the Role of Neural Collapse in Transfer Learning</cite>. ICLR 2022。<a href="https://arxiv.org/abs/2112.15121">论文</a>（§3 CDNV 定义）。 <span class="ref-ids">S9.4-22</span></li>
+<li id="ref-26"><span class="ref-year">2022</span> Tim Dettmers, Mike Lewis, Younes Belkada 等. <cite>LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale</cite>. NeurIPS 2022。<a href="https://arxiv.org/abs/2208.07339">论文</a>（§1，§3.2，§4.1）。 <span class="ref-ids">S9.4-32</span></li>
+<li id="ref-27"><span class="ref-year">2023</span> Quentin Garrido, Randall Balestriero, Laurent Najman 等. <cite>RankMe: Assessing the Downstream Performance of Pretrained Self-Supervised Representations by Their Rank</cite>. ICML 2023。<a href="https://arxiv.org/abs/2210.02885">论文</a>（§3.1 式 1–2，附录 G，表 1）。 <span class="ref-ids">S9.4-2</span></li>
+<li id="ref-28"><span class="ref-year">2023</span> Lorenzo Noci, Chuning Li, Mufan Bill Li 等. <cite>The Shaped Transformer: Attention Models in the Infinite Depth-and-Width Limit</cite>. NeurIPS 2023。<a href="https://arxiv.org/abs/2306.17759">论文</a>（§4.2 式 9，§4.3 式 11 与定理 4.2）。 <span class="ref-ids">S9.4-16</span></li>
+<li id="ref-29"><span class="ref-year">2023</span> Bobby He, James Martens, Guodong Zhang 等. <cite>Deep Transformers without Shortcuts: Modifying Self-attention for Faithful Signal Propagation</cite>. ICLR 2023。<a href="https://arxiv.org/abs/2302.10322">论文</a>（摘要，§1，§3.1 Value-SkipInit，§3.2 U-SPA 与 E-SPA）。 <span class="ref-ids">S9.4-17</span></li>
+<li id="ref-30"><span class="ref-year">2023</span> Akshay Rangamani, Marius Lindegaard, Tomer Galanti 等. <cite>Feature Learning in Deep Classifiers through Intermediate Neural Collapse</cite>. ICML 2023，PMLR 202。<a href="https://proceedings.mlr.press/v202/rangamani23a.html">论文</a>（摘要）。 <span class="ref-ids">S9.4-23</span></li>
+<li id="ref-31"><span class="ref-year">2023</span> Ghada Sokar, Rishabh Agarwal, Pablo Samuel Castro 等. <cite>The Dormant Neuron Phenomenon in Deep Reinforcement Learning</cite>. ICML 2023。<a href="https://arxiv.org/abs/2302.12902">论文</a>（§3 定义 3.1 式 1；附录表 2 的 τ 取值）。 <span class="ref-ids">S9.4-27</span></li>
+<li id="ref-32"><span class="ref-year">2023</span> Clare Lyle, Zeyu Zheng, Evgenii Nikishin 等. <cite>Understanding Plasticity in Neural Networks</cite>. ICML 2023。<a href="https://arxiv.org/abs/2303.01486">论文</a>（摘要，§5 图 3，LayerNorm 干预）。 <span class="ref-ids">S9.4-28</span></li>
+<li id="ref-33"><span class="ref-year">2023</span> Yelysei Bondarenko, Markus Nagel, Tijmen Blankevoort. <cite>Quantizable Transformers: Removing Outliers by Helping Attention Heads Do Nothing</cite>. NeurIPS 2023。<a href="https://arxiv.org/abs/2306.12929">论文</a>（§3，§5 实验设置，表 1）。 <span class="ref-ids">S9.4-33</span></li>
+<li id="ref-34"><span class="ref-year">2023</span> Shuangfei Zhai, Tatiana Likhomanenko, Etai Littwin 等. <cite>Stabilizing Transformer Training by Preventing Attention Entropy Collapse</cite>. ICML 2023。<a href="https://arxiv.org/abs/2303.06296">论文</a>（§1 图 1–2，§2 图 4，§3.1 定义与定理 3.1 式 1）。 <span class="ref-ids">S9.4-37</span></li>
+<li id="ref-35"><span class="ref-year">2023</span> MohammadReza Davari, Stefan Horoi, Amine Natik 等. <cite>Reliability of CKA as a Similarity Measure in Deep Learning</cite>. ICLR 2023。<a href="https://arxiv.org/abs/2210.16156">论文</a>（§3 定理 1 式 2，推论 3，§4.3 图 5）。 <span class="ref-ids">S9.4-41</span></li>
+<li id="ref-36"><span class="ref-year">2023</span> Nora Belrose, Igor Ostrovsky, Lev McKinney 等. <cite>Eliciting Latent Predictions from Transformers with the Tuned Lens</cite>. arXiv:2303.08112。<a href="https://arxiv.org/abs/2303.08112">论文</a>（§2 式 2–3，§3 式 8–9，图 3–4）。 <span class="ref-ids">S9.4-49</span></li>
+<li id="ref-37"><span class="ref-year">2024</span> Shibhansh Dohare, J. Fernando Hernandez-Garcia, Qingfeng Lan 等. <cite>Loss of Plasticity in Deep Continual Learning</cite>. Nature 632:768–774, 2024。<a href="https://www.nature.com/articles/s41586-024-07711-7">论文</a>（图 1，图 2c–d，方法）。 <span class="ref-ids">S9.4-6</span></li>
+<li id="ref-38"><span class="ref-year">2024</span> Vimal Thilak, Chen Huang, Omid Saremi 等. <cite>LiDAR: Sensing Linear Probing Performance in Joint Embedding SSL Architectures</cite>. ICLR 2024。<a href="https://arxiv.org/abs/2312.04000">论文</a>（§3 式 1–4，表 1）。 <span class="ref-ids">S9.4-10</span></li>
+<li id="ref-39"><span class="ref-year">2024</span> Clare Lyle, Zeyu Zheng, Khimya Khetarpal 等. <cite>Disentangling the Causes of Plasticity Loss in Neural Networks</cite>. CoLLAs 2024，PMLR 274。<a href="https://arxiv.org/abs/2402.18762">论文</a>（摘要，§1，§2.1）。 <span class="ref-ids">S9.4-29</span></li>
+<li id="ref-40"><span class="ref-year">2024</span> Mingjie Sun, Xinlei Chen, J. Zico Kolter 等. <cite>Massive Activations in Large Language Models</cite>. COLM 2024。<a href="https://arxiv.org/abs/2402.17762">论文</a>（§2 定义，§2.2，§2.3，表 1，表 3，§4.3）。 <span class="ref-ids">S9.4-30</span></li>
+<li id="ref-41"><span class="ref-year">2024</span> Mengxia Yu, De Wang, Qi Shan 等. <cite>The Super Weight in Large Language Models</cite>. arXiv:2411.07191。<a href="https://arxiv.org/abs/2411.07191">论文</a>（摘要，§1）。 <span class="ref-ids">S9.4-31</span></li>
+<li id="ref-42"><span class="ref-year">2024</span> Guangxuan Xiao, Yuandong Tian, Beidi Chen 等. <cite>Efficient Streaming Language Models with Attention Sinks</cite>. ICLR 2024。<a href="https://arxiv.org/abs/2309.17453">论文</a>（§3.1 式 1，表 1–2）。 <span class="ref-ids">S9.4-34</span></li>
+<li id="ref-43"><span class="ref-year">2024</span> Alex Murphy, Joel Zylberberg, Alona Fyshe. <cite>Correcting Biased Centered Kernel Alignment Measures in Biological and Artificial Neural Networks</cite>. ICLR 2024 Workshop on Representational Alignment (Re-Align)。<a href="https://arxiv.org/abs/2405.01012">论文</a>（摘要）。 <span class="ref-ids">S9.4-39</span></li>
+<li id="ref-44"><span class="ref-year">2024</span> Minyoung Huh, Brian Cheung, Tongzhou Wang 等. <cite>The Platonic Representation Hypothesis</cite>. ICML 2024。<a href="https://arxiv.org/abs/2405.07987">论文</a>（附录 A 式 9–11，附录 C.2）。 <span class="ref-ids">S9.4-44</span></li>
+<li id="ref-45"><span class="ref-year">2025</span> Oscar Skean, Md Rifat Arefin, Dan Zhao 等. <cite>Layer by Layer: Uncovering Hidden Representations in Language Models</cite>. ICML 2025。<a href="https://arxiv.org/abs/2502.02013">论文</a>（§1 与图 1，§3.2 式 1 矩阵熵 S<sub>α</sub>）。 <span class="ref-ids">S9.4-8</span></li>
+<li id="ref-46"><span class="ref-year">2025</span> Xiangming Gu, Tianyu Pang, Chao Du 等. <cite>When Attention Sink Emerges in Language Models: An Empirical View</cite>. ICLR 2025。<a href="https://arxiv.org/abs/2410.10781">论文</a>（摘要，§3.1，§3.2 \(\mathrm{Sink}_\varepsilon\) 定义，§7.3，§7.4）。 <span class="ref-ids">S9.4-35</span></li>
+<li id="ref-47"><span class="ref-year">2025</span> Zihan Qiu, Zekun Wang, Bo Zheng 等. <cite>Gated Attention for Large Language Models: Non-linearity, Sparsity, and Attention-Sink-Free</cite>. NeurIPS 2025。<a href="https://arxiv.org/abs/2505.06708">论文</a>（§4.3，表 4，图 2）。 <span class="ref-ids">S9.4-36</span></li>
+<li id="ref-48"><span class="ref-year">2026</span> Chanwoo Chun, Abdulkadir Canatar, SueYeon Chung 等. <cite>Estimating Dimensionality of Neural Representations from Finite Samples</cite>. ICLR 2026。<a href="https://arxiv.org/abs/2509.26560">论文</a>（§2.2 参与率定义，§3.1–3.2 朴素估计的标度律与偏差，§4 校正估计）。 <span class="ref-ids">S9.4-4</span></li>
+<li id="ref-49"><span class="ref-year">—</span> PyTorch. <cite>torch.linalg.matrix_rank and torch.linalg.pinv</cite>. PyTorch 2.9.1 源码。<a href="https://github.com/pytorch/pytorch/blob/v2.9.1/torch/linalg/__init__.py">源码</a>（matrix_rank 与 pinv 文档字符串的默认容差：未给 rtol 时 rtol = max(m, n)·ε）。 <span class="ref-ids">S9.4-7</span></li>
+</ol></section>
+<nav class="chapter-nav"><a class="nav-prev" href="ch128.html">上一页：9.3 数值与信号诊断</a><a class="nav-toc" href="../index.html#part-training">第 9 篇目录</a><a class="nav-next" href="ch130.html">下一页：9.5 优化动态诊断</a></nav>
+</main></body></html>
