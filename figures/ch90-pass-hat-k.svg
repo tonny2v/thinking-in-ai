@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
 <title>pass^k 的计数、任务异质性与 τ-bench 实测</title>
-<desc>左：一个任务四次运行三次通过，六个两两组合中三组全部通过，pass^2=0.50，代入估计 (3/4)^2≈0.56，pass@2=1.00。中：平均成功率同为 0.5 的两组任务，均匀组 pass^4=0.0625，两极组 pass^4=0.5。右：τ-bench 作者仓库排行榜零售 gpt-4o 与航空 claude-3.5-sonnet 的 pass^1 至 pass^4 实测值，与按 pass^1 的 k 次方推算的虚线；粉色点线为 Zhu et al. 空回复 agent 在航空域的 0.38 下限。单任务内代入偏高，跨任务先平均再乘方偏低。</desc>
+<desc>左：一个任务四次运行三次通过，六个两两组合中三组全部通过，pass^2=0.50，代入估计 (3/4)^2≈0.56，pass@2=1.00。中：平均成功率同为 0.5 的两组任务，均匀组 pass^4=0.0625，两极组 pass^4=0.5。右：τ-bench 作者仓库排行榜零售 gpt-4o 与航空 claude-3.5-sonnet 的 pass^1 至 pass^4 实测值，与按 pass^1 的 k 次方推算的虚线；粉色点线为 Zhu et al. 空回复 agent 在航空域的 0.38 基线。单任务内代入偏高，跨任务先平均再乘方可能偏低。</desc>
 <rect width="960" height="540" fill="#ffffff"/>
 <rect x="16" y="16" width="300" height="508" rx="10" fill="#ffffff" stroke="#dddddd" stroke-width="1"/>
 <text x="166.0" y="42" text-anchor="middle" font-size="14" fill="#222" font-weight="bold">① 单个任务：4 次运行，3 次通过</text>
@@ -110,8 +110,8 @@
 <line x1="676" y1="243.0" x2="890" y2="243.0" stroke="#CC79A7" stroke-width="1.6" stroke-dasharray="2 3"/>
 <text x="668" y="253.0" text-anchor="end" font-size="10.5" fill="#a3487f" font-weight="bold">0.38</text>
 <text x="886" y="114" text-anchor="end" font-size="10.5" fill="#a3487f" font-weight="normal">粉色点线：Zhu et al. 空回复 agent</text>
-<text x="886" y="128" text-anchor="end" font-size="10.5" fill="#a3487f" font-weight="normal">航空下限 0.38，任意 k 不变</text>
-<text x="886" y="146" text-anchor="end" font-size="10.5" fill="#555" font-weight="normal">虚线 = 先平均再乘方，跨任务偏低</text>
+<text x="886" y="128" text-anchor="end" font-size="10.5" fill="#a3487f" font-weight="normal">航空基线 0.38，任意 k 不变</text>
+<text x="886" y="146" text-anchor="end" font-size="10.5" fill="#555" font-weight="normal">虚线 = 先平均再乘方，可能偏低</text>
 <polyline points="676.0,141.7 747.3,245.5 818.7,308.5 890.0,346.2" fill="none" stroke="#E69F00" stroke-width="2" stroke-dasharray="6 4"/>
 <polyline points="676.0,141.7 747.3,190.8 818.7,217.3 890.0,237.7" fill="none" stroke="#E69F00" stroke-width="2.6"/>
 <circle cx="747.3" cy="245.5" r="4" fill="#fff" stroke="#E69F00" stroke-width="2"/>

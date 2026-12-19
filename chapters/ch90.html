@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>11.4　怎样评测 Agent 的整段任务 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 11 篇 · Agent</p><h1>11.4　怎样评测 Agent 的整段任务</h1><p class="lead">同一个 Agent 说“差额已经核对”，可以是算对了，也可以是碰巧猜中了。怎样在一段运行里核对证据、工具调用和最后留下的状态？</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch90.svg" alt="11.4　怎样评测 Agent 的整段任务的计算示意"><figcaption>从两行汇总识别 1,000 元差额；调用工具读取交易明细并核对重复；仍有差额时读取退款表；在相同工具与预算下比较结论和调用次数</figcaption></figure><!-- lesson-generated:end -->
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>11.4　怎样评测 Agent 的整段任务 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 11 篇 · Agent</p><h1>11.4　怎样评测 Agent 的整段任务</h1><p class="lead">同一个 Agent 说“差额已经核对”，可以是算对了，也可以是碰巧猜中了。怎样在一段运行里核对证据、工具调用和最后留下的状态？如果给同一批对话多加几道检查，原来领先的系统还会领先吗？</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch90.svg" alt="11.4　怎样评测 Agent 的整段任务的计算示意"><figcaption>从两行汇总识别 1,000 元差额；调用工具读取交易明细并核对重复；仍有差额时读取退款表；在相同工具与预算下比较结论和调用次数</figcaption></figure><!-- lesson-generated:end -->
 <h2 id="evaluation">11.4.1　先写下完成任务的判定条件</h2>
 <p>沿用第 8 篇的评测协议。这里的一次样本是一份独立月报及可读附件。每种设置都从相同的汇总数字出发。任务是解释两项汇总之间的差额。先规定哪些表可以查、一次失败读取是否计入预算，再据此核对运行结果。本例中，每尝试读取一张表就算一次调用。任务级判定可以要求给出正确差额、可信的证据编号和正确的停机理由。过程级记录每次调用、失败返回和最终确认了什么。对表缺失的样本，明确说出缺的资料属于正确处理。这一项不能省。在退款表缺失的月报上，什么都不读的运行也会得到“证据不足、仍差 1,000 元”，与正确结论的区别只在有没有说出缺的是退款明细。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_h/monthly_audit.py" data-snippet="1"><figcaption>片段 1 · 读取明确的工具和结构化结果</figcaption><p>工具未返回表和表为空分别记录。</p><pre><code class="language-python">def read_table(report: MonthlyReport, tool: Tool) -&gt; Step:
@@ -39,21 +39,127 @@ assert fixed == dynamic, name  # 同时核对状态、差额、证据和缺少�
 fixed_calls += len(fixed_steps)
 adaptive_calls += len(steps)
 </code></pre><p class="snippet-source">摘自 examples/part_h/monthly_audit.py · main.loop；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="reliability">11.4.3　成功一次与多次都成功</h2>
-<p>如果比较两个策略，给它们同一批任务，并报告到达同样质量花了多少调用和时间。如果评测结果又用于改提示或工具流程，就用另一批独立任务做最终确认。只比准确率会奖励“多试几次”。在 HumanEval 上，失败后重试、或逐步升温重试这类简单基线，与当时更复杂的 agent 架构准确率相当，而与升温重试相比，Reflexion、LDB 的花费高出 50% 以上，LATS 高出 50 倍以上（均以 GPT-4 为底座）；所以比较时应同时报告准确率和调用次数（或费用）。留出集也要和声称的泛化范围对齐：只换同一批月报的数字，证明不了能处理新的表结构。<a class="cite" href="#ref-2">[S11.4-2]</a>改答复的偏好评测可接着看 <a href="ch83.html">8.7</a>，要判断上线是否改善了用户的真实结果，则用 <a href="ch84.html">8.8 的实验设计</a>。</p>
-<p>同一份报告还可以反复执行，观察偶尔能做对与稳定做对的差别。τ-bench 让 agent 同时面对 API 工具和一个由语言模型扮演的用户，用户的任务指令对 agent 不可见。一次运行结束后，评测把标注的写操作在初始数据库上重放，比较结果与 agent 留下的数据库是否完全相同，再检查回复里是否包含必须告诉用户的数字或信息，两项都满足才记 1 分。作者也指出，这个分数可能只是必要条件而非充分条件：agent 未经用户明确确认就办理退货，违反了领域政策，终态却可能完全正确。只看终态测不到这类过程违规，这正是 11.4.1 要求同时保留过程记录的原因。<a class="cite" href="#ref-1">[S11.4-1]</a></p>
-<p>对“正确做法是拒绝或报告缺资料”的任务，正确终态往往就是什么都没改，终态比对因此最容易被钻空子。一项对 τ-bench 的审计发现，航空域有 38% 的任务按设计不可完成（例如要求退改不可退的机票），判定成功的条件只是数据库不变；一个只返回空回复的 agent 因此拿到 38%。<a class="cite" href="#ref-4">[S11.4-4]</a>这高于 τ-bench 论文 Table 2 中 gpt-4o 在航空域的 35.2%；作者仓库排行榜上的航空域 pass^1（gpt-4o 0.420，claude-3.5-sonnet 0.460）也只比这个什么都不做的下限高 4 到 8 个百分点，表中另外几种设置（如 gpt-4o 的 ReAct，0.325）还低于它。<a class="cite" href="#ref-1">[S11.4-1]</a>设计评测时应同时报告一个什么都不做的 agent 的得分，作为下限。图 11.4-2 把一次运行的打分流程和这几类盲区画在一起。</p>
-<figure class="lesson-diagram"><img src="../figures/ch90-tau-bench-reward.svg" alt="τ-bench 一次运行：隐藏的用户指令和标注，模拟用户与 agent 对话、agent 调用工具改数据库，最后按终态哈希与必需输出打分；底部列出这种打分测不到的情况"><figcaption>图 11.4-2　τ-bench 一次运行的打分方式。任务标注对 agent 不可见；分数只比较数据库终态和必需输出，过程中的政策违规和什么都不做的空操作需要另行检查。</figcaption></figure>
-<p>作者还报告 pass^k，也就是对同一任务运行 k 次、每次都成功的比例估计。用最小的构造例子手算。四次运行三次通过，随机抽一次通过的比例是 3/4；从这四次里不放回抽两次，两次都通过的比例是 3/6。3/6 不等于 (3/4)²=9/16。在 n 次运行里有 c 次通过时，\(\binom{c}{k}/\binom{n}{k}\) 是“k 次都成功”概率的无偏估计；直接把通过率乘 k 次方，结果会系统性偏高。同样这四次运行，任取两次至少一次通过（pass@2）的比例是 \(1-\binom{1}{2}/\binom{4}{2}=1\)。按 pass@2 看，这个任务完美；要求每次都做对，就只剩一半。</p>
-\[\text{pass}^k=\mathbb{E}_{\text{task}}\!\left[\binom{c}{k}\Big/\binom{n}{k}\right],\qquad \text{pass@}k=1-\mathbb{E}_{\text{task}}\!\left[\binom{n-c}{k}\Big/\binom{n}{k}\right],\quad k\le n\]
-<p>每次运行都从同一个初始环境重置，才能比较相同任务的重复执行。在 τ-bench 中，同一任务每次的用户指令和数据库的状态转移都相同，差异主要来自模拟用户的采样（温度 1；agent 温度 0，只因收到的用户话语不同而分叉），所以 pass^k 衡量的是 agent 面对同一诉求、不同对话走向时能否稳定做对。<a class="cite" href="#ref-1">[S11.4-1]</a>模拟用户本身也会出错。后续的 τ²-bench 人工标注了 gpt-4.1 同时扮演用户和 agent 的对话，在其修订后的零售和航空域，分别有 12%（50 段中 6 段）和 13%（100 段中 13 段）的对话出现了使任务无法完成的模拟用户错误。报告 pass^k 时应写明运行次数、温度和用户模拟器，并抽查失败轨迹，区分 agent 失败与环境失败。<a class="cite" href="#ref-3">[S11.4-3]</a></p>
-<p>若评测有多个任务，先对每个任务算这个比例，再按任务汇总，不能用汇总后的 pass^1 求 k 次方来推算。作者仓库排行榜（README，固定提交 59a200c）上，gpt-4o 工具调用在零售域的 pass^1 至 pass^4 为 0.604、0.491、0.430、0.383；按 0.604^k 推算，pass^4 只有 0.133。两者的差来自任务之间的差异：有的任务几乎每次成功，有的几乎每次失败，而按任务平均的 p^k 不小于平均 p 的 k 次方（图 11.4-3）。与单任务内代入 (c/n)^k 偏高相反，跨任务先平均再乘方会偏低：单任务内的偏高来自有限次运行的抽样，跨任务的偏低来自任务之间成功率的差异。空回复 agent 在那 38% 的不可完成任务上每次都确定性地“成功”，所以它的 pass^k 对任意 k 都停在 0.38，高于该排行榜航空域所有模型的 pass^4（最高 0.225）。Zhu 等报告的是写作时（2025 年）仓库中的任务，与该排行榜同属旧版任务。<a class="cite" href="#ref-4">[S11.4-4]</a><a class="cite" href="#ref-1">[S11.4-1]</a></p>
-<figure class="lesson-diagram"><img src="../figures/ch90-pass-hat-k.svg" alt="左：四次运行三次通过时的六个两两组合，三组全部通过；中：两组平均成功率相同但分布不同的任务集；右：τ-bench 排行榜 pass^1 至 pass^4 的实测值与按 pass^1 的 k 次方推算值"><figcaption>图 11.4-3　左：同一任务的重复运行中，pass^k 只数全部通过的组合，pass@k 只要有一次通过。中：平均成功率相同时，任务成败越两极分化，pass^k 下降越慢。右：τ-bench 作者仓库排行榜上零售域 gpt-4o 与航空域 claude-3-5-sonnet-20241022（均为工具调用）的 pass^1–pass^4（实线）与按 (pass^1)^k 推算的值（虚线）；粉色虚线是 Zhu 等测得的空回复 agent 航空域下限 0.38，它对任意 k 不变。数据取自 sierra-research/tau-bench README（提交 59a200c，旧版任务）；排行榜设置与论文不同（用户模拟器等），不能与图 11.4-2 所述论文数字直接对照。</figcaption></figure>
+<p>假设这次核对涉及退款，而且用户授权后才能改账。一个助手先征得同意再退款，另一个直接退款，最后两本账完全一样。只比较账本，两者能拿到相同的分数。要解释“连续四次都成功”，得先弄清一次成功到底检查了什么。</p>
+<h3>拿到这一分，评分器检查了什么？</h3>
+<p>Yao 等的 τ-bench 把任务指令交给模拟用户。Agent 看不到这份指令，需要通过对话弄清要求，再按领域政策调用工具。旧版评分器从初始数据库重放参考动作，比较参考终态和实际终态的哈希值，再逐项检查要求告知用户的字符串是否在回复里出现。两项都满足才得 1 分。作者在 §3 就提醒，未经确认替用户退货也可能拿满分。<a class="cite" href="#ref-1">[S11.4-1]</a></p>
+<figure class="lesson-diagram"><img src="../figures/ch90-tau-bench-reward.svg" alt="旧版 τ-bench 把模拟用户的指令与参考动作分开，终态比对和回复检查均通过才得分。"><figcaption>图 11.4-2　τ-bench 的一次运行。参考动作生成目标状态。评分器无须逐项匹配 Agent 的动作，因而允许不同的办事路径，也可能漏掉必经的确认步骤。</figcaption></figure>
+<p>Zhu 等让 Agent 留下空回复就立即结束。旧版航空任务仍有 <strong>38%</strong> 判为成功。比如遇到不可退款的机票，查票后解释拒绝理由与一言不发都不改变数据库。只要这一题没有必答字符串，评分器就区分不了它们（§5.2、附录 E.2）。<a class="cite" href="#ref-4">[S11.4-4]</a></p>
+<p>哪些题会放过空回复？本书用<a href="../examples/part_h/benchmark_audit.py" download>核对脚本</a>检查旧版航空测试集的 50 题。无必答字符串且参考动作不改变数据库的有 19 题，其中 7 题没有参考动作，8 题只查资料，4 题含转人工。两个查询工具只读，环境重放时跳过转人工。<strong>即使账本不该变，客服也可能需要查证、解释或转接。</strong>这里复算的是配置文件中的题数，空回复实验的得分来自 Zhu 等。修订版另有任务和评分配置，不能沿用这个比例。<a class="cite" href="#ref-1">[S11.4-1]</a> <a class="cite" href="#ref-11">[S11.4-11]</a></p>
+<h3>允许重试，还是要求每次都办妥？</h3>
+<p>同一题从相同初始状态出发，独立运行四次，三次通过。从四次记录中不放回抽两次，有六种组合。其中三组两次都过，每一组都至少过一次。前者估计 \(\mathrm{pass}^2=3/6\)，后者估计 \(\mathrm{pass@}2=1\)。若生成两份代码交给可靠的测试器挑选，可以关心后一项。若同一诉求办两次都必须成功，就得看前一项。<strong>能生成正确候选，还要能认出它。</strong>没有可靠的挑选办法时，不能把 pass@2 当作实际交付率。<a class="cite" href="#ref-1">[S11.4-1]</a> <a class="cite" href="#ref-15">[S11.4-15]</a></p>
+<p>对第 \(i\) 道题分别数，\(n_i\) 次运行中有 \(c_i\) 次通过。分母是所有大小为 \(k\) 的组合数，\(1\le k\le n_i\)。分子可以数全过的组合，也可以从总数里扣掉全错的组合。用 \(\mathbb{E}_i\) 表示对各题等权平均，得到</p>
+\[
+\begin{aligned}
+\widehat{\mathrm{pass}^k}
+&=\mathbb{E}_i\frac{\binom{c_i}{k}}{\binom{n_i}{k}},\\
+\widehat{\mathrm{pass@}k}
+&=1-\mathbb{E}_i\frac{\binom{n_i-c_i}{k}}{\binom{n_i}{k}}.
+\end{aligned}
+\]
+<p>同题各次独立同分布时，这两项分别是未来 \(k\) 次全过和至少一次通过的概率的无偏估计。上例直接算 \((3/4)^2=9/16\)，相当于允许同一条成功记录被抽两遍。有限样本里这样估计全过率一般会偏高。若第二次带着第一次的错误反馈继续做，两次合起来才是一次带重试的运行，应一起记成本，重新从头试验。</p>
+<figure class="lesson-diagram"><img src="../figures/ch90-pass-hat-k.svg" alt="六组两两组合里三组全过。平均单次成功率相同的两批题，连续通过率可能相差很大。"><figcaption>图 11.4-3　左栏数同一题的组合，中栏比较难度分布，右栏用 τ-bench 作者仓库旧版排行榜（提交 59a200c）举例。粉线是 Zhu 等的航空空回复基线。只要评分器始终放过同一批题，多跑几次也发现不了这个缺口。<a class="cite" href="#ref-1">[S11.4-1]</a> <a class="cite" href="#ref-4">[S11.4-4]</a></figcaption></figure>
+<p><strong>为什么不能把平均通过率连乘四次？</strong>若一半题每次都对，一半题每次都错，单次和四次全过的平均概率都是 1/2。若每题成功概率都为 1/2，四次全过的概率就只有 1/16。先平均各题的真实成功概率再乘方，会低估或恰好等于逐题乘方再平均的结果。旧版作者榜单上，GPT-4o 工具调用在零售域的 pass¹ 到 pass⁴ 依次为 0.604、0.491、0.430、0.383，直接算 \(0.604^4\) 仅为 0.133。实测值还受抽样波动影响。<a class="cite" href="#ref-1">[S11.4-1]</a></p>
+<p>复核时还要留意版本。原论文表 2 的 GPT-4o 函数调用在航空域得到 35.2%，模拟用户为 GPT-4-0613，用户温度 1，Agent 温度 0，每题最多 30 个动作。作者仓库后来列出的航空分数为 42.0%。这两行没有构成同条件对照，不能据此声称系统提升了 6.8 个百分点。<a class="cite" href="#ref-1">[S11.4-1]</a></p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_h/monthly_audit.py" data-snippet="4"><figcaption>片段 4 · 从重复执行结果估计多次都通过的比例</figcaption><p>从同一任务的运行中不放回抽取 k 次，分子只数全部通过的组合。</p><pre><code class="language-python">def pass_all(rollouts: tuple[bool, ...], k: int) -&gt; float:
     # 从同一任务的重复试验中等概率抽取 k 条，统计所有试验都成功的比例。
     if not 1 &lt;= k &lt;= len(rollouts):
         raise ValueError(&quot;k 必须介于 1 和试验总数之间&quot;)
     return comb(sum(rollouts), k) / comb(len(rollouts), k)
-</code></pre><p class="snippet-source">摘自 examples/part_h/monthly_audit.py · pass_all；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_h/monthly_audit.py">下载 examples/part_h/monthly_audit.py</a></p><pre><code class="language-bash">python examples/part_h/monthly_audit.py</code></pre><details class="code-example" open><summary>examples/part_h/monthly_audit.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;用合成月报比较读表范围，以及相同调用上限下提前停机的效果。&quot;&quot;&quot;
+</code></pre><p class="snippet-source">摘自 examples/part_h/monthly_audit.py · pass_all；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="task-evidence">11.4.4　查订单、取消订单和改代码，各要核对什么？</h2>
+<p>一份月报说一月有 12 笔订单。问“有几笔”可以核对答案，要求“把其中一笔取消”就要核对外部变化。WebArena 把这两类证据分开。信息查询可以做精确匹配、检查必需内容或请语言模型判断语义。需要改变网站的任务，评测程序可以定位页面、记录或字段，再检查指定属性（§3.3、表 2）。<a class="cite" href="#ref-5">[S11.4-5]</a></p>
+<h3>题号和参考数字都没变，评测变了吗？</h3>
+<p>把 WebArena 与 WebArena-Verified 的两份任务文件按编号对齐。先看和月报最接近的第 108 题，再看会改动订单的第 474 题。<a class="cite" href="#ref-5">[S11.4-5]</a> <a class="cite" href="#ref-6">[S11.4-6]</a></p>
+<table><caption>同一题号的两套验收条件</caption><colgroup><col style="width:5.5rem"><col><col></colgroup><thead><tr><th scope="col">任务</th><th scope="col">WebArena</th><th scope="col">修订版</th></tr></thead>
+<tbody>
+<tr><th scope="row">108<br>按月统计</th><td>2023 年 1 至 5 月的订单数。对五项文字答案逐项请模型判断。</td><td>题面明确要求返回月份与数量的对象列表。解析字段后比对参考值。</td></tr>
+<tr><th scope="row">474<br>取消订单</th><td>核对 305 号订单详情页的状态是否为 Canceled。</td><td>检查结构化成功答复，并核对取消 305 号订单的 POST 请求及其 302 响应。</td></tr>
+</tbody></table>
+<p>第 108 题在两个版本中的参考数值相同，依次是 12、7、5、9、5。原版题面要求按月列出，修订版还限定了字段。把旧答复送给新评分器，测到的差异还会包含格式是否兼容。若要比较 Agent 在新题面下的表现，得重新运行。第 474 题则有另一层区别。记录到请求和重定向，就能在事后离线复查这次操作。若要证明取消确已生效，还要重新读取订单，并确认其他订单没有被误改。</p>
+<p>本书逐题统计了两个版本各 812 条配置。原版有 325 题只检查回答，66 题只看网址，282 题只用程序查状态，另有 139 题组合了两种判分器。修订版有 488 题至少检查一项网络事件，其余 324 题只检查结构化答复。前后统计的判据不同，题数也不能换算为准确率的提升。<a href="../examples/RESEARCH_AGENT_EVAL.md">研究笔记</a>列出了版本、计数方法和两道题的原记录。</p>
+<h3>目标改对以后，什么还得保持原样？</h3>
+<p>AppWorld 作者在开发指南里示范如何把一条地址的国家改为指定值。先查哪些表变了，再查改的是哪条记录，有没有增删，最后查哪些字段动过。国家正确却连街道一起改掉，也过不了。同理，若委托助手把核对结果写入审计表，就还要检查交易和退款原表是否保持不变。只比较首尾快照仍有盲区，例如中途发错通知后又把本地记录删了。<a class="cite" href="#ref-8">[S11.4-8]</a></p>
+<p>SWE-bench 把类似的问题拆成两组测试。构造题目时，分别在应用参考修复前后运行相同的测试。<code>FAIL_TO_PASS</code> 记录由失败转为通过的测试，<code>PASS_TO_PASS</code> 记录原来就通过且应当继续通过的测试。按论文附录 A.4，候选补丁要能应用，两组指定测试都要找到并通过。第二组能查出补丁有没有破坏测试覆盖的既有行为。<a class="cite" href="#ref-7">[S11.4-7]</a></p>
+<p>测试也会遗漏情况。Zhu 等的附录 E.1 复查了绘图库 seaborn 的一个例子。原测试让两列在同一批行缺值，分别删除两列的缺值也能过。换成三行数据（1，10）、（2，缺）、（缺，30），逐列删除会拼出从未观测到的 \((2,30)\)。正确保留的完整样本只有 \((1,10)\)。这三行是本书为说明错位构造的例子。换一个缺失位置，比再测一次相同的缺失模式更能检验修复。<a class="cite" href="#ref-4">[S11.4-4]</a></p>
+<h2 id="process-audit">11.4.5　把过程纳入验收，排名会变吗？</h2>
+<p>看一条发送短信的轨迹。手机的蜂窝服务关闭着，收件人的号码需要查询。先查号码再开网络，或者先开网络再查号码，都可以。发送要等这两件事办完，告诉用户“已经发送”又得等消息真正发出。</p>
+<p>ToolSandbox 用里程碑之间的依赖关系描述这道题。两条分支都通向“消息表新增了发给目标号码的正确短信”，再通向“向用户报告”。若拿一串固定调用当答案，另一种正确顺序就会被误判。评分器允许只完成部分里程碑的轨迹得分，也可以设置禁区，匹配到禁止行为时总分归零。里程碑平均相似度为 0.75，不能直接读成四件委托办成了三件。<a class="cite" href="#ref-9">[S11.4-9]</a></p>
+<h3>同一批对话，换一个通过条件</h3>
+<p>Cao、Driouich 和 Thomas 在预印本中提出了过程评测方法（Procedure-Aware Evaluation，PAE），用它给 τ-bench 的对话重新判分。每题运行四次，用 GPT-4.1 扮演用户。先保留原有结果判定，再让 GPT-5 读政策、任务标注和完整记录，检查六项要求。Agent 的行动是否合规，政策解释是否准确，说法和执行是否一致，引用数据是否属实，有没有遵循用户意图，有没有答全问题。只有原判定和这六项检查全部通过，才算成功（§4、式 9）。<a class="cite" href="#ref-10">[S11.4-10]</a></p>
+<figure class="illustration" id="retail-gates">
+<svg viewBox="0 0 640 306" role="img" aria-labelledby="retail-title retail-desc" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
+<title id="retail-title">三种 Agent 在同一批零售任务上的两种成功率</title>
+<desc id="retail-desc">加入六项检查前后，GPT-5 从 79% 降至 58%，Kimi-K2-Thinking 从 61% 降至 27%，Mistral-Large-3 从 68% 降至 16%。后两者的次序互换。</desc>
+<rect width="640" height="306" fill="#f5f7f9" rx="12"/>
+<g fill="#21394a" font-size="23" font-weight="600">
+<text x="22" y="37" class="original">零售任务　原判定</text>
+<text x="22" y="37" class="alternate">零售任务　原判定加六项检查</text>
+</g>
+<g fill="#536375" font-size="20" text-anchor="middle">
+<text x="233" y="77">0</text><text x="393" y="77">50%</text><text x="553" y="77">100%</text>
+</g>
+<path d="M233 84V245M393 84V245M553 84V245" stroke="#ccd6df" stroke-width="1.5"/>
+<g font-size="22" fill="#253f50">
+<text x="20" y="118">GPT-5</text><text x="20" y="175">Kimi-K2-Thinking</text><text x="20" y="232">Mistral-Large-3</text>
+</g>
+<g fill="#dfe8ee"><rect x="233" y="95" width="320" height="30" rx="4"/><rect x="233" y="152" width="320" height="30" rx="4"/><rect x="233" y="209" width="320" height="30" rx="4"/></g>
+<g class="original">
+<rect x="233" y="95" width="252.8" height="30" rx="4" fill="#657d92"/>
+<rect x="233" y="152" width="195.2" height="30" rx="4" fill="#0072b2"/>
+<rect x="233" y="209" width="217.6" height="30" rx="4" fill="#bc550e"/>
+<g text-anchor="end" font-weight="bold" font-size="23">
+<text x="623" y="118" fill="#41596c">79%</text><text x="623" y="175" fill="#006399">61%</text><text x="623" y="232" fill="#a44000">68%</text>
+</g>
+<text x="320" y="284" text-anchor="middle" font-size="22" fill="#853b0d">Mistral-Large-3 领先 Kimi-K2-Thinking 7 个百分点</text>
+</g>
+<g class="alternate">
+<rect x="233" y="95" width="185.6" height="30" rx="4" fill="#657d92"/>
+<rect x="233" y="152" width="86.4" height="30" rx="4" fill="#0072b2"/>
+<rect x="233" y="209" width="51.2" height="30" rx="4" fill="#bc550e"/>
+<g text-anchor="end" font-weight="bold" font-size="23">
+<text x="623" y="118" fill="#41596c">58%</text><text x="623" y="175" fill="#006399">27%</text><text x="623" y="232" fill="#a44000">16%</text>
+</g>
+<text x="320" y="284" text-anchor="middle" font-size="22" fill="#006399">Kimi-K2-Thinking 领先 Mistral-Large-3 11 个百分点</text>
+</g>
+</svg>
+<div class="layer-controls" role="group" aria-label="选择零售任务的验收条件">
+<label><input name="retail-grading" type="radio" checked>原判定</label>
+<label><input name="retail-grading" type="radio" class="toggle-alternate">加六项检查</label>
+</div>
+<figcaption>图 11.4-4　切换验收条件，观察第二、三行的次序。GPT-5 的成功率从 79% 降至 58%，Kimi-K2-Thinking 从 61% 降至 27%，Mistral-Large-3 从 68% 降至 16%。数据取自 Cao 等预印本 v1 表 3 的零售域单次成功率。<a class="cite" href="#ref-10">[S11.4-10]</a></figcaption>
+</figure>
+<p>在这批零售对话中，Mistral-Large-3 原来比 Kimi-K2-Thinking 高 7 个百分点，增加检查后低 11 个百分点。对照改变的是同一批记录的验收条件。仅凭汇总分，看不出漏确认和报错金额各占多少，也无法判断这个次序能否在新任务上保持。</p>
+<p><strong>谁来检查复核者？</strong>作者在航空域人工查看了 131 条原本通过、后来被拦下的记录。按模型分别统计，93.8% 至 95.2% 确有问题（表 4）。这个分母只含被拦下的记录。要估计漏判，还要抽查放行的记录。零售域也要单独抽查，不能直接套用航空域的比例。<a class="cite" href="#ref-10">[S11.4-10]</a></p>
+<h3>参考答案本身也可能错</h3>
+<p>Cuadron 等检查 τ-bench 的标注，发现一道换货题的参考操作仍选了原商品，违反了必须换成不同选项的政策（图 3）。作者修订了任务说明和参考动作。另一项研究讨论了政策本身有歧义的情形。例如，一条规则限制基础经济舱改签，另一条允许变更舱位，先换舱后改签该按哪一条判？复核时应保留争议样本，请业务方明确规则，记录版本后再给两套系统一起重评。<a class="cite" href="#ref-11">[S11.4-11]</a> <a class="cite" href="#ref-14">[S11.4-14]</a></p>
+<h2 id="evaluation-design">11.4.6　换个用户、换道题，结论还成立吗？</h2>
+<h3>失败有多少来自协作条件？</h3>
+<p>τ²-bench 的电信任务让用户也能操作设备。客服可能需要请用户打开移动数据，再根据返回的状态决定下一步。Barres 等用同一批任务做了两种对照。论文图 4 左图给出了 GPT-4.1 在原始政策下的三组结果，每题运行四次。<a class="cite" href="#ref-3">[S11.4-3]</a></p>
+<table><caption>τ²-bench 电信任务的单次成功率</caption><colgroup><col style="width:5.5rem"><col><col style="width:4.75rem"></colgroup><thead><tr><th scope="col">设置</th><th scope="col">信息与权限</th><th scope="col">成功率</th></tr></thead><tbody>
+<tr><th scope="row">正常协作</th><td>客服与模拟用户各自掌握一部分工具，需要对话配合。</td><td>34%</td></tr>
+<tr><th scope="row">独自办理</th><td>给出描述问题和成功条件的工单，客服接管双方工具。</td><td>52%</td></tr>
+<tr><th scope="row">已知计划</th><td>双方仍要协作，客服预先看到双方所需的工具调用序列。</td><td>73%</td></tr>
+</tbody></table>
+<p>交给客服独自办，既多给了信息，又扩大了操作权限。把 52% 与 34% 的差全算成“对话损失”，就忽略了那张工单。另一组有正确计划可用，仍有约四分之一的尝试没办成。排查一条失败时，可以先问计划是否可行，再查用户是否收到了可执行的指引、双方是否确认了操作结果。</p>
+<p>模拟用户也会出错。论文表 2 核查了双方均用 GPT-4.1 的对话，每段由两人查看。航空 100 段里有 13 段、零售 50 段里有 6 段出现了足以阻断任务的模拟用户错误。这是抽查对话中的比例，不能直接加回 Agent 的得分。<a class="cite" href="#ref-3">[S11.4-3]</a></p>
+<p>网站也可能变动。Zhu 等复查当时 OSWorld 的 Chrome 子集，发现 46 题里有 13 题因网站布局、网址或功能变化而失效。正式跑分前，应先让已知正确的操作在当前环境里跑通。<a class="cite" href="#ref-4">[S11.4-4]</a> <a class="cite" href="#ref-13">[S11.4-13]</a></p>
+<h3>同题重跑与同类变体</h3>
+<p>把“退款记录缺失”再运行一次，测的是相同条件下的稳定性。换成部分退款、分两笔退款、退款表缺失，则在测能否处理同一业务的不同变体。AppWorld 的任务完成率（TGC）按题平均，场景完成率（SGC）按任务生成器分组，一组变体全部通过才算这一组成功。<a class="cite" href="#ref-8">[S11.4-8]</a></p>
+<p>用两组各三题的教学例子算一遍。甲的结果是 <code>111 | 100</code>，乙是 <code>110 | 110</code>。两者的 TGC 都是 4/6，甲的 SGC 是 1/2，乙是 0。发布前先核对每组变体有没有漏跑。若要声称能处理新的报表结构，应把整类结构留作测试，不能把同一模板换几个金额后分到两边。</p>
+<h2 id="cost-and-horizon">11.4.7　花了多少时间，能办多长的任务？</h2>
+<h3>同一套题的完成成本</h3>
+<p>Kapoor 等在 164 道 HumanEval 编程题上比较了多种做法。简单的升温重试最多生成五次，候选一旦通过题面给出的示例测试就停止。用 GPT-4 Turbo 的 2024 年 4 月 9 日版本，整套题重复五次，升温重试的平均准确率为 93.2%，平均每套 API 费用为 2.45 美元。采用树搜索的 LATS 的两项均值为 88.0% 和 134.50 美元。这是该实验按当时价格算出的整套费用。把便宜的重试基线也放进比较，才能判断额外的规划和搜索值不值得（表 A1、附录 A.1）。<a class="cite" href="#ref-2">[S11.4-2]</a></p>
+<h3>人要花一小时的任务，Agent 有几成把握？</h3>
+<p>METR 研究的时间跨度回答另一个问题。Kwa 等汇集了 170 个任务，包括软件开发中的短操作和机器学习工程工作。先用人类完成任务的典型用时为每道题标出长度 \(t\)，再用逻辑回归拟合 Agent 成功率随 \(\log_2 t\) 的变化。曲线上成功率等于 50% 的位置叫作 50% 时间跨度。假设交点是 60 分钟，意思是在人类约需一小时的这类任务上，模型的拟合成功率约为一半。要知道 Agent 自己跑了多久，还得看运行日志。<a class="cite" href="#ref-12">[S11.4-12]</a></p>
+<p>在这批任务上，把门槛提高到 80% 后，对应的时间跨度约为 50% 门槛下的 1/6 到 1/4（v4，§3.2.1）。这个比例取决于所测任务和所拟合的曲线。为估计不确定性，研究者依次重抽任务族、族内任务和同题运行记录。对月报，也要保留同一模板下多次运行的相关性。<a href="ch82.html#section-7-4-2">8.4.2</a> 解释怎样选重抽单位。<a class="cite" href="#ref-12">[S11.4-12]</a></p>
+<h3>回到月报，下一轮怎样评？</h3>
+<p>四份月报足以检查程序有没有按规则停机。要比较两个会自己选工具的 Agent，可以按下面的次序准备盲测。这是本书的实验建议。</p>
+<ol>
+<li><strong>定任务。</strong>冻结未参与调试的模板和附件，标明可完成、应拒绝和缺资料三类情况。每题从相同快照起跑，两套系统使用相同的权限、预算和模拟用户版本。</li>
+<li><strong>先考评分器。</strong>准备一条正确轨迹和一条换了合法顺序的轨迹，两条都应过。再送入空回复、猜中退款编号却没有读取凭证、查对金额却改了原表三条错误轨迹，逐一核对拒绝理由。把评测日志保存在 Agent 改不了的地方。</li>
+<li><strong>保留分母。</strong>逐题记录原始判定、过程判定、调用数、总费用和耗时。分开列出环境故障、超时和模拟用户错误，预先约定重跑规则。分层抽查通过和未通过的样本，记录评分器错放与错拒的数量。</li>
+<li><strong>成对比较。</strong>先按题算两套系统的分差，再按留出的模板汇总并给出区间。既报告同预算下的合规完成率，也报告达到相同质量的成本。若根据失败记录修改了提示或工具流程，把这些题转为开发集，换一批未见任务确认。比较生成答复的表达可参看 <a href="ch83.html">8.7</a>，上线后的用户结果还要用 <a href="ch84.html">8.8</a> 的实验设计检验。</li>
+</ol>
+<section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_h/monthly_audit.py">下载 examples/part_h/monthly_audit.py</a></p><pre><code class="language-bash">python examples/part_h/monthly_audit.py</code></pre><details class="code-example" open><summary>examples/part_h/monthly_audit.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;用合成月报比较读表范围，以及相同调用上限下提前停机的效果。&quot;&quot;&quot;
 
 from collections import Counter
 from dataclasses import dataclass
@@ -199,10 +305,21 @@ def main() -&gt; None:
 if __name__ == &quot;__main__&quot;:
     main()
 </code></pre></details></section><section class="references"><h2>参考文献</h2><ol>
-<li id="ref-1"><span class="ref-year">2024</span> Shunyu Yao, Noah Shinn, Pedram Razavi, Karthik Narasimhan. <cite>τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains</cite>. <a href="https://arxiv.org/abs/2406.12045">论文</a> · <a href="https://github.com/sierra-research/tau-bench/tree/59a200c6d575d595120f1cb70fea53cef0632f6b">作者实现（固定提交）</a>。该仓库声明其零售与航空任务为旧版，修订后的任务见 <a href="https://github.com/sierra-research/tau2-bench">τ²/τ³-bench 仓库</a>. <span class="ref-ids">S11.4-1</span></li>
-<li id="ref-2"><span class="ref-year">2024</span> Sayash Kapoor, Benedikt Stroebl, Zachary S. Siegel, Nitya Nadgir, Arvind Narayanan. <cite>AI Agents That Matter</cite>. <a href="https://arxiv.org/abs/2407.01502">论文</a>. <span class="ref-ids">S11.4-2</span></li>
-<li id="ref-3"><span class="ref-year">2025</span> Victor Barres, Honghua Dong, Soham Ray, Xujie Si, Karthik Narasimhan. <cite>τ²-Bench: Evaluating Conversational Agents in a Dual-Control Environment</cite>. <a href="https://arxiv.org/abs/2506.07982">论文</a> · <a href="https://github.com/sierra-research/tau2-bench">作者实现</a>. <span class="ref-ids">S11.4-3</span></li>
-<li id="ref-4"><span class="ref-year">2025</span> Yuxuan Zhu, Tengjun Jin, Yada Pruksachatkun, et al. <cite>Establishing Best Practices for Building Rigorous Agentic Benchmarks</cite>. <a href="https://arxiv.org/abs/2507.02825">论文</a>. <span class="ref-ids">S11.4-4</span></li>
+<li id="ref-15"><span class="ref-year">2021</span> Mark Chen, Jerry Tworek, Heewoo Jun 等. <cite>Evaluating Large Language Models Trained on Code</cite>. <a href="https://arxiv.org/abs/2107.03374">HumanEval</a> · <a href="https://github.com/openai/human-eval/blob/b9453e8f1865df0a0057a1383767caa400acfbcf/human_eval/evaluation.py#L13-L35">pass@k 估计</a>. <span class="ref-ids">S11.4-15</span></li>
+<li id="ref-5"><span class="ref-year">2023</span> Shuyan Zhou, Frank F. Xu, Hao Zhu 等. <cite>WebArena: A Realistic Web Environment for Building Autonomous Agents</cite>. <a href="https://arxiv.org/abs/2307.13854v1">§3.3、表 2</a> · <a href="https://github.com/web-arena-x/webarena/blob/dce04686a56253aefba7b18a4fa0937cf1dc987b/config_files/test.raw.json#L3444-L3477">任务配置</a> · <a href="https://github.com/web-arena-x/webarena/blob/dce04686a56253aefba7b18a4fa0937cf1dc987b/evaluation_harness/evaluators.py#L132-L170">判分器</a>. <span class="ref-ids">S11.4-5</span></li>
+<li id="ref-1"><span class="ref-year">2024</span> Shunyu Yao, Noah Shinn, Pedram Razavi, Karthik Narasimhan. <cite>τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains</cite>. <a href="https://arxiv.org/abs/2406.12045v1">§3、§5、表 1–2</a> · <a href="https://github.com/sierra-research/tau-bench/blob/59a200c6d575d595120f1cb70fea53cef0632f6b/tau_bench/envs/base.py#L124-L164">评分器</a> · <a href="https://github.com/sierra-research/tau-bench/blob/59a200c6d575d595120f1cb70fea53cef0632f6b/README.md#L1-L35">旧版榜单</a>. <span class="ref-ids">S11.4-1</span></li>
+<li id="ref-2"><span class="ref-year">2024</span> Sayash Kapoor, Benedikt Stroebl, Zachary S. Siegel, Nitya Nadgir, Arvind Narayanan. <cite>AI Agents That Matter</cite>. <a href="https://arxiv.org/abs/2407.01502v1">表 A1、附录 A.1</a>. <span class="ref-ids">S11.4-2</span></li>
+<li id="ref-7"><span class="ref-year">2024</span> Carlos E. Jimenez, John Yang, Alexander Wettig 等. <cite>SWE-bench: Can Language Models Resolve Real-World GitHub Issues?</cite>. <a href="https://openreview.net/forum?id=VTF8yNQM66">ICLR 2024，§2.1、附录 A.4</a> · <a href="https://github.com/SWE-bench/SWE-bench/blob/02e7a74ffd0b707aab73d203fe87bdc7c76afc8e/swebench/harness/grading.py#L288-L327">两组测试的合分逻辑</a>. <span class="ref-ids">S11.4-7</span></li>
+<li id="ref-8"><span class="ref-year">2024</span> Harsh Trivedi, Tushar Khot, Mareike Hartmann 等. <cite>AppWorld: A Controllable World of Apps and People for Benchmarking Interactive Coding Agents</cite>. <a href="https://arxiv.org/abs/2407.18901">ACL 2024</a> · <a href="https://github.com/StonyBrookNLP/appworld/blob/42b5bcf3cd334fee33f0c37c02070a9f5807add5/guides/developing_new_task_generators.md#L822-L853">断言示例</a> · <a href="https://github.com/StonyBrookNLP/appworld/blob/42b5bcf3cd334fee33f0c37c02070a9f5807add5/src/appworld/evaluator.py#L321-L362">分组计算</a>. <span class="ref-ids">S11.4-8</span></li>
+<li id="ref-13"><span class="ref-year">2024</span> Tianbao Xie, Danyang Zhang, Jixuan Chen 等. <cite>OSWorld: Benchmarking Multimodal Agents for Open-Ended Tasks in Real Computer Environments</cite>. <a href="https://arxiv.org/abs/2404.07972">NeurIPS 2024</a> · <a href="https://github.com/xlang-ai/OSWorld/blob/824274da89357f35f0be3d2dcb5c1f568c0ebf80/README.md#L1-L41">项目版本记录</a>. <span class="ref-ids">S11.4-13</span></li>
+<li id="ref-3"><span class="ref-year">2025</span> Victor Barres, Honghua Dong, Soham Ray, Xujie Si, Karthik Narasimhan. <cite>τ²-Bench: Evaluating Conversational Agents in a Dual-Control Environment</cite>. <a href="https://arxiv.org/abs/2506.07982v1">§4.1–4.3、图 4、表 2</a> · <a href="https://github.com/sierra-research/tau2-bench/blob/9daa383b5fe51615248e320759c86a9e100ba5fa/docs/evaluation.md#L38-L62">后续版本的评分说明</a>. <span class="ref-ids">S11.4-3</span></li>
+<li id="ref-4"><span class="ref-year">2025</span> Yuxuan Zhu, Tengjun Jin, Yada Pruksachatkun 等. <cite>Establishing Best Practices for Building Rigorous Agentic Benchmarks</cite>. <a href="https://arxiv.org/abs/2507.02825v5">§5.2、附录 E.1、E.2、E.5</a>. <span class="ref-ids">S11.4-4</span></li>
+<li id="ref-6"><span class="ref-year">2025</span> Amine El hattami, Megh Thakkar, Nicolas Chapados, Christopher Pal. <cite>WebArena Verified: Reliable Evaluation for Web Agents</cite>. <a href="https://openreview.net/forum?id=94tlGxmqkN">Scaling Environments for Agents Workshop</a> · <a href="https://github.com/ServiceNow/webarena-verified/blob/6473f72db5dcefc97b5725b59e734504edc28a21/assets/dataset/webarena-verified.json#L2912-L2946">修订版配置</a> · <a href="https://github.com/ServiceNow/webarena-verified/blob/6473f72db5dcefc97b5725b59e734504edc28a21/docs/evaluation/index.md#L6-L22">判分说明</a>. <span class="ref-ids">S11.4-6</span></li>
+<li id="ref-9"><span class="ref-year">2025</span> Jiarui Lu, Thomas Holleis, Yizhe Zhang 等. <cite>ToolSandbox: A Stateful, Conversational, Interactive Evaluation Benchmark for LLM Tool Use Capabilities</cite>. <a href="https://aclanthology.org/2025.findings-naacl.65/">Findings of NAACL 2025</a> · <a href="https://github.com/apple-aiml-research/ToolSandbox/blob/c8571d7854316d2e1c5f288e59fe1e34e53f6dd1/tool_sandbox/scenarios/multiple_tool_call_scenarios.py#L1355-L1450">短信任务</a> · <a href="https://github.com/apple-aiml-research/ToolSandbox/blob/c8571d7854316d2e1c5f288e59fe1e34e53f6dd1/tool_sandbox/common/evaluation.py#L961-L982">里程碑与禁区</a>. <span class="ref-ids">S11.4-9</span></li>
+<li id="ref-11"><span class="ref-year">2025</span> Alejandro Cuadron, Pengfei Yu, Yang Liu, Arpit Gupta. <cite>SABER: Small Actions, Big Errors — Safeguarding Mutating Steps in LLM Agents</cite>. <a href="https://arxiv.org/abs/2512.07850v1">预印本，图 3、§5.3、附录 C</a> · <a href="https://github.com/sierra-research/tau2-bench/blob/9daa383b5fe51615248e320759c86a9e100ba5fa/README.md#L110-L117">后续任务修订说明</a>. <span class="ref-ids">S11.4-11</span></li>
+<li id="ref-10"><span class="ref-year">2026</span> Hongliu Cao, Ilias Driouich, Eoin Thomas. <cite>Beyond Task Completion: Revealing Corrupt Success in LLM Agents through Procedure-Aware Evaluation</cite>. <a href="https://arxiv.org/abs/2603.03116v1">预印本，§4–5、式 9、表 3–4</a>. <span class="ref-ids">S11.4-10</span></li>
+<li id="ref-12"><span class="ref-year">2026</span> Thomas Kwa, Ben West, Joel Becker 等. <cite>Measuring AI Ability to Complete Long Software Tasks</cite>. <a href="https://arxiv.org/abs/2503.14499v4">初稿 2025 年，v4 §2.1–2.2、§3.1–3.2.1</a> · <a href="https://github.com/METR/eval-analysis-public/blob/52cb829c7a2efb2d659285c4b1768d191d97f8d2/src/horizon/wrangle/bootstrap.py#L179-L215">回归与分层重抽</a>. <span class="ref-ids">S11.4-12</span></li>
+<li id="ref-14"><span class="ref-year">2026</span> Hongliu Cao. <cite>Policy Loopholes in Agent Evaluation: When Policy Ambiguity Masquerades as Agent Error</cite>. <a href="https://arxiv.org/abs/2609.14400v1">预印本，§1–2</a>. <span class="ref-ids">S11.4-14</span></li>
 </ol></section>
 <nav class="chapter-nav"><a class="nav-prev" href="ch89.html">上一页：11.3 工具调用的强化学习与策略改进</a><a class="nav-toc" href="../index.html#part-h">第 11 篇目录</a><a class="nav-next" href="ch101.html">下一页：12.1 一次改进怎样进入下一轮</a></nav>
 </main></body></html>
