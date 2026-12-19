@@ -57,7 +57,7 @@ adaptive_calls += len(steps)
 \end{aligned}
 \]
 <p>同题各次独立同分布时，这两项分别是未来 \(k\) 次全过和至少一次通过的概率的无偏估计。上例直接算 \((3/4)^2=9/16\)，相当于允许同一条成功记录被抽两遍。有限样本里这样估计全过率一般会偏高。若第二次带着第一次的错误反馈继续做，两次合起来才是一次带重试的运行，应一起记成本，重新从头试验。</p>
-<figure class="lesson-diagram"><img src="../figures/ch90-pass-hat-k.svg" alt="六组两两组合里三组全过。平均单次成功率相同的两批题，连续通过率可能相差很大。"><figcaption>图 11.4-3　左栏数同一题的组合，中栏比较难度分布，右栏用 τ-bench 作者仓库旧版排行榜（提交 59a200c）举例。粉线是 Zhu 等的航空空回复基线。只要评分器始终放过同一批题，多跑几次也发现不了这个缺口。<a class="cite" href="#ref-1">[S11.4-1]</a> <a class="cite" href="#ref-4">[S11.4-4]</a></figcaption></figure>
+<figure class="lesson-diagram"><img src="../figures/ch90-pass-hat-k.svg" alt="六组两两组合里三组全过。平均单次成功率相同的两批题，连续通过率可能相差很大。"><figcaption>图 11.4-3a　左栏数同一题的组合，中栏比较难度分布，右栏用 τ-bench 作者仓库旧版排行榜（提交 59a200c）举例。粉线是 Zhu 等的航空空回复基线。只要评分器始终放过同一批题，多跑几次也发现不了这个缺口。<a class="cite" href="#ref-1">[S11.4-1]</a> <a class="cite" href="#ref-4">[S11.4-4]</a></figcaption></figure>
 <p><strong>为什么不能把平均通过率连乘四次？</strong>若一半题每次都对，一半题每次都错，单次和四次全过的平均概率都是 1/2。若每题成功概率都为 1/2，四次全过的概率就只有 1/16。先平均各题的真实成功概率再乘方，会低估或恰好等于逐题乘方再平均的结果。旧版作者榜单上，GPT-4o 工具调用在零售域的 pass¹ 到 pass⁴ 依次为 0.604、0.491、0.430、0.383，直接算 \(0.604^4\) 仅为 0.133。实测值还受抽样波动影响。<a class="cite" href="#ref-1">[S11.4-1]</a></p>
 <p>复核时还要留意版本。原论文表 2 的 GPT-4o 函数调用在航空域得到 35.2%，模拟用户为 GPT-4-0613，用户温度 1，Agent 温度 0，每题最多 30 个动作。作者仓库后来列出的航空分数为 42.0%。这两行没有构成同条件对照，不能据此声称系统提升了 6.8 个百分点。<a class="cite" href="#ref-1">[S11.4-1]</a></p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/part_h/monthly_audit.py" data-snippet="4"><figcaption>片段 4 · 从重复执行结果估计多次都通过的比例</figcaption><p>从同一任务的运行中不放回抽取 k 次，分子只数全部通过的组合。</p><pre><code class="language-python">def pass_all(rollouts: tuple[bool, ...], k: int) -&gt; float:
@@ -75,6 +75,21 @@ adaptive_calls += len(steps)
 <tr><th scope="row">474<br>取消订单</th><td>核对 305 号订单详情页的状态是否为 Canceled。</td><td>检查结构化成功答复，并核对取消 305 号订单的 POST 请求及其 302 响应。</td></tr>
 </tbody></table>
 <p>第 108 题在两个版本中的参考数值相同，依次是 12、7、5、9、5。原版题面要求按月列出，修订版还限定了字段。把旧答复送给新评分器，测到的差异还会包含格式是否兼容。若要比较 Agent 在新题面下的表现，得重新运行。第 474 题则有另一层区别。记录到请求和重定向，就能在事后离线复查这次操作。若要证明取消确已生效，还要重新读取订单，并确认其他订单没有被误改。</p>
+<figure class="illustration" id="order-evidence">
+<div class="figure-panels">
+  <div><span class="panel-title">(a) 两次操作看到同一条提示（模拟页面）</span><img src="../figures/ch90-request.png" width="1092" height="732" loading="lazy" decoding="async" alt="订单 305 的页面提示取消请求已提交，请稍后刷新查看订单状态"></div>
+  <div><span class="panel-title">(b) 再查两笔订单的状态（假设结果）</span><table>
+<thead><tr><th scope="col">核对项</th><th scope="col">情形甲</th><th scope="col">情形乙</th></tr></thead>
+<tbody>
+<tr><th scope="row">结构化答复</th><td>成功</td><td>成功</td></tr>
+<tr><th scope="row">指定 POST</th><td>返回 302</td><td>返回 302</td></tr>
+<tr><th scope="row">回读 305</th><td>已取消</td><td>仍待处理</td></tr>
+<tr><th scope="row">回读 306</th><td>未变</td><td>未变</td></tr>
+</tbody>
+</table></div>
+</div>
+<figcaption>图 11.4-3b　用 WebArena 第 474 题的判定条件做思想实验。假定两次答复和网络事件都符合修订版要求，两次都能通过。原版核对 305 号订单的状态，只有甲能通过。另查无关的 306 号订单是本例加做的检查，用来发现误改。</figcaption>
+</figure>
 <p>本书逐题统计了两个版本各 812 条配置。原版有 325 题只检查回答，66 题只看网址，282 题只用程序查状态，另有 139 题组合了两种判分器。修订版有 488 题至少检查一项网络事件，其余 324 题只检查结构化答复。前后统计的判据不同，题数也不能换算为准确率的提升。<a href="../examples/RESEARCH_AGENT_EVAL.md">研究笔记</a>列出了版本、计数方法和两道题的原记录。</p>
 <h3>目标改对以后，什么还得保持原样？</h3>
 <p>AppWorld 作者在开发指南里示范如何把一条地址的国家改为指定值。先查哪些表变了，再查改的是哪条记录，有没有增删，最后查哪些字段动过。国家正确却连街道一起改掉，也过不了。同理，若委托助手把核对结果写入审计表，就还要检查交易和退款原表是否保持不变。只比较首尾快照仍有盲区，例如中途发错通知后又把本地记录删了。<a class="cite" href="#ref-8">[S11.4-8]</a></p>

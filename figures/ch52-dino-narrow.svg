@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="598" viewBox="0 0 320 598" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="14" fill="#222">
+  <title>DINO 教师和学生的视图配对及后续的密集约束</title>
+  <defs>
+    <marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#555"/>
+    </marker>
+  </defs>
+  <g text-anchor="middle">
+    <rect x="2" y="2" width="151" height="118" rx="6" fill="#eef9f5" stroke="#009E73" stroke-width="1.5"/>
+    <text x="78" y="24" font-weight="bold">教师 · 只看全局</text>
+    <text x="78" y="48">G1、G2</text>
+    <text x="78" y="70">减中心，低温锐化</text>
+    <text x="78" y="93">softmax → 目标</text>
+    <text x="78" y="111" font-size="12" fill="#A44900">停止梯度</text>
+    <rect x="167" y="2" width="151" height="118" rx="6" fill="#f0f7fc" stroke="#0072B2" stroke-width="1.5"/>
+    <text x="243" y="24" font-weight="bold">学生 · 看全部</text>
+    <text x="243" y="48">G1、G2、L1–L4</text>
+    <text x="243" y="70">除以学生温度</text>
+    <text x="243" y="93">softmax → 预测</text>
+    <text x="243" y="111" font-size="12" fill="#0072B2">梯度更新</text>
+    <path d="M78 120V146M243 120V146" stroke="#555" stroke-width="1.5" marker-end="url(#tip)"/>
+    <rect x="2" y="148" width="316" height="80" rx="6" fill="#fff8ef" stroke="#D55E00" stroke-width="1.5"/>
+    <text x="160" y="170" font-weight="bold">不同视图之间计算交叉熵</text>
+    <text x="160" y="193">教师 G1 → 学生 G2、L1–L4</text>
+    <text x="160" y="215">教师 G2 → 学生 G1、L1–L4</text>
+    <text x="160" y="254">教师参数取学生参数的指数移动平均</text>
+    <text x="160" y="276" fill="#555">动量从 0.996 按余弦升至 1</text>
+  </g>
+  <path d="M0 296H320M0 353H320M0 408H320" stroke="#ddd"/>
+  <g font-weight="bold">
+    <text x="4" y="320">DINO</text>
+    <text x="4" y="377">DINOv2</text>
+    <text x="4" y="432">DINOv3</text>
+  </g>
+  <text x="78" y="320">对齐不同视图的图像级输出</text>
+  <text x="78" y="341">局部 patch 没有直接的学习目标</text>
+  <text x="78" y="377">加入掩码 patch 预测、KoLeo</text>
+  <text x="78" y="398">与 Sinkhorn-Knopp 中心化</text>
+  <text x="78" y="432">训练 100 万步后加入 Gram 约束</text>
+  <text x="78" y="453">保留早期教师的 patch 间关系</text>
+  <path d="M14 474V540H306" fill="none" stroke="#888"/>
+  <path d="M14 531Q105 488 306 477" stroke="#0072B2" stroke-width="2.3" fill="none"/>
+  <path d="M14 535C80 471 105 533 175 531C218 531 244 504 306 498" fill="none" stroke="#E69F00" stroke-width="2.3" stroke-dasharray="6 3"/>
+  <path d="M175 478V540" stroke="#D55E00" stroke-dasharray="3 3"/>
+  <text x="180" y="481" fill="#A44900" font-size="12">启用 Gram</text>
+  <path d="M12 561H33" stroke="#0072B2" stroke-width="2.3"/>
+  <text x="40" y="566" font-size="13">线性分类（CLS）</text>
+  <path d="M164 561H185" stroke="#E69F00" stroke-width="2.3" stroke-dasharray="6 3"/>
+  <text x="192" y="566" font-size="13">VOC patch 分割</text>
+  <text x="160" y="590" text-anchor="middle" font-size="12" fill="#555">随训练步数变化的趋势示意（DINOv3 §4.1–4.2）</text>
+</svg>

@@ -1,4 +1,4 @@
-// 图 2.19-2。离线计算 100 步日程、三个边缘样本和图例用的同一份 ε。
+// 图 2.19-2、7.9-1a。两个实验共用日程、原图与同一份 ε。
 const fs = require("node:fs");
 const path = require("node:path");
 const sharp = require("sharp");
@@ -29,6 +29,42 @@ function gaussian(size) {
   return epsilon;
 }
 
+// 在真实噪声上人为叠加一个局部偏差，各时刻、各颜色通道完全相同。
+// 用浮点 x_t 反解，绝不能从已经裁剪、量化的 ch46-t*.png 反推。
+async function reconstruct(pixels, epsilon, raw, t) {
+  const { signal, noise } = schedule[t];
+  const gain = noise / signal;
+  const image = new Uint8ClampedArray(pixels.length);
+  const heat = new Uint8ClampedArray(pixels.length);
+  let peak = 0;
+  for (let i = 0; i < pixels.length; i += 3) {
+    const x = (i / 3) % raw.width;
+    const y = Math.floor(i / 3 / raw.width);
+    const bias = 0.1 * Math.exp(-((x - 148) ** 2 + (y - 28) ** 2) / 200);
+    let error = 0;
+    for (let c = 0; c < 3; c++) {
+      const x0 = pixels[i + c] / 127.5 - 1;
+      const xt = signal * x0 + noise * epsilon[i + c];
+      const estimate = (xt - noise * (epsilon[i + c] + bias)) / signal;
+      if (Math.abs(estimate - x0 + gain * bias) > 1e-10) {
+        throw new Error("误差换算不一致");
+      }
+      error += Math.abs(estimate - x0) / 3;
+      image[i + c] = 127.5 * (estimate + 1);
+    }
+    peak = Math.max(peak, error);
+    // 绝对误差统一按 0 至 1 线性映射，超过 1 的区域使用端点色。
+    const a = Math.min(1, error);
+    heat[i] = 22 + a * 233;
+    heat[i + 1] = 48 + a * 152;
+    heat[i + 2] = 73 - a * 13;
+  }
+  await sharp(image, { raw }).png().toFile(file(`ch72-estimate-${t}.png`));
+  await sharp(heat, { raw }).extract({ left: 116, top: 2, width: 64, height: 52 })
+    .png().toFile(file(`ch72-error-${t}.png`));
+  console.log(`t = ${t}   误差放大倍数 ${gain.toFixed(2)}   峰值 ${peak.toFixed(3)}`);
+}
+
 async function samples() {
   const raw = { width: 224, height: 224, channels: 3 };
   const pixels = await sharp(file("ch15-tabby.webp")).resize(224, 224)
@@ -48,6 +84,7 @@ async function samples() {
   for (const t of steps) {
     const { signal, noise } = schedule[t];
     await save(`t${t}`, signal, noise);
+    await reconstruct(pixels, epsilon, raw, t);
     console.log(`t = ${t}   ${signal.toFixed(3)} / ${noise.toFixed(3)}`);
   }
 }

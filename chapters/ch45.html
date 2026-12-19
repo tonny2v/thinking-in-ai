@@ -14,7 +14,24 @@
     )
     # 沿通道拼接，不是与 ResNet 相同的逐坐标相加。
     return self.fuse(torch.cat([skip, up], dim=1))
-</code></pre><p class="snippet-source">摘自 architectures/unet.py · TinyUNet.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-18-3">2.18.3　从分割到扩散的条件骨干</h2><p>分割头输出逐像素的类别或前景 logits；去噪网络输出与图像或 latent 同形的噪声、速度或干净样本预测，通常还以时间步或噪声水平为条件，例如 DDPM 把正弦时间嵌入加到每个残差块（Ho 等 2020，附录 B），Latent Diffusion 用跨注意力接入文本等条件（Rombach 等 2022，§3.3）。这个条件是标准做法而非绝对必要：Sun 等（2025，表 2）在 CIFAR-10 上去掉它后，多数模型只是温和退化，确定性 DDIM 采样（100 步 ODE 采样）则失效（FID 3.99→40.90）。本脚本没有时间条件、残差块、注意力或跨注意力等扩展，只核对多尺度路径，不能据它宣称复现完整扩散 U-Net。</p><h2 id="section-2-18-4">2.18.4　用干预检查细节通路</h2><p>先做 forward/backward。浅层卷积位于两条支路的共同上游，它有梯度不能说明跳连被使用；应分别检查融合层接收 skip（前 4 通道）与上采样结果（后 8 通道）的梯度。再分别去掉跳连和去掉深层支路，真实训练后比较边界与大区域的误差。教学设定下的一组干预：16×16 合成图含两个随机矩形，叠加标准差 0.8 的高斯噪声；三种变体各训练 600 步、取 2 个种子平均，在 512 张固定测试图上统计错误率。完整网络的边界像素错误率为 18.2%，内部为 1.13%；去掉跳连后边界升到 21.1%，内部反而降到 0.79%；去掉深层支路后内部升到 1.56%（图 2.18-3）。在这个任务上，跳连主要改善边界，深层支路主要改善内部，完整网络并非在每类像素上都最好。这些数字只说明该合成任务，不代表真实分割性能。</p><figure class="lesson-diagram"><img src="../figures/ch45-skip-ablation.svg" alt="分组柱图：左图为边界像素错误率，完整网络 18.2%，去掉跳连 21.1%，去掉深层支路 18.8%；右图为内部像素错误率，完整 1.13%，去掉跳连 0.79%，去掉深层支路 1.56%；误差线为两个种子的最小与最大值；左下附一张示例输入、真值掩码和边界像素"><figcaption>图 2.18-3　分别移去两条通路后的错误率（教学设定）。去掉跳连时边界错误上升，去掉深层支路时内部错误上升；完整网络是两者的折中，并非在每类像素上都最好。柱高为 2 个种子的平均，细线为两个种子的范围。</figcaption></figure><p>仅看到输出尺寸恢复，并不说明丢掉的细节已被恢复。图像条件、分割标签与噪声目标需要分别设计损失。原论文为了分开相互接触的细胞，还给细胞间的窄背景带加大交叉熵权重，并用弹性形变增广弥补只有 20–35 张的训练图（Ronneberger 等 2015，§3、§4）；边界质量是结构、损失与增广共同作用的结果，不能全部记在跳连上。</p>
+</code></pre><p class="snippet-source">摘自 architectures/unet.py · TinyUNet.forward；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-18-3">2.18.3　从分割到扩散的条件骨干</h2><p>分割头输出逐像素的类别或前景 logits；去噪网络输出与图像或 latent 同形的噪声、速度或干净样本预测，通常还以时间步或噪声水平为条件，例如 DDPM 把正弦时间嵌入加到每个残差块（Ho 等 2020，附录 B），Latent Diffusion 用跨注意力接入文本等条件（Rombach 等 2022，§3.3）。这个条件是标准做法而非绝对必要：Sun 等（2025，表 2）在 CIFAR-10 上去掉它后，多数模型只是温和退化，确定性 DDIM 采样（100 步 ODE 采样）则失效（FID 3.99→40.90）。本脚本没有时间条件、残差块、注意力或跨注意力等扩展，只核对多尺度路径，不能据它宣称复现完整扩散 U-Net。</p><h2 id="section-2-18-4">2.18.4　用干预检查细节通路</h2><p>先做 forward/backward。浅层卷积位于两条支路的共同上游，它有梯度不能说明跳连被使用；应分别检查融合层接收 skip（前 4 通道）与上采样结果（后 8 通道）的梯度。再分别去掉跳连和去掉深层支路，真实训练后比较边界与大区域的误差。教学设定下的一组干预：16×16 合成图含两个随机矩形，叠加标准差 0.8 的高斯噪声；三种变体各训练 600 步、取 2 个种子平均，在 512 张固定测试图上统计错误率。完整网络的边界像素错误率为 18.2%，内部为 1.13%；去掉跳连后边界升到 21.1%，内部反而降到 0.79%；去掉深层支路后内部升到 1.56%（图 2.18-3）。在这个任务上，跳连主要改善边界，深层支路主要改善内部，完整网络并非在每类像素上都最好。这些数字只说明该合成任务，不代表真实分割性能。</p><figure class="lesson-diagram"><img src="../figures/ch45-skip-ablation.svg" alt="分组柱图：左图为边界像素错误率，完整网络 18.2%，去掉跳连 21.1%，去掉深层支路 18.8%；右图为内部像素错误率，完整 1.13%，去掉跳连 0.79%，去掉深层支路 1.56%；误差线为两个种子的最小与最大值；左下附一张示例输入、真值掩码和边界像素"><figcaption>图 2.18-3　分别移去两条通路后的错误率（教学设定）。去掉跳连时边界错误上升，去掉深层支路时内部错误上升；完整网络是两者的折中，并非在每类像素上都最好。柱高为 2 个种子的平均，细线为两个种子的范围。</figcaption></figure>
+<p>逐像素对照三种网络的输出和真值，就能找出错分的位置（图 2.18-4）。去掉跳连后，边界上的错误在每张图上都会变多吗？</p>
+<figure class="illustration" id="unet-pixels">
+<span class="panel-title">(a) 测试集第 1 张图及其标注</span><div class="sample-grid">
+  <div><svg viewBox="0 0 16 16" role="img" aria-label="两个矩形被噪声干扰"><image id="unet-atlas" href="../figures/ch45-test-pixels.png" width="48" height="48"/></svg>带噪输入</div>
+  <div><svg viewBox="16 0 16 16" role="img" aria-label="白色表示两个相接的矩形"><use href="#unet-atlas"/></svg>前景真值</div>
+  <div><svg viewBox="32 0 16 16" role="img" aria-label="橙色为边界上的 88 个像素"><use href="#unet-atlas"/></svg>边界带</div>
+</div><span class="panel-title">(b) 各网络的预测和逐像素误差</span><div class="sample-grid">
+  <div><svg viewBox="0 16 16 16" role="img" aria-label="完整网络的分割结果"><use href="#unet-atlas"/></svg>完整网络</div>
+  <div><svg viewBox="16 16 16 16" role="img" aria-label="移去跳连后的分割结果"><use href="#unet-atlas"/></svg>去掉跳连</div>
+  <div><svg viewBox="32 16 16 16" role="img" aria-label="移去深层支路后的分割结果"><use href="#unet-atlas"/></svg>去掉深层支路</div>
+  <div><svg viewBox="0 32 16 16" role="img" aria-label="完整网络错分 21 个像素"><use href="#unet-atlas"/></svg>误报 20，漏报 1</div>
+  <div><svg viewBox="16 32 16 16" role="img" aria-label="去掉跳连错分 20 个像素"><use href="#unet-atlas"/></svg>误报 18，漏报 2</div>
+  <div><svg viewBox="32 32 16 16" role="img" aria-label="去掉深层支路错分 27 个像素"><use href="#unet-atlas"/></svg>误报 21，漏报 6</div>
+</div>
+<figcaption>图 2.18-4　固定训练种子为 0。末行朱红为误报，蓝色为漏报，计数覆盖整张图。只数橙色边界带内的错误，三列依次为 17、17、23 个。前两列在单张图上打平。汇总 512 张图和两个训练种子后，去掉跳连使边界错误率从 18.19% 升到 21.17%（本次复跑，Linux CPU，PyTorch 2.9.1）。图 2.18-3 的原实验从 18.19% 升到 21.08%。</figcaption>
+</figure>
+<p>仅看到输出尺寸恢复，并不说明丢掉的细节已被恢复。图像条件、分割标签与噪声目标需要分别设计损失。原论文为了分开相互接触的细胞，还给细胞间的窄背景带加大交叉熵权重，并用弹性形变增广弥补只有 20–35 张的训练图（Ronneberger 等 2015，§3、§4）；边界质量是结构、损失与增广共同作用的结果，不能全部记在跳连上。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/unet.py" data-snippet="3"><figcaption>片段 3 · 两条通路都要参与学习</figcaption><p>浅层卷积是两条支路的共同上游，它的梯度可能只来自深层支路；所以按融合层的输入通道分别检查两条通路。</p><pre><code class="language-python">model = TinyUNet()
 x = torch.randn(2, 1, 16, 16)
 prediction = model(x)
@@ -131,7 +148,8 @@ def boundary(mask):
     return high != low
 
 
-def run(mode, seed, steps=600):
+def predict_test_set(mode, seed, steps=600):
+    &quot;&quot;&quot;让汇总统计和逐像素对照图共用训练过程与同一批测试输入。&quot;&quot;&quot;
     torch.manual_seed(seed)
     model = Ablated(mode)
     optimizer = torch.optim.Adam(model.parameters(), lr=3e-3)
@@ -144,7 +162,13 @@ def run(mode, seed, steps=600):
         optimizer.step()
     x, mask = make_batch(torch.Generator().manual_seed(999), n=512)
     with torch.no_grad():
-        wrong = (model(x) &gt; 0).float() != mask
+        prediction = (model(x) &gt; 0).float()
+    return x, mask, prediction
+
+
+def run(mode, seed, steps=600):
+    _, mask, prediction = predict_test_set(mode, seed, steps)
+    wrong = prediction != mask
     edge = boundary(mask)
     return wrong[edge].float().mean().item(), wrong[~edge].float().mean().item()
 

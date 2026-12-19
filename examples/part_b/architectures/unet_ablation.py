@@ -44,7 +44,8 @@ def boundary(mask):
     return high != low
 
 
-def run(mode, seed, steps=600):
+def predict_test_set(mode, seed, steps=600):
+    """让汇总统计和逐像素对照图共用训练过程与同一批测试输入。"""
     torch.manual_seed(seed)
     model = Ablated(mode)
     optimizer = torch.optim.Adam(model.parameters(), lr=3e-3)
@@ -57,7 +58,13 @@ def run(mode, seed, steps=600):
         optimizer.step()
     x, mask = make_batch(torch.Generator().manual_seed(999), n=512)
     with torch.no_grad():
-        wrong = (model(x) > 0).float() != mask
+        prediction = (model(x) > 0).float()
+    return x, mask, prediction
+
+
+def run(mode, seed, steps=600):
+    _, mask, prediction = predict_test_set(mode, seed, steps)
+    wrong = prediction != mask
     edge = boundary(mask)
     return wrong[edge].float().mean().item(), wrong[~edge].float().mean().item()
 

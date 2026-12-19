@@ -226,6 +226,23 @@
 </figure>
 
 <p><strong>视频</strong>在图像的两个空间方向之外，多了一个时间方向。3.4.2 节已经介绍了 ViViT 的两种切法：均匀抽帧时，每个单元只覆盖一帧里的一个小块，一共有 \(n_t \cdot n_h \cdot n_w\) 个单元送进 Transformer；管块嵌入时，每个单元覆盖连续若干帧里的同一块区域 <a class="cite" href="#ref-7">[S3-7]</a>。前者让时间方向的关系全部交给横向混合，后者在读入时就把短时间内的变化揉进了单元。这两种切法孰优孰劣，取决于读入参数的起点。论文在单元数相同的条件下做过对照（32 帧输入，均匀抽 8 帧对比时间长度为 4 的管块；Transformer 都从预训练的图像 ViT 开始）：在 Kinetics-400 上，均匀抽帧的 top-1 准确率是 78.5%；管块嵌入层随机初始化只有 73.2%，只在中间一帧放入图像模型的嵌入、其余帧置零（初始时等价于均匀抽帧）则达到 79.2%；常用的 filter inflation 初始化（把图像嵌入的权重均分到各帧）为 77.6%，也不如均匀抽帧（论文表 1，ViViT-B）<a class="cite" href="#ref-7">[S3-7]</a>。把工作搬到读入，读入这一步也得有一个好的起点。</p>
+<figure class="illustration" id="video-tubelet">
+<span class="panel-title">(a) 在四帧中取同一个空间位置</span><div class="sample-grid four">
+  <div><svg viewBox="0 0 640 400" role="img" aria-label="第 1 帧，固定相机拍到向右移动的小车"><image id="tubelet-t1" href="../figures/ch03-car-t1.webp" width="640" height="400"/><path d="M64 0V400M192 0V400M320 0V400M448 0V400M576 0V400M0 136H640M0 264H640" fill="none" stroke="#ffffff" stroke-opacity=".65" stroke-width="3"/><rect x="320" y="136" width="128" height="128" fill="none" stroke="white" stroke-width="12"/><rect x="320" y="136" width="128" height="128" fill="none" stroke="#0072B2" stroke-width="6"/></svg>第 1 帧</div>
+  <div><svg viewBox="0 0 640 400" role="img" aria-label="第 2 帧，固定相机拍到向右移动的小车"><image id="tubelet-t2" href="../figures/ch03-car-t2.webp" width="640" height="400"/><path d="M64 0V400M192 0V400M320 0V400M448 0V400M576 0V400M0 136H640M0 264H640" fill="none" stroke="#ffffff" stroke-opacity=".65" stroke-width="3"/><rect x="320" y="136" width="128" height="128" fill="none" stroke="white" stroke-width="12"/><rect x="320" y="136" width="128" height="128" fill="none" stroke="#0072B2" stroke-width="6"/></svg>第 2 帧</div>
+  <div><svg viewBox="0 0 640 400" role="img" aria-label="第 3 帧，固定相机拍到向右移动的小车"><image id="tubelet-t3" href="../figures/ch03-car-t3.webp" width="640" height="400"/><path d="M64 0V400M192 0V400M320 0V400M448 0V400M576 0V400M0 136H640M0 264H640" fill="none" stroke="#ffffff" stroke-opacity=".65" stroke-width="3"/><rect x="320" y="136" width="128" height="128" fill="none" stroke="white" stroke-width="12"/><rect x="320" y="136" width="128" height="128" fill="none" stroke="#0072B2" stroke-width="6"/></svg>第 3 帧</div>
+  <div><svg viewBox="0 0 640 400" role="img" aria-label="第 4 帧，固定相机拍到向右移动的小车"><image id="tubelet-t4" href="../figures/ch03-car-t4.webp" width="640" height="400"/><path d="M64 0V400M192 0V400M320 0V400M448 0V400M576 0V400M0 136H640M0 264H640" fill="none" stroke="#ffffff" stroke-opacity=".65" stroke-width="3"/><rect x="320" y="136" width="128" height="128" fill="none" stroke="white" stroke-width="12"/><rect x="320" y="136" width="128" height="128" fill="none" stroke="#0072B2" stroke-width="6"/></svg>第 4 帧</div>
+</div><span class="panel-title">(b) 逐帧读入得到四个单元，按两帧一组读入得到两个管块</span><div class="sample-grid four">
+  <div><svg viewBox="320 136 128 128" role="img" aria-label="固定窗口内出现路面和背景" class="crop"><use href="#tubelet-t1"/></svg>块 1</div>
+  <div><svg viewBox="320 136 128 128" role="img" aria-label="固定窗口内出现车身右端" class="crop"><use href="#tubelet-t2"/></svg>块 2</div>
+  <div><svg viewBox="320 136 128 128" role="img" aria-label="固定窗口内出现车身中段" class="crop"><use href="#tubelet-t3"/></svg>块 3</div>
+  <div><svg viewBox="320 136 128 128" role="img" aria-label="固定窗口内出现车身左端" class="crop"><use href="#tubelet-t4"/></svg>块 4</div>
+  <div class="paired">块 1、2 → 管块 1</div>
+  <div class="paired">块 3、4 → 管块 2</div>
+</div>
+<figcaption>图 3.4-10　固定相机下的小车运动示意。蓝框始终停在原处，小车依次驶过窗口。一个管块把连续两帧中同一位置的像素一起投影成一个向量。这里固定四帧输入，只数蓝框处的单元，论文的等单元数对照另行调整了抽帧数。</figcaption>
+</figure>
+
 
 <h2 id="section-3-4-7">3.4.7　放进框架</h2>
 

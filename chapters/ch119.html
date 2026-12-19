@@ -52,6 +52,41 @@
 <p>图像增强大致分两类。第一类改输入、不改标签，默认不变性成立：随机裁剪、翻转、颜色扰动，以及 Cutout。DeVries 与 Taylor 的 Cutout 在随机位置遮掉一个方块，CIFAR-10 取 16×16，CIFAR-100 取 8×8，类别越多最优方块越小（§4.1）；方块中心在整张图内均匀选取，允许方块部分落在图外，作者说这一点对效果至关重要（§3.2）。在标准翻转加裁剪的基础上，ResNet-18 在 CIFAR-10 上的测试错误率由 4.72% 降到 3.99%（表 1）<a class="cite" href="#ref-4">[S6.4-1]</a>。</p>
 <p>第二类同时改输入和标签。mixup 取两条样本做凸组合 \(\tilde x=\lambda x_i+(1-\lambda)x_j\)，\(\tilde y=\lambda y_i+(1-\lambda)y_j\)，\(\lambda\sim\mathrm{Beta}(\alpha,\alpha)\)，\(\alpha\to0\) 时退回普通经验风险最小化（§2）；作者把它表述为一种邻域风险最小化（§5）。ImageNet 上 \(\alpha\in[0.1,0.4]\) 有效，\(\alpha\) 大时欠拟合（§3.1）；ResNet-50 训练 200 个 epoch，top-1 错误率由 23.6% 降到 22.1%（表 1）<a class="cite" href="#ref-5">[S6.4-2]</a>。因为交叉熵对目标线性，软标签的损失恰好等于两份硬标签交叉熵按 \(\lambda\) 加权，实现时不必构造软标签（实验断言了这一等式）。CutMix 把 B 图中的一个矩形贴到 A 图上，标签按面积混合：\(\lambda\) 取自均匀分布，框宽高为 \(W\sqrt{1-\lambda}\)、\(H\sqrt{1-\lambda}\)，中心均匀落点（§3.1，式 (1)(2)）。ResNet-50 在 ImageNet 上的 top-1 错误率：基线 23.68%，Cutout 22.93%，Mixup 22.58%，CutMix 21.40%（表 3）<a class="cite" href="#ref-6">[S6.4-3]</a>。</p>
 <p>CutMix 有一个容易漏掉的细节：框越界时被裁掉，附录算法 A1 随后按实际粘贴面积重算 \(\lambda\) <a class="cite" href="#ref-6">[S6.4-3]</a>。实验在 32×32 图上抽 1000 次（片段 2），每次都核对标签权重等于真实像素比例；名义 \(\lambda\) 的均值为 0.516，重算后为 0.707。也就是说，实际的标签混合比例并不服从均匀分布，而是偏向 A 图。若实现里省掉重算，标签与像素就不再对应，等于引入了系统性的标签噪声。</p>
+<figure class="illustration" id="cutmix-area">
+<span class="panel-title">(a) 同一对图像的四种增强方式</span><div class="sample-grid">
+  <div><svg viewBox="0 0 32 32" role="img" aria-label="原图 A · 猫"><image id="mix-source" href="../figures/ch69-shared-grass.webp" width="64" height="32"/></svg>原图 A · 猫</div>
+  <div><svg viewBox="6 5 20 20" role="img" aria-label="裁剪 · A"><use href="#mix-source"/></svg>裁剪 · A</div>
+  <div><svg viewBox="0 0 32 32" role="img" aria-label="Cutout · A"><use href="#mix-source"/><rect x="13" y="11" width="10" height="10" fill="#283035"/></svg>Cutout · A</div>
+  <div><svg viewBox="32 0 32 32" role="img" aria-label="原图 B · 狗"><use href="#mix-source"/></svg>原图 B · 狗</div>
+  <div><svg viewBox="0 0 32 32" role="img" aria-label="mixup"><use href="#mix-source"/><g opacity=".25" color-interpolation="sRGB"><use href="#mix-source" x="-32"/></g></svg>mixup</div>
+  <div><svg viewBox="0 0 32 32" role="img" aria-label="CutMix"><use href="#mix-source"/><svg x="0" y="8" width="8" height="16" viewBox="0 8 8 16" overflow="hidden"><use href="#mix-source" x="-32"/></svg><rect x="0.125" y="8" width="7.875" height="16" fill="none" stroke="white" stroke-width="0.5"/><rect x="0.125" y="8" width="7.875" height="16" fill="none" stroke="#0072B2" stroke-width="0.25"/></svg>CutMix</div>
+</div><div class="figure-panels">
+  <div><span class="panel-title">(b) 框的中心落在 32 × 32 网格的左边界</span><svg viewBox="0 0 304 164" role="img" aria-label="以左边界中点为中心放置边长 16 格的正方形，左半框越界，右半框占全图的八分之一">
+  <g transform="translate(52 2) scale(5)">
+    <use href="#mix-source" clip-path="url(#area-limit)"/>
+    <clipPath id="area-limit"><rect width="32" height="32"/></clipPath>
+    <svg x="0" y="8" width="8" height="16" viewBox="0 8 8 16" overflow="hidden"><use href="#mix-source" x="-32"/></svg>
+    <rect x="-8" y="8" width="8" height="16" stroke="#D55E00" stroke-width=".45" stroke-dasharray="1 1" fill="#D55E00" fill-opacity=".09"/>
+    <rect x="0" y="8" width="8" height="16" stroke="white" stroke-width=".85" fill="none"/>
+    <rect x="0" y="8" width="8" height="16" stroke="#0072B2" stroke-width=".45" fill="none"/>
+  </g>
+  <g font-size="13" text-anchor="middle">
+    <text transform="translate(36 82) rotate(-90)" fill="#A44900">越界 8 格</text>
+    <text transform="translate(72 82) rotate(-90)" stroke="white" stroke-width="3" paint-order="stroke" fill="#005787">贴入 8 格</text>
+    <text x="258" y="52">原框</text><text x="258" y="72">16 × 16</text>
+    <text x="258" y="103">贴入</text><text x="258" y="123">8 × 16</text>
+  </g>
+</svg></div>
+  <div><span class="panel-title">(c) 按实际贴入面积重算标签</span><table>
+<thead><tr><th scope="col">框</th><th scope="col">A 的权重</th><th scope="col">B 的权重</th></tr></thead>
+<tbody>
+<tr><th scope="row">原定</th><td>75%</td><td>25%</td></tr>
+<tr><th scope="row">裁去越界部分</th><td>87.5%</td><td>12.5%</td></tr>
+</tbody>
+</table></div>
+</div>
+<figcaption>图 6.4-2　裁剪和 Cutout 都沿用 A 的标签。mixup 把 B 以 25% 的权重混入每个像素。CutMix 从 B 取同一位置的矩形覆盖 A，蓝框内只露出一点狗爪和草地，B 的标签权重仍按面积算，等于 8 × 16 / 32² = 12.5%。网格表示面积，底图保留细节以便观察。</figcaption>
+</figure>
 <p>混合类增强并不假定 \(P(y\mid gx)=P(y\mid x)\)，它假定的是“输入的部分混合对应标签的同比例混合”。对 CutMix 而言，若贴上的矩形恰好盖住 A 图的目标物体，标签仍给 A 留下 \(\lambda\) 的份额，这时标签保持性同样被破坏，只是以概率出现。</p>
 <p>手工挑选增强组合与强度的搜索空间很大。RandAugment 把它压到两个整数：每张图从 14 种变换中等概率选 \(N\) 个依次施加，所有变换共用一个强度 \(M\)（§3，图 2）；搜索空间约 \(10^2\)，AutoAugment 约 \(10^{32}\)（表 1）。ResNet-50 上它与 AutoAugment 同为 77.6% top-1（表 3）。在 CIFAR-10 的 Wide-ResNet 上，最优强度随网络变大、训练集变大而单调上升（§4.1，图 3）<a class="cite" href="#ref-9">[S6.4-4]</a>。可以用 6.4.1 的偏差–方差权衡来理解：模型容量越大，方差项越重要，越能承受强增强带来的偏差。</p>
 <p>平均准确率上升，不等于每一类都受益。Balestriero、Bottou 与 LeCun 发现，ImageNet 上的 ResNet-50 加入随机裁剪后，“barn spider”类的测试准确率从 68% 降到 46%（摘要）；增强越强，平均准确率越高，同时部分类别的准确率越低，Welch t 检验在 95% 置信度下对 4.4% 的类别拒绝了“无影响”的原假设（§2.3，图 4）<a class="cite" href="#ref-14">[S6.4-7]</a>。裁剪掉的区域恰好是区分这些类别的证据。评估增强应同时报告逐类指标，而不只是平均值。</p>

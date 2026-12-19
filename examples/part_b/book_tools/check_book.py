@@ -43,6 +43,9 @@ class Page(HTMLParser):
         for key, value in attrs:
             if key in ("src", "href") and value:
                 self.links.append(value)
+            if key == "srcset" and value and "data:" not in value:
+                # 窄屏和打印可能使用不同的机制图，逐一检查本地候选文件。
+                self.links.extend(item.split()[0] for item in value.split(",") if item.strip())
         if tag not in {
             "meta",
             "link",
