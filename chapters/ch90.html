@@ -86,39 +86,39 @@ adaptive_calls += len(steps)
 <h3>同一批对话，换一个通过条件</h3>
 <p>Cao、Driouich 和 Thomas 在预印本中提出了过程评测方法（Procedure-Aware Evaluation，PAE），用它给 τ-bench 的对话重新判分。每题运行四次，用 GPT-4.1 扮演用户。先保留原有结果判定，再让 GPT-5 读政策、任务标注和完整记录，检查六项要求。Agent 的行动是否合规，政策解释是否准确，说法和执行是否一致，引用数据是否属实，有没有遵循用户意图，有没有答全问题。只有原判定和这六项检查全部通过，才算成功（§4、式 9）。<a class="cite" href="#ref-10">[S11.4-10]</a></p>
 <figure class="illustration" id="retail-gates">
-  <svg viewBox="0 0 680 365" role="img" aria-labelledby="retail-title retail-desc" xmlns="http://www.w3.org/2000/svg" font-size="24" fill="#203747">
+  <svg viewBox="0 0 680 365" role="img" aria-labelledby="retail-title retail-desc" xmlns="http://www.w3.org/2000/svg" font-size="24" fill="#222">
     <title id="retail-title">三种 Agent 在同一批零售任务上的两种成功率</title>
     <desc id="retail-desc">加入六项检查前后，GPT-5 从 79% 降至 58%，Kimi-K2-Thinking 从 61% 降至 27%，Mistral-Large-3 从 68% 降至 16%。后两者的次序互换。</desc>
-    <rect x="103" y="10" width="45" height="19" fill="#d6e9f3" stroke="#285a73" stroke-width="2"/>
+    <rect x="103" y="10" width="45" height="19" fill="#E5F3FA" stroke="#0072B2" stroke-width="2"/>
     <text x="160" y="29">原判定</text>
-    <rect x="315" y="10" width="45" height="20" fill="#0065a0"/>
+    <rect x="315" y="10" width="45" height="20" fill="#0072B2"/>
     <text x="372" y="29">原判定加六项检查</text>
-    <g fill="#4a6376" font-size="22" text-anchor="middle">
+    <g fill="#555" font-size="22" text-anchor="middle">
       <text x="236" y="79">0</text><text x="416" y="79">50%</text><text x="596" y="79">100%</text>
     </g>
-    <text x="8" y="79" font-size="22" fill="#4a6376">单次成功率</text>
-    <path d="M236 91V358 M416 91V358 M596 91V358" stroke="#becbd4" stroke-width="1.5"/>
-    <path d="M8 180H672 M8 270H672" stroke="#dbe3e9" stroke-width="1.5"/>
+    <text x="8" y="79" font-size="22" fill="#555">单次成功率</text>
+    <path d="M236 91V358 M416 91V358 M596 91V358" stroke="#ddd" stroke-width="1.5"/>
+    <path d="M8 180H672 M8 270H672" stroke="#e5e5e5" stroke-width="1.5"/>
     <g transform="translate(0 105)">
       <text x="8" y="41">GPT-5</text>
-      <rect x="236" width="284.4" height="24" fill="#d6e9f3" stroke="#285a73" stroke-width="2"/>
-      <rect x="236" y="35" width="208.8" height="25" fill="#0065a0"/>
+      <rect x="236" width="284.4" height="24" fill="#E5F3FA" stroke="#0072B2" stroke-width="2"/>
+      <rect x="236" y="35" width="208.8" height="25" fill="#0072B2"/>
       <text x="666" y="21" text-anchor="end">79%</text>
-      <text x="666" y="57" text-anchor="end" font-weight="700" fill="#00547f">58%</text>
+      <text x="666" y="57" text-anchor="end" font-weight="700" fill="#0072B2">58%</text>
     </g>
     <g transform="translate(0 195)">
       <text x="8" y="41">Kimi-K2-Thinking</text>
-      <rect x="236" width="219.6" height="24" fill="#d6e9f3" stroke="#285a73" stroke-width="2"/>
-      <rect x="236" y="35" width="97.2" height="25" fill="#0065a0"/>
+      <rect x="236" width="219.6" height="24" fill="#E5F3FA" stroke="#0072B2" stroke-width="2"/>
+      <rect x="236" y="35" width="97.2" height="25" fill="#0072B2"/>
       <text x="666" y="21" text-anchor="end">61%</text>
-      <text x="666" y="57" text-anchor="end" font-weight="700" fill="#00547f">27%</text>
+      <text x="666" y="57" text-anchor="end" font-weight="700" fill="#0072B2">27%</text>
     </g>
     <g transform="translate(0 285)">
       <text x="8" y="41">Mistral-Large-3</text>
-      <rect x="236" width="244.8" height="24" fill="#d6e9f3" stroke="#285a73" stroke-width="2"/>
-      <rect x="236" y="35" width="57.6" height="25" fill="#0065a0"/>
+      <rect x="236" width="244.8" height="24" fill="#E5F3FA" stroke="#0072B2" stroke-width="2"/>
+      <rect x="236" y="35" width="57.6" height="25" fill="#0072B2"/>
       <text x="666" y="21" text-anchor="end">68%</text>
-      <text x="666" y="57" text-anchor="end" font-weight="700" fill="#00547f">16%</text>
+      <text x="666" y="57" text-anchor="end" font-weight="700" fill="#0072B2">16%</text>
     </g>
   </svg>
   <figcaption>图 11.4-4　同一批零售对话，上条按原条件判定，下条还要通过六项过程检查。哪两个模型的排名互换了？数据取自 Cao 等预印本 v1 表 3。<a class="cite" href="#ref-10">[S11.4-10]</a></figcaption>

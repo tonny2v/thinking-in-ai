@@ -35,11 +35,26 @@
 <figure class="lesson-diagram"><img src="../figures/ch55-clip-batch-matrix.svg" alt="左：4 张图与 4 段文字的余弦相似度矩阵（教学设定），对角线粗框为训练目标，图 1 与文 4 的格子用斜线标为未标注的真匹配。右上：第 1 行 softmax 在 exp(a)=14.3 时为 0.614、0.026、0.013、0.347，在 exp(a)=100 时为 0.982、约 0、约 0、0.018。右下：双向交叉熵 L 分别为 0.321 和 0.011"><figcaption>图 4.6-3　行方向为每张图找文字，列方向为每段文字找图，目标都在对角线上。exp(a)（温度的倒数）越大、温度越低，相同的余弦差距被放得越大；批内的近似重复会被错误地当作负例。矩阵数值为教学设定；温度初值、上限与批大小见 CLIP arXiv 版 §2.5。</figcaption></figure>
 <p>再试一次图文匹配。图 4.6-4 中，哪一幅配得上“桌上有杯子和书”？如果再加上“杯子在书的左边”呢？</p>
 <figure class="illustration">
-  <div class="illustration-pair">
-    <img src="../figures/ch55-cup-and-book.webp" width="1254" height="1254" loading="lazy" decoding="async" alt="左图中，蓝杯在橙色书本的左侧。">
-    <img class="mirror" src="../figures/ch55-cup-and-book.webp" width="1254" height="1254" loading="lazy" decoding="async" alt="右图是水平镜像，蓝杯在书本的右侧。">
+  <div class="figure-panels">
+    <div>
+      <span class="panel-title">(a) 同一组物品，水平翻转前后</span>
+      <div class="illustration-pair">
+        <img src="../figures/ch55-cup-and-book.webp" width="1254" height="1254" loading="lazy" decoding="async" alt="左图中，蓝杯在橙色书本的左侧。">
+        <img class="mirror" src="../figures/ch55-cup-and-book.webp" width="1254" height="1254" loading="lazy" decoding="async" alt="右图是水平镜像，蓝杯在书本的右侧。">
+      </div>
+    </div>
+    <div>
+      <span class="panel-title">(b) 两句描述的匹配结果</span>
+      <table>
+        <thead><tr><th scope="col">描述</th><th scope="col">原图（左）</th><th scope="col">镜像（右）</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">桌上有杯子和书</th><td>符合</td><td>符合</td></tr>
+          <tr><th scope="row">杯子在书的左边</th><td>符合</td><td>不符合</td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
-  <figcaption>图 4.6-4　第一句两幅都对，第二句只有左图符合。两幅图里的物品完全相同。要排除右图，表示里还得保留杯子和书的相对位置。</figcaption>
+  <figcaption>图 4.6-4　只看有哪些物品，两幅图都能匹配第一句。要排除右图，表示里还得保留杯子和书的相对位置。</figcaption>
 </figure>
 <h2 id="section-4-6-5">4.6.5　融合：让表示依赖于问题</h2>
 <p>LLaVA 一类路线把视觉编码器输出经投影或连接器接到语言模型，图像 token 与文本在后续层交互 <a class="cite" href="#ref-6">[S4.6-2]</a>。最初的 LLaVA 用一个线性矩阵，把 224 像素输入的 16×16 网格特征变成 256 个视觉 token；LLaVA-1.5 改用两层 MLP，并把输入提高到 336 像素，每张图变成 24×24=576 个 token（两个数都由分辨率和 14 像素 patch 推得）<a class="cite" href="#ref-6">[S4.6-2]</a>。Flamingo 一类路线则使用压缩视觉表示与插入式交叉注意力 <a class="cite" href="#ref-4">[S4.6-3]</a>。前者要关注视觉 token 数和上下文预算，后者要关注交互层频率、记忆接口与哪些模态参数被冻结（图 4.6-5）。</p>

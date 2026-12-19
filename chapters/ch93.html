@@ -13,7 +13,31 @@
 <p>10.3.1 的时延和上面的屋顶线数字都来自手算。下面换一个按轮次计数的调度例子。</p><h2 id="request-scheduling">10.3.3　请求结束后，空槽位怎样补进新请求</h2>
 <p>洗衣房里，两台机器一台还在转，一台空着。这时又送来一篮衣服（图 10.3-4）。如果规定同一批机器必须一起开工，空出来的那台要等多久？</p>
 <figure class="illustration">
-  <img src="../figures/ch93-laundry.webp" width="1774" height="887" loading="lazy" decoding="async" alt="左边的滚筒里还有衣服和泡沫，右边的空滚筒开着门，旁边有一篮待洗衣物。">
+  <div class="figure-panels">
+    <div>
+      <span class="panel-title">(a) 一台还在洗，另一台已空闲</span>
+      <img src="../figures/ch93-laundry.webp" width="1774" height="887" loading="lazy" decoding="async" alt="左边的滚筒里还有衣服和泡沫，右边的空滚筒开着门，旁边有一篮待洗衣物。">
+    </div>
+    <div>
+      <span class="panel-title">(b) 下一轮的两个解码槽位</span>
+      <svg viewBox="0 0 360 180" role="img" aria-label="下一轮，左槽位继续处理原请求。按固定批次调度，右槽位保持空闲。允许逐轮补位，右槽位就能开始处理新请求。" font-size="14" fill="#222" text-anchor="middle">
+        <text x="82" y="17">调度规则</text><text x="205" y="17">左槽位</text><text x="307" y="17">右槽位</text>
+        <path d="M6 28H354 M6 97H354 M6 166H354" stroke="#ddd"/>
+        <defs>
+          <g id="busy-slot">
+            <rect x="159" y="0" width="92" height="38" rx="4" fill="#E5F3FA" stroke="#0072B2"/>
+            <text x="205" y="24">继续处理</text>
+          </g>
+        </defs>
+        <text x="82" y="68">固定批次</text><use href="#busy-slot" y="44"/>
+        <rect x="261" y="44" width="92" height="38" rx="4" stroke="#888" stroke-dasharray="4 3" fill="#fafafa"/>
+        <text x="307" y="68" fill="#666">空闲</text>
+        <text x="82" y="137">逐轮补位</text><use href="#busy-slot" y="113"/>
+        <rect x="261" y="113" width="92" height="38" rx="4" fill="#E2F5EF" stroke="#009E73"/>
+        <text x="307" y="137">接入新请求</text>
+      </svg>
+    </div>
+  </div>
   <figcaption>图 10.3-4　按批开机，右边的机器要等左边洗完。允许随到随补，右边就能先开工。把两台机器想成两个解码槽位，下一轮能否接入新请求，取决于调度规则。</figcaption>
 </figure>
 <p>A、B、C 分别在第 1、2、3 轮准备完毕，需要生成 3、1、2 个 token。假定每轮等时，两条序列可以同时各生成一个 token。固定批次要等当前整批结束才能接人。逐轮补位则可以把刚准备好的请求补进空槽。按单次模型迭代、而不是按整条请求来安排批次，这种做法由 Orca 提出，称为迭代级调度。论文把请求级批次的问题概括为两点：先结束的请求不能提前返回，新到的请求要等整批结束才能加入 <a class="cite" href="#ref-4">[S10.3-4]</a>。<a href="ch99.html">10.5 节</a>再看 vLLM 怎样用 token 预算和可用 KV 块来实现这条规则。第 2 轮，A 仍在运行，B 可以进来一起生成，并在这一轮完成。</p>

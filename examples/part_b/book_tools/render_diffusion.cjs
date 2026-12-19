@@ -58,29 +58,29 @@ function plot() {
   function curve(key, color, style) {
     const points = schedule.map((s, t) => `${x(t)},${y(s[key])}`).join(" ");
     const markers = steps.map(t =>
-      `<circle cx="${x(t)}" cy="${y(schedule[t][key])}" r="4.5"/>`
+      `<circle cx="${x(t)}" cy="${y(schedule[t][key])}" r="3.5"/>`
     ).join("");
-    return `<g stroke="${color}" fill="white" stroke-width="3">
+    return `<g stroke="${color}" fill="white" stroke-width="2">
     <polyline points="${points}" fill="none" ${style}/>
     ${markers}
   </g>`;
   }
-  const ticks = steps.map(t => `<path d="M${x(t)} 46V170" stroke="#becbd4" stroke-dasharray="3 3"/><text x="${x(t)}" y="193">${t}</text>`).join("\n    ");
-  fs.writeFileSync(file("ch46-coefficients.svg"), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 204" font-family="sans-serif" font-size="16" fill="#203747">
+  const ticks = steps.map(t => `<path d="M${x(t)} 46V170" stroke="#ddd" stroke-dasharray="3 3"/><text x="${x(t)}" y="193">${t}</text>`).join("\n    ");
+  fs.writeFileSync(file("ch46-coefficients.svg"), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 204" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" font-size="14" fill="#222">
   <title>加噪系数随代码下标 t 的变化</title>
-  <path d="M14 17H50" stroke="#0065a0" stroke-width="3"/>
-  <text x="57" y="23">原图系数</text>
-  <path d="M174 17H210" stroke="#b64400" stroke-width="3" stroke-dasharray="7 4"/>
-  <text x="217" y="23">噪声系数</text>
-  <path d="M36 46H342M36 108H342M36 170H342" stroke="#cbd6dd"/>
-  <path d="M36 46V170H342" fill="none" stroke="#657884"/>
-  <g text-anchor="end"><text x="29" y="52">1</text><text x="29" y="114">0.5</text><text x="29" y="175">0</text></g>
+  <path d="M42 17H72" stroke="#0072B2" stroke-width="2"/>
+  <text x="79" y="22">原图系数</text>
+  <path d="M205 17H235" stroke="#D55E00" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="242" y="22">噪声系数</text>
+  <path d="M36 46H342M36 108H342M36 170H342" stroke="#e5e5e5"/>
+  <path d="M36 46V170H342" fill="none" stroke="#666"/>
+  <g text-anchor="end"><text x="29" y="51">1</text><text x="29" y="113">0.5</text><text x="29" y="175">0</text></g>
   <g text-anchor="middle">
     <text x="36" y="193">0</text>
     ${ticks}
   </g>
-  ${curve("signal", "#0065a0", "")}
-  ${curve("noise", "#b64400", 'stroke-dasharray="7 4"')}
+  ${curve("signal", "#0072B2", "")}
+  ${curve("noise", "#D55E00", 'stroke-dasharray="6 4"')}
 </svg>\n`);
 }
 

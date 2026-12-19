@@ -236,27 +236,45 @@
 <p>剩下三件工具看损失地形。Goodfellow 等沿初始化到解的直线 \(\theta=(1-\alpha)\theta_0+\alpha\theta_1\) 求目标函数，发现这个截面近似凸（§2） <a class="cite" href="#ref-2">[S9.5-42]</a>。程序在下面 LMC 实验的教师任务上复现：训练损失从 1.417 降到 0.110，11 个点单调下降，上升 0 次（图 9.5-4 右）；插值要写清用的是训练集还是测试集。Li 等的 2D 切片是 \(f(\alpha,\beta)=L(\theta^*+\alpha\delta+\beta\eta)\)（§3 式 1），两个随机方向逐 filter 归一化，\(d_{i,j}\leftarrow d_{i,j}/\|d_{i,j}\|\cdot\|\theta_{i,j}\|\)，全连接层按神经元取 filter（§4），BN 参数不加扰动（§3 脚注 2）；不做这一步，尺度不变性会让图形完全由权重范数决定。他们也指出 1D 插值很难看到非凸性（§3），另用 \(|\lambda_{\min}/\lambda_{\max}|\) 的热图量化非凸程度（§6），用参数轨迹的 PCA 方向画优化路径（§7） <a class="cite" href="#ref-10">[S9.5-43]</a>。随机方向与 Hessian 顶特征向量的重叠平方期望只有 \(1/P\)，前面 SLQ 中 \(\lambda_{\max}\) 节点的权重就是这个量，所以随机切片看到的是 bulk 的平均曲率，几乎看不到最尖的方向（本章推导）；51×51 的网格就是 2601 次全量前向（本章估算）。</p>
 <p>只看一条直线，能断定两个解之间一定要跨过高损失区吗？把参数位置想成地图上的位置，把损失想成海拔（图 9.5-3）。</p>
 <figure class="illustration">
-  <div class="scene">
-    <img src="../figures/ch130-ridge.webp" width="1774" height="887" loading="lazy" decoding="async" alt="两间红顶小屋位于山丘两侧。直线穿过山脊，弯曲的小路沿山脚草地连通两间屋子。">
-    <svg viewBox="0 0 704 352" aria-hidden="true">
-      <g class="trace solid">
-        <path id="ridge-line" d="M46 201 H660"/>
-        <use href="#ridge-line"/>
-      </g>
-      <g class="trace dashed">
-        <path id="ridge-detour" d="M46 201 C93 201 60 233 122 250 C284 304 435 301 582 254 C641 237 611 201 660 201"/>
-        <use href="#ridge-detour"/>
-      </g>
-      <g fill="#223b48" stroke="white" stroke-width="4">
-        <circle cx="46" cy="201" r="8"/><circle cx="660" cy="201" r="8"/>
-      </g>
-    </svg>
+  <div class="figure-panels">
+    <div>
+      <span class="panel-title">(a) 翻越山脊与沿山脚绕行</span>
+      <div class="scene">
+        <img src="../figures/ch130-ridge.webp" width="1774" height="887" loading="lazy" decoding="async" alt="两间红顶小屋位于山丘两侧。直线穿过山脊，弯曲的小路沿山脚草地连通两间屋子。">
+        <svg viewBox="0 0 704 352" aria-hidden="true">
+          <g class="trace solid">
+            <path id="ridge-line" d="M46 201 H660"/>
+            <use href="#ridge-line"/>
+          </g>
+          <g class="trace dashed">
+            <path id="ridge-detour" d="M46 201 C93 201 60 233 122 250 C284 304 435 301 582 254 C641 237 611 201 660 201"/>
+            <use href="#ridge-detour"/>
+          </g>
+          <g fill="#222" stroke="white" stroke-width="4">
+            <circle cx="46" cy="201" r="8"/><circle cx="660" cy="201" r="8"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+    <div>
+      <span class="panel-title">(b) 两条路径上的损失（示意）</span>
+      <svg viewBox="0 0 360 180" role="img" aria-label="示意两条路径上的损失。直线插值在中途达到很高的峰值，绕行路径上的损失始终较低，两条曲线的端点相同。">
+        <g font-size="14" fill="#222" text-anchor="middle">
+          <path d="M33 12V141H346" stroke="#666" fill="none"/>
+          <text x="13" y="75" transform="rotate(-90 13 75)">损失</text>
+          <text x="49" y="163">解 1</text><text x="189" y="163">沿路径前进</text><text x="329" y="163">解 2</text>
+          <g fill="none" stroke-width="2">
+            <path d="M49 125C110 125 125 26 184 26S264 125 329 125" stroke="#0072B2"/>
+            <path d="M49 125C112 125 156 108 198 111S250 125 329 125" stroke="#D55E00" stroke-dasharray="6 4"/>
+          </g>
+          <circle cx="49" cy="125" r="3.5"/><circle cx="329" cy="125" r="3.5"/>
+          <text x="262" y="36" fill="#0072B2">直线插值</text>
+          <text x="185" y="99" fill="#A94700">绕行路径</text>
+        </g>
+      </svg>
+    </div>
   </div>
-  <div class="figure-key">
-    <span class="solid">直线插值</span>
-    <span class="dashed">山脚绕行</span>
-  </div>
-  <figcaption>图 9.5-3　沿实线从一间小屋直走到另一间，要翻山。沿虚线绕过山脚就可以一直留在低处。直线插值只测了实线上的损失，不能据此断定所有路径都要跨过高损失区。</figcaption>
+  <figcaption>图 9.5-3　把损失想成海拔。沿实线从一间小屋直走到另一间，要翻山。沿虚线绕过山脚就可以留在低处。只测直线插值上的损失，无法断定所有路径都要跨过高损失区。</figcaption>
 </figure>
 <p>线性模式连通性问两个解之间有没有壁垒。Frankle 等沿 \((1-\alpha)W_1+\alpha W_2\) 计算误差，壁垒定义为路径上的最大误差减去两端平均；不稳定性分析从第 \(k\) 步的权重复制两份，只换 SGD 噪声（数据顺序、增强）各自训练到底，壁垒小于 2% 即称对 SGD 噪声稳定。他们取 30 个均匀的 \(\alpha\)，3 个初始化×3 个数据顺序取平均；在初始化处只有 LeNet 稳定，其余网络都在训练早期才变得稳定（§2–3，图 2–3） <a class="cite" href="#ref-14">[S9.5-44]</a>。程序用 4 个隐单元的 tanh 教师网络生成 4 类标签，训练 20-128-128-4 学生网络（SGD 0.05、动量 0.9、1000 步），在 11 个 \(\alpha\) 上算测试误差，每类 2 对（片段 11、12）。初始化和数据顺序都不同的两对，误差壁垒为 11.4 和 7.3 个百分点，损失壁垒 0.217 和 0.117；同一初始化、只换数据顺序（\(k=0\) 分叉）的两对为 0.1 和 0.4 个百分点，损失壁垒 0.009 和 0.021（图 9.5-4 中）。按 2% 的阈值，前者不稳定，后者稳定。这个玩具在 \(k=0\) 就已稳定，对应 Frankle 等的 LeNet，演示不了“训练早期才变稳定”。不同初始化之间有壁垒也不是 Frankle 的实验，他们只在 §1 转述 Draxler 等与 Garipov 等找到的是非线性连接路径。隐单元置换不改变函数，却改变插值路径，所以不同初始化之间的壁垒不说明两个解不在同一个盆地：Entezari 等猜想，考虑置换不变性后 SGD 解之间的线性插值多半没有壁垒（摘要） <a class="cite" href="#ref-22">[S9.5-45]</a>；Ainsworth 等先对齐隐单元的置换再插值，在 CIFAR-10 上的独立训练 ResNet 之间得到零壁垒（摘要） <a class="cite" href="#ref-29">[S9.5-46]</a>。权重平均、model soup、剪枝后回绕到第 \(k\) 步，前提都是端点之间壁垒接近 0，合并前先测（本书建议）。</p>
 <p>权重本身也能读出训练状态。HT-SR 对层权重 \(W\in\mathbb R^{N\times M}\)（\(N\ge M\)）取 \(X=W^\top W/N\) 的经验谱密度，在尾部拟合幂律 \(\rho(\lambda)\sim\lambda^{-\alpha}\)（式 7），并定义加权指标 \(\hat\alpha=\alpha\log\lambda_{\max}\)（式 5）。Martin、Peng 与 Mahoney 报告早期工作中 \(\alpha\) 几乎都落在 (1.5, 5)，训练好的层在 [2, 4]，\(\alpha\gg6\) 多是拟合差，\(\alpha\sim2\) 与更好的泛化相关；计算用 WeightWatcher 0.2.7 <a class="cite" href="#ref-16">[S9.5-47]</a>。Martin 与 Mahoney 把训练过程分成从 Random-like 到 Rank-collapse 的 5+1 个阶段（§5） <a class="cite" href="#ref-17">[S9.5-48]</a>。WeightWatcher README 的经验规则是 \(\alpha>8\) 接近随机，平均 \(\alpha&lt;2\) 可能过训练（标为实验性），只有经验谱能拟合为单一幂律时结论才可靠；它的 alpha_weighted 用 log10 <a class="cite" href="#ref-51">[S9.5-49]</a>。争议在机制：Meng 与 Yao 发现重尾主要由分类难度驱动（摘要） <a class="cite" href="#ref-30">[S9.5-50]</a>；Kothapalli 等在没有梯度噪声的 GD 与全批量 Adam 中，仅靠大学习率就得到重尾谱（摘要，图 1） <a class="cite" href="#ref-40">[S9.5-51]</a>，“SGD 噪声导致自正则化”不是必要条件。稳妥的用法是同一模型内的层间比较：某层 \(\alpha\) 明显偏高，提示该层欠训练或冗余。\(\alpha\) 对尾部起点的选择很敏感，卷积层的展开方式、是否除以 \(N\) 也会改变 \(\lambda_{\max}\) 与 \(\hat\alpha\)，跨模型、跨工具比较绝对值前先统一这些口径（本书建议）。</p>

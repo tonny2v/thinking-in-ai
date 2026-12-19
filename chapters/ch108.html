@@ -6,45 +6,42 @@
 <p>假设有一百段录像，每次都从原点开始，操作者都按向右键。甲认为车响应遥控器，一次能走一格。乙认为车底有条向右移动的传送带，按哪个键车都会被带到右边。两者在这批资料上的下一步预测全对。再拍一百次相同动作，还是没法分出它们。这里缺的一条信息很具体：在原点时，车有没有机会收到另一个动作？</p>
 <p>看图 13.3-1，先只盯着车身相对桌面的位置。车自己往前开，或是由传送带载着走，录像里的位移能一样吗？</p>
 <figure class="illustration">
-  <svg viewBox="0 0 704 624" role="img" aria-label="上方是右键亮起的旧录像。下方在相同刻度上比较预测。按右键时，遥控和传送带两种解释都预测车到正一。换按左键时，甲预测负一，乙仍预测正一。">
-    <image id="car-scene" href="../figures/ch108-car-and-belt.webp" width="704" height="352"/>
-    <defs>
-      <!-- 从上图取出同一辆车，车身中心对准预测刻度。 -->
-      <clipPath id="car-outline">
-        <path d="M194 135 L210 132 Q210 90 245 91 L278 53 Q289 41 319 42 H377 Q401 42 410 52 L440 86 L492 91 Q518 92 516 118 L517 133 L524 136 L523 151 L492 151 A31 31 0 0 1 430 151 H305 A31 31 0 0 1 243 151 H224 L221 149 H195 Z"/>
-      </clipPath>
-      <g id="car-marker">
-        <g transform="scale(.19) translate(-358 -111)" clip-path="url(#car-outline)"><use href="#car-scene"/></g>
-      </g>
-      <g id="one-step" stroke="currentColor" fill="currentColor">
-        <path d="M0 0 H46" stroke-width="5"/><path d="M53 0 L39 -8 V8 Z"/>
-        <circle r="6"/>
-      </g>
-    </defs>
-    <g font-size="24" fill="#203747">
-      <g text-anchor="middle">
-        <g font-weight="600">
-          <text x="80" y="391">两种解释</text>
-          <text x="296" y="391">按右键（旧录像）</text>
-          <text x="566" y="391">改按左键（实验）</text>
+  <div class="figure-panels">
+    <div>
+      <span class="panel-title">(a) 旧录像中的小车与传送带</span>
+      <img src="../figures/ch108-car-and-belt.webp" width="1774" height="887" loading="lazy" decoding="async" alt="红色小车停在传送带上。左下方遥控器的右键亮起。">
+    </div>
+    <div>
+      <span class="panel-title">(b) 两种解释对终点位置的预测</span>
+      <svg viewBox="0 0 360 180" role="img" aria-label="按右键时，两种解释都预测小车到正一。改按左键，甲预测负一，乙仍预测正一。" font-size="14" fill="#222">
+        <defs>
+          <image id="car-scene" href="../figures/ch108-car-and-belt.webp" width="704" height="352"/>
+          <clipPath id="car-outline">
+            <path d="M194 135 L210 132 Q210 90 245 91 L278 53 Q289 41 319 42 H377 Q401 42 410 52 L440 86 L492 91 Q518 92 516 118 L517 133 L524 136 L523 151 L492 151 A31 31 0 0 1 430 151 H305 A31 31 0 0 1 243 151 H224 L221 149 H195 Z"/>
+          </clipPath>
+          <g id="car-marker">
+            <g transform="scale(.09) translate(-358 -111)" clip-path="url(#car-outline)"><use href="#car-scene"/></g>
+          </g>
+          <g id="one-step" stroke="currentColor" fill="currentColor">
+            <path d="M0 0 H25" stroke-width="2"/><path d="M28 0 L21 -4 V4 Z"/>
+            <circle r="2.5"/>
+          </g>
+        </defs>
+        <g text-anchor="middle">
+          <text x="41" y="18">解释</text><text x="154" y="18">按右键（录像）</text><text x="292" y="18">按左键（实验）</text>
+          <text x="108" y="45">−1</text><text x="154" y="45">0</text><text x="200" y="45">+1</text>
+          <text x="246" y="45">−1</text><text x="292" y="45">0</text><text x="338" y="45">+1</text>
         </g>
-        <text x="202" y="434">−1</text><text x="296" y="434">0</text><text x="390" y="434">+1</text>
-        <text x="472" y="434">−1</text><text x="566" y="434">0</text><text x="660" y="434">+1</text>
-      </g>
-      <path d="M160 365V610 M431 365V610 M0 523H704" stroke="#c8d2d9" stroke-width="2"/>
-      <path d="M202 446V610 M296 446V610 M390 446V610 M472 446V610 M566 446V610 M660 446V610" stroke="#96aab6" stroke-width="2" stroke-dasharray="5 6"/>
-      <text x="4" y="494" fill="#0065a0">甲　按键控制</text>
-      <text x="4" y="576" fill="#a33b08">乙　传送带</text>
-    </g>
-    <use href="#one-step" color="#0065a0" x="296" y="485"/>
-    <use href="#car-marker" x="390" y="485"/>
-    <use href="#one-step" color="#0065a0" transform="translate(566 485) scale(-1 1)"/>
-    <use href="#car-marker" x="472" y="485"/>
-    <use href="#one-step" color="#a33b08" x="296" y="567"/>
-    <use href="#car-marker" x="390" y="567"/>
-    <use href="#one-step" color="#a33b08" x="566" y="567"/>
-    <use href="#car-marker" x="660" y="567"/>
-  </svg>
+        <path d="M86 0V170 M223 0V170 M0 28H360 M0 108H360 M0 170H360" stroke="#ddd"/>
+        <path d="M108 53V162 M154 53V162 M200 53V162 M246 53V162 M292 53V162 M338 53V162" stroke="#bbb" stroke-dasharray="3 3"/>
+        <text x="2" y="84" fill="#0072B2">甲　按键</text><text x="2" y="144" fill="#A94700">乙　传送带</text>
+        <use href="#one-step" color="#0072B2" x="154" y="79"/><use href="#car-marker" x="200" y="79"/>
+        <use href="#one-step" color="#0072B2" transform="translate(292 79) scale(-1 1)"/><use href="#car-marker" x="246" y="79"/>
+        <use href="#one-step" color="#D55E00" x="154" y="139"/><use href="#car-marker" x="200" y="139"/>
+        <use href="#one-step" color="#D55E00" x="292" y="139"/><use href="#car-marker" x="338" y="139"/>
+      </svg>
+    </div>
+  </div>
   <figcaption>图 13.3-1　每次都把小车放回 0。旧录像里右键亮起，两种解释都预测小车到 +1。改按左键，甲预测车到 −1，乙仍预测车到 +1。哪段录像能帮我们区分这两种解释？</figcaption>
 </figure>
 <p>把两套预测先写下来，再把小车和台面恢复到相同的初始条件，随机安排三种动作。假定三次各做一次，读出下表最后一列。表中刻度由教学设定给出。</p>

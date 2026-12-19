@@ -1,32 +1,39 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.13　生成训练的诊断：模式塌缩与 critic · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · GAN 与生成诊断</p><h1>2.13　生成训练的诊断：模式塌缩与 critic</h1><p class="lead">生成器骗过了当前判别器，不等于学到了数据分布。本章用一个双峰的一维问题区分覆盖和质量，再说明 WGAN 的 critic 分数在什么约束下才对应分布距离，以及梯度惩罚究竟约束的是哪一条导数。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch40.svg" alt="2.13　生成训练的诊断：模式塌缩与 critic的计算示意"><figcaption>真实：左峰 + 右峰；塌缩：只生成右峰 → 覆盖不足；插值点：真实 ↔ fake；输入梯度范数惩罚 → critic 参数</figcaption></figure><!-- lesson-generated:end --><p>交替更新与梯度路径见 <a href="ch39.html">2.12：GAN</a>；不依赖对抗训练的生成路线见 <a href="ch46.html">2.19：Diffusion</a> 与 <a href="ch47.html">2.20：Flow Matching</a>，那里同样需要本章的覆盖与质量诊断。</p><h2 id="section-2-13-1">2.13.1　会骗当前判别器，不等于覆盖了数据</h2><p>若真实分布有左右两个峰，生成器只输出右峰，看起来每个样本都“真实”，却漏掉一半分布。单张优质样例无法揭示这一点。先只看图 2.13-1 下排的第一朵花，再比较两排花。</p>
 <figure class="illustration" id="flower-coverage">
-  <span class="panel-title"><b>A</b>目标分布示意与一批生成样本</span>
-  <img src="../figures/ch40-flower-modes.webp" width="1983" height="793" loading="lazy" decoding="async" alt="上排的花橙蓝相间，各有三朵。下排六朵花的花瓣形状各异，却全是橙色。">
-  <span class="panel-title"><b>B</b>按目标分布独立抽六次，会有几朵蓝花？</span>
-  <svg viewBox="0 0 704 241" role="img" aria-label="目标分布中橙花和蓝花各占一半。独立抽六次，抽到零至六朵蓝花的概率分别为 1、6、15、20、15、6、1 除以 64。下排的样本落在最左边。">
-    <g fill="#0065a0">
-      <rect x="33" y="168" width="54" height="7" fill="#b64400"/>
-      <rect x="130" y="133" width="54" height="42"/>
-      <rect x="227" y="70" width="54" height="105"/>
-      <rect x="324" y="35" width="54" height="140"/>
-      <rect x="421" y="70" width="54" height="105"/>
-      <rect x="518" y="133" width="54" height="42"/>
-      <rect x="615" y="168" width="54" height="7"/>
-    </g>
-    <path d="M13 176H691" stroke="#708798" stroke-width="2"/>
-    <g fill="#203747" text-anchor="middle" font-size="24">
-      <text x="60" y="156" fill="#a33b08" font-weight="700">1/64</text>
-      <text x="157" y="121">6/64</text><text x="254" y="58">15/64</text>
-      <text x="351" y="24">20/64</text><text x="448" y="58">15/64</text>
-      <text x="545" y="121">6/64</text><text x="642" y="156">1/64</text>
-      <text x="60" y="207" fill="#a33b08" font-weight="700">0</text>
-      <text x="157" y="207">1</text><text x="254" y="207">2</text>
-      <text x="351" y="207">3</text><text x="448" y="207">4</text>
-      <text x="545" y="207">5</text><text x="642" y="207">6</text>
-      <text x="351" y="238" font-size="22">蓝花朵数</text>
-    </g>
-  </svg>
-  <figcaption>图 2.13-1　上排示意目标分布，橙花和蓝花各占一半。下排六朵生成的花形态各异，却全是橙色，对应 B 中最左边的柱子。即使生成器完全学会了目标分布，独立抽六次也有 1/64 的概率抽不到蓝花。要判断它有没有漏掉蓝花，还得多抽几批。</figcaption>
+  <div class="figure-panels">
+    <div>
+      <span class="panel-title">(a) 目标分布示意与一批生成样本</span>
+      <img src="../figures/ch40-flower-modes.webp" width="1983" height="793" loading="lazy" decoding="async" alt="上排的花橙蓝相间，各有三朵。下排六朵花的花瓣形状各异，却全是橙色。">
+    </div>
+    <div>
+      <span class="panel-title">(b) 从目标分布独立抽六次的结果</span>
+      <svg viewBox="0 -7 704 281" role="img" aria-label="目标分布中橙花和蓝花各占一半。独立抽六次，抽到零至六朵蓝花的概率分别为 1、6、15、20、15、6、1 除以 64。下排的样本落在最左边。">
+        <path d="M13 35H691 M13 70H691 M13 105H691 M13 140H691" stroke="#e8e8e8" stroke-width="1.5"/>
+        <g fill="#0072B2">
+          <rect x="33" y="168" width="54" height="7" fill="#D55E00"/>
+          <rect x="130" y="133" width="54" height="42"/>
+          <rect x="227" y="70" width="54" height="105"/>
+          <rect x="324" y="35" width="54" height="140"/>
+          <rect x="421" y="70" width="54" height="105"/>
+          <rect x="518" y="133" width="54" height="42"/>
+          <rect x="615" y="168" width="54" height="7"/>
+        </g>
+        <path d="M13 176H691" stroke="#666" stroke-width="2"/>
+        <g fill="#222" text-anchor="middle" font-size="25" stroke="white" stroke-width="5" paint-order="stroke">
+          <text x="60" y="156" fill="#A94700" font-weight="700">1/64</text>
+          <text x="157" y="121">6/64</text><text x="254" y="58">15/64</text>
+          <text x="351" y="24">20/64</text><text x="448" y="58">15/64</text>
+          <text x="545" y="121">6/64</text><text x="642" y="156">1/64</text>
+          <text x="60" y="207" fill="#A94700" font-weight="700">0</text>
+          <text x="157" y="207">1</text><text x="254" y="207">2</text>
+          <text x="351" y="207">3</text><text x="448" y="207">4</text>
+          <text x="545" y="207">5</text><text x="642" y="207">6</text>
+          <text x="351" y="253" font-size="26">蓝花朵数</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+  <figcaption>图 2.13-1　上排示意目标分布，橙花和蓝花各占一半。下排六朵生成的花形态各异，却全是橙色，对应图 (b) 中最左边的柱子。即使生成器完全学会了目标分布，独立抽六次也有 1/64 的概率抽不到蓝花。要判断它有没有漏掉蓝花，还得多抽几批。</figcaption>
 </figure>
 <p>完全塌缩很少见，只覆盖部分峰的部分塌缩更常见。还有一种模式轮换：生成器每一时刻只输出一个峰，判别器学会拒绝它之后，生成器再跳到另一个峰（Goodfellow 教程 §5.1.1、图 22）。这时只在训练结束时测一次覆盖，可能刚好落在某一侧，所以覆盖应按训练步数记录成曲线。</p><p>脚本构造三组样本：塌缩到右峰、两峰均衡、全部挤在两峰之间。只按左右两侧计数，会把挤在两峰之间的样本也判成均衡，可其中没有一个样本像真实数据（图 2.13-2）。VEEGAN 的合成实验（Srivastava 等，2017，§5.1）把距最近峰 3 个标准差（3σ）以内的样本记为高质量样本，报告两个量：至少有一个高质量样本落在其附近的峰数，以及高质量样本占全部样本的比例。本章按峰分别统计 3σ 命中比例（脚本按此统计），是同一思路的细化，让覆盖和质量一起看。这类覆盖指标只适用于峰位置已知的合成任务，不是通用的图像质量指标。</p><figure class="lesson-diagram"><img src="../figures/ch40-mode-coverage.svg" alt="三个并排直方图，横轴 x 从 −3 到 3，灰色虚线是真实分布（−2 与 2 处两个标准差 0.1 的峰），绿色竖带是两峰的 3σ 命中区 [−2.3, −1.7] 与 [1.7, 2.3]。(a) 两峰均衡：按左右计数 (0.500, 0.500)，3σ 峰命中 (0.500, 0.496)；(b) 塌缩到右峰，256 个样本都在 x=2：两种计数都是 (0.000, 1.000)；(c) 挤在两峰之间，样本集中在 0 附近：按左右计数 (0.449, 0.551)，被误判为均衡，3σ 峰命中 (0.000, 0.000)"><figcaption>图 2.13-2　覆盖与质量要一起看。只按 x 的符号分左右，会把挤在两峰之间的样本判成均衡；借用 VEEGAN 的 3σ 判据，只把距最近峰 3σ 以内的样本算作命中，并按峰分别统计命中比例。教学设定：数值来自 gan_diagnostics.py（种子 7，每组 256 个样本）。</figcaption></figure><!-- lesson-generated:start --><figure class="code-snippet" data-source="foundations/gan_diagnostics.py" data-snippet="1"><figcaption>片段 1 · 样例真实与分布覆盖是两回事</figcaption><p>塌缩集合只命中右峰；挤在两峰之间的集合按左右计数会显得均衡，但没有一个样本落在峰上。</p><pre><code class="language-python">collapsed = torch.full((256, 1), 2.0)
 balanced = torch.cat(

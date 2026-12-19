@@ -25,27 +25,38 @@
 <p>这十五万个数该怎么组织？回想第 3.2 章的垃圾邮件，它只有一个单元，三个数都是这个单元的维度。照片不能这样办。单看一个像素的颜色，几乎说明不了什么；“猫耳朵”是一片相邻的像素一起构成的。所以我们把照片看成<strong>许多单元</strong>：每个位置是一个单元，这个位置上的几个数是它的维度。在图像里，维度习惯叫<strong>通道</strong>。这样，原始照片有 224×224 = 50,176 个单元，每个单元 3 个通道。</p>
 <p>先遮住图 3.16-1 左边的全图。右侧哪一块是耳尖？哪些颜色变化让你认出了它？</p>
 <figure class="illustration">
-  <svg viewBox="0 0 672 440" role="img" aria-label="左边是橘猫全图，右边是两个白框内的局部。A 处橘色和深青色的两条分界线在耳尖相交，B 处是脸颊上深浅相间的条纹。">
-    <defs>
-      <image id="tabby" href="../figures/ch15-tabby.webp" width="1100" height="1100"/>
-      <g id="crop-box" fill="none">
-        <rect width="160" height="160" stroke="#173238" stroke-width="6"/>
-        <rect width="160" height="160" stroke="white" stroke-width="4"/>
-      </g>
-      <rect id="crop-tag" width="38" height="38" fill="#142f3c"/>
-    </defs>
-    <use href="#tabby" transform="scale(.4)"/>
-    <use href="#crop-box" x="200" y="3"/>
-    <use href="#crop-box" x="48" y="191"/>
-    <svg x="456" width="212" height="212" viewBox="500 7.5 400 400" overflow="hidden"><use href="#tabby"/></svg>
-    <svg x="456" y="228" width="212" height="212" viewBox="120 477.5 400 400" overflow="hidden"><use href="#tabby"/></svg>
-    <g fill="white" font-size="26" font-weight="700" text-anchor="middle">
-      <use href="#crop-tag" x="202" y="5"/><text x="221" y="33">A</text>
-      <use href="#crop-tag" x="50" y="193"/><text x="69" y="221">B</text>
-      <use href="#crop-tag" x="456"/><text x="475" y="28">A</text>
-      <use href="#crop-tag" x="456" y="228"/><text x="475" y="256">B</text>
-    </g>
-  </svg>
+  <div class="detail-panels">
+    <div>
+      <span class="panel-title">(a) 原图</span>
+      <svg viewBox="0 0 220 220" role="img" aria-label="橘猫全图。白框 A 在头部右上方，B 在左下方。">
+        <defs>
+          <image id="tabby" href="../figures/ch15-tabby.webp" width="1100" height="1100"/>
+          <g id="crop-box" fill="none">
+            <rect width="80" height="80" stroke="#222" stroke-width="2.5"/>
+            <rect width="80" height="80" stroke="white" stroke-width="1.5"/>
+          </g>
+        </defs>
+        <use href="#tabby" transform="scale(.2)"/>
+        <use href="#crop-box" x="100" y="1.5"/>
+        <use href="#crop-box" x="24" y="95.5"/>
+        <g fill="white" stroke="#222" stroke-width="3" paint-order="stroke" font-size="16" font-weight="600">
+          <text x="104" y="20">A</text><text x="28" y="114">B</text>
+        </g>
+      </svg>
+    </div>
+    <div>
+      <span class="panel-title">(b) 局部 A</span>
+      <svg viewBox="500 7.5 400 400" overflow="hidden" role="img" aria-label="A 处橘色和深青色的两条分界线在耳尖相交。">
+        <use href="#tabby"/>
+      </svg>
+    </div>
+    <div>
+      <span class="panel-title">(c) 局部 B</span>
+      <svg viewBox="120 477.5 400 400" overflow="hidden" role="img" aria-label="B 处是脸颊上深浅相间的条纹。">
+        <use href="#tabby"/>
+      </svg>
+    </div>
+  </div>
   <figcaption>图 3.16-1　右侧放大了左图白框里的两处细节。两处都有橘色像素。看相邻像素如何排列，A 处两条斜边相交，勾出耳尖，B 处深浅交替，形成脸颊上的条纹。</figcaption>
 </figure>
 <p>这样一摆，3.7–3.12 讲的两种混合都派上了用场。要判断某个位置是不是猫耳朵，它得和周围的单元交换信息，这是横向混合。要把“这里偏橘色”“这里有一条斜边”这些通道组合成“毛茸茸的尖角”，这是纵向混合。下面要讲的视觉模型的历史，说到底就是这两种混合一次次被重新安排。</p>

@@ -14,32 +14,45 @@
 <h2 id="infra-budget">12.4.3　从内核收益算到端到端预算</h2>
 <p>先把开头的 100 秒换成冲一杯咖啡的时间（图 12.4-3）。假设先磨豆 20 秒，再冲泡 80 秒。如果磨豆速度翻倍，多久能喝上咖啡？</p>
 <figure class="illustration">
-  <svg viewBox="0 0 704 492" role="img" aria-label="上图左侧是磨豆机，右侧是手冲滤杯。下方两条时间条按同一比例绘制。磨豆从 20 秒缩到 10 秒，冲泡始终占 80 秒，总时间从 100 秒降到 90 秒。">
-    <image href="../figures/ch104-coffee.webp" width="704" height="352"/>
-    <g font-size="27" font-weight="600" text-anchor="middle" fill="white">
-      <rect fill="#994007" x="119" y="292" width="102" height="47" rx="8"/>
-      <text x="170" y="325">磨豆</text>
-      <rect fill="#0065a0" x="446" y="292" width="102" height="47" rx="8"/>
-      <text x="497" y="325">冲泡</text>
-    </g>
-    <g transform="translate(112 371)" font-size="27" text-anchor="middle" fill="white">
-      <!-- 每秒对应 4.8 个单位。两行复用同一段 80 秒的冲泡时间。 -->
-      <defs><g id="brew-time"><rect width="384" height="48" fill="#0065a0"/><text x="192" y="34">冲泡 80</text></g></defs>
-      <rect width="96" height="48" fill="#994007"/>
-      <text x="48" y="34">20</text>
-      <use href="#brew-time" x="96"/>
-      <g transform="translate(0 61)">
-        <rect width="48" height="48" fill="#994007"/>
-        <text x="24" y="34">10</text>
-        <use href="#brew-time" x="48"/>
-        <path d="M432 1 H479 V47 H432" fill="none" stroke="#647681" stroke-width="2" stroke-dasharray="6 4"/>
-      </g>
-      <g fill="#223b48" text-anchor="end">
-        <text x="-16" y="34">原来</text><text x="581" y="34">100 秒</text>
-        <text x="-16" y="95">提速后</text><text x="581" y="95">90 秒</text>
-      </g>
-    </g>
-  </svg>
+  <div class="figure-panels">
+    <div>
+      <span class="panel-title">(a) 先磨豆，再冲泡</span>
+      <img src="../figures/ch104-coffee.webp" width="1774" height="887" loading="lazy" decoding="async" alt="左边是手摇磨豆机，右边是手冲滤杯。">
+    </div>
+    <div>
+      <span class="panel-title">(b) 磨豆速度翻倍前后的总用时</span>
+      <svg viewBox="0 0 360 180" role="img" aria-label="磨豆从 20 秒缩到 10 秒，冲泡始终占 80 秒。总时间从 100 秒降到 90 秒。" font-size="14" text-anchor="middle" fill="#222">
+        <defs>
+          <!-- 每秒对应 2.4 个单位。两行复用同一段 80 秒的冲泡时间。 -->
+          <g id="brew-time">
+            <rect width="192" height="30" fill="#D8F1E9" stroke="#009E73"/>
+            <text x="96" y="20">80</text>
+          </g>
+        </defs>
+        <rect x="66" y="6" width="14" height="11" fill="#0072B2"/><text x="103" y="17">磨豆</text>
+        <rect x="144" y="6" width="14" height="11" fill="#D8F1E9" stroke="#009E73"/><text x="181" y="17">冲泡</text>
+        <rect x="222" y="6" width="14" height="11" fill="none" stroke="#666" stroke-dasharray="3 2"/><text x="260" y="17">节省</text>
+        <g transform="translate(56 39)">
+          <text x="-10" y="20" text-anchor="end">原来</text>
+          <rect width="48" height="30" fill="#0072B2"/><text x="24" y="20" fill="white">20</text>
+          <use href="#brew-time" x="48"/>
+          <text x="298" y="20" text-anchor="end">100 秒</text>
+        </g>
+        <g transform="translate(56 90)">
+          <text x="-10" y="20" text-anchor="end">提速后</text>
+          <rect width="24" height="30" fill="#0072B2"/><text x="12" y="20" fill="white">10</text>
+          <use href="#brew-time" x="24"/>
+          <path d="M216 0H240V30H216" fill="none" stroke="#666" stroke-dasharray="4 3"/>
+          <text x="298" y="20" text-anchor="end">90 秒</text>
+        </g>
+        <path d="M56 136H296 M56 136V141 M116 136V141 M176 136V141 M236 136V141 M296 136V141" stroke="#666"/>
+        <g font-size="13" fill="#555">
+          <text x="56" y="159">0</text><text x="116" y="159">25</text><text x="176" y="159">50</text>
+          <text x="236" y="159">75</text><text x="296" y="159">100</text><text x="336" y="159">秒</text>
+        </g>
+      </svg>
+    </div>
+  </div>
   <figcaption>图 12.4-3　两行用同一把时间尺。磨豆从 20 秒缩短到 10 秒，冲泡仍需 80 秒，虚框里省下的只有 10 秒。即使磨豆完全不花时间，这杯咖啡也要等 80 秒。</figcaption>
 </figure>
 <p>把磨豆换成训练中要优化的内核。设原来端到端用时为 \(T\)，可加速部分占比为 \(f\)，它自身的加速比为 \(s\)。假定这段工作处在串行关键路径上，其他工作量不变，新用时就是 \(T'=T(1-f)+Tf/s\)。第一项保留了加速碰不到的部分。这就是后来所说的 Amdahl 定律。Amdahl 1967 年的原文只有文字论证和一张图，这个式子是后人整理出的时间账本。它还给出一个上限：即使 \(s\to\infty\)，本例也只能从 100 秒降到 80 秒，即 1.25 倍。<a class="cite" href="#ref-1">[S12.4-1]</a></p>

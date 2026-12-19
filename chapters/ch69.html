@@ -36,8 +36,23 @@ assert left.grad.abs().sum() &gt; 0 and right.grad.abs().sum() &gt; 0
 <figure class="lesson-diagram"><img src="../figures/ch69-false-negatives-multipositive.svg" alt="左栏横向条形图（对数刻度）：类别均匀时每个锚点的同类负例期望数，CIFAR-10、N=256 约 51 个，CIFAR-100、N=256 约 5.1 个，ImageNet-1k、N=4096 约 8.2 个，批内至少一个的概率约 100%、92.3%、98.3%；右栏给出 L_out 与 L_in 两个公式，log 位置以橙色标出，下方点图显示 SupCon 表 1 中 L_out 78.7%、L_in 67.4%，相差 11.3 个百分点"><figcaption>图 7.6-6　负例规则与正例规则都要写清楚。左：只要类别有限、批量够大，“批内其余样本都是负例”必然会把同类样本推远。右：已知多个正例时，聚合写法本身就能带来 11 个百分点的差距。</figcaption></figure><p>自蒸馏和无显式负例方法另有防塌缩机制：SimSiam 靠停止梯度和预测头，去掉停止梯度后 ImageNet 线性评估从 67.7% 掉到 0.1%，即随机水平 <a class="cite" href="#ref-8">[S7.6-4]</a>；DINO 靠动量教师，并对教师输出做中心化与锐化 <a class="cite" href="#ref-9">[S7.6-13]</a>；VICReg 直接对每一维的批内标准差加铰链约束 <a class="cite" href="#ref-11">[S7.6-14]</a>。只把目标写成“两个向量相等”，常数解就是最优解。正负样本、结构与数据共同决定表示。</p><p>SigLIP 2 保留图文配对训练，同时引入图像描述预训练、自蒸馏和掩码预测等信号。这些信号是分阶段加入的：sigmoid 配对损失与描述解码器损失从头等权训练；自蒸馏（1 个全局教师视图、8 个局部学生视图）和掩码预测（遮住 50% 图块）只在训练进度到 80% 时才加入，作用在额外的增强视图上 <a class="cite" href="#ref-13">[S7.6-6]</a>。比如同一句“桌上有三颗苹果”可以作为整图的配对文本，也可以作为需要从图像中生成的一串 token。前一种信号直接约束整图与整句的匹配分数，后一种信号还对句中用词逐步计分。训练方案也改了数据筛选及数据混合方式，不能把整套方案的改进全归给一个损失项。要检验目标是否影响局部特征，应把图文检索和定位、密集预测分开报告 <a class="cite" href="#ref-13">[S7.6-6]</a>。</p>
 <p>一个负对也可能只在部分特征上需要分开。看图 7.6-7。要找同一只动物的另一张照片，右图能算左图的正例吗？如果检索词是“在草地上追蝴蝶”呢？</p>
 <figure class="illustration">
-  <img src="../figures/ch69-shared-grass.webp" width="1774" height="887" loading="lazy" decoding="async" alt="左图的橘猫和右图的黑白小狗都在开着白花的草地上扑向黄色蝴蝶。">
-  <figcaption>图 7.6-7　按动物个体区分，猫和狗组成负对。按场景检索，两张图都符合描述。若把所有特征一同推远，连“草地”和“追蝴蝶”这些有用的共同点也可能丢掉。</figcaption>
+  <div class="figure-panels">
+    <div>
+      <span class="panel-title">(a) 两张图像共用哪些特征？</span>
+      <img src="../figures/ch69-shared-grass.webp" width="1774" height="887" loading="lazy" decoding="async" alt="左图的橘猫和右图的黑白小狗都在开着白花的草地上扑向黄色蝴蝶。">
+    </div>
+    <div>
+      <span class="panel-title">(b) 检索条件与匹配关系</span>
+      <table>
+        <thead><tr><th scope="col">检索条件</th><th scope="col">左图</th><th scope="col">右图</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">与左图是同一只动物</th><td>符合</td><td>不符合</td></tr>
+          <tr><th scope="row">在草地上追蝴蝶</th><td>符合</td><td>符合</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <figcaption>图 7.6-7　检索同一只动物时，猫和狗组成负对。换成场景检索，草地和追蝴蝶的动作都能帮助匹配。把所有特征一同推远，可能会丢掉这些共同点。</figcaption>
 </figure>
 <p>BayesNCL 在非负视觉表征上为特征维度引入概率门控，借助稀疏 Bernoulli 先验调节哪些维度参与对比。这里改的是相似度中各维度的参与方式。论文在 CIFAR-10、CIFAR-100 与 ImageNet-100 上评估。在 ImageNet-100 上，语义一致性指标从 NCL 的 14.93 升到 36.14，摘要里的 142.1% 即由此而来（表 1）。线性探测 top-1 只从 69.63% 变为 70.44%，同样做前 K 维特征选择的 NCL+TopK 为 70.13%（表 2，三个种子的均值）；只用前 K 维做检索时有一定提升，例如 CIFAR-100 上 P@5 从 NCL+TopK 的 26.79 升到 28.47（未做特征选择的 NCL 为 24.68），门控本身的贡献约为表面差值的一半。若换用 Gumbel-Softmax 门控估计，ImageNet-100 上的一致性反而降到 11.66。门控主要改善的是维度与概念的对应，分类能力基本不变，而且结论依赖估计方式和数据集 <a class="cite" href="#ref-14">[S7.6-7]</a>。</p>
 <section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_f/contrastive.py">下载 examples/part_f/contrastive.py</a></p><pre><code class="language-bash">python examples/part_f/contrastive.py</code></pre><details class="code-example" open><summary>examples/part_f/contrastive.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;InfoNCE/CLIP 的双向候选分类目标与温度尺度。&quot;&quot;&quot;

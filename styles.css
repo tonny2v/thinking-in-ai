@@ -53,71 +53,97 @@ figure { margin: 2rem 0; text-align: center; }
 figure img { max-width: 100%; height: auto; }
 figcaption { margin-top: 0.6rem; font-size: 0.92rem; color: var(--muted); text-align: left; line-height: 1.7; }
 
-/* 情境插图独立于章首的机制图。对照图在窄屏也保持左右顺序。 */
-.illustration { page-break-inside: avoid; break-inside: avoid; }
-.illustration .cite { white-space: nowrap; }
-.illustration img { display: block; width: 100%; }
-.illustration-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
-.illustration-pair .mirror { transform: scaleX(-1); }
-.illustration > svg { display: block; width: 100%; height: auto; }
-
-/* 底图决定尺寸。叠在上面的 SVG 使用与底图相同比例的 viewBox。 */
-.scene { position: relative; }
-.scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.illustration .solid { color: #0065a0; }
-.illustration .dashed { color: #b64400; }
-/* 路径先画白边，再用同一条路径画彩线，深浅背景上都能分辨。 */
-.trace { fill: none; stroke: white; stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; }
-.trace use { stroke: currentColor; stroke-width: 5.5; }
-.trace.dashed use { stroke-dasharray: 12 12; }
-.trace .tip { fill: currentColor; stroke-width: 3; }
-
-/* 对照条件和图例在网页和印刷版中同时可见。 */
-.figure-key {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0 1.1rem;
-  margin-top: 0.4rem;
-  font-size: 0.92rem;
-}
-.figure-key span::before {
-  content: "";
-  display: inline-block;
-  width: 1.4rem;
-  margin-right: 0.35rem;
-  vertical-align: middle;
-  border-top: 3px solid currentColor;
-}
-.figure-key .dashed::before { border-top-style: dashed; }
-
-/* 分图用同一套字母标记。印刷时保留列间的对应关系。 */
-.panel-title {
-  display: block;
-  margin: 0 0 0.5rem;
-  color: #203747;
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.5;
-  text-align: left;
-}
-.panel-title b { margin-right: 0.6rem; font-weight: 800; }
-.figure-panels, .diffusion-steps { display: grid; gap: 0.85rem; }
-.figure-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.illustration > .panel-title:not(:first-child) { margin-top: 1rem; }
-.figure-panels svg, .diffusion-steps svg { display: block; width: 100%; height: auto; }
-.diffusion-steps {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.75rem 0.5rem;
-  font-size: 0.9rem;
+/* 与机制图共用字体与色板。先排观察对象，再排测量、推导或对照。 */
+.illustration {
+  --contrast: #D55E00;
+  margin: 1.5rem 0 2rem;
+  page-break-inside: avoid;
+  break-inside: avoid;
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
   line-height: 1.55;
 }
-.diffusion-steps strong { display: block; margin-bottom: 0.25rem; font-size: 1rem; }
-.diffusion-steps svg { margin-bottom: 0.3rem; }
-@media screen and (max-width: 600px) {
-  .figure-panels { grid-template-columns: 1fr; }
-  .diffusion-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.illustration .cite { white-space: nowrap; }
+.illustration img, .illustration > svg, .illustration div > svg, .illustration td > svg { display: block; width: 100%; height: auto; }
+.illustration svg { font-family: inherit; }
+.illustration > svg { max-width: 26rem; margin: 0 auto; }
+.figure-panels, .illustration-pair, .detail-panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+.figure-panels > div { display: flex; flex-direction: column; }
+.panel-title {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: left;
+}
+.illustration > .panel-title:not(:first-child) { margin-top: 1rem; }
+.illustration-pair { gap: 0.375rem; }
+.illustration-pair .mirror { transform: scaleX(-1); }
+.detail-panels { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+
+/* 底图决定尺寸，图层共用它的宽高比。彩线下的白边隔开复杂纹理。 */
+.scene { position: relative; }
+.illustration .scene > svg { position: absolute; inset: 0; height: 100%; pointer-events: none; }
+.illustration .solid { color: var(--read-in); }
+.illustration .dashed { color: var(--contrast); }
+.trace { fill: none; stroke: white; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+.trace use { stroke: currentColor; stroke-width: 4; }
+.trace.dashed use { stroke-dasharray: 10 10; }
+.trace .tip { fill: currentColor; stroke-width: 2.5; }
+.line-key {
+  display: inline-block;
+  width: 1.5rem;
+  margin-right: 0.4rem;
+  vertical-align: middle;
+  border-top: 2px solid currentColor;
+}
+.line-key.dashed { border-top-style: dashed; }
+
+/* 弦、切线和轨迹沿用图 2.20-4 的编码。 */
+.illustration .chord { color: #A23E78; }
+.illustration .tangent { color: #C45200; }
+.trace.chord use { stroke-dasharray: 16 12; }
+.trace.tangent use { stroke-dasharray: 2 10; }
+.line-key.chord { border-top-style: dashed; }
+.line-key.tangent { border-top-style: dotted; }
+
+/* 图内对照表只保留横线，行列标题和测量值在小屏上仍是正文。 */
+.illustration table { margin: 0; font-size: inherit; line-height: inherit; }
+.figure-panels table { height: 100%; }
+.illustration th, .illustration td {
+  padding: 0.5rem 0.25rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  vertical-align: middle;
+  text-align: center;
+}
+.illustration th { font-weight: 500; }
+.illustration tr > :first-child { text-align: left; }
+.illustration thead th {
+  padding-block: 0.375rem;
+  border-top: 1px solid var(--flow);
+  border-bottom-color: var(--flow);
+  font-weight: 600;
+}
+.illustration tbody tr:last-child > * { border-bottom-color: var(--flow); }
+.illustration .diffusion-steps { table-layout: fixed; }
+.diffusion-steps th:first-child { width: 5.75rem; }
+.diffusion-steps tr > * { padding: 0.25rem; }
+.diffusion-steps .sample > * { border-bottom: 0; padding-bottom: 0; }
+
+@media screen and (max-width: 640px) {
+  .figure-panels { grid-template-columns: 1fr; gap: 1rem; max-width: 26rem; margin-inline: auto; }
+  .detail-panels { gap: 0.375rem; }
+  .detail-panels text { font-size: 23px; }
+  .diffusion-steps th:first-child { width: 4rem; }
+  .diffusion-steps .line-key { display: none; }
+  .diffusion-steps tr > * { padding-inline: 0.1rem; }
 }
 @media print {
   .illustration { -webkit-print-color-adjust: exact; print-color-adjust: exact; }

@@ -43,64 +43,80 @@ torch.testing.assert_close(linear, patch(image).flatten(2).transpose(1, 2))
 <h2 id="section-4-3-7">4.3.7　SAM：提示不是分类标签</h2>
 <p>SAM 把重的图像编码器（MAE 预训练的 ViT-H）和轻的提示编码器、掩码解码器分开。图像嵌入预先算好后，后两者在浏览器的 CPU 上约 50 ms 完成一次预测，所以交互式追加提示时不必重新编码整张图，这是一种架构带来的计算复用。点、框或已有掩码都可以作为提示；一个点可能指整体、部件或子部件（图 4.3-5a），所以单个提示时模型默认输出三个候选掩码（多个提示时歧义较小，只输出一个），各带一个预测 IoU 用于排序 <a class="cite" href="#ref-9">[S4.3-14]</a>。</p>
 <figure class="illustration" id="sam-point">
-  <svg viewBox="0 0 704 619" role="img" aria-label="在玩具车前轮的轮毂上标一个前景点。这个点同时属于整辆车、前轮和轮毂。下方三列分别展示这三种解释的二值掩码和叠在原图上的区域。">
-    <defs>
-      <image id="sam-scene" href="../figures/ch108-car-and-belt.webp" width="704" height="352"/>
-      <path id="toy-car" d="M194 135 L209 132 L211 109 Q214 88 247 88 L273 53 Q280 41 319 42 H377 Q401 42 407 54 L423 83 L487 85 Q515 86 516 111 L517 133 L524 136 V150 L492 152 A31 31 0 0 1 430 152 H305 A31 31 0 0 1 243 152 L195 150 Z"/>
-      <circle id="front-wheel" cx="461" cy="150" r="31"/>
-      <circle id="wheel-hub" cx="461" cy="150" r="16"/>
-      <circle id="prompt-point" cx="461" cy="150" r="5" stroke="#102c35" stroke-width="1.6" fill="#ffed00"/>
-    </defs>
-    <g fill="#203747" font-size="25" font-weight="600">
-      <text y="26"><tspan font-weight="800">A</tspan>　一个前景点</text>
-      <text x="480" y="26">局部放大</text>
-      <text y="321"><tspan font-weight="800">B</tspan>　三种可能的掩码与叠加结果</text>
-    </g>
-    <svg y="44" width="448" height="224" viewBox="170 14 380 190" overflow="hidden">
-      <use href="#sam-scene"/>
-      <rect x="421" y="110" width="80" height="80" stroke="white" stroke-width="3" fill="none"/>
-      <use href="#prompt-point"/>
-    </svg>
-    <path d="M390 157L480 44 M390 252L480 268" fill="none" stroke="#617784" stroke-width="2" stroke-dasharray="6 4"/>
-    <svg x="480" y="44" width="224" height="224" viewBox="421 110 80 80" overflow="hidden">
-      <use href="#sam-scene"/>
-      <use href="#prompt-point"/>
-    </svg>
-    <g transform="translate(0 0)">
-      <text x="114" y="369" text-anchor="middle" font-size="25" fill="#203747">整辆车</text>
-      <svg y="384" width="228" height="114" viewBox="170 14 380 190" overflow="hidden">
-        <rect x="170" y="14" width="380" height="190" fill="#132635"/>
-        <use href="#toy-car" fill="white"/>
+  <div class="figure-panels">
+    <div>
+      <span class="panel-title">(a) 在前轮上标一个点</span>
+      <svg viewBox="0 0 360 312" role="img" aria-label="前景点标在玩具车的前轮轮毂上。白框标出下方放大的局部。">
+        <defs>
+          <image id="sam-scene" href="../figures/ch108-car-and-belt.webp" width="704" height="352"/>
+          <path id="toy-car" d="M194 135 L209 132 L211 109 Q214 88 247 88 L273 53 Q280 41 319 42 H377 Q401 42 407 54 L423 83 L487 85 Q515 86 516 111 L517 133 L524 136 V150 L492 152 A31 31 0 0 1 430 152 H305 A31 31 0 0 1 243 152 L195 150 Z"/>
+          <circle id="front-wheel" cx="461" cy="150" r="31"/>
+          <circle id="wheel-hub" cx="461" cy="150" r="16"/>
+          <circle id="prompt-point" cx="461" cy="150" r="4.5" stroke="#222" stroke-width="1.25" fill="#FFE34A"/>
+        </defs>
+        <svg width="360" height="180" viewBox="170 14 380 190" overflow="hidden">
+          <use href="#sam-scene"/>
+          <rect x="421" y="110" width="80" height="80" stroke="#222" stroke-width="3" fill="none"/>
+          <rect x="421" y="110" width="80" height="80" stroke="white" stroke-width="1.5" fill="none"/>
+          <use href="#prompt-point"/>
+        </svg>
+        <path d="M238 167L218 196 M314 167L334 196" stroke="#777" stroke-dasharray="4 3"/>
+        <svg x="218" y="196" width="116" height="116" viewBox="421 110 80 80" overflow="hidden">
+          <use href="#sam-scene"/>
+          <use href="#prompt-point"/>
+        </svg>
+        <g font-size="14" fill="#222" text-anchor="end">
+          <text x="147" y="241">前轮局部放大</text>
+          <text x="147" y="269">前景点</text>
+          <path d="M158 264H189L205 254H266" stroke="white" stroke-width="3" fill="none"/>
+          <path d="M158 264H189L205 254H266" stroke="#666" fill="none"/>
+        </g>
       </svg>
-      <svg y="505" width="228" height="114" viewBox="170 14 380 190" overflow="hidden">
-        <use href="#sam-scene"/>
-        <use href="#toy-car" fill="#00c5e8" fill-opacity=".68" stroke="white" stroke-width="3"/>
+    </div>
+    <div>
+      <span class="panel-title">(b) 包含同一点的三种候选掩码</span>
+      <svg viewBox="0 0 360 312" role="img" aria-label="白色掩码和蓝色叠加区域从上到下分别是整车、前轮和轮毂。这三种解释都包含前景点。" font-size="14" fill="#222">
+        <g text-anchor="middle">
+          <text x="20" y="17">范围</text><text x="123" y="17">二值掩码</text><text x="285" y="17">叠回原图</text>
+        </g>
+        <path d="M0 28H360 M0 123H360 M0 218H360" stroke="#ddd"/>
+        <g transform="translate(0 38)">
+          <text x="20" y="42" text-anchor="middle">整车</text>
+          <svg x="48" width="150" height="75" viewBox="170 14 380 190" overflow="hidden">
+            <rect x="170" y="14" width="380" height="190" fill="#222"/>
+            <use href="#toy-car" fill="white"/>
+          </svg>
+          <svg x="210" width="150" height="75" viewBox="170 14 380 190" overflow="hidden">
+            <use href="#sam-scene"/>
+            <use href="#toy-car" fill="#0072B2" fill-opacity=".75" stroke="white" stroke-width="3"/>
+          </svg>
+        </g>
+        <g transform="translate(0 133)">
+          <text x="20" y="42" text-anchor="middle">前轮</text>
+          <svg x="48" width="150" height="75" viewBox="170 14 380 190" overflow="hidden">
+            <rect x="170" y="14" width="380" height="190" fill="#222"/>
+            <use href="#front-wheel" fill="white"/>
+          </svg>
+          <svg x="210" width="150" height="75" viewBox="170 14 380 190" overflow="hidden">
+            <use href="#sam-scene"/>
+            <use href="#front-wheel" fill="#0072B2" fill-opacity=".75" stroke="white" stroke-width="3"/>
+          </svg>
+        </g>
+        <g transform="translate(0 228)">
+          <text x="20" y="42" text-anchor="middle">轮毂</text>
+          <svg x="48" width="150" height="75" viewBox="170 14 380 190" overflow="hidden">
+            <rect x="170" y="14" width="380" height="190" fill="#222"/>
+            <use href="#wheel-hub" fill="white"/>
+          </svg>
+          <svg x="210" width="150" height="75" viewBox="170 14 380 190" overflow="hidden">
+            <use href="#sam-scene"/>
+            <use href="#wheel-hub" fill="#0072B2" fill-opacity=".75" stroke="white" stroke-width="3"/>
+          </svg>
+        </g>
       </svg>
-    </g>
-    <g transform="translate(238 0)">
-      <text x="114" y="369" text-anchor="middle" font-size="25" fill="#203747">前轮</text>
-      <svg y="384" width="228" height="114" viewBox="170 14 380 190" overflow="hidden">
-        <rect x="170" y="14" width="380" height="190" fill="#132635"/>
-        <use href="#front-wheel" fill="white"/>
-      </svg>
-      <svg y="505" width="228" height="114" viewBox="170 14 380 190" overflow="hidden">
-        <use href="#sam-scene"/>
-        <use href="#front-wheel" fill="#00c5e8" fill-opacity=".68" stroke="white" stroke-width="3"/>
-      </svg>
-    </g>
-    <g transform="translate(476 0)">
-      <text x="114" y="369" text-anchor="middle" font-size="25" fill="#203747">轮毂</text>
-      <svg y="384" width="228" height="114" viewBox="170 14 380 190" overflow="hidden">
-        <rect x="170" y="14" width="380" height="190" fill="#132635"/>
-        <use href="#wheel-hub" fill="white"/>
-      </svg>
-      <svg y="505" width="228" height="114" viewBox="170 14 380 190" overflow="hidden">
-        <use href="#sam-scene"/>
-        <use href="#wheel-hub" fill="#00c5e8" fill-opacity=".68" stroke="white" stroke-width="3"/>
-      </svg>
-    </g>
-  </svg>
-  <figcaption>图 4.3-5a　黄点落在前轮的轮毂上。三张掩码都包含这个点，白色表示选中的像素，下一排把同一区域叠回原图。只给这一个点，怎样知道用户想圈出多大的范围？掩码为手工绘制的教学示意，未经 SAM 推断。</figcaption>
+    </div>
+  </div>
+  <figcaption>图 4.3-5a　黄点落在前轮的轮毂上。白色表示选中的像素，右列把同一区域用蓝色叠回原图。三张掩码都包含这个点，怎样知道用户想圈出多大的范围？掩码为手工绘制的教学示意，未经 SAM 推断。</figcaption>
 </figure>
 <p>SAM 2 把流式记忆引入视频分割，历史状态成为当前帧预测的条件 <a class="cite" href="#ref-12">[S4.3-4]</a>。SAM 3 扩展到以简单名词短语或图像样例指定开放词汇概念，并找出全部实例；官方架构让检测器与跟踪器共享同一个视觉编码器，用 presence token 把“有没有这个概念”和“在哪里”分开预测。更复杂的指代描述要靠多模态大模型把 SAM 3 当工具调用。3.1 又加入了多对象共享记忆 <a class="cite" href="#ref-14">[S4.3-3]</a>。点选一个对象、识别某个概念的所有实例、在视频里跟踪对象，是不同的任务。三代模型的主指标也不同：SAM 在图像上用 mIoU，SAM 2 的视频评测用 J&amp;F，SAM 3 用 cgF1，即只计置信度高于 0.5 的预测，把“是否存在该概念”的判别与定位质量相乘（图 4.3-5b）。一个 IoU 数字不能替代全部评测。</p>
 <figure class="lesson-diagram"><img src="../figures/ch52-sam-family.svg" alt="三列对照 SAM、SAM 2、SAM 3/3.1 的输入、计算结构、输出与主指标：SAM 用一次编码可缓存的 ViT-H 加约 50 ms 的轻量解码，单个提示时输出 3 个候选掩码与预测 IoU，指标 mIoU；SAM 2 用 Hiera 编码器、记忆注意力与记忆库，输出逐帧掩码，指标 J&amp;F；SAM 3 以名词短语或样例框为输入，检测器与跟踪器共享视觉编码器，带 presence token，输出概念的全部实例，指标 cgF1"><figcaption>图 4.3-5b　三代 SAM 的接口、缓存/记忆与主指标。数字取自各自论文：SAM §3，SAM 2 §4，SAM 3 §5。</figcaption></figure>

@@ -36,7 +36,36 @@
 <h2 id="planning">11.2.5　从工具调用到技能选择</h2>
 <p>在 <a href="ch63.html#section-4-9-5">4.9.5</a>，指令里的颜色帮夹爪选出了目标。现在只剩一只杯子，指令是“书挡着了，把杯子移到托盘”。看图 11.2-4，夹爪从左边水平伸过去，先碰到什么？</p>
 <figure class="illustration">
-  <img src="../figures/ch88-blocked-grasp.webp" width="1774" height="887" loading="lazy" decoding="async" alt="机械夹爪从左边水平伸来，直立的橙色书挡在夹爪和蓝杯之间，杯子的右边是空托盘。">
+  <div class="figure-panels">
+    <div>
+      <span class="panel-title">(a) 夹爪沿水平方向接近杯子</span>
+      <img src="../figures/ch88-blocked-grasp.webp" width="1774" height="887" loading="lazy" decoding="async" alt="机械夹爪从左边水平伸来，直立的橙色书挡在夹爪和蓝杯之间，杯子的右边是空托盘。">
+    </div>
+    <div>
+      <span class="panel-title">(b) 移开障碍前后的动作路径</span>
+      <svg viewBox="0 0 360 180" role="img" aria-label="沿水平方向直接抓杯子会被书挡住。先移开书，夹爪就能沿原路线接近杯子，再把杯子放进托盘。" font-size="14" fill="#222" text-anchor="middle">
+        <defs>
+          <g id="grasp-objects">
+            <rect x="4" y="0" width="62" height="34" rx="5" fill="#F6F7F9" stroke="#aaa"/>
+            <rect x="194" y="0" width="62" height="34" rx="5" fill="#E5F3FA" stroke="#0072B2"/>
+            <rect x="295" y="0" width="62" height="34" rx="5" fill="#E2F5EF" stroke="#009E73"/>
+            <text x="35" y="22">夹爪</text><text x="225" y="22">杯子</text><text x="326" y="22">托盘</text>
+          </g>
+        </defs>
+        <use href="#grasp-objects" y="24"/>
+        <rect x="109" y="24" width="49" height="34" rx="5" fill="#FFF4DE" stroke="#E69F00"/>
+        <text x="134" y="46">书</text>
+        <path d="M66 41H96" stroke="#666" stroke-width="1.5"/>
+        <path d="M91 35L103 47 M91 47L103 35" stroke="#D55E00" stroke-width="2"/>
+        <text x="97" y="15" fill="#A94700">受阻</text>
+        <path d="M134 59V111 M129 105L134 111L139 105" stroke="#777" fill="none" stroke-width="1.5"/>
+        <text x="169" y="89">移开书</text>
+        <use href="#grasp-objects" y="122"/>
+        <path d="M66 139H191 M184 134L191 139L184 144 M256 139H292 M285 134L292 139L285 144" fill="none" stroke="#666" stroke-width="1.5"/>
+        <text x="134" y="165">抓取</text><text x="275" y="165">放置</text>
+      </svg>
+    </div>
+  </div>
   <figcaption>图 11.2-4　按图中这条抓取路线，伸手拿杯子会先撞上书。先移开书没有直接移动杯子，却能让下一次抓取更容易成功。</figcaption>
 </figure>
 <p>SayCan 将候选技能的两项分数相乘。语言分 \(p(\ell_\pi\mid i,\ell_{\pi_0},\dots,\ell_{\pi_{n-1}})\) 只看指令和已经选过的技能描述，看不到画面；可行分 \(p(c_\pi\mid s_n,\ell_\pi)\) 由技能的价值函数根据当前观测给出，场景信息只从这一路进入。每轮选乘积最大的技能并执行，把它的描述接到历史末尾（不管是否成功），再用新观测重算可行分，直到选中“done” <a class="cite" href="#ref-2">[S11.2-2]</a>（§3，算法 1）。</p>

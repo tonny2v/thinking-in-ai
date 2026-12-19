@@ -3,71 +3,76 @@
 <figure class="illustration" id="diffusion-example">
   <div class="figure-panels">
     <div>
-      <span class="panel-title"><b>A</b>一次算出 t = 10 的图像</span>
-      <svg viewBox="0 0 360 204" role="img" aria-label="用原图乘以 0.941，加上同一份标准高斯噪声乘以 0.339，得到下标 10 的图像。">
-        <image href="../figures/ch46-clean.png" x="2" y="3" width="90" height="90"/>
-        <image href="../figures/ch46-epsilon.png" x="2" y="111" width="90" height="90"/>
-        <g font-size="17" font-weight="600" text-anchor="middle">
-          <text x="135" y="39" fill="#0065a0">原图</text><text x="135" y="62" fill="#0065a0">× 0.941</text>
-          <text x="135" y="147" fill="#b64400">噪声</text><text x="135" y="170" fill="#b64400">× 0.339</text>
+      <span class="panel-title">(a) 按系数合成 t = 10 的图像</span>
+      <svg viewBox="0 0 360 204" role="img" aria-label="把原图乘以 0.941，加上标准高斯噪声乘以 0.339，得到下标 10 的图像。">
+        <image href="../figures/ch46-clean.png" x="4" y="6" width="88" height="88"/>
+        <image href="../figures/ch46-epsilon.png" x="4" y="110" width="88" height="88"/>
+        <g font-size="14" text-anchor="middle" fill="#222">
+          <text x="133" y="44">原图</text><text x="133" y="64" fill="#0072B2">× 0.941</text>
+          <text x="133" y="148">噪声</text><text x="133" y="168" fill="#A94700">× 0.339</text>
         </g>
-        <g stroke="#344e60" stroke-width="2" fill="none">
-          <path d="M174 48H202V86 M174 156H202V118 M218 102H239"/>
-          <circle cx="202" cy="102" r="16"/>
-          <path d="M194 102H210 M202 94V110 M232 96L239 102L232 108"/>
+        <g stroke="#666" stroke-width="1.5" fill="none">
+          <path d="M168 50H200V88 M168 154H200V116 M214 102H239"/>
+          <circle cx="200" cy="102" r="14"/>
+          <path d="M193 102H207 M200 95V109 M233 97L239 102L233 107"/>
         </g>
-        <image href="../figures/ch46-t10.png" x="248" y="47" width="110" height="110"/>
+        <image href="../figures/ch46-t10.png" x="248" y="48" width="108" height="108"/>
       </svg>
     </div>
     <div>
-      <span class="panel-title"><b>B</b>两个系数随下标 t 的变化</span>
+      <span class="panel-title">(b) 原图和噪声的系数随 t 的变化</span>
       <img src="../figures/ch46-coefficients.svg" width="360" height="204" alt="实线表示原图系数，从接近 1 降至 0.005。虚线表示噪声系数，逐渐接近 1。圆点标记下标 10、50、99。">
     </div>
   </div>
-  <span class="panel-title"><b>C</b>固定同一份噪声，对照全图与耳尖</span>
-  <div class="diffusion-steps">
-    <div>
-      <strong>原图</strong>
-      <svg viewBox="0 0 224 414" role="img" aria-label="耳尖的细毛清晰可见。下方是同一处耳尖的放大图。">
-        <image id="cat-clean" href="../figures/ch46-clean.png" width="224" height="224"/>
-        <rect x="116" y="2" width="64" height="52" stroke="#15343d" stroke-width="4" fill="none"/>
-        <rect x="116" y="2" width="64" height="52" stroke="white" stroke-width="2" fill="none"/>
-        <svg y="232" width="224" height="182" viewBox="116 2 64 52" overflow="hidden"><use href="#cat-clean"/></svg>
-      </svg>
-      原图系数 1.000<br>噪声系数 0.000
-    </div>
-    <div>
-      <strong>t = 10</strong>
-      <svg viewBox="0 0 224 414" role="img" aria-label="细毛开始隐没，耳朵边缘仍很清楚。下方是同一处耳尖的放大图。">
-        <image id="cat-t10" href="../figures/ch46-t10.png" width="224" height="224"/>
-        <rect x="116" y="2" width="64" height="52" stroke="#15343d" stroke-width="4" fill="none"/>
-        <rect x="116" y="2" width="64" height="52" stroke="white" stroke-width="2" fill="none"/>
-        <svg y="232" width="224" height="182" viewBox="116 2 64 52" overflow="hidden"><use href="#cat-t10"/></svg>
-      </svg>
-      原图系数 0.941<br>噪声系数 0.339
-    </div>
-    <div>
-      <strong>t = 50</strong>
-      <svg viewBox="0 0 224 414" role="img" aria-label="噪点里还能辨认头部轮廓。下方是同一处耳尖的放大图。">
-        <image id="cat-t50" href="../figures/ch46-t50.png" width="224" height="224"/>
-        <rect x="116" y="2" width="64" height="52" stroke="#15343d" stroke-width="4" fill="none"/>
-        <rect x="116" y="2" width="64" height="52" stroke="white" stroke-width="2" fill="none"/>
-        <svg y="232" width="224" height="182" viewBox="116 2 64 52" overflow="hidden"><use href="#cat-t50"/></svg>
-      </svg>
-      原图系数 0.258<br>噪声系数 0.966
-    </div>
-    <div>
-      <strong>t = 99</strong>
-      <svg viewBox="0 0 224 414" role="img" aria-label="耳尖和头部轮廓都很难辨认。下方是同一处耳尖的放大图。">
-        <image id="cat-t99" href="../figures/ch46-t99.png" width="224" height="224"/>
-        <rect x="116" y="2" width="64" height="52" stroke="#15343d" stroke-width="4" fill="none"/>
-        <rect x="116" y="2" width="64" height="52" stroke="white" stroke-width="2" fill="none"/>
-        <svg y="232" width="224" height="182" viewBox="116 2 64 52" overflow="hidden"><use href="#cat-t99"/></svg>
-      </svg>
-      原图系数 0.005<br>噪声系数 1.000
-    </div>
-  </div>
-  <figcaption>图 2.19-2　把橘猫图缩到 224×224，各颜色通道映射到 [−1, 1]。按片段 1 的日程，从原图直接算出各时刻的图像，无需去噪网络。白框内的耳尖放大了 3.5 倍。到 t = 50，细毛已很难分辨，头部轮廓还依稀可见。代码下标从 0 开始，原图单独列出。系数保留三位小数。</figcaption>
+  <span class="panel-title">(c) 固定噪声样本，比较同一位置的细节</span>
+  <table class="diffusion-steps">
+    <thead>
+      <tr><th scope="col">下标 t</th><th scope="col">原图</th><th scope="col">10</th><th scope="col">50</th><th scope="col">99</th></tr>
+    </thead>
+    <tbody>
+      <tr class="sample">
+        <th scope="row">全图</th>
+        <td>
+          <svg viewBox="0 0 224 224" role="img" aria-label="耳尖的细毛清晰可见。">
+            <image id="cat-clean" href="../figures/ch46-clean.png" width="224" height="224"/>
+            <rect x="116" y="2" width="64" height="52" stroke="#222" stroke-width="4" fill="none"/>
+            <rect x="116" y="2" width="64" height="52" stroke="white" stroke-width="2" fill="none"/>
+          </svg>
+        </td>
+        <td>
+          <svg viewBox="0 0 224 224" role="img" aria-label="细毛开始隐没，耳朵边缘仍很清楚。">
+            <image id="cat-t10" href="../figures/ch46-t10.png" width="224" height="224"/>
+            <rect x="116" y="2" width="64" height="52" stroke="#222" stroke-width="4" fill="none"/>
+            <rect x="116" y="2" width="64" height="52" stroke="white" stroke-width="2" fill="none"/>
+          </svg>
+        </td>
+        <td>
+          <svg viewBox="0 0 224 224" role="img" aria-label="噪点里还能辨认头部轮廓。">
+            <image id="cat-t50" href="../figures/ch46-t50.png" width="224" height="224"/>
+            <rect x="116" y="2" width="64" height="52" stroke="#222" stroke-width="4" fill="none"/>
+            <rect x="116" y="2" width="64" height="52" stroke="white" stroke-width="2" fill="none"/>
+          </svg>
+        </td>
+        <td>
+          <svg viewBox="0 0 224 224" role="img" aria-label="耳尖和头部轮廓都很难辨认。">
+            <image id="cat-t99" href="../figures/ch46-t99.png" width="224" height="224"/>
+            <rect x="116" y="2" width="64" height="52" stroke="#222" stroke-width="4" fill="none"/>
+            <rect x="116" y="2" width="64" height="52" stroke="white" stroke-width="2" fill="none"/>
+          </svg>
+        </td>
+      </tr>
+      <tr>
+        <th scope="row">耳尖 ×3.5</th>
+        <td><svg viewBox="116 2 64 52" overflow="hidden" aria-hidden="true"><use href="#cat-clean"/></svg></td>
+        <td><svg viewBox="116 2 64 52" overflow="hidden" aria-hidden="true"><use href="#cat-t10"/></svg></td>
+        <td><svg viewBox="116 2 64 52" overflow="hidden" aria-hidden="true"><use href="#cat-t50"/></svg></td>
+        <td><svg viewBox="116 2 64 52" overflow="hidden" aria-hidden="true"><use href="#cat-t99"/></svg></td>
+      </tr>
+      <tr><th scope="row"><span class="line-key solid" aria-hidden="true"></span>原图系数</th><td>1.000</td><td>0.941</td><td>0.258</td><td>0.005</td></tr>
+      <tr><th scope="row"><span class="line-key dashed" aria-hidden="true"></span>噪声系数</th><td>0.000</td><td>0.339</td><td>0.966</td><td>1.000</td></tr>
+    </tbody>
+  </table>
+  <figcaption>图 2.19-2　把橘猫图缩到 224 × 224，各颜色通道映射到 [−1, 1]。按片段 1 的日程，从原图直接算出各时刻的图像，无需去噪网络。白框标出第二排放大的区域。到 t = 50，细毛已很难分辨，头部轮廓还依稀可见。代码下标从 0 开始，原图单列。系数保留三位小数。</figcaption>
 </figure>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/diffusion.py" data-snippet="1"><figcaption>片段 1 · 直接采样任意噪声时间</figcaption><p>cumulative 是 alpha 的累积乘积，不是 beta 的和。</p><pre><code class="language-python"># DDPM 端点是为 T=1000 设的；T=100 时按 1000/T 放大，最后一步才接近纯噪声。
 beta = torch.linspace(0.0001 * 10, 0.02 * 10, 100)

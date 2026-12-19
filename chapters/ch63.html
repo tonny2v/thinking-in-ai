@@ -74,27 +74,42 @@ valid_modes = sum(route_is_valid(route) for route in routes)
 </code></pre><p class="snippet-source">摘自 domains/embodied.py · compare_action_modes；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-9-5">4.9.5　VLA：把语言与视觉接到动作接口</h2>
 <p>看图 4.9-4。先说“把蓝杯移到托盘上”，再把“蓝”换成“橙”。相机画面没变，夹爪靠近杯子的第一步该往哪边走？</p>
 <figure class="illustration">
-  <div class="scene">
-    <img src="../figures/ch63-two-mugs.webp" width="1774" height="887" loading="lazy" decoding="async" alt="夹爪悬在两只杯子之间。往右对准蓝杯，往左对准橙杯，空托盘在最右侧。">
-    <svg viewBox="0 0 704 352" aria-hidden="true">
-      <defs>
-        <g id="mug-target" class="trace">
-          <path id="mug-step" d="M258 157 H319"/>
-          <use href="#mug-step"/>
-          <path class="tip" d="M342 157 L312 144 L318 157 L312 170 Z"/>
-          <ellipse cx="339" cy="212" rx="43" ry="14"/>
-          <ellipse cx="339" cy="212" rx="43" ry="14" stroke="currentColor" stroke-width="5"/>
-        </g>
-      </defs>
-      <use href="#mug-target" color="#0065a0"/>
-      <use href="#mug-target" color="#b64400" transform="translate(517 0) scale(-1 1)"/>
-      <circle cx="258" cy="157" r="7" stroke="white" stroke-width="3" fill="#223b48"/>
-      <g transform="translate(572 255)" stroke="white" stroke-width="3" fill="#006053">
-        <circle r="15"/><circle r="5" fill="white" stroke="none"/>
-      </g>
-    </svg>
+  <div class="figure-panels">
+    <div>
+      <span class="panel-title">(a) 夹爪的两个候选方向</span>
+      <div class="scene">
+        <img src="../figures/ch63-two-mugs.webp" width="1774" height="887" loading="lazy" decoding="async" alt="夹爪悬在两只杯子之间。往右对准蓝杯，往左对准橙杯，空托盘在最右侧。">
+        <svg viewBox="0 0 704 352" aria-hidden="true">
+          <defs>
+            <g id="mug-target" class="trace">
+              <path id="mug-step" d="M258 157 H319"/>
+              <use href="#mug-step"/>
+              <path class="tip" d="M339 157 L314 146 L319 157 L314 168 Z"/>
+              <ellipse cx="339" cy="212" rx="43" ry="14"/>
+              <ellipse cx="339" cy="212" rx="43" ry="14" stroke="currentColor" stroke-width="4"/>
+            </g>
+          </defs>
+          <use href="#mug-target" color="#0072B2"/>
+          <use href="#mug-target" color="#D55E00" transform="translate(517 0) scale(-1 1)"/>
+          <circle cx="258" cy="157" r="7" stroke="white" stroke-width="3" fill="#222"/>
+          <g transform="translate(572 255)" stroke="white" stroke-width="3" fill="#009E73">
+            <circle r="12"/><circle r="5" fill="white" stroke="none"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+    <div>
+      <span class="panel-title">(b) 只改变指令中的颜色</span>
+      <table>
+        <thead><tr><th scope="col">抓取目标</th><th scope="col">第一步</th><th scope="col">放置点</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">蓝杯</th><td>向右移</td><td>托盘圆环处</td></tr>
+          <tr><th scope="row">橙杯</th><td>向左移</td><td>托盘圆环处</td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
-  <figcaption>图 4.9-4　两支箭头分别对应两条指令。抓橙杯，夹爪先向左移。抓蓝杯，夹爪先向右移。两次放置的目标都是托盘上的同一点。</figcaption>
+  <figcaption>图 4.9-4　相机画面相同，指令里只换了一个字，夹爪接近目标的方向就反了。托盘上的圆环标出两次放置的共同目标。</figcaption>
 </figure>
 <p>RT-1 先用语言条件影响视觉特征，再由 TokenLearner 压缩成少量视觉 token，最后用 Transformer 预测离散化动作分量。这条线把任务语言接进控制接口。RT-1 只读 6 帧图像和指令，每次输出一个 11 维动作（臂 7 维、底盘 3 维、1 个模式位），每维 256 档，以 3 Hz 闭环执行。π₀ 在图像和语言之外加入关节角等本体状态，一次输出 50 步连续动作，控制频率最高 50 Hz。<a class="cite" href="#ref-2">[S4.9-12]</a> <a class="cite" href="#ref-6">[S4.9-6]</a></p>
 <p>沿 openpi 的 π₀ 实现走一遍。图像和指令构成前缀，关节等本体状态作为状态 token，带噪动作块和生成时间编码进入动作专家；专家为动作块的每个位置输出一个向量。训练对示范 \(A\) 和高斯噪声 \(E\) 构造 \(X_\tau=(1-\tau)A+\tau E\)，把 \(E-A\) 作为速度监督。推断从 \(\tau=1\) 的噪声块出发，用负步长把 \(X_\tau\) 积分到 \(\tau=0\)。比如示范动作是 \((1,0)\)，噪声是 \((0,1)\)，在 \(\tau=1/2\) 时模型看到 \((0.5,0.5)\)，正确速度是 \((-1,1)\)，乘负步长后方向才朝向示范。π₀ 论文正文用的是相反的约定：\(A^\tau=\tau A+(1-\tau)\epsilon\)，\(\tau=0\) 是噪声，速度目标是 \(A-\epsilon\)，从 0 积分到 1<a class="cite" href="#ref-6">[S4.9-6]</a>；openpi 的 sample_actions 注释专门说明代码改用了扩散文献更常见的方向。两种写法走的是同一条直线路径，对照时把时间方向和速度符号同时翻转即可（图 4.9-5）。代码从 \(\mathrm{Beta}(1.5,1)\) 采样训练时间步，偏向噪声较大的一端；推断走 10 步，每步 \(\Delta\tau=-0.1\)<a class="cite" href="#ref-13">[S4.9-9]</a>。这里的积分发生在一整个动作块的生成过程中。</p>

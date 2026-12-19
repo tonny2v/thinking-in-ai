@@ -150,8 +150,23 @@
 <p><strong>奖励定义了要鼓励的结果。</strong>强化学习还要把采样轨迹的回报转成优势估计或价值目标，再通过策略代理等方法更新。探索覆盖、估计误差和优化规则都会影响策略最后学到的行为。各层之间如何连接，见 <a href="ch73.html">7.10 的奖励与偏好目标</a>。</p>
 <p>假设扫地机器人每次打扫完都拍一张照片，露在外面的灰尘越少，奖励越高。掀开图 5.4-7 里的地毯，就知道这个评分漏掉了什么。</p>
 <figure class="illustration">
-  <img src="../figures/ch27-hidden-dust.webp" width="1774" height="887" loading="lazy" decoding="async" alt="地板看起来一尘不染，扫地机器人旁边掀开的地毯下藏着一堆灰尘和碎屑。">
-  <figcaption>图 5.4-7　地毯铺平时，灰尘进了尘盒还是藏在地毯下，从完工照上看不出来。只按照片打分，两种做法都能拿高分。</figcaption>
+  <div class="figure-panels">
+    <div>
+      <span class="panel-title">(a) 掀开地毯后的现场</span>
+      <img src="../figures/ch27-hidden-dust.webp" width="1774" height="887" loading="lazy" decoding="async" alt="地板看起来一尘不染，扫地机器人旁边掀开的地毯下藏着一堆灰尘和碎屑。">
+    </div>
+    <div>
+      <span class="panel-title">(b) 只按完工照打分</span>
+      <table>
+        <thead><tr><th scope="col">灰尘去向</th><th scope="col">照片得分</th><th scope="col">房间是否干净</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">吸入尘盒</th><td>高</td><td>是</td></tr>
+          <tr><th scope="row">扫进地毯下</th><td>高</td><td>否</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <figcaption>图 5.4-7　地毯铺平后，两张完工照上的地板都很干净。奖励只看露在外面的灰尘，无法区分这两种结果。</figcaption>
 </figure>
 <p>当系统学会利用评分规则的漏洞时，代理指标就可能偏离原来的目标。监督学习和实验搜索也会遇到类似的问题。DeepSeek-R1 的论文这样描述“钻空子”：模型利用奖励函数的缺陷或偏差，拿到高分，却没有真正符合背后的人类意图。他们在使用一个衡量“有帮助程度”的奖励模型时观察到了这种行为，训练中奖励持续上升，编程竞赛（CodeForces）上的表现却在下降 <a class="cite" href="#ref-22">[S27-11]</a>（补充材料 B.5，图 6）。InstructGPT 在每个词上加的偏离惩罚 <a class="cite" href="#ref-13">[S27-5]</a>，PPO 对代理目标的裁剪 <a class="cite" href="#ref-7">[S27-2]</a>，以及 R1-Zero 选择只用规则算出的奖励 <a class="cite" href="#ref-22">[S27-9]</a>（§2.2），都可以看成对同一个问题的不同回应。这个问题是：奖励只是意图的近似，离开它可靠的范围越远，模型越可能学到近似的漏洞，而学不到意图本身。</p>
 
@@ -186,17 +201,17 @@
 <figure class="illustration" id="rollout-feedback">
   <svg viewBox="0 0 680 426" role="img" aria-label="固定第二条错误回答。奖励为一、零、零、一时，它的组内优势约为负零点八六六。四条全错时优势为零。两种情况下，教师给失败的概率均为零点一，学生给零点六，所采词的对数概率比权重始终约为负一点七九。">
     <defs>
-      <g id="reward-cells" fill="#e3edf3">
+      <g id="reward-cells" fill="#E5F3FA">
         <rect x="167" width="56" height="53" rx="5"/>
-        <rect x="234" width="56" height="53" rx="5" fill="#ffefe0" stroke="#ac4000" stroke-width="3"/>
+        <rect x="234" width="56" height="53" rx="5" fill="#FFF4DE" stroke="#A94700" stroke-width="3"/>
         <rect x="301" width="56" height="53" rx="5"/>
         <rect x="368" width="56" height="53" rx="5"/>
       </g>
     </defs>
-    <g font-size="25" fill="#203747">
+    <g font-size="25" fill="#222">
       <text x="12" y="33" font-weight="600">第二条回答不变</text>
-      <text x="229" y="33">“下单<tspan fill="#ac4000" font-weight="700">失败</tspan>，您可以重新购票。”</text>
-      <path d="M12 57H668 M12 267H668" stroke="#c5d2dc" stroke-width="2"/>
+      <text x="229" y="33">“下单<tspan fill="#A94700" font-weight="700">失败</tspan>，您可以重新购票。”</text>
+      <path d="M12 57H668 M12 267H668" stroke="#ddd" stroke-width="2"/>
       <text x="12" y="100" font-weight="600" font-size="22">GRPO / GSPO</text>
       <text x="295" y="100" text-anchor="middle">四次得分</text>
       <text x="565" y="100" text-anchor="middle">第二条的优势</text>
@@ -205,21 +220,21 @@
       <use href="#reward-cells" y="121"/>
       <use href="#reward-cells" y="190"/>
       <g text-anchor="middle" font-size="29">
-        <text x="195" y="159">1</text><text x="262" y="159" fill="#ac4000" font-weight="700">0</text>
+        <text x="195" y="159">1</text><text x="262" y="159" fill="#A94700" font-weight="700">0</text>
         <text x="329" y="159">0</text><text x="396" y="159">1</text>
-        <text x="195" y="228">0</text><text x="262" y="228" fill="#ac4000" font-weight="700">0</text>
+        <text x="195" y="228">0</text><text x="262" y="228" fill="#A94700" font-weight="700">0</text>
         <text x="329" y="228">0</text><text x="396" y="228">0</text>
-        <text x="565" y="159" font-weight="700" fill="#00629b">−0.866</text>
-        <text x="565" y="228" font-weight="700" fill="#00629b">0</text>
+        <text x="565" y="159" font-weight="700" fill="#0072B2">−0.866</text>
+        <text x="565" y="228" font-weight="700" fill="#0072B2">0</text>
       </g>
       <text x="12" y="308" font-weight="600">OPD</text>
       <text x="97" y="308">下一词为“失败”的概率</text>
       <text x="565" y="308" text-anchor="middle">采样词的权重</text>
-      <text x="12" y="356">学生</text><rect x="97" y="336" width="198" height="21" fill="#0072b2"/>
+      <text x="12" y="356">学生</text><rect x="97" y="336" width="198" height="21" fill="#0072B2"/>
       <text x="309" y="356">0.60</text>
-      <text x="12" y="402">教师</text><rect x="97" y="382" width="33" height="21" fill="#008462"/>
+      <text x="12" y="402">教师</text><rect x="97" y="382" width="33" height="21" fill="#009E73"/>
       <text x="144" y="402">0.10</text>
-      <text x="565" y="384" text-anchor="middle" font-size="29" font-weight="700" fill="#00629b">−1.79</text>
+      <text x="565" y="384" text-anchor="middle" font-size="29" font-weight="700" fill="#0072B2">−1.79</text>
     </g>
   </svg>
   <figcaption>图 5.4-8　框出的第二条回答始终误报失败。两对两错时，它的组内优势约为 −0.866，四条全错时为 0。两组里学生和教师给“失败”的概率都没变，OPD 的权重也就相同。优势与权重含义不同，不能用绝对值比较训练效果。概率为教学设定。</figcaption>
