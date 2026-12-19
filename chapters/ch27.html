@@ -161,7 +161,7 @@
 
 <p>把 5.4.5–5.4.7 节放回 5.4.3 节的三条线，语言模型后训练中的强化学习可以拆成三个要素：奖励怎样给、信用怎样分配，策略怎样更新，rollout 怎样采样。表 5.4-1 列出每个要素对应哪条线、常见做法、已报告的失效方式，以及本章在哪里讨论过。下面只补前几节没有讲到的部分。</p>
 
-<table><caption>表 5.4-1　语言模型后训练中强化学习的三要素</caption><thead><tr><th>要素</th><th>对应主线</th><th>常见做法</th><th>已报告的失效方式</th><th>本章位置</th></tr></thead><tbody><tr><td>奖励与信用分配</td><td>价值与信用分配</td><td>可验证的规则奖励（RLVR）；结果奖励模型（ORM）；过程奖励模型（PRM）</td><td>奖励模型被钻空子；奖励随回答长度上涨；中间步难以判对错</td><td>5.4.5–5.4.7</td></tr><tr><td>策略优化</td><td>策略优化</td><td>PPO（策略、参考、奖励、价值四个模型）；GRPO（组均值代替价值网络）；DPO（离线偏好对）</td><td>长链上价值估计有偏；按长度、难度加权的偏差；裁剪偏向高概率 token</td><td>5.4.6、本章末「深入一层」</td></tr><tr><td>探索与采样</td><td>探索与算力分配</td><td>温度；每题多条 rollout；按难度过滤；测试时搜索后再蒸馏（研究路线）</td><td>全对或全错的题没有梯度；熵坍缩；大 k 时覆盖收窄</td><td>5.4.4、5.4.6</td></tr></tbody></table>
+<table><caption>表 5.4-1　语言模型后训练中强化学习的三要素</caption><thead><tr><th>要素</th><th>对应主线</th><th>常见做法</th><th>已报告的失效方式</th><th>本章位置</th></tr></thead><tbody><tr><td>奖励与信用分配</td><td>价值与信用分配</td><td>可验证的规则奖励（RLVR）；结果奖励模型（ORM）；过程奖励模型（PRM）</td><td>奖励模型被钻空子；奖励随回答长度上涨；中间步难以判对错</td><td>5.4.5–5.4.7</td></tr><tr><td>策略优化</td><td>策略优化</td><td>PPO（策略、参考、奖励、价值四个模型）；GRPO（组均值代替价值网络）、GSPO（按回答裁剪）、DPO（离线偏好对）</td><td>长链上价值估计有偏；按长度、难度加权的偏差；裁剪偏向高概率 token</td><td>5.4.6、5.4.9、本章末「深入一层」</td></tr><tr><td>探索与采样</td><td>探索与算力分配</td><td>温度；每题多条 rollout；按难度过滤；测试时搜索后再蒸馏（研究路线）</td><td>同分组没有相对优势信号；熵坍缩；大 k 时覆盖收窄</td><td>5.4.4、5.4.6</td></tr></tbody></table>
 
 <p><strong>奖励与信用分配。</strong>结果奖励模型给整条回答一个分数，过程奖励模型给每一步一个分数，规则奖励只核对最终答案或跑测试用例。从结果奖励到过程奖励，信用分配越来越细，奖励本身由学到的模型给出、可能被钻空子的地方也越来越多。R1 因此只用规则奖励（5.4.6 节），它的补充材料把“基于模型的 PRM 必然被钻空子”列为 PRM 的局限之一（5.4.4 节）。钻空子的程度可以测量。Gao 等用一个 6B 的“金标准”奖励模型代替人工标注员，用它标注的数据训练 3M 到 3B 参数的代理奖励模型，再对代理模型做优化（§2.1）。记 \(d=\sqrt{\mathrm{KL}(\pi\,\Vert\,\pi_{\text{init}})}\) 为离初始策略的距离，金标准分数先升后降：best-of-n 下近似 \(d(\alpha-\beta d)\)，强化学习下近似 \(d(\alpha-\beta\log d)\)，系数随代理模型的参数量平滑变化。在他们的设置里，KL 惩罚能提高给定 KL 距离下的代理分数，却没有可测地改善金标准分数与 KL 距离之间的前沿；作者也提醒，这个结论可能对超参数很敏感（§1）<a class="cite" href="#ref-14">[S27-47]</a>。一个具体的空子是长度。Singhal 等在三个 RLHF 设置中发现，奖励的提升大部分来自回答变长；只按长度给奖励，就能复现相对监督微调的大部分下游提升（摘要、§3.2）。他们比较了一系列抵消长度的干预，认定偏差主要来自奖励模型：奖励模型不够稳健，很容易被偏好数据里的长度偏差带偏（摘要、§4）<a class="cite" href="#ref-18">[S27-48]</a>。</p>
 
@@ -171,9 +171,64 @@
 
 <p>去掉价值网络也有代价。Dr. GRPO 指出 GRPO 目标里的两处偏差（§3.1）<a class="cite" href="#ref-24">[S27-53]</a>。第一处是按回答长度 \(|o_i|\) 归一化：答对时，短回答得到更大的更新；答错时，长回答受罚更轻，错误的回答因此越写越长。第二处是除以组内标准差：太易或太难的题奖励几乎全同，标准差小，权重反而被放大（本章末「深入一层」从组均值的角度讨论过这一点）。去掉这两项归一化后，训练中回答长度不再失控，评测中错误回答的长度明显缩短（§3.2，图 5）。DPO 则完全绕开在线采样和价值估计（5.4.3 节），代价是只能从已有的偏好对里学。</p>
 
-<p><strong>探索与采样。</strong>温度和每题采样数决定一组 rollout 有多分散。R1 第一阶段强化学习以温度 1 每题采 16 条；第二阶段把温度降到 0.7，因为更高的温度会让生成变得不连贯（§2.1、§3.2.2）<a class="cite" href="#ref-22">[S27-44]</a>。一组回答全对或全错时，优势为零，这道题不提供梯度（本章末「深入一层」）。DAPO 观察到，训练中准确率为 1 的题越来越多，每批里真正有效的题随之减少。他们的办法是多采样，并滤掉准确率为 0 或 1 的题，直到批次填满（§3.2）。他们还观察到朴素 PPO 和 GRPO 的熵坍缩：策略熵随训练迅速下降，同组回答几乎一模一样（§3.1，图 2b），于是单独放宽裁剪上界来缓解。在他们以 Qwen2.5-32B 为起点的逐项消融中，朴素 GRPO 在 AIME 2024 上得 30 分，逐项加入各项技术后达到 50 分（表 1）<a class="cite" href="#ref-23">[S27-54]</a>。按难度过滤可以看成一种隐式课程：每批都留给当前策略有时做对、有时做错的题。5.4.6 节 pass@k 的讨论说明，采样能覆盖到哪里，也限定了强化学习能强化什么。测试时搜索再蒸馏回策略，是这一要素与前两个要素的耦合；R1 的报告说明，它目前还不是主流推理模型的通用做法（5.4.4 节）。</p>
+<p><strong>探索与采样。</strong>温度和每题采样数决定一组 rollout 有多分散。R1 第一阶段强化学习以温度 1 每题采 16 条；第二阶段把温度降到 0.7，因为更高的温度会让生成变得不连贯（§2.1、§3.2.2）<a class="cite" href="#ref-22">[S27-44]</a>。只看对错时，一组回答全对或全错，组内优势便全为零，策略代理项不提供梯度。DAPO 观察到，训练中准确率为 1 的题越来越多，每批里真正有效的题随之减少。他们的办法是多采样，并滤掉准确率为 0 或 1 的题，直到批次填满（§3.2）。他们还观察到朴素 PPO 和 GRPO 的熵坍缩：策略熵随训练迅速下降，同组回答几乎一模一样（§3.1，图 2b），于是单独放宽裁剪上界来缓解。在他们以 Qwen2.5-32B 为起点的逐项消融中，朴素 GRPO 在 AIME 2024 上得 30 分，逐项加入各项技术后达到 50 分（表 1）<a class="cite" href="#ref-23">[S27-54]</a>。按难度过滤可以看成一种隐式课程：每批都留给当前策略有时做对、有时做错的题。5.4.6 节 pass@k 的讨论说明，采样能覆盖到哪里，也限定了强化学习能强化什么。测试时搜索再蒸馏回策略，是这一要素与前两个要素的耦合；R1 的报告说明，它目前还不是主流推理模型的通用做法（5.4.4 节）。</p>
 
-<h2 id="section-5-4-6">5.4.9　怎样检查一条学习轨迹</h2>
+<h2 id="gspo-opd">5.4.9　同一条回答怎样用于 GSPO、OPD 和自蒸馏</h2>
+
+<p>订票助手提交了订单，等到超时也没收到回信。它对用户说“下单失败，您可以重新购票”。其实订单已经建好了，助手应该先查单。假如同一任务试了四次，四次都答错，这句话还能用来训练吗？</p>
+
+<p><strong>先看同组的其他回答。</strong>沿用 5.4.6 的结果奖励，查单后如实作答得 1 分，其余得 0 分。如果四次得分依次是 1、0、0、1，第二条比组平均低 0.5 分。按样本标准差定标，它的优势约为 −0.866。如果四次都是 0 分，加上防止除零的小量后，四条的优势就都为 0。此时只靠组内比较，分不出哪一步尤其值得改。</p>
+
+<p>GRPO 和 <strong>GSPO</strong>（Group Sequence Policy Optimization）都能用这份组内优势。差别在于，拿同一批回答再更新时，怎样判断策略已经改了多少。原始 GRPO 逐个 token 比较新旧概率，再分别裁剪。GSPO 先把一条回答上各个概率比合成一个几何平均数，再对整条回答裁剪一次 <a class="cite" href="#ref-33">[S27-55]</a>。换了裁剪单位，全错组的优势仍是 0。<a href="ch73.html#gspo">7.10.4</a> 用两个 token 算出这两种更新的差别。</p>
+
+<p><strong>再看教师怎样续写。</strong>在 on-policy 蒸馏（on-policy distillation，<strong>OPD</strong>）中，学生自己生成回答，教师沿着学生实际走到的前缀给反馈。假设学生刚说完“下单”，给下一个 token“失败”的概率是 0.60，教师在同一位置只给 0.10。在 Thinking Machines 的采样做法中，这一步用的权重是 \(\log(0.10/0.60)\approx-1.79\)，会压低学生在这里说“失败”的倾向 <a class="cite" href="#ref-34">[S27-56]</a>。即使另外三条全错，这个比较也没有变。</p>
+
+<figure class="illustration" id="rollout-feedback">
+  <svg viewBox="0 0 680 352" role="img" aria-label="固定第二条错误回答。奖励为一、零、零、一时，它的组内优势约为负零点八六六。四条全错时优势为零。两种情况下，教师给失败的概率均为零点一，学生给零点六，所采词的对数概率比权重始终约为负一点七九。">
+    <rect width="680" height="352" rx="12" fill="#f4f7f9"/>
+    <g font-size="25" fill="#223748">
+      <text x="24" y="39" font-weight="600">第二条回答不变</text>
+      <text x="240" y="39">“下单<tspan fill="#ac4000" font-weight="700">失败</tspan>，您可以重新购票。”</text>
+      <path d="M24 60 H656 M24 197 H656" stroke="#c5d2dc" stroke-width="2"/>
+      <text x="24" y="98" font-weight="600">GRPO / GSPO</text>
+      <text x="225" y="98" fill="#476071">同一道题的四次得分</text>
+      <text x="538" y="98" text-anchor="middle">第二条优势</text>
+      <g text-anchor="middle" font-size="29">
+        <rect x="24" y="117" width="86" height="57" rx="7" fill="#deeaf1"/>
+        <rect x="124" y="117" width="86" height="57" rx="7" fill="#fff1e6" stroke="#ac4000" stroke-width="3"/>
+        <rect x="224" y="117" width="86" height="57" rx="7" fill="#deeaf1"/>
+        <rect x="324" y="117" width="86" height="57" rx="7" fill="#deeaf1"/>
+        <text x="167" y="157" fill="#ac4000" font-weight="700">0</text>
+        <text x="267" y="157">0</text>
+        <g class="original">
+          <text x="67" y="157">1</text><text x="367" y="157">1</text>
+          <text x="538" y="157" font-weight="700" fill="#00629b">−0.866</text>
+        </g>
+        <g class="alternate">
+          <text x="67" y="157">0</text><text x="367" y="157">0</text>
+          <text x="538" y="157" font-weight="700" fill="#00629b">0</text>
+        </g>
+      </g>
+      <text x="24" y="235" font-weight="600">OPD</text>
+      <text x="105" y="235" fill="#476071">下一词为“失败”的概率</text>
+      <text x="538" y="235" text-anchor="middle">采样词权重</text>
+      <text x="24" y="279">学生</text><rect x="102" y="260" width="198" height="20" rx="3" fill="#0072b2"/>
+      <text x="316" y="279">0.60</text>
+      <text x="24" y="324">教师</text><rect x="102" y="305" width="33" height="20" rx="3" fill="#008462"/>
+      <text x="151" y="324">0.10</text>
+      <text x="538" y="303" text-anchor="middle" font-size="29" font-weight="700" fill="#00629b">−1.79</text>
+    </g>
+  </svg>
+  <div class="layer-controls" role="group" aria-label="改变另外三条回答的得分">
+    <label><input name="reward-group" type="radio" checked>两对两错</label>
+    <label><input name="reward-group" class="toggle-alternate" type="radio">四条全错</label>
+  </div>
+  <figcaption>图 5.4-8　第二条始终误报失败。切换到“四条全错”，上面的优势变成 0，下面的教师反馈保持不变。两行的数含义不同，不能按绝对值比较哪种训练更强。概率为教学设定。</figcaption>
+</figure>
+
+<p><strong>GSPO 是用奖励更新策略的强化学习算法。OPD 属于知识蒸馏，强调学生在自己生成的前缀上向教师学习。</strong>训练时可以直接匹配两个分布，也可以像图 5.4-8 那样把教师反馈写成策略梯度的权重。若让同一模型在教师一侧多看一些资料，就能构造 on-policy 自蒸馏。推理任务里的 <strong>OPSD</strong> 给教师看参考解，角色对话里的 <strong>OSPD</strong> 给教师看完整人物档案。<a href="ch125.html#self-distillation">6.6.5</a> 逐项比较两种做法。读到一种新方法时，可以先问两个问题。反馈从哪里来？更新时拿什么做比较？</p>
+
+<h2 id="section-5-4-6">5.4.10　怎样检查一条学习轨迹</h2>
 <p>先从记录里挑出策略真正采样的动作，与环境提供的观察分开。再查奖励在哪里发放、是不是延迟，以及优化器用了什么优势估计。最后回看一次策略更新：哪些动作的概率上升了，哪些下降了，独立评测中的行为是否随之改善。</p>
 <p>放回那封邮件，选择是放行或拦截，用户的回应是观察，之后拿到的奖惩是训练信号。策略代理和偏好损失的公式可接着读 <a href="ch73.html">7.10 奖励与偏好</a>。当一次任务的奖励由多次工具调用共同决定，可看 <a href="ch89.html#training">11.3 的多步轨迹</a>。</p>
 
@@ -184,10 +239,10 @@
   <span class="math-block">\[ \frac{dJ}{dz} = p(1 - p) \left[ r(1) - r(0) \right] \]</span>
   <p>但实际中我们不知道没做的那个动作的奖励。利用恒等式 \(\nabla p(a) = p(a) \nabla \ln p(a)\)，有 \(dJ/dz = E_a\left[ r(a) \cdot d \ln p(a)/dz \right]\)，而对伯努利分布 \(d \ln p(a)/dz = a - p\)。于是只需对抽到的动作计算 \(r(a)(a - p)\)，它是 \(dJ/dz\) 的无偏估计。代入 5.4.1 节的数字：\(p = 0.063\)，\(r(1) = +1\)，\(r(0) = -1\)，\(dJ/dz = 0.063 \times 0.937 \times 2 \approx 0.118\)，与图 5.4-1 的平均值一致。</p>
   <p>因子 \(p(1 - p)\) 解释了 5.4.1 节的观察：模型越确信（\(p\) 越接近 0 或 1），期望信号越弱。对比第 5.2 章，监督学习的信号是 \(y - p\)，没有这个因子。</p>
-  <p>固定这封邮件，在采样动作之前就确定一个基线 \(b\)。由于 \(E_a[a-p]=0\)，减去 \(b\) 后的估计 \((r(a)-b)(a-p)\) 仍有相同的期望。选得合适时，它的方差可以减小。“合适”不等于“平均奖励”。仍以这封邮件为例：不减基线时，单次信号的标准差约 0.21；以平均奖励 \(2p-1=-0.874\) 为基线，标准差反而升到 0.42；把基线取成 \(1-2p=0.874\)，放行和拦截给出同样的 0.118，方差为零。一般地，方差最小的常数基线是 \(b^*=E[r\,g^2]/E[g^2]\)，其中 \(g\) 是对数概率的梯度（这里 \(g=a-p\)；参数是向量时 \(g^2\) 指 \(\lVert g\rVert^2\)）<a class="cite" href="#ref-3">[S27-26]</a>。只有当 \(g^2\) 与奖励近似无关时，平均奖励才接近它。图 5.4-8 把期望信号和这三种基线画在一起。多步任务中，PPO 常用价值网络估计状态的预期回报，配合实际轨迹估计优势。</p>
+  <p>固定这封邮件，在采样动作之前就确定一个基线 \(b\)。由于 \(E_a[a-p]=0\)，减去 \(b\) 后的估计 \((r(a)-b)(a-p)\) 仍有相同的期望。选得合适时，它的方差可以减小。“合适”不等于“平均奖励”。仍以这封邮件为例：不减基线时，单次信号的标准差约 0.21；以平均奖励 \(2p-1=-0.874\) 为基线，标准差反而升到 0.42；把基线取成 \(1-2p=0.874\)，放行和拦截给出同样的 0.118，方差为零。一般地，方差最小的常数基线是 \(b^*=E[r\,g^2]/E[g^2]\)，其中 \(g\) 是对数概率的梯度（这里 \(g=a-p\)；参数是向量时 \(g^2\) 指 \(\lVert g\rVert^2\)）<a class="cite" href="#ref-3">[S27-26]</a>。只有当 \(g^2\) 与奖励近似无关时，平均奖励才接近它。图 5.4-9 把期望信号和这三种基线画在一起。多步任务中，PPO 常用价值网络估计状态的预期回报，配合实际轨迹估计优势。</p>
   <figure class="lesson-diagram">
     <img src="../figures/ch27-expected-signal-baseline.svg" alt="左栏：横轴是给拦截的概率 p，灰色直线 1−p 是监督学习信号，绿色抛物线 2p(1−p) 是强化学习的期望信号；p=0.063 处两点分别为 0.937 和 0.118。右栏：p=0.063 时三种常数基线下单次信号的两个取值。b=0 时为 0.063 和 0.937，标准差 0.21；以平均奖励 −0.874 为基线时为 0.008 和 1.756，标准差 0.42；以 1−2p=0.874 为基线时两者都是 0.118，标准差 0。三行的期望都在 0.118">
-    <figcaption>图 5.4-8　左：强化学习的期望信号带有 p(1−p) 因子，模型越确信，信号越弱。右：减去常数基线不改变期望（三角都在 0.118），只改变单次信号的散布。在这封邮件上，以平均奖励为基线反而让标准差翻倍，最优常数基线则让方差降为零。</figcaption>
+    <figcaption>图 5.4-9　左：强化学习的期望信号带有 p(1−p) 因子，模型越确信，信号越弱。右：减去常数基线不改变期望（三角都在 0.118），只改变单次信号的散布。在这封邮件上，以平均奖励为基线反而让标准差翻倍，最优常数基线则让方差降为零。</figcaption>
   </figure>
   <p>GRPO 的组均值还包含当前回答自己的奖励。设同一提示下独立采样 \(M>1\) 个回答，先只考虑减均值。记其余 \(M-1\) 个回答的均值为 \(\bar r_{-i}\)，那么 \(r_i-\bar r=\frac{M-1}{M}(r_i-\bar r_{-i})\)。其余回答与本次采样独立，适用上面的基线推导。把本次回答也计入均值，未经裁剪、按回答等权的这项估计就多了 \((M-1)/M\) 的因子。再除以由同组计算的标准差，还会改变各组的相对权重：组内奖励差别越小（题太易或太难），优势被放大得越多 <a class="cite" href="#ref-22">[S27-8]</a>（§2.1，式 3）<a class="cite" href="#ref-24">[S27-25]</a>（§3.1）。极端情形是同组全对或全错，减去均值后全为零，这道题就不提供梯度，所以 DAPO、ProRL 会多采样，并把这类题从批里滤掉 <a class="cite" href="#ref-23">[S27-27]</a>（§3.2）<a class="cite" href="#ref-26">[S27-20]</a>（§2.3）。</p>
   <p>用两个回答就能看见这个因子。假设动作 0 和 1 等可能，奖励等于动作值，参数是动作 1 的 logit。单次采样的期望梯度是 0.25。两次独立采样有四种等可能的组合。同组两个动作相同，减去组均值后信号为零。若两个动作分别为 1 和 0，两项中心化后的奖励分别是 +0.5 和 −0.5，分别乘上对数概率的导数 +0.5 和 −0.5，两项都给出 0.25。对四种组合取平均，得到 0.125，恰好是原来的一半。<a href="ch73.html">第 7.10 章</a>进一步讨论归约与奖励噪声。</p>
@@ -199,10 +254,10 @@
   <p>用固定数据集做监督学习时，一次参数更新会改变预测，采样数据的来源仍可保持相同。在线强化学习还多一层依赖。一次大更新改变动作概率，下一轮访问哪些状态、得到怎样的轨迹，也会随之变化。PPO 论文指出，用同一批轨迹对普通策略梯度目标做多步优化缺乏依据，经验上常导致破坏性的大幅更新 <a class="cite" href="#ref-7">[S27-1]</a>。</p>
   <p>PPO 的办法是记新旧策略对同一动作的概率之比为 \(r_t(\theta)\)，优化</p>
   <span class="math-block">\[ L^{\text{CLIP}}(\theta) = E_t\left[ \min\left( r_t(\theta) \hat{A}_t,\ \operatorname{clip}(r_t(\theta), 1 - \varepsilon, 1 + \varepsilon) \hat{A}_t \right) \right] \]</span>
-  <p>截断项使部分超界动作的进一步改动无法提高该样本的代理增益。对正优势是超过上界，负优势是跌过下界。多个样本共享参数，概率比仍可能越界。再取截断与未截断两者的较小值，目标就成了未截断目标的一个下界 <a class="cite" href="#ref-7">[S27-2]</a>。InstructGPT 的逐词偏离惩罚 <a class="cite" href="#ref-13">[S27-5]</a> 和 GRPO 目标中相对参考策略的 KL 项 <a class="cite" href="#ref-22">[S27-8]</a> 是同一思路的另一种形式，这些项直接惩罚相对固定参考策略的偏离。PPO 裁剪使用采样时的旧策略作参照。图 5.4-9 左栏画出单个样本的代理目标怎样随概率比变平，右栏把同一个界换算成绝对概率。</p>
+  <p>截断项使部分超界动作的进一步改动无法提高该样本的代理增益。对正优势是超过上界，负优势是跌过下界。多个样本共享参数，概率比仍可能越界。再取截断与未截断两者的较小值，目标就成了未截断目标的一个下界 <a class="cite" href="#ref-7">[S27-2]</a>。InstructGPT 的逐词偏离惩罚 <a class="cite" href="#ref-13">[S27-5]</a> 和 GRPO 目标中相对参考策略的 KL 项 <a class="cite" href="#ref-22">[S27-8]</a> 是同一思路的另一种形式，这些项直接惩罚相对固定参考策略的偏离。PPO 裁剪使用采样时的旧策略作参照。图 5.4-10 左栏画出单个样本的代理目标怎样随概率比变平，右栏把同一个界换算成绝对概率。</p>
   <figure class="lesson-diagram">
     <img src="../figures/ch27-clip-window.svg" alt="左栏：ε=0.2 时单个样本的代理目标随概率比 r 的变化。正优势时 r 超过 1.2 后变平，负优势时 r 低于 0.8 后变平，r=1 是采样时的位置。右栏：横轴旧概率，纵轴新概率。正优势的上界 min(1, 1.2·旧概率) 在旧概率 0.833 处折平到 1，DAPO 的上界 min(1, 1.28·旧概率) 在 0.781 处折平；负优势的下界是 0.8·旧概率。旧概率 0.02 时区间为 0.016 到 0.024，0.5 时为 0.40 到 0.60，0.85 时为 0.68 到 1.00，上界 1.02 不可达">
-    <figcaption>图 5.4-9　PPO 裁剪按相对比例设界。左：越界后代理目标变平，继续改动不再有增益。右：换算到绝对概率，低概率 token 的增益区间很窄，高概率 token 碰不到上界。这种不对称让裁剪偏向本已常见的 token，DAPO 等做法因此单独放宽上界。</figcaption>
+    <figcaption>图 5.4-10　PPO 裁剪按相对比例设界。左：越界后代理目标变平，继续改动不再有增益。右：换算到绝对概率，低概率 token 的增益区间很窄，高概率 token 碰不到上界。这种不对称让裁剪偏向本已常见的 token，DAPO 等做法因此单独放宽上界。</figcaption>
   </figure>
   <p>裁剪还有一个不太显眼的副作用。Shao 等人给 Qwen2.5-Math-7B 做 GRPO，奖励完全随机、与答案无关，MATH-500 的准确率居然也涨了 21.4 个百分点；用真实答案做奖励，涨了 29.1 个百分点 <a class="cite" href="#ref-27">[S27-21]</a>（摘要）。同样的随机奖励换到别的模型上，结果并不一致：通用版 Qwen2.5-7B 仍涨了 16.4 个百分点（41.6%→58.0%），更小的 Qwen2.5-1.5B 几乎不涨，Llama3.1-8B-Instruct 和 OLMo2-7B 则分别下降 11.5 和 8.3 个百分点 <a class="cite" href="#ref-27">[S27-21]</a>（§3，图 1、图 3）。作者推测，同一家族的模型预训练分布相近，训练前的行为也相近，所以表现相近。至于随机奖励为什么能带来提升，作者把原因追到裁剪项。截断区间是按旧概率的相对比例设的。取 \(\varepsilon = 0.2\)，一个旧概率为 0.85 的 token 要升到 1.02 才碰到上界，而概率不可能超过 1，所以它永远不会被截；一个旧概率为 0.02 的 token，只要升过 0.024 就被截住 <a class="cite" href="#ref-27">[S27-21]</a>（§4）。于是即使奖励不带任何信息，裁剪也会系统地压低低概率的 token、加强高概率的 token。三种去掉裁剪的做法下，随机奖励都不再带来稳定的提升 <a class="cite" href="#ref-27">[S27-21]</a>（§4，图 4）。这种上界不对称并不是新发现。DAPO 在真实奖励下就指出过：旧概率 0.01 的 token 最多升到 0.012，旧概率 0.9 的却能升到 1.08，因此把上界单独放宽到 \(1+0.28\) <a class="cite" href="#ref-23">[S27-27]</a>（§3.1）；ProRL 取 \(1+0.4\) <a class="cite" href="#ref-26">[S27-20]</a>（§3.2）；DeepSeek-R1 的第一阶段强化学习干脆把 \(\varepsilon\) 设为 10 <a class="cite" href="#ref-22">[S27-9]</a>（§3.2.1）。偏置有多大，取决于这些超参数，也取决于每批采样之后做几步更新：只更新一步时新旧策略相同，概率比恒为 1，裁剪根本不起作用 <a class="cite" href="#ref-27">[S27-21]</a>（§4 脚注）。Qwen2.5-Math 恰好有一个高概率的习惯：用 Python 代码写推理，却不执行代码。训练前这种回答占 65%，随机奖励训练后升到 90% 以上，分数也随之上涨 <a class="cite" href="#ref-27">[S27-21]</a>（摘要、§5）。作者认为，裁剪的偏置是普遍的，它对成绩的影响却完全取决于模型原有的主导行为碰巧是不是好的推理策略 <a class="cite" href="#ref-27">[S27-21]</a>（附录 B）。机理部分作者自己标为“猜想”，并用去掉裁剪的消融来支持 <a class="cite" href="#ref-27">[S27-21]</a>（附录 B.1、§4）。</p>
   <p>放回本章（本书的推理）：前一个「深入一层」推出的 \(r(a)(a - p)\) 是无偏的，进入裁剪分支后，代理梯度对原目标的估计一般会出现偏差。误差的来源，除了奖励，还要算上优化算法自身的偏置。</p>
@@ -253,6 +308,8 @@
   <li id="ref-30"><span class="ref-year">2025</span> Yufeng Yuan, Yu Yue, Ruofei Zhu, Tiantian Fan, Lin Yan. <cite>What&#x27;s Behind PPO&#x27;s Collapse in Long-CoT? Value Optimization Holds the Secret</cite>（VC-PPO）. arXiv 预印本. <a href="https://arxiv.org/abs/2503.01491">arXiv:2503.01491</a>. <span class="ref-ids">S27-51</span></li>
   <li id="ref-31"><span class="ref-year">2025</span> Yu Yue, Yufeng Yuan, Qiying Yu 等. <cite>VAPO: Efficient and Reliable Reinforcement Learning for Advanced Reasoning Tasks</cite>. arXiv 预印本. <a href="https://arxiv.org/abs/2504.05118">arXiv:2504.05118</a>. <span class="ref-ids">S27-52</span></li>
   <li id="ref-32"><span class="ref-year">2025</span> Thomas Hubert, Rishi Mehta, Laurent Sartran 等. <cite>Olympiad-level formal mathematical reasoning with reinforcement learning</cite>（AlphaProof）. Nature（2025）. <a href="https://doi.org/10.1038/s41586-025-09833-y">doi:10.1038/s41586-025-09833-y</a>. <span class="ref-ids">S27-46</span></li>
+  <li id="ref-33"><span class="ref-year">2025</span> Chujie Zheng, Shixuan Liu, Mingze Li 等. <cite>Group Sequence Policy Optimization</cite>. <a href="https://arxiv.org/abs/2507.18071">arXiv:2507.18071</a>，另见 <a href="https://github.com/QwenLM/QwenLM.github.io/blob/1f89f8c81adb85e3808f9cc15180ab1fdacbb900/content/blog/gspo/index.md">Qwen 团队的目标函数说明</a>. <span class="ref-ids">S27-55</span></li>
+  <li id="ref-34"><span class="ref-year">2025</span> Kevin Lu, Thinking Machines Lab. <cite>On-Policy Distillation</cite>. <a href="https://thinkingmachines.ai/blog/on-policy-distillation/">作者博客</a>，<a href="https://github.com/thinking-machines-lab/tinker-cookbook/blob/b5432cbdc486b0e5615905331cdb80f0fabdb369/tinker_cookbook/distillation/train_on_policy.py#L55-L148">配套实现</a>. <span class="ref-ids">S27-56</span></li>
 </ol>
 </section>
 <!-- /参考文献 -->

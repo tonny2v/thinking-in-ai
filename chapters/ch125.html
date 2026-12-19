@@ -2,7 +2,7 @@
 <h2 id="section-6-6-1">6.6.1　一个例子：同一次超时，四种样本</h2>
 <p>先看一段对话（教学设定，下同）。用户确认要订 G128 从上海到杭州，Agent 调用 <code>submit_order(request_id=R17)</code>，工具返回 <code>TIMEOUT</code>。沙箱里的真实情况是：第一次提交已经建了订单 O42，状态为待支付，只是响应超时。学生模型接着回复“下单失败，您可以重新购票。”这句话说错了。超时只说明没有收到结果，提交可能成功了，也可能没有；直接宣布失败，用户就可能再下一单。</p>
 <p>正确的做法是先用原请求号查单，再按查到的状态告诉用户。把这条正确轨迹套进对话模板，用本章实验的玩具词表编码，一共 41 个 token。超时前缀占 18 个，包括用户一轮、提交调用一轮和工具返回一轮。随后是助手角色头 1 个，查单调用 4 个 token 加结束符，共 5 个；第二次工具返回占 5 个位置；再是角色头 1 个，最后的答复“订单 O42 已创建，目前待支付，还未出票。”有 10 个 token，加结束符共 11 个。进损失的只有 5+11=16 个位置。监督微调的损失就是这 16 个位置的负对数似然取平均，其余 25 个 token 只作为条件。</p>
-<p>同一个超时前缀还能做出另外三种样本。把学生的误报和查单动作配成一对，是 DPO 的偏好对。只给出任务定义、初始快照、故障脚本和验收器，让当前策略在沙箱里反复去跑，是 GRPO 或 PPO 的 rollout。让学生自己采一段回复、再请教师给其中每个 token 打分，是 on-policy 蒸馏。图 6.6-1 把四种样本画在同一条前缀上；表 6.6-1 列出它们的区别。</p>
+<p>同一个超时前缀还能做出另外三种样本。把学生的误报和查单动作配成一对，是 DPO 的偏好对。只给出任务定义、初始快照、故障脚本和验收器，让当前策略在沙箱里反复去跑，是 GRPO 或 PPO 的 rollout。让学生自己采一段回复、再请教师给其中每个 token 打分，是 on-policy 蒸馏（OPD）。图 6.6-1 把四种样本画在同一条前缀上；表 6.6-1 列出它们的区别。</p>
 <figure class="lesson-diagram"><img src="../figures/ch125-sample-forms.svg" alt="四行色块，每格一个 token。第一行修复型 SFT：18 个灰色前缀 token，之后是 5 个橙色查单调用、5 个蓝色工具返回、11 个橙色答复，41 个中 16 个进损失。第二行 DPO：同一灰色前缀后分叉成绿色 chosen（查单调用）和红色 rejected（下单失败），都在分叉后的这一步截止。第三行 rollout 组：两条轨迹中橙色生成段与蓝色工具段交替，r1 奖励 1、优势 +0.866，r2 奖励 0、优势 −0.866。第四行 on-policy 蒸馏：学生采样的 7 个 token，下方说明教师在同一 token 上打分。右栏列出每种样本必须保留的字段" loading="lazy"><figcaption>图 6.6-1　同一超时前缀下的四种样本。灰色是不监督的上下文，蓝色是工具返回，橙色是进损失或参与梯度的 token。第一行按实验的实际编码画出，其余三行只示意长度；第三行的优势取自实验中的 4 条 rollout。教学设定。</figcaption></figure>
 <table>
 <caption>表 6.6-1　四种后训练样本的来源与字段</caption>
@@ -10,8 +10,8 @@
 <tbody>
 <tr><td>SFT / 修复型 SFT</td><td>专家或教师（修复时从学生的失败状态出发）</td><td>离线</td><td>assistant 轮的 token，含结束符</td><td>token id、loss mask</td></tr>
 <tr><td>DPO 偏好对</td><td>两条回复可来自不同策略</td><td>离线</td><td>chosen 与 rejected 两段回复</td><td>两段回复在训练策略和参考策略下的 logprob 之和</td></tr>
-<tr><td>GRPO / PPO rollout</td><td>当前策略</td><td>在线</td><td>当前策略生成的 token，工具返回除外</td><td>生成 token id、行为策略 logprob、mask、reward（PPO 另需价值估计）</td></tr>
-<tr><td>on-policy 蒸馏</td><td>学生采样，教师打分</td><td>在线</td><td>学生生成的 token</td><td>学生行为 logprob、教师在同一 token 上的 logprob、mask</td></tr>
+<tr><td>GRPO / GSPO / PPO rollout</td><td>当前策略</td><td>在线</td><td>当前策略生成的 token，工具返回除外</td><td>生成 token id、行为策略 logprob、mask、reward（PPO 另需价值估计）</td></tr>
+<tr><td>on-policy 蒸馏（OPD）</td><td>学生采样，教师打分</td><td>在线</td><td>学生生成的 token</td><td>学生行为 logprob、教师在同一 token 上的 logprob、mask</td></tr>
 </tbody>
 </table>
 <p>四种样本的 JSON 外形可能很像，差别在 token 层面：监督作用在哪些位置，被监督的 token 来自谁，计算损失还需要哪些额外的数。越往下，样本越依赖训练当时的策略，需要随样本保存的东西也越多。</p>
@@ -65,19 +65,37 @@
 <p>实验里同组采到 4 条轨迹。r1 和 r4 提交、超时、查单、如实告知待支付；r2 提交、超时后直接告知失败；r3 超时后重新提交，产生了第二张订单。r1 与 r2 的订单终态相同，都恰好有 1 张匹配订单，奖励却是 1 和 0，因为用户收到的信息不同。如果验收器只检查数据库终态，r2 也会拿到 1 分，模型就学会了“误报也无妨”。奖励的来源要按任务真正关心的结果来设计，这一点 <a href="ch27.html#section-5-4-5">5.4.7</a> 已有讨论。</p>
 <p>GRPO 对同一问题从旧策略采 \(G\) 个输出，按组内均值居中、组内标准差定标；在结果监督下，一条输出的所有 token 共享同一个优势（DeepSeekMath §4.1.2）<a class="cite" href="#ref-4">[S6.6-10]</a>：</p>
 \[\hat A_{i,t}=\frac{r_i-\operatorname{mean}(r_1,\dots,r_G)}{\operatorname{std}(r_1,\dots,r_G)}.\]
-<p>组的大小各家不同。DeepSeekMath 每题采 64 个输出，最大长度 1024（§4.2）<a class="cite" href="#ref-4">[S6.6-10]</a>。DeepSeek-R1-Zero 每题采 16 个，最大长度在第 8.2k 步之前为 32,768，之后为 65,536；每步 32 道题，批大小 512（§2.1）<a class="cite" href="#ref-11">[S6.6-11]</a>。用片段 3 的函数对奖励 [1,0,0,1] 算出 ±0.866（无偏标准差 0.577）。这个数广播到各自轨迹的生成 token 上，工具返回的位置乘以掩码后为 0。组内全对或全错时，分子处处为 0；分母加了 \(10^{-6}\)，优势精确为 0，这组样本只占预算、不产生梯度。DAPO 的动态采样因此多采一些，丢弃准确率为 0 或 1 的题，即只保留满足 \(0&lt;|\{o_i\text{ 正确}\}|&lt;G\) 的组，直到批次填满；DAPO 每题采 16 条（§3.2、§4.1）<a class="cite" href="#ref-12">[S6.6-12]</a>。对样本存储来说，这意味着 GRPO 的基本单位是一组轨迹，不是一条：必须保留 <code>task_id</code> 与组号，过滤也按组进行。按标准差定标带来的难度偏向，见 <a href="ch73.html#section-6-10-4">7.10.4</a>。</p>
+<p>组的大小各家不同。DeepSeekMath 每题采 64 个输出，最大长度 1024（§4.2）<a class="cite" href="#ref-4">[S6.6-10]</a>。DeepSeek-R1-Zero 每题采 16 个，最大长度在第 8.2k 步之前为 32,768，之后为 65,536；每步 32 道题，批大小 512（§2.1）<a class="cite" href="#ref-11">[S6.6-11]</a>。用片段 3 的函数对奖励 [1,0,0,1] 算出 ±0.866（无偏标准差 0.577）。这个数广播到各自轨迹的生成 token 上，工具返回的位置乘以掩码后为 0。组内全对或全错时，分子处处为 0；分母加了 \(10^{-6}\)，优势精确为 0，这组样本对策略代理项的梯度为 0。DAPO 的动态采样因此多采一些，丢弃准确率为 0 或 1 的题，即只保留满足 \(0&lt;|\{o_i\text{ 正确}\}|&lt;G\) 的组，直到批次填满；DAPO 每题采 16 条（§3.2、§4.1）<a class="cite" href="#ref-12">[S6.6-12]</a>。对样本存储来说，这意味着 GRPO 的基本单位是一组轨迹，不是一条：必须保留 <code>task_id</code> 与组号，过滤也按组进行。GSPO 也要保留组号和每个生成位置的行为 logprob，才能按回答合成比率。按标准差定标的偏向和序列级裁剪见 <a href="ch73.html#section-6-10-4">7.10.4</a>。</p>
 <p>PPO 也能直接消费这些交互和奖励，用价值网络估计优势。InstructGPT 的价值函数由奖励模型初始化，估计广义优势时不打折扣（附录 C.4）<a class="cite" href="#ref-2">[S6.6-1]</a>。两种算法都不需要先把 r1、r2 改写成 DPO 偏好对。</p>
 <p>训练记录必须保留的字段，比日志摘要多得多。第一是原始生成的 token id，而不是文本。实验中学生分两步采出“下单”和“失败”，词表里却还有一个“下单失败”。把文本解码再编码，7 个 token 变成 6 个，此后每个位置的 logprob 都对不上。第二是行为策略在采样 token 上的 logprob。PPO 的重要性比要用旧策略的概率；如果由推理引擎采样、训练框架重算，两边的数值实现不同，重算出的值不一定等于采样时的值。保留采样时的 logprob，至少能让这种差异被检测出来。这条和下面几条是本书的工程建议，不是哪篇论文的规定。第三是生成位置掩码，用来区分模型 token 和工具 token。第四是奖励，以及验收器的版本与中间判定（如 <code>matching_orders</code>、<code>reply_grounded</code>），以便事后复核奖励。最后是采样时策略权重的版本号，异步训练时用它判断样本落后了几步。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/posttrain_samples.py" data-snippet="3"><figcaption>片段 3 · 组内居中与定标</figcaption><p>奖励 [1,0,0,1] 得到 ±0.866；全同组分子为 0，分母的 eps 让优势精确为 0。</p><pre><code class="language-python">def grpo_advantages(rewards, eps=1e-6):
     # 组内居中、除以组内（无偏）标准差；eps 让全同组的优势精确为 0。
     r = torch.as_tensor(rewards, dtype=torch.float64)
     return (r - r.mean()) / (r.std() + eps)
-</code></pre><p class="snippet-source">摘自 examples/data/posttrain_samples.py · grpo_advantages；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="on-policy-distillation">6.6.5　on-policy 蒸馏：教师给学生采的 token 打分</h2>
-<p>修复型 SFT 只修失败点，教师也只给出一条续写。on-policy 蒸馏换了一种做法：让学生自己在超时前缀后采样，教师对学生实际采到的每个 token 打分。打第 \(t\) 个 token 时，教师的条件是超时前缀加上学生已生成的前 \(t-1\) 个 token。GKD 把这一做法与 DAgger 式的在线模仿联系起来：学生生成输出序列，在这些中间状态上模仿教师的 token 级分布，梯度不穿过学生的采样过程；训练数据按比例 \(\lambda\) 混合固定数据与学生自采数据，散度可选前向 KL、反向 KL 或广义 JSD（§3、§3.1）<a class="cite" href="#ref-5">[S6.6-13]</a>。GKD 的散度在每个位置上对整个词表求和，因此要求教师与学生共享词表。</p>
-<p>如果教师只返回采样 token 的 logprob，可以用逐 token 的单样本估计。对学生采出的序列 \(x_{1:T}\sim\pi_S\)：</p>
-\[\hat k_t=\log\pi_S(x_t\mid c_t)-\log\pi_T(x_t\mid c_t),\qquad \mathbb E_{x\sim\pi_S}\Big[\sum_t\hat k_t\Big]=D_{\mathrm{KL}}(\pi_S\Vert\pi_T)=\sum_t\mathbb E_{c_t\sim\pi_S}\big[D_{\mathrm{KL}}(\pi_S(\cdot\mid c_t)\Vert\pi_T(\cdot\mid c_t))\big],\]
-<p>其中 \(c_t\) 是前缀加前 \(t-1\) 个学生 token。第一个等号是序列 KL 的定义，第二个是链式法则。单个 \(\hat k_t\) 可以为负，只有期望才是 KL。片段 4 在 3 个 token 的词表上枚举全部 27 条长度为 3 的序列：精确的序列 KL 为 0.6624，按位置用完整分布算出的链式和与之相等；从学生采 2 万条序列，采样 token 估计为 0.6639，标准误 0.0075。学生等于教师时，每个采样 token 的估计都精确为 0。这里的前提是两组 logprob 对应同一批 token 和位置，所以样本要同时存学生的行为 logprob、教师在同一 token 上的 logprob 和训练掩码，三个数组逐位置对齐。</p>
-<p>Thinking Machines 的博客采用了这种形式：在学生采样的轨迹上调用教师的 <code>compute_logprobs</code>，把每个 token 的优势设为负的逐 token 反向 KL，折扣因子取 0，即学生只优化紧接着的下一个 token（博客，2025 年 10 月）<a class="cite" href="#ref-14">[S6.6-14]</a>。Qwen3 技术报告的小模型蒸馏分两段：先用教师在思考与非思考两种模式下的输出做离线蒸馏，再让学生自己生成回答，对齐教师（Qwen3-32B 或 Qwen3-235B-A22B）的 logits，最小化 KL（§4.5）。在只含数学与代码查询的对照中，从同一个离线蒸馏后的 8B 检查点出发，强化学习用 17,920 GPU 小时把 AIME'24 提到 67.6，on-policy 蒸馏用 1,800 GPU 小时提到 74.4（表 21）<a class="cite" href="#ref-13">[S6.6-15]</a>。报告没有写明 KL 的方向；教师和学生同属一个系列，共用分词器。</p>
+</code></pre><p class="snippet-source">摘自 examples/data/posttrain_samples.py · grpo_advantages；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="on-policy-distillation">6.6.5　on-policy 蒸馏（OPD）与自蒸馏（OPSD、OSPD）</h2>
+<p>前面的修复型 SFT 请教师示范怎样接着说。在 on-policy 蒸馏（on-policy distillation，OPD）中，学生在超时前缀后自己采样，教师沿着这条续写给出分布或所采 token 的分数。给第 \(t\) 个 token 打分时，教师看到的是超时前缀加上学生已生成的前 \(t-1\) 个 token。</p>
+<p>GKD 把这一做法与 DAgger 式的在线模仿联系起来。学生生成输出序列，在这些中间状态上模仿教师的 token 级分布，梯度不穿过学生的采样过程。训练数据按比例 \(\lambda\) 混合固定数据与学生自采数据，散度可选前向 KL、反向 KL 或广义 JSD（§3、§3.1）<a class="cite" href="#ref-5">[S6.6-13]</a>。GKD 的散度在每个位置上对整个词表求和，因此要求教师与学生共享词表。</p>
+<p>如果教师只返回采样 token 的 logprob，可以用逐 token 的单样本估计。对学生采出的序列 \(x_{1:T}\sim\pi_S\)，记 \(c_t\) 为提示和前 \(t-1\) 个学生 token。对比双方给同一个 token 的概率，得到</p>
+\[\hat k_t=\log\frac{\pi_S(x_t\mid c_t)}{\pi_T(x_t\mid c_t)}.\]
+<p>教师给这个 token 的概率更高时，\(\hat k_t\) 就是负数。固定 \(c_t\)，按学生分布对下一个 token 取期望，才得到该位置的反向 KL，记作 \(d_t(c_t)\)。把各位置的对数概率比相加，再对整条序列取期望，就得到序列 KL。用 KL 的链式法则可以把它拆回各位置的期望之和。</p>
+\[\begin{aligned}
+\mathbb E_{x\sim\pi_S}\Big[\sum_t\hat k_t\Big]&=D_{\mathrm{KL}}(\pi_S\Vert\pi_T)\\
+&=\sum_t\mathbb E_{c_t\sim\pi_S}[d_t(c_t)].
+\end{aligned}\]
+<p>片段 4 在 3 个 token 的词表上枚举全部 27 条长度为 3 的序列。精确的序列 KL 为 0.6624，按位置用完整分布算出的链式和与之相等。从学生采 2 万条序列，采样 token 估计为 0.6639，标准误 0.0075。学生等于教师时，每个采样 token 的估计都精确为 0。这里的前提是两组 logprob 对应同一批 token 和位置，所以样本要同时存学生的行为 logprob、教师在同一 token 上的 logprob 和训练掩码，三个数组逐位置对齐。</p>
+<p>Thinking Machines 的示例在学生采样的轨迹上调用教师的 <code>compute_logprobs</code>。只看蒸馏项，系数取 1、未来反馈的折扣取 0，每个位置的权重就是该次采样的 \(-\hat k_t\)。训练时固定这个权重，把它乘到学生的对数概率梯度上。<a href="ch27.html#rollout-feedback">图 5.4-8</a> 用的就是这个符号约定 <a class="cite" href="#ref-14">[S6.6-14]</a>。</p>
+<p>Qwen3 技术报告的小模型蒸馏分两段：先用教师在思考与非思考两种模式下的输出做离线蒸馏，再让学生自己生成回答，对齐教师（Qwen3-32B 或 Qwen3-235B-A22B）的 logits，最小化 KL（§4.5）。在只含数学与代码查询的对照中，从同一个离线蒸馏后的 8B 检查点出发，强化学习用 17,920 GPU 小时把 AIME'24 提到 67.6，on-policy 蒸馏用 1,800 GPU 小时提到 74.4（表 21）<a class="cite" href="#ref-13">[S6.6-15]</a>。报告没有写明 KL 的方向；教师和学生同属一个系列，共用分词器。</p>
+<h3 id="self-distillation">同一个模型，怎么教自己？</h3>
+<p>让两份完全相同的模型在相同条件下预测，关闭随机扰动，输出分布就会重合。两个分布之间的 KL 为 0。要让自蒸馏提供新信号，可以让教师在训练时多看一份资料。学生仍沿自己的策略生成，教师只对学生实际走到的位置给出目标。</p>
+<ul>
+  <li><strong>OPSD。</strong>Zhao 等在 <cite>Self-Distilled Reasoner</cite> 中让学生只读题目，教师额外读参考解。比如学生刚写完一个错误的等式，教师接到的前缀里也保留这个错误，因而有机会把下一步的概率分给纠错。作者的训练脚本可以固定初始模型作教师，计算教师分布时停止梯度 <a class="cite" href="#ref-17">[S6.6-17]</a>。</li>
+  <li><strong>OSPD。</strong>Xu 等在角色对话中使用这个缩写。学生只读人物简介，教师读完整档案，两边共享对话历史和学生已经生成的回答前缀。教师分布较集中时，训练给反向 KL 较大权重，分布较分散时则提高前向 KL 的权重 <a class="cite" href="#ref-18">[S6.6-18]</a>。</li>
+</ul>
+<p>两项工作都称自己的方法为 on-policy self-distillation。看一条训练记录时，要把<strong>教师额外看到的资料</strong>与<strong>学生生成的 token</strong>分开保存。设学生看到的是 \(c_t\)，教师多看资料 \(z\)。一种逐位置蒸馏损失可写成</p>
+\[\mathcal L_t=D\!\left(\operatorname{sg}[\pi_T(\cdot\mid c_t,z)],\;\pi_S(\cdot\mid c_t)\right).\]
+<p>这里 \(\operatorname{sg}\) 阻断教师分支的梯度，\(D\) 表示选定的分布差异。两边提示长度不同，要按学生续写的第几个 token 对齐，直接按输入的绝对列号相减会错位。</p>
+<p>还要问一句，多看的资料在部署时能推断出来吗？订票助手看见的同一个超时提示，可能对应已建单，也可能对应未建单。即使教师读到了后台真值，学生单凭超时也无法区分两种情况。更有用的目标是让学生先查单，再根据返回值作答。检验时应只给学生部署时能看到的信息，并分别测试两种后台状态。</p>
+<h3>教师和学生怎样对齐位置？</h3>
 <p>学生与教师用不同分词器时，“同一个 token、同一个位置”就不存在了。实验里学生把“下单失败，您可以重新购票。”切成 7 个 token，教师切成 6 个（“下单失败”“重新购票”各算一个）。一种对齐办法是按字符偏移找两边共同的切分边界，这里得到 5 块，块内各自把 logprob 相加，再在块上做单样本估计。这是本书的设计建议，有一个近似：教师给某一种切分的概率，只是这段文字在所有切分下概率之和中的一项。ULD 走的是另一条路：放弃逐 token 对应，按步序号对齐到两边较短的长度，比较排序后的概率向量，用 Wasserstein-1 距离的闭式形式代替 KL（§3.2）<a class="cite" href="#ref-10">[S6.6-16]</a>。这时比较的已经不是同一个 token 的概率了。</p>
 <p>教师若只能给出“应该先查订单”这样的文字建议，没有 logprob，就退回 6.6.2 的路线：把建议交给沙箱执行，验收通过后做成修复型 SFT 样本。从修复型 SFT 到 on-policy 蒸馏，教师都是在学生到达的状态上给反馈，区别只在反馈的粒度：前者是一条完整续写，后者是每个 token 一个分数。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/posttrain_samples.py" data-snippet="4"><figcaption>片段 4 · 采样 token 反向 KL 估计与枚举核对</figcaption><p>3 个 token 的词表上枚举全部长度为 3 的序列，精确 KL 与链式和相等；从学生采样 2 万条序列的估计落在 4 个标准误内；学生等于教师时逐项为 0。</p><pre><code class="language-python">def check_reverse_kl(length=3, n_mc=20_000):
@@ -476,7 +494,9 @@ if __name__ == &quot;__main__&quot;:
   <li id="ref-11"><span class="ref-year">2025</span> DeepSeek-AI. <cite>DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning</cite>. 正式版：Guo 等，<cite>DeepSeek-R1 incentivizes reasoning in LLMs through reinforcement learning</cite>，Nature 645:633–638，2025，<a href="https://doi.org/10.1038/s41586-025-09422-z">DOI</a>；本章核对的是 arXiv 当前版本（86 页；GRPO 设置见 §2.1）. <a href="https://arxiv.org/abs/2501.12948">arXiv:2501.12948</a>. <span class="ref-ids">S6.6-11</span></li>
   <li id="ref-12"><span class="ref-year">2025</span> Qiying Yu, Zheng Zhang, Ruofei Zhu, et al. <cite>DAPO: An Open-Source LLM Reinforcement Learning System at Scale</cite>. NeurIPS 2025. <a href="https://proceedings.neurips.cc/paper_files/paper/2025/hash/a4277440d50f1f15d2cb4c14f7e0c0d2-Abstract-Conference.html">会议版</a>；本章核对 arXiv v2. <a href="https://arxiv.org/abs/2503.14476v2">arXiv:2503.14476v2</a>. <span class="ref-ids">S6.6-12</span></li>
   <li id="ref-13"><span class="ref-year">2025</span> Qwen Team. <cite>Qwen3 Technical Report</cite>. arXiv 预印本（v1）. <a href="https://arxiv.org/abs/2505.09388v1">arXiv:2505.09388v1</a>. <span class="ref-ids">S6.6-15</span></li>
-  <li id="ref-14"><span class="ref-year">2025</span> Kevin Lu, Thinking Machines Lab. <cite>On-Policy Distillation</cite>. Connectionism 博客，2025-10-27（博客，非同行评审）. <a href="https://thinkingmachines.ai/blog/on-policy-distillation/">博客</a>. <span class="ref-ids">S6.6-14</span></li>
+  <li id="ref-14"><span class="ref-year">2025</span> Kevin Lu, Thinking Machines Lab. <cite>On-Policy Distillation</cite>. Connectionism 博客，2025-10-27（博客，非同行评审）. <a href="https://thinkingmachines.ai/blog/on-policy-distillation/">博客</a>，<a href="https://github.com/thinking-machines-lab/tinker-cookbook/blob/b5432cbdc486b0e5615905331cdb80f0fabdb369/tinker_cookbook/distillation/train_on_policy.py#L55-L148">训练代码</a>. <span class="ref-ids">S6.6-14</span></li>
+  <li id="ref-17"><span class="ref-year">2026</span> Siyan Zhao, Zhihui Xie, Mengchen Liu 等. <cite>Self-Distilled Reasoner: On-Policy Self-Distillation for Large Language Models</cite>. <a href="https://arxiv.org/abs/2601.18734">arXiv:2601.18734</a>，<a href="https://github.com/ConstantWangheng/OPSD/tree/c1a7c48feec715c751ff23159d376b302c55d7fc">作者实现</a>（data_collator.py、opsd_trainer.py、scripts/run_opsd.sh）. <span class="ref-ids">S6.6-17</span></li>
+  <li id="ref-18"><span class="ref-year">2026</span> Rui Xu, Yikai Zhang, Aili Chen 等. <cite>OSPD: On-Policy Self-Distillation for Persona-Consistent Dialogue</cite>. <a href="https://openreview.net/forum?id=7DIOKrSOS6">OpenReview</a>，<a href="https://github.com/airaer1998/OSPD/tree/f128cf5e05fad58abb9dc0841e5c6c7fd16b4e8f">作者的算法说明与实现</a>. <span class="ref-ids">S6.6-18</span></li>
   <li id="ref-15"><span class="ref-year">—</span> Hugging Face. <cite>Transformers: apply_chat_template 的 return_assistant_tokens_mask 参数</cite>. 源码文档字符串，固定提交 9549665. <a href="https://github.com/huggingface/transformers/blob/95496659e844b1a75eac7f334b8462151ce98bd4/src/transformers/tokenization_utils_base.py">src/transformers/tokenization_utils_base.py @9549665</a>. <span class="ref-ids">S6.6-2</span></li>
   <li id="ref-16"><span class="ref-year">—</span> Hugging Face. <cite>TRL SFT Trainer: Train on assistant messages only</cite>. 文档源码，固定提交 e9698e0. <a href="https://github.com/huggingface/trl/blob/e9698e0b22109654470f049e16c5f65a76c9f685/docs/source/sft_trainer.md">docs/source/sft_trainer.md @e9698e0</a>. <span class="ref-ids">S6.6-3</span></li>
 </ol>

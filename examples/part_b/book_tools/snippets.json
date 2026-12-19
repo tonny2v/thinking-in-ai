@@ -1890,7 +1890,14 @@
         "explanation": "只验证特定分支的代理梯度，不运行轨迹训练。",
         "source": "@/examples/part_f/policy_preference.py",
         "start": "ratio =",
-        "stop": "chosen ="
+        "stop": "check_gspo()"
+      },
+      {
+        "section": 4,
+        "node": "check_gspo",
+        "caption": "先裁剪再平均，还是先合成比率再裁剪",
+        "explanation": "保留两个生成位置，排除工具返回。对同一条回答，核对 GRPO 和 GSPO 的增益对各位置 log 比的导数。",
+        "source": "@/examples/part_f/policy_preference.py"
       },
       {
         "section": 5,
