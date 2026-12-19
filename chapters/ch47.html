@@ -39,10 +39,32 @@ assert abs(scale[64] - 0.9801) &lt; 1e-4
 </code></pre><p class="snippet-source">摘自 architectures/flow_matching.py · main；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-2-20-4">2.20.4　与 diffusion、rectified flow、DiT 的关系</h2><p>扩散与连续流视角存在深刻联系，但不同构造的路径、噪声、目标和采样器并不完全相同。本章代码的训练目标就是第一轮 Rectified Flow 的目标：独立配对、直线插值、回归 ε−x0（只是时间方向相反）。Rectified Flow 独有的一步是 reflow：先用学好的 ODE 把每个噪声积分到终点，再把这些（噪声，生成样本）对当作新的配对重训一轮，轨迹随之变直。CIFAR-10 上，单步 Euler 的 FID 从第一轮的 378 降到第二轮的 12.21；代价是充分积分时 FID 从 2.58 升到 3.36（同一论文表 1(a)）。DiT 则是骨干，原文按 DDPM 预测噪声（见 <a href="ch48.html">2.21</a>）。比较两个系统时，应分别核对路径、耦合、预测对象与时间加权、求解器和骨干五项，不要把模型名当成互斥类别；固定 DiT 骨干、只换目标与路径的 SiT 对照见 <a href="ch72.html">7.9</a>。</p>
 <h2 id="section-2-20-5">2.20.5　MeanFlow 用区间平均速度一步采样</h2>
 <p>上节的 reflow 设法把轨迹拉直。如果保留原来的弯曲轨迹，能不能一次算出从噪声到数据的位移？<a href="#ref-meanflow">MeanFlow</a> 让网络多读一个时间 \(r\)，告诉它这一步要走到哪里。</p>
-<p>先分清两次平均。<a href="#section-2-20-2">2.20.2</a> 固定位置和时刻，对经过这里的<strong>不同配对</strong>取条件平均，得到边缘场的瞬时速度。沿用 MeanFlow 论文的记号，把前面的 \(u^*\) 记作 \(v\)，把满足 \(\mathrm dz_t/\mathrm dt=v(z_t,t)\) 的一条轨迹记作 \(z_t\)。现在沿<strong>同一条轨迹</strong>对时间取平均。对 \(0\le r&lt;t\le1\)，有</p>
+<p>想象快艇从黄色浮标驶到图 2.20-3 中的位置。假如只告诉你它此刻的速度和航行时间，能往回推算出浮标在哪儿吗？</p>
+<figure class="illustration">
+  <div class="scene">
+    <img src="../figures/ch47-boat-wake.webp" width="1774" height="887" loading="lazy" decoding="async" alt="快艇从左边的黄色浮标出发，先向右下再向右上转弯，留下弧形白色尾迹。船头朝右上方。">
+    <svg viewBox="0 0 704 352" aria-hidden="true">
+      <g class="trace solid">
+        <path id="boat-chord" d="M46 122.3 L607 97.8"/>
+        <use href="#boat-chord"/>
+        <path class="tip" d="M628 97 L598 86 L604 98 L599 111 Z"/>
+      </g>
+      <g class="trace dashed">
+        <path id="boat-tangent" d="M627 121 L420 334"/>
+        <use href="#boat-tangent"/>
+      </g>
+    </svg>
+  </div>
+  <div class="layer-controls" role="group" aria-label="选择图中显示的线条">
+    <label><input class="toggle-solid" type="checkbox" checked><span class="solid">整段位移</span></label>
+    <label><input class="toggle-dashed" type="checkbox" checked><span class="dashed">此刻的切线</span></label>
+  </div>
+  <figcaption>图 2.20-3　从浮标指向快艇的实线箭头表示位移，除以航行时间就得到平均速度。虚线沿着快艇此刻的速度方向，往回延长却找不到浮标。沿白色尾迹量出的路程除以用时，得到的是平均速率。</figcaption>
+</figure>
+<p>回到流匹配，先分清两种平均。<a href="#section-2-20-2">2.20.2</a> 固定位置和时刻，对经过这里的<strong>不同配对</strong>取条件平均，得到边缘场的瞬时速度。沿用 MeanFlow 论文的记号，把前面的 \(u^*\) 记作 \(v\)，把满足 \(\mathrm dz_t/\mathrm dt=v(z_t,t)\) 的一条轨迹记作 \(z_t\)。现在沿<strong>同一条轨迹</strong>对时间取平均。对 \(0\le r&lt;t\le1\)，有</p>
 \[u(z_t,r,t)=\frac{1}{t-r}\int_r^t v(z_s,s)\,\mathrm ds
 =\frac{z_t-z_r}{t-r}.\]
-<p>把区间缩到一个点，\(u(z_t,t,t)\) 按极限定义，等于 \(v(z_t,t)\)。区间较长时，起点的切线和连接两个端点的弦可能相差很远。一步 Euler 用切线估计位移。MeanFlow 用网络 \(u_\theta\) 估计整段的平均速度，再乘以区间长度。采样时从 \(t\) 往较小的 \(r\) 走，所以要减去这段位移。</p>
+<p>把区间缩到一个点，\(u(z_t,t,t)\) 按极限定义，等于 \(v(z_t,t)\)。区间较长时，起点的切线和连接两个端点的弦可能相差很远。一步 Euler 用切线估计位移。MeanFlow 用网络 \(u_\theta\) 估计整段的平均速度，再乘以区间长度。采样时从 \(t\) 往较小的 \(r\) 走，就像从快艇的当前位置找回浮标，所以要减去这段位移。</p>
 \[\hat z_r=z_t-(t-r)u_\theta(z_t,r,t).\]
 <p>取 \(t=1,\ r=0\)，一次网络调用就给出 \(\hat z_0=\epsilon-u_\theta(\epsilon,0,1)\)。即使轨迹弯曲，精确的 \(u\) 也能给出准确终点。换成网络后，这一步的终点误差大小等于平均速度的误差大小乘以区间长度。</p>
 <h3>同一个起点，同一条切线，两个不同的终点</h3>
@@ -50,10 +72,10 @@ assert abs(scale[64] - 0.9801) &lt; 1e-4
 \[v(z,s)=\frac{s-(1-s)\sigma^2}{a(s)^2}z
 =\frac{a'(s)}{a(s)}z.\]
 <p>因此从给定噪声出发的精确轨迹是 \(z_s=a(s)\epsilon\)。把它代回 \(\mathrm dz_s/\mathrm ds=v(z_s,s)\)，两边都等于 \(a'(s)\epsilon\)，并且起点满足 \(z_1=\epsilon\)。每个时刻，\(z_s\) 和插值 \(x_s\) 都服从同一个高斯分布。具体到一份噪声，轨迹终点是 \(\sigma\epsilon\)，通常和训练时随机配给它的 \(x_0\) 不同。</p>
-<p>取一个坐标 \(\epsilon=1\)。无论 \(\sigma\) 是 1 还是 2，出发时的瞬时速度都是 1，一步 Euler 都落到 0。整段的平均速度却分别为 0 和 −1，反向走一步就分别到达 1 和 2（图 2.20-3）。\(\sigma=1\) 时，轨迹在中途降到 \(1/\sqrt{2}\) 又回到 1。整段平均速度为零，途中仍有运动。</p>
+<p>取一个坐标 \(\epsilon=1\)。无论 \(\sigma\) 是 1 还是 2，出发时的瞬时速度都是 1，一步 Euler 都落到 0。整段的平均速度却分别为 0 和 −1，反向走一步就分别到达 1 和 2（图 2.20-4）。\(\sigma=1\) 时，轨迹在中途降到 \(1/\sqrt{2}\) 又回到 1。整段平均速度为零，途中仍有运动。</p>
 <figure class="lesson-diagram">
   <img src="../figures/ch47-meanflow.svg" alt="横轴从左到右为采样时间 1 到 0。从噪声 1 出发，两条高斯边缘轨迹有相同的初始切线，沿切线走一步落在 0。数据标准差为 1 时轨迹先降后升回到 1，标准差为 2 时到达 2。两条弦分别给出这两个终点。">
-  <figcaption>图 2.20-3　实线是高斯边缘轨迹，连接两端的弦给出整段位移。横轴按采样顺序从 1 递减到 0，速度按时间递增方向定义。两条轨迹都由闭式解算出，终点由噪声和数据分布决定。</figcaption>
+  <figcaption>图 2.20-4　实线是高斯边缘轨迹，连接两端的弦给出整段位移。横轴按采样顺序从 1 递减到 0，速度按时间递增方向定义。两条轨迹都由闭式解算出，终点由噪声和数据分布决定。</figcaption>
 </figure>
 <p>片段 5 再把时间区间拆成两段。第二段要从第一段到达的状态重新计算平均速度，两段位移相加才等于总位移。这里能直接写出 \(z_r\)，真实图像上通常做不到。<a href="ch72.html#section-7-9-6">7.9.6</a> 从位移公式推导训练目标，说明怎样省去逐条积分求终点的开销。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/flow_matching.py" data-snippet="5"><figcaption>片段 5 · MeanFlow 一步与两步到达同一终点</figcaption><p>用闭式解核对区间更新。把平均速度换成网络估计后，两条路径的终点可能有偏差。</p><pre><code class="language-python"># 数据标准差改为 sigma，噪声仍为标准高斯。沿边缘轨迹，z_s / a(s) 不变。

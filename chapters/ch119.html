@@ -4,7 +4,31 @@
 <p>手算两种变换。把信号循环右移 3 格，斜坡仍是 \((-1,-0.5,0,0.5,1)\)，只是位置变了，标签不变。把信号在时间上反转，斜坡变成 \((1,0.5,0,-0.5,-1)\)，真实标签已经变成 0，增强却照搬原来的 1。若每条样本以 1/2 的概率被反转，训练集中“看起来上升”的信号有一半标着 0、一半标着 1，方向与标签在训练分布里统计独立，最优分类器只能猜。</p>
 <p>实验用 40 条训练样本训练一个两层 MLP（三个随机种子取平均，片段 1）。不增强时测试准确率 0.564，每步对整批做随机循环平移后为 0.789，随机反转后为 0.499。MLP 本身没有平移不变性，40 条样本不足以让它从数据里学到这一点；平移增强等于把“标签与位置无关”这一先验直接写进了训练分布。反转写进的是一个错误的先验。</p>
 <p>这可以写成一般的形式。设 \(G\) 是一组变换，增强后的经验风险是 \(\frac1n\sum_i\mathbb E_{g\sim Q}\,\ell(f(gx_i),y_i)\)。Chen、Dobriban 与 Lee 证明，若数据分布在 \(G\) 下精确不变（\(gX\) 与 \(X\) 同分布），这相当于把损失在每个样本的轨道上取平均，一种 Rao–Blackwell 化：偏差不变，方差按 Loewner 序不增；对强凸损失，误差界中的 \(\mathrm{tr}\,\mathrm{Cov}\,\nabla L\) 被减去 \(\mathbb E_X\mathrm{Cov}_g\nabla L(\theta,gX)\)，梯度沿轨道变化越大，收益越大（§3.1 式 (5)，§4 引理 1、命题 2、定理 4）。分布只近似不变时会多出一项偏差，变成偏差–方差权衡（§6）<a class="cite" href="#ref-10">[S6.4-6]</a>。Dao 等从核方法的角度给出互补的解释：对线性模型，增强在一阶近似下等于把特征换成所有变换版本的平均特征，二阶项则是输出 \(w^\top\phi\) 在变换下的方差正则（§4.1–4.2）<a class="cite" href="#ref-7">[S6.4-5]</a>。</p>
-<p>所以判断一个增强能不能用，问的不是“图像看起来还像不像”，而是 \(P(y\mid gx)=P(y\mid x)\) 是否成立。水平翻转对猫狗分类成立，对数字“6”与“9”、对左右转向的驾驶指令不成立；循环平移对上面的斜坡成立，对需要绝对时间位置的事件检测不成立。</p>
+<p>要沿用原标签，先问 \(P(y\mid gx)=P(y\mid x)\) 是否成立。水平翻转一张猫的照片，类别仍是猫。把同样的变换用在驾驶画面上，转向指令就得跟着改（图 6.4-1）。类似地，有些字形的“6”旋转 180° 会变成“9”。循环平移保留了上面斜坡的方向，却会改变事件发生的时间。</p>
+<figure class="illustration">
+  <div class="illustration-pair">
+    <div class="scene">
+      <img src="../figures/ch119-road-bend.webp" width="1254" height="1254" loading="lazy" decoding="async" alt="驾驶员视角的山路向左弯，标注箭头向左转。">
+      <svg class="overlay" viewBox="0 0 348 348" aria-hidden="true">
+        <g id="bend-direction" class="trace solid">
+          <path id="bend-line" d="M170 307 C174 248 176 206 120 186"/>
+          <use href="#bend-line"/>
+          <path class="tip" d="M98 180 L131 176 L121 186 L123 200 Z"/>
+        </g>
+      </svg>
+    </div>
+    <div class="scene">
+      <img class="mirror" src="../figures/ch119-road-bend.webp" width="1254" height="1254" loading="lazy" decoding="async" alt="同一画面水平翻转，弯道和标注箭头都转向右边。">
+      <svg class="overlay mirror solid" viewBox="0 0 348 348" aria-hidden="true">
+        <use href="#bend-direction"/>
+      </svg>
+    </div>
+  </div>
+  <div class="layer-controls">
+    <label><input class="toggle-overlay" type="checkbox" checked>显示转向标签</label>
+  </div>
+  <figcaption>图 6.4-1　同一条山路的原图与水平镜像。问“有没有弯道”，两张图都答“有”。问“往哪边打方向盘”，左图答“向左”，右图要改成“向右”。</figcaption>
+</figure>
 <p>不变性是否成立，很难从训练指标上看出来。模型在增强数据上训练后，会学会对变换前后给出一致的预测，所以“验证集原图与变换图的预测是否一致”只能说明增强被学进去了，说明不了标签是否正确。可检查的做法有三种：从增强后的样本中抽一批交给标注者重新打标签，直接估计标签翻转率；在不做增强的保留集上逐个变换做消融，看去掉哪一个变换后哪些类别的指标回升；对有物理或语义约束的任务（左右、方向、计数、时间先后），先写下任务的对称群，再只从中选变换。实验里的反转增强在训练损失上并不显眼，测试准确率却是 0.499，与随机猜测无异。</p>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="@/examples/data/augmentation.py" data-snippet="1"><figcaption>片段 1 · 破坏标签的增强：时间反转</figcaption><p>一半样本被反转后仍沿用原标签；与 augment_shift 对照，后者只改位置、保持标签。</p><pre><code class="language-python">def augment_reverse(x, rng):
     # 时间反转把上升变成下降：标签不再保持，增强在制造错标样本。

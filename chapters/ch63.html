@@ -72,9 +72,37 @@ sampled_mse = (routes[:, None] - routes[None, :]).square().mean()
 mean_valid = route_is_valid(mean_route)
 valid_modes = sum(route_is_valid(route) for route in routes)
 </code></pre><p class="snippet-source">摘自 domains/embodied.py · compare_action_modes；<a href="#complete-code">完整代码见章末</a></p></figure><!-- lesson-generated:end --><h2 id="section-4-9-5">4.9.5　VLA：把语言与视觉接到动作接口</h2>
-<p>如果桌上有两只杯子，语言“把蓝杯移到托盘上”应改变视觉信息的使用方式。RT-1 先用语言条件影响视觉特征，再由 TokenLearner 压缩成少量视觉 token，最后用 Transformer 预测离散化动作分量。这条线把任务语言接进控制接口。RT-1 只读 6 帧图像和指令，每次输出一个 11 维动作（臂 7 维、底盘 3 维、1 个模式位），每维 256 档，以 3 Hz 闭环执行。π₀ 在图像和语言之外加入关节角等本体状态，一次输出 50 步连续动作，控制频率最高 50 Hz。<a class="cite" href="#ref-2">[S4.9-12]</a> <a class="cite" href="#ref-6">[S4.9-6]</a></p>
-<p>沿 openpi 的 π₀ 实现走一遍。图像和指令构成前缀，关节等本体状态作为状态 token，带噪动作块和生成时间编码进入动作专家；专家为动作块的每个位置输出一个向量。训练对示范 \(A\) 和高斯噪声 \(E\) 构造 \(X_\tau=(1-\tau)A+\tau E\)，把 \(E-A\) 作为速度监督。推断从 \(\tau=1\) 的噪声块出发，用负步长把 \(X_\tau\) 积分到 \(\tau=0\)。比如示范动作是 \((1,0)\)，噪声是 \((0,1)\)，在 \(\tau=1/2\) 时模型看到 \((0.5,0.5)\)，正确速度是 \((-1,1)\)，乘负步长后方向才朝向示范。π₀ 论文正文用的是相反的约定：\(A^\tau=\tau A+(1-\tau)\epsilon\)，\(\tau=0\) 是噪声，速度目标是 \(A-\epsilon\)，从 0 积分到 1<a class="cite" href="#ref-6">[S4.9-6]</a>；openpi 的 sample_actions 注释专门说明代码改用了扩散文献更常见的方向。两种写法走的是同一条直线路径，对照时把时间方向和速度符号同时翻转即可（图 4.9-4）。代码从 \(\mathrm{Beta}(1.5,1)\) 采样训练时间步，偏向噪声较大的一端；推断走 10 步，每步 \(\Delta\tau=-0.1\)<a class="cite" href="#ref-13">[S4.9-9]</a>。这里的积分发生在一整个动作块的生成过程中。</p>
-<figure class="lesson-diagram"><img src="../figures/ch63-flow-direction.svg" alt="示范 A=(1,0) 与噪声 E=(0,1) 之间的直线路径，中点 (0.5,0.5) 处画出 openpi 速度 E−A=(−1,1)、论文速度 A−ε=(1,−1)，以及两种约定共同的一步位移 (0.1,−0.1)" loading="lazy"><figcaption>图 4.9-4　π₀ 论文与 openpi 代码的时间方向相反，速度符号也相反；乘上各自的步长后，每一步沿同一条直线走向示范。图中把 openpi 的生成时间写作 \(t\)，以便与论文的 \(\tau\) 区分，它就是正文 \(X_\tau\) 里的 \(\tau\)。数值为正文算例。</figcaption></figure>
+<p>看图 4.9-4。先说“把蓝杯移到托盘上”，再把“蓝”换成“橙”。相机画面没变，夹爪靠近杯子的第一步该往哪边走？</p>
+<figure class="illustration">
+  <div class="scene">
+    <img src="../figures/ch63-two-mugs.webp" width="1774" height="887" loading="lazy" decoding="async" alt="夹爪悬在两只杯子之间。往右对准蓝杯，往左对准橙杯，空托盘在最右侧。">
+    <svg viewBox="0 0 704 352" aria-hidden="true">
+      <defs>
+        <g id="mug-target" class="trace">
+          <path id="mug-step" d="M258 157 H319"/>
+          <use href="#mug-step"/>
+          <path class="tip" d="M342 157 L312 144 L318 157 L312 170 Z"/>
+          <ellipse cx="339" cy="212" rx="43" ry="14"/>
+          <ellipse cx="339" cy="212" rx="43" ry="14" stroke="currentColor" stroke-width="5"/>
+        </g>
+      </defs>
+      <use class="original" href="#mug-target" color="#0065a0"/>
+      <use class="alternate" href="#mug-target" color="#b64400" transform="translate(517 0) scale(-1 1)"/>
+      <circle cx="258" cy="157" r="7" stroke="white" stroke-width="3" fill="#223b48"/>
+      <g transform="translate(572 255)" stroke="white" stroke-width="3" fill="#006053">
+        <circle r="15"/><circle r="5" fill="white" stroke="none"/>
+      </g>
+    </svg>
+  </div>
+  <div class="layer-controls" role="group" aria-label="给夹爪下指令">
+    <label><input type="radio" name="mug" checked>把蓝杯移到托盘</label>
+    <label><input type="radio" name="mug" class="toggle-alternate">把橙杯移到托盘</label>
+  </div>
+  <figcaption>图 4.9-4　箭头标出夹爪对准杯口的第一步。抓蓝杯要向右，抓橙杯要向左。指令只换了一个字，抓取位置跟着变，托盘上的放置点保持不变。</figcaption>
+</figure>
+<p>RT-1 先用语言条件影响视觉特征，再由 TokenLearner 压缩成少量视觉 token，最后用 Transformer 预测离散化动作分量。这条线把任务语言接进控制接口。RT-1 只读 6 帧图像和指令，每次输出一个 11 维动作（臂 7 维、底盘 3 维、1 个模式位），每维 256 档，以 3 Hz 闭环执行。π₀ 在图像和语言之外加入关节角等本体状态，一次输出 50 步连续动作，控制频率最高 50 Hz。<a class="cite" href="#ref-2">[S4.9-12]</a> <a class="cite" href="#ref-6">[S4.9-6]</a></p>
+<p>沿 openpi 的 π₀ 实现走一遍。图像和指令构成前缀，关节等本体状态作为状态 token，带噪动作块和生成时间编码进入动作专家；专家为动作块的每个位置输出一个向量。训练对示范 \(A\) 和高斯噪声 \(E\) 构造 \(X_\tau=(1-\tau)A+\tau E\)，把 \(E-A\) 作为速度监督。推断从 \(\tau=1\) 的噪声块出发，用负步长把 \(X_\tau\) 积分到 \(\tau=0\)。比如示范动作是 \((1,0)\)，噪声是 \((0,1)\)，在 \(\tau=1/2\) 时模型看到 \((0.5,0.5)\)，正确速度是 \((-1,1)\)，乘负步长后方向才朝向示范。π₀ 论文正文用的是相反的约定：\(A^\tau=\tau A+(1-\tau)\epsilon\)，\(\tau=0\) 是噪声，速度目标是 \(A-\epsilon\)，从 0 积分到 1<a class="cite" href="#ref-6">[S4.9-6]</a>；openpi 的 sample_actions 注释专门说明代码改用了扩散文献更常见的方向。两种写法走的是同一条直线路径，对照时把时间方向和速度符号同时翻转即可（图 4.9-5）。代码从 \(\mathrm{Beta}(1.5,1)\) 采样训练时间步，偏向噪声较大的一端；推断走 10 步，每步 \(\Delta\tau=-0.1\)<a class="cite" href="#ref-13">[S4.9-9]</a>。这里的积分发生在一整个动作块的生成过程中。</p>
+<figure class="lesson-diagram"><img src="../figures/ch63-flow-direction.svg" alt="示范 A=(1,0) 与噪声 E=(0,1) 之间的直线路径，中点 (0.5,0.5) 处画出 openpi 速度 E−A=(−1,1)、论文速度 A−ε=(1,−1)，以及两种约定共同的一步位移 (0.1,−0.1)" loading="lazy"><figcaption>图 4.9-5　π₀ 论文与 openpi 代码的时间方向相反，速度符号也相反；乘上各自的步长后，每一步沿同一条直线走向示范。图中把 openpi 的生成时间写作 \(t\)，以便与论文的 \(\tau\) 区分，它就是正文 \(X_\tau\) 里的 \(\tau\)。数值为正文算例。</figcaption></figure>
 <table><thead><tr><th>策略</th><th>打分或监督的量</th><th>生成一个动作块</th></tr></thead><tbody>
 <tr><td>ACT</td><td>动作重建与潜变量 KL</td><td>给定图像、关节状态和潜变量，整块解码</td></tr>
 <tr><td>Diffusion Policy（噪声预测）</td><td>加到动作块上的噪声</td><td>观察条件下反复去噪</td></tr>
@@ -88,8 +116,8 @@ valid_modes = sum(route_is_valid(route) for route in routes)
 <p>连续控制器每轮给出一段动作。更长的任务也可以在上层挑选技能，再由控制器完成该技能中的动作。用语言和可行性选择技能的 SayCan 算例集中在 <a href="ch88.html#planning">11.2 的任务分解</a>。</p>
 <h2 id="closed-loop-evaluation">4.9.7　用什么结果判定闭环有效</h2>
 <p>回到移动托盘的实验，三个数字各自回答一个问题：离线动作误差衡量与示范有多接近，成功条件检查抵达和绕障，反应 tick 统计多久开始按新观测发动作。完整评测还应标出任务时限、碰撞后的记分规则、初始扰动强度和重试条件。训练验证按整条轨迹拆，控制变化轴时可以借鉴 LIBERO 将空间关系、物体和目标分为不同迁移套件的做法。把干净起点和新布局混在一个成功率里，会丢掉闭环恢复和任务泛化的区别。<a class="cite" href="#ref-5">[S4.9-17]</a></p>
-<p>真实服务中，若目标在观察后移开，推断那几步仍可能在使用旧观测。RTC 论文把推断耗时 \(\delta\) 换算成控制步数 \(d=\lfloor\delta/\Delta t\rfloor\)。π₀ 附录 D 在 RTX 4090 上测得一次本机推断 73 ms（3 路相机）；按 50 Hz（\(\Delta t=20\) ms）控制，\(d=\lfloor 73/20\rfloor=3\)，新块最早要 3 个多 tick 后才能用上。同步执行时，机器人每执行完一块都要停下来等这么久。异步执行则要在当前块执行到第 \(s-d\) 步时就开始推断，并满足 \(d\le s\le H-d\)，其中 \(s\) 是每块实际执行的步数，即 4.9.1 的 \(K\)。新块的前 \(d\) 个动作在它算出来之前已由旧块执行掉，RTC 把这一段冻结为旧块的值，对之后与旧块重叠的部分施加逐渐减弱的引导，只有最后 \(s\) 步完全新生成（图 4.9-5）。<a class="cite" href="#ref-9">[S4.9-18]</a> <a class="cite" href="#ref-6">[S4.9-6]</a></p>
-<figure class="lesson-diagram"><img src="../figures/ch63-async-chunk-timeline.svg" alt="三行时序：同步执行每执行 4 步后停顿约 δ；朴素异步在 tick 2、6、10 发起推断，块边界处可能跳变；RTC 时序相同，新块 A₆ 的 tick 6–7 冻结、8–9 受递减引导、10–13 全新生成；底部用 π₀ 的 73 ms 推断时间换算出 d=3" loading="lazy"><figcaption>图 4.9-5　稳态下的块内时序示意（教学设定 H=8、s=4、d=2）。s 即 4.9.1 的 K。定义与约束 d≤s≤H−d 取自 RTC 论文 §2、图 3 与式 (5)，数字仅作示意。</figcaption></figure>
+<p>真实服务中，若目标在观察后移开，推断那几步仍可能在使用旧观测。RTC 论文把推断耗时 \(\delta\) 换算成控制步数 \(d=\lfloor\delta/\Delta t\rfloor\)。π₀ 附录 D 在 RTX 4090 上测得一次本机推断 73 ms（3 路相机）；按 50 Hz（\(\Delta t=20\) ms）控制，\(d=\lfloor 73/20\rfloor=3\)，新块最早要 3 个多 tick 后才能用上。同步执行时，机器人每执行完一块都要停下来等这么久。异步执行则要在当前块执行到第 \(s-d\) 步时就开始推断，并满足 \(d\le s\le H-d\)，其中 \(s\) 是每块实际执行的步数，即 4.9.1 的 \(K\)。新块的前 \(d\) 个动作在它算出来之前已由旧块执行掉，RTC 把这一段冻结为旧块的值，对之后与旧块重叠的部分施加逐渐减弱的引导，只有最后 \(s\) 步完全新生成（图 4.9-6）。<a class="cite" href="#ref-9">[S4.9-18]</a> <a class="cite" href="#ref-6">[S4.9-6]</a></p>
+<figure class="lesson-diagram"><img src="../figures/ch63-async-chunk-timeline.svg" alt="三行时序：同步执行每执行 4 步后停顿约 δ；朴素异步在 tick 2、6、10 发起推断，块边界处可能跳变；RTC 时序相同，新块 A₆ 的 tick 6–7 冻结、8–9 受递减引导、10–13 全新生成；底部用 π₀ 的 73 ms 推断时间换算出 d=3" loading="lazy"><figcaption>图 4.9-6　稳态下的块内时序示意（教学设定 H=8、s=4、d=2）。s 即 4.9.1 的 K。定义与约束 d≤s≤H−d 取自 RTC 论文 §2、图 3 与式 (5)，数字仅作示意。</figcaption></figure>
 <p>LeRobot 实现了 RTC，将新动作块的推断与旧块的执行放进异步流程，重叠处用引导或已训练的前缀条件维持连续性。对照 LeRobot 配置时注意，它的 execution_horizon 指新块要与旧块保持一致的重叠步数，并不是两次请求之间实际执行的步数，也就不是 4.9.1 的 \(K\) 或 RTC 论文的 \(s\)。新块拿到的观测时间、收到新块的时间、真正发出第一条新命令的时间要分开记录。这样才能判断“动作慢了三步”来自观测和推断，还是来自动作队列。章末程序只给出可手算的二维轨迹和已知偏差下的结果。<a class="cite" href="#ref-16">[S4.9-14]</a></p>
 <p>回到最初的桌面任务，视觉语言骨干要理解“杯子”和“托盘”，策略还要把这个条件变为有时限的动作。接下来的<a href="ch56.html"> Llama 架构案例</a>从另一端出发，拆开语言骨干的一层，再看它怎样读取历史、预测下一个 token。</p>
 <section class="complete-code" id="complete-code"><h2>章末完整代码：中文注释版</h2><p>下面是与上述片段同源的完整程序。代码保留所有初始化、验证和运行入口；各独立实验分别给出文件。</p><p><a href="../examples/part_b/domains/embodied.py">下载 domains/embodied.py</a></p><pre><code class="language-bash">python examples/part_b/domains/embodied.py</code></pre><details class="code-example" open><summary>domains/embodied.py · 完整代码</summary><pre><code class="language-python">&quot;&quot;&quot;二维桌面取放仿真：动作时钟、示范聚合与绕障动作分布。&quot;&quot;&quot;
