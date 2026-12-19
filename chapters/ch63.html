@@ -86,19 +86,15 @@ valid_modes = sum(route_is_valid(route) for route in routes)
           <ellipse cx="339" cy="212" rx="43" ry="14" stroke="currentColor" stroke-width="5"/>
         </g>
       </defs>
-      <use class="original" href="#mug-target" color="#0065a0"/>
-      <use class="alternate" href="#mug-target" color="#b64400" transform="translate(517 0) scale(-1 1)"/>
+      <use href="#mug-target" color="#0065a0"/>
+      <use href="#mug-target" color="#b64400" transform="translate(517 0) scale(-1 1)"/>
       <circle cx="258" cy="157" r="7" stroke="white" stroke-width="3" fill="#223b48"/>
       <g transform="translate(572 255)" stroke="white" stroke-width="3" fill="#006053">
         <circle r="15"/><circle r="5" fill="white" stroke="none"/>
       </g>
     </svg>
   </div>
-  <div class="layer-controls" role="group" aria-label="给夹爪下指令">
-    <label><input type="radio" name="mug" checked>把蓝杯移到托盘</label>
-    <label><input type="radio" name="mug" class="toggle-alternate">把橙杯移到托盘</label>
-  </div>
-  <figcaption>图 4.9-4　箭头标出夹爪对准杯口的第一步。抓蓝杯要向右，抓橙杯要向左。指令只换了一个字，抓取位置跟着变，托盘上的放置点保持不变。</figcaption>
+  <figcaption>图 4.9-4　两支箭头分别对应两条指令。抓橙杯，夹爪先向左移。抓蓝杯，夹爪先向右移。两次放置的目标都是托盘上的同一点。</figcaption>
 </figure>
 <p>RT-1 先用语言条件影响视觉特征，再由 TokenLearner 压缩成少量视觉 token，最后用 Transformer 预测离散化动作分量。这条线把任务语言接进控制接口。RT-1 只读 6 帧图像和指令，每次输出一个 11 维动作（臂 7 维、底盘 3 维、1 个模式位），每维 256 档，以 3 Hz 闭环执行。π₀ 在图像和语言之外加入关节角等本体状态，一次输出 50 步连续动作，控制频率最高 50 Hz。<a class="cite" href="#ref-2">[S4.9-12]</a> <a class="cite" href="#ref-6">[S4.9-6]</a></p>
 <p>沿 openpi 的 π₀ 实现走一遍。图像和指令构成前缀，关节等本体状态作为状态 token，带噪动作块和生成时间编码进入动作专家；专家为动作块的每个位置输出一个向量。训练对示范 \(A\) 和高斯噪声 \(E\) 构造 \(X_\tau=(1-\tau)A+\tau E\)，把 \(E-A\) 作为速度监督。推断从 \(\tau=1\) 的噪声块出发，用负步长把 \(X_\tau\) 积分到 \(\tau=0\)。比如示范动作是 \((1,0)\)，噪声是 \((0,1)\)，在 \(\tau=1/2\) 时模型看到 \((0.5,0.5)\)，正确速度是 \((-1,1)\)，乘负步长后方向才朝向示范。π₀ 论文正文用的是相反的约定：\(A^\tau=\tau A+(1-\tau)\epsilon\)，\(\tau=0\) 是噪声，速度目标是 \(A-\epsilon\)，从 0 积分到 1<a class="cite" href="#ref-6">[S4.9-6]</a>；openpi 的 sample_actions 注释专门说明代码改用了扩散文献更常见的方向。两种写法走的是同一条直线路径，对照时把时间方向和速度符号同时翻转即可（图 4.9-5）。代码从 \(\mathrm{Beta}(1.5,1)\) 采样训练时间步，偏向噪声较大的一端；推断走 10 步，每步 \(\Delta\tau=-0.1\)<a class="cite" href="#ref-13">[S4.9-9]</a>。这里的积分发生在一整个动作块的生成过程中。</p>

@@ -33,6 +33,10 @@ class Page(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         data = dict(attrs)
+        if "figure" in self.stack:
+            assert tag not in {"input", "button", "select", "canvas"}, (
+                "图中应直接展示各个状态，以便导出 PDF", self.getpos(), tag
+            )
         if "id" in data:
             assert data["id"] not in self.ids, data["id"]
             self.ids.add(data["id"])

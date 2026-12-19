@@ -184,46 +184,45 @@
 <p><strong>再看教师怎样续写。</strong>在 on-policy 蒸馏（on-policy distillation，<strong>OPD</strong>）中，学生自己生成回答，教师沿着学生实际走到的前缀给反馈。假设学生刚说完“下单”，给下一个 token“失败”的概率是 0.60，教师在同一位置只给 0.10。在 Thinking Machines 的采样做法中，这一步用的权重是 \(\log(0.10/0.60)\approx-1.79\)，会压低学生在这里说“失败”的倾向 <a class="cite" href="#ref-34">[S27-56]</a>。即使另外三条全错，这个比较也没有变。</p>
 
 <figure class="illustration" id="rollout-feedback">
-  <svg viewBox="0 0 680 352" role="img" aria-label="固定第二条错误回答。奖励为一、零、零、一时，它的组内优势约为负零点八六六。四条全错时优势为零。两种情况下，教师给失败的概率均为零点一，学生给零点六，所采词的对数概率比权重始终约为负一点七九。">
-    <rect width="680" height="352" rx="12" fill="#f4f7f9"/>
-    <g font-size="25" fill="#223748">
-      <text x="24" y="39" font-weight="600">第二条回答不变</text>
-      <text x="240" y="39">“下单<tspan fill="#ac4000" font-weight="700">失败</tspan>，您可以重新购票。”</text>
-      <path d="M24 60 H656 M24 197 H656" stroke="#c5d2dc" stroke-width="2"/>
-      <text x="24" y="98" font-weight="600">GRPO / GSPO</text>
-      <text x="225" y="98" fill="#476071">同一道题的四次得分</text>
-      <text x="538" y="98" text-anchor="middle">第二条优势</text>
-      <g text-anchor="middle" font-size="29">
-        <rect x="24" y="117" width="86" height="57" rx="7" fill="#deeaf1"/>
-        <rect x="124" y="117" width="86" height="57" rx="7" fill="#fff1e6" stroke="#ac4000" stroke-width="3"/>
-        <rect x="224" y="117" width="86" height="57" rx="7" fill="#deeaf1"/>
-        <rect x="324" y="117" width="86" height="57" rx="7" fill="#deeaf1"/>
-        <text x="167" y="157" fill="#ac4000" font-weight="700">0</text>
-        <text x="267" y="157">0</text>
-        <g class="original">
-          <text x="67" y="157">1</text><text x="367" y="157">1</text>
-          <text x="538" y="157" font-weight="700" fill="#00629b">−0.866</text>
-        </g>
-        <g class="alternate">
-          <text x="67" y="157">0</text><text x="367" y="157">0</text>
-          <text x="538" y="157" font-weight="700" fill="#00629b">0</text>
-        </g>
+  <svg viewBox="0 0 680 426" role="img" aria-label="固定第二条错误回答。奖励为一、零、零、一时，它的组内优势约为负零点八六六。四条全错时优势为零。两种情况下，教师给失败的概率均为零点一，学生给零点六，所采词的对数概率比权重始终约为负一点七九。">
+    <defs>
+      <g id="reward-cells" fill="#e3edf3">
+        <rect x="167" width="56" height="53" rx="5"/>
+        <rect x="234" width="56" height="53" rx="5" fill="#ffefe0" stroke="#ac4000" stroke-width="3"/>
+        <rect x="301" width="56" height="53" rx="5"/>
+        <rect x="368" width="56" height="53" rx="5"/>
       </g>
-      <text x="24" y="235" font-weight="600">OPD</text>
-      <text x="105" y="235" fill="#476071">下一词为“失败”的概率</text>
-      <text x="538" y="235" text-anchor="middle">采样词权重</text>
-      <text x="24" y="279">学生</text><rect x="102" y="260" width="198" height="20" rx="3" fill="#0072b2"/>
-      <text x="316" y="279">0.60</text>
-      <text x="24" y="324">教师</text><rect x="102" y="305" width="33" height="20" rx="3" fill="#008462"/>
-      <text x="151" y="324">0.10</text>
-      <text x="538" y="303" text-anchor="middle" font-size="29" font-weight="700" fill="#00629b">−1.79</text>
+    </defs>
+    <g font-size="25" fill="#203747">
+      <text x="12" y="33" font-weight="600">第二条回答不变</text>
+      <text x="229" y="33">“下单<tspan fill="#ac4000" font-weight="700">失败</tspan>，您可以重新购票。”</text>
+      <path d="M12 57H668 M12 267H668" stroke="#c5d2dc" stroke-width="2"/>
+      <text x="12" y="100" font-weight="600" font-size="22">GRPO / GSPO</text>
+      <text x="295" y="100" text-anchor="middle">四次得分</text>
+      <text x="565" y="100" text-anchor="middle">第二条的优势</text>
+      <text x="12" y="158">两对两错</text>
+      <text x="12" y="227">四条全错</text>
+      <use href="#reward-cells" y="121"/>
+      <use href="#reward-cells" y="190"/>
+      <g text-anchor="middle" font-size="29">
+        <text x="195" y="159">1</text><text x="262" y="159" fill="#ac4000" font-weight="700">0</text>
+        <text x="329" y="159">0</text><text x="396" y="159">1</text>
+        <text x="195" y="228">0</text><text x="262" y="228" fill="#ac4000" font-weight="700">0</text>
+        <text x="329" y="228">0</text><text x="396" y="228">0</text>
+        <text x="565" y="159" font-weight="700" fill="#00629b">−0.866</text>
+        <text x="565" y="228" font-weight="700" fill="#00629b">0</text>
+      </g>
+      <text x="12" y="308" font-weight="600">OPD</text>
+      <text x="97" y="308">下一词为“失败”的概率</text>
+      <text x="565" y="308" text-anchor="middle">采样词的权重</text>
+      <text x="12" y="356">学生</text><rect x="97" y="336" width="198" height="21" fill="#0072b2"/>
+      <text x="309" y="356">0.60</text>
+      <text x="12" y="402">教师</text><rect x="97" y="382" width="33" height="21" fill="#008462"/>
+      <text x="144" y="402">0.10</text>
+      <text x="565" y="384" text-anchor="middle" font-size="29" font-weight="700" fill="#00629b">−1.79</text>
     </g>
   </svg>
-  <div class="layer-controls" role="group" aria-label="改变另外三条回答的得分">
-    <label><input name="reward-group" type="radio" checked>两对两错</label>
-    <label><input name="reward-group" class="toggle-alternate" type="radio">四条全错</label>
-  </div>
-  <figcaption>图 5.4-8　第二条始终误报失败。切换到“四条全错”，上面的优势变成 0，下面的教师反馈保持不变。两行的数含义不同，不能按绝对值比较哪种训练更强。概率为教学设定。</figcaption>
+  <figcaption>图 5.4-8　框出的第二条回答始终误报失败。两对两错时，它的组内优势约为 −0.866，四条全错时为 0。两组里学生和教师给“失败”的概率都没变，OPD 的权重也就相同。优势与权重含义不同，不能用绝对值比较训练效果。概率为教学设定。</figcaption>
 </figure>
 
 <p><strong>GSPO 是用奖励更新策略的强化学习算法。OPD 属于知识蒸馏，强调学生在自己生成的前缀上向教师学习。</strong>训练时可以直接匹配两个分布，也可以像图 5.4-8 那样把教师反馈写成策略梯度的权重。若让同一模型在教师一侧多看一些资料，就能构造 on-policy 自蒸馏。推理任务里的 <strong>OPSD</strong> 给教师看参考解，角色对话里的 <strong>OSPD</strong> 给教师看完整人物档案。<a href="ch125.html#self-distillation">6.6.5</a> 逐项比较两种做法。读到一种新方法时，可以先问两个问题。反馈从哪里来？更新时拿什么做比较？</p>

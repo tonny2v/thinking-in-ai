@@ -54,7 +54,8 @@ figure img { max-width: 100%; height: auto; }
 figcaption { margin-top: 0.6rem; font-size: 0.92rem; color: var(--muted); text-align: left; line-height: 1.7; }
 
 /* 情境插图独立于章首的机制图。对照图在窄屏也保持左右顺序。 */
-.illustration { break-inside: avoid; }
+.illustration { page-break-inside: avoid; break-inside: avoid; }
+.illustration .cite { white-space: nowrap; }
 .illustration img { display: block; width: 100%; }
 .illustration-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
 .illustration-pair .mirror { transform: scaleX(-1); }
@@ -71,24 +72,16 @@ figcaption { margin-top: 0.6rem; font-size: 0.92rem; color: var(--muted); text-a
 .trace.dashed use { stroke-dasharray: 12 12; }
 .trace .tip { fill: currentColor; stroke-width: 3; }
 
-/* 默认保留图解。支持 :has 的浏览器还可以切换图层，无需脚本。 */
-.layer-controls, .illustration .alternate { display: none; }
-.layer-controls {
+/* 对照条件和图例在网页和印刷版中同时可见。 */
+.figure-key {
+  display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 0 1.1rem;
-  margin-top: 0.25rem;
+  margin-top: 0.4rem;
   font-size: 0.92rem;
 }
-.layer-controls label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 2.6rem;
-  cursor: pointer;
-}
-.layer-controls input { margin: 0; width: 1rem; height: 1rem; accent-color: var(--read-in); cursor: pointer; }
-.layer-controls .solid::before, .layer-controls .dashed::before {
+.figure-key span::before {
   content: "";
   display: inline-block;
   width: 1.4rem;
@@ -96,31 +89,39 @@ figcaption { margin-top: 0.6rem; font-size: 0.92rem; color: var(--muted); text-a
   vertical-align: middle;
   border-top: 3px solid currentColor;
 }
-.layer-controls .dashed::before { border-top-style: dashed; }
-@supports selector(:has(*)) {
-  .layer-controls { display: flex; }
-  .illustration:has(.toggle-solid:not(:checked)) .scene .solid,
-  .illustration:has(.toggle-dashed:not(:checked)) .scene .dashed,
-  .illustration:has(.toggle-overlay:not(:checked)) .overlay,
-  .illustration:has(.toggle-alternate:checked) .original { display: none; }
-  .illustration:has(.toggle-alternate:checked) .alternate { display: inline; }
-}
+.figure-key .dashed::before { border-top-style: dashed; }
 
-/* 扩散示例在读到原图像素后才显示右图和操作按钮。 */
-#diffusion-example img { max-width: 22rem; margin: auto; }
-#diffusion-example canvas { width: 100%; height: auto; }
-.noise-controls { margin-top: 0.6rem; font-size: 0.9rem; }
-.noise-controls button {
-  padding: 0.25rem 0.85rem;
-  border: 1px solid var(--read-in);
-  border-radius: 0.3rem;
-  background: var(--paper);
-  color: var(--read-in);
-  cursor: pointer;
-  font: inherit;
+/* 分图用同一套字母标记。印刷时保留列间的对应关系。 */
+.panel-title {
+  display: block;
+  margin: 0 0 0.5rem;
+  color: #203747;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: left;
 }
-.noise-controls button[aria-pressed="true"] { background: var(--read-in); color: var(--paper); }
-.noise-controls output { display: block; margin-top: 0.25rem; font-variant-numeric: tabular-nums; }
+.panel-title b { margin-right: 0.6rem; font-weight: 800; }
+.figure-panels, .diffusion-steps { display: grid; gap: 0.85rem; }
+.figure-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.illustration > .panel-title:not(:first-child) { margin-top: 1rem; }
+.figure-panels svg, .diffusion-steps svg { display: block; width: 100%; height: auto; }
+.diffusion-steps {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem 0.5rem;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.55;
+}
+.diffusion-steps strong { display: block; margin-bottom: 0.25rem; font-size: 1rem; }
+.diffusion-steps svg { margin-bottom: 0.3rem; }
+@media screen and (max-width: 600px) {
+  .figure-panels { grid-template-columns: 1fr; }
+  .diffusion-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media print {
+  .illustration { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
 
 .table-scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; margin: 1.25rem 0 1.75rem; font-size: 0.95rem; line-height: 1.6; }

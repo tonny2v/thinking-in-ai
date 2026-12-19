@@ -1,21 +1,74 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2.19　Diffusion：加噪目标与反向采样 · Thinking in Artificial Intelligence</title><link rel="stylesheet" href="../vendor/katex/katex.min.css"><link rel="stylesheet" href="../styles.css"><script defer src="../vendor/katex/katex.min.js"></script><script defer src="../vendor/katex/contrib/auto-render.min.js"></script><script defer src="../math.js"></script><script defer src="../vendor/prism/prism-core.min.js"></script><script defer src="../vendor/prism/prism-python.min.js"></script><script defer src="../vendor/prism/prism-bash.min.js"></script></head><body><main><p class="part-label">第 2 篇 · 现代生成与循环计算</p><h1>2.19　Diffusion：加噪目标与反向采样</h1><p class="lead">本章将概念、数学关系、图示和可运行代码放在一起，通过可核对的中间结果理解结构。</p><!-- lesson-generated:start --><p class="snippet-reading-note">下面的短片段摘自章末完整程序，承接该程序的变量和初始化；独立运行请使用章末源码。每段只关注当前概念。</p><figure class="lesson-diagram"><img src="../figures/lesson-ch46.svg" alt="2.19　Diffusion：加噪目标与反向采样的计算示意"><figcaption>训练：随机 t，一次加噪 xt=√ᾱ x0+√(1−ᾱ) ε；训练：εθ(xt,t) 对真实 ε 做 MSE；采样：从 xT~N(0,I) 出发，不含 x0；采样：反复用 εθ 算均值并加噪，最后一步不加噪</figcaption></figure><!-- lesson-generated:end --><h2 id="section-2-19-1">2.19.1　正向链可以一次采到任意时刻</h2><p>扩散概率模型由 Sohl-Dickstein 等在 2015 年提出；本章使用的 ε 参数化与简化损失来自 Ho 等 2020 年的 DDPM。DDPM 设 βt 是噪声方差，αt=1−βt、ᾱt 为逐步乘积。可以直接采样 xt=√ᾱt x0+√(1−ᾱt)ε。训练随机选时间，不需要每条样本都逐步跑到该时刻。噪声日程决定每个 t 的信噪比 ᾱt/(1−ᾱt)；这里的时间是噪声强度的刻度，不是数据自己的时间序列。</p><p>β 的端点要和总步数 T 一起定。DDPM 取 T=1000、β 从 10⁻⁴ 线性升到 0.02（第 4 节），按这组设定复算得 ᾱT≈4×10⁻⁵；把这对端点原样搬到 T=100，ᾱT≈0.36，最后一步仍保留约 √0.36≈0.60 倍的原信号，从纯噪声出发采样就与训练时的终点不符。Nichol 与 Dhariwal 的官方 improved-diffusion 代码把两端乘以 1000/T，放大后的 T=100 曲线与 DDPM 原日程几乎重合（图 2.19-1，教学复算）。本例按 improved-diffusion 的做法把两端乘以 1000/T（教学设定），ᾱT≈2×10⁻⁵，代码断言它低于 10⁻⁴；代码下标 t=10 与 t=50 处 ᾱ 分别为 0.885 与 0.067。片段只检查一次加噪与反推，不从纯噪声开始采样。</p><figure class="lesson-diagram"><img src="../figures/ch46-schedules.svg" alt="ᾱt 随 t/T 变化的四条曲线。T=100 原样用 β 1e-4→0.02 的橙线在 t/T=0.5 时为 0.78，终点 ᾱT=0.364、√ᾱT≈0.60；T=100 按 1000/T 放大的浅蓝粗线与 DDPM T=1000 原日程的深蓝虚线几乎重合，t/T=0.5 时约 0.07–0.08，终点分别约 2×10⁻⁵ 与 4×10⁻⁵；cosine 日程的绿线在 t/T=0.5 时为 0.49，终点约 0"><figcaption>图 2.19-1　β 端点要随总步数 T 缩放。把 T=1000 的端点原样用于 T=100，最后一步仍保留约 0.6 倍原信号；按 1000/T 放大后与 DDPM 原日程几乎重合。Improved DDPM 的 cosine 日程在中段下降更平缓。数值为教学复算。</figcaption></figure>
 <p>把片段 1 里的小张量换成一张橘猫图（图 2.19-2）。先看耳尖的细毛，再看头部轮廓。随着噪声增强，哪一个先看不清？</p>
 <figure class="illustration" id="diffusion-example">
-  <div>
-    <img src="../figures/ch15-tabby.webp" width="1254" height="1254" loading="lazy" decoding="async" alt="原图中，橘猫的耳尖和细毛在深青色背景上清晰可见。">
-    <canvas width="224" height="224" role="img" aria-label="加噪后的橘猫。随时间下标增大，细毛逐渐隐没，最后只能看到噪点。" hidden></canvas>
-  </div>
-  <div class="noise-controls" hidden>
-    <div role="group" aria-label="选择和代码对应的时间下标">
-      <button type="button" value="10">t = 10</button>
-      <button type="button" value="50">t = 50</button>
-      <button type="button" value="99">t = 99</button>
+  <div class="figure-panels">
+    <div>
+      <span class="panel-title"><b>A</b>一次算出 t = 10 的图像</span>
+      <svg viewBox="0 0 360 204" role="img" aria-label="用原图乘以 0.941，加上同一份标准高斯噪声乘以 0.339，得到下标 10 的图像。">
+        <image href="../figures/ch46-clean.png" x="2" y="3" width="90" height="90"/>
+        <image href="../figures/ch46-epsilon.png" x="2" y="111" width="90" height="90"/>
+        <g font-size="17" font-weight="600" text-anchor="middle">
+          <text x="135" y="39" fill="#0065a0">原图</text><text x="135" y="62" fill="#0065a0">× 0.941</text>
+          <text x="135" y="147" fill="#b64400">噪声</text><text x="135" y="170" fill="#b64400">× 0.339</text>
+        </g>
+        <g stroke="#344e60" stroke-width="2" fill="none">
+          <path d="M174 48H202V86 M174 156H202V118 M218 102H239"/>
+          <circle cx="202" cy="102" r="16"/>
+          <path d="M194 102H210 M202 94V110 M232 96L239 102L232 108"/>
+        </g>
+        <image href="../figures/ch46-t10.png" x="248" y="47" width="110" height="110"/>
+      </svg>
     </div>
-    <output aria-live="polite"></output>
+    <div>
+      <span class="panel-title"><b>B</b>两个系数随下标 t 的变化</span>
+      <img src="../figures/ch46-coefficients.svg" width="360" height="204" alt="实线表示原图系数，从接近 1 降至 0.005。虚线表示噪声系数，逐渐接近 1。圆点标记下标 10、50、99。">
+    </div>
   </div>
-  <figcaption>图 2.19-2　把原图缩到 224×224，将各颜色通道映射到 [−1, 1]。固定同一份高斯噪声，按上式直接计算各时刻的图像。下标从 0 开始，到 99 时原图系数只剩约 0.005。这是正向加噪，过程不需要去噪网络。</figcaption>
+  <span class="panel-title"><b>C</b>固定同一份噪声，对照全图与耳尖</span>
+  <div class="diffusion-steps">
+    <div>
+      <strong>原图</strong>
+      <svg viewBox="0 0 224 414" role="img" aria-label="耳尖的细毛清晰可见。下方是同一处耳尖的放大图。">
+        <image id="cat-clean" href="../figures/ch46-clean.png" width="224" height="224"/>
+        <rect x="116" y="2" width="64" height="52" stroke="#15343d" stroke-width="4" fill="none"/>
+        <rect x="116" y="2" width="64" height="52" stroke="white" stroke-width="2" fill="none"/>
+        <svg y="232" width="224" height="182" viewBox="116 2 64 52" overflow="hidden"><use href="#cat-clean"/></svg>
+      </svg>
+      原图系数 1.000<br>噪声系数 0.000
+    </div>
+    <div>
+      <strong>t = 10</strong>
+      <svg viewBox="0 0 224 414" role="img" aria-label="细毛开始隐没，耳朵边缘仍很清楚。下方是同一处耳尖的放大图。">
+        <image id="cat-t10" href="../figures/ch46-t10.png" width="224" height="224"/>
+        <rect x="116" y="2" width="64" height="52" stroke="#15343d" stroke-width="4" fill="none"/>
+        <rect x="116" y="2" width="64" height="52" stroke="white" stroke-width="2" fill="none"/>
+        <svg y="232" width="224" height="182" viewBox="116 2 64 52" overflow="hidden"><use href="#cat-t10"/></svg>
+      </svg>
+      原图系数 0.941<br>噪声系数 0.339
+    </div>
+    <div>
+      <strong>t = 50</strong>
+      <svg viewBox="0 0 224 414" role="img" aria-label="噪点里还能辨认头部轮廓。下方是同一处耳尖的放大图。">
+        <image id="cat-t50" href="../figures/ch46-t50.png" width="224" height="224"/>
+        <rect x="116" y="2" width="64" height="52" stroke="#15343d" stroke-width="4" fill="none"/>
+        <rect x="116" y="2" width="64" height="52" stroke="white" stroke-width="2" fill="none"/>
+        <svg y="232" width="224" height="182" viewBox="116 2 64 52" overflow="hidden"><use href="#cat-t50"/></svg>
+      </svg>
+      原图系数 0.258<br>噪声系数 0.966
+    </div>
+    <div>
+      <strong>t = 99</strong>
+      <svg viewBox="0 0 224 414" role="img" aria-label="耳尖和头部轮廓都很难辨认。下方是同一处耳尖的放大图。">
+        <image id="cat-t99" href="../figures/ch46-t99.png" width="224" height="224"/>
+        <rect x="116" y="2" width="64" height="52" stroke="#15343d" stroke-width="4" fill="none"/>
+        <rect x="116" y="2" width="64" height="52" stroke="white" stroke-width="2" fill="none"/>
+        <svg y="232" width="224" height="182" viewBox="116 2 64 52" overflow="hidden"><use href="#cat-t99"/></svg>
+      </svg>
+      原图系数 0.005<br>噪声系数 1.000
+    </div>
+  </div>
+  <figcaption>图 2.19-2　把橘猫图缩到 224×224，各颜色通道映射到 [−1, 1]。按片段 1 的日程，从原图直接算出各时刻的图像，无需去噪网络。白框内的耳尖放大了 3.5 倍。到 t = 50，细毛已很难分辨，头部轮廓还依稀可见。代码下标从 0 开始，原图单独列出。系数保留三位小数。</figcaption>
 </figure>
-<script defer src="../examples/part_b/architectures/diffusion_demo.js"></script>
 <!-- lesson-generated:start --><figure class="code-snippet" data-source="architectures/diffusion.py" data-snippet="1"><figcaption>片段 1 · 直接采样任意噪声时间</figcaption><p>cumulative 是 alpha 的累积乘积，不是 beta 的和。</p><pre><code class="language-python"># DDPM 端点是为 T=1000 设的；T=100 时按 1000/T 放大，最后一步才接近纯噪声。
 beta = torch.linspace(0.0001 * 10, 0.02 * 10, 100)
 alpha = 1 - beta

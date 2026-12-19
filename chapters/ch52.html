@@ -41,9 +41,69 @@ torch.testing.assert_close(linear, patch(image).flatten(2).transpose(1, 2))
 <p>DINOv2 在 DINO 的图像级目标外，加入 iBOT 式的掩码 patch 预测，再配合 Sinkhorn-Knopp 中心化与 KoLeo 正则 <a class="cite" href="#ref-11">[S4.3-2]</a>。DINOv3 进一步把大规模、可迁移且空间上有用的特征作为重点，并记录了全局特征与密集特征的分离：ViT-g 和 ViT-7B 训练得越久，ImageNet 线性分类（CLS token）一直上升，Pascal VOC 上的 patch 线性分割却都在约 20 万步后下降，7B 模型甚至跌破早期水平（§4.1，图 5）。Gram anchoring 不直接约束特征值，而是让学生 patch 特征两两余弦相似度构成的 Gram 矩阵，靠近一个早期迭代教师的 Gram 矩阵；这一项在训练 100 万步之后才加入 <a class="cite" href="#ref-13">[S4.3-1]</a>。所以应分别检查全局向量和 patch 向量：分类好，不保证边界、对应点和小目标同样好。DINOv3 家族还包含 ViT 与 ConvNeXt 主干，不能把家族名称等同于一种骨干架构 <a class="cite" href="#ref-13">[S4.3-1]</a>。</p>
 <p>实际使用先冻结主干做线性探测，再尝试近邻检索与少量微调。这样可以区分“预训练已经给出了什么”与“下游训练又学到了什么”。预处理分辨率、归一化和 token 选择必须与检查点一致。</p>
 <h2 id="section-4-3-7">4.3.7　SAM：提示不是分类标签</h2>
-<p>SAM 把重的图像编码器（MAE 预训练的 ViT-H）和轻的提示编码器、掩码解码器分开。图像嵌入预先算好后，后两者在浏览器的 CPU 上约 50 ms 完成一次预测，所以交互式追加提示时不必重新编码整张图，这是一种架构带来的计算复用。点、框或已有掩码都可以作为提示；一个点可能指整体、部件或子部件，所以单个提示时模型默认输出三个候选掩码（多个提示时歧义较小，只输出一个），各带一个预测 IoU 用于排序 <a class="cite" href="#ref-9">[S4.3-14]</a>。</p>
-<p>SAM 2 把流式记忆引入视频分割，历史状态成为当前帧预测的条件 <a class="cite" href="#ref-12">[S4.3-4]</a>。SAM 3 扩展到以简单名词短语或图像样例指定开放词汇概念，并找出全部实例；官方架构让检测器与跟踪器共享同一个视觉编码器，用 presence token 把“有没有这个概念”和“在哪里”分开预测。更复杂的指代描述要靠多模态大模型把 SAM 3 当工具调用。3.1 又加入了多对象共享记忆 <a class="cite" href="#ref-14">[S4.3-3]</a>。点选一个对象、识别某个概念的所有实例、在视频里跟踪对象，是不同的任务。三代模型的主指标也不同：SAM 在图像上用 mIoU，SAM 2 的视频评测用 J&amp;F，SAM 3 用 cgF1，即只计置信度高于 0.5 的预测，把“是否存在该概念”的判别与定位质量相乘（图 4.3-5）。一个 IoU 数字不能替代全部评测。</p>
-<figure class="lesson-diagram"><img src="../figures/ch52-sam-family.svg" alt="三列对照 SAM、SAM 2、SAM 3/3.1 的输入、计算结构、输出与主指标：SAM 用一次编码可缓存的 ViT-H 加约 50 ms 的轻量解码，单个提示时输出 3 个候选掩码与预测 IoU，指标 mIoU；SAM 2 用 Hiera 编码器、记忆注意力与记忆库，输出逐帧掩码，指标 J&amp;F；SAM 3 以名词短语或样例框为输入，检测器与跟踪器共享视觉编码器，带 presence token，输出概念的全部实例，指标 cgF1"><figcaption>图 4.3-5　三代 SAM 的接口、缓存/记忆与主指标。数字取自各自论文：SAM §3，SAM 2 §4，SAM 3 §5。</figcaption></figure>
+<p>SAM 把重的图像编码器（MAE 预训练的 ViT-H）和轻的提示编码器、掩码解码器分开。图像嵌入预先算好后，后两者在浏览器的 CPU 上约 50 ms 完成一次预测，所以交互式追加提示时不必重新编码整张图，这是一种架构带来的计算复用。点、框或已有掩码都可以作为提示；一个点可能指整体、部件或子部件（图 4.3-5a），所以单个提示时模型默认输出三个候选掩码（多个提示时歧义较小，只输出一个），各带一个预测 IoU 用于排序 <a class="cite" href="#ref-9">[S4.3-14]</a>。</p>
+<figure class="illustration" id="sam-point">
+  <svg viewBox="0 0 704 619" role="img" aria-label="在玩具车前轮的轮毂上标一个前景点。这个点同时属于整辆车、前轮和轮毂。下方三列分别展示这三种解释的二值掩码和叠在原图上的区域。">
+    <defs>
+      <image id="sam-scene" href="../figures/ch108-car-and-belt.webp" width="704" height="352"/>
+      <path id="toy-car" d="M194 135 L209 132 L211 109 Q214 88 247 88 L273 53 Q280 41 319 42 H377 Q401 42 407 54 L423 83 L487 85 Q515 86 516 111 L517 133 L524 136 V150 L492 152 A31 31 0 0 1 430 152 H305 A31 31 0 0 1 243 152 L195 150 Z"/>
+      <circle id="front-wheel" cx="461" cy="150" r="31"/>
+      <circle id="wheel-hub" cx="461" cy="150" r="16"/>
+      <circle id="prompt-point" cx="461" cy="150" r="5" stroke="#102c35" stroke-width="1.6" fill="#ffed00"/>
+    </defs>
+    <g fill="#203747" font-size="25" font-weight="600">
+      <text y="26"><tspan font-weight="800">A</tspan>　一个前景点</text>
+      <text x="480" y="26">局部放大</text>
+      <text y="321"><tspan font-weight="800">B</tspan>　三种可能的掩码与叠加结果</text>
+    </g>
+    <svg y="44" width="448" height="224" viewBox="170 14 380 190" overflow="hidden">
+      <use href="#sam-scene"/>
+      <rect x="421" y="110" width="80" height="80" stroke="white" stroke-width="3" fill="none"/>
+      <use href="#prompt-point"/>
+    </svg>
+    <path d="M390 157L480 44 M390 252L480 268" fill="none" stroke="#617784" stroke-width="2" stroke-dasharray="6 4"/>
+    <svg x="480" y="44" width="224" height="224" viewBox="421 110 80 80" overflow="hidden">
+      <use href="#sam-scene"/>
+      <use href="#prompt-point"/>
+    </svg>
+    <g transform="translate(0 0)">
+      <text x="114" y="369" text-anchor="middle" font-size="25" fill="#203747">整辆车</text>
+      <svg y="384" width="228" height="114" viewBox="170 14 380 190" overflow="hidden">
+        <rect x="170" y="14" width="380" height="190" fill="#132635"/>
+        <use href="#toy-car" fill="white"/>
+      </svg>
+      <svg y="505" width="228" height="114" viewBox="170 14 380 190" overflow="hidden">
+        <use href="#sam-scene"/>
+        <use href="#toy-car" fill="#00c5e8" fill-opacity=".68" stroke="white" stroke-width="3"/>
+      </svg>
+    </g>
+    <g transform="translate(238 0)">
+      <text x="114" y="369" text-anchor="middle" font-size="25" fill="#203747">前轮</text>
+      <svg y="384" width="228" height="114" viewBox="170 14 380 190" overflow="hidden">
+        <rect x="170" y="14" width="380" height="190" fill="#132635"/>
+        <use href="#front-wheel" fill="white"/>
+      </svg>
+      <svg y="505" width="228" height="114" viewBox="170 14 380 190" overflow="hidden">
+        <use href="#sam-scene"/>
+        <use href="#front-wheel" fill="#00c5e8" fill-opacity=".68" stroke="white" stroke-width="3"/>
+      </svg>
+    </g>
+    <g transform="translate(476 0)">
+      <text x="114" y="369" text-anchor="middle" font-size="25" fill="#203747">轮毂</text>
+      <svg y="384" width="228" height="114" viewBox="170 14 380 190" overflow="hidden">
+        <rect x="170" y="14" width="380" height="190" fill="#132635"/>
+        <use href="#wheel-hub" fill="white"/>
+      </svg>
+      <svg y="505" width="228" height="114" viewBox="170 14 380 190" overflow="hidden">
+        <use href="#sam-scene"/>
+        <use href="#wheel-hub" fill="#00c5e8" fill-opacity=".68" stroke="white" stroke-width="3"/>
+      </svg>
+    </g>
+  </svg>
+  <figcaption>图 4.3-5a　黄点落在前轮的轮毂上。三张掩码都包含这个点，白色表示选中的像素，下一排把同一区域叠回原图。只给这一个点，怎样知道用户想圈出多大的范围？掩码为手工绘制的教学示意，未经 SAM 推断。</figcaption>
+</figure>
+<p>SAM 2 把流式记忆引入视频分割，历史状态成为当前帧预测的条件 <a class="cite" href="#ref-12">[S4.3-4]</a>。SAM 3 扩展到以简单名词短语或图像样例指定开放词汇概念，并找出全部实例；官方架构让检测器与跟踪器共享同一个视觉编码器，用 presence token 把“有没有这个概念”和“在哪里”分开预测。更复杂的指代描述要靠多模态大模型把 SAM 3 当工具调用。3.1 又加入了多对象共享记忆 <a class="cite" href="#ref-14">[S4.3-3]</a>。点选一个对象、识别某个概念的所有实例、在视频里跟踪对象，是不同的任务。三代模型的主指标也不同：SAM 在图像上用 mIoU，SAM 2 的视频评测用 J&amp;F，SAM 3 用 cgF1，即只计置信度高于 0.5 的预测，把“是否存在该概念”的判别与定位质量相乘（图 4.3-5b）。一个 IoU 数字不能替代全部评测。</p>
+<figure class="lesson-diagram"><img src="../figures/ch52-sam-family.svg" alt="三列对照 SAM、SAM 2、SAM 3/3.1 的输入、计算结构、输出与主指标：SAM 用一次编码可缓存的 ViT-H 加约 50 ms 的轻量解码，单个提示时输出 3 个候选掩码与预测 IoU，指标 mIoU；SAM 2 用 Hiera 编码器、记忆注意力与记忆库，输出逐帧掩码，指标 J&amp;F；SAM 3 以名词短语或样例框为输入，检测器与跟踪器共享视觉编码器，带 presence token，输出概念的全部实例，指标 cgF1"><figcaption>图 4.3-5b　三代 SAM 的接口、缓存/记忆与主指标。数字取自各自论文：SAM §3，SAM 2 §4，SAM 3 §5。</figcaption></figure>
 <p>视频也可以先学一个可供多个下游任务读取的表征。V-JEPA 2.1 对遮住的和可见的 token 都施加稠密特征预测损失，还在中间层加入监督。公开模型用共享的下游表征接口处理图像与视频，具体的图像和视频输入各有 token 化路径。对照实验可以抽同样的帧，保留顺序和打乱顺序各跑一次，再用同一个探针检查同一对象在相邻帧上的特征能否对应。SAM 的提示分割则可以固定点击或文字提示，用掩码随时间的准确率评估。两组实验分别询问时间结构在表征和在任务输出里是否发挥作用 <a class="cite" href="#ref-15">[S4.3-9]</a>。</p>
 <h2 id="section-4-3-8">4.3.8　生成路线：从潜变量到 DiT</h2>
 <p>潜空间生成先用图像自编码器把像素压成空间 latent，再在 latent 上做扩散 <a class="cite" href="#ref-7">[S4.3-13]</a>；流匹配同样可以在 latent 上进行。DiT 以 Transformer 处理带噪 latent patch。原文比较了上下文拼接、交叉注意力、adaLN 和 adaLN-Zero 四种注入时间步与类别的方式，最终采用 adaLN-Zero；训练目标仍是 DDPM 式的噪声预测（1000 步线性方差调度），另外学习协方差 <a class="cite" href="#ref-8">[S4.3-5]</a>。DiT 是骨干架构选择，不等于某一种噪声调度或训练目标：本章的小模型把时间嵌入直接加到 token 上，并改用流匹配目标，在条件注入和训练目标两处都与 DiT 不同。</p>

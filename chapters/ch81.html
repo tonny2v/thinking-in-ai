@@ -36,9 +36,10 @@
 <figure class="lesson-diagram"><img src="../figures/ch81-group-calibration.svg" alt="左栏：甲组 10 次全部发生，乙组 10 次发生 6 次，两组都报 0.8，点图标出实际发生率 1.0 和 0.6 及 +0.2 和 −0.2 的偏差，合并 16/20 = 0.8。右栏：横轴乙组占比 s，总体发生率沿 1.0−0.4s 下降，s=0.5 时 0.80 与报出的 0.8 相交，s=0.9 时为 0.64，高估 0.16。底部注释说明软路由与硬路由 MoE 的对应情形。"><figcaption>图 8.3-3　教学设定：总体校准只说明组内偏差在当前占比下互相抵消。乙组占比从 50% 升到 90% 时，组内表现不变，总体 0.8 这一档就高估了 0.16。每组都要标出分母（这里各 10 次）。底部注释对应 Wong 等对混合专家模型的分析。</figcaption></figure>
 <p>换成鸟类识别，按鸟的类别和背景交叉分组。假如模型见到水面就猜水鸟，见到草地就猜陆鸟，图 8.3-4 中它会错在哪两格？</p>
 <figure class="illustration">
+  <span class="panel-title"><b>A</b>只看背景会判错哪两组？</span>
   <div class="scene">
     <img src="../figures/ch81-birds-backgrounds.webp" width="1536" height="1024" loading="lazy" decoding="async" alt="上排是绿头鸭，下排是麻雀。左列背景为水面，右列为草地。仅按背景分类会把右上角的鸭子猜成陆鸟，左下角的麻雀猜成水鸟。">
-    <svg class="overlay" viewBox="0 0 720 480" aria-hidden="true">
+    <svg viewBox="0 0 720 480" aria-hidden="true">
       <defs>
         <g id="bird-correct">
           <rect width="112" height="46" rx="9" fill="#006053" stroke="white" stroke-width="3"/>
@@ -57,10 +58,34 @@
       </g>
     </svg>
   </div>
-  <div class="layer-controls">
-    <label><input class="toggle-overlay" type="checkbox" checked>显示只看背景时的预测</label>
-  </div>
-  <figcaption>图 8.3-4　同一列背景相同，角标里的预测也相同。右上角的绿头鸭和左下角的麻雀被判错了。如果这两组占比很低，总体准确率仍可能很高。四格只演示分组，论文数据来自 Waterbirds。</figcaption>
+  <span class="panel-title"><b>B</b>Waterbirds 测试准确率</span>
+  <svg viewBox="0 0 704 222" role="img" aria-label="Waterbirds 论文结果。普通训练的平均准确率为 97.3%，最差组为 60.0%。优化最差组损失并加强 L2 正则后，平均为 96.6%，最差组为 84.6%。">
+    <g fill="#203747" font-size="23">
+      <g text-anchor="middle">
+        <rect x="213" y="7" width="17" height="17" fill="#b64400"/>
+        <text x="297" y="25">最差组</text>
+        <circle cx="440" cy="16" r="10" fill="#0065a0"/>
+        <text x="520" y="25">加权平均</text>
+      </g>
+      <g text-anchor="middle" fill="#4a6376" font-size="22">
+        <text x="190" y="62">0</text><text x="400" y="62">50%</text><text x="610" y="62">100%</text>
+      </g>
+      <path d="M190 74V218 M400 74V218 M610 74V218" stroke="#becbd4" stroke-width="1.5"/>
+      <text x="2" y="122">普通训练</text>
+      <text x="2" y="179">最差组优化</text>
+      <text x="2" y="210">加强 L2 正则</text>
+      <path d="M442 113H598.66 M545.32 187H595.72" stroke="#8095a1" stroke-width="4"/>
+      <g fill="#a33b08" text-anchor="end">
+        <rect x="433" y="104" width="18" height="18"/><text x="422" y="122" stroke="white" stroke-width="5" paint-order="stroke">60.0%</text>
+        <rect x="536.32" y="178" width="18" height="18"/><text x="525" y="196">84.6%</text>
+      </g>
+      <g fill="#005987">
+        <circle cx="598.66" cy="113" r="10"/><text x="618" y="122">97.3%</text>
+        <circle cx="595.72" cy="187" r="10"/><text x="615" y="196">96.6%</text>
+      </g>
+    </g>
+  </svg>
+  <figcaption>图 8.3-4　A 为分组示意。角标只按背景预测，因而把草地上的绿头鸭和水边的麻雀都判错了。B 为 Sagawa 等的实测结果，横线两端是同一模型的最差组和平均准确率。两者的差距从 37.3 个百分点缩小到 12.0 个百分点。<a class="cite" href="#ref-7">[S8.3-7]</a></figcaption>
 </figure>
 <p>Sagawa 等的 Waterbirds 数据集有 4795 张训练图，最小的一组（陆地背景上的水鸟）只有 56 张。论文报告的平均准确率按训练集各组占比加权（附录 C.1），正是上面 \(\sum_g w_gR_g\) 的形式。普通训练的平均测试准确率是 97.3%，最差组只有 60.0%。把目标换成最差组损失后，模型若仍把每组训练样本全记住，最差组也只升到 76.9%；加强 ℓ2 正则后升到 84.6%，平均仍为 96.6%。提升来自正则与最差组目标的组合：同样加强 ℓ2 的普通训练，最差组反而降到 21.3%（论文表 1）<a class="cite" href="#ref-7">[S8.3-7]</a>。最差组的数字要和每组的分母、模型选择方式一起报告。</p>
 <p>实际分布会在组内继续变。只调整各组占比，要假定组内误差可以搬到目标场景。模型内部也会出现看不见的分组。Wong 等分析了混合专家模型 <a class="cite" href="#ref-8">[S8.3-8]</a>。硬路由时每条输入只交给一位专家，只要各专家在自己负责的区域上校准，只改变各专家被选中的比例、每个区域内部的数据分布不变时，总体校准不会被破坏（§3.2）。软路由把几位专家的概率按路由权重加权平均，不同的“路由权重和专家预测”组合可以合成同一个总分，例如都报 0.8，而真实发生率分别是 0.8+δ 和 0.8−δ，在训练分布上恰好抵消。部署时只要这些组合的占比变了，即使没有出现训练时没见过的组合、每种组合内的发生率也不变、每位专家在自己按权重看到的数据上仍然校准，这一档也会失准（§4.2，命题 4.1）。这和上面甲乙两组的算例结构相同（δ=0.2）。若系统能记录路由，可以像任务人群一样按路由配置分组检查。下一章把同一条测试记录上的两份误差配对，再问差异有多稳定。</p>

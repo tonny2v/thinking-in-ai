@@ -86,46 +86,42 @@ adaptive_calls += len(steps)
 <h3>同一批对话，换一个通过条件</h3>
 <p>Cao、Driouich 和 Thomas 在预印本中提出了过程评测方法（Procedure-Aware Evaluation，PAE），用它给 τ-bench 的对话重新判分。每题运行四次，用 GPT-4.1 扮演用户。先保留原有结果判定，再让 GPT-5 读政策、任务标注和完整记录，检查六项要求。Agent 的行动是否合规，政策解释是否准确，说法和执行是否一致，引用数据是否属实，有没有遵循用户意图，有没有答全问题。只有原判定和这六项检查全部通过，才算成功（§4、式 9）。<a class="cite" href="#ref-10">[S11.4-10]</a></p>
 <figure class="illustration" id="retail-gates">
-<svg viewBox="0 0 640 306" role="img" aria-labelledby="retail-title retail-desc" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
-<title id="retail-title">三种 Agent 在同一批零售任务上的两种成功率</title>
-<desc id="retail-desc">加入六项检查前后，GPT-5 从 79% 降至 58%，Kimi-K2-Thinking 从 61% 降至 27%，Mistral-Large-3 从 68% 降至 16%。后两者的次序互换。</desc>
-<rect width="640" height="306" fill="#f5f7f9" rx="12"/>
-<g fill="#21394a" font-size="23" font-weight="600">
-<text x="22" y="37" class="original">零售任务　原判定</text>
-<text x="22" y="37" class="alternate">零售任务　原判定加六项检查</text>
-</g>
-<g fill="#536375" font-size="20" text-anchor="middle">
-<text x="233" y="77">0</text><text x="393" y="77">50%</text><text x="553" y="77">100%</text>
-</g>
-<path d="M233 84V245M393 84V245M553 84V245" stroke="#ccd6df" stroke-width="1.5"/>
-<g font-size="22" fill="#253f50">
-<text x="20" y="118">GPT-5</text><text x="20" y="175">Kimi-K2-Thinking</text><text x="20" y="232">Mistral-Large-3</text>
-</g>
-<g fill="#dfe8ee"><rect x="233" y="95" width="320" height="30" rx="4"/><rect x="233" y="152" width="320" height="30" rx="4"/><rect x="233" y="209" width="320" height="30" rx="4"/></g>
-<g class="original">
-<rect x="233" y="95" width="252.8" height="30" rx="4" fill="#657d92"/>
-<rect x="233" y="152" width="195.2" height="30" rx="4" fill="#0072b2"/>
-<rect x="233" y="209" width="217.6" height="30" rx="4" fill="#bc550e"/>
-<g text-anchor="end" font-weight="bold" font-size="23">
-<text x="623" y="118" fill="#41596c">79%</text><text x="623" y="175" fill="#006399">61%</text><text x="623" y="232" fill="#a44000">68%</text>
-</g>
-<text x="320" y="284" text-anchor="middle" font-size="22" fill="#853b0d">Mistral-Large-3 领先 Kimi-K2-Thinking 7 个百分点</text>
-</g>
-<g class="alternate">
-<rect x="233" y="95" width="185.6" height="30" rx="4" fill="#657d92"/>
-<rect x="233" y="152" width="86.4" height="30" rx="4" fill="#0072b2"/>
-<rect x="233" y="209" width="51.2" height="30" rx="4" fill="#bc550e"/>
-<g text-anchor="end" font-weight="bold" font-size="23">
-<text x="623" y="118" fill="#41596c">58%</text><text x="623" y="175" fill="#006399">27%</text><text x="623" y="232" fill="#a44000">16%</text>
-</g>
-<text x="320" y="284" text-anchor="middle" font-size="22" fill="#006399">Kimi-K2-Thinking 领先 Mistral-Large-3 11 个百分点</text>
-</g>
-</svg>
-<div class="layer-controls" role="group" aria-label="选择零售任务的验收条件">
-<label><input name="retail-grading" type="radio" checked>原判定</label>
-<label><input name="retail-grading" type="radio" class="toggle-alternate">加六项检查</label>
-</div>
-<figcaption>图 11.4-4　切换验收条件，观察第二、三行的次序。GPT-5 的成功率从 79% 降至 58%，Kimi-K2-Thinking 从 61% 降至 27%，Mistral-Large-3 从 68% 降至 16%。数据取自 Cao 等预印本 v1 表 3 的零售域单次成功率。<a class="cite" href="#ref-10">[S11.4-10]</a></figcaption>
+  <svg viewBox="0 0 680 365" role="img" aria-labelledby="retail-title retail-desc" xmlns="http://www.w3.org/2000/svg" font-size="24" fill="#203747">
+    <title id="retail-title">三种 Agent 在同一批零售任务上的两种成功率</title>
+    <desc id="retail-desc">加入六项检查前后，GPT-5 从 79% 降至 58%，Kimi-K2-Thinking 从 61% 降至 27%，Mistral-Large-3 从 68% 降至 16%。后两者的次序互换。</desc>
+    <rect x="103" y="10" width="45" height="19" fill="#d6e9f3" stroke="#285a73" stroke-width="2"/>
+    <text x="160" y="29">原判定</text>
+    <rect x="315" y="10" width="45" height="20" fill="#0065a0"/>
+    <text x="372" y="29">原判定加六项检查</text>
+    <g fill="#4a6376" font-size="22" text-anchor="middle">
+      <text x="236" y="79">0</text><text x="416" y="79">50%</text><text x="596" y="79">100%</text>
+    </g>
+    <text x="8" y="79" font-size="22" fill="#4a6376">单次成功率</text>
+    <path d="M236 91V358 M416 91V358 M596 91V358" stroke="#becbd4" stroke-width="1.5"/>
+    <path d="M8 180H672 M8 270H672" stroke="#dbe3e9" stroke-width="1.5"/>
+    <g transform="translate(0 105)">
+      <text x="8" y="41">GPT-5</text>
+      <rect x="236" width="284.4" height="24" fill="#d6e9f3" stroke="#285a73" stroke-width="2"/>
+      <rect x="236" y="35" width="208.8" height="25" fill="#0065a0"/>
+      <text x="666" y="21" text-anchor="end">79%</text>
+      <text x="666" y="57" text-anchor="end" font-weight="700" fill="#00547f">58%</text>
+    </g>
+    <g transform="translate(0 195)">
+      <text x="8" y="41">Kimi-K2-Thinking</text>
+      <rect x="236" width="219.6" height="24" fill="#d6e9f3" stroke="#285a73" stroke-width="2"/>
+      <rect x="236" y="35" width="97.2" height="25" fill="#0065a0"/>
+      <text x="666" y="21" text-anchor="end">61%</text>
+      <text x="666" y="57" text-anchor="end" font-weight="700" fill="#00547f">27%</text>
+    </g>
+    <g transform="translate(0 285)">
+      <text x="8" y="41">Mistral-Large-3</text>
+      <rect x="236" width="244.8" height="24" fill="#d6e9f3" stroke="#285a73" stroke-width="2"/>
+      <rect x="236" y="35" width="57.6" height="25" fill="#0065a0"/>
+      <text x="666" y="21" text-anchor="end">68%</text>
+      <text x="666" y="57" text-anchor="end" font-weight="700" fill="#00547f">16%</text>
+    </g>
+  </svg>
+  <figcaption>图 11.4-4　同一批零售对话，上条按原条件判定，下条还要通过六项过程检查。哪两个模型的排名互换了？数据取自 Cao 等预印本 v1 表 3。<a class="cite" href="#ref-10">[S11.4-10]</a></figcaption>
 </figure>
 <p>在这批零售对话中，Mistral-Large-3 原来比 Kimi-K2-Thinking 高 7 个百分点，增加检查后低 11 个百分点。对照改变的是同一批记录的验收条件。仅凭汇总分，看不出漏确认和报错金额各占多少，也无法判断这个次序能否在新任务上保持。</p>
 <p><strong>谁来检查复核者？</strong>作者在航空域人工查看了 131 条原本通过、后来被拦下的记录。按模型分别统计，93.8% 至 95.2% 确有问题（表 4）。这个分母只含被拦下的记录。要估计漏判，还要抽查放行的记录。零售域也要单独抽查，不能直接套用航空域的比例。<a class="cite" href="#ref-10">[S11.4-10]</a></p>
